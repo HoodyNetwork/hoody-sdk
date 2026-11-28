@@ -249,25 +249,6 @@
       },
       "kind": "receipt"
     },
-    "addUserPaymentMethod": {
-      "op": "addUserPaymentMethod",
-      "command": "hoody wallet payments methods create --type <type> --name <name>",
-      "args": [],
-      "scope": "account",
-      "http": {
-        "method": "POST",
-        "path": "/api/v1/wallet/payment-methods/",
-        "base": "api"
-      },
-      "category": "write",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "receipt"
-    },
     "agent_ackHookTrust": {
       "op": "agent_ackHookTrust",
       "command": "hoody agent hooks trust --session-id <session-id> --hash <hash> -c <computer>",
@@ -9599,31 +9580,6 @@
       },
       "kind": "receipt"
     },
-    "deleteUserPaymentMethod": {
-      "op": "deleteUserPaymentMethod",
-      "command": "hoody wallet payments methods delete <method>",
-      "args": [
-        {
-          "name": "method",
-          "from": "path.id",
-          "names": "listUserPaymentMethods.name"
-        }
-      ],
-      "scope": "account",
-      "http": {
-        "method": "DELETE",
-        "path": "/api/v1/wallet/payment-methods/{id}",
-        "base": "api"
-      },
-      "category": "destructive",
-      "confirm": {
-        "level": "yes-no"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "receipt"
-    },
     "deleteUserPool": {
       "op": "deleteUserPool",
       "command": "hoody pools delete <pool>",
@@ -9833,6 +9789,30 @@
       },
       "kind": "list"
     },
+    "dismissNotificationBarPatch": {
+      "op": "dismissNotificationBarPatch",
+      "command": "hoody inbox bar dismiss <id>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/notifications/{id}/bar/dismiss",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
     "dismissNotifications": {
       "op": "dismissNotifications",
       "command": "hoody notifications dismiss --notification-ids <notification-ids> -c <computer>",
@@ -9842,6 +9822,25 @@
         "method": "POST",
         "path": "/api/v1/notifications/dismiss",
         "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "disownEmailVerification": {
+      "op": "disownEmailVerification",
+      "command": "hoody auth email disown --link-token <link-token>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/auth/verify-email/disown",
+        "base": "api"
       },
       "category": "write",
       "confirm": {
@@ -14150,31 +14149,6 @@
       },
       "kind": "item"
     },
-    "getUserPaymentMethodById": {
-      "op": "getUserPaymentMethodById",
-      "command": "hoody wallet payments methods get <method>",
-      "args": [
-        {
-          "name": "method",
-          "from": "path.id",
-          "names": "listUserPaymentMethods.name"
-        }
-      ],
-      "scope": "account",
-      "http": {
-        "method": "GET",
-        "path": "/api/v1/wallet/payment-methods/{id}",
-        "base": "api"
-      },
-      "category": "read",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "item"
-    },
     "getUserPoolById": {
       "op": "getUserPoolById",
       "command": "hoody pools get <pool> --realm <realm>",
@@ -15894,25 +15868,6 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/notifications/",
-        "base": "api"
-      },
-      "category": "read",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "list"
-    },
-    "listUserPaymentMethods": {
-      "op": "listUserPaymentMethods",
-      "command": "hoody wallet payments methods list",
-      "args": [],
-      "scope": "account",
-      "http": {
-        "method": "GET",
-        "path": "/api/v1/wallet/payment-methods/",
         "base": "api"
       },
       "category": "read",
@@ -18529,6 +18484,54 @@
       },
       "kind": "item"
     },
+    "rebootServerForced": {
+      "op": "rebootServerForced",
+      "command": "hoody servers reboot <server-id> --force --realm <realm>",
+      "args": [
+        {
+          "name": "server-id",
+          "from": "path.serverId"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/servers/{serverId}/reboot/forced",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "rebootServerGraceful": {
+      "op": "rebootServerGraceful",
+      "command": "hoody servers reboot <server-id> --realm <realm>",
+      "args": [
+        {
+          "name": "server-id",
+          "from": "path.serverId"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/servers/{serverId}/reboot/graceful",
+        "base": "api"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "rebootSystem": {
       "op": "rebootSystem",
       "command": "hoody terminal system reboot -c <computer>",
@@ -20848,6 +20851,30 @@
       },
       "kind": "item"
     },
+    "setSubserverSubscriptionBillingTermPatch": {
+      "op": "setSubserverSubscriptionBillingTermPatch",
+      "command": "hoody servers subscriptions billingterm set <id> --term-months <term-months> --realm <realm>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/subserver-subscriptions/{id}/billing-term",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "setTokenGatePatch": {
       "op": "setTokenGatePatch",
       "command": "hoody auth 2fa tokengate enable",
@@ -20875,31 +20902,6 @@
       "http": {
         "method": "PUT",
         "path": "/api/v1/users/auth/2fa/token-gate",
-        "base": "api"
-      },
-      "category": "write",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "receipt"
-    },
-    "setUserDefaultPaymentMethodPatch": {
-      "op": "setUserDefaultPaymentMethodPatch",
-      "command": "hoody wallet payments methods default set <id>",
-      "args": [
-        {
-          "name": "id",
-          "from": "path.id",
-          "names": "listUserPaymentMethods.name"
-        }
-      ],
-      "scope": "account",
-      "http": {
-        "method": "PUT",
-        "path": "/api/v1/wallet/payment-methods/{id}/default",
         "base": "api"
       },
       "category": "write",
@@ -22444,31 +22446,6 @@
       "http": {
         "method": "PUT",
         "path": "/api/v1/users/{id}",
-        "base": "api"
-      },
-      "category": "write",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "receipt"
-    },
-    "updateUserPaymentMethodPatch": {
-      "op": "updateUserPaymentMethodPatch",
-      "command": "hoody wallet payments methods update <method>",
-      "args": [
-        {
-          "name": "method",
-          "from": "path.id",
-          "names": "listUserPaymentMethods.name"
-        }
-      ],
-      "scope": "account",
-      "http": {
-        "method": "PUT",
-        "path": "/api/v1/wallet/payment-methods/{id}",
         "base": "api"
       },
       "category": "write",

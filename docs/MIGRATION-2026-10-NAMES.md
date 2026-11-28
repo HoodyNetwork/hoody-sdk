@@ -646,9 +646,9 @@ from the two noted below the table, the URL each command builds is the same:
 | `hoody pipe open` | `--audio 1`, `--audio 0` | `--audio`, `--no-audio` |
 | `hoody pipe open` | `--live 1` | `--live` |
 | `hoody pipe open` | `--sha256 1` | `--sha256` |
-| `hoody terminal open`, `hoody agent open`, `hoody display open` | `--parent-origin` | `--embedder-origin` |
-| `hoody terminal open`, `hoody agent open` | `--panel-width-pct <n>` | `--panel-width <n>%` (it also takes pixels, such as `400px`) |
-| `hoody terminal open`, `hoody agent open` | `--panel-height-pct <n>` | `--panel-height <n>%` (it also takes pixels, such as `400px`) |
+| `hoody terminal open`, `hoody display open` | `--parent-origin` | `--embedder-origin` |
+| `hoody terminal open` | `--panel-width-pct <n>` | `--panel-width <n>%` (it also takes pixels, such as `400px`) |
+| `hoody terminal open` | `--panel-height-pct <n>` | `--panel-height <n>%` (it also takes pixels, such as `400px`) |
 | `hoody display open` | `--menu`, `--no-menu` | `--toolbar`, `--no-toolbar` |
 | `hoody display open`, `hoody exec open` | `--query <key=value>` | `--query-param <key=value>` (repeatable) |
 | `hoody desktop open` | `--env` | `--desktop-env` |
@@ -1294,7 +1294,7 @@ rules every public name follows since the naming freeze:
 18. **N18 Groups and namespaces.** A kit namespace is a top-level CLI group of the same word, and an API service a top-level group of its service name lowercased and fused (`abusenotices`, `boturls`). A two-word name splits only when its first word is a group with other children (`proxy logs`).
 19. **N19 Ids on the CLI.** The id of the thing a command acts on is a positional, parents first, whether the API takes it in the path, the query or the body; an optional one is `[id]`. The owning computer or project is a scope flag (`--computer`, `--project`). In `agent` and `notes` every id is a named flag instead (stated exception: many commands there take two or three ids of different kinds and optional defaults): each flag is named for its kind (`--session-id`, `--loop-id`, `--gate-id`, `--notebook-id`), and a bare `--id` is the id of the first resource after the group (`agent bots ... --id <bot>`). A positional has no flag twin.
 20. **N20 Flags name the value.** A flag is named for the value it carries, never for the header: `X-`/`X-Hoody-` is dropped, a standard header keeps its name (`--if-match`), and a plain name taken by a routing global takes the qualifying word (`--tool-computer`, `--agent-realm`). Where a body field of the same command carries the same value as a header, the command has that one flag; where it carries another value under the same name, the body flag takes the qualifying word (`agent todos update --todo-cwd`).
-21. **N21 Global spellings.** A global flag spelling means that global on every command and in every position, or is refused by name on a command that retired it (`retired_flags`, `curl run --proxy`). A command redeclares a global spelling only with the same meaning; a colliding field takes a qualified name in `cli-mappings.json`, and generation fails on a collision with no rename.
+21. **N21 Global spellings.** A global flag spelling means that global on every command and in every position, or is refused by name on a command that retired it (`retired_flags`, `curl run --proxy`). A command redeclares a global spelling only with the same meaning; a colliding field takes a qualified name.
 22. **N22 Flag spelling.** A flag is the kebab-case of its English words (`--read-only`, `--font-size`), and one value has one flag name across the CLI. A flag that takes a resource id ends in `-id` (`--backend-id`, `--window-id`), except the scope and target flags, which name their owner: `--computer`, `--project`, `--realm` and their qualified forms (`--tool-computer`, `--agent-realm`, `--target-computer`). A filter by an owner id is `--<owner>-id` (`events list --project-id`). A server is not an owner: its id is `--server-id` and `--target-server-id`. A directory is `dir` in a flag name (`--dir`, `--dirs`, `--config-dir`); `--cwd` is the working directory.
 23. **N23 One spelling.** Every group, command and flag has exactly one spelling (a flag may add one single-letter short form). No alias is accepted, shown or hidden: no second flag for an API alias of one field, no flag the API ignores, no read flag that runs another command. A retired spelling may only fail with a message naming the current one.
 24. **N24 SDK option keys.** A key the SDK invents is camelCase and named for what it does (transport and composite options, and every header-backed option: the header without `X-`/`X-Hoody-`). A query or body field keeps the API spelling. One options bag never holds two keys for one value: a resume cursor is the query cursor, and `Last-Event-ID` is not an option where one exists. A header option and its CLI flag are the same words (`gatePolicy` / `--gate-policy`). Hand-written option bags follow the same words (`readOnly`, `cols`, `fontSize`, `gatePolicy`, `agentRealm`). A retired key is refused, never ignored.
@@ -2022,7 +2022,6 @@ A command not listed here kept its name.
 | Old | New | Note |
 |---|---|---|
 | `hoody pipe forward-tcp` | `hoody pipe forward` |  |
-| `hoody pipe help-cheatsheet` | `hoody pipe cheatsheet get` |  |
 | `hoody pipe help-cheatsheet` | `hoody pipe cheatsheet get` |  |
 | `hoody pipe progress (alias watch)` | `hoody pipe progress stream` |  |
 | `hoody pipe receive (alias recv)` | `hoody pipe receive` |  |
