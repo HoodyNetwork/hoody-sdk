@@ -82,8 +82,12 @@ client.api.abuseNotices.reply(id: string, data: ApiAbuseNoticesReplyRequest): Pr
 Get activity stats
 
 ```typescript
-client.api.activity.getStats(): Promise<ApiActivityGetStatsResponse>
+client.api.activity.getStats(options?: { realm_id?: string }): Promise<ApiActivityGetStatsResponse>
 ```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `realm_id` | `string` | No | query | Filter by realm ID |
 
 **Returns:** `ApiActivityGetStatsResponse`
 
@@ -465,7 +469,7 @@ client.api.auth.device.verifyCode(data: ApiAuthDeviceVerifyCodeRequest): Promise
 
 ---
 
-## `client.api.auth.email` (6 methods)
+## `client.api.auth.email` (7 methods)
 
 ### `cancelChange`
 
@@ -500,6 +504,26 @@ client.api.auth.email.confirmChange(data: ApiAuthEmailConfirmChangeRequest): Pro
 **Returns:** `ApiAuthEmailConfirmChangeResponse`
 
 **CLI:** `hoody auth email change confirm`
+
+---
+
+### `disown`
+
+**POST** `/api/v1/auth/verify-email/disown`
+
+Answer a verification email with "I didn't create this account"
+
+```typescript
+client.api.auth.email.disown(data: ApiAuthEmailDisownRequest): Promise<ApiAuthEmailDisownResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiAuthEmailDisownRequest` | Yes | body |  |
+
+**Returns:** `ApiAuthEmailDisownResponse`
+
+**CLI:** `hoody auth email disown`
 
 ---
 
@@ -2549,7 +2573,7 @@ client.api.computers.proxy.setGroupPermission(id: string, groupName: string, dat
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `groupName` | `string` | Yes | path |  |
+| `groupName` | `string` | Yes | path | A group of this computer's document or of its project. On a realm host only this document's groups and the names it already references are accepted (404 Group not found otherwise); add a new reference to a project group from the base domain. |
 | `data` | `ApiComputersProxySetGroupPermissionRequest` | Yes | body |  |
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
 
@@ -2810,7 +2834,7 @@ client.api.events.getStats(options?: { start_date?: string; end_date?: string; r
 List event history
 
 ```typescript
-client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<ApiEventsListResponse>
+client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<ApiEventsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2819,8 +2843,8 @@ client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "c
 | `offset` | `number` | No | query | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | No | query | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "billing.payment_method.added" \| "billing.payment_method.removed" \| "billing.payment_method.default_changed" \| "billing.payment_method.updated" \| "image.library.added"` | No | query | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "payment_method" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | No | query | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
 | `resource_id` | `string` | No | query | Filter by specific resource ID |
 | `project_id` | `string` | No | query | Filter by project ID |
 | `computer_id` | `string` | No | query | Filter by computer ID |
@@ -2843,7 +2867,7 @@ client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "c
 List event history (collect all pages)
 
 ```typescript
-client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<unknown[]>
+client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): Promise<unknown[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2852,8 +2876,8 @@ client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?:
 | `offset` | `number` | No | query | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | No | query | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "billing.payment_method.added" \| "billing.payment_method.removed" \| "billing.payment_method.default_changed" \| "billing.payment_method.updated" \| "image.library.added"` | No | query | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "payment_method" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | No | query | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
 | `resource_id` | `string` | No | query | Filter by specific resource ID |
 | `project_id` | `string` | No | query | Filter by project ID |
 | `computer_id` | `string` | No | query | Filter by computer ID |
@@ -2874,7 +2898,7 @@ client.api.events.listAll(options?: { limit?: number; offset?: number; sort_by?:
 List event history (async iterator)
 
 ```typescript
-client.api.events.listIterator(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): AsyncIterableIterator<unknown>
+client.api.events.listIterator(options?: { limit?: number; offset?: number; sort_by?: "created_at" | "event_type"; sort_order?: "asc" | "desc"; event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added"; resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer"; resource_id?: string; project_id?: string; computer_id?: string; start_date?: string; end_date?: string; realm_id?: string; after?: string; bootstrap?: boolean }): AsyncIterableIterator<unknown>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2883,8 +2907,8 @@ client.api.events.listIterator(options?: { limit?: number; offset?: number; sort
 | `offset` | `number` | No | query | Number of events to skip |
 | `sort_by` | `"created_at" \| "event_type"` | No | query | Field to sort by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction |
-| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "billing.payment_method.added" \| "billing.payment_method.removed" \| "billing.payment_method.default_changed" \| "billing.payment_method.updated" \| "image.library.added"` | No | query | Filter by specific event type |
-| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "payment_method" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
+| `event_type` | `"computer.creating" \| "computer.running" \| "computer.stopped" \| "computer.failed" \| "computer.deleting" \| "computer.deleted" \| "computer.autostart_enabled" \| "computer.autostart_disabled" \| "computer.renamed" \| "computer.resource_updated" \| "computer.ssh_key.added" \| "computer.ssh_key.removed" \| "computer.snapshot.created" \| "computer.snapshot.deleted" \| "computer.snapshot.restored" \| "computer.snapshot.renamed" \| "computer.display.enabled" \| "computer.paused" \| "computer.copying" \| "computer.updated" \| "computer.env.updated" \| "computer.env.applied" \| "computer.env.failed" \| "computer.network.created" \| "computer.network.updated" \| "computer.network.running" \| "computer.network.stopped" \| "computer.network.failed" \| "computer.network.deleted" \| "computer.access_suspended" \| "computer.access_restored" \| "computer.operation.completed" \| "computer.operation.failed" \| "storage.share.created" \| "storage.share.updated" \| "storage.share.deleted" \| "storage.share.enabled" \| "storage.share.disabled" \| "storage.share.expiring_soon" \| "storage.share.expired" \| "storage.share.mount_changed" \| "notification.created" \| "notification.read" \| "notification.deleted" \| "notification.updated" \| "project.created" \| "project.updated" \| "project.deleted" \| "project.permission.granted" \| "project.permission.updated" \| "project.permission.revoked" \| "server.created" \| "server.updated" \| "server.enabled" \| "server.disabled" \| "server.health_changed" \| "server.rental_expiring" \| "server.deleted" \| "server.rental_started" \| "server.rental_extended" \| "server.rental_expired" \| "server.rental_terminated" \| "server.rental_hold_started" \| "server.rental_updated" \| "server.command.completed" \| "server.command.failed" \| "server.reservation.created" \| "server.reservation.fulfilled" \| "server.reservation.refunded" \| "server.offer.published" \| "server.offer.updated" \| "server.offer.withdrawn" \| "firewall.rule.added" \| "firewall.rule.removed" \| "firewall.rule.updated" \| "firewall.rule.enabled" \| "firewall.rule.disabled" \| "proxy.alias.created" \| "proxy.alias.updated" \| "proxy.alias.deleted" \| "proxy.alias.enabled" \| "proxy.alias.disabled" \| "proxy.alias.expiring_soon" \| "proxy.alias.expired" \| "proxy.permissions.updated" \| "proxy.permissions.default_changed" \| "proxy.permissions.group_added" \| "proxy.permissions.group_updated" \| "proxy.permissions.group_removed" \| "auth.token.created" \| "auth.token.updated" \| "auth.token.deleted" \| "auth.token.enabled" \| "auth.token.disabled" \| "pool.member.joined" \| "pool.member.left" \| "pool.member.role_changed" \| "pool.invited" \| "pool.invitation_revoked" \| "pool.created" \| "pool.updated" \| "pool.deleted" \| "activity.logged" \| "vault.key.set" \| "vault.key.deleted" \| "vault.cleared" \| "account.updated" \| "billing.balance_changed" \| "billing.payment.succeeded" \| "billing.payment.failed" \| "billing.payment.updated" \| "billing.invoice.created" \| "image.library.added"` | No | query | Filter by specific event type |
+| `resource_type` | `"computer" \| "storage_share" \| "notification" \| "project" \| "server" \| "firewall" \| "proxy_alias" \| "proxy_permissions" \| "auth_token" \| "pool" \| "activity_log" \| "computer_network" \| "project_permission" \| "vault" \| "account" \| "wallet" \| "payment" \| "invoice" \| "user_image" \| "reservation" \| "server_offer"` | No | query | Filter by resource type |
 | `resource_id` | `string` | No | query | Filter by specific resource ID |
 | `project_id` | `string` | No | query | Filter by project ID |
 | `computer_id` | `string` | No | query | Filter by computer ID |
@@ -3386,7 +3410,28 @@ client.api.images.rate(id: string, data: ApiImagesRateRequest): Promise<ApiImage
 
 ---
 
-## `client.api.inbox` (9 methods)
+## `client.api.inbox` (11 methods)
+
+### `dismissBar`
+
+**PUT** `/api/v1/notifications/{id}/bar/dismiss`
+
+Close an announcement bar
+
+```typescript
+client.api.inbox.dismissBar(id: string, data?: ApiInboxDismissBarRequest): Promise<ApiInboxDismissBarResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Notification id of the bar |
+| `data` | `ApiInboxDismissBarRequest` | No | body |  |
+
+**Returns:** `ApiInboxDismissBarResponse`
+
+**CLI:** `hoody inbox bar dismiss`
+
+---
 
 ### `getSummary`
 
@@ -3457,8 +3502,12 @@ client.api.inbox.listAll(options?: { page?: number; limit?: number; unread_only?
 Get all public notifications
 
 ```typescript
-client.api.inbox.listAnnouncements(): Promise<ApiInboxListAnnouncementsResponse>
+client.api.inbox.listAnnouncements(options?: { display?: "inbox" | "bar" | "both" }): Promise<ApiInboxListAnnouncementsResponse>
 ```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `display` | `"inbox" \| "bar" \| "both"` | No | query | Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row. |
 
 **Returns:** `ApiInboxListAnnouncementsResponse`
 
@@ -3473,8 +3522,12 @@ client.api.inbox.listAnnouncements(): Promise<ApiInboxListAnnouncementsResponse>
 Get all public notifications (collect all pages)
 
 ```typescript
-client.api.inbox.listAnnouncementsAll(): Promise<unknown[]>
+client.api.inbox.listAnnouncementsAll(options?: { display?: "inbox" | "bar" | "both" }): Promise<unknown[]>
 ```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `display` | `"inbox" \| "bar" \| "both"` | No | query | Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row. |
 
 **Returns:** `unknown[]`
 
@@ -3487,8 +3540,12 @@ client.api.inbox.listAnnouncementsAll(): Promise<unknown[]>
 Get all public notifications (async iterator)
 
 ```typescript
-client.api.inbox.listAnnouncementsIterator(): AsyncIterableIterator<unknown>
+client.api.inbox.listAnnouncementsIterator(options?: { display?: "inbox" | "bar" | "both" }): AsyncIterableIterator<unknown>
 ```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `display` | `"inbox" \| "bar" \| "both"` | No | query | Only rows shown on this surface: bar = announcement bars (bar or both), inbox = inbox rows (inbox or both), both = rows shown in both. Omit for every live public row. |
 
 **Returns:** `AsyncIterableIterator<unknown>`
 
@@ -3529,6 +3586,25 @@ client.api.inbox.markAllRead(): Promise<ApiInboxMarkAllReadResponse>
 **Returns:** `ApiInboxMarkAllReadResponse`
 
 **CLI:** `hoody inbox markread`
+
+---
+
+### `markBarSeen`
+
+**POST** `/api/v1/notifications/{id}/bar/seen`
+
+Record a view of an announcement bar
+
+```typescript
+client.api.inbox.markBarSeen(id: string, data?: ApiInboxMarkBarSeenRequest): Promise<ApiInboxMarkBarSeenResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Notification id of the bar |
+| `data` | `ApiInboxMarkBarSeenRequest` | No | body |  |
+
+**Returns:** `ApiInboxMarkBarSeenResponse`
 
 ---
 
@@ -3997,8 +4073,8 @@ client.api.projects.delete(id: string, options?: { include_deleted_items?: boole
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Project ID to delete |
-| `include_deleted_items` | `boolean` | No | query | Include a short list of the deleted computer IDs and names in the response. |
-| `delete_computers` | `boolean` | No | query | Also delete every computer in the project. Without it, a project that still holds computers is refused with 422 PROJECT_HAS_COMPUTERS and nothing is changed. |
+| `include_deleted_items` | `boolean` | No | query | Include a short list of the deleted computer IDs and names in the response. It lists only the computers you can read (an access token needs computers.read); the counts in `deleted` cover every computer deleted. |
+| `delete_computers` | `boolean` | No | query | Also delete every computer in the project. Without it, a project that still holds computers is refused with 422 PROJECT_HAS_COMPUTERS and nothing is changed. An access token needs computers.delete as well as projects.delete for this, else 403. |
 
 **Returns:** `ApiProjectsDeleteResponse`
 
@@ -4019,7 +4095,7 @@ client.api.projects.get(id: string, options?: { include_permissions?: boolean })
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Project ID |
-| `include_permissions` | `boolean` | No | query | Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint |
+| `include_permissions` | `boolean` | No | query | Include project permissions with user details in response. An auth token needs a projects.members capability (invite, remove or change_roles) to request it, as for the member list endpoint; a token limited to realms gets 403 whatever its capabilities |
 
 **Returns:** `ApiProjectsGetResponse`
 
@@ -4914,7 +4990,7 @@ client.api.referrals.codes.release(code: string): Promise<ApiReferralsCodesRelea
 
 ---
 
-## `client.api.servers` (20 methods)
+## `client.api.servers` (22 methods)
 
 ### `extend`
 
@@ -5288,6 +5364,46 @@ client.api.servers.listReservations(options?: { limit?: number; offset?: number 
 
 ---
 
+### `rebootForced`
+
+**POST** `/api/v1/servers/{serverId}/reboot/forced`
+
+Reboot server (forced)
+
+```typescript
+client.api.servers.rebootForced(serverId: string): Promise<ApiServersRebootForcedResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `serverId` | `string` | Yes | path | Server ID to reboot |
+
+**Returns:** `ApiServersRebootForcedResponse`
+
+**CLI:** `hoody servers reboot`
+
+---
+
+### `rebootGraceful`
+
+**POST** `/api/v1/servers/{serverId}/reboot/graceful`
+
+Reboot server (graceful)
+
+```typescript
+client.api.servers.rebootGraceful(serverId: string): Promise<ApiServersRebootGracefulResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `serverId` | `string` | Yes | path | Server ID to reboot |
+
+**Returns:** `ApiServersRebootGracefulResponse`
+
+**CLI:** `hoody servers reboot`
+
+---
+
 ### `rent`
 
 **POST** `/api/v1/servers/{id}/rent`
@@ -5418,13 +5534,14 @@ client.api.servers.plans.listRegions(options: { plan_id: string }): Promise<ApiS
 Quote a paid subserver purchase
 
 ```typescript
-client.api.servers.plans.quote(options: { plan_id: string; region?: string }): Promise<ApiServersPlansQuoteResponse>
+client.api.servers.plans.quote(options: { plan_id: string; region?: string; term_months?: number }): Promise<ApiServersPlansQuoteResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `plan_id` | `string` | Yes | query |  |
 | `region` | `string` | No | query | Region code from GET /api/v1/subserver-subscriptions/regions. Leave out to let Hoody choose. |
+| `term_months` | `number` | No | query | Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE. |
 
 **Returns:** `ApiServersPlansQuoteResponse`
 
@@ -5432,7 +5549,7 @@ client.api.servers.plans.quote(options: { plan_id: string; region?: string }): P
 
 ---
 
-## `client.api.servers.subscriptions` (9 methods)
+## `client.api.servers.subscriptions` (12 methods)
 
 ### `buy`
 
@@ -5557,11 +5674,51 @@ client.api.servers.subscriptions.list(options?: { limit?: number; offset?: numbe
 
 ---
 
+### `listHistory`
+
+**GET** `/api/v1/subserver-subscriptions/{id}/history`
+
+History of one of your paid subserver subscriptions
+
+```typescript
+client.api.servers.subscriptions.listHistory(id: string, options?: { limit?: number; cursor?: string }): Promise<ApiServersSubscriptionsListHistoryResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | next_cursor of the previous page, unchanged. Leave out for the newest entries; an empty or malformed value is refused (422 INVALID_CURSOR). |
+
+**Returns:** `ApiServersSubscriptionsListHistoryResponse`
+
+---
+
+### `listPeriods`
+
+**GET** `/api/v1/subserver-subscriptions/{id}/periods`
+
+Billed periods of one of your paid subserver subscriptions
+
+```typescript
+client.api.servers.subscriptions.listPeriods(id: string, options?: { limit?: number; offset?: number }): Promise<ApiServersSubscriptionsListPeriodsResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `limit` | `number` | No | query |  |
+| `offset` | `number` | No | query |  |
+
+**Returns:** `ApiServersSubscriptionsListPeriodsResponse`
+
+---
+
 ### `pay`
 
 **POST** `/api/v1/subserver-subscriptions/{id}/pay`
 
-Pay a held subscription and resume it (charges one month)
+Pay a held subscription and resume it (charges one billing term, one month by default)
 
 ```typescript
 client.api.servers.subscriptions.pay(id: string, data: ApiServersSubscriptionsPayRequest): Promise<ApiServersSubscriptionsPayResponse>
@@ -5582,22 +5739,44 @@ client.api.servers.subscriptions.pay(id: string, data: ApiServersSubscriptionsPa
 
 **GET** `/api/v1/subserver-subscriptions/{id}/quote`
 
-Quote an upgrade or a payment
+Quote an upgrade, a payment or a billing term switch
 
 ```typescript
-client.api.servers.subscriptions.quote(id: string, options: { action: "upgrade" | "pay"; plan_id?: string; region?: string }): Promise<ApiServersSubscriptionsQuoteResponse>
+client.api.servers.subscriptions.quote(id: string, options: { action: "upgrade" | "pay" | "switch"; plan_id?: string; region?: string; term_months?: number }): Promise<ApiServersSubscriptionsQuoteResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `action` | `"upgrade" \| "pay"` | Yes | query |  |
+| `action` | `"upgrade" \| "pay" \| "switch"` | Yes | query |  |
 | `plan_id` | `string` | No | query |  |
 | `region` | `string` | No | query | upgrade only, optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409). |
+| `term_months` | `number` | No | query | pay: the term to pay for (default 1 month). switch: required, the term for the next renewal. Monthly is always accepted; a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE). |
 
 **Returns:** `ApiServersSubscriptionsQuoteResponse`
 
 **CLI:** `hoody servers subscriptions quote`
+
+---
+
+### `setBillingTerm`
+
+**PUT** `/api/v1/subserver-subscriptions/{id}/billing-term`
+
+Choose the billing term of the next renewal
+
+```typescript
+client.api.servers.subscriptions.setBillingTerm(id: string, data: ApiServersSubscriptionsSetBillingTermRequest): Promise<ApiServersSubscriptionsSetBillingTermResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `data` | `ApiServersSubscriptionsSetBillingTermRequest` | Yes | body |  |
+
+**Returns:** `ApiServersSubscriptionsSetBillingTermResponse`
+
+**CLI:** `hoody servers subscriptions billingterm set`
 
 ---
 
@@ -5658,7 +5837,7 @@ client.api.snapshots.delete(id: string, name: string): Promise<ApiSnapshotsDelet
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer |
-| `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. |
+| `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
 
 **Returns:** `ApiSnapshotsDeleteResponse`
 
@@ -5729,13 +5908,15 @@ client.api.snapshots.listIterator(id: string): AsyncIterableIterator<unknown>
 Restore computer from snapshot
 
 ```typescript
-client.api.snapshots.restore(id: string, name: string): Promise<ApiSnapshotsRestoreResponse>
+client.api.snapshots.restore(id: string, name: string, options?: { expected_created_at?: string; request_id?: string }): Promise<ApiSnapshotsRestoreResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer to restore |
-| `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. |
+| `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_" and "-", not starting with "-". |
+| `expected_created_at` | `string` | No | query | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
+| `request_id` | `string` | No | query | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works). It is stored with the restore receipt when the server confirms the restore, so after a lost answer a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Not checked for uniqueness. Without it the receipt carries none. |
 
 **Returns:** `ApiSnapshotsRestoreResponse`
 
@@ -5750,14 +5931,15 @@ client.api.snapshots.restore(id: string, name: string): Promise<ApiSnapshotsRest
 Update snapshot alias
 
 ```typescript
-client.api.snapshots.setAlias(id: string, name: string, data: ApiSnapshotsSetAliasRequest): Promise<ApiSnapshotsSetAliasResponse>
+client.api.snapshots.setAlias(id: string, name: string, data: ApiSnapshotsSetAliasRequest, options?: { expected_created_at?: string }): Promise<ApiSnapshotsSetAliasResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique identifier of the computer |
-| `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. |
+| `name` | `string` | Yes | path | The snapshot's canonical name as returned by the list endpoint. For a snapshot created with an alias this is the sanitized alias (letters, digits, underscore, hyphen; leading and trailing hyphens and underscores stripped; at most 64 characters); without an alias (or when sanitization leaves nothing), a timestamped snap-YYYYMMDD-HHMMSS. At most 64 characters: letters, digits, "_", "-" and ".". |
 | `data` | `ApiSnapshotsSetAliasRequest` | Yes | body |  |
+| `expected_created_at` | `string` | No | query | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
 
 **Returns:** `ApiSnapshotsSetAliasResponse`
 
@@ -6451,7 +6633,7 @@ client.api.users.listSecurityHistoryIterator(options?: { page?: number; limit?: 
 
 **POST** `/api/v1/users/me/redeem-invite`
 
-Redeem a beta invite code
+Redeem an invite code
 
 ```typescript
 client.api.users.redeemInvite(data: ApiUsersRedeemInviteRequest): Promise<ApiUsersRedeemInviteResponse>
@@ -6558,13 +6740,14 @@ client.api.vault.delete(key: string, options?: { realm_id?: string }): Promise<A
 Get vault key
 
 ```typescript
-client.api.vault.get(key: string, options?: { realm_id?: string }): Promise<ApiVaultGetResponse>
+client.api.vault.get(key: string, options?: { realm_id?: string; if_missing?: "empty" }): Promise<ApiVaultGetResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `key` | `string` | Yes | path | Vault key name (alphanumeric, dots, underscores, hyphens) |
 | `realm_id` | `string` | No | query | Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase. |
+| `if_missing` | `"empty"` | No | query | Send `empty` to get a 200 answer with `value: null` and no ETag header, instead of a 404, when the key does not exist. |
 
 **Returns:** `ApiVaultGetResponse`
 
@@ -7059,7 +7242,7 @@ client.api.wallet.invoices.listIterator(options?: { page?: number; limit?: numbe
 
 ---
 
-## `client.api.wallet.payments` (15 methods)
+## `client.api.wallet.payments` (7 methods)
 
 ### `createCardCheckout`
 
@@ -7098,46 +7281,6 @@ client.api.wallet.payments.createCryptoInvoice(data: ApiWalletPaymentsCreateCryp
 **Returns:** `ApiWalletPaymentsCreateCryptoInvoiceResponse`
 
 **CLI:** `hoody wallet payments crypto invoices create`
-
----
-
-### `createMethod`
-
-**POST** `/api/v1/wallet/payment-methods/`
-
-Add a new payment method
-
-```typescript
-client.api.wallet.payments.createMethod(data: ApiWalletPaymentsCreateMethodRequest): Promise<ApiWalletPaymentsCreateMethodResponse>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `data` | `ApiWalletPaymentsCreateMethodRequest` | Yes | body |  |
-
-**Returns:** `ApiWalletPaymentsCreateMethodResponse`
-
-**CLI:** `hoody wallet payments methods create`
-
----
-
-### `deleteMethod`
-
-**DELETE** `/api/v1/wallet/payment-methods/{id}`
-
-Delete a payment method
-
-```typescript
-client.api.wallet.payments.deleteMethod(id: string): Promise<ApiWalletPaymentsDeleteMethodResponse>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
-
-**Returns:** `ApiWalletPaymentsDeleteMethodResponse`
-
-**CLI:** `hoody wallet payments methods delete`
 
 ---
 
@@ -7197,26 +7340,6 @@ client.api.wallet.payments.getCryptoIntent(id: string): Promise<ApiWalletPayment
 
 ---
 
-### `getMethod`
-
-**GET** `/api/v1/wallet/payment-methods/{id}`
-
-Get payment method by ID
-
-```typescript
-client.api.wallet.payments.getMethod(id: string): Promise<ApiWalletPaymentsGetMethodResponse>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
-
-**Returns:** `ApiWalletPaymentsGetMethodResponse`
-
-**CLI:** `hoody wallet payments methods get`
-
----
-
 ### `listCardIntents`
 
 **GET** `/api/v1/wallet/payments/card/intents`
@@ -7256,106 +7379,6 @@ client.api.wallet.payments.listCryptoIntents(options?: { limit?: number; offset?
 **Returns:** `ApiWalletPaymentsListCryptoIntentsResponse`
 
 **CLI:** `hoody wallet payments crypto intents list`
-
----
-
-### `listMethods`
-
-**GET** `/api/v1/wallet/payment-methods/`
-
-Get all payment methods
-
-```typescript
-client.api.wallet.payments.listMethods(options?: { page?: number; limit?: number }): Promise<ApiWalletPaymentsListMethodsResponse>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `page` | `number` | No | query | Page number, starting from 1. |
-| `limit` | `number` | No | query | Results per page. |
-
-**Returns:** `ApiWalletPaymentsListMethodsResponse`
-
-**CLI:** `hoody wallet payments methods list`
-
----
-
-### `listMethodsAll`
-
-**GET** `/api/v1/wallet/payment-methods/`
-
-Get all payment methods (collect all pages)
-
-```typescript
-client.api.wallet.payments.listMethodsAll(options?: { page?: number; limit?: number }): Promise<unknown[]>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `page` | `number` | No | query | Page number, starting from 1. |
-| `limit` | `number` | No | query | Results per page. |
-
-**Returns:** `unknown[]`
-
----
-
-### `listMethodsIterator`
-
-**GET** `/api/v1/wallet/payment-methods/`
-
-Get all payment methods (async iterator)
-
-```typescript
-client.api.wallet.payments.listMethodsIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<unknown>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `page` | `number` | No | query | Page number, starting from 1. |
-| `limit` | `number` | No | query | Results per page. |
-
-**Returns:** `AsyncIterableIterator<unknown>`
-
----
-
-### `setDefaultMethod`
-
-**PUT** `/api/v1/wallet/payment-methods/{id}/default`
-
-Set a payment method as default
-
-```typescript
-client.api.wallet.payments.setDefaultMethod(id: string): Promise<ApiWalletPaymentsSetDefaultMethodResponse>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
-
-**Returns:** `ApiWalletPaymentsSetDefaultMethodResponse`
-
-**CLI:** `hoody wallet payments methods default set`
-
----
-
-### `updateMethod`
-
-**PUT** `/api/v1/wallet/payment-methods/{id}`
-
-Update a payment method
-
-```typescript
-client.api.wallet.payments.updateMethod(id: string, data: ApiWalletPaymentsUpdateMethodRequest): Promise<ApiWalletPaymentsUpdateMethodResponse>
-```
-
-| Parameter | Type | Required | Location | Description |
-|-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
-| `data` | `ApiWalletPaymentsUpdateMethodRequest` | Yes | body |  |
-
-**Returns:** `ApiWalletPaymentsUpdateMethodResponse`
-
-**CLI:** `hoody wallet payments methods update`
 
 ---
 

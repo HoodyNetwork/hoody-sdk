@@ -1,4 +1,4 @@
-# `files` — 121 methods
+# `files` — 123 methods
 
 **Version:** 1.0.1
 **Accessor:** `client.files`
@@ -1179,6 +1179,40 @@ client.files.backends.update(id: string, data: FilesBackendsUpdateRequest): Prom
 
 ---
 
+## `client.files.backends.providers` (2 methods)
+
+### `getSchema`
+
+**GET** `/api/v1/backends/providers/{type}/schema`
+
+Get the connection fields for a storage provider
+
+```typescript
+client.files.backends.providers.getSchema(type: string): Promise<FilesBackendsProvidersGetSchemaResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `type` | `string` | Yes | path | Provider type from the storage catalog. |
+
+**Returns:** `FilesBackendsProvidersGetSchemaResponse`
+
+---
+
+### `list`
+
+**GET** `/api/v1/backends/providers`
+
+List supported storage providers
+
+```typescript
+client.files.backends.providers.list(): Promise<FilesBackendsProvidersListResponse>
+```
+
+**Returns:** `FilesBackendsProvidersListResponse`
+
+---
+
 ## `client.files.downloads` (6 methods)
 
 ### `cancel`
@@ -1708,7 +1742,7 @@ client.files.realpath(path: string): Promise<FilesRealpathResponse>
 Search directory
 
 ```typescript
-client.files.search(directory: string, options: { q: string; json?: ""; theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper"; colorScheme?: "light" | "dark"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent" }): Promise<FilesSearchResponse>
+client.files.search(directory: string, options: { q: string; json?: ""; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent" }): Promise<FilesSearchResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1716,8 +1750,7 @@ client.files.search(directory: string, options: { q: string; json?: ""; theme?: 
 | `directory` | `string` | Yes | path |  |
 | `q` | `string` | Yes | query | Search query (case-insensitive filename match). Maximum 512 BYTES of UTF-8 after form/percent decoding, measured both before and after Unicode lowercasing, because lowercasing can change a string's byte length in either direction. Longer queries are rejected with 400; they are not truncated. Note this is a byte limit, not a character limit, so it is deliberately not expressed as `maxLength`. |
 | `json` | `""` | No | query | Return JSON format instead of HTML |
-| `theme` | `"oc-1" \| "aura" \| "ayu" \| "carbonfox" \| "catppuccin" \| "dracula" \| "gruvbox" \| "monokai" \| "nightowl" \| "nord" \| "onedarkpro" \| "shadesofpurple" \| "solarized" \| "tokyonight" \| "vesper"` | No | query | HTML page only: colour theme of the page. Default oc-1. |
-| `colorScheme` | `"light" \| "dark"` | No | query | HTML page only: light or dark colour scheme. Without it the page follows the system setting. |
+| `colorScheme` | `"light" \| "dark" \| "system"` | No | query | Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting. |
 | `font` | `"ibm-plex-mono" \| "cascadia-code" \| "fira-code" \| "hack" \| "inconsolata" \| "intel-one-mono" \| "iosevka" \| "jetbrains-mono" \| "meslo-lgs" \| "roboto-mono" \| "source-code-pro" \| "ubuntu-mono"` | No | query | HTML page only: monospace font of the editor and listing. |
 | `fontSize` | `number` | No | query | HTML page only: editor font size in pixels. Default 14. |
 | `embedderOrigin` | `string` | No | query | HTML page only: origin of the page that embeds this one, such as https://app.example.com. The page then accepts theme and layout messages from that origin and tells it when it is ready. Only https origins are accepted. |
@@ -2249,7 +2282,7 @@ client.files.ssh.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Re
 List directory contents or download file
 
 ```typescript
-client.files.ui.getPage(path: string, options?: { json?: ""; simple?: ""; sort?: "name" | "mtime" | "size"; order?: "asc" | "desc"; hash?: ""; sha256?: ""; base64?: ""; edit?: ""; view?: ""; download?: "" | "1" | "true"; contentType?: string; history?: ""; at?: string; revision?: number; diff?: ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper"; colorScheme?: "light" | "dark"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent" }): Promise<ApiResponse<ArrayBuffer> | FilesUiGetPageResponse>
+client.files.ui.getPage(path: string, options?: { json?: ""; simple?: ""; sort?: "name" | "mtime" | "size"; order?: "asc" | "desc"; hash?: ""; sha256?: ""; base64?: ""; edit?: ""; view?: ""; download?: "" | "1" | "true"; contentType?: string; history?: ""; at?: string; revision?: number; diff?: ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent" }): Promise<ApiResponse<ArrayBuffer> | FilesUiGetPageResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2276,8 +2309,7 @@ client.files.ui.getPage(path: string, options?: { json?: ""; simple?: ""; sort?:
 | `to_ts` | `string` | No | query | Target timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with to_seq. |
 | `after_id` | `number` | No | query | Cursor for ?history pagination. Returns entries with id &gt; after_id. |
 | `limit` | `number` | No | query | Max entries to return for ?history. |
-| `theme` | `"oc-1" \| "aura" \| "ayu" \| "carbonfox" \| "catppuccin" \| "dracula" \| "gruvbox" \| "monokai" \| "nightowl" \| "nord" \| "onedarkpro" \| "shadesofpurple" \| "solarized" \| "tokyonight" \| "vesper"` | No | query | HTML page only: colour theme of the page. Default oc-1. |
-| `colorScheme` | `"light" \| "dark"` | No | query | HTML page only: light or dark colour scheme. Without it the page follows the system setting. |
+| `colorScheme` | `"light" \| "dark" \| "system"` | No | query | Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting. |
 | `font` | `"ibm-plex-mono" \| "cascadia-code" \| "fira-code" \| "hack" \| "inconsolata" \| "intel-one-mono" \| "iosevka" \| "jetbrains-mono" \| "meslo-lgs" \| "roboto-mono" \| "source-code-pro" \| "ubuntu-mono"` | No | query | HTML page only: monospace font of the editor and listing. |
 | `fontSize` | `number` | No | query | HTML page only: editor font size in pixels. Default 14. |
 | `embedderOrigin` | `string` | No | query | HTML page only: origin of the page that embeds this one, such as https://app.example.com. The page then accepts theme and layout messages from that origin and tells it when it is ready. Only https origins are accepted. |

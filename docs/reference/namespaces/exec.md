@@ -216,7 +216,7 @@ client.exec.logs.clear(options: { confirm: "true"; file?: string; type?: "all" |
 | `confirm` | `"true"` | Yes | query | Safety confirmation; must be the literal `true` or the request is rejected with 400. |
 | `file` | `string` | No | query | File query parameter |
 | `type` | `"all" \| "request" \| "access" \| "cron" \| "other"` | No | query | Which logs to clear: `all`, `request`, `access`, `cron` or `other`. Any other value is refused with 400. |
-| `olderThanDays` | `string` | No | query | OlderThanDays query parameter |
+| `olderThanDays` | `string` | No | query | Clear only the logs last written more than this many days ago: a number, 0 or more; a fraction is part of a day (`0.5` is 12 hours). `0` clears the logs last written before now (a file stamped in the future stays). Left out or empty, no age is checked. Write it as plain digits, like 25 or 0.5: no `+`, no extra leading zeros (`007`, `00.5`), no spaces, no `.5` or `5.`, no exponent (`1e3`), no hex. Any other value is refused with 400. |
 
 **Returns:** `ExecLogsClearResponse`
 
@@ -281,7 +281,7 @@ client.exec.logs.listExecutions(options: { scriptPath: string; status?: "all" | 
 | `status` | `"all" \| "failed"` | No | query | `failed` lists only calls that failed. Default `all`. |
 | `since` | `string` | No | query | ISO 8601 lower bound on `receivedAt`. Optional. |
 | `until` | `string` | No | query | ISO 8601 upper bound on `receivedAt`. Optional. |
-| `limit` | `number` | No | query | Calls per page, 1 to 100. Default 50. |
+| `limit` | `number` | No | query | Calls per page, 1 to 100. Default 50; empty is the same as left out. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `before` | `string` | No | query | The `next` value of the previous page. |
 | `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
 | `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
@@ -911,7 +911,7 @@ client.exec.schedules.listHistory(options?: { scriptPath?: string; since?: strin
 |-----------|------|----------|----------|-------------|
 | `scriptPath` | `string` | No | query | Filter entries to one script. An absolute path must be inside scripts-dir. A relative path is scoped like scripts/read: on a host that names an execId (`-exec-&lt;id&gt;`) or a subdomain, it is read as `&lt;subdomain\|default&gt;/&lt;execId&gt;/&lt;path&gt;` (`&lt;subdomain&gt;/&lt;path&gt;` when there is no execId) unless it already starts with that prefix; a `default.` subdomain counts as none. On any other host it is relative to scripts-dir. A path outside scripts-dir is 400. Optional. |
 | `since` | `string` | No | query | ISO 8601 lower bound on `ts`. Optional. |
-| `limit` | `number` | No | query | Max entries to return. Default 100, hard max 1000. |
+| `limit` | `number` | No | query | Max entries to return. Default 100; empty or `0` is the same as left out. A negative value is raised to 1 and a value above 1000 is lowered to 1000. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
 | `includeRotated` | `boolean` | No | query | When true, also scan rotated fires.log.* files (slower). |
 | `cursor` | `string` | No | query | Continuation token from a previous truncated response; resumes the backward scan where it stopped. Optional. |
 
@@ -1137,7 +1137,7 @@ client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `path` | `string` | Yes | query | Path query parameter |
-| `limit` | `number` | No | query | Versions per page, 1 to 50. Default 20. |
+| `limit` | `number` | No | query | Versions per page, 1 to 50. Default 20. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `cursor` | `string` | No | query | The `next` value of the previous page. |
 | `execId` | `string` | No | query | Optional execution scope. When provided, relative paths resolve under default/{execId}/ unless subdomain is also set. Query value takes precedence over body. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400. |
 | `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
@@ -1158,7 +1158,7 @@ client.exec.scripts.listStats(options?: { limit?: number; sort?: string }): Prom
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `limit` | `number` | No | query | Maximum number of scripts to return. Default 100. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Over raw HTTP a value with no leading number means 100 and nothing is refused. |
+| `limit` | `number` | No | query | Maximum number of scripts to return. Default 100; empty is the same as left out. A value below 1 is raised to 1 and a value above 500 is lowered to 500. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Over raw HTTP any other value is refused with 400. |
 | `sort` | `string` | No | query | Sort key: `lastActivity` (default), `requests`, `errors`, `p95` or `ws_active`. `lastActivity` puts the most recent activity first; each other key sorts descending by the matching metric. Any other value is not refused: it sorts by last activity, like `lastActivity`. |
 
 **Returns:** `ExecScriptsListStatsResponse`
@@ -1390,7 +1390,7 @@ client.exec.sdkTypes.list(options?: { kit?: string; q?: string; limit?: number; 
 |-----------|------|----------|----------|-------------|
 | `kit` | `string` | No | query | Kit to list: a client property (`files`, `api`, `exec`, `sqlite`, …), or `client` for the client's own methods (`withComputer`, `login`, …). Any letter case. An unknown kit is a 404 with `details.kits`. |
 | `q` | `string` | No | query | Words, all of which must appear in the method's path, name or summary (any letter case). |
-| `limit` | `number` | No | query | Most methods to return, 1 to 100 (default 20). `total` counts every match. |
+| `limit` | `number` | No | query | Most methods to return, 1 to 100 (default 20). `total` counts every match. Write it as plain digits, like 25: no `+`, no leading zeros, no spaces, no fraction (`16.0`), no exponent (`1e3`), no hex. Any other value is refused with 400. |
 | `raw` | `"true" \| "false" \| "1" \| "0"` | No | query | When true, also return the `.d.ts` text of the files declaring the returned methods (`dts`, at most 256 KB). Needs `kit` or `q`. |
 
 **Returns:** `ExecSdkTypesListResponse`

@@ -409,7 +409,7 @@ client.sqlite.kv.exists(key: string, options: KvExistsOptions, templateVars?: Ex
 Get value by key
 
 ```typescript
-client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>
+client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; history?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -422,6 +422,7 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 | `rebuild` | `boolean` | No | query | Directory mode only: clear the directory's cached file information (this directory only, not its subdirectories), then read the key. Ignored with at_timestamp. |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
 | `ifNoneMatch` | `string` | No | header | Answers 304 while the key's current ETag matches. |
+| `history` | `string` | No | header | skip: leave this read out of the query history. Writes are always recorded. |
 
 **Returns:** `ApiResponse<ArrayBuffer> | SqliteKvGetResponse`
 
@@ -436,7 +437,7 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 Get a key's entry
 
 ```typescript
-client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string }): Promise<SqliteKvGetEntryResponse>
+client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; history?: string }): Promise<SqliteKvGetEntryResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -446,6 +447,7 @@ client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; ti
 | `table` | `string` | No | query | Custom table name |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
 | `ifNoneMatch` | `string` | No | header | Answers 304 while the key's current ETag matches. |
+| `history` | `string` | No | header | skip: leave this read out of the query history. Writes are always recorded. |
 
 **Returns:** `SqliteKvGetEntryResponse`
 
@@ -536,7 +538,7 @@ client.sqlite.kv.increment(key: string, options: { db: string; table?: string; d
 List keys
 
 ```typescript
-client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number }): Promise<SqliteKvListResponse>
+client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; history?: string }): Promise<SqliteKvListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -549,6 +551,7 @@ client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; li
 | `after` | `string` | No | query | Cursor: list only keys that sort after this one (byte order, exclusive). Pass the previous page's next_after; a key written or deleted elsewhere between two pages never makes another key be skipped or repeated. The value is used as given, so any string works, including a key that no longer exists. Combined with offset greater than 0 or with at_timestamp it is rejected with 400 |
 | `at_timestamp` | `number` | No | query | Unix timestamp for time-travel LIST: returns the keys as they stood at that moment, in a different response envelope. 0 or omitted lists the current keys; a time in the future is rejected with 400. This listing pages by offset only: after is rejected with 400 and the response carries no next_after or has_more, so request limit and offset until an empty page, and check has_gaps and candidate_truncated. A directory (directory mode) is rejected with 400 in this mode |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
+| `history` | `string` | No | header | skip: leave this read out of the query history. Writes are always recorded. |
 
 **Returns:** `SqliteKvListResponse`
 
@@ -563,7 +566,7 @@ client.sqlite.kv.list(options: { db: string; table?: string; prefix?: string; li
 List keys (collect all pages)
 
 ```typescript
-client.sqlite.kv.listAll(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number }): Promise<unknown[]>
+client.sqlite.kv.listAll(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; history?: string }): Promise<unknown[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -576,6 +579,7 @@ client.sqlite.kv.listAll(options: { db: string; table?: string; prefix?: string;
 | `after` | `string` | No | query | Cursor: list only keys that sort after this one (byte order, exclusive). Pass the previous page's next_after; a key written or deleted elsewhere between two pages never makes another key be skipped or repeated. The value is used as given, so any string works, including a key that no longer exists. Combined with offset greater than 0 or with at_timestamp it is rejected with 400 |
 | `at_timestamp` | `number` | No | query | Unix timestamp for time-travel LIST: returns the keys as they stood at that moment, in a different response envelope. 0 or omitted lists the current keys; a time in the future is rejected with 400. This listing pages by offset only: after is rejected with 400 and the response carries no next_after or has_more, so request limit and offset until an empty page, and check has_gaps and candidate_truncated. A directory (directory mode) is rejected with 400 in this mode |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
+| `history` | `string` | No | header | skip: leave this read out of the query history. Writes are always recorded. |
 
 **Returns:** `unknown[]`
 
@@ -689,7 +693,7 @@ client.sqlite.kv.listHistory(key: string, options: { db: string; table?: string;
 List keys (async iterator)
 
 ```typescript
-client.sqlite.kv.listIterator(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number }): AsyncIterableIterator<unknown>
+client.sqlite.kv.listIterator(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; history?: string }): AsyncIterableIterator<unknown>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -702,6 +706,7 @@ client.sqlite.kv.listIterator(options: { db: string; table?: string; prefix?: st
 | `after` | `string` | No | query | Cursor: list only keys that sort after this one (byte order, exclusive). Pass the previous page's next_after; a key written or deleted elsewhere between two pages never makes another key be skipped or repeated. The value is used as given, so any string works, including a key that no longer exists. Combined with offset greater than 0 or with at_timestamp it is rejected with 400 |
 | `at_timestamp` | `number` | No | query | Unix timestamp for time-travel LIST: returns the keys as they stood at that moment, in a different response envelope. 0 or omitted lists the current keys; a time in the future is rejected with 400. This listing pages by offset only: after is rejected with 400 and the response carries no next_after or has_more, so request limit and offset until an empty page, and check has_gaps and candidate_truncated. A directory (directory mode) is rejected with 400 in this mode |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
+| `history` | `string` | No | header | skip: leave this read out of the query history. Writes are always recorded. |
 
 **Returns:** `AsyncIterableIterator<unknown>`
 
@@ -1022,7 +1027,7 @@ client.sqlite.kv.table.rollback(data: SqliteKvTableRollbackRequest | undefined, 
 Execute shareable SQL query
 
 ```typescript
-client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: number }): Promise<SqliteSqlQueryReadOnlyResponse>
+client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: number; history?: string }): Promise<SqliteSqlQueryReadOnlyResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1030,6 +1035,7 @@ client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: nu
 | `db` | `string` | Yes | query | Database file path |
 | `sql` | `string` | Yes | query | The SQL query, base64url-encoded (with or without = padding). Plain SQL text is also accepted |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
+| `history` | `string` | No | header | skip: leave this query out of the query history. |
 
 **Returns:** `SqliteSqlQueryReadOnlyResponse`
 
@@ -1044,7 +1050,7 @@ client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: nu
 Execute SQL transaction
 
 ```typescript
-client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number }): Promise<SqliteSqlRunTransactionResponse>
+client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number; history?: string }): Promise<SqliteSqlRunTransactionResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1053,6 +1059,7 @@ client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: 
 | `db` | `string` | Yes | query | Database path (absolute path, bare name, or ./name shorthand resolved to /hoody/databases/*.db) |
 | `create_db_if_missing` | `boolean` | No | query | Create database file if it is missing. The legacy alias `auto_create` is still accepted and means the same thing; the two must agree when both are sent. |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
+| `history` | `string` | No | header | skip: leave this transaction out of the query history when every item is a single read (SELECT, WITH, VALUES or EXPLAIN without a write keyword, or a pragma read with no value). Any other transaction is recorded. |
 
 **Returns:** `SqliteSqlRunTransactionResponse`
 

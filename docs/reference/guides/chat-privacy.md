@@ -184,7 +184,6 @@ request onward to a host you never approved.
 
 Notably **not** local: link-local (`169.254/16`, cloud metadata endpoints),
 CGNAT (`100.64/10`), IPv6 ULA (`fc00::/7`), IPv6 link-local (`fe80::/10`).
-Unit tests explicitly cover the IMDS SSRF guard.
 
 ### Non-allowlisted origins
 
@@ -235,8 +234,8 @@ beyond the cap are unlinked.
 
 Derived from the first user message, redacted, collapsed to single-line,
 truncated to 60 chars. `hoody chat sessions list` and `get` re-run redaction
-at READ time (`get` on every turn as well) as defense-in-depth for any
-legacy pre-redaction files.
+at READ time (`get` on every turn as well), so a stored title or turn is
+always shown redacted.
 
 ## Destructive operation confirmations
 

@@ -1,7 +1,7 @@
 # Hoody SDK — Complete Method Reference
 
 **Version:** 1.0.1
-**Total methods:** 1418
+**Total methods:** 1420
 **Namespaces:** 21
 
 ---
@@ -747,6 +747,7 @@
 |--------|------|------|---------|
 | `cancelChange` | DELETE | `/api/v1/users/me/email-change` | Cancel a pending email address change |
 | `confirmChange` | POST | `/api/v1/auth/email-change/confirm` | Confirm an email address change |
+| `disown` | POST | `/api/v1/auth/verify-email/disown` | Answer a verification email with "I didn't create this account" |
 | `sendVerification` | POST | `/api/v1/auth/resend-verification` | Resend verification email |
 | `startChange` | POST | `/api/v1/users/me/email-change` | Request an email address change |
 | `undoChange` | POST | `/api/v1/auth/email-change/revert` | Undo an email address change |
@@ -956,6 +957,7 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `dismissBar` | PUT | `/api/v1/notifications/{id}/bar/dismiss` | Close an announcement bar |
 | `getSummary` | GET | `/api/v1/notifications/summary` | Unread notification count and newest position |
 | `list` | GET | `/api/v1/notifications/` | List notifications for the authenticated user |
 | `listAll` | GET | `/api/v1/notifications/` | List notifications for the authenticated user (collect all pages) |
@@ -964,6 +966,7 @@
 | `listAnnouncementsIterator` | GET | `/api/v1/notifications/public` | Get all public notifications (async iterator) |
 | `listIterator` | GET | `/api/v1/notifications/` | List notifications for the authenticated user (async iterator) |
 | `markAllRead` | PUT | `/api/v1/notifications/read-all` | Mark all notifications as read |
+| `markBarSeen` | POST | `/api/v1/notifications/{id}/bar/seen` | Record a view of an announcement bar |
 | `markRead` | PUT | `/api/v1/notifications/{id}/read` | Mark a notification as read |
 
 ### `client.api.ip`
@@ -1117,6 +1120,8 @@
 | `listOffers` | GET | `/api/v1/offers` | Browse machines available to order |
 | `listRegions` | GET | `/api/v1/auth/available-regions` | Get available server regions |
 | `listReservations` | GET | `/api/v1/reservations` | Your reservations |
+| `rebootForced` | POST | `/api/v1/servers/{serverId}/reboot/forced` | Reboot server (forced) |
+| `rebootGraceful` | POST | `/api/v1/servers/{serverId}/reboot/graceful` | Reboot server (graceful) |
 | `rent` | POST | `/api/v1/servers/{id}/rent` | Rent server |
 | `reserveOffer` | POST | `/api/v1/offers/{id}/reserve` | Reserve an offer (charges immediately) |
 | `runCommand` | POST | `/api/v1/servers/{serverId}/execute-command` | Execute server command |
@@ -1140,8 +1145,11 @@
 | `enableAutoRenew` | PUT | `/api/v1/subserver-subscriptions/{id}/auto-renew` | Turn auto-renew on or off |
 | `get` | GET | `/api/v1/subserver-subscriptions/{id}` | One of your paid subserver subscriptions |
 | `list` | GET | `/api/v1/subserver-subscriptions` | List your paid subserver subscriptions |
-| `pay` | POST | `/api/v1/subserver-subscriptions/{id}/pay` | Pay a held subscription and resume it (charges one month) |
-| `quote` | GET | `/api/v1/subserver-subscriptions/{id}/quote` | Quote an upgrade or a payment |
+| `listHistory` | GET | `/api/v1/subserver-subscriptions/{id}/history` | History of one of your paid subserver subscriptions |
+| `listPeriods` | GET | `/api/v1/subserver-subscriptions/{id}/periods` | Billed periods of one of your paid subserver subscriptions |
+| `pay` | POST | `/api/v1/subserver-subscriptions/{id}/pay` | Pay a held subscription and resume it (charges one billing term, one month by default) |
+| `quote` | GET | `/api/v1/subserver-subscriptions/{id}/quote` | Quote an upgrade, a payment or a billing term switch |
+| `setBillingTerm` | PUT | `/api/v1/subserver-subscriptions/{id}/billing-term` | Choose the billing term of the next renewal |
 | `upgrade` | POST | `/api/v1/subserver-subscriptions/{id}/upgrade` | Upgrade a paid subserver (charges the difference) |
 
 ### `client.api.snapshots`
@@ -1213,7 +1221,7 @@
 | `listSecurityHistory` | GET | `/api/v1/users/me/security-history` | Get your account security history |
 | `listSecurityHistoryAll` | GET | `/api/v1/users/me/security-history` | Get your account security history (collect all pages) |
 | `listSecurityHistoryIterator` | GET | `/api/v1/users/me/security-history` | Get your account security history (async iterator) |
-| `redeemInvite` | POST | `/api/v1/users/me/redeem-invite` | Redeem a beta invite code |
+| `redeemInvite` | POST | `/api/v1/users/me/redeem-invite` | Redeem an invite code |
 | `retrySetup` | POST | `/api/v1/users/me/retry-setup` | Retry free-tier account setup |
 | `update` | PUT | `/api/v1/users/{id}` | Update user profile |
 
@@ -1270,19 +1278,11 @@
 |--------|------|------|---------|
 | `createCardCheckout` | POST | `/api/v1/wallet/payments/card/checkout` | Start a card payment (card checkout) |
 | `createCryptoInvoice` | POST | `/api/v1/wallet/payments/crypto/invoice` | Start a crypto payment (hosted invoice) |
-| `createMethod` | POST | `/api/v1/wallet/payment-methods/` | Add a new payment method |
-| `deleteMethod` | DELETE | `/api/v1/wallet/payment-methods/{id}` | Delete a payment method |
 | `getAvailability` | GET | `/api/v1/wallet/payment-availability` | Get top-up payment availability (providers, bounds, AI transfer fee) |
 | `getCardIntent` | GET | `/api/v1/wallet/payments/card/intents/{id}` | Get a card payment intent |
 | `getCryptoIntent` | GET | `/api/v1/wallet/payments/crypto/intents/{id}` | Get a crypto payment intent |
-| `getMethod` | GET | `/api/v1/wallet/payment-methods/{id}` | Get payment method by ID |
 | `listCardIntents` | GET | `/api/v1/wallet/payments/card/intents` | List card payment intents |
 | `listCryptoIntents` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents |
-| `listMethods` | GET | `/api/v1/wallet/payment-methods/` | Get all payment methods |
-| `listMethodsAll` | GET | `/api/v1/wallet/payment-methods/` | Get all payment methods (collect all pages) |
-| `listMethodsIterator` | GET | `/api/v1/wallet/payment-methods/` | Get all payment methods (async iterator) |
-| `setDefaultMethod` | PUT | `/api/v1/wallet/payment-methods/{id}/default` | Set a payment method as default |
-| `updateMethod` | PUT | `/api/v1/wallet/payment-methods/{id}` | Update a payment method |
 
 ## `browser` (29 methods)
 
@@ -1842,7 +1842,7 @@
 | `list` | GET | `/api/v1/exec/tests/list` | List Script Tests |
 | `set` | PUT | `/api/v1/exec/tests/put` | Put Script Tests |
 
-## `files` (121 methods)
+## `files` (123 methods)
 
 ### `client.files.archives`
 
@@ -1911,6 +1911,13 @@
 | `list` | GET | `/api/v1/backends` | List all backends |
 | `test` | GET | `/api/v1/backends/{id}/test` | Test backend connection |
 | `update` | PUT | `/api/v1/backends/{id}` | Update backend credentials |
+
+### `client.files.backends.providers`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `getSchema` | GET | `/api/v1/backends/providers/{type}/schema` | Get the connection fields for a storage provider |
+| `list` | GET | `/api/v1/backends/providers` | List supported storage providers |
 
 ### `client.files.downloads`
 
@@ -2679,7 +2686,7 @@
 | `list` | GET | `/api/v1/watch/watchers` | List Watchers |
 | `listAll` | GET | `/api/v1/watch/watchers` | List Watchers (collect all pages) |
 | `listIterator` | GET | `/api/v1/watch/watchers` | List Watchers (async iterator) |
-| `update` | PATCH | `/api/v1/watch/watchers/{id}` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The drain is bounded: if the old backend has not finished within 5 seconds (a backstop against a wedged backend), the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. |
+| `update` | PATCH | `/api/v1/watch/watchers/{id}` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. |
 
 ## Hand-written client helpers
 

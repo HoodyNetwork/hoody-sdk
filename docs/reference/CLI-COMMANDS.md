@@ -1,7 +1,7 @@
 # Hoody CLI — Complete Command Reference
 
 **Version:** 1.0.1
-**Total commands:** 1187
+**Total commands:** 1184
 **Command groups:** 44
 **Top-level utility commands:** 23
 
@@ -65,7 +65,7 @@ HTTP activity logs and access statistics
 | `hoody activity list` |  | read | Get activity logs | `api.activity.list` | `hoody activity list --page 1 --limit 50` |
 | `hoody activity stats` |  | read | Get activity stats | `api.activity.getStats` | `hoody activity stats` |
 
-## `hoody agent` — 318 commands
+## `hoody agent` — 317 commands
 
 AI agent — sessions, prompting, models, skills, memory, todos, workflows
 
@@ -73,7 +73,6 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 |---------|---------|----------|---------|----------|---------|
 | `hoody agent bots voice connect` |  | action | Talk to a Bot by voice from this terminal: microphone in, spoken reply out, live transcript (long-running, Ctrl+C to stop) | `client.agent.bots.connectVoice` | `hoody agent bots voice connect --id chief` |
 | `hoody agent login` |  | write | Sign the computer's agent in to Hoody with an API token read from stdin | `client.agent.login` | `hoody agent login -c COMPUTER_ID < token.txt` |
-| `hoody agent open` |  | action | Open the Hoody Agent kit in your browser |  | `hoody agent open` |
 | `hoody agent acp credentialimports apply` |  | destructive | Apply a Claude Code credential import preview by its token | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply --agent claude --preview-token <preview_token> --overwrite` |
 | `hoody agent acp credentialimports preview` |  | write | Preview importing Claude Code credentials into a computer; returns a preview token | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview --agent claude --source-kind host --target-computer <target_computer>` |
 | `hoody agent acp disable` |  | write | Disable a delegated ACP agent | `agent.acp.disable` | `hoody agent acp disable --agent claude` |
@@ -399,7 +398,7 @@ Hoody AI catalog and models
 | `hoody ai freeusage get` |  | read | Show how much of each of your servers' free AI allowance is used | `api.ai.getFreeUsage` | `hoody ai freeusage get --watch 2s` |
 | `hoody ai models list` |  | read | List available AI models (Hoody catalog) | `api.ai.listModels` | `hoody ai models list --watch 2s` |
 
-## `hoody auth` — 41 commands
+## `hoody auth` — 42 commands
 
 Authentication, tokens, and 2FA
 
@@ -421,6 +420,7 @@ Authentication, tokens, and 2FA
 | `hoody auth email change confirm` |  | write | Confirm an email change with the link token | `api.auth.email.confirmChange` | `hoody auth email change confirm --link-token <token>` |
 | `hoody auth email change start` |  | write | Start changing the account email (needs the password, and a 2FA code when 2FA is on) | `api.auth.email.startChange` | `hoody auth email change start --new-email new.name@example.com --current-password <current_password>` |
 | `hoody auth email change undo` |  | destructive | Undo an email change from the old address (ends every session) | `api.auth.email.undoChange` | `hoody auth email change undo --link-token <token> -y` |
+| `hoody auth email disown` |  | write | Answer a verification email with "I didn't create this account" | `api.auth.email.disown` | `hoody auth email disown --link-token <token>` |
 | `hoody auth email verification send` |  | write | Resend verification email | `api.auth.email.sendVerification` | `hoody auth email verification send --email user@example.com` |
 | `hoody auth email verify` |  | write | Verify email address | `api.auth.email.verify` | `hoody auth email verify --link-token <token> --response-mode tokens --print-token` |
 | `hoody auth identityclaims create` |  | action | Issue a signed identity claim bound to an audience | `api.auth.createIdentityClaim` | `hoody auth identityclaims create --audience myapp.example.com --expires-in 3600` |
@@ -495,7 +495,7 @@ Browser automation and control
 | `hoody browser snapshot get` |  | read | Accessibility snapshot of a tab with element refs | `browser.page.getSnapshot` | `hoody browser snapshot get --browser-id 1 --tab-id 1` |
 | `hoody browser start` |  | action | Create or retrieve browser instance | `browser.instances.start` | `hoody browser start --browser-id 1 --fingerprint-id default` |
 | `hoody browser stats` |  | read | Server metrics | `browser.kit.getStats` | `hoody browser stats` |
-| `hoody browser stop` |  | action | Stop browser instance | `browser.instances.stop` | `hoody browser stop --browser-id 1` |
+| `hoody browser stop` |  | action | Stop browser instance | `browser.instances.stop` | `hoody browser stop --browser-id 1 --expected-generation gen_4a1c9f2b7d3e5081` |
 | `hoody browser tabs close` |  | write | Close a browser tab | `browser.tabs.close` | `hoody browser tabs close --browser-id 1 --start` |
 | `hoody browser tabs list` |  | read | List browser tabs | `browser.tabs.list` | `hoody browser tabs list --browser-id 1 --start` |
 | `hoody browser text get` |  | read | Get page text | `browser.page.getText` | `hoody browser text get --browser-id 1 --tab-id 1` |
@@ -886,7 +886,7 @@ File operations and remote backends
 | `hoody files backends ulozto create` |  | write | Connect to ulozto backend | `files.backends.createUlozto` | `hoody files backends ulozto create --description 'My description' --encoding 50438146` |
 | `hoody files backends update` |  | write | Update backend credentials | `files.backends.update` | `hoody files backends update abc-123 --credential pass=s3cret` |
 | `hoody files backends webdav create` |  | write | Connect to webdav backend | `files.backends.createWebdav` | `hoody files backends webdav create --auth-redirect --description 'My description' --url https://example.com` |
-| `hoody files backends yandex create` |  | write | Connect to yandex backend | `files.backends.createYandex` | `hoody files backends yandex create --auth-url https://example.com/auth --client-credentials` |
+| `hoody files backends yandex create` |  | write | Connect to yandex backend | `files.backends.createYandex` | `hoody files backends yandex create --app-folder --auth-url https://example.com/auth` |
 | `hoody files backends zoho create` |  | write | Connect to zoho backend | `files.backends.createZoho` | `hoody files backends zoho create --auth-url https://example.com/auth --client-credentials` |
 | `hoody files chmod` |  | write | Change file permissions | `files.chmod` | `hoody files chmod /home/user/file.txt --chmod 755` |
 | `hoody files chown` |  | write | Change file ownership | `files.chown` | `hoody files chown /home/user/file.txt --chown user:group` |
@@ -919,7 +919,7 @@ File operations and remote backends
 | `hoody files move` |  | write | Move file or directory | `files.move` | `hoody files move /home/user/file.txt --move-to <move_to>` |
 | `hoody files realpath` |  | read | Resolve canonical path (realpath) | `files.realpath` | `hoody files realpath /home/user/file.txt` |
 | `hoody files s3 get` |  | read | Access file from S3 | `files.s3.get` | `hoody files s3 get /home/user/file.txt --server s3.amazonaws.com --s3-bucket <s3_bucket> --s3-region us-east-1` |
-| `hoody files search` |  | read | Search directory | `files.search` | `hoody files search /home/user/src --query <q> --theme oc-1 --color-scheme light` |
+| `hoody files search` |  | read | Search directory | `files.search` | `hoody files search /home/user/src --query <q> --color-scheme light --font ibm-plex-mono` |
 | `hoody files ssh get` |  | read | Access file via SSH/SFTP | `files.ssh.get` | `hoody files ssh get /home/user/file.txt --server nas.local:22 --user alice --pass <pass>` |
 | `hoody files ssh upload` |  | write | Upload file via SSH/SFTP | `files.ssh.upload` | `hoody files ssh upload /home/user/file.txt --server nas.local:22 --user alice --pass <pass> --input ./local-file` |
 | `hoody files stat` |  | read | Get file metadata (stat) | `files.stat` | `hoody files stat /home/user/file.txt` |
@@ -969,13 +969,14 @@ Computer image marketplace (list, buy, rate, import, icon)
 | `hoody images list` |  | read | List public images; List your own images | `api.images.listPublic`, `api.images.listMine` | `hoody images list --os debian --architecture amd64` |
 | `hoody images rate` |  | write | Rate image | `api.images.rate` | `hoody images rate 64f1a2b3c4d5e6f7a8b9c0d1 --rating 5` |
 
-## `hoody inbox` — 4 commands
+## `hoody inbox` — 5 commands
 
 Platform account notification inbox
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
-| `hoody inbox announcements list` |  | read | Get all public notifications | `api.inbox.listAnnouncements` | `hoody inbox announcements list --watch 2s` |
+| `hoody inbox announcements list` |  | read | Get all public notifications | `api.inbox.listAnnouncements` | `hoody inbox announcements list --display inbox --watch 2s` |
+| `hoody inbox bar dismiss` |  | write | Close an announcement bar | `api.inbox.dismissBar` | `hoody inbox bar dismiss 64f1a2b3c4d5e6f7a8b9c0d1 --rev 10` |
 | `hoody inbox list` |  | read | Get all notifications for the authenticated user | `api.inbox.list` | `hoody inbox list --limit 20 --unread` |
 | `hoody inbox markread` |  | write | Mark a notification as read; Mark every notification as read | `api.inbox.markRead`, `api.inbox.markAllRead` | `hoody inbox markread 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody inbox summary get` |  | read | Show the unread notification count and newest position | `api.inbox.getSummary` | `hoody inbox summary get` |
@@ -1188,7 +1189,7 @@ Global proxy routing, aliases, and logs. For per-computer request hooks, permiss
 | `hoody proxy aliases enable` |  | write | Enable a proxy alias | `api.proxy.aliases.enable` | `hoody proxy aliases enable 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody proxy aliases get` |  | read | Get proxy alias by ID | `api.proxy.aliases.get` | `hoody proxy aliases get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody proxy aliases list` |  | read | List proxy aliases | `api.proxy.aliases.list` | `hoody proxy aliases list --project-id 64f1a2b3c4d5e6f7a8b9c0d1 --computer-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody proxy aliases update` |  | write | Update proxy alias | `api.proxy.aliases.update` | `hoody proxy aliases update 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --index 10` |
+| `hoody proxy aliases update` |  | write | Update proxy alias | `api.proxy.aliases.update` | `hoody proxy aliases update 64f1a2b3c4d5e6f7a8b9c0d1 --index 10 --target-path /home/user/file.txt` |
 | `hoody proxy logs list` |  | read | Query centralized logs | `proxyLogs.list` | `hoody proxy logs list --limit 200 --path /home/user/file.txt` |
 | `hoody proxy logs stats` |  | read | Get log statistics | `proxyLogs.getStats` | `hoody proxy logs stats --path /home/user/file.txt --status 100` |
 | `hoody proxy logs stream` |  | read | Live-tail logs over Server-Sent Events | `proxyLogs.stream` | `hoody proxy logs stream --kind request --source backend` |
@@ -1250,7 +1251,7 @@ Application resolution across multiple package sources (Hoody Run)
 | `hoody run sources update` |  | write | Update a package source | `run.sources.update` | `hoody run sources update abc-123 --enabled --priority 100` |
 | `hoody run test` |  | read | Plan a run and show the command, missing requirements and effective policy | `run.test` | `hoody run test --app firefox --os linux --kind gui` |
 
-## `hoody servers` — 26 commands
+## `hoody servers` — 28 commands
 
 Server rental marketplace, rentals, and remote commands
 
@@ -1266,8 +1267,9 @@ Server rental marketplace, rentals, and remote commands
 | `hoody servers offers list` |  | read | List machines available to order | `api.servers.listOffers` | `hoody servers offers list --discounted-only --locale de` |
 | `hoody servers offers reserve` |  | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key> -y` |
 | `hoody servers plans list` |  | read | List the paid subserver plans you can buy | `api.servers.plans.list` | `hoody servers plans list --watch 2s` |
-| `hoody servers plans quote` |  | read | Quote the price of a paid subserver plan | `api.servers.plans.quote` | `hoody servers plans quote <plan-id> --region eu-west-1` |
+| `hoody servers plans quote` |  | read | Quote the price of a paid subserver plan | `api.servers.plans.quote` | `hoody servers plans quote <plan-id> --region eu-west-1 --term-months 1` |
 | `hoody servers plans regions` |  | read | List the regions a paid subserver plan is sold in | `api.servers.plans.listRegions` | `hoody servers plans regions <plan-id> --watch 2s` |
+| `hoody servers reboot` |  | action | Stop your running computers cleanly, then restart the server; Restart the server now, without stopping its computers first | `api.servers.rebootGraceful`, `api.servers.rebootForced` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody servers regions list` |  | read | Get available server regions | `api.servers.listRegions` | `hoody servers regions list --watch 2s` |
 | `hoody servers rent` |  | write | Rent server | `api.servers.rent` | `hoody servers rent 64f1a2b3c4d5e6f7a8b9c0d1 --pool-id 64f1a2b3c4d5e6f7a8b9c0d1 --rental-days 10 --max-charge-cents 9500 -y` |
 | `hoody servers reservations get` |  | read | Show one of your reservations | `api.servers.getReservation` | `hoody servers reservations get <id>` |
@@ -1275,13 +1277,14 @@ Server rental marketplace, rentals, and remote commands
 | `hoody servers stats` |  | read | Live CPU, memory and disk usage of a rental | `api.servers.getStats` | `hoody servers stats 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody servers subscriptions autorenew disable` |  | destructive | Turn off auto-renew for a server subscription | `api.servers.subscriptions.disableAutoRenew` | `hoody servers subscriptions autorenew disable <id> -y` |
 | `hoody servers subscriptions autorenew enable` |  | destructive | Turn on auto-renew for a server subscription | `api.servers.subscriptions.enableAutoRenew` | `hoody servers subscriptions autorenew enable <id> -y` |
-| `hoody servers subscriptions buy` |  | write | Buy a paid subserver and charge your wallet immediately | `api.servers.subscriptions.buy` | `hoody servers subscriptions buy --plan-id <plan-id> --region eu-west-1 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
+| `hoody servers subscriptions billingterm set` |  | write | Choose the billing term the next renewal of a paid subserver bills (nothing is charged now) | `api.servers.subscriptions.setBillingTerm` | `hoody servers subscriptions billingterm set <id> --term-months 10 -y` |
+| `hoody servers subscriptions buy` |  | write | Buy a paid subserver and charge your wallet immediately | `api.servers.subscriptions.buy` | `hoody servers subscriptions buy --plan-id 64f1a2b3c4d5e6f7a8b9c0d1 --term-months 10 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
 | `hoody servers subscriptions cancel` |  | destructive | Cancel a paid subserver subscription (no refund; held after the paid period) | `api.servers.subscriptions.cancel` | `hoody servers subscriptions cancel <id> -y` |
 | `hoody servers subscriptions get` |  | read | Show one of your paid subserver subscriptions | `api.servers.subscriptions.get` | `hoody servers subscriptions get <id>` |
 | `hoody servers subscriptions list` |  | read | List your paid subserver subscriptions | `api.servers.subscriptions.list` | `hoody servers subscriptions list --limit 50 --offset 0` |
-| `hoody servers subscriptions pay` |  | write | Pay a held subscription and resume it (charges one month) | `api.servers.subscriptions.pay` | `hoody servers subscriptions pay <id> --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
-| `hoody servers subscriptions quote` |  | read | Quote an upgrade of, or a payment for, a subscription | `api.servers.subscriptions.quote` | `hoody servers subscriptions quote <id> --action upgrade --plan-id <plan-id> --region eu-west-1` |
-| `hoody servers subscriptions upgrade` |  | write | Upgrade a paid subserver and charge the difference | `api.servers.subscriptions.upgrade` | `hoody servers subscriptions upgrade <id> --plan-id <plan-id> --region eu-west-1 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
+| `hoody servers subscriptions pay` |  | write | Pay a held subscription and resume it (charges one billing term, one month by default) | `api.servers.subscriptions.pay` | `hoody servers subscriptions pay <id> --term-months 10 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
+| `hoody servers subscriptions quote` |  | read | Quote an upgrade, a payment or a billing term switch of a subscription | `api.servers.subscriptions.quote` | `hoody servers subscriptions quote <id> --action upgrade --plan-id <plan-id> --region eu-west-1` |
+| `hoody servers subscriptions upgrade` |  | write | Upgrade a paid subserver and charge the difference | `api.servers.subscriptions.upgrade` | `hoody servers subscriptions upgrade <id> --plan-id 64f1a2b3c4d5e6f7a8b9c0d1 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
 
 ## `hoody snapshots` — 5 commands
 
@@ -1289,11 +1292,11 @@ Computer snapshots
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
-| `hoody snapshots alias set` |  | write | Update snapshot alias | `api.snapshots.setAlias` | `hoody snapshots alias set my-resource --alias my-resource` |
+| `hoody snapshots alias set` |  | write | Update snapshot alias | `api.snapshots.setAlias` | `hoody snapshots alias set my-resource --expected-created-at 2025-01-15T10:30:00.000Z --alias my-resource` |
 | `hoody snapshots create` |  | write | Create computer snapshot | `api.snapshots.create` | `hoody snapshots create --alias my-resource --expiry 10` |
 | `hoody snapshots delete` |  | destructive | Delete computer snapshot | `api.snapshots.delete` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 snapshots delete my-resource -y` |
 | `hoody snapshots list` |  | read | Get computer snapshots | `api.snapshots.list` | `hoody snapshots list --watch 2s` |
-| `hoody snapshots restore` |  | action | Restore computer from snapshot | `api.snapshots.restore` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 snapshots restore my-resource -y` |
+| `hoody snapshots restore` |  | action | Restore computer from snapshot | `api.snapshots.restore` | `hoody snapshots restore my-resource --expected-created-at 2025-01-15T10:30:00.000Z --request-id 3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b -y` |
 
 ## `hoody storage` — 10 commands
 
@@ -1405,7 +1408,7 @@ Secure key-value vault
 |---------|---------|----------|---------|----------|---------|
 | `hoody vault clear` |  | destructive | Clear the vault of the current realm | `api.vault.clear` | `hoody vault clear -y` |
 | `hoody vault delete` |  | destructive | Delete vault key | `api.vault.delete` | `hoody vault delete <key> -y` |
-| `hoody vault get` |  | read | Get vault key | `api.vault.get` | `hoody vault get <key>` |
+| `hoody vault get` |  | read | Get vault key | `api.vault.get` | `hoody vault get <key> --if-missing empty` |
 | `hoody vault list` |  | read | List vault keys | `api.vault.list` | `hoody vault list --watch 2s` |
 | `hoody vault set` |  | write | Set vault key | `api.vault.set` | `hoody vault set <key> --value '{"api_key": "sk_test_123456", "encrypted": true}'` |
 | `hoody vault stats` |  | read | Get vault statistics | `api.vault.getStats` | `hoody vault stats` |
@@ -1469,7 +1472,7 @@ Virtual machines: create, run and snapshot VMs inside the computer
 | `hoody vm unidentifiedruns list` |  | read | List VM runs that hold memory under no VM name | `vm.unidentifiedRuns.list` | `hoody vm unidentifiedruns list --watch 2s` |
 | `hoody vm update` |  | write | Reconfigure a VM that is not running (memory, CPU count, disk size, display, CD-ROMs, port forwards, autostart, disk limits) | `vm.vms.update` | `hoody vm update my-resource --memory-mib 10 --vcpus 10` |
 
-## `hoody wallet` — 26 commands
+## `hoody wallet` — 20 commands
 
 Balances, transactions, payments, and invoices
 
@@ -1493,12 +1496,6 @@ Balances, transactions, payments, and invoices
 | `hoody wallet payments crypto intents get` |  | read | Get one crypto payment intent | `api.wallet.payments.getCryptoIntent` | `hoody wallet payments crypto intents get 665f1f77bcf86cd799439012` |
 | `hoody wallet payments crypto intents list` |  | read | List your crypto payment intents | `api.wallet.payments.listCryptoIntents` | `hoody wallet payments crypto intents list --limit 20 --offset 0` |
 | `hoody wallet payments crypto invoices create` |  | write | Create a crypto payment invoice to add funds | `api.wallet.payments.createCryptoInvoice` | `hoody wallet payments crypto invoices create --amount 25.00 -y` |
-| `hoody wallet payments methods create` |  | write | Add a new payment method | `api.wallet.payments.createMethod` | `hoody wallet payments methods create --type credit_card --name my-resource --details @details.json --is-default` |
-| `hoody wallet payments methods default set` |  | write | Set a payment method as default | `api.wallet.payments.setDefaultMethod` | `hoody wallet payments methods default set 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody wallet payments methods delete` |  | destructive | Delete a payment method | `api.wallet.payments.deleteMethod` | `hoody wallet payments methods delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody wallet payments methods get` |  | read | Get payment method by ID | `api.wallet.payments.getMethod` | `hoody wallet payments methods get 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody wallet payments methods list` |  | read | Get all payment methods | `api.wallet.payments.listMethods` | `hoody wallet payments methods list --page 1 --limit 100` |
-| `hoody wallet payments methods update` |  | write | Update a payment method | `api.wallet.payments.updateMethod` | `hoody wallet payments methods update 64f1a2b3c4d5e6f7a8b9c0d1 --name my-resource --details @details.json` |
 | `hoody wallet transactions get` |  | read | Get transaction by ID | `api.wallet.getTransaction` | `hoody wallet transactions get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet transactions list` |  | read | List transactions | `api.wallet.listTransactions` | `hoody wallet transactions list --page 1 --limit 20` |
 

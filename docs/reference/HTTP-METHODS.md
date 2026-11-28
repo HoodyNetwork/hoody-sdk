@@ -1,7 +1,7 @@
 # Hoody API — HTTP Endpoint Reference
 
 **Version:** 1.0.1
-**Total endpoints:** 1227
+**Total endpoints:** 1231
 **Namespaces:** 21
 
 Every HTTP endpoint on the public Hoody API, paired with the typed SDK method
@@ -353,7 +353,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `api` — 280 endpoints
+## `api` — 282 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -392,6 +392,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/auth/tokens/templates` | `api.auth.tokens.listTemplates` | `hoody auth tokens templates list` | List permission templates |
 | POST | `/api/v1/auth/two-factor/undo` | `api.auth.twoFactor.undoEnrollment` | `hoody auth 2fa enrollment undo` | Undo a two-factor enrollment ("this was not me") |
 | POST | `/api/v1/auth/verify-email` | `api.auth.email.verify` | `hoody auth email verify` | Verify email address |
+| POST | `/api/v1/auth/verify-email/disown` | `api.auth.email.disown` | `hoody auth email disown` | Answer a verification email with "I didn't create this account" |
 | GET | `/api/v1/bot-urls` | `api.botUrls.list` | `hoody boturls list` | List your Bot URLs |
 | POST | `/api/v1/bot-urls` | `api.botUrls.create` | `hoody boturls create` | Create a Bot URL |
 | DELETE | `/api/v1/bot-urls/{id}` | `api.botUrls.delete` | `hoody boturls delete` | Delete a Bot URL |
@@ -489,6 +490,8 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/meta/public-key` | `api.meta.getPublicKey` | `hoody meta publickey get` | Get Hoody API Signing Public Key |
 | GET | `/api/v1/meta/subserver-plans` | `api.servers.plans.listPublic` | — | List public subserver plans |
 | GET | `/api/v1/notifications/` | `api.inbox.list` | `hoody inbox list` | List notifications for the authenticated user |
+| PUT | `/api/v1/notifications/{id}/bar/dismiss` | `api.inbox.dismissBar` | `hoody inbox bar dismiss` | Close an announcement bar |
+| POST | `/api/v1/notifications/{id}/bar/seen` | `api.inbox.markBarSeen` | — | Record a view of an announcement bar |
 | PUT | `/api/v1/notifications/{id}/read` | `api.inbox.markRead` | `hoody inbox markread` | Mark a notification as read |
 | GET | `/api/v1/notifications/public` | `api.inbox.listAnnouncements` | `hoody inbox announcements list` | Get all public notifications |
 | PUT | `/api/v1/notifications/read-all` | `api.inbox.markAllRead` | `hoody inbox markread` | Mark all notifications as read |
@@ -553,6 +556,8 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/servers/{id}/rent` | `api.servers.rent` | `hoody servers rent` | Rent server |
 | GET | `/api/v1/servers/{serverId}/available-commands` | `api.servers.listCommands` | `hoody servers commands list` | Get available commands |
 | POST | `/api/v1/servers/{serverId}/execute-command` | `api.servers.runCommand` | `hoody servers commands run` | Execute server command |
+| POST | `/api/v1/servers/{serverId}/reboot/forced` | `api.servers.rebootForced` | `hoody servers reboot` | Reboot server (forced) |
+| POST | `/api/v1/servers/{serverId}/reboot/graceful` | `api.servers.rebootGraceful` | `hoody servers reboot` | Reboot server (graceful) |
 | GET | `/api/v1/servers/available` | `api.servers.listMarketplace` | `hoody servers marketplace list` | Browse rental marketplace |
 | GET | `/api/v1/storage/incoming` | `api.storage.incoming.list` | `hoody storage incoming list` | Get all incoming shares |
 | GET | `/api/v1/storage/shares` | `api.storage.shares.list` | `hoody storage shares list` | List all your storage shares |
@@ -563,9 +568,12 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/subserver-subscriptions` | `api.servers.subscriptions.buy` | `hoody servers subscriptions buy` | Buy a paid subserver (charges immediately) |
 | GET | `/api/v1/subserver-subscriptions/{id}` | `api.servers.subscriptions.get` | `hoody servers subscriptions get` | One of your paid subserver subscriptions |
 | PUT | `/api/v1/subserver-subscriptions/{id}/auto-renew` | `api.servers.subscriptions.enableAutoRenew` | `hoody servers subscriptions autorenew enable` | Turn auto-renew on or off |
+| PUT | `/api/v1/subserver-subscriptions/{id}/billing-term` | `api.servers.subscriptions.setBillingTerm` | `hoody servers subscriptions billingterm set` | Choose the billing term of the next renewal |
 | POST | `/api/v1/subserver-subscriptions/{id}/cancel` | `api.servers.subscriptions.cancel` | `hoody servers subscriptions cancel` | Cancel a paid subserver subscription |
-| POST | `/api/v1/subserver-subscriptions/{id}/pay` | `api.servers.subscriptions.pay` | `hoody servers subscriptions pay` | Pay a held subscription and resume it (charges one month) |
-| GET | `/api/v1/subserver-subscriptions/{id}/quote` | `api.servers.subscriptions.quote` | `hoody servers subscriptions quote` | Quote an upgrade or a payment |
+| GET | `/api/v1/subserver-subscriptions/{id}/history` | `api.servers.subscriptions.listHistory` | — | History of one of your paid subserver subscriptions |
+| POST | `/api/v1/subserver-subscriptions/{id}/pay` | `api.servers.subscriptions.pay` | `hoody servers subscriptions pay` | Pay a held subscription and resume it (charges one billing term, one month by default) |
+| GET | `/api/v1/subserver-subscriptions/{id}/periods` | `api.servers.subscriptions.listPeriods` | — | Billed periods of one of your paid subserver subscriptions |
+| GET | `/api/v1/subserver-subscriptions/{id}/quote` | `api.servers.subscriptions.quote` | `hoody servers subscriptions quote` | Quote an upgrade, a payment or a billing term switch |
 | POST | `/api/v1/subserver-subscriptions/{id}/upgrade` | `api.servers.subscriptions.upgrade` | `hoody servers subscriptions upgrade` | Upgrade a paid subserver (charges the difference) |
 | GET | `/api/v1/subserver-subscriptions/quote` | `api.servers.plans.quote` | `hoody servers plans quote` | Quote a paid subserver purchase |
 | GET | `/api/v1/subserver-subscriptions/regions` | `api.servers.plans.listRegions` | `hoody servers plans regions` | List the regions a paid subserver plan is sold in |
@@ -602,7 +610,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/users/me/free-ai-usage` | `api.ai.getFreeUsage` | `hoody ai freeusage get` | Get free AI usage for your servers |
 | GET | `/api/v1/users/me/free-tier-status` | `api.users.getFreeTierStatus` | `hoody users freetier status` | Get free-tier claim status |
 | POST | `/api/v1/users/me/onboarding` | `api.users.completeOnboardingMilestone` | `hoody users onboardingmilestones complete` | Mark an onboarding milestone as completed |
-| POST | `/api/v1/users/me/redeem-invite` | `api.users.redeemInvite` | `hoody users invites redeem` | Redeem a beta invite code |
+| POST | `/api/v1/users/me/redeem-invite` | `api.users.redeemInvite` | `hoody users invites redeem` | Redeem an invite code |
 | POST | `/api/v1/users/me/retry-setup` | `api.users.retrySetup` | `hoody users setup retry` | Retry free-tier account setup |
 | GET | `/api/v1/users/me/security-history` | `api.users.listSecurityHistory` | `hoody users securityhistory list` | Get your account security history |
 | DELETE | `/api/v1/vault` | `api.vault.clear` | `hoody vault clear` | Clear the vault of the current realm |
@@ -622,12 +630,6 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/wallet/invoices/{id}/pdf` | `api.wallet.invoices.download` | `hoody wallet invoices download` | Download invoice PDF |
 | POST | `/api/v1/wallet/invoices/generate/{id}` | `api.wallet.invoices.create` | `hoody wallet invoices create` | Generate invoice for transaction |
 | GET | `/api/v1/wallet/payment-availability` | `api.wallet.payments.getAvailability` | `hoody wallet payments availability get` | Get top-up payment availability (providers, bounds, AI transfer fee) |
-| GET | `/api/v1/wallet/payment-methods/` | `api.wallet.payments.listMethods` | `hoody wallet payments methods list` | Get all payment methods |
-| POST | `/api/v1/wallet/payment-methods/` | `api.wallet.payments.createMethod` | `hoody wallet payments methods create` | Add a new payment method |
-| DELETE | `/api/v1/wallet/payment-methods/{id}` | `api.wallet.payments.deleteMethod` | `hoody wallet payments methods delete` | Delete a payment method |
-| GET | `/api/v1/wallet/payment-methods/{id}` | `api.wallet.payments.getMethod` | `hoody wallet payments methods get` | Get payment method by ID |
-| PUT | `/api/v1/wallet/payment-methods/{id}` | `api.wallet.payments.updateMethod` | `hoody wallet payments methods update` | Update a payment method |
-| PUT | `/api/v1/wallet/payment-methods/{id}/default` | `api.wallet.payments.setDefaultMethod` | `hoody wallet payments methods default set` | Set a payment method as default |
 | POST | `/api/v1/wallet/payments/card/checkout` | `api.wallet.payments.createCardCheckout` | `hoody wallet payments card checkout create` | Start a card payment (card checkout) |
 | GET | `/api/v1/wallet/payments/card/intents` | `api.wallet.payments.listCardIntents` | `hoody wallet payments card intents list` | List card payment intents |
 | GET | `/api/v1/wallet/payments/card/intents/{id}` | `api.wallet.payments.getCardIntent` | `hoody wallet payments card intents get` | Get a card payment intent |
@@ -932,7 +934,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `files` — 121 endpoints
+## `files` — 123 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -1005,6 +1007,8 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/backends/pixeldrain` | `files.backends.createPixeldrain` | `hoody files backends pixeldrain create` | Connect to pixeldrain backend |
 | POST | `/api/v1/backends/premiumizeme` | `files.backends.createPremiumizeme` | `hoody files backends premiumizeme create` | Connect to premiumizeme backend |
 | POST | `/api/v1/backends/protondrive` | `files.backends.createProtondrive` | `hoody files backends protondrive create` | Connect to protondrive backend |
+| GET | `/api/v1/backends/providers` | `files.backends.providers.list` | — | List supported storage providers |
+| GET | `/api/v1/backends/providers/{type}/schema` | `files.backends.providers.getSchema` | — | Get the connection fields for a storage provider |
 | POST | `/api/v1/backends/putio` | `files.backends.createPutio` | `hoody files backends putio create` | Connect to putio backend |
 | POST | `/api/v1/backends/qingstor` | `files.backends.createQingstor` | `hoody files backends qingstor create` | Connect to qingstor backend |
 | POST | `/api/v1/backends/quatrix` | `files.backends.createQuatrix` | `hoody files backends quatrix create` | Connect to quatrix backend |
@@ -1383,7 +1387,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/watch/watchers` | `watch.watchers.create` | `hoody watch create` | Create Watcher |
 | DELETE | `/api/v1/watch/watchers/{id}` | `watch.watchers.delete` | `hoody watch delete` | Delete Watcher |
 | GET | `/api/v1/watch/watchers/{id}` | `watch.watchers.get` | `hoody watch get` | Get Watcher |
-| PATCH | `/api/v1/watch/watchers/{id}` | `watch.watchers.update` | `hoody watch update` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The drain is bounded: if the old backend has not finished within 5 seconds (a backstop against a wedged backend), the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. |
+| PATCH | `/api/v1/watch/watchers/{id}` | `watch.watchers.update` | `hoody watch update` | Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend. |
 | GET | `/api/v1/watch/watchers/{id}/events` | `watch.events.list` | `hoody watch events list` | List Watcher Events |
 | GET | `/api/v1/watch/watchers/{id}/events/sse` | `watch.events.stream` | `hoody watch events stream` | Stream Watcher Events Sse |
 | GET | `/api/v1/watch/watchers/{id}/events/ws` | `watch.events.connect` | — | Stream Watcher Events Ws |

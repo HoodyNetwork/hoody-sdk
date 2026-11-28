@@ -14,7 +14,7 @@
 | [`display`](display.md) | Launch and stream a GUI desktop — windows, input, and screenshots. | 46 | 10 | `client.display` |
 | [`egress`](egress.md) |  | 5 | 2 | `client.egress` |
 | [`exec`](exec.md) | Run commands and turn scripts into callable HTTP endpoints. | 83 | 20 | `client.exec` |
-| [`files`](files.md) | Read, write, stream, and mount the computer filesystem. | 121 | 16 | `client.files` |
+| [`files`](files.md) | Read, write, stream, and mount the computer filesystem. | 123 | 17 | `client.files` |
 | [`notes`](notes.md) | Store and retrieve structured notes. | 77 | 17 | `client.notes` |
 | [`notifications`](notifications.md) | Send and manage notifications and their delivery channels. | 15 | 5 | `client.notifications` |
 | [`pipe`](pipe.md) | Stream data between endpoints and processes. | 6 | 3 | `client.pipe` |

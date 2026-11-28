@@ -12,8 +12,8 @@ bun add hoody-sdk
 
 The package is ESM only.
 
-- **Node.js** 20.19 or later; 22.19 or later is recommended. Node.js 20 is end-of-life, and releases before 22.19 have the limits in the next point. Bun works too.
-- Before Node.js 22.19 the SDK sends HTTP requests through Node's built-in `fetch`, which stops waiting after 300 seconds for response headers. On Node.js 20.19 to 22.18 npm prints an engine warning for `undici`, which the SDK does not load there; installs with `engine-strict=true` need Node.js 22.19 or later. On those releases the `hoody` CLI refuses a configured proxy (`PROXY_UNSUPPORTED`) instead of ignoring it; the standalone CLI binary has no such limit.
+- **Node.js** 22.19 or later. Bun works too.
+- On an older Node.js npm prints an engine warning, and installs with `engine-strict=true` are refused. The `hoody` CLI there refuses a configured proxy (`PROXY_UNSUPPORTED`) instead of ignoring it; the standalone CLI binary carries its own runtime and has no such limit.
 - On Node.js releases whose built-in WebSocket is affected by CVE-2026-12151 (before 22.23.0, all of 23 and 25, 24 before 24.17.0, 26 before 26.3.1) the SDK opens its WebSockets with the `ws` package instead. A `webSocketFactory` or socket.io transport you supply, and a global `WebSocket` your application replaces, are yours to keep current.
 - **Browser.** The IIFE build exposes `window.HoodySDK`; the ESM build is imported directly:
 

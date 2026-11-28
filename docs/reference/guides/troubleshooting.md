@@ -16,9 +16,9 @@ This page lists messages that the `hoody` CLI and the SDK print most often, what
 | You see | What it means | What to do |
 |---|---|---|
 | `A proxy is configured (...), but ... The request was not sent.` (code `PROXY_UNSUPPORTED`) | A proxy is set (`--proxy`, `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` or the config file), and this Node.js is older than 22.19, which cannot send through it. | Use Node.js 22.19 or later, or the standalone `hoody` binary, or unset the proxy. `NO_PROXY=<host>` skips the proxy for one host. |
-| An npm engine warning for `undici` during install | On Node.js 20.19 to 22.18 the SDK does not load `undici`, so the warning changes nothing. | Nothing, or move to Node.js 22.19 or later. With `engine-strict=true`, npm refuses the install below 22.19. |
+| An npm engine warning for `hoody-sdk` or `undici` during install | This Node.js is older than 22.19, which the SDK and the CLI need. With `engine-strict=true`, npm refuses the install. | Move to Node.js 22.19 or later, or use the standalone `hoody` binary for the CLI. |
 
-The [SDK guide](./sdk.md#install-and-runtimes) explains what changes below Node.js 22.19.
+The [SDK guide](./sdk.md#install-and-runtimes) lists the runtimes the SDK supports.
 
 ## `hoody chat`
 
