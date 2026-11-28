@@ -95,7 +95,7 @@ export abstract class WorkflowsServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -110,9 +110,8 @@ export abstract class WorkflowsServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -153,7 +152,7 @@ export abstract class WorkflowsServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -167,9 +166,9 @@ export abstract class WorkflowsServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -195,11 +194,11 @@ export abstract class WorkflowsServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -248,7 +247,6 @@ export abstract class WorkflowsServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -345,7 +343,7 @@ export abstract class WorkflowsServiceBase {
    */
   async sendMessage(id: string, data?: AgentWorkflowsSendMessageRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsSendMessageResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.sendMessage', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.sendMessage');
    // Validate required parameter: id
@@ -469,7 +467,7 @@ export abstract class WorkflowsServiceBase {
    */
   async list(options?: { page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsListResponse> {
    const { page, limit, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.list');
    // Runtime constraint validation for page
@@ -832,7 +830,7 @@ export abstract class WorkflowsServiceBase {
    */
   async get(name: string, options?: { include_revision?: boolean; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsGetResponse> {
    const { include_revision, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.get');
    // Validate required parameter: name
@@ -954,7 +952,7 @@ export abstract class WorkflowsServiceBase {
    */
   async set(name: string, data: AgentWorkflowsSetRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsSetResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.set', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.set');
    // Validate required parameter: name
@@ -1076,7 +1074,7 @@ export abstract class WorkflowsServiceBase {
    */
   async delete(name: string, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsDeleteResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.delete', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.delete');
    // Validate required parameter: name
@@ -1186,11 +1184,11 @@ export abstract class WorkflowsServiceBase {
   /**
    * Run a workflow in a new session.
    *
-   * Opens a new session and dispatches the named workflow onto it in one call, returning 202 {job_id, session_id, run_id, turn_id}. Equivalent to POST /api/v1/agent/sessions followed by POST /api/v1/agent/sessions/{id}/workflows/{name}/runs: the run's events flow on that session's stream, a gate it parks is answered through that session, and job.run_id is null until the workflow loop registers the run. The name is checked against the new session's own realm and project: an unknown name is a 404 and the session is closed without being recorded. The check is best-effort: if the workflow list cannot be read the run is dispatched anyway and an unknown name fails on the session stream. An Idempotency-Key header is refused (400): workflow runs are not deduplicated, so before retrying a run whose response was lost, check GET /api/v1/agent/workflows/runs for it. The session is an ordinary session: it stays listed, and the gateway releases it once it is idle with no attached client, and a parked gate counts as idle, so a run that parks a gate while nobody is attached is cancelled after the idle timeout (5 minutes). Attach to the session's stream to answer its gates, or start it with headless:true to have them decided without a human. If the request ends after the run was sent but before the daemon confirmed it, the session is closed (cancelling the run) since its ids were never returned. The POST /api/v1/agent/sessions fields attach, fork, fork_turn_idx, backend, delegated_agent, approval and expected_binding are refused (400), never ignored: create the session first and use POST /api/v1/agent/sessions/{id}/workflows/{name}/runs.
+   * Opens a new session and dispatches the named workflow onto it in one call, returning 202 {job_id, session_id, run_id, turn_id}. Equivalent to POST /api/v1/agent/sessions followed by POST /api/v1/agent/sessions/{id}/workflows/{name}/runs: the run's events flow on that session's stream, a gate it parks is answered through that session, and job.run_id is null until the workflow loop registers the run. Once the run ends, the job carries its result: GET /api/v1/agent/jobs/{job_id}/result returns the run's status, output, declared outputs and per-step outcomes. The name is checked against the new session's own realm and project: an unknown name is a 404 and the session is closed without being recorded. The check is best-effort: if the workflow list cannot be read the run is dispatched anyway and an unknown name fails on the session stream. An Idempotency-Key header is refused (400): workflow runs are not deduplicated, so before retrying a run whose response was lost, check GET /api/v1/agent/workflows/runs for it. The session is an ordinary session: it stays listed, and the gateway releases it once it is idle with no attached client, and a parked gate counts as idle, so a run that parks a gate while nobody is attached is cancelled after the idle timeout (5 minutes). Attach to the session's stream to answer its gates, or start it with headless:true to have them decided without a human. If the request ends after the run was sent but before the daemon confirmed it, the session is closed (cancelling the run) since its ids were never returned. The POST /api/v1/agent/sessions fields attach, fork, fork_turn_idx, backend, delegated_agent, approval, expected_binding, prompt_blocks, model_settings, helper_gates, outcome_claims, frame_tools, follow_realm_backend and origin are refused (400) when present, even as false or null, never ignored: create the session first and use POST /api/v1/agent/sessions/{id}/workflows/{name}/runs.
    */
   async start(name: string, data?: AgentWorkflowsStartRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsStartResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.start', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.start');
    // Validate required parameter: name
@@ -1314,7 +1312,7 @@ export abstract class WorkflowsServiceBase {
    */
   async setSummary(name: string, data: AgentWorkflowsSetSummaryRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentWorkflowsSetSummaryResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.workflows.setSummary', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.workflows.setSummary');
    // Validate required parameter: name
@@ -1436,7 +1434,7 @@ export abstract class WorkflowsServiceBase {
    */
   protected async __hideWorkflow(name: string, data?: AgentHideWorkflowRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentHideWorkflowResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.workflows.hide'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.workflows.hide'));
    // Validate required parameter: name

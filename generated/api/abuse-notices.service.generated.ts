@@ -449,7 +449,7 @@ export abstract class AbuseNoticesServiceBase {
   /**
    * Reply to a notice
    *
-   * Open notices only; up to 20 replies per notice and 10 per hour. Plain text, up to 4,000 characters. Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused). Base host only.
+   * Open notices only; up to 20 replies per notice and 10 per hour. Plain text, up to 4,000 characters. Requires a first-party sign-in (auth tokens and HTTP Basic are refused). Base host only.
    */
   async reply(id: string, data: ApiAbuseNoticesReplyRequest, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAbuseNoticesReplyResponse> {
    const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

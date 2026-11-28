@@ -278,7 +278,7 @@ export abstract class ProxyAliasesServiceBase {
    */
   async list(options?: { project_id?: string; computer_id?: string; realm_id?: string; enabled?: boolean; expired?: boolean; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiProxyAliasesListResponse> {
    const { project_id, computer_id, realm_id, enabled, expired, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'api.proxy.aliases.list', [['container_id', 'computer_id']]);
    // Runtime constraint validation for project_id
    if (project_id !== undefined && project_id !== null) {

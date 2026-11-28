@@ -73,7 +73,7 @@ export abstract class KvServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -88,9 +88,8 @@ export abstract class KvServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -131,7 +130,7 @@ export abstract class KvServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -145,9 +144,9 @@ export abstract class KvServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-sqlite-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -173,11 +172,11 @@ export abstract class KvServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -226,7 +225,6 @@ export abstract class KvServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -718,7 +716,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>> {
    const { db, table, since, prefix, include_values, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.streamChanges', [['LastEventID', 'since'], ['lastEventId', 'since']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.streamChanges');
    // Validate required parameter: db
@@ -830,8 +828,10 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * List all keys in the KV store with optional filtering and pagination
    */
-  async list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvListResponse> {
-   const { db, table, prefix, limit, offset, after, at_timestamp, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options: { db: string; table?: string; prefix?: string; limit?: number; offset?: number; after?: string; at_timestamp?: number; timeout?: number; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvListResponse> {
+   const { db, table, prefix, limit, offset, after, at_timestamp, timeout, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'sqlite.kv.list', [['XHoodyHistory', 'history']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.list');
    // Validate required parameter: db
    if (db === undefined || db === null) {
@@ -901,6 +901,9 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
      }
      }
    }
+   // Runtime constraint validation for history
+   if (history !== undefined && history !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -933,6 +936,11 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/sqlite/kv`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (history !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(history);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -995,6 +1003,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   async *listIterator(
     ...args: Parameters<KvServiceBase['list']>
   ): AsyncGenerator<(NonNullable<SqliteKvListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown> {
+    refuseRetiredOptions(args[0], 'sqlite.kv.listIterator', [['XHoodyHistory', 'history']]);
     this._refuseTemplateVarsIn(args[0], 'options', 'sqlite.kv.listIterator');
     const paginationType = 'cursor';
     const advanceMode = 'cursor' as 'page' | 'offset' | 'cursor' | 'single';
@@ -1223,6 +1232,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   async listAll(
     ...args: Parameters<KvServiceBase['list']>
   ): Promise<(NonNullable<SqliteKvListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]> {
+    refuseRetiredOptions(args[0], 'sqlite.kv.listAll', [['XHoodyHistory', 'history']]);
     this._refuseTemplateVarsIn(args[0], 'options', 'sqlite.kv.listAll');
     const items: (NonNullable<SqliteKvListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[] = [];
     for await (const item of this.listIterator(...args)) {
@@ -1236,10 +1246,10 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * Retrieve a value from the KV store with optional JSON path extraction and time-travel support. Without at_timestamp the body is the stored value itself, sent with its stored Content-Type (JSON when path is set). With a non-zero at_timestamp the body is always a JSON envelope carrying the value as it was at that time, and the X-Created-At, X-Updated-At and X-Expire-At headers are not sent.
    */
-  async get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse> {
-   const { db, table, path, at_timestamp, rebuild, timeout, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
-   refuseRetiredOptions(options, 'sqlite.kv.get', [['IfNoneMatch', 'ifNoneMatch']]);
+  async get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse> {
+   const { db, table, path, at_timestamp, rebuild, timeout, ifNoneMatch, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'sqlite.kv.get', [['IfNoneMatch', 'ifNoneMatch'], ['XHoodyHistory', 'history']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.get');
    // Validate required parameter: key
    if (key === undefined || key === null) {
@@ -1297,6 +1307,9 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    // Runtime constraint validation for ifNoneMatch
    if (ifNoneMatch !== undefined && ifNoneMatch !== null) {
    }
+   // Runtime constraint validation for history
+   if (history !== undefined && history !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -1341,6 +1354,9 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     requestData.headers = requestData.headers || {};
     if (ifNoneMatch !== undefined) {
       requestData.headers['If-None-Match'] = String(ifNoneMatch);
+    }
+    if (history !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(history);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -1404,7 +1420,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async set(key: string, data: SqliteKvSetRequest, options: { db: string; table?: string; path?: string; ttl?: number; ifValue?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; ifNoneMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvSetResponse> {
    const { db, table, path, ttl, ifValue, history, create_db_if_missing, timeout, ifMatch, ifNoneMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.set', [['if_match', 'ifValue'], ['IfMatch', 'ifMatch'], ['IfNoneMatch', 'ifNoneMatch'], ['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.set');
    // Validate required parameter: key
@@ -1549,8 +1565,8 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
       requestData.headers = { ...(requestData.headers ?? {}), 'Content-Type': 'text/plain' };
     }
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
-    // only when the operation declares it: an untyped Blob went out with none (hoody-notes' TUS
-    // PATCH answered 415), and a File's type names its content, not the form the route reads.
+    // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
+    // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
     if (data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
@@ -1618,7 +1634,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async delete(key: string, options: { db: string; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvDeleteResponse> {
    const { db, table, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.delete', [['IfMatch', 'ifMatch'], ['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.delete');
    // Validate required parameter: key
@@ -1779,7 +1795,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   protected async __exists(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<boolean> {
    const { db, table, timeout, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.exists', [['IfNoneMatch', 'ifNoneMatch']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.exists');
    // Validate required parameter: key
@@ -1928,7 +1944,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async decrement(key: string, options: { db: string; table?: string; delta?: number; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvDecrementResponse> {
    const { db, table, delta, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.decrement', [['IfMatch', 'ifMatch'], ['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.decrement');
    // Validate required parameter: key
@@ -2109,10 +2125,10 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * Read a key's value together with its metadata and ETag in one JSON body: the value (parsed when its content type is JSON, otherwise base64), content type, ETag, and created/updated/expiry times. Send If-None-Match with a previously received ETag to get 304 Not Modified while the key is unchanged (weak comparison; any write, TTL change included, changes the ETag). Not available in directory mode (400).
    */
-  async getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvGetEntryResponse> {
-   const { db, table, timeout, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
-   refuseRetiredOptions(options, 'sqlite.kv.getEntry', [['IfNoneMatch', 'ifNoneMatch']]);
+  async getEntry(key: string, options: { db: string; table?: string; timeout?: number; ifNoneMatch?: string; history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvGetEntryResponse> {
+   const { db, table, timeout, ifNoneMatch, history, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'sqlite.kv.getEntry', [['IfNoneMatch', 'ifNoneMatch'], ['XHoodyHistory', 'history']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.getEntry');
    // Validate required parameter: key
    if (key === undefined || key === null) {
@@ -2151,6 +2167,9 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    // Runtime constraint validation for ifNoneMatch
    if (ifNoneMatch !== undefined && ifNoneMatch !== null) {
    }
+   // Runtime constraint validation for history
+   if (history !== undefined && history !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -2186,6 +2205,9 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     requestData.headers = requestData.headers || {};
     if (ifNoneMatch !== undefined) {
       requestData.headers['If-None-Match'] = String(ifNoneMatch);
+    }
+    if (history !== undefined) {
+      requestData.headers['X-Hoody-History'] = String(history);
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -2249,7 +2271,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async setTtl(key: string, options: { db: string; ttl: number; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvSetTtlResponse> {
    const { db, ttl, table, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.setTtl', [['IfMatch', 'ifMatch'], ['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.setTtl');
    // Validate required parameter: key
@@ -2577,7 +2599,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async increment(key: string, options: { db: string; table?: string; delta?: number; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvIncrementResponse> {
    const { db, table, delta, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.increment', [['IfMatch', 'ifMatch'], ['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.increment');
    // Validate required parameter: key
@@ -2760,7 +2782,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async clearTtl(key: string, options: { db: string; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvClearTtlResponse> {
    const { db, table, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.clearTtl', [['IfMatch', 'ifMatch'], ['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.clearTtl');
    // Validate required parameter: key
@@ -2918,7 +2940,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async rollback(key: string, options: { db: string; table?: string; steps?: number; create_db_if_missing?: boolean; timeout?: number; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvRollbackResponse> {
    const { db, table, steps, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.rollback', [['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.rollback');
    // Validate required parameter: key
@@ -3237,7 +3259,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async deleteMany(data: SqliteKvDeleteManyRequest, options: { db: string; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvDeleteManyResponse> {
    const { db, table, history, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.deleteMany', [['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.deleteMany');
    // Validate required parameter: data
@@ -3483,7 +3505,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    */
   async setMany(data: SqliteKvSetManyRequest, options: { db: string; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvSetManyResponse> {
    const { db, table, history, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.setMany', [['IdempotencyKey', 'idempotencyKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.setMany');
    // Validate required parameter: data

@@ -1028,7 +1028,7 @@ export abstract class ProjectsServiceBase {
   /**
    * Get statistics for all computers in a project
    *
-   * Get aggregated resource usage statistics for the computers in a project, excluding computers whose server has expired and computers still being prepared. Returns stats for each computer plus summary metadata with total counts and processing time. Only the project owner or an administrator can read them; shared project permission alone returns 403.
+   * Get aggregated resource usage statistics for the computers in a project, excluding computers whose server has expired and computers still being prepared. Returns stats for each computer plus summary metadata with total counts and processing time. Only the project owner can read them; shared project permission alone returns 403.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async getStats(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiProjectsGetStatsResponse> {

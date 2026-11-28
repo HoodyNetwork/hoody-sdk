@@ -354,7 +354,7 @@ export abstract class NetworkServiceBase {
   /**
    * Update computer network configuration
    *
-   * Configure or update the network proxy/blocking settings for a computer. Normally, the computer must be running or paused to update its network configuration; configuration may also be allowed when the computer cannot reach a startable state.
+   * Configure or update the network proxy/blocking settings for a computer. Normally, the computer must be running or paused to update its network configuration; configuration may also be allowed when the computer cannot reach a startable state. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async update(id: string, data: ApiNetworkUpdateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiNetworkUpdateResponse> {
@@ -458,7 +458,7 @@ export abstract class NetworkServiceBase {
   /**
    * Remove computer network configuration
    *
-   * Remove the entire network proxy or blocking configuration for a computer. The configuration is cleared and the computer falls back to direct network access.
+   * Remove the entire network proxy or blocking configuration for a computer. The configuration is cleared and the computer falls back to direct network access. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async delete(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiNetworkDeleteResponse> {
@@ -554,7 +554,7 @@ export abstract class NetworkServiceBase {
   /**
    * Start computer network proxy/blocking
    *
-   * Start the network proxy or blocking service for a computer
+   * Start the network proxy or blocking service for a computer. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async start(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiNetworkStartResponse> {
@@ -650,7 +650,7 @@ export abstract class NetworkServiceBase {
   /**
    * Stop computer network proxy/blocking
    *
-   * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it.
+   * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async stop(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiNetworkStopResponse> {

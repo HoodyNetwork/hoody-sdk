@@ -682,7 +682,7 @@ export abstract class StorageIncomingServiceBase {
   /**
    * Toggle incoming share mount
    *
-   * Enable or disable mounting of an incoming share. Allows target computer owner to accept/reject incoming shares. Both creator's enabled flag and receiver's mount flag must be true for the share to be mounted.
+   * Enable or disable mounting of an incoming share. Allows target computer owner to accept/reject incoming shares. Both creator's enabled flag and receiver's mount flag must be true for the share to be mounted. After many changes in a short time, opting in (`mount: true`) answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After; opting out is never held.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   protected async __toggleIncomingShareMount(id: string, shareId: string, data: ToggleIncomingShareMountRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ToggleIncomingShareMountResponse> {

@@ -258,7 +258,7 @@ export abstract class AuthOauthServiceBase {
   /**
    * Initiate OAuth popup-handoff launch
    *
-   * POST endpoint that issues a one-shot launch ticket bound to the request Origin header. Navigate the popup to the returned launch_url, which uses up the ticket and continues the PKCE-protected OAuth sign-in for this state_id and opener origin.
+   * POST endpoint that issues a one-shot launch ticket bound to the request Origin header. Navigate the popup to the returned launch_url, which uses up the ticket and continues the PKCE-protected OAuth sign-in for this state_id and opener origin. Off by default: it works only for an opener origin Hoody has enabled for launch sign-in, because the opener receives a full, unscoped session for the account (computers, billing, API tokens, settings). Any other origin is refused with 403 `OAUTH_LAUNCH_DISABLED` and no ticket is created.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async startLaunch(data: ApiAuthOauthStartLaunchRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAuthOauthStartLaunchResponse> {

@@ -77,7 +77,7 @@ export abstract class ScriptsTemplatesServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -92,9 +92,8 @@ export abstract class ScriptsTemplatesServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -135,7 +134,7 @@ export abstract class ScriptsTemplatesServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -149,9 +148,9 @@ export abstract class ScriptsTemplatesServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -177,11 +176,11 @@ export abstract class ScriptsTemplatesServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -230,7 +229,6 @@ export abstract class ScriptsTemplatesServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -327,7 +325,7 @@ export abstract class ScriptsTemplatesServiceBase {
    */
   async list(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentScriptsTemplatesListResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.scripts.templates.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.scripts.templates.list');
    // Runtime constraint validation for cwd
@@ -416,7 +414,7 @@ export abstract class ScriptsTemplatesServiceBase {
    */
   async get(name: string, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentScriptsTemplatesGetResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.scripts.templates.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.scripts.templates.get');
    // Validate required parameter: name
@@ -526,11 +524,11 @@ export abstract class ScriptsTemplatesServiceBase {
   /**
    * Make a script from a template.
    *
-   * Renders a kit template with vars and writes it to script_path on the computer computer_id, create-only: an occupied path is 409 script_exists and is never overwritten. A template that needs a minted token is 422 template_needs_token. caller_key (exactly 43 base64url characters), when given, becomes the script's one `// @token` line in its leading comment block (after the file's leading `//` lines, or as line 1 when it starts with anything else, within the first 30 lines; a `@token` line already there takes the key as its value); a script that starts with a `#!` line has no such place. When the line cannot be placed so that it parses it is 422 caller_key_unplaceable and nothing is written. The key is written into the script on the computer and is never returned in a response or logged. managed true means the script has a ledger row (GET /api/v1/agent/script-instances lists it); false means the realm's ledger predates managed scripts. A write whose result is unknown is 503 outcome_unknown: send the same request with the same Idempotency-Key to settle it. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+   * Renders a kit template with vars and writes it to script_path on the computer computer_id, create-only: an occupied path is 409 script_exists and is never overwritten. A template that needs a minted token is 422 template_needs_token. caller_key (exactly 43 base64url characters), when given, becomes the script's one `// @token` line in its leading comment block (after the file's leading `//` lines, or as line 1 when it starts with anything else, within the first 30 lines; a `@token` line already there takes the key as its value); a script that starts with a `#!` line has no such place. When the line cannot be placed so that it parses it is 422 caller_key_unplaceable and nothing is written. The key is written into the script on the computer and is never returned in a response or logged. managed true means the agent manages the script (GET /api/v1/agent/script-instances lists it); false means managed-script creation was not enabled for the realm when the script was created. This gate is initially closed, including in a new realm. The script is still written when managed is false, but GET /api/v1/agent/script-instances does not list it. A replay returns the original result even if the gate has since changed. A write whose result is unknown is 503 outcome_unknown: send the same request with the same Idempotency-Key to settle it. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
    */
   async instantiate(name: string, data: AgentScriptsTemplatesInstantiateRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentScriptsTemplatesInstantiateResponse> {
    const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.scripts.templates.instantiate', [['IdempotencyKey', 'idempotencyKey'], ['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.scripts.templates.instantiate');
    // Validate required parameter: name

@@ -95,7 +95,7 @@ export abstract class McpServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -110,9 +110,8 @@ export abstract class McpServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -153,7 +152,7 @@ export abstract class McpServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -167,9 +166,9 @@ export abstract class McpServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -195,11 +194,11 @@ export abstract class McpServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -248,7 +247,6 @@ export abstract class McpServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -341,11 +339,11 @@ export abstract class McpServiceBase {
   /**
    * Import MCP servers from another tool&#x27;s config.
    *
-   * Imports a batch of servers from a pasted config document or an explicit array. Understands the hoody (mcp_servers list), Claude/Cursor (mcpServers map) and VS Code (servers map) dialects; a document carrying more than one of them is REFUSED rather than guessed at. Validation is WHOLE-BATCH: one bad entry aborts everything, because a partial import leaves a config the operator did not author. Imported servers land DISABLED for review; enable them with POST /api/v1/agent/mcp/servers/enable. A name another settings layer already defines is refused, since that layer's fields would merge into the import; so is an entry carrying env_keys or header_keys, which are fields of the server list, not settings. Requires the begin-write nonce for op:import. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Imports a batch of servers from a pasted config document or an explicit array. Understands the hoody (mcp_servers list), Claude/Cursor (mcpServers map) and VS Code (servers map) dialects; a document carrying more than one of them is REFUSED rather than guessed at. Validation is WHOLE-BATCH: one bad entry aborts everything, because a partial import leaves a config the caller did not write. Imported servers land DISABLED for review; enable them with POST /api/v1/agent/mcp/servers/enable. A name another settings layer already defines is refused, since that layer's fields would merge into the import; so is an entry carrying env_keys or header_keys, which are fields of the server list, not settings. Requires the begin-write nonce for op:import. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async import(data: AgentMcpImportRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpImportResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.import', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.import');
    // Validate required parameter: data
@@ -448,7 +446,7 @@ export abstract class McpServiceBase {
    */
   async previewImport(data: AgentMcpPreviewImportRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpPreviewImportResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.previewImport', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.previewImport');
    // Validate required parameter: data
@@ -551,7 +549,7 @@ export abstract class McpServiceBase {
    */
   async test(data: AgentMcpTestRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.test', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.test');
    // Validate required parameter: data
@@ -654,7 +652,7 @@ export abstract class McpServiceBase {
    */
   async reconnect(data: AgentMcpReconnectRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpReconnectResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.reconnect', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.reconnect');
    // Validate required parameter: data
@@ -757,7 +755,7 @@ export abstract class McpServiceBase {
    */
   async list(options: { session_id: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpListResponse> {
    const { session_id, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.list');
    // Validate required parameter: session_id
@@ -864,7 +862,7 @@ export abstract class McpServiceBase {
    */
   async upsert(data: AgentMcpUpsertRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpUpsertResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.upsert', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.upsert');
    // Validate required parameter: data
@@ -967,7 +965,7 @@ export abstract class McpServiceBase {
    */
   async delete(data: AgentMcpDeleteRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpDeleteResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.delete', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.delete');
    // Validate required parameter: data
@@ -1070,7 +1068,7 @@ export abstract class McpServiceBase {
    */
   async createWriteIntent(data: AgentMcpCreateWriteIntentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMcpCreateWriteIntentResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.mcp.createWriteIntent', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.mcp.createWriteIntent');
    // Validate required parameter: data
@@ -1173,7 +1171,7 @@ export abstract class McpServiceBase {
    */
   protected async __setMCPServerEnabled(data: AgentSetMCPServerEnabledRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSetMCPServerEnabledResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.mcp.enable'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.mcp.enable'));
    // Validate required parameter: data

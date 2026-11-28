@@ -72,7 +72,7 @@ export abstract class ScriptsServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -87,9 +87,8 @@ export abstract class ScriptsServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -130,7 +129,7 @@ export abstract class ScriptsServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -144,9 +143,9 @@ export abstract class ScriptsServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-exec-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -172,11 +171,11 @@ export abstract class ScriptsServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -225,7 +224,6 @@ export abstract class ScriptsServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -682,7 +680,7 @@ export abstract class ScriptsServiceBase {
    */
   async read(options: { path: string; execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsReadResponse> {
    const { path, execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.read', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.read');
    // Validate required parameter: path
@@ -781,7 +779,7 @@ export abstract class ScriptsServiceBase {
    */
   async write(data: ExecScriptsWriteRequest, options?: { execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsWriteResponse> {
    const { execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.write', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.write');
    // Validate required parameter: data
@@ -878,7 +876,7 @@ export abstract class ScriptsServiceBase {
    */
   async delete(options: { path: string; confirm: "true"; keepCopy?: boolean; ifRevision?: string; opId?: string; expectRoute?: string; note?: string; execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsDeleteResponse> {
    const { path, confirm, keepCopy, ifRevision, opId, expectRoute, note, execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.delete', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.delete');
    // Validate required parameter: path
@@ -1029,7 +1027,7 @@ export abstract class ScriptsServiceBase {
    */
   async list(options?: { dir?: string; filter?: string; metadata?: string; label?: string; tags?: string; mode?: string; enabled?: string; websocket?: string; remote?: "any" | "none" | "messages" | "call" | "eval"; recursive?: string; include_comments?: string; exhaustive?: boolean; execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsListResponse> {
    const { dir, filter, metadata, label, tags, mode, enabled, websocket, remote, recursive, include_comments, exhaustive, execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.list', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.list');
    // Runtime constraint validation for dir
@@ -1193,7 +1191,7 @@ export abstract class ScriptsServiceBase {
    */
   async getTree(data?: ExecScriptsGetTreeRequest, options?: { execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsGetTreeResponse> {
    const { execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.getTree', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.getTree');
    // Runtime constraint validation for execId
@@ -1286,7 +1284,7 @@ export abstract class ScriptsServiceBase {
    */
   async move(data: ExecScriptsMoveRequest, options?: { execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsMoveResponse> {
    const { execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.move', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.move');
    // Validate required parameter: data
@@ -1383,7 +1381,7 @@ export abstract class ScriptsServiceBase {
    */
   async restore(data: ExecScriptsRestoreRequest, options?: { execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsRestoreResponse> {
    const { execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.restore', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.restore');
    // Validate required parameter: data
@@ -1480,7 +1478,7 @@ export abstract class ScriptsServiceBase {
    */
   async listHistory(options: { path: string; limit?: number; cursor?: string; execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsListHistoryResponse> {
    const { path, limit, cursor, execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.listHistory', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.listHistory');
    // Validate required parameter: path
@@ -1607,7 +1605,7 @@ export abstract class ScriptsServiceBase {
    */
   async readVersion(options: { path: string; version: string; execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsReadVersionResponse> {
    const { path, version, execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.readVersion', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.readVersion');
    // Validate required parameter: path
@@ -1719,7 +1717,7 @@ export abstract class ScriptsServiceBase {
    */
   async listDeleted(options?: { execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsListDeletedResponse> {
    const { execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.listDeleted', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.listDeleted');
    // Runtime constraint validation for execId
@@ -1967,7 +1965,7 @@ export abstract class ScriptsServiceBase {
    */
   async getUsage(options: { scriptPath: string; execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsGetUsageResponse> {
    const { scriptPath, execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.getUsage', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.getUsage');
    // Validate required parameter: scriptPath
@@ -2069,7 +2067,7 @@ export abstract class ScriptsServiceBase {
    */
   async getSummary(options?: { execId?: string; subdomain?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ExecScriptsGetSummaryResponse> {
    const { execId, subdomain, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'exec.scripts.getSummary', [['exec_id', 'execId']]);
    this._refuseTemplateVarsIn(options, 'options', 'exec.scripts.getSummary');
    // Runtime constraint validation for execId

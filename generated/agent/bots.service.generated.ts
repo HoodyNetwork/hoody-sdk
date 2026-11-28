@@ -100,7 +100,7 @@ export abstract class BotsServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -115,9 +115,8 @@ export abstract class BotsServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -158,7 +157,7 @@ export abstract class BotsServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -172,9 +171,9 @@ export abstract class BotsServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -200,11 +199,11 @@ export abstract class BotsServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -253,7 +252,6 @@ export abstract class BotsServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -350,7 +348,7 @@ export abstract class BotsServiceBase {
    */
   async list(options?: { agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsListResponse> {
    const { agentRealm, page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.list', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.list');
    // Runtime constraint validation for agentRealm
@@ -705,7 +703,7 @@ export abstract class BotsServiceBase {
    */
   async create(data?: AgentBotsCreateRequest, options?: { agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsCreateResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.create', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.create');
    // Runtime constraint validation for agentRealm
@@ -786,7 +784,7 @@ export abstract class BotsServiceBase {
    */
   async resumeAll(options?: { agentRealm?: "global" | "all" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsResumeAllResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.resumeAll', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.resumeAll');
    // Runtime constraint validation for agentRealm
@@ -869,7 +867,7 @@ export abstract class BotsServiceBase {
    */
   async get(id: string, options?: { agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsGetResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.get', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.get');
    // Validate required parameter: id
@@ -971,7 +969,7 @@ export abstract class BotsServiceBase {
    */
   async update(id: string, data?: AgentBotsUpdateRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsUpdateResponse> {
    const { expect_uid, expect_revision, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.update', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.update');
    // Validate required parameter: id
@@ -1101,7 +1099,7 @@ export abstract class BotsServiceBase {
    */
   async delete(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
    const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.delete', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.delete');
    // Validate required parameter: id
@@ -1211,7 +1209,7 @@ export abstract class BotsServiceBase {
    */
   async getArchive(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsGetArchiveResponse> {
    const { since, limit, before, tail, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.getArchive', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.getArchive');
    // Validate required parameter: id
@@ -1607,7 +1605,7 @@ export abstract class BotsServiceBase {
    */
   async cancelTurn(id: string, data: AgentBotsCancelTurnRequest, options?: { agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsCancelTurnResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.cancelTurn', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.cancelTurn');
    // Validate required parameter: id
@@ -1717,7 +1715,7 @@ export abstract class BotsServiceBase {
    */
   async listDelegates(id: string, options?: { state?: "open" | "closed"; page?: number; limit?: number; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsListDelegatesResponse> {
    const { state, page, limit, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.listDelegates', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.listDelegates');
    // Validate required parameter: id
@@ -2102,7 +2100,7 @@ export abstract class BotsServiceBase {
    */
   async stopDelegate(id: string, sid: string, data?: AgentBotsStopDelegateRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsStopDelegateResponse> {
    const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.stopDelegate', [['realm', 'agentRealm'], ['IdempotencyKey', 'idempotencyKey'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.stopDelegate');
    // Validate required parameter: id
@@ -2244,7 +2242,7 @@ export abstract class BotsServiceBase {
    */
   async clearConversation(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsClearConversationResponse> {
    const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.clearConversation', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.clearConversation');
    // Validate required parameter: id
@@ -2354,7 +2352,7 @@ export abstract class BotsServiceBase {
    */
   async answerGate(id: string, data: AgentBotsAnswerGateRequest, options?: { agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsAnswerGateResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.answerGate', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.answerGate');
    // Validate required parameter: id
@@ -2464,7 +2462,7 @@ export abstract class BotsServiceBase {
    */
   async setGuardrails(id: string, data: AgentBotsSetGuardrailsRequest, options?: { expect_uid?: string; expect_revision?: number; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsSetGuardrailsResponse> {
    const { expect_uid, expect_revision, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.setGuardrails', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.setGuardrails');
    // Validate required parameter: id
@@ -2598,7 +2596,7 @@ export abstract class BotsServiceBase {
    */
   async getLogs(id: string, options?: { since?: number; limit?: number; before?: number; tail?: boolean; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsGetLogsResponse> {
    const { since, limit, before, tail, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.getLogs', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.getLogs');
    // Validate required parameter: id
@@ -2994,7 +2992,7 @@ export abstract class BotsServiceBase {
    */
   async clearArchive(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsClearArchiveResponse> {
    const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.clearArchive', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.clearArchive');
    // Validate required parameter: id
@@ -3107,7 +3105,7 @@ export abstract class BotsServiceBase {
    */
   async connectRealtime(id: string, options?: { takeover?: boolean; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<AgentBotsConnectRealtimeWebSocket> {
    const { takeover, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.connectRealtime', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.connectRealtime');
    // Validate required parameter: id
@@ -3207,17 +3205,16 @@ export abstract class BotsServiceBase {
     requestData.bodyAsData = true;
     // WebSocket connection — preserve the templated URL so per-method path
     // variables reach the socket, and thread the query-params + auth token
-    // the caller provided. Previously only the base URL + path flowed
-    // through, which discarded everything the service layer built above.
+    // the caller provided. The base URL + path alone would discard
+    // everything the service layer built above.
     // The socket URL is the templated request URL: absolute in computer mode,
     // otherwise the request path (parameters substituted) on the baseURL. The
-    // baseURL form used to connect to the bare base host and pass the RAW spec
-    // path as options.path, so {id} went out literally (%7Bid%7D) and a
-    // trailing /stream was cut off.
+    // bare base host with the RAW spec path as options.path would send {id}
+    // literally (%7Bid%7D) and cut off a trailing /stream.
     const baseUrl = this.http.getBaseURL();
     // Built by the client's own request pipeline (query encoding, credential
     // scope, request middleware), so kitAuth reaches the upgrade: it is
-    // injected by middleware, which the socket used to skip.
+    // injected by middleware, which the socket would otherwise skip.
     // A bare path is passed as a path, so the client joins it to the baseURL
     // and a guarded transport can refuse a kit path on the account API host
     // exactly as it does for an HTTP call.
@@ -3317,7 +3314,7 @@ export abstract class BotsServiceBase {
    */
   async reset(id: string, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsResetResponse> {
    const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.reset', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.reset');
    // Validate required parameter: id
@@ -3427,7 +3424,7 @@ export abstract class BotsServiceBase {
    */
   async streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentBotsStreamLogsFrames>>> {
    const { since, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.streamLogs', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm'], ['LastEventID', 'since'], ['lastEventId', 'since']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.streamLogs');
    // Validate required parameter: id
@@ -3550,14 +3547,14 @@ export abstract class BotsServiceBase {
   /**
    * Connect a Twilio Media Stream to a Bot (WebSocket).
    *
-   * The WebSocket URL for a TwiML <Connect><Stream>: one phone call becomes the Bot's voice controller. Twilio's stream events are taken as documented (connected, start, media, mark, stop, dtmf); audio is μ-law at 8 kHz, mono. What the caller says is cut into utterances by voice activity detection; each one is transcribed in order and posted to the Bot as the user's message. The Bot's reply comes back as 20 ms media frames, one mark per spoken segment. When the caller speaks over the reply, its playback stops (a clear is sent). A stop event, or the call ending, drops the utterance still being spoken: it is never transcribed or posted; utterances already complete are still posted. DTMF digits are ignored. Gates are never announced or answered by voice. The call takes over from another open voice controller only when the stream's start event carries the custom parameter takeover=true (or the URL has ?takeover=true); otherwise a second controller is refused and the stream closes with code 1008. Access to this URL is controlled by the agent's proxy permission rules; configure one before pointing a Twilio number at it. Live Twilio accounts are not supported in this release: the door is tested against a Twilio Media Streams simulator. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * The WebSocket URL for a TwiML <Connect><Stream>: one phone call becomes the Bot's voice controller. Twilio's stream events are taken as documented (connected, start, media, mark, stop, dtmf); audio is μ-law at 8 kHz, mono. What the caller says is cut into utterances by voice activity detection; each one is transcribed in order and posted to the Bot as the user's message. The Bot's reply comes back as 20 ms media frames, one mark per spoken segment. When the caller speaks over the reply, its playback stops (a clear is sent). A stop event, or the call ending, drops the utterance still being spoken: it is never transcribed or posted; utterances already complete are still posted. DTMF digits are ignored. Gates are never announced or answered by voice. The call takes over from another open voice controller only when the stream's start event carries the custom parameter takeover=true (or the URL has ?takeover=true); otherwise a second controller is refused and the stream closes with code 1008. Access to this URL is controlled by the agent's proxy permission rules; configure one before pointing a Twilio number at it. Live Twilio accounts are not supported. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
    * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
    * shows the status and body of a refused upgrade; default "auto").
    */
   async connectTwilio(id: string, options?: { takeover?: boolean; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<AgentBotsConnectTwilioWebSocket> {
    const { takeover, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.connectTwilio', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.connectTwilio');
    // Validate required parameter: id
@@ -3657,17 +3654,16 @@ export abstract class BotsServiceBase {
     requestData.bodyAsData = true;
     // WebSocket connection — preserve the templated URL so per-method path
     // variables reach the socket, and thread the query-params + auth token
-    // the caller provided. Previously only the base URL + path flowed
-    // through, which discarded everything the service layer built above.
+    // the caller provided. The base URL + path alone would discard
+    // everything the service layer built above.
     // The socket URL is the templated request URL: absolute in computer mode,
     // otherwise the request path (parameters substituted) on the baseURL. The
-    // baseURL form used to connect to the bare base host and pass the RAW spec
-    // path as options.path, so {id} went out literally (%7Bid%7D) and a
-    // trailing /stream was cut off.
+    // bare base host with the RAW spec path as options.path would send {id}
+    // literally (%7Bid%7D) and cut off a trailing /stream.
     const baseUrl = this.http.getBaseURL();
     // Built by the client's own request pipeline (query encoding, credential
     // scope, request middleware), so kitAuth reaches the upgrade: it is
-    // injected by middleware, which the socket used to skip.
+    // injected by middleware, which the socket would otherwise skip.
     // A bare path is passed as a path, so the client joins it to the baseURL
     // and a guarded transport can refuse a kit path on the account API host
     // exactly as it does for an HTTP call.
@@ -3770,7 +3766,7 @@ export abstract class BotsServiceBase {
    */
   async connectVoice(id: string, options?: { in_rate?: 8000 | 16000 | 24000 | 48000; out_rate?: 8000 | 16000 | 24000 | 48000; in_format?: "pcm16" | "pcmu" | "pcma"; mode?: "vad" | "ptt"; voice?: string; language?: string; speak_wakes?: boolean; takeover?: boolean; speak?: boolean; refuse?: "frame"; play_lead?: boolean; require?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<AgentBotsConnectVoiceWebSocket> {
    const { in_rate, out_rate, in_format, mode, voice, language, speak_wakes, takeover, speak, refuse, play_lead, require, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.connectVoice', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.connectVoice');
    // Validate required parameter: id
@@ -3965,17 +3961,16 @@ export abstract class BotsServiceBase {
     requestData.bodyAsData = true;
     // WebSocket connection — preserve the templated URL so per-method path
     // variables reach the socket, and thread the query-params + auth token
-    // the caller provided. Previously only the base URL + path flowed
-    // through, which discarded everything the service layer built above.
+    // the caller provided. The base URL + path alone would discard
+    // everything the service layer built above.
     // The socket URL is the templated request URL: absolute in computer mode,
     // otherwise the request path (parameters substituted) on the baseURL. The
-    // baseURL form used to connect to the bare base host and pass the RAW spec
-    // path as options.path, so {id} went out literally (%7Bid%7D) and a
-    // trailing /stream was cut off.
+    // bare base host with the RAW spec path as options.path would send {id}
+    // literally (%7Bid%7D) and cut off a trailing /stream.
     const baseUrl = this.http.getBaseURL();
     // Built by the client's own request pipeline (query encoding, credential
     // scope, request middleware), so kitAuth reaches the upgrade: it is
-    // injected by middleware, which the socket used to skip.
+    // injected by middleware, which the socket would otherwise skip.
     // A bare path is passed as a path, so the client joins it to the baseURL
     // and a guarded transport can refuse a kit path on the account API host
     // exactly as it does for an HTTP call.
@@ -4075,7 +4070,7 @@ export abstract class BotsServiceBase {
    */
   async getVoiceCheck(id: string, options?: { in_rate?: 8000 | 16000 | 24000 | 48000; out_rate?: 8000 | 16000 | 24000 | 48000; in_format?: "pcm16" | "pcmu" | "pcma"; mode?: "vad" | "ptt"; voice?: string; language?: string; speak?: boolean; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsGetVoiceCheckResponse> {
    const { in_rate, out_rate, in_format, mode, voice, language, speak, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.bots.getVoiceCheck', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.bots.getVoiceCheck');
    // Validate required parameter: id

@@ -2,10 +2,10 @@
 // Generated from the Hoody embeds map. Do not edit: change the map and regenerate.
 
 /** Every kit slug that has at least one buildable view. */
-export type EmbedKit = "terminal" | "desktop" | "agent" | "display" | "browser" | "code" | "files" | "notes" | "sqlite" | "notifications" | "pipe" | "cron" | "run" | "watch" | "exec" | "http" | "https";
+export type EmbedKit = "terminal" | "desktop" | "display" | "browser" | "code" | "files" | "notes" | "sqlite" | "notifications" | "pipe" | "cron" | "run" | "watch" | "exec" | "http" | "https";
 
 /** Every buildable view, as `<kit>.<view>`. */
-export type EmbedViewId = "terminal.session" | "desktop.session" | "agent.webui" | "display.client" | "browser.status" | "browser.display" | "code.root" | "code.editor" | "code.extension" | "files.root" | "files.folder" | "files.editor" | "files.search" | "notes.home" | "notes.create" | "notes.notebook" | "notes.notebookHome" | "notes.node" | "notes.modal" | "notes.alias" | "notes.files" | "notes.uploads" | "notes.downloads" | "notes.users" | "notes.settings" | "notes.account" | "sqlite.overview" | "sqlite.tables" | "sqlite.query" | "sqlite.kvStore" | "sqlite.history" | "sqlite.pragmas" | "notifications.landing" | "pipe.send" | "pipe.noscript" | "pipe.progress" | "pipe.video" | "pipe.share" | "pipe.receive" | "cron.manager" | "run.results" | "watch.index" | "exec.script" | "http.content" | "https.content";
+export type EmbedViewId = "terminal.session" | "desktop.session" | "display.client" | "browser.status" | "browser.display" | "code.root" | "code.editor" | "code.extension" | "files.root" | "files.folder" | "files.editor" | "files.search" | "notes.home" | "notes.create" | "notes.notebook" | "notes.notebookHome" | "notes.node" | "notes.modal" | "notes.alias" | "notes.files" | "notes.uploads" | "notes.downloads" | "notes.users" | "notes.settings" | "notes.account" | "sqlite.overview" | "sqlite.tables" | "sqlite.query" | "sqlite.kvStore" | "sqlite.history" | "sqlite.pragmas" | "notifications.landing" | "pipe.send" | "pipe.noscript" | "pipe.progress" | "pipe.video" | "pipe.share" | "pipe.receive" | "cron.manager" | "run.results" | "watch.index" | "exec.script" | "http.content" | "https.content";
 
 /** Typed params per view (path params included; required ones are not optional). */
 export interface EmbedViewParams {
@@ -51,41 +51,6 @@ export interface EmbedViewParams {
     desktop_env?: "xfce" | "mate";
     redirect_delay?: number;
     wait_timeout?: number;
-  };
-  "agent.webui": {
-    title?: string;
-    fontSize?: number;
-    backgroundColor?: string;
-    panel?: string;
-    "panel-visible"?: boolean;
-    "panel-position"?: "left" | "right" | "top" | "bottom";
-    "panel-width"?: string;
-    "panel-height"?: string;
-    "panel-resizable"?: boolean;
-    "panel-width-pct"?: number;
-    "panel-height-pct"?: number;
-    fontFamily?: string;
-    fontWeight?: "normal" | "bold" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
-    fontWeightBold?: "normal" | "bold" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
-    lineHeight?: number;
-    letterSpacing?: number;
-    cursorBlink?: boolean;
-    cursorStyle?: "block" | "underline" | "bar";
-    cursorWidth?: number;
-    cursorInactiveStyle?: "outline" | "block" | "bar" | "underline" | "none";
-    theme?: Record<string, unknown>;
-    minimumContrastRatio?: number;
-    drawBoldTextInBrightColors?: boolean;
-    scrollback?: number;
-    scrollSensitivity?: number;
-    fastScrollSensitivity?: number;
-    smoothScrollDuration?: number;
-    screenReaderMode?: boolean;
-    disableResizeOverlay?: boolean;
-    unicodeVersion?: "graphemes" | "11";
-    rendererType?: "dom" | "canvas" | "webgl";
-    parent_keys?: boolean;
-    parent_origin?: string;
   };
   "display.client": {
     decorations?: boolean;
@@ -133,8 +98,7 @@ export interface EmbedViewParams {
   "files.root": {
     sort?: "name" | "mtime" | "size";
     order?: "asc" | "desc";
-    theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-    colorScheme?: "light" | "dark";
+    colorScheme?: "light" | "dark" | "system";
     font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
     fontSize?: number;
     embedderOrigin?: string;
@@ -150,8 +114,7 @@ export interface EmbedViewParams {
     path: string;
     sort?: "name" | "mtime" | "size";
     order?: "asc" | "desc";
-    theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-    colorScheme?: "light" | "dark";
+    colorScheme?: "light" | "dark" | "system";
     font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
     fontSize?: number;
     embedderOrigin?: string;
@@ -165,8 +128,7 @@ export interface EmbedViewParams {
   };
   "files.editor": {
     path: string;
-    theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-    colorScheme?: "light" | "dark";
+    colorScheme?: "light" | "dark" | "system";
     font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
     fontSize?: number;
     embedderOrigin?: string;
@@ -179,8 +141,7 @@ export interface EmbedViewParams {
   "files.search": {
     directory: string;
     q: string;
-    theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-    colorScheme?: "light" | "dark";
+    colorScheme?: "light" | "dark" | "system";
     font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
     fontSize?: number;
     embedderOrigin?: string;
@@ -195,12 +156,10 @@ export interface EmbedViewParams {
   "notes.home": {
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
   "notes.create": {
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -208,7 +167,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -216,7 +174,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -225,7 +182,6 @@ export interface EmbedViewParams {
     nodeId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -235,7 +191,6 @@ export interface EmbedViewParams {
     modalNodeId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -244,7 +199,6 @@ export interface EmbedViewParams {
     alias: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -252,7 +206,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -260,7 +213,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -268,7 +220,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -276,7 +227,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -284,7 +234,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -292,7 +241,6 @@ export interface EmbedViewParams {
     userId: string;
     mode?: "readonly" | "readwrite";
     sidebar?: "hidden";
-    theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
     colorScheme?: "light" | "dark";
     font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
   };
@@ -300,33 +248,60 @@ export interface EmbedViewParams {
     db?: string;
     colorScheme?: "light" | "dark" | "system";
     embed?: boolean;
+    embedderOrigin?: string;
   };
   "sqlite.tables": {
     table?: string;
+    tablesView?: "data" | "schema";
+    search?: string;
+    where?: string;
+    sort?: string;
+    dir?: "asc" | "desc";
+    size?: 50 | 100 | 500;
+    page?: number;
     db?: string;
     colorScheme?: "light" | "dark" | "system";
     embed?: boolean;
+    embedderOrigin?: string;
   };
   "sqlite.query": {
+    sql?: string;
     db?: string;
     colorScheme?: "light" | "dark" | "system";
     embed?: boolean;
+    embedderOrigin?: string;
   };
   "sqlite.kvStore": {
     table?: string;
+    key?: string;
+    tab?: "keys" | "changes" | "time";
+    prefix?: string;
+    timeA?: number;
+    timeB?: number;
+    mode?: "browse" | "diff" | "rollback";
     db?: string;
     colorScheme?: "light" | "dark" | "system";
     embed?: boolean;
+    embedderOrigin?: string;
   };
   "sqlite.history": {
+    entry?: string;
+    search?: string;
+    status?: "all" | "ok" | "fail";
+    type?: "all" | "query" | "statement";
+    source?: string;
+    range?: "all" | "1h" | "24h" | "7d";
+    show?: "10" | "50" | "100" | "500" | "all";
     db?: string;
     colorScheme?: "light" | "dark" | "system";
     embed?: boolean;
+    embedderOrigin?: string;
   };
   "sqlite.pragmas": {
     db?: string;
     colorScheme?: "light" | "dark" | "system";
     embed?: boolean;
+    embedderOrigin?: string;
   };
   "notifications.landing": {
     display?: string;
@@ -400,7 +375,6 @@ export interface EmbedViewParams {
 export interface EmbedViewQuery {
   "terminal.session": Record<string, never>;
   "desktop.session": Record<string, never>;
-  "agent.webui": Record<string, never>;
   "display.client": {
     colorScheme?: "light" | "dark" | "system";
     theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
@@ -659,7 +633,7 @@ export const EMBEDS_CATALOG = {
         "max": 9999,
         "default": 1,
         "selects": "instance",
-        "publicMeaning": "session number, 1-9999 (4501-5000 are agent sessions and are refused)."
+        "publicMeaning": "session number, 1-9999 (4501-5000 are refused)."
       }
     },
     "desktop": {
@@ -670,16 +644,6 @@ export const EMBEDS_CATALOG = {
         "default": 1,
         "selects": "instance",
         "publicMeaning": "desktop number, 1 or more"
-      }
-    },
-    "agent": {
-      "segment": "agent-{index}",
-      "index": {
-        "min": 1,
-        "max": 500,
-        "default": 1,
-        "selects": "instance",
-        "publicMeaning": "agent number, 1 or more"
       }
     },
     "display": {
@@ -1217,149 +1181,10 @@ export const EMBEDS_CATALOG = {
       "defaultView": "desktop.session"
     },
     "agent": {
-      "ui": "app",
-      "views": [
-        "agent.webui"
-      ],
-      "refused": {
-        "terminal_id": {
-          "class": "forced",
-          "reasonCode": "forced",
-          "replacement": "serviceIndex"
-        },
-        "display": {
-          "class": "forced",
-          "reasonCode": "forced",
-          "replacement": "serviceIndex"
-        },
-        "agent": {
-          "class": "forced",
-          "reasonCode": "forced",
-          "replacement": "view"
-        },
-        "cwd_auto_create": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "shell": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "user": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "cmd": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "arg": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "reset": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "pid": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "env": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "startup_script": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "welcome": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "debug": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "env_inject": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "desktop": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "redirect": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "onboarding": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "desktop_env": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "cwd": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "readonly": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        },
-        "ssh_host": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "ssh_user": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "ssh_port": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "ssh_password": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "ssh_key": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "socks5_host": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "socks5_port": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "socks5_user": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "socks5_pass": {
-          "class": "excluded",
-          "reasonCode": "credential"
-        },
-        "redirect_delay": {
-          "class": "nonUi",
-          "reasonCode": "non-ui"
-        },
-        "wait_timeout": {
-          "class": "nonUi",
-          "reasonCode": "non-ui"
-        },
-        "ephemeral": {
-          "class": "excluded",
-          "reasonCode": "mutating"
-        }
-      },
-      "publicDescription": "The Hoody agent's interactive interface and API reference.",
-      "defaultView": "agent.webui"
+      "ui": "none",
+      "views": [],
+      "refused": {},
+      "publicDescription": "The Hoody agent's HTTP API; it has no browser page."
     },
     "display": {
       "ui": "app",
@@ -1647,6 +1472,10 @@ export const EMBEDS_CATALOG = {
         "notes.account"
       ],
       "refused": {
+        "theme": {
+          "class": "dead",
+          "reasonCode": "not-supported"
+        },
         "widgetId": {
           "class": "excluded",
           "reasonCode": "mutating"
@@ -1665,13 +1494,8 @@ export const EMBEDS_CATALOG = {
         "sqlite.history",
         "sqlite.pragmas"
       ],
-      "refused": {
-        "sql": {
-          "class": "dead",
-          "reasonCode": "not-supported"
-        }
-      },
-      "publicDescription": "Hoody SQLite studio: browse tables, run queries and manage key-value data.",
+      "refused": {},
+      "publicDescription": "Hoody SQLite web UI: browse tables, run queries and manage key-value data.",
       "defaultView": "sqlite.overview"
     },
     "notifications": {
@@ -2283,333 +2107,6 @@ export const EMBEDS_CATALOG = {
       "spawns": true,
       "mutating": false,
       "forwardsQuery": false
-    },
-    "agent.webui": {
-      "kit": "agent",
-      "view": "webui",
-      "service": "agent",
-      "program": "agent",
-      "ui": "app",
-      "default": true,
-      "label": "Agent",
-      "publicDescription": "The agent's interactive interface in a browser terminal. Opening it starts the agent if it is not running.",
-      "path": "/",
-      "params": {
-        "title": {
-          "wire": "title",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "maxLength": 200,
-          "publicDescription": "Browser tab title. HTML tags are removed."
-        },
-        "fontSize": {
-          "wire": "fontSize",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 8,
-          "max": 72,
-          "publicDescription": "Font size in pixels."
-        },
-        "backgroundColor": {
-          "wire": "backgroundColor",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "publicDescription": "Background colour: a hex colour (#RGB, #RRGGBB, #RRGGBBAA) or a CSS colour name."
-        },
-        "panel": {
-          "wire": "panel",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "pattern": "^https?://",
-          "format": "uri",
-          "publicDescription": "An http(s) URL to show in a side panel next to the terminal."
-        },
-        "panel-visible": {
-          "wire": "panel-visible",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Show the side panel on load."
-        },
-        "panel-position": {
-          "wire": "panel-position",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "left",
-            "right",
-            "top",
-            "bottom"
-          ],
-          "publicDescription": "Where the side panel sits."
-        },
-        "panel-width": {
-          "wire": "panel-width",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "publicDescription": "Initial side-panel width, in pixels (400px) or percent, for a left or right panel."
-        },
-        "panel-height": {
-          "wire": "panel-height",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "publicDescription": "Initial side-panel height, in pixels (300px) or percent, for a top or bottom panel."
-        },
-        "panel-resizable": {
-          "wire": "panel-resizable",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Allow resizing the side panel by dragging."
-        },
-        "panel-width-pct": {
-          "wire": "panel-width-pct",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 5,
-          "max": 95,
-          "publicDescription": "Initial side-panel width as a percentage of the window. Takes precedence over panel-width."
-        },
-        "panel-height-pct": {
-          "wire": "panel-height-pct",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 5,
-          "max": 95,
-          "publicDescription": "Initial side-panel height as a percentage of the window. Takes precedence over panel-height."
-        },
-        "fontFamily": {
-          "wire": "fontFamily",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "publicDescription": "CSS font-family list for terminal text."
-        },
-        "fontWeight": {
-          "wire": "fontWeight",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "normal",
-            "bold",
-            "100",
-            "200",
-            "300",
-            "400",
-            "500",
-            "600",
-            "700",
-            "800",
-            "900"
-          ],
-          "publicDescription": "Font weight for normal text."
-        },
-        "fontWeightBold": {
-          "wire": "fontWeightBold",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "normal",
-            "bold",
-            "100",
-            "200",
-            "300",
-            "400",
-            "500",
-            "600",
-            "700",
-            "800",
-            "900"
-          ],
-          "publicDescription": "Font weight for bold text."
-        },
-        "lineHeight": {
-          "wire": "lineHeight",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 1,
-          "publicDescription": "Line height as a multiple of the font size."
-        },
-        "letterSpacing": {
-          "wire": "letterSpacing",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "publicDescription": "Extra spacing between characters, in whole pixels."
-        },
-        "cursorBlink": {
-          "wire": "cursorBlink",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Make the cursor blink."
-        },
-        "cursorStyle": {
-          "wire": "cursorStyle",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "block",
-            "underline",
-            "bar"
-          ],
-          "publicDescription": "Cursor shape when the terminal has focus."
-        },
-        "cursorWidth": {
-          "wire": "cursorWidth",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 1,
-          "publicDescription": "Cursor width in pixels when the cursor style is bar."
-        },
-        "cursorInactiveStyle": {
-          "wire": "cursorInactiveStyle",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "outline",
-            "block",
-            "bar",
-            "underline",
-            "none"
-          ],
-          "publicDescription": "Cursor shape when the terminal does not have focus."
-        },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "serialize": "json",
-          "publicDescription": "Colour theme as a JSON object (foreground, background, cursor, and the 16 ANSI colours)."
-        },
-        "minimumContrastRatio": {
-          "wire": "minimumContrastRatio",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 1,
-          "max": 21,
-          "publicDescription": "Minimum contrast ratio between text and background; colours are adjusted to meet it."
-        },
-        "drawBoldTextInBrightColors": {
-          "wire": "drawBoldTextInBrightColors",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Draw bold text in the bright colour variants."
-        },
-        "scrollback": {
-          "wire": "scrollback",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 0,
-          "max": 100000,
-          "publicDescription": "Number of lines kept above the visible screen."
-        },
-        "scrollSensitivity": {
-          "wire": "scrollSensitivity",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 1,
-          "publicDescription": "Scroll speed multiplier."
-        },
-        "fastScrollSensitivity": {
-          "wire": "fastScrollSensitivity",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 1,
-          "publicDescription": "Scroll speed multiplier while Alt is held."
-        },
-        "smoothScrollDuration": {
-          "wire": "smoothScrollDuration",
-          "in": "query",
-          "type": "integer",
-          "class": "typed",
-          "min": 0,
-          "publicDescription": "Smooth-scroll duration in milliseconds; 0 scrolls instantly."
-        },
-        "screenReaderMode": {
-          "wire": "screenReaderMode",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Enable screen-reader support."
-        },
-        "disableResizeOverlay": {
-          "wire": "disableResizeOverlay",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Do not show the size overlay while the window is resized."
-        },
-        "unicodeVersion": {
-          "wire": "unicodeVersion",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "graphemes",
-            "11"
-          ],
-          "publicDescription": "Character-width rules: graphemes (default, emoji-aware) or 11."
-        },
-        "rendererType": {
-          "wire": "rendererType",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "dom",
-            "canvas",
-            "webgl"
-          ],
-          "publicDescription": "Renderer used to draw the terminal: webgl (the default; Firefox uses dom), dom, or canvas (drawn with WebGL). Phones, tablets and other touch-screen devices use dom even when webgl or canvas is asked for. Try dom if text renders wrongly with WebGL on a particular browser or GPU."
-        },
-        "parent_keys": {
-          "wire": "parent_keys",
-          "in": "query",
-          "type": "boolean",
-          "class": "typed",
-          "publicDescription": "Hand two keyboard chords to the page that frames the terminal: Ctrl+Alt+B and Ctrl+Alt with an arrow key are not sent to the terminal, and that page receives a hoody-parent-key message naming the chord (escape, left, right, up or down), sent only to its own origin. Without a framing page the keys work as usual."
-        },
-        "parent_origin": {
-          "wire": "parent_origin",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "pattern": "^https?://",
-          "format": "uri",
-          "publicDescription": "The origin of the page that frames the terminal, such as https://app.example.com, for parent_keys. Used when the browser sends no referrer naming that page. The terminal keeps the origin it uses in its own address, so its own reloads keep reaching that page. Ignored unless it is an http or https origin."
-        }
-      },
-      "required": [],
-      "const": {},
-      "flags": [],
-      "freeQuery": false,
-      "frameable": "yes",
-      "alias": "refused",
-      "spawns": true,
-      "mutating": false,
-      "forwardsQuery": true
     },
     "display.client": {
       "kit": "display",
@@ -3352,30 +2849,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Sort direction. Only desc changes the order; asc is the default."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme of the page."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -3383,9 +2856,10 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "enum": [
             "light",
-            "dark"
+            "dark",
+            "system"
           ],
-          "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+          "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
         },
         "font": {
           "wire": "font",
@@ -3531,30 +3005,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Sort direction. Only desc changes the order; asc is the default."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme of the page."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -3562,9 +3012,10 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "enum": [
             "light",
-            "dark"
+            "dark",
+            "system"
           ],
-          "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+          "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
         },
         "font": {
           "wire": "font",
@@ -3689,30 +3140,6 @@ export const EMBEDS_CATALOG = {
           "encoder": "path-segments",
           "publicDescription": "Absolute path inside the computer, starting with /. Each segment is percent-encoded; the slashes between segments are kept."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme of the page."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -3720,9 +3147,10 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "enum": [
             "light",
-            "dark"
+            "dark",
+            "system"
           ],
-          "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+          "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
         },
         "font": {
           "wire": "font",
@@ -3842,30 +3270,6 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "publicDescription": "Search text. Lists the entries below the folder whose names match."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme of the page."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -3873,9 +3277,10 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "enum": [
             "light",
-            "dark"
+            "dark",
+            "system"
           ],
-          "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+          "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
         },
         "font": {
           "wire": "font",
@@ -4014,31 +3419,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -4093,31 +3473,6 @@ export const EMBEDS_CATALOG = {
       "publicDescription": "Opens the form for creating a new notebook; only submitting the form creates one. Like any Notes page, the first visit may set up the default notebook and your user in it.",
       "path": "/create",
       "params": {
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -4200,31 +3555,6 @@ export const EMBEDS_CATALOG = {
             "hidden"
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
-        },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
         },
         "colorScheme": {
           "wire": "colorScheme",
@@ -4310,31 +3640,6 @@ export const EMBEDS_CATALOG = {
             "hidden"
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
-        },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
         },
         "colorScheme": {
           "wire": "colorScheme",
@@ -4428,31 +3733,6 @@ export const EMBEDS_CATALOG = {
             "hidden"
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
-        },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
         },
         "colorScheme": {
           "wire": "colorScheme",
@@ -4556,31 +3836,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -4677,31 +3932,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -4788,31 +4018,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -4897,31 +4102,6 @@ export const EMBEDS_CATALOG = {
             "hidden"
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
-        },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
         },
         "colorScheme": {
           "wire": "colorScheme",
@@ -5008,31 +4188,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -5117,31 +4272,6 @@ export const EMBEDS_CATALOG = {
             "hidden"
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
-        },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
         },
         "colorScheme": {
           "wire": "colorScheme",
@@ -5228,31 +4358,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -5338,31 +4443,6 @@ export const EMBEDS_CATALOG = {
           ],
           "publicDescription": "Set to hidden to hide the notebook sidebar."
         },
-        "theme": {
-          "wire": "theme",
-          "in": "query",
-          "type": "string",
-          "class": "typed",
-          "enum": [
-            "oc-1",
-            "hc-black",
-            "aura",
-            "ayu",
-            "carbonfox",
-            "catppuccin",
-            "dracula",
-            "gruvbox",
-            "monokai",
-            "nightowl",
-            "nord",
-            "onedarkpro",
-            "shadesofpurple",
-            "solarized",
-            "tokyonight",
-            "vesper"
-          ],
-          "publicDescription": "Colour theme id."
-        },
         "colorScheme": {
           "wire": "colorScheme",
           "in": "query",
@@ -5444,6 +4524,15 @@ export const EMBEDS_CATALOG = {
           "type": "boolean",
           "class": "typed",
           "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+        },
+        "embedderOrigin": {
+          "wire": "embedderOrigin",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^https?://",
+          "format": "uri",
+          "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
         }
       },
       "required": [],
@@ -5474,6 +4563,69 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "publicDescription": "Table to select. On the key-value view it names the key-value table (default kv_store)."
         },
+        "tablesView": {
+          "wire": "tab",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "data",
+            "schema"
+          ],
+          "publicDescription": "Tab to open for the selected table: data (the default) or schema."
+        },
+        "search": {
+          "wire": "q",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "Search text. On the table browser: the rows where any column contains it. On the history: the entries whose SQL, error or client IP contains it."
+        },
+        "where": {
+          "wire": "where",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "SQL condition for the rows shown, as in a WHERE clause: one condition, no semicolon. It runs as a read-only query."
+        },
+        "sort": {
+          "wire": "sort",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "Column to sort the rows by. A name that is not a column of the table is ignored."
+        },
+        "dir": {
+          "wire": "dir",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "publicDescription": "Sort direction with sort: asc (the default) or desc."
+        },
+        "size": {
+          "wire": "size",
+          "in": "query",
+          "type": "integer",
+          "class": "typed",
+          "enum": [
+            50,
+            100,
+            500
+          ],
+          "publicDescription": "Rows per page: 50 (the default), 100 or 500."
+        },
+        "page": {
+          "wire": "page",
+          "in": "query",
+          "type": "integer",
+          "class": "typed",
+          "min": 1,
+          "publicDescription": "Page of rows to show, from 1. A page past the end shows the last page."
+        },
         "db": {
           "wire": "db",
           "in": "query",
@@ -5499,6 +4651,15 @@ export const EMBEDS_CATALOG = {
           "type": "boolean",
           "class": "typed",
           "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+        },
+        "embedderOrigin": {
+          "wire": "embedderOrigin",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^https?://",
+          "format": "uri",
+          "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
         }
       },
       "required": [],
@@ -5522,6 +4683,13 @@ export const EMBEDS_CATALOG = {
       "publicDescription": "Opens the SQL query editor. Nothing runs until you run a query.",
       "path": "/query",
       "params": {
+        "sql": {
+          "wire": "sql",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "SQL to place in the query editor, as plain text or base64url. A base64url value is decoded only when the decoded text starts with SELECT, WITH, VALUES, EXPLAIN, INSERT, UPDATE, DELETE, REPLACE, CREATE, DROP, ALTER, PRAGMA, BEGIN, VACUUM, ANALYZE, REINDEX, ATTACH or DETACH (any case) or with a -- or /* comment; any other value is placed as given. It is never run on its own: nothing runs until you run it."
+        },
         "db": {
           "wire": "db",
           "in": "query",
@@ -5547,6 +4715,15 @@ export const EMBEDS_CATALOG = {
           "type": "boolean",
           "class": "typed",
           "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+        },
+        "embedderOrigin": {
+          "wire": "embedderOrigin",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^https?://",
+          "format": "uri",
+          "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
         }
       },
       "required": [],
@@ -5577,6 +4754,60 @@ export const EMBEDS_CATALOG = {
           "class": "typed",
           "publicDescription": "Table to select. On the key-value view it names the key-value table (default kv_store)."
         },
+        "key": {
+          "wire": "key",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "Key to open in the key list, with its value shown beside it."
+        },
+        "tab": {
+          "wire": "tab",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "keys",
+            "changes",
+            "time"
+          ],
+          "publicDescription": "Key-value view to open: keys (the default), changes or time (time travel)."
+        },
+        "prefix": {
+          "wire": "prefix",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "Key prefix: the key list shows only the keys that start with it."
+        },
+        "timeA": {
+          "wire": "a",
+          "in": "query",
+          "type": "integer",
+          "class": "typed",
+          "min": 1,
+          "publicDescription": "Time travel point A, in Unix seconds (default 24 hours ago). Used with tab=time."
+        },
+        "timeB": {
+          "wire": "b",
+          "in": "query",
+          "type": "integer",
+          "class": "typed",
+          "min": 1,
+          "publicDescription": "Time travel point B, in Unix seconds (default now). Used with tab=time and mode=diff."
+        },
+        "mode": {
+          "wire": "mode",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "browse",
+            "diff",
+            "rollback"
+          ],
+          "publicDescription": "Time travel mode: browse (the store at A, the default), diff (A to B) or rollback (a preview of rolling back to A; nothing changes until you confirm). Used with tab=time."
+        },
         "db": {
           "wire": "db",
           "in": "query",
@@ -5602,6 +4833,15 @@ export const EMBEDS_CATALOG = {
           "type": "boolean",
           "class": "typed",
           "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+        },
+        "embedderOrigin": {
+          "wire": "embedderOrigin",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^https?://",
+          "format": "uri",
+          "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
         }
       },
       "required": [],
@@ -5625,6 +4865,80 @@ export const EMBEDS_CATALOG = {
       "publicDescription": "Opens the query history.",
       "path": "/history",
       "params": {
+        "entry": {
+          "wire": "entry",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^[0-9]+$",
+          "publicDescription": "Id of the history entry to show in the detail pane."
+        },
+        "search": {
+          "wire": "q",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "publicDescription": "Search text. On the table browser: the rows where any column contains it. On the history: the entries whose SQL, error or client IP contains it."
+        },
+        "status": {
+          "wire": "status",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "all",
+            "ok",
+            "fail"
+          ],
+          "publicDescription": "Show only ok or failed (fail) entries; all by default."
+        },
+        "type": {
+          "wire": "type",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "all",
+            "query",
+            "statement"
+          ],
+          "publicDescription": "Show only queries (query) or statements (statement); all by default."
+        },
+        "source": {
+          "wire": "source",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$",
+          "publicDescription": "Show only entries from one source, such as sql or kv; all by default."
+        },
+        "range": {
+          "wire": "range",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "all",
+            "1h",
+            "24h",
+            "7d"
+          ],
+          "publicDescription": "Time range: 1h, 24h or 7d; all by default."
+        },
+        "show": {
+          "wire": "show",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "enum": [
+            "10",
+            "50",
+            "100",
+            "500",
+            "all"
+          ],
+          "publicDescription": "Show only the last 10, 50, 100 or 500 entries; all by default."
+        },
         "db": {
           "wire": "db",
           "in": "query",
@@ -5650,6 +4964,15 @@ export const EMBEDS_CATALOG = {
           "type": "boolean",
           "class": "typed",
           "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+        },
+        "embedderOrigin": {
+          "wire": "embedderOrigin",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^https?://",
+          "format": "uri",
+          "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
         }
       },
       "required": [],
@@ -5698,6 +5021,15 @@ export const EMBEDS_CATALOG = {
           "type": "boolean",
           "class": "typed",
           "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+        },
+        "embedderOrigin": {
+          "wire": "embedderOrigin",
+          "in": "query",
+          "type": "string",
+          "class": "typed",
+          "pattern": "^https?://",
+          "format": "uri",
+          "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
         }
       },
       "required": [],
@@ -6432,11 +5764,6 @@ export function makeEmbedWrappers<TTarget>(
       /** Desktop. */
       session: (target: TTarget, opts?: EmbedWrapperOptions<"desktop.session">): string =>
         build("desktop.session", target, (opts ?? {}) as EmbedWrapperOptions<EmbedViewId>),
-    },
-    agent: {
-      /** Agent. */
-      webui: (target: TTarget, opts?: EmbedWrapperOptions<"agent.webui">): string =>
-        build("agent.webui", target, (opts ?? {}) as EmbedWrapperOptions<EmbedViewId>),
     },
     display: {
       /** Display. */

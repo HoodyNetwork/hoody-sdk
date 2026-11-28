@@ -76,7 +76,7 @@ export abstract class ScriptsServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -91,9 +91,8 @@ export abstract class ScriptsServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -134,7 +133,7 @@ export abstract class ScriptsServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -148,9 +147,9 @@ export abstract class ScriptsServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -176,11 +175,11 @@ export abstract class ScriptsServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -229,7 +228,6 @@ export abstract class ScriptsServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -322,11 +320,11 @@ export abstract class ScriptsServiceBase {
   /**
    * List a computer&#x27;s managed scripts.
    *
-   * Lists the ledger rows over the scripts of the computer computer_id, from every realm that can own its scripts (its realms, Global and the request's realm; realms this login may not use are skipped). A row of the request's realm carries path, template ("" when the row predates template names), has_token, alias_id when an alias serves it, and state (active, provisioning, deleting or moving). A row of another realm is only {path, state: managed_elsewhere}. Every listed path is managed: change it only through these routes. The agent first connects to any of those realms it is not connected to yet, waiting up to 30 seconds; a realm that could not connect is not tried again for 30 seconds. A realm among them that has no data host yet gets one: when this agent's computer is in that realm (or the realm is Global) and it is not the agent's selected realm, the agent runs one election for it, waiting up to 20 seconds; a realm that got no host is not tried again for 30 seconds. When any of those ledgers cannot be read, a realm that did not connect or has no data host included, it is 503 ownership_unknown, never a shorter list. When they cannot be read because the agent has no Hoody login it is 409 not_logged_in, and 409 hoody_auth_expired when its login was refused; nothing is read then. The answer comes within 45 seconds. Cache-Control: no-store. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+   * Lists the managed scripts of the computer computer_id, from every realm that can own its scripts (its realms, Global and the request's realm; realms this login may not use are skipped). A script of the request's realm carries path, template ("" when unknown), has_token, alias_id when an alias serves it, and state (active, provisioning, deleting or moving). A script another realm manages is only {path, state: managed_elsewhere}. Every listed path is managed: change it only through these routes. When the scripts of any of those realms cannot be read (a realm the agent cannot reach, or one with no data host), it is 503 ownership_unknown, never a shorter list; for those two causes a retry within 30 seconds gets the same answer. When they cannot be read because the agent has no Hoody login it is 409 not_logged_in, and 409 hoody_auth_expired when its login was refused; nothing is read then. The answer comes within 45 seconds. Cache-Control: no-store. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
    */
   async listInstances(options: { computer_id: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentScriptsListInstancesResponse> {
    const { computer_id, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.scripts.listInstances', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm'], ['container_id', 'computer_id']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.scripts.listInstances');
    // Validate required parameter: computer_id
@@ -423,11 +421,11 @@ export abstract class ScriptsServiceBase {
   /**
    * Delete a managed script.
    *
-   * Deletes the script at path on the computer computer_id only if its revision is still if_revision, under the computer's operation id op_id, then revokes its token and frees its ledger row. It always uses the computer's guarded delete and never an unguarded one: a computer that cannot guard the delete is 409 guard_unavailable with nothing deleted. A refusal by the computer (a changed revision, say) is kit_refused with the computer's status; nothing is revoked. A path owned by another realm is 409 managed_elsewhere and nothing is sent. When ownership cannot be read it is 503 ownership_unknown and nothing is sent; when the cause is the agent's own Hoody login it is 409 not_logged_in or hoody_auth_expired and nothing is sent. A result that is unknown is 503 outcome_unknown: send the same request (the same op_id included) with the same Idempotency-Key to settle it, or settle op_id on the computer. Offered only when GET /api/v1/agent/version reports script_instances_guarded available. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+   * Deletes the script at path on the computer computer_id only if its revision is still if_revision, under the computer's operation id op_id, then revokes its token and stops managing it: GET /api/v1/agent/script-instances no longer lists it once that completes. It always uses the computer's guarded delete and never an unguarded one: a computer that cannot guard the delete is 409 guard_unavailable with nothing deleted. A refusal by the computer (a changed revision, say) is kit_refused with the computer's status; nothing is revoked. A path owned by another realm is 409 managed_elsewhere and nothing is sent. When ownership cannot be read it is 503 ownership_unknown and nothing is sent; when the cause is the agent's own Hoody login it is 409 not_logged_in or hoody_auth_expired and nothing is sent. A result that is unknown is 503 outcome_unknown: send the same request (the same op_id included) with the same Idempotency-Key to settle it, or settle op_id on the computer. Offered only when GET /api/v1/agent/version reports script_instances_guarded available. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
    */
   async deleteInstance(data: AgentScriptsDeleteInstanceRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentScriptsDeleteInstanceResponse> {
    const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.scripts.deleteInstance', [['IdempotencyKey', 'idempotencyKey'], ['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.scripts.deleteInstance');
    // Validate required parameter: data

@@ -95,7 +95,7 @@ export abstract class FilesServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -110,9 +110,8 @@ export abstract class FilesServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -153,7 +152,7 @@ export abstract class FilesServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -167,9 +166,9 @@ export abstract class FilesServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-files-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -195,11 +194,11 @@ export abstract class FilesServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -248,7 +247,6 @@ export abstract class FilesServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -345,7 +343,7 @@ export abstract class FilesServiceBase {
    */
   async append(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { owner?: string; expectedLength?: string; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesAppendResponse> {
    const { owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'files.append', [['XExpectedLength', 'expectedLength'], ['IfMatch', 'ifMatch'], ['IfNoneMatch', 'ifNoneMatch'], ['IfUnmodifiedSince', 'ifUnmodifiedSince']]);
    this._refuseTemplateVarsIn(options, 'options', 'files.append');
    // Validate required parameter: path
@@ -433,8 +431,8 @@ export abstract class FilesServiceBase {
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
-    // only when the operation declares it: an untyped Blob went out with none (hoody-notes' TUS
-    // PATCH answered 415), and a File's type names its content, not the form the route reads.
+    // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
+    // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
     if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
@@ -1622,7 +1620,7 @@ export abstract class FilesServiceBase {
    */
   async upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { backend?: string; append?: ""; chmod?: string; owner?: string; expectedLength?: string; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesUploadResponse> {
    const { backend, append, chmod, owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'files.upload', [['XExpectedLength', 'expectedLength'], ['IfMatch', 'ifMatch'], ['IfNoneMatch', 'ifNoneMatch'], ['IfUnmodifiedSince', 'ifUnmodifiedSince']]);
    this._refuseTemplateVarsIn(options, 'options', 'files.upload');
    // Validate required parameter: path
@@ -1737,8 +1735,8 @@ export abstract class FilesServiceBase {
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
-    // only when the operation declares it: an untyped Blob went out with none (hoody-notes' TUS
-    // PATCH answered 415), and a File's type names its content, not the form the route reads.
+    // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
+    // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
     if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
@@ -2029,8 +2027,8 @@ export abstract class FilesServiceBase {
    *
    * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
    */
-  async search(directory: string, options: { q: string; json?: ""; theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper"; colorScheme?: "light" | "dark"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesSearchResponse> {
-   const { q, json, theme, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async search(directory: string, options: { q: string; json?: ""; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesSearchResponse> {
+   const { q, json, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.search');
    // Validate required parameter: directory
    if (directory === undefined || directory === null) {
@@ -2056,16 +2054,10 @@ export abstract class FilesServiceBase {
        throw new ValidationError('json must be one of: ""', 'json');
      }
    }
-   // Runtime constraint validation for theme
-   if (theme !== undefined && theme !== null) {
-     if (!['oc-1', 'aura', 'ayu', 'carbonfox', 'catppuccin', 'dracula', 'gruvbox', 'monokai', 'nightowl', 'nord', 'onedarkpro', 'shadesofpurple', 'solarized', 'tokyonight', 'vesper'].includes(theme)) {
-       throw new ValidationError('theme must be one of: oc-1, aura, ayu, carbonfox, catppuccin, dracula, gruvbox, monokai, nightowl, nord, onedarkpro, shadesofpurple, solarized, tokyonight, vesper', 'theme');
-     }
-   }
    // Runtime constraint validation for colorScheme
    if (colorScheme !== undefined && colorScheme !== null) {
-     if (!['light', 'dark'].includes(colorScheme)) {
-       throw new ValidationError('colorScheme must be one of: light, dark', 'colorScheme');
+     if (!['light', 'dark', 'system'].includes(colorScheme)) {
+       throw new ValidationError('colorScheme must be one of: light, dark, system', 'colorScheme');
      }
    }
    // Runtime constraint validation for font
@@ -2128,9 +2120,6 @@ export abstract class FilesServiceBase {
     }
     if (json !== undefined) {
       requestData.query['json'] = json;
-    }
-    if (theme !== undefined) {
-      requestData.query['theme'] = theme;
     }
     if (colorScheme !== undefined) {
       requestData.query['colorScheme'] = colorScheme;
@@ -2869,7 +2858,7 @@ export abstract class FilesServiceBase {
    */
   protected async __getFile(path: string, options?: { backend?: string; hash?: ""; sha256?: ""; base64?: ""; preview?: ""; contents?: ""; stat?: ""; thumbnail?: string; format?: "jpeg" | "png" | "webp" | "gif" | "bmp"; size?: string; width?: number; height?: number; resize?: "fit" | "fill" | "cover" | "exact"; quality?: "low" | "medium" | "high"; blur?: number; grayscale?: ""; bg?: string; q?: string; grep?: string; ignore_case?: boolean; fixed_string?: boolean; glob?: string; context?: number; max_count?: number; max_matches?: number; max_depth?: number; max_filesize?: number; timeout?: number; no_ignore?: boolean; hidden?: boolean; max_results?: number; max_files_scanned?: number; sort?: "mtime" | "name" | "size"; order?: "asc" | "desc"; lines?: string; history?: ""; at?: string; revision?: number; diff?: ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; zip?: ""; range?: string; ifRange?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | GetFileResponse> {
    const { backend, hash, sha256, base64, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, (this._facadeLabel ?? 'files.get'), [['Range', 'range'], ['IfRange', 'ifRange']]);
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.get'));
    // Validate required parameter: path
@@ -3527,7 +3516,7 @@ export abstract class FilesServiceBase {
    */
   protected async __patchFile(path: string, data?: PatchFileRequest, options?: { updateRange?: "append"; ifMatch?: string; ifNoneMatch?: string; ifUnmodifiedSince?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; contentType?: 'application/octet-stream'; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
    const { updateRange, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, (this._facadeLabel ?? 'files.writeChunk'), [['XUpdateRange', 'updateRange'], ['IfMatch', 'ifMatch'], ['IfNoneMatch', 'ifNoneMatch'], ['IfUnmodifiedSince', 'ifUnmodifiedSince']]);
    this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.writeChunk'));
    // Validate required parameter: path
@@ -3601,8 +3590,8 @@ export abstract class FilesServiceBase {
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
-    // only when the operation declares it: an untyped Blob went out with none (hoody-notes' TUS
-    // PATCH answered 415), and a File's type names its content, not the form the route reads.
+    // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
+    // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
     if (data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));

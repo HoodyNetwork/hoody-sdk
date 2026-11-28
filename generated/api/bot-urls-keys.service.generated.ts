@@ -260,7 +260,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Create a key
    *
-   * Creates a named caller key. The secret is in this response only and cannot be read again. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+   * Creates a named caller key. The secret is in this response only and cannot be read again. At most 40 keys can be created per Bot URL and 200 per account in any 24 hours, revoked keys included; past that, 429 BOT_KEY_CREATE_THROTTLED with Retry-After, checked before your code is used. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async create(id: string, data: ApiBotUrlsKeysCreateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysCreateResponse> {
@@ -366,7 +366,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Revoke every key
    *
-   * Permanently revokes every key of the Bot URL. The URL itself stays on. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+   * Permanently revokes every key of the Bot URL. The URL itself stays on. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async revokeAll(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysRevokeAllResponse> {
@@ -462,7 +462,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Change a key
    *
-   * Rename, pause (enabled false) or resume, change the IPv4 allowlist, expiry, notes or the holder note. Resuming, or changing the allowlist or expiry, needs `otp_code` when your account requires 2FA for API keys; renaming, pausing and notes do not. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+   * Rename, pause (enabled false) or resume, change the IPv4 allowlist, expiry, notes or the holder note. Resuming, or changing the allowlist or expiry, needs `otp_code` when your account requires 2FA for API keys; renaming, pausing and notes do not. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async update(id: string, keyId: string, data: ApiBotUrlsKeysUpdateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysUpdateResponse> {
@@ -595,7 +595,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Revoke a key
    *
-   * Permanently revokes one key. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+   * Permanently revokes one key. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async revoke(id: string, keyId: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysRevokeResponse> {
@@ -718,7 +718,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Rotate a key
    *
-   * Same key id and settings, new secret. The old secret stops working once the change is applied. The new secret is in this response only. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+   * Same key id and settings, new secret. The old secret stops working once the change is applied. The new secret is in this response only. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async rotate(id: string, keyId: string, data?: ApiBotUrlsKeysRotateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysRotateResponse> {

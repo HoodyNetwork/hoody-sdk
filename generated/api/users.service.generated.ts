@@ -359,7 +359,7 @@ export abstract class UsersServiceBase {
   /**
    * Update user profile
    *
-   * Update your user profile: alias, public key, password (a new password needs current_password for verification) and the support reply email preference. You can only update your own profile. An auth token gets 403, also when sent as HTTP Basic credentials. Your account password over HTTP Basic works, except for a request that sets support_reply_email: that needs your own signed-in session (JWT), and with HTTP Basic or impersonation the whole request is refused.
+   * Update your user profile: alias, public key, password (a new password needs current_password for verification) and the support reply email preference. You can only update your own profile. An auth token gets 403, also when sent as HTTP Basic credentials. Your account password over HTTP Basic works, except for a request that sets support_reply_email: that needs your own signed-in session (JWT), and with HTTP Basic the whole request is refused.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async update(id: string, data: ApiUsersUpdateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersUpdateResponse> {
@@ -463,7 +463,7 @@ export abstract class UsersServiceBase {
   /**
    * Get your account security history
    *
-   * Returns your own account security history (sign-ins and, on request, rejected attempts and other security events: logout, 2FA changes, OTP outcomes) with IP address, resolved country, source channel and timestamp, newest first. **History covers the last 180 days, which is platform policy and the same for every account; older logins are purged automatically and cannot be recovered.** Login records cannot be edited or deleted by the account holder: the trail is append-only so it stays trustworthy as evidence. Pass `include_failed=true` to also see REJECTED sign-in attempts. A burst of them, or any from a country you have not visited, is the clearest sign someone else is trying to get in. Failures are only recorded when a credential was presented against a REAL account (an attempt on an unknown address is never recorded, so this cannot be used to test whether an account exists), and are capped at 200 per account per hour: beyond that, further attempts in the same hour are not listed. Pass `include_security=true` for other account-security events: logout, 2FA enable/disable, OTP verification outcomes and backup-code use. `country` is filled in shortly after the event is recorded. It is `null` when the location of the address is not known, or when the lookup has not completed. Treat null as **unavailable**, never as a location. Note also that a null does not necessarily become non-null later: an event that is not resolved soon after it is recorded may keep a null country permanently. Auth tokens need resources.read_account. It cannot be read through an impersonated session.
+   * Returns your own account security history (sign-ins and, on request, rejected attempts and other security events: logout, 2FA changes, OTP outcomes) with IP address, resolved country, source channel and timestamp, newest first. **History covers the last 180 days, which is platform policy and the same for every account; older logins are purged automatically and cannot be recovered.** Login records cannot be edited or deleted by the account holder: the trail is append-only so it stays trustworthy as evidence. Pass `include_failed=true` to also see REJECTED sign-in attempts. A burst of them, or any from a country you have not visited, is the clearest sign someone else is trying to get in. Failures are only recorded when a credential was presented against a REAL account (an attempt on an unknown address is never recorded, so this cannot be used to test whether an account exists), and are capped at 200 per account per hour: beyond that, further attempts in the same hour are not listed. Pass `include_security=true` for other account-security events: logout, 2FA enable/disable, OTP verification outcomes and backup-code use. `country` is filled in shortly after the event is recorded. It is `null` when the location of the address is not known, or when the lookup has not completed. Treat null as **unavailable**, never as a location. Note also that a null does not necessarily become non-null later: an event that is not resolved soon after it is recorded may keep a null country permanently. Auth tokens need resources.read_account, and a token restricted to realms (non-empty `realm_ids` or `allow_no_realm: false`) is refused with 403: the history covers the whole account.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async listSecurityHistory(options?: { page?: number; limit?: number; include_failed?: boolean; include_security?: boolean; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersListSecurityHistoryResponse> {
@@ -901,7 +901,7 @@ export abstract class UsersServiceBase {
   /**
    * Retry free-tier account setup
    *
-   * Manually claim a free-tier server and create the default project and computer. Idempotent: safe to call if already provisioned. Requires a first-party sign-in on the base API host (auth tokens, HTTP Basic, impersonation and realm-scoped requests are refused with 403).
+   * Manually claim a free-tier server and create the default project and computer. Idempotent: safe to call if already provisioned. While free servers are handed out after a short check in a browser and the account has not passed it, the answer is 403 FREE_TIER_CHECK_REQUIRED (data.reason and data.claim_check as on GET /api/v1/users/me/free-tier-status) before anything is changed. Requires a first-party sign-in on the base API host (auth tokens, HTTP Basic and realm-scoped requests are refused with 403).
    */
   async retrySetup(data: ApiUsersRetrySetupRequest, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersRetrySetupResponse> {
    const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -968,30 +968,23 @@ export abstract class UsersServiceBase {
 
 
   /**
-   * Redeem a beta invite code
+   * Redeem an invite code
    *
-   * Redeem a single-use invite code to unlock free-tier server claiming during the beta, and try to provision a free server. When none is available the answer is still 200, with server null and claim_blocked_reason pool_empty: the account stays unlocked and POST /api/v1/users/me/retry-setup claims one later. Idempotent if already unlocked. No-op (no code consumed) when the beta gate is disabled. Refused with 403 FREE_TIER_MAILBOX_ALREADY_USED, before the code is redeemed, when another account with this mailbox already received a free server. Requires a first-party signed-in session (JWT); API auth tokens and HTTP Basic are refused.
-   * @param options._realm - Realm host-scope override (subdomain routing only)
+   * Redeem a single-use invite code to unlock free-tier server claiming, and try to provision a free server. When none is available the answer is still 200, with server null and claim_blocked_reason pool_empty: the account stays unlocked and POST /api/v1/users/me/retry-setup claims one later. Idempotent if already unlocked. No-op (no code consumed) when the gate is disabled. Refused with 403 FREE_TIER_MAILBOX_ALREADY_USED, before the code is redeemed, when another account with this mailbox already received a free server. Requires a first-party signed-in session (JWT); API auth tokens and HTTP Basic are refused.
    */
-  async redeemInvite(data: ApiUsersRedeemInviteRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersRedeemInviteResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async redeemInvite(data: ApiUsersRedeemInviteRequest, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersRedeemInviteResponse> {
+   const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: data
    if (data === undefined || data === null) {
      throw new ValidationError('data is required', 'data');
    }
-
-    // Build URL with realm support (host scope + optional operation override)
-    let requestUrl = this.buildRealmUrl(`/api/v1/users/me/redeem-invite`, _realm, {
-      optional: true,
-      baseDomain: 'api.hoody.com',
-      subdomainPattern: '{realm}.api.hoody.com',
-      parameterName: 'realm_id',
-    });
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
     // when the request goes out as JSON, and sends it verbatim under a text or raw type.
     if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    let requestUrl = `/api/v1/users/me/redeem-invite`;
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1046,7 +1039,7 @@ export abstract class UsersServiceBase {
   /**
    * Get free-tier claim status
    *
-   * Returns whether the beta gate is enabled, whether this account is unlocked, whether it already owns a free server, and (advisory, point-in-time) why a claim is currently blocked. Never attempts a claim. Auth-token callers must hold the `resources.read_account` permission (account-level status); tokens without it receive 403. JWT/owner callers are unaffected.
+   * Returns whether the invite gate is enabled, whether this account is unlocked, whether it already owns a free server, and (advisory, point-in-time) why a claim is currently blocked. Never attempts a claim. Auth-token callers must hold the `resources.read_account` permission (account-level status); tokens without it receive 403, and so does a token restricted to realms (non-empty `realm_ids` or `allow_no_realm: false`), because the status covers the whole account. JWT/owner callers are unaffected.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async getFreeTierStatus(options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersGetFreeTierStatusResponse> {

@@ -253,20 +253,13 @@ export abstract class AiServiceBase {
   /**
    * Get free AI usage for your servers
    *
-   * For each server you own, how much of its free AI allowance is used, per lane, as a percent rounded down to a step of 10, with an estimate of when usage drops back. The allowance belongs to the server: every computer on it counts toward the same percent. A server whose reading cannot be taken right now is listed as unavailable. Auth tokens need the computers.read permission and must not be limited to realms.
-   * @param options._realm - Realm host-scope override (subdomain routing only)
+   * For each server you own, how much of its free AI allowance is used, per lane, as a percent rounded down to a step of 10, with an estimate of when usage drops back. The allowance belongs to the server: every computer on it counts toward the same percent. A server whose reading cannot be taken right now is listed as unavailable. Auth tokens need the computers.read permission and must not be limited to realms. It covers the whole account: call it on the base domain (a realm URL answers 403).
    */
-  async getFreeUsage(options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAiGetFreeUsageResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-
-    // Build URL with realm support (host scope + optional operation override)
-    let requestUrl = this.buildRealmUrl(`/api/v1/users/me/free-ai-usage`, _realm, {
-      optional: true,
-      baseDomain: 'api.hoody.com',
-      subdomainPattern: '{realm}.api.hoody.com',
-      parameterName: 'realm_id',
-    });
+  async getFreeUsage(options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAiGetFreeUsageResponse> {
+   const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
     const requestData: any = {};
+
+    let requestUrl = `/api/v1/users/me/free-ai-usage`;
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

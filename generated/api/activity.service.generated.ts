@@ -254,7 +254,7 @@ export abstract class ActivityServiceBase {
   /**
    * Get activity logs
    *
-   * Retrieve activity logs for the authenticated user with optional filtering. Auth tokens need resources.events and must not have event_access set to false; a realm-limited token reads only an allowed realm. A page whose offset ((page - 1) x limit) is past the pagination window is refused with 400: narrow the query with start_date and end_date instead.
+   * Retrieve activity logs for the authenticated user with optional filtering. Auth tokens need resources.events and must not have event_access set to false; a realm-limited token reads only an allowed realm. A token without resources.read_account gets ip_address and user_agent as null on every row. A request to an endpoint that carries secrets (vault, computer environment variables and similar) is listed by its route template (for example /api/v1/vault/keys/:key), never with the names in its path. A page whose offset ((page - 1) x limit) is past the pagination window is refused with 400: narrow the query with start_date and end_date instead.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async list(options?: { page?: number; limit?: number; start_date?: string; end_date?: string; errors_only?: boolean; min_status?: number; max_status?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiActivityListResponse> {
@@ -687,8 +687,14 @@ export abstract class ActivityServiceBase {
    * Retrieve storage usage statistics for activity logs
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async getStats(options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiActivityGetStatsResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getStats(options?: { realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiActivityGetStatsResponse> {
+   const { realm_id, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Runtime constraint validation for realm_id
+   if (realm_id !== undefined && realm_id !== null) {
+     if (typeof realm_id === 'string' && !new RegExp('^[a-f0-9]{24}$').test(realm_id)) {
+       throw new ValidationError('realm_id must match pattern: ^[a-f0-9]{24}$', 'realm_id');
+     }
+   }
 
     // Build URL with realm support (host scope + optional operation override)
     let requestUrl = this.buildRealmUrl(`/api/v1/users/auth/activity/stats`, _realm, {
@@ -698,6 +704,11 @@ export abstract class ActivityServiceBase {
       parameterName: 'realm_id',
     });
     const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (realm_id !== undefined) {
+      requestData.query['realm_id'] = realm_id;
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

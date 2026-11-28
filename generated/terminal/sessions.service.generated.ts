@@ -94,7 +94,7 @@ export abstract class SessionsServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -109,9 +109,8 @@ export abstract class SessionsServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -152,7 +151,7 @@ export abstract class SessionsServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -166,9 +165,9 @@ export abstract class SessionsServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-terminal-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -194,11 +193,11 @@ export abstract class SessionsServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -247,7 +246,6 @@ export abstract class SessionsServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -1693,8 +1691,8 @@ export abstract class SessionsServiceBase {
    * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
    * shows the status and body of a refused upgrade; default "auto").
    */
-  async connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; agent?: boolean; onboarding?: boolean; arg?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<TerminalSessionsConnectWebSocket> {
-   const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, agent, onboarding, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; arg?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<TerminalSessionsConnectWebSocket> {
+   const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'terminal.sessions.connect');
    // Runtime constraint validation for terminal_id
    if (terminal_id !== undefined && terminal_id !== null) {
@@ -1796,12 +1794,6 @@ export abstract class SessionsServiceBase {
    // Runtime constraint validation for welcome
    if (welcome !== undefined && welcome !== null) {
    }
-   // Runtime constraint validation for agent
-   if (agent !== undefined && agent !== null) {
-   }
-   // Runtime constraint validation for onboarding
-   if (onboarding !== undefined && onboarding !== null) {
-   }
    // Runtime constraint validation for arg
    if (arg !== undefined && arg !== null) {
    }
@@ -1892,12 +1884,6 @@ export abstract class SessionsServiceBase {
     if (welcome !== undefined) {
       requestData.query['welcome'] = welcome;
     }
-    if (agent !== undefined) {
-      requestData.query['agent'] = agent;
-    }
-    if (onboarding !== undefined) {
-      requestData.query['onboarding'] = onboarding;
-    }
     if (arg !== undefined) {
       requestData.query['arg'] = arg;
     }
@@ -1956,17 +1942,16 @@ export abstract class SessionsServiceBase {
     requestData.bodyAsData = true;
     // WebSocket connection — preserve the templated URL so per-method path
     // variables reach the socket, and thread the query-params + auth token
-    // the caller provided. Previously only the base URL + path flowed
-    // through, which discarded everything the service layer built above.
+    // the caller provided. The base URL + path alone would discard
+    // everything the service layer built above.
     // The socket URL is the templated request URL: absolute in computer mode,
     // otherwise the request path (parameters substituted) on the baseURL. The
-    // baseURL form used to connect to the bare base host and pass the RAW spec
-    // path as options.path, so {id} went out literally (%7Bid%7D) and a
-    // trailing /stream was cut off.
+    // bare base host with the RAW spec path as options.path would send {id}
+    // literally (%7Bid%7D) and cut off a trailing /stream.
     const baseUrl = this.http.getBaseURL();
     // Built by the client's own request pipeline (query encoding, credential
     // scope, request middleware), so kitAuth reaches the upgrade: it is
-    // injected by middleware, which the socket used to skip.
+    // injected by middleware, which the socket would otherwise skip.
     // A bare path is passed as a path, so the client joins it to the baseURL
     // and a guarded transport can refuse a kit path on the account API host
     // exactly as it does for an HTTP call.

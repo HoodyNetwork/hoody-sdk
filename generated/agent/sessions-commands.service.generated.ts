@@ -79,7 +79,7 @@ export abstract class SessionsCommandsServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -94,9 +94,8 @@ export abstract class SessionsCommandsServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -137,7 +136,7 @@ export abstract class SessionsCommandsServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -151,9 +150,9 @@ export abstract class SessionsCommandsServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -179,11 +178,11 @@ export abstract class SessionsCommandsServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -232,7 +231,6 @@ export abstract class SessionsCommandsServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -325,11 +323,11 @@ export abstract class SessionsCommandsServiceBase {
   /**
    * Send a message, an interrupt or a stop to a session.
    *
-   * Sends a command to a live session, whether it is working or idle, and returns 202 with its receipt once the agent has recorded it. The Idempotency-Key header is required: a retry with the same key and the same command returns the stored receipt (duplicate true) and admits nothing; the same key with a different command is 422 idempotency_key_reused. A key is remembered while its command waits and for 24 hours after the command settled (committed, superseded, refused or failed); after that its receipt is gone (GET is 404) and the same key admits a new command. A session remembers at most 4096 keys: a command with a new key beyond that is 429 idempotency_keys_exhausted. A stop is never refused because of the remembered-key limit, and its key is remembered like any other. kind message: the text reaches the session at its next step: before its next model request, before its next tool call (a tool call the model asked for in the same response and that has not started is not run, and its result says so), or when the turn would end. An idle session starts a turn for it; a session whose model cannot run (no API key or login for its provider) keeps it queued, says why on the session stream (event.error no_credentials or session_unconfigured), and delivers it once a key is stored or the session switches to a model that can run. Commands that are waiting when the session reaches a step are delivered together, in the order they were sent, as one user message. on_gate deny (the default) declines a confirmation or question the session is waiting on ("declined: the user sent a new message") so the message is read at once; on_gate wait leaves it waiting, and the message waits behind it. A Claude Code session reads the message only when its turn ends (command_capability turn_end); on_gate deny still declines its confirmations, and every confirmation it asks for while the message waits, so the turn ends and the message is read. A fusion model, or a turn started by a loop or a finished background task, also reads the message when the turn ends, and on_gate deny does not decline what that turn is waiting on. kind interrupt: stops the work the session was running when the interrupt was sent, then delivers the text as a new turn; background tasks, background workflow runs and background shells keep running (a stop ends them). Its receipt says whether work was running (interrupted). kind stop: stops all of the session's work, pauses its loops, and supersedes every message and interrupt sent before it that has not been delivered; its receipt lists what it stopped (stopped). With close true the session is then closed, and later commands are 409 session_closed. A stop carries no text. order (optional) orders one caller's commands: a message or interrupt with a lower order than a stop already received is superseded at once. Each text is at most 32 KiB (more is 400 bad_request); the text waiting on one session is at most 128 KiB (more is 429 command_queue_full with Retry-After). A configured UserPromptSubmit hook sees each message before delivery and can refuse it (state refused, reason hook). event.command_committed announces delivered commands on the session stream and event.command_settled the ones that ended otherwise; GET /api/v1/agent/sessions/{id}/commands/{command_id} reads a receipt. Commands reach live sessions only: a closed session is 409 session_closed and an unknown one 404; a headless or internal session is 409 command_unsupported.
+   * Sends a command to a live session, whether it is working or idle, and returns 202 with its receipt once the agent has recorded it. The Idempotency-Key header is required: a retry with the same key and the same command returns the stored receipt (duplicate true) and admits nothing; the same key with a different command is 422 idempotency_key_reused. A key is remembered while its command waits and for 24 hours after the command settled (committed, superseded, refused or failed); after that its receipt is gone (GET is 404) and the same key admits a new command. A session remembers at most 4096 keys: a command with a new key beyond that is 429 idempotency_keys_exhausted. A stop is never refused because of the remembered-key limit, and its key is remembered like any other. kind message: the text reaches the session at its next step: before its next model request, before its next tool call (a tool call the model asked for in the same response and that has not started is not run, and its result says so), or when the turn would end. An idle session starts a turn for it; a session whose model cannot run (no API key or login for its provider) keeps it queued, says why on the session stream (event.error no_credentials or session_unconfigured), and delivers it once a key is stored or the session switches to a model that can run. Commands that are waiting when the session reaches a step are delivered together, in the order they were sent, as one user message. on_gate deny (the default) declines a confirmation or question the session is waiting on ("declined: the user sent a new message") so the message is read at once; on_gate wait leaves it waiting, and the message waits behind it. A Claude Code session reads the message only when its turn ends (command_capability turn_end); on_gate deny still declines its confirmations, and every confirmation it asks for while the message waits, so the turn ends and the message is read. A fusion model, or a turn started by a loop or a finished background task, also reads the message when the turn ends, and on_gate deny does not decline what that turn is waiting on. kind interrupt: stops the work the session was running when the interrupt was sent, then delivers the text as a new turn; background tasks, background workflow runs and background shells keep running (a stop ends them). Its receipt says whether work was running (interrupted). kind stop: stops all of the session's work, pauses its loops, and supersedes every message and interrupt sent before it that has not been delivered; its receipt lists what it stopped (stopped). With close true the session is then closed, and later commands are 409 session_closed. A stop carries no text. order (optional) orders one caller's commands: a message or interrupt with a lower order than a stop already received is superseded at once. A new message or interrupt whose text starts with a slash command of the session (a name GET /api/v1/agent/sessions/{id}/slash-commands returns, such as /clear, /compact or a skill, or /exit) is 400 slash_command_unsupported and nothing is admitted: send a command the agent runs with POST /api/v1/agent/sessions/{id}/turns in its own syntax (a bare /clear, say; a tui_only one runs only in the terminal client). Each text is at most 32 KiB (more is 400 bad_request); the text waiting on one session is at most 128 KiB (more is 429 command_queue_full with Retry-After). A configured UserPromptSubmit hook sees each message before delivery and can refuse it (state refused, reason hook). event.command_committed announces delivered commands on the session stream and event.command_settled the ones that ended otherwise; GET /api/v1/agent/sessions/{id}/commands/{command_id} reads a receipt. Commands reach live sessions only: a closed session is 409 session_closed and an unknown one 404; a headless or internal session is 409 command_unsupported.
    */
   async send(id: string, data: AgentSessionsCommandsSendRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsCommandsSendResponse> {
    const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.commands.send', [['IdempotencyKey', 'idempotencyKey'], ['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.commands.send');
    // Validate required parameter: id
@@ -469,7 +467,7 @@ export abstract class SessionsCommandsServiceBase {
    */
   async getByKey(id: string, key: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsCommandsGetByKeyResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.commands.getByKey', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.commands.getByKey');
    // Validate required parameter: id
@@ -613,7 +611,7 @@ export abstract class SessionsCommandsServiceBase {
    */
   async retireKey(id: string, key: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsCommandsRetireKeyResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.commands.retireKey', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.commands.retireKey');
    // Validate required parameter: id
@@ -757,7 +755,7 @@ export abstract class SessionsCommandsServiceBase {
    */
   async get(id: string, command_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsCommandsGetResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.commands.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.commands.get');
    // Validate required parameter: id
@@ -901,7 +899,7 @@ export abstract class SessionsCommandsServiceBase {
    */
   async withdraw(id: string, command_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsCommandsWithdrawResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-   // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+   // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.commands.withdraw', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
    this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.commands.withdraw');
    // Validate required parameter: id

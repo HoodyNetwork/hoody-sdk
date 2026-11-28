@@ -81,7 +81,7 @@ export abstract class InstancesServiceBase {
     if (argument === null || typeof argument !== 'object') return;
     // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
     const values = argument as Record<string, unknown>;
-    // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+    // A URL template variable passed in this argument is refused, never dropped.
     const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
       .filter((key) => values[key] !== undefined && !declared.includes(key));
     if (misplaced.length === 0) return;
@@ -96,9 +96,8 @@ export abstract class InstancesServiceBase {
   }
 
   /**
-   * One layer of URL template variables (the client's defaults, or one call's) with the names the
-   * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-   * computersDomain. A layer that gives both names different values is refused, as it names two
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
    * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
    * is. The layer itself is never changed.
    */
@@ -139,7 +138,7 @@ export abstract class InstancesServiceBase {
    */
   protected buildTemplateUrl(path: string, variables: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>, body?: unknown): string {
     // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-    // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+    // names no variable and would be dropped, the call running with the defaults. Say where it goes.
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
       && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
     if (misplaced.length > 0) {
@@ -153,9 +152,9 @@ export abstract class InstancesServiceBase {
     // Get URL pattern: client override > default template pattern
     const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}';
     
-    // Merge variables: method level > client level. A computer was a container: each layer's older
-    // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-    // per-call containerId beats the client's computerId (withComputer() always sets one).
+    // Merge variables: method level > client level. Each layer's older aliases become the
+    // current names before the merge, so a per-call alias beats the client's computerId
+    // (withComputer() always sets one).
     const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
     // The computers proxy overwrites this kit's index parameter with the host's index, so the
     // parameter has to choose the host: sent to the client's default index it would silently
@@ -181,11 +180,11 @@ export abstract class InstancesServiceBase {
         allVariables.serviceIndex = indexParam.index;
       }
     }
-    // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-    // the host for one release; a per-call serverName wins over it.
+    // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+    // picks the host; a per-call serverName wins over it.
     if (variables.server !== undefined && variables.serverName === undefined) allVariables.serverName = variables.server;
-    // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-    // the current values under the older names: after the merge only the current name holds the winner.
+    // A kit template that still uses an older variable alias gets the current value under that
+    // alias: after the merge only the current name holds the winner.
     for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']] as const) {
       if (allVariables[current] !== undefined) allVariables[retired] = allVariables[current];
     }
@@ -234,7 +233,6 @@ export abstract class InstancesServiceBase {
     // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
     // computers proxy answers the terminal kit under the short alias
     // t-<N> too: use it when, and only when, the long label does not fit.
-    // (The rule of lib/terminal-host.ts fitTerminalHost.)
     const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
     if (hostLabel && hostLabel[2]!.length > 63) {
       const fitted = hostLabel[2]!.replace(/-terminal-(\d+)$/, '-t-$1');
@@ -336,15 +334,17 @@ This is the primary endpoint for explicitly creating browser instances.
 - Configure browser emulation (user agent, viewport, geolocation)
 - Set locale and timezone for accurate geolocation
 
-**Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata. Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
+**Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata, read live for at most 2 s, else the last known copy (use `/tabs?start=false` for a live tab list). Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
 
-**Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). Options travel in the query string here, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `/start` and `/restart` accept only GET; an option set that does not fit in the query is passed in the JSON body of a `POST /browse`, `POST /eval` or `POST /cookies` that starts the instance.
+**Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
+
+**Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
 
 The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
 WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
    */
-  async start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStartResponse> {
-   const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStartResponse> {
+   const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.start');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -451,6 +451,42 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
    }
    // Runtime constraint validation for userProfile
    if (userProfile !== undefined && userProfile !== null) {
+   }
+   // Runtime constraint validation for isMobile
+   if (isMobile !== undefined && isMobile !== null) {
+   }
+   // Runtime constraint validation for hasTouch
+   if (hasTouch !== undefined && hasTouch !== null) {
+   }
+   // Runtime constraint validation for colorScheme
+   if (colorScheme !== undefined && colorScheme !== null) {
+     if (!['light', 'dark', 'no-preference'].includes(colorScheme)) {
+       throw new ValidationError('colorScheme must be one of: light, dark, no-preference', 'colorScheme');
+     }
+   }
+   // Runtime constraint validation for reducedMotion
+   if (reducedMotion !== undefined && reducedMotion !== null) {
+     if (!['reduce', 'no-preference'].includes(reducedMotion)) {
+       throw new ValidationError('reducedMotion must be one of: reduce, no-preference', 'reducedMotion');
+     }
+   }
+   // Runtime constraint validation for forcedColors
+   if (forcedColors !== undefined && forcedColors !== null) {
+     if (!['active', 'none'].includes(forcedColors)) {
+       throw new ValidationError('forcedColors must be one of: active, none', 'forcedColors');
+     }
+   }
+   // Runtime constraint validation for permissions
+   if (permissions !== undefined && permissions !== null) {
+   }
+   // Runtime constraint validation for webrtcPolicy
+   if (webrtcPolicy !== undefined && webrtcPolicy !== null) {
+     if (!['default', 'default_public_interface_only', 'default_public_and_private_interfaces', 'disable_non_proxied_udp'].includes(webrtcPolicy)) {
+       throw new ValidationError('webrtcPolicy must be one of: default, default_public_interface_only, default_public_and_private_interfaces, disable_non_proxied_udp', 'webrtcPolicy');
+     }
+   }
+   // Runtime constraint validation for expectedGeneration
+   if (expectedGeneration !== undefined && expectedGeneration !== null) {
    }
    // Runtime constraint validation for stealth
    if (stealth !== undefined && stealth !== null) {
@@ -561,6 +597,30 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     if (userProfile !== undefined && userProfile !== null) {
       requestData.query['userProfile'] = typeof userProfile === 'string' ? userProfile : JSON.stringify(userProfile);
     }
+    if (isMobile !== undefined) {
+      requestData.query['isMobile'] = isMobile;
+    }
+    if (hasTouch !== undefined) {
+      requestData.query['hasTouch'] = hasTouch;
+    }
+    if (colorScheme !== undefined) {
+      requestData.query['colorScheme'] = colorScheme;
+    }
+    if (reducedMotion !== undefined) {
+      requestData.query['reducedMotion'] = reducedMotion;
+    }
+    if (forcedColors !== undefined) {
+      requestData.query['forcedColors'] = forcedColors;
+    }
+    if (permissions !== undefined) {
+      requestData.query['permissions'] = permissions;
+    }
+    if (webrtcPolicy !== undefined) {
+      requestData.query['webrtcPolicy'] = webrtcPolicy;
+    }
+    if (expectedGeneration !== undefined) {
+      requestData.query['expectedGeneration'] = expectedGeneration;
+    }
     if (stealth !== undefined) {
       requestData.query['stealth'] = stealth;
     }
@@ -636,18 +696,25 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
    *
    * Stops the addressed browser instance and releases its resources.
 A success does not guarantee that its process has already exited: while that is unconfirmed, a start at the same address is refused with `502 INSTANCE_QUARANTINED`.
+With `expectedGeneration`, only the instance with that `instanceGeneration` is stopped: another instance, one still starting, or none answers `409 INSTANCE_CHANGED` and nothing stops.
    */
-  async stop(options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStopResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async stop(options?: { browser_id?: string; expectedGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStopResponse> {
+   const { browser_id, expectedGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.stop');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for expectedGeneration
+   if (expectedGeneration !== undefined && expectedGeneration !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
     if (browser_id !== undefined) {
       requestData.query['browser_id'] = browser_id;
+    }
+    if (expectedGeneration !== undefined) {
+      requestData.query['expectedGeneration'] = expectedGeneration;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -710,11 +777,13 @@ A success does not guarantee that its process has already exited: while that is 
   /**
    * Restart browser instance
    *
-   * Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. Browser state (cookies, tabs, console/network buffers) is reset.
-Accepts the same parameters as `/start`.
+   * Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. The merged options are checked before the instance is stopped (Firefox-only rules, extension rules, proxy credentials, the display value, the `launchArguments` rules, the 96 KiB cap): a failure answers `400 VALIDATION_ERROR` and the running instance is left as it was. Launch input that only the new browser can check (a path the browser user cannot reach though the server can, a Web Store id the store does not know) is found after the stop: that restart answers `400 VALIDATION_ERROR` and leaves no instance. Browser state (cookies, tabs, console/network buffers) is reset.
+
+`unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
+Accepts the same parameters as `/start`, in the query or, with `POST /restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
    */
-  async restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRestartResponse> {
-   const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRestartResponse> {
+   const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.restart');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -824,6 +893,45 @@ Accepts the same parameters as `/start`.
    }
    // Runtime constraint validation for userProfile
    if (userProfile !== undefined && userProfile !== null) {
+   }
+   // Runtime constraint validation for isMobile
+   if (isMobile !== undefined && isMobile !== null) {
+   }
+   // Runtime constraint validation for hasTouch
+   if (hasTouch !== undefined && hasTouch !== null) {
+   }
+   // Runtime constraint validation for colorScheme
+   if (colorScheme !== undefined && colorScheme !== null) {
+     if (!['light', 'dark', 'no-preference'].includes(colorScheme)) {
+       throw new ValidationError('colorScheme must be one of: light, dark, no-preference', 'colorScheme');
+     }
+   }
+   // Runtime constraint validation for reducedMotion
+   if (reducedMotion !== undefined && reducedMotion !== null) {
+     if (!['reduce', 'no-preference'].includes(reducedMotion)) {
+       throw new ValidationError('reducedMotion must be one of: reduce, no-preference', 'reducedMotion');
+     }
+   }
+   // Runtime constraint validation for forcedColors
+   if (forcedColors !== undefined && forcedColors !== null) {
+     if (!['active', 'none'].includes(forcedColors)) {
+       throw new ValidationError('forcedColors must be one of: active, none', 'forcedColors');
+     }
+   }
+   // Runtime constraint validation for permissions
+   if (permissions !== undefined && permissions !== null) {
+   }
+   // Runtime constraint validation for webrtcPolicy
+   if (webrtcPolicy !== undefined && webrtcPolicy !== null) {
+     if (!['default', 'default_public_interface_only', 'default_public_and_private_interfaces', 'disable_non_proxied_udp'].includes(webrtcPolicy)) {
+       throw new ValidationError('webrtcPolicy must be one of: default, default_public_interface_only, default_public_and_private_interfaces, disable_non_proxied_udp', 'webrtcPolicy');
+     }
+   }
+   // Runtime constraint validation for expectedGeneration
+   if (expectedGeneration !== undefined && expectedGeneration !== null) {
+   }
+   // Runtime constraint validation for unset
+   if (unset !== undefined && unset !== null) {
    }
    // Runtime constraint validation for stealth
    if (stealth !== undefined && stealth !== null) {
@@ -936,6 +1044,33 @@ Accepts the same parameters as `/start`.
     // An object parameter goes out as JSON, never as "[object Object]".
     if (userProfile !== undefined && userProfile !== null) {
       requestData.query['userProfile'] = typeof userProfile === 'string' ? userProfile : JSON.stringify(userProfile);
+    }
+    if (isMobile !== undefined) {
+      requestData.query['isMobile'] = isMobile;
+    }
+    if (hasTouch !== undefined) {
+      requestData.query['hasTouch'] = hasTouch;
+    }
+    if (colorScheme !== undefined) {
+      requestData.query['colorScheme'] = colorScheme;
+    }
+    if (reducedMotion !== undefined) {
+      requestData.query['reducedMotion'] = reducedMotion;
+    }
+    if (forcedColors !== undefined) {
+      requestData.query['forcedColors'] = forcedColors;
+    }
+    if (permissions !== undefined) {
+      requestData.query['permissions'] = permissions;
+    }
+    if (webrtcPolicy !== undefined) {
+      requestData.query['webrtcPolicy'] = webrtcPolicy;
+    }
+    if (expectedGeneration !== undefined) {
+      requestData.query['expectedGeneration'] = expectedGeneration;
+    }
+    if (unset !== undefined) {
+      requestData.query['unset'] = unset;
     }
     if (stealth !== undefined) {
       requestData.query['stealth'] = stealth;
@@ -1184,8 +1319,9 @@ hostname (e.g. `https://{projectId}-{computerId}-cdp-{N}.{server}.computers.hood
 paired 1:1 with the `browser-{N}` instance that owns the debugging session. The relay is
 reached HTTP-first: connect with `chromium.connectOverCDP("https://{projectId}-{computerId}-cdp-{N}.{server}.computers.hoody.com/")`, which
 fetches `/json/version` to resolve the live WebSocket endpoint before upgrading, and
-cold-starts instance `N` on demand if it isn't already running. Only the read-only
-discovery endpoints (`/json/version`, `/json/list`, `/json`) and DevTools WebSocket
+cold-starts instance `N` on demand if it isn't already running (when the server's CDP auto-start is on: a request sent by another site's page never starts it, and a start needs a display). Only the read-only
+discovery endpoints (`/json/version`, `/json/list`, `/json`), `/json/protocol`, the DevTools
+frontend resources under `/devtools`, and DevTools WebSocket
 sessions (`/devtools/browser/<id>`, `/devtools/page/<id>`) are relayed. Mutation endpoints
 (`/json/new`, `/json/close`, `/json/activate`) are not exposed.
 

@@ -693,11 +693,11 @@ export abstract class SnapshotsServiceBase {
   /**
    * Restore computer from snapshot
    *
-   * Restore a computer from a snapshot
+   * Restore a computer from a snapshot. Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async restore(id: string, name: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiSnapshotsRestoreResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async restore(id: string, name: string, options?: { expected_created_at?: string; request_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiSnapshotsRestoreResponse> {
+   const { expected_created_at, request_id, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: id
    if (id === undefined || id === null) {
      throw new ValidationError('id is required', 'id');
@@ -722,6 +722,27 @@ export abstract class SnapshotsServiceBase {
    }
    // Runtime constraint validation for name
    if (name !== undefined && name !== null) {
+     if (typeof name === 'string' && name.length > 64) {
+       throw new ValidationError('name must be at most 64 characters', 'name');
+     }
+     if (typeof name === 'string' && !new RegExp('^[a-zA-Z0-9_][a-zA-Z0-9_-]*$').test(name)) {
+       throw new ValidationError('name must match pattern: ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$', 'name');
+     }
+   }
+   // Runtime constraint validation for expected_created_at
+   if (expected_created_at !== undefined && expected_created_at !== null) {
+     if (typeof expected_created_at === 'string' && expected_created_at.length < 1) {
+       throw new ValidationError('expected_created_at must be at least 1 characters', 'expected_created_at');
+     }
+     if (typeof expected_created_at === 'string' && expected_created_at.length > 40) {
+       throw new ValidationError('expected_created_at must be at most 40 characters', 'expected_created_at');
+     }
+   }
+   // Runtime constraint validation for request_id
+   if (request_id !== undefined && request_id !== null) {
+     if (typeof request_id === 'string' && !new RegExp('^[A-Za-z0-9_-]{8,64}$').test(request_id)) {
+       throw new ValidationError('request_id must match pattern: ^[A-Za-z0-9_-]{8,64}$', 'request_id');
+     }
    }
 
     // Build URL with realm support (host scope + optional operation override)
@@ -759,6 +780,14 @@ export abstract class SnapshotsServiceBase {
       return encodeURIComponent(v);
     });
     const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (expected_created_at !== undefined) {
+      requestData.query['expected_created_at'] = expected_created_at;
+    }
+    if (request_id !== undefined) {
+      requestData.query['request_id'] = request_id;
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -842,6 +871,12 @@ export abstract class SnapshotsServiceBase {
    }
    // Runtime constraint validation for name
    if (name !== undefined && name !== null) {
+     if (typeof name === 'string' && name.length > 64) {
+       throw new ValidationError('name must be at most 64 characters', 'name');
+     }
+     if (typeof name === 'string' && !new RegExp('^[a-zA-Z0-9_][a-zA-Z0-9_-]*$').test(name)) {
+       throw new ValidationError('name must match pattern: ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$', 'name');
+     }
    }
 
     // Build URL with realm support (host scope + optional operation override)
@@ -933,11 +968,11 @@ export abstract class SnapshotsServiceBase {
   /**
    * Update snapshot alias
    *
-   * Update the alias of an existing snapshot
+   * Update the alias of an existing snapshot. Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the alias goes to the snapshot you chose and not a newer one with the same name.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async setAlias(id: string, name: string, data: ApiSnapshotsSetAliasRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiSnapshotsSetAliasResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async setAlias(id: string, name: string, data: ApiSnapshotsSetAliasRequest, options?: { expected_created_at?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiSnapshotsSetAliasResponse> {
+   const { expected_created_at, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: id
    if (id === undefined || id === null) {
      throw new ValidationError('id is required', 'id');
@@ -962,10 +997,25 @@ export abstract class SnapshotsServiceBase {
    }
    // Runtime constraint validation for name
    if (name !== undefined && name !== null) {
+     if (typeof name === 'string' && name.length > 64) {
+       throw new ValidationError('name must be at most 64 characters', 'name');
+     }
+     if (typeof name === 'string' && !new RegExp('^[a-zA-Z0-9_.-]+$').test(name)) {
+       throw new ValidationError('name must match pattern: ^[a-zA-Z0-9_.-]+$', 'name');
+     }
    }
    // Validate required parameter: data
    if (data === undefined || data === null) {
      throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for expected_created_at
+   if (expected_created_at !== undefined && expected_created_at !== null) {
+     if (typeof expected_created_at === 'string' && expected_created_at.length < 1) {
+       throw new ValidationError('expected_created_at must be at least 1 characters', 'expected_created_at');
+     }
+     if (typeof expected_created_at === 'string' && expected_created_at.length > 40) {
+       throw new ValidationError('expected_created_at must be at most 40 characters', 'expected_created_at');
+     }
    }
 
     // Build URL with realm support (host scope + optional operation override)
@@ -1007,6 +1057,11 @@ export abstract class SnapshotsServiceBase {
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
     // when the request goes out as JSON, and sends it verbatim under a text or raw type.
     if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (expected_created_at !== undefined) {
+      requestData.query['expected_created_at'] = expected_created_at;
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

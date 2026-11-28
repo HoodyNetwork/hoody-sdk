@@ -12,10 +12,6 @@ export const EVENT_TYPES = [
     'auth.token.updated',
     'billing.balance_changed',
     'billing.invoice.created',
-    'billing.payment_method.added',
-    'billing.payment_method.default_changed',
-    'billing.payment_method.removed',
-    'billing.payment_method.updated',
     'billing.payment.failed',
     'billing.payment.succeeded',
     'billing.payment.updated',
@@ -136,7 +132,6 @@ export type ResourceType =
     | 'invoice'
     | 'notification'
     | 'payment'
-    | 'payment_method'
     | 'pool'
     | 'project'
     | 'project_permission'
@@ -160,10 +155,6 @@ export type PersistedEventType =
     | 'auth.token.updated'
     | 'billing.balance_changed'
     | 'billing.invoice.created'
-    | 'billing.payment_method.added'
-    | 'billing.payment_method.default_changed'
-    | 'billing.payment_method.removed'
-    | 'billing.payment_method.updated'
     | 'billing.payment.failed'
     | 'billing.payment.succeeded'
     | 'billing.payment.updated'
@@ -302,10 +293,6 @@ export const EVENT_CATALOG = {
     'auth.token.updated': { group: 'auth', resource_type: 'auth_token', audience: 'user', status: 'emitted', persisted: true, realm_scoped: true, variants: ['full', 'removed'], schema_version: 1, since: '2026-09-27' },
     'billing.balance_changed': { group: 'billing', resource_type: 'wallet', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'billing.invoice.created': { group: 'billing', resource_type: 'invoice', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
-    'billing.payment_method.added': { group: 'billing', resource_type: 'payment_method', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
-    'billing.payment_method.default_changed': { group: 'billing', resource_type: 'payment_method', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
-    'billing.payment_method.removed': { group: 'billing', resource_type: 'payment_method', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
-    'billing.payment_method.updated': { group: 'billing', resource_type: 'payment_method', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'billing.payment.failed': { group: 'billing', resource_type: 'payment', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'billing.payment.succeeded': { group: 'billing', resource_type: 'payment', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
     'billing.payment.updated': { group: 'billing', resource_type: 'payment', audience: 'user', status: 'emitted', persisted: true, realm_scoped: false, variants: ['full'], schema_version: 1, since: '2026-09-27' },
@@ -423,10 +410,6 @@ export interface EventResourceTypeMap {
     'auth.token.updated': 'auth_token';
     'billing.balance_changed': 'wallet';
     'billing.invoice.created': 'invoice';
-    'billing.payment_method.added': 'payment_method';
-    'billing.payment_method.default_changed': 'payment_method';
-    'billing.payment_method.removed': 'payment_method';
-    'billing.payment_method.updated': 'payment_method';
     'billing.payment.failed': 'payment';
     'billing.payment.succeeded': 'payment';
     'billing.payment.updated': 'payment';
@@ -682,38 +665,6 @@ export type BillingInvoiceCreatedPayload = {
         currency: string;
         status: string;
     };
-};
-
-/** Payload of `billing.payment_method.added` (schema_version 1). */
-export type BillingPaymentMethodAddedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
-};
-
-/** Payload of `billing.payment_method.default_changed` (schema_version 1). */
-export type BillingPaymentMethodDefaultChangedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
-};
-
-/** Payload of `billing.payment_method.removed` (schema_version 1). */
-export type BillingPaymentMethodRemovedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
-};
-
-/** Payload of `billing.payment_method.updated` (schema_version 1). */
-export type BillingPaymentMethodUpdatedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
 };
 
 /** Payload of `billing.payment.failed` (schema_version 1). */
@@ -1594,7 +1545,7 @@ export type NotificationUpdatedPayload = {
 export type PoolCreatedPayload = {
     pool: {
         id: string;
-        owner_id: string;
+        owner_id: string | null;
         name: string;
         description?: string | null;
         is_default?: boolean | null;
@@ -1690,7 +1641,7 @@ export type PoolMemberRoleChangedPayload = {
 export type PoolUpdatedPayload = {
     pool: {
         id: string;
-        owner_id: string;
+        owner_id: string | null;
         name: string;
         description?: string | null;
         is_default?: boolean | null;
@@ -2630,10 +2581,6 @@ export interface HoodyEventMap {
     'auth.token.updated': AuthTokenUpdatedPayload;
     'billing.balance_changed': BillingBalanceChangedPayload;
     'billing.invoice.created': BillingInvoiceCreatedPayload;
-    'billing.payment_method.added': BillingPaymentMethodAddedPayload;
-    'billing.payment_method.default_changed': BillingPaymentMethodDefaultChangedPayload;
-    'billing.payment_method.removed': BillingPaymentMethodRemovedPayload;
-    'billing.payment_method.updated': BillingPaymentMethodUpdatedPayload;
     'billing.payment.failed': BillingPaymentFailedPayload;
     'billing.payment.succeeded': BillingPaymentSucceededPayload;
     'billing.payment.updated': BillingPaymentUpdatedPayload;

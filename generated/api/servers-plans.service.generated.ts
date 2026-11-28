@@ -411,8 +411,8 @@ export abstract class ServersPlansServiceBase {
    * What buying `plan_id` would charge now, your paid subserver limit, and whether a host has room. With `region`, whether that region has room.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async quote(options: { plan_id: string; region?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersPlansQuoteResponse> {
-   const { plan_id, region, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async quote(options: { plan_id: string; region?: string; term_months?: number; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersPlansQuoteResponse> {
+   const { plan_id, region, term_months, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: plan_id
    if (plan_id === undefined || plan_id === null) {
      throw new ValidationError('plan_id is required', 'plan_id');
@@ -432,6 +432,25 @@ export abstract class ServersPlansServiceBase {
        throw new ValidationError('region must match pattern: \\S', 'region');
      }
    }
+   // Runtime constraint validation for term_months
+   if (term_months !== undefined && term_months !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof term_months === 'string' && /^-?\d+$/.test(term_months) ? Number(term_months) : term_months;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const term_months: unknown = __named;
+     if (typeof term_months !== 'number' || !Number.isFinite(term_months) || !Number.isInteger(term_months)) {
+       throw new ValidationError('term_months must be an integer', 'term_months');
+     }
+     if (term_months < 1) {
+       throw new ValidationError('term_months must be >= 1', 'term_months');
+     }
+     if (term_months > 60) {
+       throw new ValidationError('term_months must be <= 60', 'term_months');
+     }
+     }
+   }
 
     // Build URL with realm support (host scope + optional operation override)
     let requestUrl = this.buildRealmUrl(`/api/v1/subserver-subscriptions/quote`, _realm, {
@@ -448,6 +467,9 @@ export abstract class ServersPlansServiceBase {
     }
     if (region !== undefined) {
       requestData.query['region'] = region;
+    }
+    if (term_months !== undefined) {
+      requestData.query['term_months'] = term_months;
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
