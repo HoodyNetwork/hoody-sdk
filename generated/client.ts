@@ -134,9 +134,8 @@ export interface HoodySessionUpdate {
 }
 
 /**
- * Every kit URL template names the server {serverName}; before, most named it {server}. For one
- * release a variable set that gives only server has serverName filled from it, so a caller still
- * passing the older name reaches the same host. The caller's object is copied, never changed.
+ * Every kit URL template names the server {serverName}. A variable set that gives only server has
+ * serverName filled from it, so a caller passing server reaches the same host. The caller's object is copied, never changed.
  */
 function _withServerNameAlias(
   templates: Record<string, Record<string, string | number>> | undefined,
@@ -168,8 +167,8 @@ function _resolveClientTarget(config: { target?: 'account' | 'kit'; credentials?
     // A relative base ('/proxy') is the account API behind the page's own
     // origin: the constructor resolves it against the page (_effectiveBaseURL),
     // and without a page a realm request on it is refused rather than sent
-    // unscoped. Read as a kit URL it had no realm at all, so withRealm(id).http
-    // sent the bearer to the unscoped account API.
+    // unscoped. Read as a kit URL it would have no realm at all, so withRealm(id).http
+    // would send the bearer to the unscoped account API.
     return 'account';
   }
   const labels = host.split('.');
@@ -319,7 +318,7 @@ function _spendWhenSettled(result: unknown, tag: object | undefined): unknown {
  * It carries the stream's `response` (IEventStream) across the wrapper: the
  * opened stream's own, or, for one closed or refused before it opened, a
  * rejection. Without it the headers a stream answers with (hoody-agent's
- * X-Hoody-Turn-Id) were out of reach on every computer-scoped client.
+ * X-Hoody-Turn-Id) would be out of reach on every computer-scoped client.
  */
 function _lazyTaggedStream(open: () => { iterable: unknown; tag: object | undefined }): AsyncIterableIterator<unknown> & { readonly response: Promise<unknown> } {
   let inner: AsyncIterator<unknown> | undefined;
@@ -478,8 +477,8 @@ function _isCredentialAuthCall(method: string, url: string): boolean {
 /**
  * Lower-cased host name of a URL, without a trailing dot, or undefined when it
  * does not parse. 'host.' (and 'host%2e', which the URL parser decodes to it)
- * is the same host: compared with the dot, it passed every "another host"
- * test in the refusers below while the request still went to the base.
+ * is the same host: compared with the dot, it would pass every "another host"
+ * test in the refusers below while the request still goes to the base.
  */
 function _hostOf(url: string): string | undefined {
   try {
@@ -539,8 +538,8 @@ function _isOriginRelative(url: string): boolean {
  * base is resolved where the browser transport resolves it, against the page:
  * an omitted base is the page's origin. Realm URLs, route tags and the API
  * credential scope are all built from this, so a same-origin client applies a
- * realm on the page's host; built from the empty string they had no host, and
- * a requested realm was silently dropped. Without a page, or when it does not
+ * realm on the page's host; built from the empty string they would have no
+ * host, and a requested realm would be silently dropped. Without a page, or when it does not
  * resolve, the base is returned as given.
  */
 function _effectiveBaseURL(baseURL: string): string {
@@ -557,16 +556,16 @@ function _effectiveBaseURL(baseURL: string): string {
  * Whether url is inside the API's credential scope: the same scheme and port
  * as the account base URL, its host or a realm host of it (exactly one label,
  * a realm id, in front of it), and a path under its base path. Account
- * credentials go nowhere else. Any subdomain used to count, and the kit hosts
+ * credentials go nowhere else. No other subdomain is in scope, the kit hosts
  * withComputer() derives from a base with no api. label
- * (computers.<base host>) are subdomains of it.
+ * (computers.<base host>) included.
  *
  * Both are resolved as the transport resolves them (_resolveTransportUrl), an
  * omitted base being the page's origin. When neither resolves (no page, and a
  * base with no origin of its own), only a request URL that provably stays on
  * whatever origin the base resolves to (_isOriginRelative) is in scope. Any
- * other URL whose scope cannot be established is out: a backslash spelling
- * of //elsewhere used to pass as relative and took the login body with it.
+ * other URL whose scope cannot be established is out, a backslash spelling
+ * of //elsewhere included.
  */
 function _inApiCredentialScope(url: string, accountBaseURL: string): boolean {
   const target = _resolveTransportUrl(url);
@@ -1094,7 +1093,9 @@ export class HoodyClient {
 
   public readonly files: files.FilesService & {
     archives: files.ArchivesService;
-    backends: files.BackendsService;
+    backends: files.BackendsService & {
+      providers: files.BackendsProvidersService;
+    };
     downloads: files.DownloadsService;
     extractions: files.ExtractionsService;
     ftp: files.FtpService;
@@ -1357,9 +1358,9 @@ export class HoodyClient {
       );
       // Exactly ONE kit-auth middleware per client. A derived client
       // (withComputer / withRealm) inherits the parent's middlewares, which
-      // include the parent's kit-auth middleware; it read the PARENT's kitAuth
-      // and ran after this one, so a credential refreshed on the child was
-      // overwritten by the parent's stale one.
+      // include the parent's kit-auth middleware; it reads the PARENT's kitAuth
+      // and would run after this one, so a credential refreshed on the child
+      // would be overwritten by the parent's stale one.
       const inherited = (config.middlewares || []).filter(
         m => !(m as { _proxyAuthMiddleware?: boolean })._proxyAuthMiddleware
       );
@@ -1376,9 +1377,9 @@ export class HoodyClient {
     // unless that request carries the key. The key is nested under a name the
     // shared redactor already treats as a secret, so a middleware that logs
     // its context does not print the token.
-    // Middlewares a derived client inherits from its parent may include the
-    // tail steps rounds before this one installed as middlewares; they are
-    // finalizers now (below) and never copied, but drop any such copy.
+    // The tail steps are finalizers (below), never middlewares, and are never
+    // copied; a middleware copy of one among those a derived client inherits
+    // from its parent is dropped.
     configWithRetry.middlewares = (configWithRetry.middlewares || []).filter(
       m => !(m as { _refreshBearerMiddleware?: boolean })._refreshBearerMiddleware
         && !(m as { _realmHostMiddleware?: boolean })._realmHostMiddleware
@@ -1683,7 +1684,9 @@ export class HoodyClient {
 
     this.files = Object.assign(new files.FilesService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')), {
       archives: new files.ArchivesService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')),
-      backends: new files.BackendsService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')),
+      backends: Object.assign(new files.BackendsService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')), {
+        providers: new files.BackendsProvidersService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')),
+      }),
       downloads: new files.DownloadsService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')),
       extractions: new files.ExtractionsService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')),
       ftp: new files.FtpService(kitHttp('files'), 'files', this.urlTemplates?.['files'] as any, this.getKitUrlTemplatePattern('files')),
@@ -2430,7 +2433,7 @@ export class HoodyClient {
     }
   }
 
-  /** The accessor path the realm-scope hint names; a unit test resolves it against a real client. */
+  /** The accessor path the realm-scope hint names. */
   static readonly REALM_DISCOVERY_METHOD = 'api.auth.tokens.getCurrent';
 
   /**
@@ -2442,8 +2445,7 @@ export class HoodyClient {
       // Create a base-domain client (no realm) for introspection.
       //
       // This request carries the caller's BEARER, so it must leave through the caller's transport
-      // like every other request. An earlier version built it with baseURL/token/timeout only, so on a realm 403 the
-      // bearer went out through the runtime's global fetch — outside the injected egress policy.
+      // like every other request, never through the runtime's global fetch outside the injected egress policy.
       // Carry the injected transport and the middleware chain.
       const parentConfig = (this.http as any).config;
       const injectedFetch = this.http.getInjectedFetch();
@@ -2457,12 +2459,11 @@ export class HoodyClient {
           m => !(m as { _realmHostMiddleware?: boolean })._realmHostMiddleware
         ), // never undefined: exactOptionalPropertyTypes
       };
-      // The same five knobs withRealm() and withComputer() copy, and for the same reason. An earlier
-      // fix carried the fetch and the middleware chain and stopped there, which is enough for a
-      // caller that injects a fetch and not for anyone who configures the transport instead:
-      // a Node SDK or CLI user behind the dispatcher-based proxy had this ONE request leave on
-      // the default agent, with their bearer on it, and be identified as nobody in particular
-      // because the client id and name were dropped too.
+      // The same five knobs withRealm() and withComputer() copy, and for the same reason. The
+      // fetch and the middleware chain alone are enough for a caller that injects a fetch, not
+      // for one who configures the transport instead: a Node SDK or CLI user behind the
+      // dispatcher-based proxy would have this ONE request leave on the default agent, with
+      // their bearer on it and without the client id and name.
       // The CALLER's transport options, not the normalised `parentConfig.transport`: that one has every
       // default filled in, and the browser client warns about each Node-only knob it is handed.
       const configuredTransport = this.http.getConfiguredTransport();
@@ -3088,8 +3089,8 @@ export class HoodyClient {
     // kit host) must not throw here: the service refuses it when a kit URL is actually built (buildTemplateUrl).
     const computersDomain = computersDomainFor(this.callerBaseURL);
     const kitSegment = this.resolveKitNamespaceSegment(namespace);
-    // Every kit names the server {serverName}, as the kit specs do. For one release a caller still
-    // passing server has it copied to serverName (_withServerNameAlias).
+    // Every kit names the server {serverName}, as the kit specs do. A caller passing server has it
+    // copied to serverName (_withServerNameAlias).
     return `https://{projectId}-{computerId}-${kitSegment}-{serviceIndex}.{serverName}.${computersDomain}`;
   }
 
@@ -3299,6 +3300,6 @@ export class HoodyClient {
   }
 }
 
-// Methods renamed before the stable release: the earlier names are refused, naming the method that
-// replaced them, never kept as aliases. Non-enumerable and in no type.
+// Retired method names are refused, naming the method that replaced them, never kept as aliases.
+// Non-enumerable and in no type.
 retireMethods(HoodyClient.prototype, 'HoodyClient', { getKitUrls: 'listKitUrls()', checkIp: 'getIp()' });

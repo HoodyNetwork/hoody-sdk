@@ -14,13 +14,15 @@ export interface AddProgramResponse2 {
 }
 
 /** The error codes agent_bootstrapHoodyToken documents (x-error-codes); see isApiErrorCode. */
-export type AgentBootstrapHoodyTokenErrorCode = "bad_request" | "realm_scope_unsupported" | "token_rejected" | "login_not_for_this_box" | "login_grant_insufficient" | "login_expiring" | "admin_login_refused" | "forbidden" | "not_found" | "credential_present" | "agent_login_conflict" | "bootstrap_in_progress" | "login_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "commit_failed" | "service_unavailable" | "platform_starting" | "platform_unavailable";
+export type AgentBootstrapHoodyTokenErrorCode = "bad_request" | "realm_scope_unsupported" | "token_rejected" | "login_not_for_this_box" | "login_grant_insufficient" | "login_expiring" | "admin_login_refused" | "forbidden" | "not_found" | "credential_present" | "agent_login_conflict" | "agent_login_live" | "agent_work_running" | "bootstrap_in_progress" | "login_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "commit_failed" | "service_unavailable" | "platform_starting" | "platform_unavailable";
 
 export interface AgentBootstrapHoodyTokenRequest {
-  /** The raw Hoody platform token to install. Write-only; validated via the sidecar before install and never echoed. */
+  /** The raw Hoody platform token to install. Write-only; validated before install and never echoed. */
   token: string;
-  /** The operator bootstrap capability, required only on deployments configured with one; a mismatch is answered 404. */
+  /** The bootstrap capability, required only on deployments configured with one; a mismatch is answered 404. */
   capability?: string;
+  /** Set true to replace a stored login of a different account when the platform no longer accepts that login (expired or revoked). A login that still works is never replaced (409 agent_login_live). Absent or false: a token for a different account is refused 409 agent_login_conflict. */
+  replace_dead_login?: boolean;
 }
 
 export type AgentBootstrapHoodyTokenResponse =
@@ -840,11 +842,11 @@ export interface AgentSetMCPServerEnabledRequest {
 export interface AgentSetMCPServerEnabledResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string })[]; warnings?: string[]; path?: string; hash?: string };
+  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
 }
 
 /** The error codes agent_setMemoryEnabled documents (x-error-codes); see isApiErrorCode. */
-export type AgentSetMemoryEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "settings_key_ambiguous" | "memory_setting_overridden" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentSetMemoryEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "settings_key_ambiguous" | "memory_setting_overridden" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "store_unavailable" | "restriction_unknown";
 
 export interface AgentSetMemoryEnabledRequest {
   /** Whether memory capture is enabled. */
@@ -1131,34 +1133,34 @@ export interface AgentTrustSkillResponse {
 }
 
 /** The error codes api_manageComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiManageComputerErrorCode = "OPERATION_STATE_CONFLICT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ACCESS_SUSPENDED" | "COMPUTER_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED" | "COMPUTER_HOST_TIMEOUT";
+export type ApiManageComputerErrorCode = "OPERATION_STATE_CONFLICT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ACCESS_SUSPENDED" | "COMPUTER_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "COMPUTER_START_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED" | "COMPUTER_HOST_TIMEOUT";
 
 /** The error codes api_setComputerKvmPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetComputerKvmPatchErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "COMPUTER_EXPIRED" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_STATE_UNKNOWN" | "KVM_CHANGE_IN_PROGRESS" | "KVM_CHANGE_TIMED_OUT" | "RATE_LIMIT_EXCEEDED";
+export type ApiSetComputerKvmPatchErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "COMPUTER_EXPIRED" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_STATE_UNKNOWN" | "KVM_CHANGE_IN_PROGRESS" | "KVM_CHANGE_TIMED_OUT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_setProxyAliasState documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetProxyAliasStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "SERVICE_UNAVAILABLE";
+export type ApiSetProxyAliasStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SERVICE_UNAVAILABLE";
 
 /** The error codes api_setSubserverSubscriptionAutoRenewPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetSubserverSubscriptionAutoRenewPatchErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED";
+export type ApiSetSubserverSubscriptionAutoRenewPatchErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_setTokenGatePatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetTokenGatePatchErrorCode = "OTP_REQUIRED" | "TWOFACTOR_NOT_ENABLED" | "MISSING_REQUIRED_FIELD" | "PASSWORD_NOT_SET" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "MISSING_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiSetTokenGatePatchErrorCode = "OTP_REQUIRED" | "TWOFACTOR_NOT_ENABLED" | "MISSING_REQUIRED_FIELD" | "PASSWORD_NOT_SET" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "MISSING_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_toggleEgressRule documents (x-error-codes); see isApiErrorCode. */
-export type ApiToggleEgressRuleErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiToggleEgressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 
 /** The error codes api_toggleIncomingShareMount documents (x-error-codes); see isApiErrorCode. */
-export type ApiToggleIncomingShareMountErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "PENDING" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiToggleIncomingShareMountErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "PENDING" | "IN_PROGRESS" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "SHARE_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 
 /** The error codes api_toggleIngressRule documents (x-error-codes); see isApiErrorCode. */
-export type ApiToggleIngressRuleErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiToggleIngressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 
 /** The error codes api_updateComputerProxyState documents (x-error-codes); see isApiErrorCode. */
-export type ApiUpdateComputerProxyStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiUpdateComputerProxyStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_updateProjectProxyState documents (x-error-codes); see isApiErrorCode. */
-export type ApiUpdateProjectProxyStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiUpdateProjectProxyStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /**
  * Result of `DELETE /jobs/{id}` (cancel, or purge with `?purge=true`).
@@ -1592,7 +1594,7 @@ export interface HealthResponse8 {
   built?: string | null;
   fds?: number | null;
   ip: string;
-  memory?: null | HealthMemory8;
+  memory?: HealthMemory8 | null;
   /** @minimum 0 */
   pid: number /* min: 0 */;
   service: string;
@@ -1782,7 +1784,7 @@ export interface SetSubserverSubscriptionAutoRenewPatchRequest {
 export interface SetSubserverSubscriptionAutoRenewPatchResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; plan_id?: string; state?: string; server_id?: string | null; server_name?: string | null; region?: { region?: string; country?: string; city?: string } | null; anchor_day?: number; auto_renew?: boolean; paid_through?: string | null; active_operation_id?: string | null; delete_at?: string | null; plan?: { family_id?: string; title?: string; type_label?: string; price_cents_per_month?: number; hold_days?: number; resources?: { cpu_cores?: number; ram_gb?: number; disk_limit_gb?: number; disk_io_read_mib?: number; disk_io_write_mib?: number; network_limit_mbps?: number; max_computers?: number; snapshots_per_computer?: number; ai_multiplier?: number }; max_proxy_aliases?: number; max_bot_urls?: number; max_storage_shares?: number; ai_tier?: "free" | "plus" | "pro" } | null; created_at?: string | null; updated_at?: string | null };
+  data: { id?: string; plan_id?: string; state?: string; server_id?: string | null; server_name?: string | null; region?: { region?: string; country?: string; city?: string } | null; anchor_day?: number; auto_renew?: boolean; billing_term_months?: number; next_billing_term_months?: number | null; paid_through?: string | null; renewal?: { term_months?: number; billed_months?: number; free_months?: number; discount_percent?: number; list_cents?: number; charge_cents?: number; savings_cents?: number; effective_cents_per_month?: number; falls_back_to_monthly?: boolean; requested_term_months?: number; fallback_reason?: "term_off" | "wallet_short" | null; wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null; will_renew?: boolean; renews_at?: string | null } | null; active_operation_id?: string | null; delete_at?: string | null; plan?: { family_id?: string; title?: string; type_label?: string; price_cents_per_month?: number; billing_terms?: { term_months?: number; billed_months?: number; free_months?: number; discount_percent?: number; list_cents?: number; charge_cents?: number; savings_cents?: number; effective_cents_per_month?: number }[]; hold_days?: number; resources?: { cpu_cores?: number; ram_gb?: number; disk_limit_gb?: number; disk_io_read_mib?: number; disk_io_write_mib?: number; network_limit_mbps?: number; max_computers?: number; snapshots_per_computer?: number; ai_multiplier?: number }; max_proxy_aliases?: number; max_bot_urls?: number; max_storage_shares?: number; ai_tier?: "free" | "plus" | "pro" } | null; created_at?: string | null; updated_at?: string | null };
 }
 
 export interface SetTokenGatePatchRequest {
@@ -1845,7 +1847,7 @@ export interface ToggleEgressRuleRequest {
 export interface ToggleEgressRuleResponse {
   statusCode: number;
   message: string;
-  data: { direction?: string; new_state?: string; updated?: { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string } };
+  data: { direction?: string; new_state?: string; updated?: { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string }; toggled_count?: number; duplicate?: boolean; duplicate_of?: { direction?: "ingress" | "egress"; index?: number } };
 }
 
 export interface ToggleIncomingShareMountRequest {
@@ -1856,7 +1858,7 @@ export interface ToggleIncomingShareMountRequest {
 export interface ToggleIncomingShareMountResponse {
   statusCode: 200;
   message: string;
-  data: { share?: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string }; override?: { id?: string; share_id?: string; computer_id?: string; mount?: boolean; created_at?: string; updated_at?: string } };
+  data: { share?: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; created_by: string; created_at: string; updated_at: string }; override?: { id?: string; share_id?: string; computer_id?: string; mount?: boolean; created_at?: string; updated_at?: string } };
 }
 
 export interface ToggleIngressRuleRequest {
@@ -1901,7 +1903,7 @@ export interface ToggleIngressRuleRequest {
 export interface ToggleIngressRuleResponse {
   statusCode: number;
   message: string;
-  data: { direction?: string; new_state?: string; updated?: { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string } };
+  data: { direction?: string; new_state?: string; updated?: { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string }; toggled_count?: number; duplicate?: boolean; duplicate_of?: { direction?: "ingress" | "egress"; index?: number } };
 }
 
 /**

@@ -7,6 +7,7 @@
 
 export { ExtractionsService } from './extractions.service.js';
 export { BackendsService } from './backends.service.js';
+export { BackendsProvidersService } from './backends-providers.service.js';
 export { DownloadsService } from './downloads.service.js';
 export { FilesService } from './files.service.js';
 export { KitService } from './kit.service.js';

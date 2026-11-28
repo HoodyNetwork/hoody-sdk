@@ -122,7 +122,7 @@ export interface IHttpClientConfig {
   retryDelayMs?: number;
   /**
    * How long, under the default policy, a request waits for a kit that is still starting (a
-   * computer that has just come up answers 502 BACKEND_GATEWAY_ERROR until its kits listen):
+   * computer that has just come up answers 502 BACKEND_GATEWAY_ERROR, or 503 COMPUTER_STARTING, until its kits listen):
    * the retries are at most 5 s apart and wait this many milliseconds in all. Default 20000;
    * 0 turns the wait off. When it runs out the request fails with code KIT_NOT_READY. Only the
    * requests the default policy may send again wait (no POST without its declared idempotency
@@ -969,12 +969,13 @@ const _DEFAULT_RETRY_DELAY_MS = 2000;
 const _DEFAULT_RETRY_WAIT_CAP_MS = 10_000;
 
 /**
- * A kit of a computer that has just come up answers 502 BACKEND_GATEWAY_ERROR until it is
+ * A kit of a computer that has just come up answers 502 BACKEND_GATEWAY_ERROR (503 COMPUTER_STARTING
+ * while its first start is still running) until it is
  * listening, about 10 s after the computer reports `running`. Under the default policy such a
  * failure may go again, at most _KIT_STARTING_MAX_DELAY_MS apart (a Retry-After is honoured as
  * sent), within the client's kitStartingWaitMs of waiting in all (_KIT_STARTING_WAIT_MS unless
  * set; 0 turns the wait off); shouldRetry() still decides which requests may go again. When the
- * wait runs out the request fails with KIT_NOT_READY. Same values and rules as lib/http-wire.ts.
+ * wait runs out the request fails with KIT_NOT_READY, keeping the answer's status. Same values and rules as lib/http-wire.ts.
  */
 const _KIT_STARTING_MAX_DELAY_MS = 5000;
 const _KIT_STARTING_WAIT_MS = 20_000;
@@ -1071,7 +1072,7 @@ function _responseTooLargeError(limit: number, read: number | undefined, declare
 }
 
 export function isKitStarting(error: { status: number; code?: string | undefined }): boolean {
-  return error.status === 502 && error.code === 'BACKEND_GATEWAY_ERROR';
+  return (error.status === 502 && error.code === 'BACKEND_GATEWAY_ERROR') || (error.status === 503 && error.code === 'COMPUTER_STARTING');
 }
 
 /** The kitStartingWaitMs a client runs with: _KIT_STARTING_WAIT_MS when unset, else a whole number of milliseconds, 0 or more. */
@@ -1178,7 +1179,7 @@ const _BYTE_FAMILIES = ['application/', 'image/', 'audio/', 'video/', 'font/'];
  * not text (isTextMediaType), and image/*, audio/*, video/*, font/*. Bytes are
  * the default for application/*: an Office or other vendor file
  * (vnd.openxmlformats-*, vnd.ms-*, vnd.oasis.opendocument.*) served without
- * Content-Disposition: attachment was decoded as UTF-8 and corrupted. text/*,
+ * Content-Disposition: attachment is bytes, never decoded as UTF-8. text/*,
  * the text subtypes and a missing type are not bytes. The same rule as
  * lib/http-wire.ts isBinaryMediaType.
  */
@@ -1556,7 +1557,7 @@ function _isNonReplayableBody(body: unknown): boolean {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.1";
+const SDK_VERSION = "1.0.2";
 
 /**
  * Redaction helpers — keep in sync with lib/redact.ts.
@@ -1567,7 +1568,7 @@ const _SECRET_HEADER_RE = /^(x-hoody-(?:computer|container)-claim|authorization|
 /**
  * Headers that carry a credential, for the credential-scope check in
  * applyRequestMiddleware(): the redaction set plus the kit computer claim under
- * both of its header spellings (X-Hoody-Computer-Claim, and the earlier X-Hoody-Container-Claim).
+ * both of its header spellings (X-Hoody-Computer-Claim and X-Hoody-Container-Claim).
  * The browser client defines the same predicate over lib/redact.ts.
  */
 function _isCredentialHeader(name: string): boolean {
@@ -1595,8 +1596,8 @@ function _bodyForHops(body: unknown): unknown {
  * One query value as wire text.
  *
  * A plain object or an array item that is an object is sent as JSON, never as
- * String(value): that was "[object Object]" on the wire, which hoody-browser's
- * restart({ viewport }) answered with 400 "Invalid viewport format".
+ * String(value), which would put "[object Object]" on the wire (hoody-browser's
+ * restart({ viewport }) answers that with 400 "Invalid viewport format").
  * The generated methods serialise a parameter the spec declares as deepObject
  * or form-exploded before it gets here; this is the floor for everything else.
  */
@@ -1745,8 +1746,8 @@ function _carryCredentialNames<T extends { middlewareContext?: Record<string, un
 
 /**
  * Remove every spelling of Content-Type. Header names are case-insensitive, so
- * a configured or per-request "content-type" survived a delete of
- * "Content-Type" and went out on a request with no body.
+ * a delete of "Content-Type" alone would leave a configured or per-request
+ * "content-type" to go out on a request with no body.
  */
 function _deleteContentType(headers: Record<string, string>): void {
   for (const name of Object.keys(headers)) {
@@ -2335,7 +2336,7 @@ export interface IStreamEventsOptions {
   /**
    * The error codes the operation's spec documents (x-error-codes), as
    * `{ CODE: 'its title in the spec' }`. Generated stream methods fill this
-   * in. It no longer changes what is raised: an HTTP error keeps the server's
+   * in. It does not change what is raised: an HTTP error keeps the server's
    * own code and message (see _toStreamError).
    */
   documentedErrorCodes?: Record<string, string>;
@@ -2764,7 +2765,7 @@ function utf8Length(text: string): number {
 
 /**
  * Adds one unterminated piece to the pending line and counts its bytes. A
- * surrogate pair split between two pieces was counted 3 + 3; it is 4.
+ * surrogate pair split between two pieces counts 4 bytes, not 3 + 3.
  */
 function holdPiece(buffer: IStreamFrameBuffer, piece: string): void {
   if (piece.length === 0) return;
@@ -3218,15 +3219,15 @@ export class HttpClient {
       // Whose header it is is decided here, before any middleware can change the header maps it is read from.
       const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
       if (isExternalUrl) {
-        // Every spelling: a lower-case authorization survived the exact-case
-        // delete.
+        // Every spelling: an exact-case delete would leave a lower-case
+        // authorization.
         this.deleteAuthorization(headers, data.headers);
       }
       // No body, nothing to describe: the default JSON content type on an
       // empty DELETE or POST is refused by servers that parse by the type
       // (Fastify answers 400). Parity with stream() and prepareUpgrade(). Every
-      // spelling: a caller-set lower-case content-type survived the exact-case
-      // delete.
+      // spelling: an exact-case delete would leave a caller-set lower-case
+      // content-type.
       if (data.body === undefined) {
         _deleteContentType(headers);
       }
@@ -3605,9 +3606,9 @@ export class HttpClient {
             const shouldRetry = await this.config.onError(apiError);
             // The hook asks; it does not overrule responseIsFinal. An answer (or a lost
             // connection) from a handler that is arbitrary code may follow a run, and a
-            // hook that returns true for every error ran an exec script twice on its 500.
+            // hook that returns true for every error would run an exec script twice on its 500.
             // The one replay such a request may have, never dispatched, was taken above.
-            // Nor does it spend the default budget: before the default policy there was none.
+            // Nor does it spend the default budget.
             // A caller's abort is never replayed: its signal stays aborted.
             const callerAborted = apiError.status === 0 && apiError.code === 'ABORTED';
             const hookDelayMs = this.getRetryDelayMs(retryDelayMs, attempt);
@@ -3809,8 +3810,8 @@ export class HttpClient {
     }
 
     if (!response.ok) {
-      // Bounded: an error body that never ends used to hang here past both
-      // the abort and the timeout, and error middleware never ran.
+      // Bounded: an error body that never ends cannot hang here past the
+      // abort or the timeout, and error middleware still runs.
       const errorResponse = await this.boundedErrorResponse(response, data.signal, requestContext.timeoutMs);
       const error = await this.buildApiErrorFromResponse(errorResponse, requestContext, { attempts: 1, bodyKeys });
       // An HTTP error answer that is not an event stream: streamEvents raises it as built here,
@@ -4280,10 +4281,10 @@ export class HttpClient {
     const abortError = (): Error => _streamError('AbortError', 'The event stream was aborted');
     // A 2xx that is not an event stream is refused rather than framed. Framing
     // a JSON reply as SSE yields nothing (no line starts with a known field),
-    // so the iteration ended cleanly and the payload was lost: the headless
-    // run's 202 {job_id} vanished this way. The caller's error carries the
+    // so the iteration would end cleanly and the payload would be lost (a
+    // headless run's 202 {job_id}, for one). The caller's error carries the
     // status only; the original, with the parsed body, goes to onDiagnostic.
-    // A reply with no content-type at all keeps the old behaviour and is framed.
+    // A reply with no content-type at all is framed.
     const contentType = (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
     if (contentType !== '' && contentType !== 'text/event-stream') {
       // Read the diagnostic body HERE rather than through parseResponseBody:
@@ -4544,13 +4545,13 @@ export class HttpClient {
    * and here the same length bounds the gap between two chunks, reset on every
    * chunk. A slow but flowing download of any length completes; one that goes
    * quiet for timeoutMs fails with a body-stalled error (code ETIMEDOUT, as the
-   * CLI reports it). It used to be a total deadline, so a large file, a zip or a
-   * pipe receive failed after timeoutMs while data was still arriving.
+   * CLI reports it). It is not a total deadline: a large file, a zip or a
+   * pipe receive never fails after timeoutMs while data is still arriving.
    *
    * The transport stops forwarding the caller's signal and clears its timer as
-   * soon as the headers arrive, so a body that never ended (an event stream
-   * reached through the buffered path, a stalled download) kept request()
-   * pending past both: curl sseJobEvents() ignored its abort. The
+   * soon as the headers arrive, so a body that never ends (an event stream
+   * reached through the buffered path, a stalled download) would keep request()
+   * pending past both, and curl sseJobEvents() would ignore its abort. The
    * body is read here instead; an abort or the idle timer cancels the reader,
    * which settles a pending read on every transport, including an injected one
    * that ignores the fetch signal. A caller's abort always wins, and rejects as
@@ -4808,8 +4809,8 @@ export class HttpClient {
 
   private isBinaryResponse(response: Response, contentType: string | null): boolean {
     // A text type is text however it is served: hoody-agent's log export is NDJSON
-    // with Content-Disposition: attachment, typed string in the spec, and the
-    // attachment rule used to win and hand back an ArrayBuffer.
+    // with Content-Disposition: attachment, typed string in the spec, and comes
+    // back as a string, never an ArrayBuffer.
     if (isTextMediaType(contentType)) {
       return false;
     }
@@ -4866,7 +4867,7 @@ export class HttpClient {
    * holds itself (a route marker: `/{archive}?extract`, `/{directory}?zip`)
    * is never sent twice: a non-empty value from the caller replaces the bare
    * marker (`?extract=src%2F`), an empty one leaves it as it is. The request
-   * used to go out as `?extract=&extract=src%2F`, which only reads right on a
+   * never goes out as `?extract=&extract=src%2F`, which only reads right on a
    * server that keeps the last value of a repeated key.
    */
   private mergeQueryPairs(target: URLSearchParams, query?: Record<string, unknown>): boolean {
@@ -5054,8 +5055,8 @@ export class HttpClient {
         : undefined;
       // Header names are case-insensitive: a request middleware that hands
       // back another spelling (a Headers round-trip lower-cases every name)
-      // survived the exact-case delete, and a FormData upload went out as
-      // application/json with no multipart boundary.
+      // would survive an exact-case delete, and a FormData upload would go out
+      // as application/json with no multipart boundary.
       if (body instanceof FormData) {
         _deleteContentType(headers);
       } else if (
@@ -5066,14 +5067,12 @@ export class HttpClient {
       ) {
         // Only strip the DEFAULT application/json for a raw byte body (an
         // application/json in any spelling counts as that default); any other
-        // Content-Type is preserved. A Blob was stripped of every type, the
-        // generated method's declared one included, so an untyped Blob went
-        // out with none (with no header, fetch sends the Blob's own type).
+        // Content-Type is preserved, the generated method's declared one
+        // included. A Blob with no header goes out with the Blob's own type
+        // (fetch sends it).
         //
-        // ArrayBuffer and Uint8Array were not in this list, so bytes went out
-        // labelled application/json — invisible while the only way to reach the
-        // branch was a hand-written call, and reachable from the typed surface
-        // as soon as a binary request body became expressible (pipe.send).
+        // ArrayBuffer and Uint8Array are in this list, so bytes (pipe.send)
+        // never go out labelled application/json.
         _deleteDefaultJsonContentType(headers);
       }
       // transport.keepAlive: false asks the server to close the connection.
@@ -5556,18 +5555,16 @@ export class HttpClient {
    *
    * The path matches on a segment boundary: a base of /v1/ covers /v1 and
    * /v1/x but not /v10/x. The realm exception requires the base's scheme AND
-   * port: a realm name on another port is another service. Both used to
-   * match, so the API bearer went to /v10 and to realm:8443.
+   * port: a realm name on another port is another service.
    *
    * A realm host is exactly one label, a 24-hex realm id, in front of the
-   * base host. Any subdomain used to count, and the kit hosts withComputer()
-   * derives from a base with no api. label (computers.<base host>) are
-   * subdomains of it, so every kit request carried the account bearer.
+   * base host. No other subdomain is in scope, the kit hosts withComputer()
+   * derives from a base with no api. label (computers.<base host>) included,
+   * so a kit request never carries the account bearer.
    *
    * Both URLs are resolved as the transport resolves them (resolveDestination),
    * and an omitted baseURL is the page's origin, where the browser transport
-   * sends a same-origin request. A URL that does not resolve is outside: a
-   * string-prefix fallback here used to judge a spelling it could not parse.
+   * sends a same-origin request. A URL that does not resolve is outside.
    */
   private isSameOriginAndPath(url: string, baseURL: string): boolean {
     const target = this.resolveDestination(url);
@@ -5603,9 +5600,8 @@ export class HttpClient {
    * undefined when it does not resolve. Every scope decision goes through
    * this, so a spelling the URL parser rewrites (HTTPS://, //host, a
    * backslash for a slash, a tab inside the scheme) is judged by where the
-   * request actually goes. A case-sensitive prefix test used to call
-   * HTTPS://elsewhere and //elsewhere API-relative, and the API bearer went
-   * with them.
+   * request actually goes: HTTPS://elsewhere and //elsewhere are never
+   * API-relative, and the API bearer never goes with them.
    */
   private resolveDestination(url: string): URL | undefined {
     try {
@@ -5629,8 +5625,8 @@ export class HttpClient {
 
   /**
    * Remove the client's own Authorization, in every spelling. Header names are
-   * case-insensitive, so a configured "authorization" survived a delete of
-   * "Authorization" and rode out to an external host. `callHeaders` are the
+   * case-insensitive, so a delete of "Authorization" alone would leave a
+   * configured "authorization" to ride out to an external host. `callHeaders` are the
    * request's own headers: an Authorization there is put back (see below).
    */
   private deleteAuthorization(headers: Record<string, string>, callHeaders?: Record<string, string>): void {
