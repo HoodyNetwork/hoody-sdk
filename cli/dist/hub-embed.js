@@ -1,1 +1,1 @@
-import{Ad,Gn}from"./index-6h1j03jx.js";export{Gn as hubEmbed,Ad as setHubEmbed};
+import{Pd,Gn}from"./index-sfvx6bz1.js";export{Gn as hubEmbed,Pd as setHubEmbed};
