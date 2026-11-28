@@ -55,7 +55,7 @@ export declare abstract class PoolsMembersServiceBase {
     /**
      * Invite member
      *
-     * Invite a user to join the pool (admin+ required; an `admin`-role invite is owner-only and, for an auth token, also needs `projects.members.change_roles`). Needs an unrestricted request on the base API host: a realm-scoped request or an auth token limited to realms is refused with 403.
+     * Invite a user to join the pool (admin+ required; an `admin`-role invite is owner-only and, for an auth token, also needs `projects.members.change_roles`). Needs an unrestricted request on the base API host: a realm-scoped request or an auth token limited to realms is refused with 403. Invitations are paced: after an account declines an invitation, the pool can invite it again 24 hours later; after a second withdrawal of its invitation in a day, 1 hour later; and an account sends at most 30 invitations an hour to people it shares no pool with. A held invitation answers 429 POOL_INVITE_COOLDOWN with Retry-After.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     invite(id: string, data: ApiPoolsMembersInviteRequest, options?: {

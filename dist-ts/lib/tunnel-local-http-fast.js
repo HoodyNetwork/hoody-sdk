@@ -51,12 +51,19 @@ class TargetPool {
     parseHeadersBlock(block) {
         const lines = block.split("\r\n");
         const statusLine = lines[0] ?? "";
-        const status = parseInt(statusLine.split(" ")[1] ?? "0", 10);
+        const parts = statusLine.split(" ");
+        const version = parts[0] ?? "";
+        const status = parseInt(parts[1] ?? "0", 10);
         const headers = [];
         let contentLength = 0;
         let chunked = false;
         let hasContentLength = false;
-        let keepAlive = true;
+        // A response's connection persists by default from HTTP/1.1 on; an HTTP/1.0 one closes
+        // after it unless it says `Connection: keep-alive`. A closing socket is never pooled, or
+        // the next request on it races the close and fails.
+        let keepAlive = !/^HTTP\/1\.0\b/.test(version);
+        let connectionClose = false;
+        let connectionKeepAlive = false;
         for (let i = 1; i < lines.length; i++) {
             const line = lines[i];
             const idx = line.indexOf(":");
@@ -74,20 +81,37 @@ class TargetPool {
                     chunked = true;
             }
             else if (lower === "connection") {
-                if (value.toLowerCase().includes("close"))
-                    keepAlive = false;
+                // Whole tokens, so a token that merely contains "close" does not match.
+                const tokens = value.toLowerCase().split(",").map((t) => t.trim());
+                if (tokens.includes("close"))
+                    connectionClose = true;
+                if (tokens.includes("keep-alive"))
+                    connectionKeepAlive = true;
             }
             if (lower === "keep-alive" || lower === "transfer-encoding"
                 || lower === "connection" || lower === "upgrade")
                 continue;
             headers.push([name, value]);
         }
+        // `close` always wins; otherwise `keep-alive` overrides the HTTP/1.0 default.
+        if (connectionClose)
+            keepAlive = false;
+        else if (connectionKeepAlive)
+            keepAlive = true;
         return { status, headers, contentLength, chunked, keepAlive, hasContentLength };
     }
     onData(ps, chunk) {
         ps.buffer = Buffer.concat([ps.buffer, chunk]);
         while (true) {
             if (ps.parsing === "headers") {
+                // Nothing asked for these bytes (a request is always queued before it is written): a
+                // response nobody sent a request for, or bytes after a complete one. Parsing them would
+                // hand a stale answer to the next request or pool the socket twice, so it is dropped.
+                if (ps.inflight.length === 0) {
+                    if (ps.buffer.length > 0)
+                        this.discard(ps);
+                    return;
+                }
                 const end = ps.buffer.indexOf("\r\n\r\n");
                 // Cap the header block itself. Without this, a hostile or broken local
                 // target could stream bytes without ever terminating headers
@@ -197,6 +221,12 @@ class TargetPool {
             }
             else if (ps.parsing === "chunk-size") {
                 const eol = ps.buffer.indexOf("\r\n");
+                // A chunk-size line never reaches the body cap or the read-ahead pause, so it is capped
+                // here: a target that sends bytes with no line end cannot grow the buffer without bound.
+                if ((eol < 0 ? ps.buffer.length : eol) > MAX_HEADER_BYTES) {
+                    this.refuse(ps, new Error("local target: chunk size line > 64KiB"));
+                    return;
+                }
                 if (eol < 0)
                     return;
                 const sizeLine = ps.buffer.subarray(0, eol).toString("utf8").split(";")[0].trim();
@@ -215,6 +245,7 @@ class TargetPool {
                 }
                 if (size === 0) {
                     ps.parsing = "chunk-trailer-crlf";
+                    ps.trailerBytes = 0;
                 }
                 else {
                     ps.bodyRemaining = size;
@@ -253,8 +284,13 @@ class TargetPool {
                 // Consume each line up to and including the terminating empty line;
                 // consuming exactly 2 bytes would leave trailer bytes in the pooled
                 // socket's buffer and corrupt the NEXT request's parse.
+                // The trailer section is capped as a header block is.
                 for (;;) {
                     const eol = ps.buffer.indexOf("\r\n");
+                    if (ps.trailerBytes + (eol < 0 ? ps.buffer.length : eol) > MAX_HEADER_BYTES) {
+                        this.refuse(ps, new Error("local target: response trailer section > 64KiB"));
+                        return;
+                    }
                     if (eol < 0)
                         return; // not enough data yet
                     if (eol === 0) {
@@ -264,6 +300,7 @@ class TargetPool {
                         break;
                     }
                     // Trailer header line — skip it.
+                    ps.trailerBytes += eol + 2;
                     ps.buffer = ps.buffer.subarray(eol + 2);
                 }
             }
@@ -348,6 +385,38 @@ class TargetPool {
         }
         catch { }
     }
+    /** A response the parser refuses: everything in flight on the socket fails, and it closes. */
+    refuse(ps, err) {
+        if (ps.stream)
+            this.failStream(ps, ps.stream, err);
+        for (const p of ps.inflight)
+            p.reject(err);
+        ps.inflight = [];
+        ps.alive = false;
+        ps.buffer = Buffer.alloc(0);
+        try {
+            ps.socket.destroy();
+        }
+        catch { }
+    }
+    /** Close a socket that received bytes nobody asked for; its 'close' gives the slot to a waiter. */
+    discard(ps) {
+        ps.alive = false;
+        ps.buffer = Buffer.alloc(0);
+        for (const p of ps.inflight)
+            p.reject(new Error("local target: unsolicited response"));
+        ps.inflight = [];
+        this.busy.delete(ps);
+        ps.busy = false;
+        const idleIdx = this.idle.indexOf(ps);
+        if (idleIdx >= 0)
+            this.idle.splice(idleIdx, 1);
+        try {
+            ps.socket.destroy();
+        }
+        catch { }
+        ps.releaseFd();
+    }
     completeResponse(ps) {
         const st = ps.stream;
         if (st) {
@@ -397,7 +466,9 @@ class TargetPool {
         if (ps.inflight.length === 0) {
             this.busy.delete(ps);
             ps.busy = false;
-            if (ps.alive && !ps.bodyOpen && ps.socket.writable) {
+            // Not reused: a request body still open (the target answered before it ended), or bytes
+            // already behind the response that nothing asked for.
+            if (ps.alive && !ps.bodyOpen && ps.buffer.length === 0 && ps.socket.writable) {
                 this.idle.push(ps);
                 const w = this.waiters.shift();
                 if (w) {
@@ -428,6 +499,8 @@ class TargetPool {
             if (ok)
                 sdkLocalFdBudget.release();
             this.connecting--;
+            // The slot is free again with no socket whose close would announce it.
+            this.serveWaiter();
             return null;
         }
         return new Promise((done) => {
@@ -435,11 +508,14 @@ class TargetPool {
             socket.setNoDelay(true);
             this.connectingSockets.add(socket);
             let settled = false;
-            // Once: the slot passes from `connecting` to `busy` in the same step, or is freed.
+            let connectTimer;
+            // Once: the slot passes from `connecting` to `busy` in the same step, or is freed. The
+            // connect timeout ends with it, so it never holds the process open.
             const resolve = (v) => {
                 if (settled)
                     return;
                 settled = true;
+                clearTimeout(connectTimer);
                 this.connecting--;
                 this.connectingSockets.delete(socket);
                 if (v)
@@ -473,6 +549,7 @@ class TargetPool {
                 alive: true,
                 stream: null,
                 bodyOpen: false,
+                trailerBytes: 0,
                 releaseFd,
             };
             socket.on("connect", () => {
@@ -531,7 +608,7 @@ class TargetPool {
                 }
                 this.serveWaiter();
             });
-            setTimeout(() => {
+            connectTimer = setTimeout(() => {
                 if (connected)
                     return;
                 // Destroy the socket and release the FD permit — otherwise a
@@ -547,9 +624,9 @@ class TargetPool {
         });
     }
     /**
-     * A closed socket frees a slot without passing through the idle list (one closed instead
-     * of reused, or one that failed): a request waiting for a slot gets a new connection,
-     * not the null of its wait timing out.
+     * A closed socket, or an open that got no FD permit, frees a slot without passing through
+     * the idle list: a request waiting for a slot gets a new connection, not the null of its
+     * wait timing out. One slot freed, one waiter served.
      */
     serveWaiter() {
         if (this.destroyed || this.waiters.length === 0)
@@ -560,8 +637,18 @@ class TargetPool {
         void this.createSocket().then(w);
     }
     async acquire() {
-        const idle = this.idle.pop();
-        if (idle) {
+        let idle;
+        while ((idle = this.idle.pop())) {
+            // One that is closing, or closed with its 'close' still on the way, is not handed out.
+            if (!idle.alive || !idle.socket.writable || idle.socket.destroyed) {
+                idle.alive = false;
+                try {
+                    idle.socket.destroy();
+                }
+                catch { }
+                idle.releaseFd();
+                continue;
+            }
             idle.busy = true;
             this.busy.add(idle);
             return idle;
@@ -569,9 +656,14 @@ class TargetPool {
         if (this.busy.size + this.connecting < this.maxSockets)
             return this.createSocket();
         return new Promise((resolve) => {
-            this.waiters.push(resolve);
-            setTimeout(() => {
-                const idx = this.waiters.indexOf(resolve);
+            // Served or timed out, the wait's timer ends with it.
+            const waiter = (s) => {
+                clearTimeout(timer);
+                resolve(s);
+            };
+            this.waiters.push(waiter);
+            const timer = setTimeout(() => {
+                const idx = this.waiters.indexOf(waiter);
                 if (idx >= 0) {
                     this.waiters.splice(idx, 1);
                     resolve(null);
@@ -646,7 +738,14 @@ class TargetPool {
                 ...(method.toUpperCase() === "HEAD" ? { head: true } : {}),
             });
         });
+        // A caller that aborts and never waits for the response, or one still writing the body
+        // when the socket fails, must not leave a rejection nobody handles: that ends a Node
+        // process. `waitResponse()` still rejects.
+        responsePromise.catch(() => { });
         ps.bodyOpen = true;
+        // The body ends once per request: a second terminator would reach the target as the
+        // start of another request.
+        let ended = false;
         const reqLine = `${method} ${path} HTTP/1.1\r\n${headerLines}Transfer-Encoding: chunked\r\n\r\n`;
         ps.socket.write(reqLine);
         return {
@@ -680,8 +779,12 @@ class TargetPool {
                 });
             },
             endBody: () => {
+                if (ended)
+                    return;
+                ended = true;
                 ps.bodyOpen = false;
-                ps.socket.write("0\r\n\r\n");
+                if (!ps.socket.destroyed)
+                    ps.socket.write("0\r\n\r\n");
             },
             waitResponse: () => responsePromise,
             abort: () => {

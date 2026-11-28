@@ -67,7 +67,7 @@ export class PageServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -79,9 +79,8 @@ export class PageServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -119,7 +118,7 @@ export class PageServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -129,9 +128,9 @@ export class PageServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -154,12 +153,12 @@ export class PageServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -200,7 +199,6 @@ export class PageServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -296,7 +294,7 @@ export class PageServiceBase {
   - If `url` is omitted: Capture screenshot of current page state
   
   **Key features**:
-  - Smart tab management with `onlyIfNotExists` to avoid duplicate tabs
+  - With `url`, navigates the tab named by `tabId`, else the active tab (no new tab is opened)
   - Multiple output formats: PNG, JPEG, or Base64-encoded
   - Full page capture with `fullPage=true`
   - Quality control for JPEG compression
@@ -580,7 +578,7 @@ export class PageServiceBase {
      * Executes a JavaScript snippet provided in the request body. On the default stealth engine (`stealth=true`) the script runs in an isolated world: the page's own globals (`window.myApp`, a framework's store) read as `undefined`, while the DOM is shared, so `document.title` and `document.querySelector(...)` work. Start the instance with `stealth=false` to run in the page's main world and see page globals (Firefox does too).
      */
     async evaluate(data, options, _templateVars) {
-        const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.page.evaluate');
         // Validate required parameter: data
         if (data === undefined || data === null) {
@@ -591,6 +589,9 @@ export class PageServiceBase {
         }
         // Runtime constraint validation for start
         if (start !== undefined && start !== null) {
+        }
+        // Runtime constraint validation for instanceGeneration
+        if (instanceGeneration !== undefined && instanceGeneration !== null) {
         }
         const requestData = {};
         requestData.body = data;
@@ -605,6 +606,9 @@ export class PageServiceBase {
         }
         if (start !== undefined) {
             requestData.query['start'] = start;
+        }
+        if (instanceGeneration !== undefined) {
+            requestData.query['instanceGeneration'] = instanceGeneration;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -671,7 +675,7 @@ export class PageServiceBase {
      */
     async getSnapshot(options, _templateVars) {
         const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'browser.page.getSnapshot', [['paramTimeoutMs', 'operationTimeoutMs']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.page.getSnapshot');
         // Runtime constraint validation for browser_id
@@ -815,7 +819,7 @@ export class PageServiceBase {
     /**
      * Perform a native element action
      *
-     * click | fill | type | press | select | check | hover on a Target with Playwright's actionability checks. 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). A ref target goes stale only through a main-frame navigation that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale.
+     * click | fill | type | press | select | check | hover on a Target with Playwright's actionability checks. 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). A ref target goes stale only through a main-frame navigation that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started.
      */
     async act(data, options, _templateVars) {
         const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1177,11 +1181,11 @@ export class PageServiceBase {
      *
      * Returns the page in a tab as clean Markdown, for language models and people, with its metadata. Reads the active tab, or `tabId`; with `url`, navigates that tab there first (waiting for `load`, at most 30 seconds) and reads the result.
   
-  **Conversion**: the page's current HTML (the main frame only: iframe content and shadow DOM are not included) is read once and converted with [Defuddle](https://github.com/kepano/defuddle) and its default settings. With `onlyMainContent=true` (the default) Defuddle extracts the main content, as a reader view does: navigation, headers, footers, sidebars and comments are left out. With `onlyMainContent=false` the whole `<body>` is kept, after the same cleanup. The Markdown follows Defuddle's conventions (for example tables with merged cells stay HTML tables, MathML becomes LaTeX, a YouTube or X embed becomes `![](url)`). Nothing is fetched from the network during the conversion.
+  **Conversion**: the page's current HTML (the main frame only: iframe content and shadow DOM are not included) is read once and converted with [Defuddle](https://github.com/kepano/defuddle) and its default settings. With `onlyMainContent=true` (the default) Defuddle extracts the main content, as a reader view does: navigation, headers, footers, sidebars and comments are left out. With `onlyMainContent=false` the whole `<body>` is kept, after the same cleanup. The Markdown follows Defuddle's conventions (for example tables with merged cells stay HTML tables, MathML becomes LaTeX, an embedded YouTube or X frame becomes `![](url)`; an image stays an image whatever its URL). Nothing is fetched from the network during the conversion.
   
-  **Links and images**: every link and image target is published the way `/snapshot` publishes link targets. Relative references are resolved against the page (and its `<base>`); a target carrying a secret-named query parameter (a `token`, `code`, `sig` and the like) keeps its path and loses its query and fragment (`https://example.org/cb?***`); a target with credentials in it is removed. Inline `data:` images become their alt text. CSS and SVG attributes that can carry a URL (`style`, `url(...)` presentation attributes, SVG references other than a plain element id such as `#icon`) and `title` tooltips are removed. Visible text is never changed. Use `/html` for the page's raw HTML with the original URLs.
+  **Links and images**: every link and image target is published the way `/snapshot` publishes link targets. Relative references are resolved against the page (and its `<base>`); a target carrying a secret-named query parameter (a `token`, `code`, `sig` and the like) keeps its path and loses its query and fragment (`https://example.org/cb?***`); a target with credentials in it is removed. Inline `data:` images become their alt text. CSS and SVG attributes that can carry a URL (`style`, `url(...)` presentation attributes, SVG references other than a plain element id such as `#icon`) and `title` tooltips are removed; inside an inline SVG only drawing attributes (geometry, paint, text layout, `id`, `class`, accessibility labels) are kept. Visible text is never changed. Use `/html` for the page's raw HTML with the original URLs.
   
-  **Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, or has tables that would pad out to more than 500000 cells (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at a line boundary.
+  **Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, or has tables that would pad out to more than 500000 cells (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at its last line break before the limit, or at exactly `maxChars` characters when the first line is longer.
   
   **Timeout**: the call can include starting the browser instance, so clients wait up to 740 000 ms by default. Deployments started with a longer `--worker-timeout` or `--request-timeout` should pass `timeoutMs` accordingly. When the client stops waiting, a `url` is still navigated to on the server, but the conversion is skipped or stopped.
      *

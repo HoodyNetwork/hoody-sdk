@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ServersService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiServersGetJobResponse, ApiServersListMarketplaceResponse, ApiServersRentRequest, ApiServersRentResponse, ApiServersListResponse, ApiServersGetResponse, ApiServersExtendRequest, ApiServersExtendResponse, ApiServersGetStatsResponse, ApiServersRunCommandRequest, ApiServersRunCommandResponse, ApiServersListCommandsResponse, ApiServersListRegionsResponse, ApiServersListOffersResponse, ApiServersReserveOfferRequest, ApiServersReserveOfferResponse, ApiServersListReservationsResponse, ApiServersGetReservationResponse } from '../types.js';
+import type { ApiServersGetJobResponse, ApiServersListMarketplaceResponse, ApiServersRentRequest, ApiServersRentResponse, ApiServersListResponse, ApiServersGetResponse, ApiServersExtendRequest, ApiServersExtendResponse, ApiServersGetStatsResponse, ApiServersRunCommandRequest, ApiServersRunCommandResponse, ApiServersListCommandsResponse, ApiServersRebootGracefulResponse, ApiServersRebootForcedResponse, ApiServersListRegionsResponse, ApiServersListOffersResponse, ApiServersReserveOfferRequest, ApiServersReserveOfferResponse, ApiServersListReservationsResponse, ApiServersGetReservationResponse } from '../types.js';
 export declare abstract class ServersServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -245,7 +245,7 @@ export declare abstract class ServersServiceBase {
     /**
      * Get live runtime info for a rented server or subserver
      *
-     * Live CPU, memory and disk usage for a rented physical server (whole-machine rental) or for a free or paid subserver. Safe to poll; values may be a few seconds old. Needs a signed-in session (JWT) on the base API host: auth tokens, HTTP Basic, impersonation and realm requests are refused with 403. A physical server that has subservers answers 409. Subserver runtime may be unavailable (503).
+     * Live CPU, memory and disk usage for a rented physical server (whole-machine rental) or for a free or paid subserver. Safe to poll; values may be a few seconds old. Needs a signed-in session (JWT) on the base API host: auth tokens, HTTP Basic and realm requests are refused with 403. A physical server that has subservers answers 409. Subserver runtime may be unavailable (503).
      */
     getStats(id: string, options?: {
         signal?: AbortSignal;
@@ -267,7 +267,11 @@ export declare abstract class ServersServiceBase {
     /**
      * Execute server command
      *
-     * Execute a predefined command on a server. A customer can run only the built-in commands (kexec-reboot, check-uptime, check-memory), and only on a dedicated bare-metal server they rent with a current, active rental. Requires a sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
+     * Execute a predefined command on a server. A customer can run only the built-in commands (check-uptime, check-memory), and only on a dedicated bare-metal server they rent with a current, active rental. Server reboots have their own operations (reboot/graceful and reboot/forced); a reboot command sent here is refused with 400 SERVER_REBOOT_OPERATION_REQUIRED. Requires a sign-in session or HTTP Basic; a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
+     *
+     * By default this call waits up to 1 min 30 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     runCommand(serverId: string, data: ApiServersRunCommandRequest, options?: {
@@ -291,7 +295,7 @@ export declare abstract class ServersServiceBase {
     /**
      * Get available commands
      *
-     * Get list of commands available for execution on a server. For a customer the list holds only the built-in commands, and is empty unless the server is a dedicated bare-metal server they rent with a current, active rental. Requires a sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
+     * Get list of commands available for execution on a server. For a customer the list holds only the built-in commands, and is empty unless the server is a dedicated bare-metal server they rent with a current, active rental. Requires a sign-in session or HTTP Basic; a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS. The two reboots, `reboot-graceful` and `reboot-forced`, are listed here with their limits. Run them with the reboot operations, not with execute-command.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     listCommands(serverId: string, options?: {
@@ -332,6 +336,62 @@ export declare abstract class ServersServiceBase {
     } ? (NonNullable<T0> extends {
         commands?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
+     * Reboot server (graceful)
+     *
+     * Stops your running computers cleanly, then restarts the server. Only on a dedicated bare-metal server you rent with a current, active rental. The server is offline for several minutes. Computers set to start automatically (the default) start again after the reboot; computers with automatic start turned off stay stopped. Both reboots share their limits on this server: at most 10 reboots a day, and the next reboot is possible 25 minutes after a graceful reboot or 10 minutes after a forced one. Requires your own sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS, and so is HTTP Basic.
+     *
+     * By default this call waits up to 1 min 30 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    rebootGraceful(serverId: string, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiServersRebootGracefulResponse>;
+    /**
+     * Reboot server (forced)
+     *
+     * Restarts the server immediately; running computers are not stopped first. Unsaved work in them is lost. Only on a dedicated bare-metal server you rent with a current, active rental. The server is offline for several minutes. Computers set to start automatically (the default) start again after the reboot; computers with automatic start turned off stay stopped. Both reboots share their limits on this server: at most 10 reboots a day, and the next reboot is possible 25 minutes after a graceful reboot or 10 minutes after a forced one. Requires your own sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS, and so is HTTP Basic.
+     *
+     * By default this call waits up to 1 min 30 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    rebootForced(serverId: string, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiServersRebootForcedResponse>;
     /**
      * Get available server regions
      *

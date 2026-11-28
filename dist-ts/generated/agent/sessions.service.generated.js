@@ -90,7 +90,7 @@ export class SessionsServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -102,9 +102,8 @@ export class SessionsServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -142,7 +141,7 @@ export class SessionsServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -152,9 +151,9 @@ export class SessionsServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -177,12 +176,12 @@ export class SessionsServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -223,7 +222,6 @@ export class SessionsServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -316,7 +314,7 @@ export class SessionsServiceBase {
      */
     async getCreateKey(key, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.getCreateKey', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.getCreateKey');
         // Validate required parameter: key
@@ -435,7 +433,7 @@ export class SessionsServiceBase {
      */
     async retireCreateKey(key, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.retireCreateKey', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.retireCreateKey');
         // Validate required parameter: key
@@ -554,7 +552,7 @@ export class SessionsServiceBase {
      */
     async list(options, _templateVars) {
         const { include_system, order, agentRealm, page, limit, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.list');
         // Runtime constraint validation for include_system
@@ -932,7 +930,7 @@ export class SessionsServiceBase {
      */
     async create(data, options, _templateVars) {
         const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.create', [['realm', 'agentRealm'], ['IdempotencyKey', 'idempotencyKey'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.create');
         // Runtime constraint validation for idempotencyKey
@@ -1040,7 +1038,7 @@ export class SessionsServiceBase {
      */
     async listDirectories(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.listDirectories', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.listDirectories');
         // Runtime constraint validation for cwd
@@ -1125,7 +1123,7 @@ export class SessionsServiceBase {
      */
     async get(id, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.get');
         // Validate required parameter: id
@@ -1238,7 +1236,7 @@ export class SessionsServiceBase {
      */
     async rename(id, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.rename', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.rename');
         // Validate required parameter: id
@@ -1360,7 +1358,7 @@ export class SessionsServiceBase {
      */
     async setAfterCompaction(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.setAfterCompaction', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.setAfterCompaction');
         // Validate required parameter: id
@@ -1488,7 +1486,7 @@ export class SessionsServiceBase {
      */
     async setAgent(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.setAgent', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.setAgent');
         // Validate required parameter: id
@@ -1612,7 +1610,7 @@ export class SessionsServiceBase {
      */
     async listShells(id, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.listShells', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.listShells');
         // Validate required parameter: id
@@ -1731,7 +1729,7 @@ export class SessionsServiceBase {
      */
     async stopShell(id, job_id, options, _templateVars) {
         const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.stopShell', [['IdempotencyKey', 'idempotencyKey'], ['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.stopShell');
         // Validate required parameter: id
@@ -1889,7 +1887,7 @@ export class SessionsServiceBase {
      */
     async close(id, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.close', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.close');
         // Validate required parameter: id
@@ -2008,7 +2006,7 @@ export class SessionsServiceBase {
      */
     async setEffort(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.setEffort', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.setEffort');
         // Validate required parameter: id
@@ -2132,7 +2130,7 @@ export class SessionsServiceBase {
      */
     async getImage(id, image_id, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.getImage', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.getImage');
         // Validate required parameter: id
@@ -2276,7 +2274,7 @@ export class SessionsServiceBase {
      */
     async listLoops(id, options, _templateVars) {
         const { page, limit, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.listLoops', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.listLoops');
         // Validate required parameter: id
@@ -2660,7 +2658,7 @@ export class SessionsServiceBase {
      */
     async setModel(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.setModel', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.setModel');
         // Validate required parameter: id
@@ -2788,7 +2786,7 @@ export class SessionsServiceBase {
      */
     async replay(id, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.replay', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.replay');
         // Validate required parameter: id
@@ -2907,7 +2905,7 @@ export class SessionsServiceBase {
      */
     async listApplicableRules(id, options, _templateVars) {
         const { agent, tool, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.listApplicableRules', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.listApplicableRules');
         // Validate required parameter: id
@@ -3040,7 +3038,7 @@ export class SessionsServiceBase {
      */
     async listSlashCommands(id, options, _templateVars) {
         const { page, limit, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.listSlashCommands', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.listSlashCommands');
         // Validate required parameter: id
@@ -3426,11 +3424,11 @@ export class SessionsServiceBase {
     /**
      * Read a session&#x27;s recoverable state.
      *
-     * Returns one consistent snapshot a client can rebuild from: the daemon's state object: session_id, epoch, state (idle | running | parked; closed when this gateway's reaper committed the close), current_turn_id, queued_turn_ids, the approval policy + waiver posture, the redacted pending_gate (with its decision requirements: generation, lease_required) and last_detach {reason: last_client_cancelled | process_restart, at}, paired with this gateway's stream watermark: incarnation and seq (resume the stream with ?since=seq&incarnation=…; the watermark is read BEFORE the daemon snapshot, so any event that lands during the read is replayed, never lost) and, while a gate is parked, pending_gate_ref (the addressable id/generation + gate_cause/risk/human_only). TWO ids describe that one gate and only ONE is answerable: pending_gate_ref.id is the string POST /api/v1/agent/sessions/{id}/confirm and /answer take, while the daemon's pending_gate.gate_id is a per-kind NUMBER for diagnostics. Echoing the number is refused (400, naming the field). Works for a live or dormant session (a dormant one carries no incarnation/seq). Cache-Control: no-store.
+     * Returns one consistent snapshot a client can rebuild from: the daemon's state object: session_id, epoch, state (idle | running | parked; closed once the session is closing), current_turn_id, queued_turn_ids, the approval policy + waiver posture, the redacted pending_gate (with its decision requirements: generation, lease_required) and last_detach {reason: last_client_cancelled | process_restart, at}, paired with this gateway's stream watermark: incarnation and seq (resume the stream with ?since=seq&incarnation=…; the watermark is read BEFORE the daemon snapshot, so any event that lands during the read is replayed, never lost) and, while a gate is parked, pending_gate_ref (the addressable id/generation + gate_cause/risk/human_only). TWO ids describe that one gate and only ONE is answerable: pending_gate_ref.id is the string POST /api/v1/agent/sessions/{id}/confirm and /answer take, while the daemon's pending_gate.gate_id is a per-kind NUMBER for diagnostics. Echoing the number is refused (400, naming the field). Works for a live or dormant session (a dormant one carries no incarnation/seq). Cache-Control: no-store.
      */
     async getSnapshot(id, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.getSnapshot', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.getSnapshot');
         // Validate required parameter: id
@@ -3545,14 +3543,14 @@ export class SessionsServiceBase {
     /**
      * Attach to a session&#x27;s event stream (WebSocket / SSE).
      *
-     * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the id of the turn dispatched through this gateway that held the slot when the frame arrived (its agent_done included), omitted while idle, during a direct tool run and on a turn another client started, except on that turn's own user_echo, workflow_start and agent_done, which carry its id; ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection.
+     * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the id of the turn dispatched through this gateway that held the slot when the frame arrived (its agent_done included), omitted while idle, during a direct tool run and on a turn another client started, except on that turn's own user_echo, workflow_start and agent_done, which carry its id; ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
      * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
      * shows the status and body of a refused upgrade; default "auto").
      */
     async connect(id, options, _templateVars, wsOptions) {
         const { since, incarnation, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.connect', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['LastEventID', 'since'], ['lastEventId', 'since'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.connect');
         // Validate required parameter: id
@@ -3688,17 +3686,16 @@ export class SessionsServiceBase {
         requestData.bodyAsData = true;
         // WebSocket connection — preserve the templated URL so per-method path
         // variables reach the socket, and thread the query-params + auth token
-        // the caller provided. Previously only the base URL + path flowed
-        // through, which discarded everything the service layer built above.
+        // the caller provided. The base URL + path alone would discard
+        // everything the service layer built above.
         // The socket URL is the templated request URL: absolute in computer mode,
         // otherwise the request path (parameters substituted) on the baseURL. The
-        // baseURL form used to connect to the bare base host and pass the RAW spec
-        // path as options.path, so {id} went out literally (%7Bid%7D) and a
-        // trailing /stream was cut off.
+        // bare base host with the RAW spec path as options.path would send {id}
+        // literally (%7Bid%7D) and cut off a trailing /stream.
         const baseUrl = this.http.getBaseURL();
         // Built by the client's own request pipeline (query encoding, credential
         // scope, request middleware), so kitAuth reaches the upgrade: it is
-        // injected by middleware, which the socket used to skip.
+        // injected by middleware, which the socket would otherwise skip.
         // A bare path is passed as a path, so the client joins it to the baseURL
         // and a guarded transport can refuse a kit path on the account API host
         // exactly as it does for an HTTP call.
@@ -3789,11 +3786,11 @@ export class SessionsServiceBase {
     /**
      * Attach to a session&#x27;s event stream (WebSocket / SSE). Server-sent events form.
      *
-     * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the id of the turn dispatched through this gateway that held the slot when the frame arrived (its agent_done included), omitted while idle, during a direct tool run and on a turn another client started, except on that turn's own user_echo, workflow_start and agent_done, which carry its id; ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection.
+     * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the id of the turn dispatched through this gateway that held the slot when the frame arrived (its agent_done included), omitted while idle, during a direct tool run and on a turn another client started, except on that turn's own user_echo, workflow_start and agent_done, which carry its id; ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
      */
     async stream(id, options, _templateVars) {
         const { since, incarnation, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.stream', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['LastEventID', 'since'], ['lastEventId', 'since'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.stream');
         // Validate required parameter: id
@@ -3943,7 +3940,7 @@ export class SessionsServiceBase {
      */
     async getTranscript(id, options, _templateVars) {
         const { after_turn, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.getTranscript', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.getTranscript');
         // Validate required parameter: id
@@ -4074,7 +4071,7 @@ export class SessionsServiceBase {
      */
     async trim(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.trim', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.trim');
         // Validate required parameter: id
@@ -4198,7 +4195,7 @@ export class SessionsServiceBase {
      */
     async getUsage(id, options, _templateVars) {
         const { after_id, limit, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.getUsage', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.getUsage');
         // Validate required parameter: id
@@ -4580,7 +4577,7 @@ export class SessionsServiceBase {
      */
     async setVerbosity(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.setVerbosity', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.setVerbosity');
         // Validate required parameter: id
@@ -4700,11 +4697,11 @@ export class SessionsServiceBase {
     /**
      * Run a workflow onto an existing session.
      *
-     * Dispatches a workflow run onto a live session (a live session_id is required) and returns {job_id}. job.run_id is null during the brief dispatch window and is populated once the workflow loop registers the run (observe workflow_start on the session's stream). Run events flow on the owning session's WS/SSE attach; there is no per-run event bus. An Idempotency-Key header is not honored here: retrying after a lost response starts the workflow again, so check GET /api/v1/agent/workflows/runs or the session's stream first.
+     * Dispatches a workflow run onto a live session (a live session_id is required) and returns {job_id}. job.run_id is null during the brief dispatch window and is populated once the workflow loop registers the run (observe workflow_start on the session's stream). Run events flow on the owning session's WS/SSE attach; there is no per-run event bus. Once the run ends, the job carries its result: GET /api/v1/agent/jobs/{job_id}/result returns the run's status, output, declared outputs and per-step outcomes. An Idempotency-Key header is not honored here: retrying after a lost response starts the workflow again, so check GET /api/v1/agent/workflows/runs or the session's stream first.
      */
     async startWorkflow(id, name, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.startWorkflow', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.startWorkflow');
         // Validate required parameter: id
@@ -4855,7 +4852,7 @@ export class SessionsServiceBase {
      */
     async streamMany(options, _templateVars) {
         const { ids, since, incarnation, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.streamMany', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.streamMany');
         // Validate required parameter: ids
@@ -4972,7 +4969,7 @@ export class SessionsServiceBase {
      */
     async __deleteSession(id, options, _templateVars) {
         const { hard, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.sessions.delete'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.sessions.delete'));
         // Validate required parameter: id
@@ -5099,7 +5096,7 @@ export class SessionsServiceBase {
      */
     async __setSessionHoodyEnv(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.sessions.disableHoodyEnv'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.sessions.disableHoodyEnv'));
         // Validate required parameter: id
@@ -5223,7 +5220,7 @@ export class SessionsServiceBase {
      */
     async __setSessionYolo(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.sessions.disableYolo'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.sessions.disableYolo'));
         // Validate required parameter: id

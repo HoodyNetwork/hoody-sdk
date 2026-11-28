@@ -38,8 +38,8 @@ function strictSemver(v) {
 }
 /** A media type is JSON only if its type/subtype (before `;`) is `application/json` or an
  *  `application/<x>+json` structured-syntax type. Rejects a captive-portal `text/html` firmly.
- *  Byte-for-byte the rule of the SDK's `isJsonContentType` (src/core/json-media.ts for the
- *  generator, the emitted client for the SDK); this module stays free of imports from the
+ *  Byte-for-byte the rule of the SDK's `isJsonContentType` (in the emitted client);
+ *  this module stays free of imports from the
  *  generated client, so it carries its own copy of the same text. */
 function isJsonContentType(ct) {
     if (!ct)

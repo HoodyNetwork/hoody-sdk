@@ -67,7 +67,7 @@ export class SessionsApprovalServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -79,9 +79,8 @@ export class SessionsApprovalServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -119,7 +118,7 @@ export class SessionsApprovalServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -129,9 +128,9 @@ export class SessionsApprovalServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -154,12 +153,12 @@ export class SessionsApprovalServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -200,7 +199,6 @@ export class SessionsApprovalServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -293,7 +291,7 @@ export class SessionsApprovalServiceBase {
      */
     async get(id, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.approval.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.approval.get');
         // Validate required parameter: id
@@ -408,11 +406,11 @@ export class SessionsApprovalServiceBase {
     /**
      * Set a session&#x27;s approval mode and lock.
      *
-     * Changes the session's approval mode ("default" | "always") and/or its lock under an optional If-Match (the ETag from GET; * or absent is unconditional). "always" makes every side-effecting Hoody-visible invocation require one explicit decision naming its gate (Under always every side-effecting invocation waits for a decision (bash, writes/deletes, non-GET web_fetch, fleet actions, non-read-only MCP tools, image generation and notifications), while memory_save, the todo mutators (create/update/claim/finish_todo, append_todo_note, triage_todos) and propose_cron_entry stay ungated as agent-internal state and drafts; reads, grep/glob and the task tools are never gated. Nested executors that cannot park are refused). Switching into "always" also arms the approver lease requirement, and this call mints no lease (the answer shows lease.held false): every later decision must present a lease acquired with POST /api/v1/agent/sessions/{id}/approver-lease and name the exact gate_id and its generation, or it is refused (409 approver_lease_required; 400 bad_request) and the gate stays parked. A create or attach that asserts "always" is handed a lease. "locked" freezes the mode and every waiver alias (YOLO, allow rules, session-scoped remembered approvals, auto-reply arming) for the session's lifetime: it is monotonic and never unlocked. Under "always", beyond the per-invocation decision: executors that cannot park a decision are refused, namely subagents, workflow runs and resumes (approval_policy_unsatisfiable, also as the turn's event.error and agent_done error_code when reached through the session), the orchestrator, foreign CLIs, run_todo and test_hook; the user's configured hook commands are SKIPPED, each disclosed as event.hook_run {decision:"skipped"} and as an agent_done notice (code hook_skipped_by_policy); configured MCP servers are NOT started (event.error approval_policy_unsatisfiable at session start); stdin to a background bash process is refused. OUTSIDE any session's policy, by design: sessionless headless runs, sessionless tool runs and management operations. Every MACHINE-confirmed execution path (a composite (fusion) model's winner-commit run in writes mode, subagents, workflow tool steps, auto-reply) has its side-effecting invocations REFUSED under "always" (error_code approval_policy_unsatisfiable, disclosed as the turn notice machine_execution_refused_by_policy naming the tool): a fusion model cannot commit writes under "always"; reads still pass. ADMISSION LEDGER: for a turn sent through this API, its admission and its dispatch are each recorded durably before the turn runs; when either cannot be recorded the turn does not run (admission_write_failed). A turn's terminal outcome is recorded before event.agent_done is sent, with two exceptions: when that record cannot be written, agent_done still arrives and carries error_code ledger_write_failed, and a receipt read later will not show the outcome; and a turn cut off by the agent shutting down is left unfinished, so after a restart its receipt reports it interrupted (effects_may_have_occurred:true even without recorded tool calls). Records of turns sent with an Idempotency-Key or a client turn id are kept for the session's whole lifetime (they deduplicate retries), while unkeyed records are pruned past the newest 200, so recording a transition takes longer as a session's keyed turns accumulate; the ledger is deleted with the session. An omitted field keeps its current value. A stale If-Match is 412 (the response ETag carries the current revision); a locked policy, including an unlock attempt or weakening an inherited lock, is 409 approval_policy_locked; an unknown mode, or "always" on a delegated session whose agent runs its own tools, is 409 approval_policy_unsatisfiable; a busy session (a turn in flight, a parked confirm OR question, queued turns, background children or running interactive shells) is 409 session_busy (the policy only changes at quiescence); a failed durable commit is 503 policy_commit_failed (nothing acknowledged). Emits event.approval_policy_changed to every attached client.
+     * Changes the session's approval mode ("default" | "always") and/or its lock under an optional If-Match (the ETag from GET; * or absent is unconditional). "always" makes every side-effecting Hoody-visible invocation require one explicit decision naming its gate (Under always every side-effecting invocation waits for a decision (bash, writes/deletes, non-GET web_fetch, fleet actions, non-read-only MCP tools, image generation and notifications), while memory_save, the todo mutators (create/update/claim/finish_todo, append_todo_note, triage_todos) and propose_cron_entry stay ungated as agent-internal state and drafts; reads, grep/glob and the task tools are never gated. Nested executors that cannot park are refused). Switching into "always" also arms the approver lease requirement, and this call mints no lease (the answer shows lease.held false): every later decision must present a lease acquired with POST /api/v1/agent/sessions/{id}/approver-lease and name the exact gate_id and its generation, or it is refused (409 approver_lease_required; 400 bad_request) and the gate stays parked. A create or attach that asserts "always" is handed a lease. "locked" freezes the mode and every waiver alias (YOLO, allow rules, session-scoped remembered approvals, auto-reply arming) for the session's lifetime: it is monotonic and never unlocked. Under "always", beyond the per-invocation decision: executors that cannot park a decision are refused, namely subagents, workflow runs and resumes (approval_policy_unsatisfiable, also as the turn's event.error and agent_done error_code when reached through the session), the orchestrator, foreign CLIs, run_todo and test_hook; the user's configured hook commands are SKIPPED, each disclosed as event.hook_run {decision:"skipped"} and as an agent_done notice (code hook_skipped_by_policy); configured MCP servers are NOT started (event.error approval_policy_unsatisfiable at session start); stdin to a background bash process is refused. OUTSIDE any session's policy, by design: sessionless headless runs, sessionless tool runs and management operations. Every MACHINE-confirmed execution path (a composite (fusion) model's winner-commit run in writes mode, subagents, workflow tool steps, auto-reply) has its side-effecting invocations REFUSED under "always" (error_code approval_policy_unsatisfiable, disclosed as the turn notice machine_execution_refused_by_policy naming the tool): a fusion model cannot commit writes under "always"; reads still pass. TURN RECEIPTS: a turn sent through this API runs only once it is recorded; when it cannot be recorded the turn does not run (admission_write_failed). A turn's receipt shows its outcome by the time event.agent_done is sent, with two exceptions: when the outcome cannot be recorded, agent_done still arrives and carries error_code ledger_write_failed, and a receipt read later will not show the outcome; and a turn cut off by the agent shutting down reports interrupted after a restart (effects_may_have_occurred:true even without recorded tool calls). Receipts of turns sent with an Idempotency-Key or a client turn id are kept for the session's whole lifetime (they deduplicate retries); of unkeyed turns only the newest 200 are kept. Receipts are deleted with the session. An omitted field keeps its current value. A stale If-Match is 412 (the response ETag carries the current revision); a locked policy, including an unlock attempt or weakening an inherited lock, is 409 approval_policy_locked; an unknown mode, or "always" on a delegated session whose agent runs its own tools, is 409 approval_policy_unsatisfiable; a busy session (a turn in flight, a parked confirm OR question, queued turns, background children or running interactive shells) is 409 session_busy (the policy only changes at quiescence); a change that cannot be saved is 503 policy_commit_failed (nothing acknowledged). Emits event.approval_policy_changed to every attached client.
      */
     async update(id, data, options, _templateVars) {
         const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.approval.update', [['realm', 'agentRealm'], ['IfMatch', 'ifMatch'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.approval.update');
         // Validate required parameter: id
@@ -542,7 +540,7 @@ export class SessionsApprovalServiceBase {
      */
     async setRule(id, tool, data, options, _templateVars) {
         const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.approval.setRule', [['realm', 'agentRealm'], ['IfMatch', 'ifMatch'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.approval.setRule');
         // Validate required parameter: id
@@ -703,7 +701,7 @@ export class SessionsApprovalServiceBase {
      */
     async deleteRule(id, tool, options, _templateVars) {
         const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.approval.deleteRule', [['realm', 'agentRealm'], ['IfMatch', 'ifMatch'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.approval.deleteRule');
         // Validate required parameter: id

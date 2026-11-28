@@ -31,9 +31,8 @@ export declare abstract class DefinitionsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -226,7 +225,7 @@ export declare abstract class DefinitionsServiceBase {
     /**
      * Set an agent&#x27;s reasoning effort.
      *
-     * Sets (or, with effort:"", removes, so the model's default applies) an agent's frontmatter effort line: adaptive, low, medium, high, xhigh or max. xhigh is refused with 400 bad_request when the agent names a model that does not take it; an agent with no model of its own runs on the session's model, which applies the level if it can. Also refused with 400 bad_request, writing nothing: a value outside that list, and an agent whose file sets thinking: disabled (remove that line first). The bot agent is product-owned: this is refused for it with 400 bad_request; only its model can be pinned (PATCH /api/v1/agent/agents/{name}/model). GET /api/v1/agent/agents shows the current value as effort. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Sets (or, with effort:"", removes, so the model's default applies) an agent's frontmatter effort line: adaptive, low, medium, high, xhigh or max. xhigh is refused with 400 bad_request when the agent names a model that does not take it; an agent with no model of its own runs on the session's model, which applies the level if it can. Also refused with 400 bad_request, writing nothing: a value outside that list, and an agent whose file sets thinking: disabled (remove that line first). The bot agent is product-owned: this is refused for it with 400 bad_request; only its model can be pinned (PATCH /api/v1/agent/agents/{name}/model). GET /api/v1/agent/agents shows the current value as effort. Apart from that xhigh check, on a provider model: The level is applied leniently by the model's provider adapter and is not refused by the model's efforts list (GET /api/v1/agent/models), which describes model_settings thinking effort: the adapter may send the nearest level it takes, or leave the level out of the request, without an error, when it takes no such level for that model. A thinking setting in a session's model_settings can override it. An agent running on a fusion composite (fusion/<slug>) does not pass it to the members: each uses its own effort. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     setEffort(name: string, data: AgentDefinitionsSetEffortRequest, options?: {
         cwd?: string;

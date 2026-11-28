@@ -15,9 +15,9 @@
  * widget uses them as an href directly. A terminal cannot, so they are resolved
  * against the docs site of the account's platform here (docsSiteBaseFor).
  *
- * Server-side limits this client is built against (chatbot's chat-handler.ts):
- *   message  ≤ 2000 chars   (CHATBOT_MAX_INPUT_LENGTH)
- *   history  ≤ 20 turns     (CHATBOT_MAX_HISTORY)
+ * Service limits this client is built against:
+ *   message  ≤ 2000 chars
+ *   history  ≤ 20 turns
  *   30 requests/hour per IP, plus a global daily cap answered with 503.
  */
 import { checkAcceptance } from './endpoint-accept.js';
@@ -51,11 +51,9 @@ export const TRUNCATION_NOTICE = truncationNotice();
 export const DEFAULT_MAX_RESULT_BYTES = 16_384;
 export const DEFAULT_TIMEOUT_MS = 120_000;
 /**
- * The service emits nothing until retrieval finishes and the first non-think
- * token arrives: embedding can take 30s and the upstream connect another 30s,
- * with no keepalives in between. A tighter bound aborts work the server (and
- * the user's hourly quota) has already paid for. Kept under the server's own
- * 120s absolute ceiling.
+ * The first byte of an answer can take up to about a minute, so the first-byte
+ * limit is generous. A tighter bound would abort an answer that is still on its
+ * way and still counts against the hourly quota.
  */
 export const DEFAULT_FIRST_BYTE_MS = 65_000;
 export const DEFAULT_CLIENT_RATE_LIMIT = 30; // per hour — matches the server's

@@ -67,7 +67,7 @@ export class ChangesServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -79,9 +79,8 @@ export class ChangesServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -119,7 +118,7 @@ export class ChangesServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -129,9 +128,9 @@ export class ChangesServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -154,12 +153,12 @@ export class ChangesServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -200,7 +199,6 @@ export class ChangesServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -289,11 +287,11 @@ export class ChangesServiceBase {
     /**
      * Change tokens for the Work lists.
      *
-     * Returns {scope, tokens}: one opaque token per topic (sessions, todos, workflow_runs, loops, tasks, gates, agents, rules, memory). Read it, then list; later, re-list only the topics whose token moved, and every topic when `scope` changes. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. The X-Hoody-Cwd / X-Hoody-Config-Dir headers scope `sessions` and `todos` as they scope GET /api/v1/agent/sessions and GET /api/v1/agent/todos, and with them `tasks`, `gates` and `rules`, which are read over those visible sessions; `rules` also covers the files GET /api/v1/agent/hooks/rules reads for the same headers. `memory` reads the store GET /api/v1/agent/memory/status reads for the same realm and X-Hoody-Config-Dir. Every token is computed from what the caller can see, so work in another realm or of another account never moves one. One read is shared for 1 s by the requests with the same realm and scope headers, so an answer can be up to 1 s old: after the active realm or account switches, the new `scope` arrives within that second. Tokens are hints; the lists are authoritative.
+     * Returns {scope, tokens}: one opaque token per topic (sessions, todos, workflow_runs, loops, tasks, gates, agents, rules, memory). Read it, then list; later, re-list only the topics whose token moved, and every topic when `scope` changes. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. The X-Hoody-Cwd / X-Hoody-Config-Dir headers scope `sessions` and `todos` as they scope GET /api/v1/agent/sessions and GET /api/v1/agent/todos, and with them `tasks`, `gates` and `rules`, which are read over those visible sessions; `rules` also covers the files GET /api/v1/agent/hooks/rules reads for the same headers. `memory` reads the store GET /api/v1/agent/memory/status reads for the same realm and X-Hoody-Config-Dir. Every token is computed from what the caller can see, so work in another realm or of another account never moves one. An answer can be up to about 1 s old: after the active realm or account switches, the new `scope` arrives within about a second. Tokens are hints; the lists are authoritative.
      */
     async get(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.changes.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.changes.get');
         // Runtime constraint validation for cwd
@@ -374,11 +372,11 @@ export class ChangesServiceBase {
     /**
      * Stream the change tokens (SSE).
      *
-     * Server-Sent Events over GET /api/v1/agent/changes. The first frame is `snapshot` {scope, tokens}; after it a `changed` {topic, token} frame for each topic whose token moved, and a new `snapshot` when `scope` changes. Tokens are re-read every 2 s (one read per scope per second is shared by every stream). There are no `id:` lines: after a reconnect, start again from the new snapshot and re-list the topics that differ from what you hold. Heartbeat comments every 25 s; `end` {reason} when the tokens cannot be read. The stream counts toward the per-IP stream cap (--http-max-streams-per-ip, default 16): a Frame tab holds this stream, the focused session's /stream and a prompt:stream while sending. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. The X-Hoody-Cwd / X-Hoody-Config-Dir headers scope `sessions` and `todos` as they scope GET /api/v1/agent/sessions and GET /api/v1/agent/todos, and with them `tasks`, `gates` and `rules`, which are read over those visible sessions; `rules` also covers the files GET /api/v1/agent/hooks/rules reads for the same headers. `memory` reads the store GET /api/v1/agent/memory/status reads for the same realm and X-Hoody-Config-Dir. Every token is computed from what the caller can see, so work in another realm or of another account never moves one. One read is shared for 1 s by the requests with the same realm and scope headers, so an answer can be up to 1 s old: after the active realm or account switches, the new `scope` arrives within that second. Tokens are hints; the lists are authoritative.
+     * Server-Sent Events over GET /api/v1/agent/changes. The first frame is `snapshot` {scope, tokens}; after it a `changed` {topic, token} frame for each topic whose token moved, and a new `snapshot` when `scope` changes. A moved token reaches the stream within a few seconds. There are no `id:` lines: after a reconnect, start again from the new snapshot and re-list the topics that differ from what you hold. Heartbeat comments every 25 s; `end` {reason} when the tokens cannot be read. The stream counts toward the per-IP stream cap (--http-max-streams-per-ip, default 16): a Frame tab holds this stream, the focused session's /stream and a prompt:stream while sending. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. The X-Hoody-Cwd / X-Hoody-Config-Dir headers scope `sessions` and `todos` as they scope GET /api/v1/agent/sessions and GET /api/v1/agent/todos, and with them `tasks`, `gates` and `rules`, which are read over those visible sessions; `rules` also covers the files GET /api/v1/agent/hooks/rules reads for the same headers. `memory` reads the store GET /api/v1/agent/memory/status reads for the same realm and X-Hoody-Config-Dir. Every token is computed from what the caller can see, so work in another realm or of another account never moves one. An answer can be up to about 1 s old: after the active realm or account switches, the new `scope` arrives within about a second. Tokens are hints; the lists are authoritative.
      */
     async stream(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.changes.stream', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.changes.stream');
         // Runtime constraint validation for cwd

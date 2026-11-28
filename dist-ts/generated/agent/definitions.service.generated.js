@@ -67,7 +67,7 @@ export class DefinitionsServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -79,9 +79,8 @@ export class DefinitionsServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -119,7 +118,7 @@ export class DefinitionsServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -129,9 +128,9 @@ export class DefinitionsServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -154,12 +153,12 @@ export class DefinitionsServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -200,7 +199,6 @@ export class DefinitionsServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -293,7 +291,7 @@ export class DefinitionsServiceBase {
      */
     async list(options, _templateVars) {
         const { page, limit, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.list');
         // Runtime constraint validation for page
@@ -649,7 +647,7 @@ export class DefinitionsServiceBase {
      */
     async create(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.create', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.create');
         // Validate required parameter: data
@@ -743,7 +741,7 @@ export class DefinitionsServiceBase {
      */
     async delete(name, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.delete', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.delete');
         // Validate required parameter: name
@@ -856,7 +854,7 @@ export class DefinitionsServiceBase {
      */
     async copy(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.copy', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.copy');
         // Validate required parameter: name
@@ -974,11 +972,11 @@ export class DefinitionsServiceBase {
     /**
      * Set an agent&#x27;s reasoning effort.
      *
-     * Sets (or, with effort:"", removes, so the model's default applies) an agent's frontmatter effort line: adaptive, low, medium, high, xhigh or max. xhigh is refused with 400 bad_request when the agent names a model that does not take it; an agent with no model of its own runs on the session's model, which applies the level if it can. Also refused with 400 bad_request, writing nothing: a value outside that list, and an agent whose file sets thinking: disabled (remove that line first). The bot agent is product-owned: this is refused for it with 400 bad_request; only its model can be pinned (PATCH /api/v1/agent/agents/{name}/model). GET /api/v1/agent/agents shows the current value as effort. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Sets (or, with effort:"", removes, so the model's default applies) an agent's frontmatter effort line: adaptive, low, medium, high, xhigh or max. xhigh is refused with 400 bad_request when the agent names a model that does not take it; an agent with no model of its own runs on the session's model, which applies the level if it can. Also refused with 400 bad_request, writing nothing: a value outside that list, and an agent whose file sets thinking: disabled (remove that line first). The bot agent is product-owned: this is refused for it with 400 bad_request; only its model can be pinned (PATCH /api/v1/agent/agents/{name}/model). GET /api/v1/agent/agents shows the current value as effort. Apart from that xhigh check, on a provider model: The level is applied leniently by the model's provider adapter and is not refused by the model's efforts list (GET /api/v1/agent/models), which describes model_settings thinking effort: the adapter may send the nearest level it takes, or leave the level out of the request, without an error, when it takes no such level for that model. A thinking setting in a session's model_settings can override it. An agent running on a fusion composite (fusion/<slug>) does not pass it to the members: each uses its own effort. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async setEffort(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.setEffort', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.setEffort');
         // Validate required parameter: name
@@ -1100,7 +1098,7 @@ export class DefinitionsServiceBase {
      */
     async setModel(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.setModel', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.setModel');
         // Validate required parameter: name
@@ -1222,7 +1220,7 @@ export class DefinitionsServiceBase {
      */
     async rename(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.rename', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.rename');
         // Validate required parameter: name
@@ -1344,7 +1342,7 @@ export class DefinitionsServiceBase {
      */
     async reset(name, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.reset', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.reset');
         // Validate required parameter: name
@@ -1457,7 +1455,7 @@ export class DefinitionsServiceBase {
      */
     async getSource(name, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.getSource', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.getSource');
         // Validate required parameter: name
@@ -1570,7 +1568,7 @@ export class DefinitionsServiceBase {
      */
     async setSource(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.setSource', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.setSource');
         // Validate required parameter: name
@@ -1692,7 +1690,7 @@ export class DefinitionsServiceBase {
      */
     async setTools(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.setTools', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.setTools');
         // Validate required parameter: name
@@ -1814,7 +1812,7 @@ export class DefinitionsServiceBase {
      */
     async toggleTool(name, tool, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.toggleTool', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.toggleTool');
         // Validate required parameter: name
@@ -1959,7 +1957,7 @@ export class DefinitionsServiceBase {
      */
     async setTurnLimit(name, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.definitions.setTurnLimit', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.definitions.setTurnLimit');
         // Validate required parameter: name

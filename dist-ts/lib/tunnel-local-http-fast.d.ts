@@ -52,15 +52,19 @@ declare class TargetPool {
     private takeBody;
     /** A streamed response whose sink failed, or whose socket went away mid-body. */
     private failStream;
+    /** A response the parser refuses: everything in flight on the socket fails, and it closes. */
+    private refuse;
+    /** Close a socket that received bytes nobody asked for; its 'close' gives the slot to a waiter. */
+    private discard;
     private completeResponse;
     /** Back to the idle list, or closed, once nothing is in flight on it. */
     private afterResponse;
     /** Callers check capacity first; the count taken here holds the slot until it settles. */
     private createSocket;
     /**
-     * A closed socket frees a slot without passing through the idle list (one closed instead
-     * of reused, or one that failed): a request waiting for a slot gets a new connection,
-     * not the null of its wait timing out.
+     * A closed socket, or an open that got no FD permit, frees a slot without passing through
+     * the idle list: a request waiting for a slot gets a new connection, not the null of its
+     * wait timing out. One slot freed, one waiter served.
      */
     private serveWaiter;
     private acquire;

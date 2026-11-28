@@ -56,14 +56,16 @@ export declare abstract class MetaServiceBase {
      * Get Hoody API Signing Public Key
      *
      * Returns the ED25519 public key(s) used by Hoody to sign API responses
-  (X-Hoody-Signature header; empty and streamed responses carry no signature), identity claims issued at login, and computer
+  (X-Hoody-Signature header; HEAD, empty and streamed responses carry no signature), identity claims issued at login, and computer
   authorization claims.
   
   **Third-party verification flow:**
   1. Fetch this endpoint once (cache for 24h+)
   2. Locate the key by `kid` from the `keys[]` array
   3. For response signatures: parse `X-Hoody-Signature: t=<ts>,kid=<id>,m=<method>,s=<status>,path=<url>,sig=<hex>`
-     and verify sig against the newline-joined tuple `${t}\n${method}\n${status}\n${path}\n${responseBody}`
+     and verify sig against the newline-joined tuple `${t}\n${method}\n${status}\n${path}\n${responseBody}`,
+     where `path` is the request target (path and query) exactly as your client sent it. The header copy of `path=`
+     writes every comma as `%2C` so the header can be split on commas; use the target you sent when it holds a comma.
   4. For identity/computer claims: verify `claim.signature_hex` against `claim.payload_b64` bytes
   5. If `kid` in a signature/claim does not match any cached key, re-fetch this endpoint.
   

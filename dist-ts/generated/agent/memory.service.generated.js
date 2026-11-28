@@ -89,7 +89,7 @@ export class MemoryServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -101,9 +101,8 @@ export class MemoryServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -141,7 +140,7 @@ export class MemoryServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -151,9 +150,9 @@ export class MemoryServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -176,12 +175,12 @@ export class MemoryServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -222,7 +221,6 @@ export class MemoryServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -311,11 +309,11 @@ export class MemoryServiceBase {
     /**
      * Trigger a memory consolidation pass.
      *
-     * Enqueues a consolidation pass for a project. Consolidation spends multi-LLM passes and evolves memory state irreversibly, so it is a guarded write: it requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "consolidate", same project) in the body as `nonce`. The intent binds the store, the realm it was minted in, the op and the project, so a wipe_project intent, an intent for another project, or one minted before a realm switch is refused. A missing, expired, spent or mismatched intent is refused 409 write_intent_invalid and nothing is enqueued. Every request that enters the authorized consolidate handler spends the intent, whether the pass is then enqueued or refused (a realm that no longer matches, a missing project, an unavailable store, a full queue), so a retry needs a fresh one. A request refused before it reaches the consolidate handler does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a rate limit (429), or a 403 because Hoody Kit programs are reached through their URLs only); the intent stays valid until it expires. The pass runs in the background: a 200 means it was enqueued, not finished. 503 consolidate_unavailable when the maintenance queue is full or memory is disabled; retry shortly with a fresh intent. The agent's own memory_consolidate tool is unaffected: it still needs an interactive human. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Enqueues a consolidation pass for a project. Consolidation spends multi-LLM passes and evolves memory state irreversibly, so it is a guarded write: it requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "consolidate", same project) in the body as `nonce`. The intent binds the store, the realm it was minted in, the op and the project, so a wipe_project intent, an intent for another project, or one minted before a realm switch is refused. A missing, expired, spent or mismatched intent is refused 409 write_intent_invalid and nothing is enqueued. Every request that passes the request checks spends the intent, whether the pass is then enqueued or refused (a realm that no longer matches, a missing project, an unavailable store, a full queue), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. The pass runs in the background: a 200 means it was enqueued, not finished. 503 consolidate_unavailable when the maintenance queue is full or memory is disabled; retry shortly with a fresh intent. The agent's own memory_consolidate tool is unaffected: it still needs an interactive human. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async consolidate(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.consolidate', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.consolidate');
         // Validate required parameter: data
@@ -405,11 +403,11 @@ export class MemoryServiceBase {
     /**
      * Read the realm&#x27;s memory data host.
      *
-     * Classifies which computer serves this realm's memory, and why it might not be served. `state` is one of leader (this computer serves it), follower (a healthy peer does), electing (the fleet is choosing, transiently none), unavailable (a host is named but unreachable from here), stuck (recovery cooldown, election errors, or a permission refusal), not_realm_member (this computer is not tagged into the realm), fleet_disabled (no Hoody fleet identity) or realm_blocked (the active realm selection is unavailable). Every one of those is a 200: a realm with no serving host is an answer, not a failure. `hosts` lists the live claimants and the current host; `can_use_self` says whether PUT /api/v1/agent/memory/datahost would be offered. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Classifies which computer serves this realm's memory, and why it might not be served. `state` is one of leader (this computer serves it), follower (a healthy peer does), electing (no computer serves it yet because a host is being chosen; retry shortly), unavailable (a host is named but unreachable from here), stuck (no host can be chosen right now; `reason` says why, for example a permission refusal), not_realm_member (this computer is not tagged into the realm), fleet_disabled (this install has no Hoody computer identity, so it cannot serve realm memory), realm_blocked (the active realm selection is unavailable) or local (memory is kept on this computer itself, so no data host is involved). Every one of those is a 200: a realm with no serving host is an answer, not a failure. `hosts` lists the computers currently offering to serve the realm and the current host; `can_use_self` says whether PUT /api/v1/agent/memory/datahost would be offered. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async getDataHost(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.getDataHost', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.getDataHost');
         // Runtime constraint validation for cwd
@@ -490,11 +488,11 @@ export class MemoryServiceBase {
     /**
      * Assign this computer as the memory data host.
      *
-     * Elects THIS computer as the realm's memory data host: the recovery action when a realm's memory has no reachable host. Only self-assignment is implemented; naming a peer is refused 400 unsupported. The realm the assignment is for is named by `expect_realm` in the body, or by the request's realm (below); one of them is MANDATORY ("global" or a 24-hex id): the daemon reads an absent realm as the global realm rather than as "unspecified", so naming none is refused 400 at the edge rather than silently assigning global. When both are given and name different realms the request is refused 400 bad_request. Only the agent's active realm can be assigned: a realm switch between the data-host read and this call, or another realm, is refused 409 refused_realm_changed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. The assignment acts on this agent's own memory coordinator: X-Hoody-Config-Dir does not change what is assigned. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Elects THIS computer as the realm's memory data host: the recovery action when a realm's memory has no reachable host. Only self-assignment is implemented; naming a peer is refused 400 unsupported. The realm the assignment is for is named by `expect_realm` in the body, or by the request's realm (below); one of them is MANDATORY ("global" or a 24-hex id): naming neither is refused 400, never read as the global realm. When both are given and name different realms the request is refused 400 bad_request. Only the agent's active realm can be assigned: a realm switch between the data-host read and this call, or another realm, is refused 409 refused_realm_changed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir does not change what is assigned. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async claimDataHost(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.claimDataHost', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.claimDataHost');
         // Validate required parameter: data
@@ -584,11 +582,11 @@ export class MemoryServiceBase {
     /**
      * Flush the memory store.
      *
-     * Forces the memory store durability barrier. Not restricted to admins. With remote memory it drains every open store; with local memory, the open store of the selected config root (X-Hoody-Config-Dir or the default). A named realm is only checked: it does not change which stores are drained. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm checks that realm and any other agent none.
+     * Writes every pending memory capture, so counts read after it (GET /api/v1/agent/memory/status) include them. Not restricted to admins. It covers every pending capture on the agent: a named realm is only checked, it does not narrow what is written. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm checks that realm and any other agent none.
      */
     async flush(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.flush', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.flush');
         // Runtime constraint validation for cwd
@@ -674,11 +672,11 @@ export class MemoryServiceBase {
     /**
      * Read a project&#x27;s memory relation graph.
      *
-     * Returns a paginated page of a project's memory relation graph: nodes, edges, stats. Filter via ?project=&node_type=; page via ?limit=&offset=. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. 503 store_unavailable when the memory store is not warm. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Returns a paginated page of a project's memory relation graph: nodes, edges, stats. Filter via ?project=&node_type=; page via ?limit=&offset=. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. 503 store_unavailable when the memory store is not available yet; retry shortly. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async getGraph(options, _templateVars) {
         const { project, node_type, limit, offset, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.getGraph', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.getGraph');
         // Runtime constraint validation for project
@@ -809,7 +807,7 @@ export class MemoryServiceBase {
      */
     async listProjects(options, _templateVars) {
         const { page, limit, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.listProjects', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.listProjects');
         // Runtime constraint validation for page
@@ -1161,11 +1159,11 @@ export class MemoryServiceBase {
     /**
      * Erase a memory project.
      *
-     * Erases everything a project owns: its observations, memories, summaries, sessions, lessons, slots, documents, search index and relation graph, and everything derived from them. IRREVERSIBLE, and NOT the same as deleting every item the listing returns: summaries and the relation graph cannot be deleted item by item, so an item-by-item delete leaves a project that still shapes future recall. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_project", same project) in the body as `nonce`; every request that enters the authorized wipe handler spends the intent, whether the wipe then succeeds or is refused (a realm that no longer matches, a missing project), so a retry needs a fresh one. A request refused before it reaches the wipe handler does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a rate limit (429), or a 403 because Hoody Kit programs are reached through their URLs only); the intent stays valid until it expires. Memory captured before the erasure is erased with it, and no session re-injects erased content, whether the wipe succeeds or fails. An audit entry survives by design: it records counts, never content. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install; the project comes from the path. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Erases everything a project owns: its observations, memories, summaries, sessions, lessons, slots, documents, search index and relation graph, and everything derived from them. IRREVERSIBLE, and NOT the same as deleting every item the listing returns: summaries and the relation graph cannot be deleted item by item, so an item-by-item delete leaves a project that still shapes future recall. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_project", same project) in the body as `nonce`; every request that passes the request checks spends the intent, whether the wipe then succeeds or is refused (a realm that no longer matches, a missing project), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. Memory captured before the erasure is erased with it, and no session re-injects erased content, whether the wipe succeeds or fails. An audit entry survives by design: it records counts, never content. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install; the project comes from the path. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async deleteProject(project, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.deleteProject', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.deleteProject');
         // Validate required parameter: project
@@ -1283,11 +1281,11 @@ export class MemoryServiceBase {
     /**
      * Search memory (hybrid recall).
      *
-     * Hybrid recall across a project: BM25 + vector + graph fusion. The query is privacy-Strip'd before any tokenize/embed; the read is no-touch (it never strengthens future ranking). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. 503 store_unavailable when the memory store is not warm. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Hybrid recall across a project: BM25 + vector + graph fusion. The query is privacy-Strip'd before any tokenize/embed; the read is no-touch (it never strengthens future ranking). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. 503 store_unavailable when the memory store is not available yet; retry shortly. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async search(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.search', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.search');
         // Runtime constraint validation for cwd
@@ -1373,11 +1371,11 @@ export class MemoryServiceBase {
     /**
      * Read memory subsystem status.
      *
-     * Reports whether memory is on, whether its store resolved, and what it holds. This is the discriminator the other memory reads cannot be: GET /api/v1/agent/memory/projects and GET /api/v1/agent/memory/items return a SUCCESSFUL empty result for a realm whose memory is off, which is byte-identical to a healthy store with nothing in it. `enabled` is the persisted capture switch, `available` says whether a store resolved, `degraded` distinguishes a real fault from an off realm, and `reason`/`remedy`/`recoverable` describe it. An off or degraded store is a 200 describing that state, not an error: only the server's admin gate and a realm-pin mismatch fail the request. `totals` covers the whole store; pass ?project= to also get that project's `counts`, `embedding_coverage` and `last_consolidated_at`. `last_consolidated` discriminates recorded/never/unreadable, because a store that could not be read must not report the same "never" as one that has genuinely never consolidated. `degraded_reads` names any block whose read failed. `consolidation` says what a consolidation pass is doing on this agent now (queued, running, or idle with how and when the last one ended), so a client shows a POST /api/v1/agent/memory/consolidate request as done only once it is idle with a `last_done_ms` after the request and a `last_result` of ok; `unknown` means the agent could not confirm a write of that pass, so its work may or may not be saved. Counts are the durable rows and may lag an in-flight capture batch; call POST /api/v1/agent/memory/flush first for a barrier. No database path and no pre-formatted privacy text are returned: `remote` and `available` are the facts a client renders its own egress disclosure from. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. ?project= filters ROWS and never selects a store; X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Reports whether memory is on, whether its store resolved, and what it holds. This is the discriminator the other memory reads cannot be: GET /api/v1/agent/memory/projects and GET /api/v1/agent/memory/items return a SUCCESSFUL empty result for a realm whose memory is off, which is byte-identical to a healthy store with nothing in it. `enabled` is the persisted capture switch, `available` says whether a store resolved, `degraded` distinguishes a real fault from an off realm, and `reason`/`remedy`/`recoverable` describe it. An off or degraded store is a 200 describing that state, not an error: only the server's admin gate and a realm-pin mismatch fail the request. `totals` covers the whole store; pass ?project= to also get that project's `counts`, `embedding_coverage` and `last_consolidated_at`. `last_consolidated` discriminates recorded/never/unreadable, because a store that could not be read must not report the same "never" as one that has genuinely never consolidated. `degraded_reads` names any block whose read failed. `consolidation` says what a consolidation pass is doing on this agent now (queued, running, or idle with how and when the last one ended), so a client shows a POST /api/v1/agent/memory/consolidate request as done only once it is idle with a `last_done_ms` after the request and a `last_result` of ok; `unknown` means the agent could not confirm a write of that pass, so its work may or may not be saved. Counts may not yet include the latest captures; call POST /api/v1/agent/memory/flush first when you need them current. No database path and no pre-formatted privacy text are returned: `remote` and `available` are the facts a client renders its own egress disclosure from. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. ?project= filters ROWS and never selects a store; X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async getStatus(options, _templateVars) {
         const { project, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.getStatus', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.getStatus');
         // Runtime constraint validation for project
@@ -1466,11 +1464,11 @@ export class MemoryServiceBase {
     /**
      * Begin a guarded memory write (intent).
      *
-     * Mints the single-use intent a guarded memory write requires. The intent binds {store, op, project} and is rejected for any other operation or project. Every guarded write that enters its authorized handler spends it, whether the write then succeeds or is refused (a realm that no longer matches, a missing project), so every retry needs a fresh one. A request refused before it reaches that handler does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a rate limit (429), or a 403 because Hoody Kit programs are reached through their URLs only); the intent stays valid until it expires. `op` is "wipe_project" (the intent for DELETE /api/v1/agent/memory/projects/{project}) or "consolidate" (the intent for POST /api/v1/agent/memory/consolidate); an intent minted for one never authorizes the other. It also binds the realm it was minted in (the named realm, else the active one), so a realm switch between the mint and the write invalidates it rather than acting on another realm's project. It expires, so mint it when you submit rather than when a form opens. When the agent already holds the most unexpired intents it keeps, the answer is 429 memory_write_intents_full with a Retry-After header; that is not the request rate limit (rate_limited). Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Mints the single-use intent a guarded memory write requires. The intent binds {store, op, project} and is rejected for any other operation or project. Every guarded write that passes the request checks spends it, whether the write then succeeds or is refused (a realm that no longer matches, a missing project), so every retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. `op` is "wipe_project" (the intent for DELETE /api/v1/agent/memory/projects/{project}) or "consolidate" (the intent for POST /api/v1/agent/memory/consolidate); an intent minted for one never authorizes the other. It also binds the realm it was minted in (the named realm, else the active one), so a realm switch between the mint and the write invalidates it rather than acting on another realm's project. It binds the account the agent's login belongs to as well, so an intent minted under one account never authorizes a write under another; while the login is changing accounts no intent is minted and a presented one is refused (409 write_intent_invalid, details.retryable true), and while the agent's stored sign-in cannot be read the same refusal has details.retryable false: only signing the agent in again clears it. It expires, so mint it when you submit rather than when a form opens. When the agent already holds the most unexpired intents it keeps, the answer is 429 memory_write_intents_full with a Retry-After header; that is not the request rate limit (rate_limited). Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async createWriteIntent(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.memory.createWriteIntent', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.memory.createWriteIntent');
         // Validate required parameter: data
@@ -1564,7 +1562,7 @@ export class MemoryServiceBase {
      */
     async __setMemoryEnabled(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.memory.enable'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.memory.enable'));
         // Validate required parameter: data

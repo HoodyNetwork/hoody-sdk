@@ -218,7 +218,7 @@ export class AuthEmailServiceBase {
     /**
      * Request an email address change
      *
-     * Start changing the email address of your account. Needs the current password, and a two-factor code whenever two-factor authentication is on. The new address gets a confirm link (valid 24 hours); the current address gets a notice. Until the link is confirmed nothing changes. After the change, the previous address gets an undo link valid for 7 days; during those days no other email change starts and the previous address stays reserved for this account. Changing the password, signing out everywhere or changing two-factor settings cancels a pending change. The answer is the same whether or not the new address already has an account; an address that does gets a mail saying so instead of a link. Only your own sign-in can call this: auth tokens, HTTP Basic, impersonation and realm-scoped requests are refused. Accounts without a password, with an unverified address, and staff accounts cannot use it.
+     * Start changing the email address of your account. Needs the current password, and a two-factor code whenever two-factor authentication is on. The new address gets a confirm link (valid 24 hours); the current address gets a notice. Until the link is confirmed nothing changes. After the change, the previous address gets an undo link valid for 7 days; during those days no other email change starts and the previous address stays reserved for this account. Changing the password, signing out everywhere or changing two-factor settings cancels a pending change. The answer is the same whether or not the new address already has an account; an address that does gets a mail saying so instead of a link. Only your own sign-in can call this: auth tokens, HTTP Basic and realm-scoped requests are refused. Accounts without a password or with an unverified address cannot use it. Paced: 5 requests an hour per account and 20 per network address (429 with Retry-After), and one mailbox receives at most 3 change emails in 24 hours from all accounts together (at most 2 of them from one account; dots and +tags of one Gmail address are one mailbox); past that the answer is the same 202 but nothing is sent: a pending change to another address ends, one to this address keeps its link. Cancelling is never held by these limits.
      */
     async startChange(data, options) {
         const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -286,7 +286,7 @@ export class AuthEmailServiceBase {
     /**
      * Cancel a pending email address change
      *
-     * Cancel the pending email change of your account; its confirm link stops working. Answers 204 whether or not a change was pending. It does not undo a change already confirmed: that is the undo link sent to the previous address. Only your own sign-in can call this: auth tokens, HTTP Basic, impersonation and realm-scoped requests are refused.
+     * Cancel the pending email change of your account; its confirm link stops working. Answers 204 whether or not a change was pending. It does not undo a change already confirmed: that is the undo link sent to the previous address. Only your own sign-in can call this: auth tokens, HTTP Basic and realm-scoped requests are refused. It is not paced by the change-request limits and never uses up their budget.
      */
     async cancelChange(options) {
         const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -357,6 +357,79 @@ export class AuthEmailServiceBase {
         }
         // Build URL with realm support (host scope + optional operation override)
         let requestUrl = this.buildRealmUrl(`/api/v1/auth/verify-email`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Answer a verification email with &quot;I didn&#x27;t create this account&quot;
+     *
+     * Use the token from a verification email to say the account was not created by the owner of the mailbox. The link is spent and the address is NOT verified: the password the signup set is cleared, and every session, token and other emailed link of the account is revoked. The owner of the mailbox can sign up later as usual. Applies only to an account whose address is not verified yet. A used, expired or unknown link, or an account that can no longer be disowned, answers the same 400 as POST /api/v1/auth/verify-email.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async disown(data, options) {
+        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/auth/verify-email/disown`, _realm, {
             optional: true,
             baseDomain: 'api.hoody.com',
             subdomainPattern: '{realm}.api.hoody.com',

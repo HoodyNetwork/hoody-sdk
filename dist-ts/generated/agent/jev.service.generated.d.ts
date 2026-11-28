@@ -31,9 +31,8 @@ export declare abstract class JevServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -110,7 +109,7 @@ export declare abstract class JevServiceBase {
     /**
      * List the models Jev can use.
      *
-     * Lists every Jev model spec per provider: `models` [{spec, display_name, provider, default, key_set, active}] and `providers` [{id, display_name, key_set, key_env_var, default_model, quirks}]. `quirks` records each provider's differences: nullable_instructions (TypeSafe direct allows null or omitted instructions; AI provider does not), partial_noul_criteria, routing_extras (the provider forwards provider/session_id/trace/user/x_session_id), cost_in_body, request_id_header, accepted_models, only_accepted_models (no other id is taken: hoody-ai serves hoody-decide only), min_score_levels (hoody-ai: 2), normalizes_image_parts (hoody-ai rebuilds image parts as {type, image_url:{url}}, and its legend echoes that form), rejected_models, verified (confirmed by live probes, or documented only) and hoody_funded (Hoody AI: every call costs the user 0). `effective_model` names the model in use.
+     * Lists every Jev model spec per provider: `models` [{spec, display_name, provider, default, key_set, active}] and `providers` [{id, display_name, key_set, key_env_var, default_model, quirks}]. `key_env_var` names the environment variable that can hold the provider's key. `quirks` lists the flags where providers differ: nullable_instructions, partial_noul_criteria, routing_extras, cost_in_body, request_id_header, accepted_models, only_accepted_models (no model id outside accepted_models is taken), min_score_levels, normalizes_image_parts, rejected_models, verified (true when the provider's behaviour is confirmed, false when it is documented only) and hoody_funded (Hoody AI: every call costs the user 0). `effective_model` names the model in use.
      */
     listModels(options?: {
         cwd?: string;

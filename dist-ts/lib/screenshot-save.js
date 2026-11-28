@@ -316,8 +316,8 @@ function assertComputerScoped(client) {
 // Capture implementations
 // ---------------------------------------------------------------------------
 // The capture/write helpers take the typed HoodyClient, never `any`: every
-// call below is checked against the generated service classes, so a rename in
-// sdk-names.json (captureScreenshot → capture, putFile → upload, …) fails the
+// call below is checked against the generated service classes, so a rename of
+// a generated method (captureScreenshot → capture, putFile → upload, …) fails the
 // typecheck instead of turning into a runtime "is not a function".
 async function captureDisplay(client, options) {
     const response = await client.display.screenshots.capture({

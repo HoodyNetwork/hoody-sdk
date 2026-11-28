@@ -648,11 +648,11 @@ export class SnapshotsServiceBase {
     /**
      * Restore computer from snapshot
      *
-     * Restore a computer from a snapshot
+     * Restore a computer from a snapshot. Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async restore(id, name, options) {
-        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { expected_created_at, request_id, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Validate required parameter: id
         if (id === undefined || id === null) {
             throw new ValidationError('id is required', 'id');
@@ -677,6 +677,27 @@ export class SnapshotsServiceBase {
         }
         // Runtime constraint validation for name
         if (name !== undefined && name !== null) {
+            if (typeof name === 'string' && name.length > 64) {
+                throw new ValidationError('name must be at most 64 characters', 'name');
+            }
+            if (typeof name === 'string' && !new RegExp('^[a-zA-Z0-9_][a-zA-Z0-9_-]*$').test(name)) {
+                throw new ValidationError('name must match pattern: ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$', 'name');
+            }
+        }
+        // Runtime constraint validation for expected_created_at
+        if (expected_created_at !== undefined && expected_created_at !== null) {
+            if (typeof expected_created_at === 'string' && expected_created_at.length < 1) {
+                throw new ValidationError('expected_created_at must be at least 1 characters', 'expected_created_at');
+            }
+            if (typeof expected_created_at === 'string' && expected_created_at.length > 40) {
+                throw new ValidationError('expected_created_at must be at most 40 characters', 'expected_created_at');
+            }
+        }
+        // Runtime constraint validation for request_id
+        if (request_id !== undefined && request_id !== null) {
+            if (typeof request_id === 'string' && !new RegExp('^[A-Za-z0-9_-]{8,64}$').test(request_id)) {
+                throw new ValidationError('request_id must match pattern: ^[A-Za-z0-9_-]{8,64}$', 'request_id');
+            }
         }
         // Build URL with realm support (host scope + optional operation override)
         let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/snapshots/{name}`, _realm, {
@@ -719,6 +740,14 @@ export class SnapshotsServiceBase {
             return encodeURIComponent(v);
         });
         const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (expected_created_at !== undefined) {
+            requestData.query['expected_created_at'] = expected_created_at;
+        }
+        if (request_id !== undefined) {
+            requestData.query['request_id'] = request_id;
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -799,6 +828,12 @@ export class SnapshotsServiceBase {
         }
         // Runtime constraint validation for name
         if (name !== undefined && name !== null) {
+            if (typeof name === 'string' && name.length > 64) {
+                throw new ValidationError('name must be at most 64 characters', 'name');
+            }
+            if (typeof name === 'string' && !new RegExp('^[a-zA-Z0-9_][a-zA-Z0-9_-]*$').test(name)) {
+                throw new ValidationError('name must match pattern: ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$', 'name');
+            }
         }
         // Build URL with realm support (host scope + optional operation override)
         let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/snapshots/{name}`, _realm, {
@@ -892,11 +927,11 @@ export class SnapshotsServiceBase {
     /**
      * Update snapshot alias
      *
-     * Update the alias of an existing snapshot
+     * Update the alias of an existing snapshot. Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the alias goes to the snapshot you chose and not a newer one with the same name.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async setAlias(id, name, data, options) {
-        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { expected_created_at, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Validate required parameter: id
         if (id === undefined || id === null) {
             throw new ValidationError('id is required', 'id');
@@ -921,10 +956,25 @@ export class SnapshotsServiceBase {
         }
         // Runtime constraint validation for name
         if (name !== undefined && name !== null) {
+            if (typeof name === 'string' && name.length > 64) {
+                throw new ValidationError('name must be at most 64 characters', 'name');
+            }
+            if (typeof name === 'string' && !new RegExp('^[a-zA-Z0-9_.-]+$').test(name)) {
+                throw new ValidationError('name must match pattern: ^[a-zA-Z0-9_.-]+$', 'name');
+            }
         }
         // Validate required parameter: data
         if (data === undefined || data === null) {
             throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for expected_created_at
+        if (expected_created_at !== undefined && expected_created_at !== null) {
+            if (typeof expected_created_at === 'string' && expected_created_at.length < 1) {
+                throw new ValidationError('expected_created_at must be at least 1 characters', 'expected_created_at');
+            }
+            if (typeof expected_created_at === 'string' && expected_created_at.length > 40) {
+                throw new ValidationError('expected_created_at must be at most 40 characters', 'expected_created_at');
+            }
         }
         // Build URL with realm support (host scope + optional operation override)
         let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/snapshots/{name}/alias`, _realm, {
@@ -972,6 +1022,11 @@ export class SnapshotsServiceBase {
         // when the request goes out as JSON, and sends it verbatim under a text or raw type.
         if (typeof data === 'string')
             requestData.jsonStringBody = true;
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (expected_created_at !== undefined) {
+            requestData.query['expected_created_at'] = expected_created_at;
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {

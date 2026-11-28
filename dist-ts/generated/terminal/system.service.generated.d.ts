@@ -31,9 +31,8 @@ export declare abstract class SystemServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -257,7 +256,7 @@ export declare abstract class SystemServiceBase {
     /**
      * Get system resources and statistics
      *
-     * Returns system statistics: memory (KiB), CPU (`usage_percent` over the time since the previous call, 0 on the first call; load averages; cumulative jiffies), uptime, per-interface network counters and per-disk I/O counters (`disk`, omitted when /proc/diskstats cannot be read)
+     * Returns system statistics: memory (KiB), CPU (`usage_percent` over the time since the previous call, 0 on the first call; load averages; cumulative jiffies), uptime (`null` fields when /proc/uptime cannot be read), per-interface network counters and per-disk I/O counters (`disk`, omitted when /proc/diskstats cannot be read)
      */
     getStats(_templateVars?: {
         projectId?: string;

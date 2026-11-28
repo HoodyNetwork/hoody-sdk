@@ -11,7 +11,6 @@
  */
 import { TunnelSession } from './tunnel-session.js';
 import { FrameType } from './tunnel-protocol-types.js';
-import { decodeFrames } from './tunnel-protocol-codec.js';
 import { withAsyncDispose } from './async-dispose.js';
 import { refuseRetiredOptions } from '../generated/errors.js';
 import { handleSocks5Stream, createServerState, } from './socks5-server.js';
@@ -27,7 +26,15 @@ function makeStream(session, streamId, onDone) {
         done = true;
         onDone?.();
     } };
-    session.onStream(streamId, (frame) => {
+    // The stream belongs to the connection it opened on. Once the peer has reset it, or that
+    // connection is gone, nothing more is sent for it: the kit has already closed it, and the
+    // next connection numbers its own streams from 2 again, so a frame or a closed mark for this
+    // ID would land on a different stream.
+    const generationOf = () => session.getGeneration?.();
+    const generation = generationOf();
+    let peerEnded = false;
+    const silent = () => peerEnded || generationOf() !== generation;
+    const handler = (frame) => {
         switch (frame.header.frameType) {
             case FrameType.Data:
                 // Returning the promise defers inbound WINDOW replenishment until the
@@ -35,15 +42,16 @@ function makeStream(session, streamId, onDone) {
                 return onData?.(frame.payload);
             case FrameType.Eof:
                 // A half-close: the peer is done SENDING, but the origin's response is
-                // still on its way back through us. Tearing down here dropped the
-                // handle from `live` and detached the session-close listener, so a
-                // WebSocket drop mid-response could no longer collect the still-open
+                // still on its way back through us. Tearing down here would drop the
+                // handle from `live` and detach the session-close listener, so a
+                // WebSocket drop mid-response could not collect the still-open
                 // upstream socket. Cleanup belongs to our own end()/reset() or an
                 // inbound RESET.
                 onEnd?.();
                 return;
             case FrameType.Reset:
-                session.offStream(streamId);
+                peerEnded = true;
+                session.offStream(streamId, handler);
                 detachClose?.();
                 finished();
                 onReset?.();
@@ -51,24 +59,32 @@ function makeStream(session, streamId, onDone) {
             default:
                 return;
         }
-    });
+    };
+    session.onStream(streamId, handler);
     // An abrupt WebSocket drop produces no per-stream EOF, so without this the
     // upstream socket would linger until its own idle timeout.
     const withClose = session;
     if (typeof withClose.onClose === 'function') {
-        detachClose = withClose.onClose(() => onReset?.());
+        detachClose = withClose.onClose(() => {
+            peerEnded = true;
+            onReset?.();
+        });
     }
     // Use the session's lifecycle call, not a raw frame: it also closes this
-    // stream's credit gate. A raw RESET left the gate allocated for the life of
-    // the session, so every refused stream leaked one.
+    // stream's credit gate. A raw RESET would leave the gate allocated for the
+    // life of the session, so every refused stream would leak one.
     const sendReset = (reason) => session.sendReset(streamId, reason);
     return {
-        write: (bytes) => session.sendData(streamId, bytes),
+        write: (bytes) => (silent()
+            ? Promise.reject(new Error(`stream ${streamId} is closed`))
+            : session.sendData(streamId, bytes)),
         endWrite() {
             // EOF only: the peer stops expecting data from us, but the stream stays
             // attached so its still-open direction keeps working. `end()` below is the
-            // teardown; conflating the two turned the origin's half-close into a full
-            // close and dropped whatever the client was still uploading.
+            // teardown; conflating the two would turn the origin's half-close into a
+            // full close and drop whatever the client was still uploading.
+            if (silent())
+                return;
             try {
                 session.sendEof(streamId);
             }
@@ -76,21 +92,23 @@ function makeStream(session, streamId, onDone) {
         },
         end() {
             try {
-                session.sendEof(streamId);
+                if (!silent())
+                    session.sendEof(streamId);
             }
             finally {
-                session.offStream(streamId);
+                session.offStream(streamId, handler);
                 detachClose?.();
                 finished();
             }
         },
         reset(reason) {
             try {
-                sendReset(reason);
+                if (!silent())
+                    sendReset(reason);
             }
             catch { /* session already gone */ }
             finally {
-                session.offStream(streamId);
+                session.offStream(streamId, handler);
                 detachClose?.();
                 finished();
             }
@@ -129,71 +147,57 @@ export async function startTunnelSocks5(opts) {
     });
     const state = createServerState();
     const live = new Map();
+    // Installed before connect(): a resumed session's PULL bind is restored before HELLO_OK,
+    // so the kit can send a waiting connection's STREAM_OPEN in the same read as HELLO_OK, and
+    // both are handled before the code after `await connect()` runs. The router also covers
+    // every socket the session opens, secondaries included.
+    session.setInboundRouter((frame, ws) => {
+        if (frame.header.frameType !== FrameType.StreamOpen) {
+            session.dispatchFrame(frame, ws);
+            return;
+        }
+        const streamId = frame.header.streamId;
+        let payload;
+        try {
+            payload = JSON.parse(new TextDecoder().decode(frame.payload));
+        }
+        catch {
+            // Peer-controlled JSON: a throw here would kill the message loop
+            // for every other stream on this socket.
+            session.sendReset(streamId, "malformed-stream-open");
+            return;
+        }
+        if (payload.kind === 'tcp') {
+            // `live` exists so close() can tear down conversations still in
+            // progress. Each one removes itself when it ends, so memory follows
+            // CONCURRENT connections, not the total served, which matters on a
+            // long-running exit proxy.
+            // An over-cap stream is refused synchronously inside
+            // handleSocks5Stream, so its onDone runs BEFORE the set below.
+            // Inserting unconditionally would file an already-dead handle
+            // that nothing ever removes: the same unbounded growth, reached
+            // from the refusal path.
+            let doneEarly = false;
+            const handle = handleSocks5Stream(makeStream(session, streamId, () => {
+                doneEarly = true;
+                live.delete(streamId);
+            }), opts, state);
+            if (!doneEarly)
+                live.set(streamId, handle);
+            return;
+        }
+        // Only TCP conversations belong on this session: the bind below is
+        // `kind: 'tcp'`. Refuse anything else HERE rather than passing it to
+        // the generic dispatcher: that pins the stream id in the session's
+        // `streamWs` map, which is unpinned only on EOF or RESET, and a peer
+        // farming stream ids sends neither. Admission control does not catch
+        // it either, because no SOCKS stream is constructed and `state.active`
+        // never moves, so `maxConcurrent` would be bypassed and the map would
+        // grow for the life of the tunnel. Mirrors the malformed-JSON arm.
+        session.sendReset(streamId, "unsupported-stream-kind");
+    });
     try {
         await session.connect();
-        // Install on EVERY WebSocket, before bind() resolves. Two distinct races:
-        // a v2 session can deliver STREAM_OPEN on a secondary socket, and a
-        // STREAM_OPEN batched with BIND_OK arrives before bind() returns.
-        for (const ws of session.getAllWebSockets()) {
-            if (!ws)
-                continue;
-            ws.onmessage = (event) => {
-                const data = new Uint8Array(event.data);
-                let decoded;
-                try {
-                    decoded = decodeFrames(data);
-                }
-                catch {
-                    return;
-                }
-                for (const frame of decoded.frames) {
-                    if (frame.header.frameType === FrameType.StreamOpen) {
-                        const streamId = frame.header.streamId;
-                        let payload;
-                        try {
-                            payload = JSON.parse(new TextDecoder().decode(frame.payload));
-                        }
-                        catch {
-                            // Peer-controlled JSON: a throw here would kill the message loop
-                            // for every other stream on this socket.
-                            session.sendReset(streamId, "malformed-stream-open");
-                            continue;
-                        }
-                        if (payload.kind === 'tcp') {
-                            // `live` exists so close() can tear down conversations still in
-                            // progress. Without the removal below it also retained every
-                            // finished one — with its socket and closures — so memory grew
-                            // with TOTAL connections served, not concurrent ones. A
-                            // long-running exit proxy is exactly where that matters.
-                            // An over-cap stream is refused synchronously inside
-                            // handleSocks5Stream, so its onDone runs BEFORE the set below.
-                            // Inserting unconditionally would file an already-dead handle
-                            // that nothing ever removes — the same unbounded growth the
-                            // delete was added to prevent, reached from the refusal path.
-                            let doneEarly = false;
-                            const handle = handleSocks5Stream(makeStream(session, streamId, () => {
-                                doneEarly = true;
-                                live.delete(streamId);
-                            }), opts, state);
-                            if (!doneEarly)
-                                live.set(streamId, handle);
-                            continue;
-                        }
-                        // Only TCP conversations belong on this session — the bind below is
-                        // `kind: 'tcp'`. Refuse anything else HERE rather than passing it to
-                        // the generic dispatcher: that pins the stream id in the session's
-                        // `streamWs` map, which is unpinned only on EOF or RESET, and a peer
-                        // farming stream ids sends neither. Admission control does not catch
-                        // it either, because no SOCKS stream is constructed and `state.active`
-                        // never moves — so `maxConcurrent` is bypassed entirely and the map
-                        // grows for the life of the tunnel. Mirrors the malformed-JSON arm.
-                        session.sendReset(streamId, "unsupported-stream-kind");
-                        continue;
-                    }
-                    session.dispatchFrame(frame, ws);
-                }
-            };
-        }
         const bind = await session.bind({
             kind: 'tcp',
             mode: 'pull',

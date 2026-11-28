@@ -68,8 +68,8 @@
  * 50 s with status `working` and a ref; ask() then asks again with that ref (which
  * sends nothing new) until the reply arrives or `maxWaitMs` passes.
  *
- * The code table, the key grammar and the backoff numbers are those of the Bot URL wire
- * contract.
+ * The code table, the key grammar and the backoff numbers are defined in this file.
+ *
  */
 /** How a code tells a caller to react. */
 export interface BotUrlErrorInfo {

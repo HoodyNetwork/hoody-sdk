@@ -79,7 +79,7 @@ export declare abstract class NetworkServiceBase {
     /**
      * Update computer network configuration
      *
-     * Configure or update the network proxy/blocking settings for a computer. Normally, the computer must be running or paused to update its network configuration; configuration may also be allowed when the computer cannot reach a startable state.
+     * Configure or update the network proxy/blocking settings for a computer. Normally, the computer must be running or paused to update its network configuration; configuration may also be allowed when the computer cannot reach a startable state. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     update(id: string, data: ApiNetworkUpdateRequest, options?: {
@@ -103,7 +103,7 @@ export declare abstract class NetworkServiceBase {
     /**
      * Remove computer network configuration
      *
-     * Remove the entire network proxy or blocking configuration for a computer. The configuration is cleared and the computer falls back to direct network access.
+     * Remove the entire network proxy or blocking configuration for a computer. The configuration is cleared and the computer falls back to direct network access. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(id: string, options?: {
@@ -127,7 +127,7 @@ export declare abstract class NetworkServiceBase {
     /**
      * Start computer network proxy/blocking
      *
-     * Start the network proxy or blocking service for a computer
+     * Start the network proxy or blocking service for a computer. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     start(id: string, options?: {
@@ -151,7 +151,7 @@ export declare abstract class NetworkServiceBase {
     /**
      * Stop computer network proxy/blocking
      *
-     * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it.
+     * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     stop(id: string, options?: {

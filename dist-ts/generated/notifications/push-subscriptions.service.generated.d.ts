@@ -31,9 +31,8 @@ export declare abstract class PushSubscriptionsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -110,9 +109,9 @@ export declare abstract class PushSubscriptionsServiceBase {
      *
      * Stores a browser push subscription so new notifications reach that device even with the page closed. Send the fields of `PushSubscription.toJSON()`. For use by the kit's notifications page: the browser's `Origin` header is required (https), and alert links open on that origin.
   
-  Posting an endpoint that is already stored refreshes it and returns its id (200). With `replacesEndpoint` (the browser rotated its subscription), the record of that endpoint takes the new one under the same id (200, `replaced: true`), so rotation never hits the limit; this applies only when the old record was created from the same origin. Otherwise a new record is created (201) unless `PUSH_MAX_SUBSCRIPTIONS` are stored (409).
+  Posting an endpoint that is already stored refreshes it and returns its id (200). With `replacesEndpoint` (the browser rotated its subscription), the record of that endpoint takes the new one under the same id (200, `replaced: true`), so rotation never hits the limit; this applies only when the old record was created from the same origin. Otherwise a new record is created (201) unless the subscription limit (default 50) is reached (409).
   
-  Only endpoints of the browsers' push services are accepted (`PUSH_ALLOWED_ENDPOINT_HOSTS`).
+  Only endpoints of the browsers' push services are accepted.
      */
     create(data: NotificationsPushSubscriptionsCreateRequest, options: {
         origin: string;

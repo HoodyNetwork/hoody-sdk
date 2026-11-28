@@ -245,7 +245,7 @@ export class ProxyAliasesServiceBase {
      */
     async list(options) {
         const { project_id, computer_id, realm_id, enabled, expired, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'api.proxy.aliases.list', [['container_id', 'computer_id']]);
         // Runtime constraint validation for project_id
         if (project_id !== undefined && project_id !== null) {

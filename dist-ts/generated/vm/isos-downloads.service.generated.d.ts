@@ -31,9 +31,8 @@ export declare abstract class IsosDownloadsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -174,7 +173,7 @@ export declare abstract class IsosDownloadsServiceBase {
     /**
      * Cancel or remove an image download
      *
-     * Cancel a running download, or remove the record of a finished one. Cancellation is asynchronous: 204 means the request was accepted, not that the transfer has stopped. The transfer is stopped at its next check (every 250 ms), its partial bytes are removed, and only then does the job read `cancelled`, so an immediate GET can still report `running`. Poll until the state is terminal if you need to know it is done.
+     * Cancel a running download, or remove the record of a finished one. Cancellation is asynchronous: 204 means the request was accepted, not that the transfer has stopped. The transfer is then stopped and its partial bytes removed, and only then does the job read `cancelled`, so an immediate GET can still report `running`. Poll until the state is terminal if you need to know it is done.
   
   The image published by a `ready` job is not removed; use `DELETE /isos/{sha256}` for that.
   

@@ -1,7 +1,7 @@
 /** Every kit slug that has at least one buildable view. */
-export type EmbedKit = "terminal" | "desktop" | "agent" | "display" | "browser" | "code" | "files" | "notes" | "sqlite" | "notifications" | "pipe" | "cron" | "run" | "watch" | "exec" | "http" | "https";
+export type EmbedKit = "terminal" | "desktop" | "display" | "browser" | "code" | "files" | "notes" | "sqlite" | "notifications" | "pipe" | "cron" | "run" | "watch" | "exec" | "http" | "https";
 /** Every buildable view, as `<kit>.<view>`. */
-export type EmbedViewId = "terminal.session" | "desktop.session" | "agent.webui" | "display.client" | "browser.status" | "browser.display" | "code.root" | "code.editor" | "code.extension" | "files.root" | "files.folder" | "files.editor" | "files.search" | "notes.home" | "notes.create" | "notes.notebook" | "notes.notebookHome" | "notes.node" | "notes.modal" | "notes.alias" | "notes.files" | "notes.uploads" | "notes.downloads" | "notes.users" | "notes.settings" | "notes.account" | "sqlite.overview" | "sqlite.tables" | "sqlite.query" | "sqlite.kvStore" | "sqlite.history" | "sqlite.pragmas" | "notifications.landing" | "pipe.send" | "pipe.noscript" | "pipe.progress" | "pipe.video" | "pipe.share" | "pipe.receive" | "cron.manager" | "run.results" | "watch.index" | "exec.script" | "http.content" | "https.content";
+export type EmbedViewId = "terminal.session" | "desktop.session" | "display.client" | "browser.status" | "browser.display" | "code.root" | "code.editor" | "code.extension" | "files.root" | "files.folder" | "files.editor" | "files.search" | "notes.home" | "notes.create" | "notes.notebook" | "notes.notebookHome" | "notes.node" | "notes.modal" | "notes.alias" | "notes.files" | "notes.uploads" | "notes.downloads" | "notes.users" | "notes.settings" | "notes.account" | "sqlite.overview" | "sqlite.tables" | "sqlite.query" | "sqlite.kvStore" | "sqlite.history" | "sqlite.pragmas" | "notifications.landing" | "pipe.send" | "pipe.noscript" | "pipe.progress" | "pipe.video" | "pipe.share" | "pipe.receive" | "cron.manager" | "run.results" | "watch.index" | "exec.script" | "http.content" | "https.content";
 /** Typed params per view (path params included; required ones are not optional). */
 export interface EmbedViewParams {
     "terminal.session": {
@@ -46,41 +46,6 @@ export interface EmbedViewParams {
         desktop_env?: "xfce" | "mate";
         redirect_delay?: number;
         wait_timeout?: number;
-    };
-    "agent.webui": {
-        title?: string;
-        fontSize?: number;
-        backgroundColor?: string;
-        panel?: string;
-        "panel-visible"?: boolean;
-        "panel-position"?: "left" | "right" | "top" | "bottom";
-        "panel-width"?: string;
-        "panel-height"?: string;
-        "panel-resizable"?: boolean;
-        "panel-width-pct"?: number;
-        "panel-height-pct"?: number;
-        fontFamily?: string;
-        fontWeight?: "normal" | "bold" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
-        fontWeightBold?: "normal" | "bold" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
-        lineHeight?: number;
-        letterSpacing?: number;
-        cursorBlink?: boolean;
-        cursorStyle?: "block" | "underline" | "bar";
-        cursorWidth?: number;
-        cursorInactiveStyle?: "outline" | "block" | "bar" | "underline" | "none";
-        theme?: Record<string, unknown>;
-        minimumContrastRatio?: number;
-        drawBoldTextInBrightColors?: boolean;
-        scrollback?: number;
-        scrollSensitivity?: number;
-        fastScrollSensitivity?: number;
-        smoothScrollDuration?: number;
-        screenReaderMode?: boolean;
-        disableResizeOverlay?: boolean;
-        unicodeVersion?: "graphemes" | "11";
-        rendererType?: "dom" | "canvas" | "webgl";
-        parent_keys?: boolean;
-        parent_origin?: string;
     };
     "display.client": {
         decorations?: boolean;
@@ -128,8 +93,7 @@ export interface EmbedViewParams {
     "files.root": {
         sort?: "name" | "mtime" | "size";
         order?: "asc" | "desc";
-        theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-        colorScheme?: "light" | "dark";
+        colorScheme?: "light" | "dark" | "system";
         font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
         fontSize?: number;
         embedderOrigin?: string;
@@ -145,8 +109,7 @@ export interface EmbedViewParams {
         path: string;
         sort?: "name" | "mtime" | "size";
         order?: "asc" | "desc";
-        theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-        colorScheme?: "light" | "dark";
+        colorScheme?: "light" | "dark" | "system";
         font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
         fontSize?: number;
         embedderOrigin?: string;
@@ -160,8 +123,7 @@ export interface EmbedViewParams {
     };
     "files.editor": {
         path: string;
-        theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-        colorScheme?: "light" | "dark";
+        colorScheme?: "light" | "dark" | "system";
         font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
         fontSize?: number;
         embedderOrigin?: string;
@@ -174,8 +136,7 @@ export interface EmbedViewParams {
     "files.search": {
         directory: string;
         q: string;
-        theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
-        colorScheme?: "light" | "dark";
+        colorScheme?: "light" | "dark" | "system";
         font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
         fontSize?: number;
         embedderOrigin?: string;
@@ -190,12 +151,10 @@ export interface EmbedViewParams {
     "notes.home": {
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
     "notes.create": {
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -203,7 +162,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -211,7 +169,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -220,7 +177,6 @@ export interface EmbedViewParams {
         nodeId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -230,7 +186,6 @@ export interface EmbedViewParams {
         modalNodeId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -239,7 +194,6 @@ export interface EmbedViewParams {
         alias: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -247,7 +201,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -255,7 +208,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -263,7 +215,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -271,7 +222,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -279,7 +229,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -287,7 +236,6 @@ export interface EmbedViewParams {
         userId: string;
         mode?: "readonly" | "readwrite";
         sidebar?: "hidden";
-        theme?: "oc-1" | "hc-black" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
         colorScheme?: "light" | "dark";
         font?: "ibm-plex-mono" | "jetbrains-mono" | "fira-code" | "cascadia-code" | "hack" | "source-code-pro" | "inconsolata" | "roboto-mono" | "ubuntu-mono" | "intel-one-mono" | "meslo-lgs" | "iosevka";
     };
@@ -295,33 +243,60 @@ export interface EmbedViewParams {
         db?: string;
         colorScheme?: "light" | "dark" | "system";
         embed?: boolean;
+        embedderOrigin?: string;
     };
     "sqlite.tables": {
         table?: string;
+        tablesView?: "data" | "schema";
+        search?: string;
+        where?: string;
+        sort?: string;
+        dir?: "asc" | "desc";
+        size?: 50 | 100 | 500;
+        page?: number;
         db?: string;
         colorScheme?: "light" | "dark" | "system";
         embed?: boolean;
+        embedderOrigin?: string;
     };
     "sqlite.query": {
+        sql?: string;
         db?: string;
         colorScheme?: "light" | "dark" | "system";
         embed?: boolean;
+        embedderOrigin?: string;
     };
     "sqlite.kvStore": {
         table?: string;
+        key?: string;
+        tab?: "keys" | "changes" | "time";
+        prefix?: string;
+        timeA?: number;
+        timeB?: number;
+        mode?: "browse" | "diff" | "rollback";
         db?: string;
         colorScheme?: "light" | "dark" | "system";
         embed?: boolean;
+        embedderOrigin?: string;
     };
     "sqlite.history": {
+        entry?: string;
+        search?: string;
+        status?: "all" | "ok" | "fail";
+        type?: "all" | "query" | "statement";
+        source?: string;
+        range?: "all" | "1h" | "24h" | "7d";
+        show?: "10" | "50" | "100" | "500" | "all";
         db?: string;
         colorScheme?: "light" | "dark" | "system";
         embed?: boolean;
+        embedderOrigin?: string;
     };
     "sqlite.pragmas": {
         db?: string;
         colorScheme?: "light" | "dark" | "system";
         embed?: boolean;
+        embedderOrigin?: string;
     };
     "notifications.landing": {
         display?: string;
@@ -394,7 +369,6 @@ export interface EmbedViewParams {
 export interface EmbedViewQuery {
     "terminal.session": Record<string, never>;
     "desktop.session": Record<string, never>;
-    "agent.webui": Record<string, never>;
     "display.client": {
         colorScheme?: "light" | "dark" | "system";
         theme?: "oc-1" | "aura" | "ayu" | "carbonfox" | "catppuccin" | "dracula" | "gruvbox" | "monokai" | "nightowl" | "nord" | "onedarkpro" | "shadesofpurple" | "solarized" | "tokyonight" | "vesper";
@@ -630,7 +604,7 @@ export declare const EMBEDS_CATALOG: {
                 readonly max: 9999;
                 readonly default: 1;
                 readonly selects: "instance";
-                readonly publicMeaning: "session number, 1-9999 (4501-5000 are agent sessions and are refused).";
+                readonly publicMeaning: "session number, 1-9999 (4501-5000 are refused).";
             };
         };
         readonly desktop: {
@@ -641,16 +615,6 @@ export declare const EMBEDS_CATALOG: {
                 readonly default: 1;
                 readonly selects: "instance";
                 readonly publicMeaning: "desktop number, 1 or more";
-            };
-        };
-        readonly agent: {
-            readonly segment: "agent-{index}";
-            readonly index: {
-                readonly min: 1;
-                readonly max: 500;
-                readonly default: 1;
-                readonly selects: "instance";
-                readonly publicMeaning: "agent number, 1 or more";
             };
         };
         readonly display: {
@@ -1184,147 +1148,10 @@ export declare const EMBEDS_CATALOG: {
             readonly defaultView: "desktop.session";
         };
         readonly agent: {
-            readonly ui: "app";
-            readonly views: readonly ["agent.webui"];
-            readonly refused: {
-                readonly terminal_id: {
-                    readonly class: "forced";
-                    readonly reasonCode: "forced";
-                    readonly replacement: "serviceIndex";
-                };
-                readonly display: {
-                    readonly class: "forced";
-                    readonly reasonCode: "forced";
-                    readonly replacement: "serviceIndex";
-                };
-                readonly agent: {
-                    readonly class: "forced";
-                    readonly reasonCode: "forced";
-                    readonly replacement: "view";
-                };
-                readonly cwd_auto_create: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly shell: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly user: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly cmd: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly arg: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly reset: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly pid: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly env: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly startup_script: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly welcome: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly debug: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly env_inject: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly desktop: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly redirect: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly onboarding: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly desktop_env: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly cwd: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly readonly: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-                readonly ssh_host: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly ssh_user: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly ssh_port: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly ssh_password: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly ssh_key: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly socks5_host: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly socks5_port: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly socks5_user: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly socks5_pass: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "credential";
-                };
-                readonly redirect_delay: {
-                    readonly class: "nonUi";
-                    readonly reasonCode: "non-ui";
-                };
-                readonly wait_timeout: {
-                    readonly class: "nonUi";
-                    readonly reasonCode: "non-ui";
-                };
-                readonly ephemeral: {
-                    readonly class: "excluded";
-                    readonly reasonCode: "mutating";
-                };
-            };
-            readonly publicDescription: "The Hoody agent's interactive interface and API reference.";
-            readonly defaultView: "agent.webui";
+            readonly ui: "none";
+            readonly views: readonly [];
+            readonly refused: {};
+            readonly publicDescription: "The Hoody agent's HTTP API; it has no browser page.";
         };
         readonly display: {
             readonly ui: "app";
@@ -1584,6 +1411,10 @@ export declare const EMBEDS_CATALOG: {
             readonly ui: "app";
             readonly views: readonly ["notes.home", "notes.create", "notes.notebook", "notes.notebookHome", "notes.node", "notes.modal", "notes.alias", "notes.files", "notes.uploads", "notes.downloads", "notes.users", "notes.settings", "notes.account"];
             readonly refused: {
+                readonly theme: {
+                    readonly class: "dead";
+                    readonly reasonCode: "not-supported";
+                };
                 readonly widgetId: {
                     readonly class: "excluded";
                     readonly reasonCode: "mutating";
@@ -1595,13 +1426,8 @@ export declare const EMBEDS_CATALOG: {
         readonly sqlite: {
             readonly ui: "app";
             readonly views: readonly ["sqlite.overview", "sqlite.tables", "sqlite.query", "sqlite.kvStore", "sqlite.history", "sqlite.pragmas"];
-            readonly refused: {
-                readonly sql: {
-                    readonly class: "dead";
-                    readonly reasonCode: "not-supported";
-                };
-            };
-            readonly publicDescription: "Hoody SQLite studio: browse tables, run queries and manage key-value data.";
+            readonly refused: {};
+            readonly publicDescription: "Hoody SQLite web UI: browse tables, run queries and manage key-value data.";
             readonly defaultView: "sqlite.overview";
         };
         readonly notifications: {
@@ -2143,287 +1969,6 @@ export declare const EMBEDS_CATALOG: {
             readonly spawns: true;
             readonly mutating: false;
             readonly forwardsQuery: false;
-        };
-        readonly "agent.webui": {
-            readonly kit: "agent";
-            readonly view: "webui";
-            readonly service: "agent";
-            readonly program: "agent";
-            readonly ui: "app";
-            readonly default: true;
-            readonly label: "Agent";
-            readonly publicDescription: "The agent's interactive interface in a browser terminal. Opening it starts the agent if it is not running.";
-            readonly path: "/";
-            readonly params: {
-                readonly title: {
-                    readonly wire: "title";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly maxLength: 200;
-                    readonly publicDescription: "Browser tab title. HTML tags are removed.";
-                };
-                readonly fontSize: {
-                    readonly wire: "fontSize";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 8;
-                    readonly max: 72;
-                    readonly publicDescription: "Font size in pixels.";
-                };
-                readonly backgroundColor: {
-                    readonly wire: "backgroundColor";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly publicDescription: "Background colour: a hex colour (#RGB, #RRGGBB, #RRGGBBAA) or a CSS colour name.";
-                };
-                readonly panel: {
-                    readonly wire: "panel";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly pattern: "^https?://";
-                    readonly format: "uri";
-                    readonly publicDescription: "An http(s) URL to show in a side panel next to the terminal.";
-                };
-                readonly "panel-visible": {
-                    readonly wire: "panel-visible";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Show the side panel on load.";
-                };
-                readonly "panel-position": {
-                    readonly wire: "panel-position";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["left", "right", "top", "bottom"];
-                    readonly publicDescription: "Where the side panel sits.";
-                };
-                readonly "panel-width": {
-                    readonly wire: "panel-width";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly publicDescription: "Initial side-panel width, in pixels (400px) or percent, for a left or right panel.";
-                };
-                readonly "panel-height": {
-                    readonly wire: "panel-height";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly publicDescription: "Initial side-panel height, in pixels (300px) or percent, for a top or bottom panel.";
-                };
-                readonly "panel-resizable": {
-                    readonly wire: "panel-resizable";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Allow resizing the side panel by dragging.";
-                };
-                readonly "panel-width-pct": {
-                    readonly wire: "panel-width-pct";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 5;
-                    readonly max: 95;
-                    readonly publicDescription: "Initial side-panel width as a percentage of the window. Takes precedence over panel-width.";
-                };
-                readonly "panel-height-pct": {
-                    readonly wire: "panel-height-pct";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 5;
-                    readonly max: 95;
-                    readonly publicDescription: "Initial side-panel height as a percentage of the window. Takes precedence over panel-height.";
-                };
-                readonly fontFamily: {
-                    readonly wire: "fontFamily";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly publicDescription: "CSS font-family list for terminal text.";
-                };
-                readonly fontWeight: {
-                    readonly wire: "fontWeight";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["normal", "bold", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
-                    readonly publicDescription: "Font weight for normal text.";
-                };
-                readonly fontWeightBold: {
-                    readonly wire: "fontWeightBold";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["normal", "bold", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
-                    readonly publicDescription: "Font weight for bold text.";
-                };
-                readonly lineHeight: {
-                    readonly wire: "lineHeight";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 1;
-                    readonly publicDescription: "Line height as a multiple of the font size.";
-                };
-                readonly letterSpacing: {
-                    readonly wire: "letterSpacing";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly publicDescription: "Extra spacing between characters, in whole pixels.";
-                };
-                readonly cursorBlink: {
-                    readonly wire: "cursorBlink";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Make the cursor blink.";
-                };
-                readonly cursorStyle: {
-                    readonly wire: "cursorStyle";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["block", "underline", "bar"];
-                    readonly publicDescription: "Cursor shape when the terminal has focus.";
-                };
-                readonly cursorWidth: {
-                    readonly wire: "cursorWidth";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 1;
-                    readonly publicDescription: "Cursor width in pixels when the cursor style is bar.";
-                };
-                readonly cursorInactiveStyle: {
-                    readonly wire: "cursorInactiveStyle";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["outline", "block", "bar", "underline", "none"];
-                    readonly publicDescription: "Cursor shape when the terminal does not have focus.";
-                };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly serialize: "json";
-                    readonly publicDescription: "Colour theme as a JSON object (foreground, background, cursor, and the 16 ANSI colours).";
-                };
-                readonly minimumContrastRatio: {
-                    readonly wire: "minimumContrastRatio";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 1;
-                    readonly max: 21;
-                    readonly publicDescription: "Minimum contrast ratio between text and background; colours are adjusted to meet it.";
-                };
-                readonly drawBoldTextInBrightColors: {
-                    readonly wire: "drawBoldTextInBrightColors";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Draw bold text in the bright colour variants.";
-                };
-                readonly scrollback: {
-                    readonly wire: "scrollback";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 0;
-                    readonly max: 100000;
-                    readonly publicDescription: "Number of lines kept above the visible screen.";
-                };
-                readonly scrollSensitivity: {
-                    readonly wire: "scrollSensitivity";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 1;
-                    readonly publicDescription: "Scroll speed multiplier.";
-                };
-                readonly fastScrollSensitivity: {
-                    readonly wire: "fastScrollSensitivity";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 1;
-                    readonly publicDescription: "Scroll speed multiplier while Alt is held.";
-                };
-                readonly smoothScrollDuration: {
-                    readonly wire: "smoothScrollDuration";
-                    readonly in: "query";
-                    readonly type: "integer";
-                    readonly class: "typed";
-                    readonly min: 0;
-                    readonly publicDescription: "Smooth-scroll duration in milliseconds; 0 scrolls instantly.";
-                };
-                readonly screenReaderMode: {
-                    readonly wire: "screenReaderMode";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Enable screen-reader support.";
-                };
-                readonly disableResizeOverlay: {
-                    readonly wire: "disableResizeOverlay";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Do not show the size overlay while the window is resized.";
-                };
-                readonly unicodeVersion: {
-                    readonly wire: "unicodeVersion";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["graphemes", "11"];
-                    readonly publicDescription: "Character-width rules: graphemes (default, emoji-aware) or 11.";
-                };
-                readonly rendererType: {
-                    readonly wire: "rendererType";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["dom", "canvas", "webgl"];
-                    readonly publicDescription: "Renderer used to draw the terminal: webgl (the default; Firefox uses dom), dom, or canvas (drawn with WebGL). Phones, tablets and other touch-screen devices use dom even when webgl or canvas is asked for. Try dom if text renders wrongly with WebGL on a particular browser or GPU.";
-                };
-                readonly parent_keys: {
-                    readonly wire: "parent_keys";
-                    readonly in: "query";
-                    readonly type: "boolean";
-                    readonly class: "typed";
-                    readonly publicDescription: "Hand two keyboard chords to the page that frames the terminal: Ctrl+Alt+B and Ctrl+Alt with an arrow key are not sent to the terminal, and that page receives a hoody-parent-key message naming the chord (escape, left, right, up or down), sent only to its own origin. Without a framing page the keys work as usual.";
-                };
-                readonly parent_origin: {
-                    readonly wire: "parent_origin";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly pattern: "^https?://";
-                    readonly format: "uri";
-                    readonly publicDescription: "The origin of the page that frames the terminal, such as https://app.example.com, for parent_keys. Used when the browser sends no referrer naming that page. The terminal keeps the origin it uses in its own address, so its own reloads keep reaching that page. Ignored unless it is an http or https origin.";
-                };
-            };
-            readonly required: readonly [];
-            readonly const: {};
-            readonly flags: readonly [];
-            readonly freeQuery: false;
-            readonly frameable: "yes";
-            readonly alias: "refused";
-            readonly spawns: true;
-            readonly mutating: false;
-            readonly forwardsQuery: true;
         };
         readonly "display.client": {
             readonly kit: "display";
@@ -3100,21 +2645,13 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["asc", "desc"];
                     readonly publicDescription: "Sort direction. Only desc changes the order; asc is the default.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme of the page.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
                     readonly type: "string";
                     readonly class: "typed";
-                    readonly enum: readonly ["light", "dark"];
-                    readonly publicDescription: "Light or dark colour scheme. Without it the page follows the system setting.";
+                    readonly enum: readonly ["light", "dark", "system"];
+                    readonly publicDescription: "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device.";
                 };
                 readonly font: {
                     readonly wire: "font";
@@ -3238,21 +2775,13 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["asc", "desc"];
                     readonly publicDescription: "Sort direction. Only desc changes the order; asc is the default.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme of the page.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
                     readonly type: "string";
                     readonly class: "typed";
-                    readonly enum: readonly ["light", "dark"];
-                    readonly publicDescription: "Light or dark colour scheme. Without it the page follows the system setting.";
+                    readonly enum: readonly ["light", "dark", "system"];
+                    readonly publicDescription: "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device.";
                 };
                 readonly font: {
                     readonly wire: "font";
@@ -3360,21 +2889,13 @@ export declare const EMBEDS_CATALOG: {
                     readonly encoder: "path-segments";
                     readonly publicDescription: "Absolute path inside the computer, starting with /. Each segment is percent-encoded; the slashes between segments are kept.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme of the page.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
                     readonly type: "string";
                     readonly class: "typed";
-                    readonly enum: readonly ["light", "dark"];
-                    readonly publicDescription: "Light or dark colour scheme. Without it the page follows the system setting.";
+                    readonly enum: readonly ["light", "dark", "system"];
+                    readonly publicDescription: "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device.";
                 };
                 readonly font: {
                     readonly wire: "font";
@@ -3475,21 +2996,13 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly publicDescription: "Search text. Lists the entries below the folder whose names match.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme of the page.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
                     readonly type: "string";
                     readonly class: "typed";
-                    readonly enum: readonly ["light", "dark"];
-                    readonly publicDescription: "Light or dark colour scheme. Without it the page follows the system setting.";
+                    readonly enum: readonly ["light", "dark", "system"];
+                    readonly publicDescription: "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device.";
                 };
                 readonly font: {
                     readonly wire: "font";
@@ -3605,14 +3118,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -3651,14 +3156,6 @@ export declare const EMBEDS_CATALOG: {
             readonly publicDescription: "Opens the form for creating a new notebook; only submitting the form creates one. Like any Notes page, the first visit may set up the default notebook and your user in it.";
             readonly path: "/create";
             readonly params: {
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -3721,14 +3218,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -3790,14 +3279,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
-                };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
                 };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
@@ -3868,14 +3349,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
-                };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
                 };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
@@ -3955,14 +3428,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -4034,14 +3499,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -4103,14 +3560,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
-                };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
                 };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
@@ -4174,14 +3623,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -4243,14 +3684,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
-                };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
                 };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
@@ -4314,14 +3747,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -4383,14 +3808,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
-                };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
                 };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
@@ -4454,14 +3871,6 @@ export declare const EMBEDS_CATALOG: {
                     readonly enum: readonly ["hidden"];
                     readonly publicDescription: "Set to hidden to hide the notebook sidebar.";
                 };
-                readonly theme: {
-                    readonly wire: "theme";
-                    readonly in: "query";
-                    readonly type: "string";
-                    readonly class: "typed";
-                    readonly enum: readonly ["oc-1", "hc-black", "aura", "ayu", "carbonfox", "catppuccin", "dracula", "gruvbox", "monokai", "nightowl", "nord", "onedarkpro", "shadesofpurple", "solarized", "tokyonight", "vesper"];
-                    readonly publicDescription: "Colour theme id.";
-                };
                 readonly colorScheme: {
                     readonly wire: "colorScheme";
                     readonly in: "query";
@@ -4522,6 +3931,15 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly publicDescription: "Compact chrome for embedding: a thin navigation bar instead of the full header.";
                 };
+                readonly embedderOrigin: {
+                    readonly wire: "embedderOrigin";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^https?://";
+                    readonly format: "uri";
+                    readonly publicDescription: "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it.";
+                };
             };
             readonly required: readonly [];
             readonly const: {};
@@ -4551,6 +3969,59 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly publicDescription: "Table to select. On the key-value view it names the key-value table (default kv_store).";
                 };
+                readonly tablesView: {
+                    readonly wire: "tab";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["data", "schema"];
+                    readonly publicDescription: "Tab to open for the selected table: data (the default) or schema.";
+                };
+                readonly search: {
+                    readonly wire: "q";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "Search text. On the table browser: the rows where any column contains it. On the history: the entries whose SQL, error or client IP contains it.";
+                };
+                readonly where: {
+                    readonly wire: "where";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "SQL condition for the rows shown, as in a WHERE clause: one condition, no semicolon. It runs as a read-only query.";
+                };
+                readonly sort: {
+                    readonly wire: "sort";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "Column to sort the rows by. A name that is not a column of the table is ignored.";
+                };
+                readonly dir: {
+                    readonly wire: "dir";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["asc", "desc"];
+                    readonly publicDescription: "Sort direction with sort: asc (the default) or desc.";
+                };
+                readonly size: {
+                    readonly wire: "size";
+                    readonly in: "query";
+                    readonly type: "integer";
+                    readonly class: "typed";
+                    readonly enum: readonly [50, 100, 500];
+                    readonly publicDescription: "Rows per page: 50 (the default), 100 or 500.";
+                };
+                readonly page: {
+                    readonly wire: "page";
+                    readonly in: "query";
+                    readonly type: "integer";
+                    readonly class: "typed";
+                    readonly min: 1;
+                    readonly publicDescription: "Page of rows to show, from 1. A page past the end shows the last page.";
+                };
                 readonly db: {
                     readonly wire: "db";
                     readonly in: "query";
@@ -4572,6 +4043,15 @@ export declare const EMBEDS_CATALOG: {
                     readonly type: "boolean";
                     readonly class: "typed";
                     readonly publicDescription: "Compact chrome for embedding: a thin navigation bar instead of the full header.";
+                };
+                readonly embedderOrigin: {
+                    readonly wire: "embedderOrigin";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^https?://";
+                    readonly format: "uri";
+                    readonly publicDescription: "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it.";
                 };
             };
             readonly required: readonly [];
@@ -4595,6 +4075,13 @@ export declare const EMBEDS_CATALOG: {
             readonly publicDescription: "Opens the SQL query editor. Nothing runs until you run a query.";
             readonly path: "/query";
             readonly params: {
+                readonly sql: {
+                    readonly wire: "sql";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "SQL to place in the query editor, as plain text or base64url. A base64url value is decoded only when the decoded text starts with SELECT, WITH, VALUES, EXPLAIN, INSERT, UPDATE, DELETE, REPLACE, CREATE, DROP, ALTER, PRAGMA, BEGIN, VACUUM, ANALYZE, REINDEX, ATTACH or DETACH (any case) or with a -- or /* comment; any other value is placed as given. It is never run on its own: nothing runs until you run it.";
+                };
                 readonly db: {
                     readonly wire: "db";
                     readonly in: "query";
@@ -4616,6 +4103,15 @@ export declare const EMBEDS_CATALOG: {
                     readonly type: "boolean";
                     readonly class: "typed";
                     readonly publicDescription: "Compact chrome for embedding: a thin navigation bar instead of the full header.";
+                };
+                readonly embedderOrigin: {
+                    readonly wire: "embedderOrigin";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^https?://";
+                    readonly format: "uri";
+                    readonly publicDescription: "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it.";
                 };
             };
             readonly required: readonly [];
@@ -4646,6 +4142,52 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "typed";
                     readonly publicDescription: "Table to select. On the key-value view it names the key-value table (default kv_store).";
                 };
+                readonly key: {
+                    readonly wire: "key";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "Key to open in the key list, with its value shown beside it.";
+                };
+                readonly tab: {
+                    readonly wire: "tab";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["keys", "changes", "time"];
+                    readonly publicDescription: "Key-value view to open: keys (the default), changes or time (time travel).";
+                };
+                readonly prefix: {
+                    readonly wire: "prefix";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "Key prefix: the key list shows only the keys that start with it.";
+                };
+                readonly timeA: {
+                    readonly wire: "a";
+                    readonly in: "query";
+                    readonly type: "integer";
+                    readonly class: "typed";
+                    readonly min: 1;
+                    readonly publicDescription: "Time travel point A, in Unix seconds (default 24 hours ago). Used with tab=time.";
+                };
+                readonly timeB: {
+                    readonly wire: "b";
+                    readonly in: "query";
+                    readonly type: "integer";
+                    readonly class: "typed";
+                    readonly min: 1;
+                    readonly publicDescription: "Time travel point B, in Unix seconds (default now). Used with tab=time and mode=diff.";
+                };
+                readonly mode: {
+                    readonly wire: "mode";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["browse", "diff", "rollback"];
+                    readonly publicDescription: "Time travel mode: browse (the store at A, the default), diff (A to B) or rollback (a preview of rolling back to A; nothing changes until you confirm). Used with tab=time.";
+                };
                 readonly db: {
                     readonly wire: "db";
                     readonly in: "query";
@@ -4667,6 +4209,15 @@ export declare const EMBEDS_CATALOG: {
                     readonly type: "boolean";
                     readonly class: "typed";
                     readonly publicDescription: "Compact chrome for embedding: a thin navigation bar instead of the full header.";
+                };
+                readonly embedderOrigin: {
+                    readonly wire: "embedderOrigin";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^https?://";
+                    readonly format: "uri";
+                    readonly publicDescription: "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it.";
                 };
             };
             readonly required: readonly [];
@@ -4690,6 +4241,61 @@ export declare const EMBEDS_CATALOG: {
             readonly publicDescription: "Opens the query history.";
             readonly path: "/history";
             readonly params: {
+                readonly entry: {
+                    readonly wire: "entry";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^[0-9]+$";
+                    readonly publicDescription: "Id of the history entry to show in the detail pane.";
+                };
+                readonly search: {
+                    readonly wire: "q";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly publicDescription: "Search text. On the table browser: the rows where any column contains it. On the history: the entries whose SQL, error or client IP contains it.";
+                };
+                readonly status: {
+                    readonly wire: "status";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["all", "ok", "fail"];
+                    readonly publicDescription: "Show only ok or failed (fail) entries; all by default.";
+                };
+                readonly type: {
+                    readonly wire: "type";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["all", "query", "statement"];
+                    readonly publicDescription: "Show only queries (query) or statements (statement); all by default.";
+                };
+                readonly source: {
+                    readonly wire: "source";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^[A-Za-z0-9_-]{1,32}$";
+                    readonly publicDescription: "Show only entries from one source, such as sql or kv; all by default.";
+                };
+                readonly range: {
+                    readonly wire: "range";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["all", "1h", "24h", "7d"];
+                    readonly publicDescription: "Time range: 1h, 24h or 7d; all by default.";
+                };
+                readonly show: {
+                    readonly wire: "show";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly enum: readonly ["10", "50", "100", "500", "all"];
+                    readonly publicDescription: "Show only the last 10, 50, 100 or 500 entries; all by default.";
+                };
                 readonly db: {
                     readonly wire: "db";
                     readonly in: "query";
@@ -4711,6 +4317,15 @@ export declare const EMBEDS_CATALOG: {
                     readonly type: "boolean";
                     readonly class: "typed";
                     readonly publicDescription: "Compact chrome for embedding: a thin navigation bar instead of the full header.";
+                };
+                readonly embedderOrigin: {
+                    readonly wire: "embedderOrigin";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^https?://";
+                    readonly format: "uri";
+                    readonly publicDescription: "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it.";
                 };
             };
             readonly required: readonly [];
@@ -4755,6 +4370,15 @@ export declare const EMBEDS_CATALOG: {
                     readonly type: "boolean";
                     readonly class: "typed";
                     readonly publicDescription: "Compact chrome for embedding: a thin navigation bar instead of the full header.";
+                };
+                readonly embedderOrigin: {
+                    readonly wire: "embedderOrigin";
+                    readonly in: "query";
+                    readonly type: "string";
+                    readonly class: "typed";
+                    readonly pattern: "^https?://";
+                    readonly format: "uri";
+                    readonly publicDescription: "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it.";
                 };
             };
             readonly required: readonly [];
@@ -5429,10 +5053,6 @@ export declare function makeEmbedWrappers<TTarget>(build: (viewId: EmbedViewId, 
     desktop: {
         /** Desktop. */
         session: (target: TTarget, opts?: EmbedWrapperOptions<"desktop.session">) => string;
-    };
-    agent: {
-        /** Agent. */
-        webui: (target: TTarget, opts?: EmbedWrapperOptions<"agent.webui">) => string;
     };
     display: {
         /** Display. */

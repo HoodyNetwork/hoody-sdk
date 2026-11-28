@@ -1,20 +1,19 @@
 'use strict';
 // run-open-core.js — open, observe and close an app in a computer, over the kits' public HTTP routes.
 //
-// One implementation shared by the SDK (`client.run.open/status/close`, lib/run-open.ts), the CLI
-// (`hoody run <app> --open`, `hoody run close|status`) and the Hub Apps view. The Hub loads its own
-// copies of this file; drift tests keep every copy in step with this one.
-// That is why this file has no import and no export: it is a classic script (the Hub loads it with
-// a <script> tag) and a side-effect ES module (the SDK imports it) at once, and it defines exactly
+// One implementation behind the SDK (`client.run.open/status/close`, lib/run-open.ts), the CLI
+// (`hoody run <app> --open`, `hoody run close|status`) and the Hub Apps view.
+// That is why this file has no import and no export: it loads as a classic script and as a
+// side-effect ES module alike, and it defines exactly
 // one frozen global, `HoodyRunOpenCore`. No Node or DOM API is used beyond `crypto`, `atob`,
 // `TextEncoder`, `TextDecoder` and `setTimeout`, each of which can be injected.
 //
 // The contract it relies on:
-//   - hoody-run (`run-1`) only RESOLVES. It answers what to run and never executes.
-//   - hoody-terminal does the work: `exclusive` create on terminal-N, a tracked execute whose
-//     workload record (incarnation I, command id C) is the only evidence of an app's state, a
-//     workload signal keyed by (I, C), and DELETE with `?incarnation=I`. The signal carries no
-//     operation key and a repeat is not a no-op, so it is re-sent only when it provably never left.
+//   - Hoody Run (`run-1`) answers what to run and never starts anything.
+//   - The terminal kit runs it: an `exclusive` create on terminal-N, then a tracked execute. The
+//     kit's workload entry for it (incarnation I, command id C) is the only evidence of an app's
+//     state; a signal names (I, C), and DELETE takes `?incarnation=I`. A repeated signal is not a
+//     no-op, so it is re-sent only when it provably never left.
 //   - The transport is injected: `send(target, method, path, query, body)` where target is
 //     `{kit: 'run'|'terminal'|'display', index: n}`. It resolves `{status, body}` for any HTTP
 //     answer (body: parsed JSON, else undefined) and rejects when no answer arrived. A rejection
@@ -43,11 +42,11 @@
 //     incarnation or a restarted kit all read `unknown`.
 //   - `ready` only for a window whose pid is a workload member, or a member-owned TCP listener on
 //     IPv4 0.0.0.0 at the declared port. An IPv6-only listener stays `running`.
-//   - After an execute that got no answer, the identical request is re-sent (same I, C, body), at
-//     most 3 times within 30 s, spaced and never sooner than the answer's Retry-After allows;
+//   - After an execute that got no answer, the identical request is re-sent (same I, C, body), a
+//     few times within a bounded window (LIMITS), never sooner than the answer's Retry-After allows;
 //     a new command id is chosen only after a DEFINITE 409 COMMAND_ID_EXISTS on a first send.
-//   - `stopped` only after the record reads `gone` following our signal, plus (OCI) two clean
-//     Docker reads at least 3 s apart. Each harder signal (TERM, then KILL) goes only after a read
+//   - `stopped` only after the record reads `gone` following our signal, plus, for an OCI app, two
+//     clean reads that list none of its containers. Each harder signal (TERM, then KILL) goes only after a read
 //     shows the workload still pending or running; an unreadable or missing record stops the close
 //     at stop_unconfirmed. An app whose record has no `run:` label is never confirmed stopped.
 //   - Secrets ride only in execute's staged `env`. The resolve call asks for
@@ -59,10 +58,9 @@
         return; // first definition wins; the global is non-writable
     var VERSION = 1;
     // Terminal and display ids are valid only up to 9999: a launch creates terminal N and display N in
-    // bandMin-bandMax (hoody-run's SUGGESTED_TERMINAL_BAND), above the shells numbered from 1 up. The band is not
-    // reserved: the proxy's desktop-N (terminal and display 1600 + N) and browser-N (display 500 + N) address the
-    // same ids, so desktop-6401..8399 and browser-7501..9499 reach them; create skips only the ids hoody-terminal
-    // lists as sessions. Launches made before in legacyMin-legacyMax are still read and closed, never created.
+    // bandMin-bandMax (the band Hoody Run suggests), above the shells numbered from 1 up. The band is not
+    // reserved: desktop-N and browser-N URLs can reach the same terminal and display ids; create skips only the ids
+    // the terminal kit lists as sessions. Terminals in legacyMin-legacyMax are read and closed, never created.
     var LIMITS = Object.freeze({
         bandMin: 8001,
         bandMax: 9999,
@@ -238,7 +236,7 @@
     // A handle names one launch on one computer: terminal N, incarnation I, command C. Everything
     // else in it (launch tag, kind, where it opens) is recoverable from the workload record or the
     // resolve answer, so the compact form `N:I:C` is enough to observe and close an app.
-    // A terminal a launch may live in: the band, or the old band of launches made before (read and close only).
+    // A terminal a launch may live in: the band, or legacyMin-legacyMax (read and close only).
     function launchTerminal(n) {
         return isInt(n, LIMITS.bandMin, LIMITS.bandMax) || isInt(n, LIMITS.legacyMin, LIMITS.legacyMax);
     }
@@ -282,8 +280,8 @@
         }
         return null;
     }
-    // The id half of a computer reference. A handle (or deps.computer) written before the rename names it
-    // `container`; the current spelling is `computer_id` (old spellings are read, the new one is written). Every spelling is read, in
+    // The id half of a computer reference. A handle (or deps.computer) names it `computer_id`, `computer`
+    // or `container`. Every spelling is read, in
     // this order: a string `computer`, then `computer_id`, then the retired `container`; the first one present wins,
     // so `{ computer: 'B', computer_id: 'A' }` yields B. Only `computer_id` is written (copyHandle and the two places
     // that build a handle's `computer` block).
@@ -840,7 +838,7 @@
                     return { definite: true, result: fail('couldnt_start', { notSent: true, detail: { status: a.status, code: code } }) };
                 }
                 // No definite answer: the same request again (same I, C, body), never a new command id.
-                // Replays are spaced 0.25, 0.5, then 1 s, or longer when the last answer's Retry-After
+                // Each replay waits twice as long as the one before, or longer when the last answer's Retry-After
                 // asks; a wait reaching past the replay window ends them, and the launch stays unknown.
                 var prev = a;
                 for (var r = 0; r < LIMITS.replays && now() - first < LIMITS.replayWindowMs; r++) {
@@ -1023,8 +1021,8 @@
             h.launch_tag = m[2];
             return true;
         }
-        // True only when two clean reads >= 3 s apart list no container with the handle's launch tag, the sweep's
-        // rule: one empty listing can miss a container still being created.
+        // True only when two clean reads, a short gap apart, list no container with the handle's launch tag:
+        // one empty listing can miss a container still being created.
         // An abort before the second read sends none and proves nothing (false).
         async function ociGone(h, signal) {
             if (!LAUNCH_TAG.test(h.launch_tag || ''))
@@ -1323,7 +1321,7 @@
             return ids;
         }
         // After `gone` nothing can create a new labelled container (the Docker CLI ran inside the
-        // workload). Remove what exists and require two clean reads >= 3 s apart, covering a create
+        // workload). Remove what exists and require two clean reads a short gap apart, covering a create
         // that was already in flight when the workload was killed.
         async function sweep(tag) {
             var until = now() + LIMITS.sweepBudgetMs;

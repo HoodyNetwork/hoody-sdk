@@ -6,8 +6,7 @@
  * the catalog sync script. This file adds the hand-written helpers on top; it never
  * lists a type name itself, so the catalog stays the single source of names.
  *
- * The OpenAPI `event_type` enum in `generated/` is only checked as a subset of this catalog
- * (a unit test checks it): it lists what history can be filtered by, not what
+ * The OpenAPI `event_type` enum in `generated/` is a subset of this catalog: it lists what history can be filtered by, not what
  * the stream can carry.
  */
 import { EVENT_CATALOG, EVENT_TYPES, } from './events-payloads.generated.js';

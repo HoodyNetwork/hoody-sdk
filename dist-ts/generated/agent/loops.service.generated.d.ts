@@ -31,9 +31,8 @@ export declare abstract class LoopsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -133,7 +132,7 @@ export declare abstract class LoopsServiceBase {
     /**
      * Create a loop.
      *
-     * Creates a recurring agent loop on a session: interval, max_runs, stop_when predicate, cost/wall budgets, expiry, and an optional immediate first fire. Loop fires run separately from the session's command queue. Two limits apply and both refuse the create rather than adjusting it: the interval floor of 60 seconds, and a ceiling of 8 active loops per daemon: the 9th create is rejected. Loops live in daemon memory: they end when their session closes and are lost on a daemon restart. A running loop keeps its session from the idle sweep while no client is attached; a paused one does not.
+     * Creates a recurring agent loop on a session: interval, max_runs, stop_when predicate, cost/wall budgets, expiry, and an optional immediate first fire. Loop fires do not wait in the session's command queue. Two limits apply and both refuse the create rather than adjusting it: the interval floor of 60 seconds, and a ceiling of 8 active loops per daemon: the 9th create is rejected. Loops live in daemon memory: they end when their session closes and are lost on a daemon restart. A running loop keeps its session from being closed as idle while no client is attached; a paused one does not.
      */
     create(id: string, data: AgentLoopsCreateRequest, options?: {
         cwd?: string;
@@ -226,7 +225,7 @@ export declare abstract class LoopsServiceBase {
     /**
      * Run a loop immediately.
      *
-     * Fires a loop's next run immediately (on the next scheduler tick), separately from the session's command queue. A loop you paused fires once and stays paused. A loop the circuit breaker paused after repeated errors is reset and resumes its schedule, since run-now is its retry. An unknown loop id (or a loop in another realm) is 404 not_found.
+     * Fires a loop's next run within about a second, without waiting in the session's command queue. A loop you paused fires once and stays paused. A loop the circuit breaker paused after repeated errors is reset and resumes its schedule, since run-now is its retry. An unknown loop id (or a loop in another realm) is 404 not_found.
      */
     startRun(id: string, loopId: string, data?: AgentLoopsStartRunRequest, options?: {
         cwd?: string;

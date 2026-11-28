@@ -1,8 +1,8 @@
 // Generated file. Do not edit.
 // Contains the release signing keys the update check trusts, per domain, and the version constants.
-// Bound to package.json version 1.0.1.
+// Bound to package.json version 1.0.2.
 // Trust map: 1 domain(s) — hoody.com.
-// Version floor: 1.0.1 (rejects channel.json latest < floor).
+// Version floor: 1.0.2 (rejects channel.json latest < floor).
 /**
  * Multi-domain minisign trust map. The runtime selects which domain to
  * verify against via selectDomain() (lib/update-check/domain.ts) — flag
@@ -14,9 +14,9 @@ export const HOODY_PINNED_DOMAINS = {
     "hoody.com": { pubkey: "RWRpngXprNcILzU05dVs9Bkws5tS4KqPkg2FVm7vnS1sowCpg42ax3Ek" },
 };
 /** Binary version, baked from package.json at build time. */
-export const HOODY_VERSION = "1.0.1";
+export const HOODY_VERSION = "1.0.2";
 /** Version floor. checkForUpdate refuses any channel.json
  *  whose `latest` is strictly less than this value, even when the
  *  signature verifies via `previous`. Stops a compromised previous-key
  *  from signing a downgrade. */
-export const HOODY_VERSION_FLOOR = "1.0.1";
+export const HOODY_VERSION_FLOOR = "1.0.2";

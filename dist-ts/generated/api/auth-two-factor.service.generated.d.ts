@@ -93,7 +93,7 @@ export declare abstract class AuthTwoFactorServiceBase {
     /**
      * Initialize 2FA Setup
      *
-     * Begin 2FA setup process. Requires current password for verification. Returns QR code for authenticator app and backup codes. **Important**: Save backup codes securely - they are shown only once!
+     * Begin 2FA setup process. Requires current password for verification. Returns QR code for authenticator app and backup codes. **Important**: Save backup codes securely - they are shown only once! Paced: setup can be started 10 times an hour, and two-factor authentication turned on 3 times an hour and 10 times a day (429 with Retry-After); turning it off is never held.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     startSetup(data: ApiAuthTwoFactorStartSetupRequest, options?: {
@@ -117,7 +117,7 @@ export declare abstract class AuthTwoFactorServiceBase {
     /**
      * Complete 2FA Setup
      *
-     * Verify and complete 2FA setup by providing the first code from your authenticator app. This confirms the setup is working correctly.
+     * Verify and complete 2FA setup by providing the first code from your authenticator app. This confirms the setup is working correctly. Two-factor authentication can be turned on 3 times an hour and 10 times a day per account: past that a correct code is answered 429 TWO_FACTOR_ENROLLMENT_COOLDOWN with Retry-After (no attempt counted; a wrong code is still 401).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     confirmSetup(data: ApiAuthTwoFactorConfirmSetupRequest, options?: {

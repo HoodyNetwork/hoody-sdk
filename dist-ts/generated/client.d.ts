@@ -376,7 +376,9 @@ export declare class HoodyClient {
     };
     readonly files: files.FilesService & {
         archives: files.ArchivesService;
-        backends: files.BackendsService;
+        backends: files.BackendsService & {
+            providers: files.BackendsProvidersService;
+        };
         downloads: files.DownloadsService;
         extractions: files.ExtractionsService;
         ftp: files.FtpService;
@@ -753,7 +755,7 @@ export declare class HoodyClient {
      * Best effort: a failure here leaves the original error untouched.
      */
     private enrichRealmScopeError;
-    /** The accessor path the realm-scope hint names; a unit test resolves it against a real client. */
+    /** The accessor path the realm-scope hint names. */
     static readonly REALM_DISCOVERY_METHOD = "api.auth.tokens.getCurrent";
     /**
      * GET /api/v1/auth/tokens/me on the account (realm-less) host, for the

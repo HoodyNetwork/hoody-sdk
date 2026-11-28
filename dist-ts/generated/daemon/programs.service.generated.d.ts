@@ -46,9 +46,8 @@ export declare abstract class ProgramsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -286,7 +285,7 @@ export declare abstract class ProgramsServiceBase {
     /**
      * Remove a program
      *
-     * Permanently deletes a program from the configuration. The program row is deleted FIRST, and only then is its installed definition withdrawn: what stops a running process is the reload that covers that withdrawal, not a stop issued beforehand. A withdrawal that cannot be confirmed answers 400 with the row already gone, says so, and leaves the definition for the cleanup at the next daemon start. This is a destructive operation that cannot be undone.
+     * Permanently deletes a program from the configuration. The program leaves the configuration first, and its running process then stops. If that stop cannot be confirmed, the call answers 400 and says so: the program is already gone from the configuration, and what is left of it is cleaned up at the next daemon start. This is a destructive operation that cannot be undone.
      */
     delete(id: number, _templateVars?: {
         projectId?: string;
@@ -370,7 +369,7 @@ export declare abstract class ProgramsServiceBase {
     /**
      * Start a program or port instance
      *
-     * Starts the program immediately. For port-range programs, the "port" parameter is required to specify which instance to start. Optional "wait" parameter blocks until the program is running (with `ready_port`, until it serves). Optional "if_not_running" parameter makes the operation idempotent (safe to call multiple times). Use if_not_running for edge proxy automation. Program must be enabled. The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted.
+     * Starts the program immediately. For port-range programs, the "port" parameter is required to specify which instance to start. Optional "wait" parameter blocks until the program is running (with `ready_port`, until it serves). Optional "if_not_running" parameter makes the operation idempotent (safe to call multiple times). Use if_not_running when the same start may be requested more than once. Program must be enabled. The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted.
   
   **Response.** A standard program answers `{"success": true}` (plus `already_running` with `if_not_running`); only a port-range start carries `instance`. Without `wait`, success does not confirm that the program reached the running state: use `wait` or query status to confirm. A confirmed start failure is a 400 whose `error` says why; when it was the first attempt that failed, the program may still be retried and come up, so check its status.
   

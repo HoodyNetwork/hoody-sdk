@@ -61,6 +61,11 @@ export interface ShareTunnel {
     session: {
         getId(): string;
         onClose(fn: () => void): () => void;
+        /** A bind the kit took back: another session took its port over (TunnelSession's). */
+        onBindRevoked?(fn: (info: {
+            bindId: number;
+            reason: string;
+        }) => void): () => void;
     };
     close(): Promise<void>;
 }

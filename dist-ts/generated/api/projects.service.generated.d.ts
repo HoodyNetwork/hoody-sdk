@@ -203,7 +203,7 @@ export declare abstract class ProjectsServiceBase {
     /**
      * Get statistics for all computers in a project
      *
-     * Get aggregated resource usage statistics for the computers in a project, excluding computers whose server has expired and computers still being prepared. Returns stats for each computer plus summary metadata with total counts and processing time. Only the project owner or an administrator can read them; shared project permission alone returns 403.
+     * Get aggregated resource usage statistics for the computers in a project, excluding computers whose server has expired and computers still being prepared. Returns stats for each computer plus summary metadata with total counts and processing time. Only the project owner can read them; shared project permission alone returns 403.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     getStats(id: string, options?: {

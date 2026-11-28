@@ -258,30 +258,33 @@ export class ComputersServiceBase {
         }
         // Runtime constraint validation for page
         if (page !== undefined && page !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof page === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(page) ? Number(page) : page;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof page === 'string' && /^-?\d+$/.test(page) ? Number(page) : page;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const page = __named;
-                if (typeof page !== 'number' || !Number.isFinite(page)) {
-                    throw new ValidationError('page must be a finite number', 'page');
+                if (typeof page !== 'number' || !Number.isFinite(page) || !Number.isInteger(page)) {
+                    throw new ValidationError('page must be an integer', 'page');
                 }
                 if (page < 1) {
                     throw new ValidationError('page must be >= 1', 'page');
+                }
+                if (page > 45035996273704) {
+                    throw new ValidationError('page must be <= 45035996273704', 'page');
                 }
             }
         }
         // Runtime constraint validation for limit
         if (limit !== undefined && limit !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof limit === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(limit) ? Number(limit) : limit;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const limit = __named;
-                if (typeof limit !== 'number' || !Number.isFinite(limit)) {
-                    throw new ValidationError('limit must be a finite number', 'limit');
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
                 }
                 if (limit < 1) {
                     throw new ValidationError('limit must be >= 1', 'limit');
@@ -656,7 +659,7 @@ export class ComputersServiceBase {
     /**
      * Create a new computer
      *
-     * Create a new computer for a project. A create can take several minutes. Send an Idempotency-Key header to make it safe to retry: a retry with the same key and body gets the first request's answer, with the Idempotent-Replayed: true header, instead of creating a second computer or failing on the name: 201 with the computer as it is now when the create succeeded, its error when it failed after making a computer (data.computer_id names that computer), 409 COMPUTER_CREATE_INTERRUPTED when it stopped before finishing, and 404 when the computer has since been deleted. While the first request is still running a retry waits up to 20 seconds, then answers 409 IDEMPOTENCY_REQUEST_IN_PROGRESS with Retry-After. A key is kept for 24 hours and belongs to the user who sent it. A create that fails with nothing created frees its key.
+     * Create a new computer for a project. A create can take several minutes. Send an Idempotency-Key header to make it safe to retry: a retry with the same key and body gets the first request's answer, with the Idempotent-Replayed: true header, instead of creating a second computer or failing on the name: 201 with the computer as it is now when the create succeeded, its error when it failed after making a computer (data.computer_id names that computer), 409 COMPUTER_CREATE_INTERRUPTED when it stopped before finishing, and 404 when the computer has since been deleted. While the first request is still running a retry answers 409 IDEMPOTENCY_REQUEST_IN_PROGRESS at once, with Retry-After. A key is kept for 24 hours and belongs to the user who sent it. A create that fails with nothing created frees its key.
      *
      * By default this call waits up to 7 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      *
@@ -787,30 +790,33 @@ export class ComputersServiceBase {
         const { page, limit, sort_by, sort_order, realm_id, runtime, include_proxy_domains, include_proxy_permissions, include_expired, include_deleting, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Runtime constraint validation for page
         if (page !== undefined && page !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof page === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(page) ? Number(page) : page;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof page === 'string' && /^-?\d+$/.test(page) ? Number(page) : page;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const page = __named;
-                if (typeof page !== 'number' || !Number.isFinite(page)) {
-                    throw new ValidationError('page must be a finite number', 'page');
+                if (typeof page !== 'number' || !Number.isFinite(page) || !Number.isInteger(page)) {
+                    throw new ValidationError('page must be an integer', 'page');
                 }
                 if (page < 1) {
                     throw new ValidationError('page must be >= 1', 'page');
+                }
+                if (page > 45035996273704) {
+                    throw new ValidationError('page must be <= 45035996273704', 'page');
                 }
             }
         }
         // Runtime constraint validation for limit
         if (limit !== undefined && limit !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof limit === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(limit) ? Number(limit) : limit;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const limit = __named;
-                if (typeof limit !== 'number' || !Number.isFinite(limit)) {
-                    throw new ValidationError('limit must be a finite number', 'limit');
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
                 }
                 if (limit < 1) {
                     throw new ValidationError('limit must be >= 1', 'limit');
@@ -1292,7 +1298,7 @@ export class ComputersServiceBase {
     /**
      * Update a computer
      *
-     * Update a computer. To save without overwriting a change made since you read it (for example realm_ids or environment_vars, each of which replaces the whole set), send the ETag from GET or PUT /computers/{id} in If-Match: if the editable settings now differ from the ones that tag names, the answer is 412 PRECONDITION_FAILED and nothing is saved. The tag names their content, so settings changed back to exactly what you read match it again. A `ramdisk_scope` change that has to be applied to the computer before it is saved cannot be combined with If-Match and is refused with 400; send it without If-Match.
+     * Update a computer. To save without overwriting a change made since you read it (for example realm_ids or environment_vars, each of which replaces the whole set), send the ETag from GET or PUT /computers/{id} in If-Match: if the editable settings now differ from the ones that tag names, the answer is 412 PRECONDITION_FAILED and nothing is saved. The tag names their content, so settings changed back to exactly what you read match it again. For realm membership alone there are two narrower forms: `expected_realm_ids` (the realms you read; 412 REALM_IDS_CHANGED when they changed, whatever else changed) and `add_realm_ids` / `remove_realm_ids` (a change applied to the realms as stored when it is saved, so concurrent additions are all kept). A request that changes `ramdisk_scope` (sends a value other than the computer's current one) cannot be combined with If-Match or `expected_realm_ids` and is refused with 400; send it without them. SSH key changes are paced: after a few key changes on one computer in a short time, installing or replacing a key answers 429 SSH_KEY_CHANGE_COOLDOWN with Retry-After; removing the key (`ssh_public_key: null`) is never held. Turning the /ramdisk on is paced the same way per computer (429 RAMDISK_CHANGE_COOLDOWN); turning it off is never held.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async update(id, data, options) {
@@ -1404,7 +1410,7 @@ export class ComputersServiceBase {
     /**
      * Delete a computer
      *
-     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the call could not confirm that with the computer's server (for example when the server cannot be reached); then they stop answering when the background removal runs. A `GET` of the computer can answer `404` before its URLs do, usually by under a second; when its server is slow or cannot be reached, until the background removal runs. The computer and its data are removed from its server in the background. Your default computer cannot be deleted (403) unless its server has expired.
+     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted (403) unless its server has expired.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async delete(id, options) {
@@ -1520,30 +1526,33 @@ export class ComputersServiceBase {
         }
         // Runtime constraint validation for page
         if (page !== undefined && page !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof page === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(page) ? Number(page) : page;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof page === 'string' && /^-?\d+$/.test(page) ? Number(page) : page;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const page = __named;
-                if (typeof page !== 'number' || !Number.isFinite(page)) {
-                    throw new ValidationError('page must be a finite number', 'page');
+                if (typeof page !== 'number' || !Number.isFinite(page) || !Number.isInteger(page)) {
+                    throw new ValidationError('page must be an integer', 'page');
                 }
                 if (page < 1) {
                     throw new ValidationError('page must be >= 1', 'page');
+                }
+                if (page > 45035996273704) {
+                    throw new ValidationError('page must be <= 45035996273704', 'page');
                 }
             }
         }
         // Runtime constraint validation for limit
         if (limit !== undefined && limit !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof limit === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(limit) ? Number(limit) : limit;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const limit = __named;
-                if (typeof limit !== 'number' || !Number.isFinite(limit)) {
-                    throw new ValidationError('limit must be a finite number', 'limit');
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
                 }
                 if (limit < 1) {
                     throw new ValidationError('limit must be >= 1', 'limit');
@@ -1759,7 +1768,7 @@ export class ComputersServiceBase {
     /**
      * Sync a copied computer with its source
      *
-     * Syncing a copy with its source is not available yet. A request that passes the usual checks (the computer exists and was created by copying, the caller may update it and read its source, and neither is in a state that refuses a sync) is refused with 409 `COMPUTER_SYNC_UNAVAILABLE`, and the computer is left as it was. To get the source's latest files, copy the source computer again.
+     * Syncing a copy with its source is not available. A request that passes the usual checks (the computer exists and was created by copying, the caller may update it and read its source, and neither is in a state that refuses a sync) is refused with 409 `COMPUTER_SYNC_UNAVAILABLE`, and the computer is left as it was. To get the source's latest files, copy the source computer again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async sync(id, options) {
@@ -1867,8 +1876,8 @@ export class ComputersServiceBase {
   because a program that accepts the claim may treat it as full access to the computer, shell included.
   
   A computer in status `failed`, `deleting` or `deleted` cannot be authorized (409).
-  A computer still being set up returns 409. An expired computer also returns 409 for non-admin callers.
-  A quarantined computer, or one whose owner no longer has access to its server, returns 403 for non-admin callers.
+  A computer still being set up returns 409. An expired computer also returns 409.
+  A quarantined computer, or one whose owner no longer has access to its server, returns 403.
   
   Computer programs can verify this claim **offline** using Hoody's public key
   at `GET /api/v1/meta/public-key`. No API round-trip is needed during verification.
@@ -2176,7 +2185,7 @@ export class ComputersServiceBase {
     /**
      * Manage computer
      *
-     * Perform operations on a computer (start, stop, force-stop, restart, pause, resume)
+     * Perform operations on a computer (start, stop, force-stop, restart, pause, resume). Starts are paced per computer: after several starts, restarts or resumes in a short time, the next one answers 429 COMPUTER_START_COOLDOWN with Retry-After; stop, force-stop and pause always work right away.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async __manageComputer(id, operation, data, options) {

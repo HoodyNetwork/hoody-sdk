@@ -1392,7 +1392,7 @@ export class ServersServiceBase {
     /**
      * Get live runtime info for a rented server or subserver
      *
-     * Live CPU, memory and disk usage for a rented physical server (whole-machine rental) or for a free or paid subserver. Safe to poll; values may be a few seconds old. Needs a signed-in session (JWT) on the base API host: auth tokens, HTTP Basic, impersonation and realm requests are refused with 403. A physical server that has subservers answers 409. Subserver runtime may be unavailable (503).
+     * Live CPU, memory and disk usage for a rented physical server (whole-machine rental) or for a free or paid subserver. Safe to poll; values may be a few seconds old. Needs a signed-in session (JWT) on the base API host: auth tokens, HTTP Basic and realm requests are refused with 403. A physical server that has subservers answers 409. Subserver runtime may be unavailable (503).
      */
     async getStats(id, options) {
         const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1480,7 +1480,11 @@ export class ServersServiceBase {
     /**
      * Execute server command
      *
-     * Execute a predefined command on a server. A customer can run only the built-in commands (kexec-reboot, check-uptime, check-memory), and only on a dedicated bare-metal server they rent with a current, active rental. Requires a sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
+     * Execute a predefined command on a server. A customer can run only the built-in commands (check-uptime, check-memory), and only on a dedicated bare-metal server they rent with a current, active rental. Server reboots have their own operations (reboot/graceful and reboot/forced); a reboot command sent here is refused with 400 SERVER_REBOOT_OPERATION_REQUIRED. Requires a sign-in session or HTTP Basic; a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
+     *
+     * By default this call waits up to 1 min 30 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async runCommand(serverId, data, options) {
@@ -1579,12 +1583,17 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
+        }
         return this.http.post(requestUrl, requestData);
     }
     /**
      * Get available commands
      *
-     * Get list of commands available for execution on a server. For a customer the list holds only the built-in commands, and is empty unless the server is a dedicated bare-metal server they rent with a current, active rental. Requires a sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
+     * Get list of commands available for execution on a server. For a customer the list holds only the built-in commands, and is empty unless the server is a dedicated bare-metal server they rent with a current, active rental. Requires a sign-in session or HTTP Basic; a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS. The two reboots, `reboot-graceful` and `reboot-forced`, are listed here with their limits. Run them with the reboot operations, not with execute-command.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async listCommands(serverId, options) {
@@ -1923,6 +1932,214 @@ export class ServersServiceBase {
             items.push(item);
         }
         return items;
+    }
+    /**
+     * Reboot server (graceful)
+     *
+     * Stops your running computers cleanly, then restarts the server. Only on a dedicated bare-metal server you rent with a current, active rental. The server is offline for several minutes. Computers set to start automatically (the default) start again after the reboot; computers with automatic start turned off stay stopped. Both reboots share their limits on this server: at most 10 reboots a day, and the next reboot is possible 25 minutes after a graceful reboot or 10 minutes after a forced one. Requires your own sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS, and so is HTTP Basic.
+     *
+     * By default this call waits up to 1 min 30 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async rebootGraceful(serverId, options) {
+        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: serverId
+        if (serverId === undefined || serverId === null) {
+            throw new ValidationError('serverId is required', 'serverId');
+        }
+        // Path parameter serverId reaches the URL through String(): refuse any other type than its own.
+        if (typeof serverId !== 'string' && (typeof serverId !== 'number' || !Number.isFinite(serverId))) {
+            throw new ValidationError('api.servers.rebootGraceful(serverId): expected string, got ' + (serverId === null ? 'null' : Array.isArray(serverId) ? 'array' : typeof serverId === 'number' ? 'number ' + serverId : typeof serverId), 'serverId');
+        }
+        // Runtime constraint validation for serverId
+        if (serverId !== undefined && serverId !== null) {
+            if (typeof serverId === 'string' && !new RegExp('^[0-9a-f]{24}$').test(serverId)) {
+                throw new ValidationError('serverId must match pattern: ^[0-9a-f]{24}$', 'serverId');
+            }
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/servers/{serverId}/reboot/graceful`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'serverId' + '}', () => {
+            const v = String(serverId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('serverId must not be empty', 'serverId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('serverId must not be a "." or ".." path segment', 'serverId');
+            }
+            return encodeURIComponent(v);
+        });
+        const requestData = {};
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
+        }
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Reboot server (forced)
+     *
+     * Restarts the server immediately; running computers are not stopped first. Unsaved work in them is lost. Only on a dedicated bare-metal server you rent with a current, active rental. The server is offline for several minutes. Computers set to start automatically (the default) start again after the reboot; computers with automatic start turned off stay stopped. Both reboots share their limits on this server: at most 10 reboots a day, and the next reboot is possible 25 minutes after a graceful reboot or 10 minutes after a forced one. Requires your own sign-in session: a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS, and so is HTTP Basic.
+     *
+     * By default this call waits up to 1 min 30 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async rebootForced(serverId, options) {
+        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: serverId
+        if (serverId === undefined || serverId === null) {
+            throw new ValidationError('serverId is required', 'serverId');
+        }
+        // Path parameter serverId reaches the URL through String(): refuse any other type than its own.
+        if (typeof serverId !== 'string' && (typeof serverId !== 'number' || !Number.isFinite(serverId))) {
+            throw new ValidationError('api.servers.rebootForced(serverId): expected string, got ' + (serverId === null ? 'null' : Array.isArray(serverId) ? 'array' : typeof serverId === 'number' ? 'number ' + serverId : typeof serverId), 'serverId');
+        }
+        // Runtime constraint validation for serverId
+        if (serverId !== undefined && serverId !== null) {
+            if (typeof serverId === 'string' && !new RegExp('^[0-9a-f]{24}$').test(serverId)) {
+                throw new ValidationError('serverId must match pattern: ^[0-9a-f]{24}$', 'serverId');
+            }
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/servers/{serverId}/reboot/forced`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'serverId' + '}', () => {
+            const v = String(serverId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('serverId must not be empty', 'serverId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('serverId must not be a "." or ".." path segment', 'serverId');
+            }
+            return encodeURIComponent(v);
+        });
+        const requestData = {};
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
+        }
+        return this.http.post(requestUrl, requestData);
     }
     /**
      * Get available server regions

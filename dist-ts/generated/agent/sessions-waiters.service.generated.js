@@ -67,7 +67,7 @@ export class SessionsWaitersServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -79,9 +79,8 @@ export class SessionsWaitersServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -119,7 +118,7 @@ export class SessionsWaitersServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -129,9 +128,9 @@ export class SessionsWaitersServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -154,12 +153,12 @@ export class SessionsWaitersServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -200,7 +199,6 @@ export class SessionsWaitersServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -293,7 +291,7 @@ export class SessionsWaitersServiceBase {
      */
     async list(id, options, _templateVars) {
         const { state, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.waiters.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.waiters.list');
         // Validate required parameter: id
@@ -413,11 +411,11 @@ export class SessionsWaitersServiceBase {
     /**
      * Wait for an outcome in another session&#x27;s work.
      *
-     * Creates a waiter owned by the path session: it watches another live session of the same realm (target) until one of the named outcomes shows in the target's work, or until the deadline. An outcome is exact (match: an event's kind, tool, exit status, error flag, text or turn outcome, checked on every event) or judged (when: a sentence a model checks against a short window of the target's tool calls, tool results and questions; the target's replies are not evidence, so a worker saying it is done is not taken as done). A judged outcome is found only when the model is confident and points at one event; it is a finding, not a proof. Judged checks run a few seconds after new tool results, at most every 5 seconds, and at once when a target turn ends; each model request, a retried one included, costs a fraction of a cent and counts toward max_checks. When the deadline passes, events already seen get one last check. The end is announced on the path session's stream as event.waiter_done, carrying the waiter; GET reads it while it is retained: at most 64 ended waiters are retained, and those older than 24 hours may be removed. A waiter does not survive a restart of the agent: it then reads outcome interrupted. Idempotency-Key (optional): the same key and body on this session answers the same waiter (200); the same key with another body is 422. X-Hoody-Cwd and X-Hoody-Config-Dir are not read: the path session supplies both.
+     * Creates a waiter owned by the path session: it watches another live session of the same realm (target) until one of the named outcomes shows in the target's work, or until the deadline. An outcome is exact (match: an event's kind, tool, exit status, error flag, text or turn outcome, checked on every event) or judged (when: a sentence a model checks against a short window of the target's tool calls, tool results and questions; the target's replies are not evidence, so a worker saying it is done is not taken as done). A judged outcome is found only when the model is confident and points at one event; it is a finding, not a proof. Judged checks run a few seconds after new tool results, at most every 5 seconds, and at once when a target turn ends; each model request, a retried one included, costs a fraction of a cent and counts toward max_checks. When the deadline passes, events already seen get one last check. The end is announced on the path session's stream as event.waiter_done, carrying the waiter; GET reads it while it is retained: at most 64 ended waiters are retained, and those older than 24 hours may be removed. A waiter does not survive a restart of the agent: it then reads outcome interrupted. While the waiter waits, the path session is kept open even with no client attached, and a session that created a waiter is saved, so the waiter can still be read after the session is closed. Idempotency-Key (optional): the same key and body on this session answers the same waiter (200); the same key with another body is 422. X-Hoody-Cwd and X-Hoody-Config-Dir are not read: the path session supplies both.
      */
     async create(id, data, options, _templateVars) {
         const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.waiters.create', [['realm', 'agentRealm'], ['IdempotencyKey', 'idempotencyKey'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.waiters.create');
         // Validate required parameter: id
@@ -551,7 +549,7 @@ export class SessionsWaitersServiceBase {
      */
     async get(id, waiter_id, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.waiters.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.waiters.get');
         // Validate required parameter: id
@@ -691,7 +689,7 @@ export class SessionsWaitersServiceBase {
      */
     async cancel(id, waiter_id, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.sessions.waiters.cancel', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.waiters.cancel');
         // Validate required parameter: id

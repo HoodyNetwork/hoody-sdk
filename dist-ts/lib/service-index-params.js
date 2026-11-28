@@ -15,8 +15,8 @@
  * has no template mirror and no Node-only import, so the browser bundle can
  * carry it.
  *
- * `agent` is absent on purpose: the hoody-agent-d HTTP gateway is a singleton
- * served at `-agent-1`.
+ * `agent` is absent on purpose: the agent kit serves one HTTP gateway, at
+ * `-agent-1`.
  */
 export const SERVICE_INDEX_PARAMS = Object.freeze({
     browser: Object.freeze(['browser_id']),

@@ -59,7 +59,7 @@ function isArgsObject(first) {
  * A copy of an options object that keeps every key the positional call reads by name: own or inherited,
  * enumerable or not, a getter's value included, minus `omit`. A non-enumerable function (a class method) is not an
  * option. An object spread keeps own enumerable keys only: a retired key that was inherited, non-enumerable or a
- * getter then escaped the generated call's refusal, and an inherited `ifMatch` was dropped without a word.
+ * getter would escape the generated call's refusal, and an inherited `ifMatch` would be dropped without a word.
  */
 function copyOptions(given, omit = []) {
     const out = {};

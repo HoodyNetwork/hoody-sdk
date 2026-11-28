@@ -8,7 +8,7 @@ import type { ProxyAuth, ProxyAuthPolicy } from "./proxy-auth.js";
 import { TunnelSession, type BindResult, type ResumedBind, type HelloResult, type TunnelCloseInfo } from "./tunnel-session.js";
 import { type LocalTarget } from "./tunnel-http-pump.js";
 export type { LocalTarget } from "./tunnel-http-pump.js";
-export type { ConnectOptions, BindOptions, BindResult, JoinTicket, ResumedBind, HelloResult, TunnelCloseInfo } from "./tunnel-session.js";
+export type { ConnectOptions, BindOptions, BindResult, JoinTicket, ResumedBind, HelloResult, TunnelCloseInfo, TunnelBindRevoked } from "./tunnel-session.js";
 export { TunnelSessionError } from "./tunnel-session.js";
 export interface ExposeOptions {
     /**
@@ -63,7 +63,7 @@ export declare function tunnelConnectUrl(computer: string): string;
  * `<project>-<computer>-tunnel-<n>.<server>.<domain>` gives
  * `https://<project>-<computer>-http-<port>.<server>.<domain>`, the proxy's
  * route to that port (kit catalog `http-{port}`). For the BIND_OK of a kit
- * run without HOODY_TUNNEL_PUBLIC_URL_PATTERN, whose `publicUrl` is null.
+ * run with no public URL pattern configured, whose `publicUrl` is null.
  * Undefined for a host of any other shape (a kit reached directly).
  */
 export declare function exposedPortUrl(kitUrl: string, computerPort: number): string | undefined;
@@ -76,7 +76,7 @@ export interface TunnelHandle {
     publicUrl?: string | undefined;
     /** Close the tunnel session. */
     close(): Promise<void>;
-    /** `await using` support; attached only where the runtime has `Symbol.asyncDispose` (Node 20.4+, Bun). */
+    /** `await using` support; attached only where the runtime has `Symbol.asyncDispose` (Node 22.19+ and Bun do). */
     [Symbol.asyncDispose](): Promise<void>;
 }
 /**
@@ -111,7 +111,11 @@ export interface ResumeControl {
      * then rejects with `TunnelResumeAbortedError`.
      */
     signal?: AbortSignal;
-    /** Give up on HELLO_OK after this long (the session's own limit is 30 s). */
+    /**
+     * Give up on HELLO_OK after this long (the session's own limit is 30 s).
+     * Unlike an abort, this does not end the kit's session: one the kit had
+     * already resumed for this attempt stays parked for the next.
+     */
     handshakeTimeoutMs?: number;
 }
 /** A resume attempt was aborted through its `signal`. */
@@ -130,7 +134,7 @@ export interface ResumedTunnel {
         publicUrl?: string | undefined;
     }>;
     close(): Promise<void>;
-    /** `await using` support; attached only where the runtime has `Symbol.asyncDispose` (Node 20.4+, Bun). */
+    /** `await using` support; attached only where the runtime has `Symbol.asyncDispose` (Node 22.19+ and Bun do). */
     [Symbol.asyncDispose](): Promise<void>;
 }
 /**

@@ -379,7 +379,7 @@ export interface ExecRemoteTransport {
 export declare function execRemoteHttpTransport(http: unknown): ExecRemoteTransport;
 /** The longest delay a timer takes (2^31-1 ms); a longer one fires at once. The server caps its own there too. */
 export declare const EXEC_REMOTE_MAX_TIMEOUT_MS: number;
-/** The most frame bytes (UTF-8) kept for a socket's first reader: the server's own per-session queue (SESSION_QUEUE_MAX_BYTES). */
+/** The most frame bytes (UTF-8) kept for a socket's first reader: the same as the server's per-session queue limit. */
 export declare const EXEC_REMOTE_EARLY_MAX_BYTES: number;
 /** Frames are kept for the first reader only this long after `attached`; then they are released. */
 export declare const EXEC_REMOTE_EARLY_WINDOW_MS = 1000;

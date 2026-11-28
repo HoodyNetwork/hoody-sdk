@@ -45,7 +45,7 @@ export type WebSocketFactory = (url: string, protocols?: string | string[], opti
  *
  * The hoody-agent gateway publishes `{seq, event}` (plus `incarnation` and,
  * on the frame that parks a gate, `gate`) rather than a bare typed message.
- * A client that dispatched on `message.type` alone saw NOTHING on that
+ * A client that dispatches on `message.type` alone matches nothing on that
  * stream: the type lives one level down, on `event`.
  *
  * `seq` is the resume cursor. It is monotonic WITHIN an incarnation only —

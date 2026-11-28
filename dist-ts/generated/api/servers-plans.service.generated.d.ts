@@ -111,6 +111,7 @@ export declare abstract class ServersPlansServiceBase {
     quote(options: {
         plan_id: string;
         region?: string;
+        term_months?: number;
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;

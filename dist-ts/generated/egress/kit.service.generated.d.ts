@@ -31,9 +31,8 @@ export declare abstract class KitServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -80,7 +79,7 @@ export declare abstract class KitServiceBase {
     /**
      * Service health check
      *
-     * Returns the standardized 9-field health response. Unauthenticated.
+     * Returns the standardized 9-field health response. Unauthenticated. `HEAD` on this path returns the same head without a body; other methods return `405` with `Allow: GET, HEAD`.
      */
     getHealth(_templateVars?: {
         projectId?: string;

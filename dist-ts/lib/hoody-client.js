@@ -76,7 +76,7 @@ function hookEventsLogout(client) {
  * in a page, the location in a worker, or only its origin (a blob: or data:
  * worker). It is the rule of the generated transports (_transportBase in
  * generated/client.ts and both HTTP clients), which are generator-emitted and
- * module-private; a unit test checks the two agree.
+ * module-private.
  */
 function hasPage() {
     const g = globalThis;
@@ -93,10 +93,10 @@ const DEFAULT_BASE_URL = 'https://api.hoody.com';
  * when no baseURL was given and there is no page: HOODY_BASE_URL, else
  * HOODY_API_URL (the variables the CLI reads), else the public API. It is read
  * as the account API unless the caller set target; a kit client gets no
- * built-in host, since no public kit URL exists without a computer. Before
- * this an omitted base was '' and every account call failed with "fetch() URL
- * is invalid": nothing in a Hoody computer or an exec script sets either
- * variable. On a page, and for any given baseURL, nothing changes.
+ * built-in host, since no public kit URL exists without a computer. Without
+ * this an omitted base would be '' and every account call would fail with
+ * "fetch() URL is invalid": nothing in a Hoody computer or an exec script sets
+ * either variable. On a page, and for any given baseURL, nothing changes.
  */
 function withDefaultBaseURL(config) {
     // Refuse retired keys on the caller's own object, before the spread below
@@ -413,23 +413,22 @@ export class HoodyClient extends GeneratedHoodyClient {
         return HoodyClient.listDesktopEnvironments();
     }
     /**
-     * Build a desktop URL for a computer. `desktop-{N}` is a public reverse-proxy
-     * alias: the proxy injects the desktop/redirect query params and the terminal
-     * kit 302s the browser to display-{N+OFFSET} (default OFFSET=1600 server-side).
+     * Build a desktop URL for a computer. Opening `desktop-{N}` in a browser
+     * redirects it to display-{N+OFFSET} (the offset is chosen by the server).
      *
      * Net browser-visible navigation: `desktop-{N}` → `display-{N+OFFSET}`.
      *
      * @param computer - Computer object with project_id, id, and server fields.
      * @param options.serviceIndex - Desktop instance index (default: 1). Distinct
-     *   from regular terminal indices — the proxy offsets internally.
-     * @param options.desktopEnv - Desktop environment string (default: server-side
-     *   xfce). Only appended to the URL when explicitly provided, so the proxy's
-     *   default kicks in otherwise.
+     *   from regular terminal indices.
+     * @param options.desktopEnv - Desktop environment string (default: xfce).
+     *   Only appended to the URL when explicitly provided, so the default applies
+     *   otherwise.
      */
     getDesktopUrl(computer, options) {
         const baseUrl = this.getKitUrl('desktop', computer, options?.serviceIndex ?? 1);
         const env = options?.desktopEnv;
-        // Suppress when env matches the proxy default (xfce) — keeps the URL clean
+        // Suppress when env matches the default (xfce) — keeps the URL clean
         // and consistent with the CLI/workspaces helpers.
         if (!env || env === 'xfce')
             return baseUrl;

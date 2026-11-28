@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ServersSubscriptionsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiServersSubscriptionsListResponse, ApiServersSubscriptionsBuyRequest, ApiServersSubscriptionsBuyResponse, ApiServersSubscriptionsGetResponse, ApiServersSubscriptionsQuoteResponse, ApiServersSubscriptionsUpgradeRequest, ApiServersSubscriptionsUpgradeResponse, ApiServersSubscriptionsPayRequest, ApiServersSubscriptionsPayResponse, ApiServersSubscriptionsCancelResponse } from '../types.js';
+import type { ApiServersSubscriptionsListResponse, ApiServersSubscriptionsBuyRequest, ApiServersSubscriptionsBuyResponse, ApiServersSubscriptionsGetResponse, ApiServersSubscriptionsListPeriodsResponse, ApiServersSubscriptionsListHistoryResponse, ApiServersSubscriptionsQuoteResponse, ApiServersSubscriptionsUpgradeRequest, ApiServersSubscriptionsUpgradeResponse, ApiServersSubscriptionsPayRequest, ApiServersSubscriptionsPayResponse, ApiServersSubscriptionsSetBillingTermRequest, ApiServersSubscriptionsSetBillingTermResponse, ApiServersSubscriptionsCancelResponse } from '../types.js';
 import type { SetSubserverSubscriptionAutoRenewPatchRequest, SetSubserverSubscriptionAutoRenewPatchResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 export declare abstract class ServersSubscriptionsServiceBase {
@@ -96,7 +96,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
     /**
      * Buy a paid subserver (charges immediately)
      *
-     * Charges the first month from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region.
+     * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     buy(data: ApiServersSubscriptionsBuyRequest, options?: {
@@ -143,15 +143,68 @@ export declare abstract class ServersSubscriptionsServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiServersSubscriptionsGetResponse>;
     /**
-     * Quote an upgrade or a payment
+     * Billed periods of one of your paid subserver subscriptions
      *
-     * `action=upgrade` with `plan_id` prices the upgrade for the rest of the period; `action=pay` prices a late payment.
+     * Every period this subscription was billed for, newest first: dates, charge, the billing term it was sold on (with its free months and discount), the term the subscription asked for and, when they differ, why (term_fallback).
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    listPeriods(id: string, options?: {
+        limit?: number;
+        offset?: number;
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiServersSubscriptionsListPeriodsResponse>;
+    /**
+     * History of one of your paid subserver subscriptions
+     *
+     * What happened to this subscription, newest first: purchase, upgrades, payments, renewals (with the term billed and why it differs from the term asked for), billing term switches, auto-renew changes, holds, refunds, closing, and the notices sent about it. Pages of up to 100; pass next_cursor as cursor for the next page.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    listHistory(id: string, options?: {
+        limit?: number;
+        cursor?: string;
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiServersSubscriptionsListHistoryResponse>;
+    /**
+     * Quote an upgrade, a payment or a billing term switch
+     *
+     * `action=upgrade` with `plan_id` prices the upgrade for the rest of the period (both plans priced on the current period's term); `action=pay` prices a late payment (`term_months` optional, default 1 month); `action=switch` with `term_months` shows what the next renewal would charge on that term (nothing is charged now).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     quote(id: string, options: {
-        action: "upgrade" | "pay";
+        action: "upgrade" | "pay" | "switch";
         plan_id?: string;
         region?: string;
+        term_months?: number;
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -194,9 +247,9 @@ export declare abstract class ServersSubscriptionsServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiServersSubscriptionsUpgradeResponse>;
     /**
-     * Pay a held subscription and resume it (charges one month)
+     * Pay a held subscription and resume it (charges one billing term, one month by default)
      *
-     * Charges one month starting today (the renewal day moves to today) and resumes the subserver from its host. Months spent on hold are never charged. A failed paid recovery is retried at no charge while the period it paid for is still current, its charge was not refunded and no later recovery succeeded; quote action=pay to see the charge. A subserver permanently deleted after its hold (wiping, or since deleted) cannot be paid for (409, nothing charged). Returns 202 with the operation to poll.
+     * Charges one month starting today, or the billing term `term_months` names (the renewal day moves to today), and resumes the subserver from its host. Months spent on hold are never charged. A failed paid recovery is retried at no charge while the period it paid for is still current, its charge was not refunded and no later recovery succeeded; quote action=pay to see the charge. A subserver permanently deleted after its hold (wiping, or since deleted) cannot be paid for (409, nothing charged). Returns 202 with the operation to poll.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     pay(id: string, data: ApiServersSubscriptionsPayRequest, options?: {
@@ -217,6 +270,30 @@ export declare abstract class ServersSubscriptionsServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiServersSubscriptionsPayResponse>;
+    /**
+     * Choose the billing term of the next renewal
+     *
+     * Sets the term (in calendar months) the next renewal bills, for example 12 to renew yearly or 1 to go back to monthly. Nothing is charged now and the subserver is not restarted: the current period runs to paid_through, then renews on the chosen term at its price then. Sending the current term cancels a scheduled switch. Monthly is always accepted; a longer term only while the plan sells it (409 BILLING_TERM_NOT_AVAILABLE). Active subscriptions only. Quote first with action=switch to see the renewal charge.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    setBillingTerm(id: string, data: ApiServersSubscriptionsSetBillingTermRequest, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiServersSubscriptionsSetBillingTermResponse>;
     /**
      * Cancel a paid subserver subscription
      *

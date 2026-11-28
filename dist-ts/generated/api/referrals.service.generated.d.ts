@@ -55,7 +55,7 @@ export declare abstract class ReferralsServiceBase {
     /**
      * Show your referral program status
      *
-     * Whether this account can join the referral program, its codes and referral links, its level and share this month, banded counts of the people it referred (signed up, paying, active: "0", "fewer_than_3", or the exact number from 3) and its referral credit: pending (in the 60-day hold), available (spendable on servers), reversed and owed. Never shows who was referred. JWT, or an auth token with financial.wallet.read; HTTP Basic and an impersonating session are refused, and so is a token limited to realms.
+     * Whether this account can join the referral program, its codes and referral links, its level and share this month, banded counts of the people it referred (signed up, paying, active: "0", "fewer_than_3", or the exact number from 3) and its referral credit: pending (in the 60-day hold), available (spendable on servers), reversed and owed. Never shows who was referred. JWT, or an auth token with financial.wallet.read; HTTP Basic is refused, and so is a token limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     get(options?: {

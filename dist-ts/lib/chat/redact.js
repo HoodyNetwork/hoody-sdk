@@ -14,8 +14,8 @@
  *   - REPL readline history file.
  *   - HOODY_CHAT_DEBUG=1 stderr output.
  *
- * Known residuals: base64-wrapped secrets, secrets split across multiple
- * turns, novel token shapes not in the pattern set, non-ASCII tokens.
+ * Matching is by the patterns above: a secret that is base64-wrapped, split across
+ * several turns, outside the pattern set or non-ASCII is written as typed.
  * In-memory API history keeps raw text so the LLM still sees what the
  * user typed, except Bot URL key secrets: service-client.ts removes those
  * from the question and history before they are sent, and the renderer
@@ -25,14 +25,16 @@ import { redactBotKeys as redactBotKeyValues, maskChallengeLinks } from '../reda
 // Common secret-shape patterns, kept in sync with the Hoody chat service.
 export const SECRET_PATTERNS = Object.freeze([
     // Real Hoody token shape is hdy_<24hex>_<48hex> — the `_` separator (and JWT
-    // base64url `-`) are NOT in [a-zA-Z0-9], so the old class stopped at the first
-    // underscore and left the high-entropy second half in the clear. Match the full value.
+    // base64url `-`) are NOT in [a-zA-Z0-9], so a [a-zA-Z0-9] class would stop at the first
+    // underscore and leave the high-entropy second half in the clear. Match the full value.
     /hdy_[A-Za-z0-9_-]{20,}/,
     /sk-[a-zA-Z0-9_\-]{20,}/,
     /Bearer\s+[a-zA-Z0-9._\-]{20,}/i,
     // A JWT: a run of token characters holding `eyJ` and 30 more before a dot, then 10 or more.
-    // Matched once per run (the left boundary), not once per `eyJ`, so the scan is linear.
-    /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*?eyJ[A-Za-z0-9_-]{30})[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{10,}/,
+    // Matched once per run (the left boundary), not once per `eyJ`, so the scan is linear. The match
+    // also takes every further `.segment` (the signature, and a JWE's extra parts), so redaction does
+    // not leave the signature behind; each repetition starts at a dot its class cannot contain.
+    /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*?eyJ[A-Za-z0-9_-]{30})[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)*/,
     /[0-9a-fA-F]{65,}/,
     /ghp_[a-zA-Z0-9]{30,}/,
     /gho_[a-zA-Z0-9]{30,}/,
@@ -50,8 +52,7 @@ export const SECRET_PATTERNS = Object.freeze([
 /**
  * Sensitive flag names — value following any of these is redacted.
  * MUST match the shared argv sanitizer's sensitive set verbatim so the two
- * code paths agree on which flag values to redact. Parity is locked by
- * a dedicated unit test.
+ * code paths agree on which flag values to redact.
  */
 export const SENSITIVE_FLAGS = new Set([
     // Authentication — user-facing CLI flags the chat surface can observe.

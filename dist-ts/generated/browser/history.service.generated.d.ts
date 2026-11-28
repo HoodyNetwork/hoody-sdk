@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in HistoryService.
  */
 import { HttpClient } from '../http-client.js';
-import type { BrowserHistoryListResponse, BrowserHistoryClearResponse } from '../types.js';
+import type { BrowserHistoryListResponse, BrowserHistoryClearRequest, BrowserHistoryClearResponse } from '../types.js';
 export declare abstract class HistoryServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -31,9 +31,8 @@ export declare abstract class HistoryServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -80,7 +79,7 @@ export declare abstract class HistoryServiceBase {
     /**
      * Query browsing history
      *
-     * Returns paginated browsing history entries with optional filters. History is stored persistently. History is recorded for all navigations including API-triggered and manual browsing.
+     * Returns paginated browsing history entries with optional filters. A filter that is present but empty (`?domain=`) is refused with `400 VALIDATION_ERROR`, as are a `limit` or `offset` that are not whole numbers. History is stored persistently. History is recorded for all navigations including API-triggered and manual browsing.
   
   **Scope**: through a `browser-{N}` service hostname the history is browser `N`'s only: `browser_id` defaults to `N`, and any other value is refused with `400 INSTANCE_SELECTOR_CONFLICT`. Against a bare server, omitting `browser_id` returns every instance's history.
   
@@ -117,13 +116,13 @@ export declare abstract class HistoryServiceBase {
     /**
      * Delete browsing history
      *
-     * Deletes browsing history entries matching the given filters. Without filters, deletes all history.
+     * Deletes browsing history entries matching the given filters. The only filters are `before` and `browser_id`, in the query or a JSON object body; any other parameter (`domain`, `since`, `limit`, `offset` filter `GET /history` only) is refused with `400 VALIDATION_ERROR`, and so is a JSON body that is not an object. The instance address parameters (`browser_host`, `browser_port`) and `start` are accepted and filter nothing; `display` is accepted only through a `browser-{N}` service hostname (the route's own) and is `400 VALIDATION_ERROR` elsewhere. Without filters, deletes all history. A filter that is present but empty (`?before=`, a JSON `null`) is refused with `400 VALIDATION_ERROR`; it never widens the delete.
   
   **Scope**: through a `browser-{N}` service hostname only browser `N`'s history is deleted: `browser_id` defaults to `N`, and any other value is refused with `400 INSTANCE_SELECTOR_CONFLICT`. Against a bare server, omitting `browser_id` deletes every instance's history.
   
   Page changes made before the delete that were not yet written (a page's same-document URL changes are written at most once a second) are covered too: they are not recorded afterwards.
      */
-    clear(options?: {
+    clear(data?: BrowserHistoryClearRequest, options?: {
         before?: string;
         browser_id?: string;
         signal?: AbortSignal;

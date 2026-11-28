@@ -55,11 +55,9 @@ export declare abstract class AiServiceBase {
     /**
      * Get free AI usage for your servers
      *
-     * For each server you own, how much of its free AI allowance is used, per lane, as a percent rounded down to a step of 10, with an estimate of when usage drops back. The allowance belongs to the server: every computer on it counts toward the same percent. A server whose reading cannot be taken right now is listed as unavailable. Auth tokens need the computers.read permission and must not be limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
+     * For each server you own, how much of its free AI allowance is used, per lane, as a percent rounded down to a step of 10, with an estimate of when usage drops back. The allowance belongs to the server: every computer on it counts toward the same percent. A server whose reading cannot be taken right now is listed as unavailable. Auth tokens need the computers.read permission and must not be limited to realms. It covers the whole account: call it on the base domain (a realm URL answers 403).
      */
     getFreeUsage(options?: {
-        _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

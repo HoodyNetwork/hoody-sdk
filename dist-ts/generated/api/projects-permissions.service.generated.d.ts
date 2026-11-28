@@ -55,7 +55,7 @@ export declare abstract class ProjectsPermissionsServiceBase {
     /**
      * List project permissions
      *
-     * List all users who have been granted access to this project with their permission levels. Supports pagination and sorting. An auth token needs at least one of `projects.members.invite`, `projects.members.remove` or `projects.members.change_roles` (403 otherwise).
+     * List all users who have been granted access to this project with their permission levels. Supports pagination and sorting. An auth token needs at least one of `projects.members.invite`, `projects.members.remove` or `projects.members.change_roles` and must not be limited to realms (403 otherwise; use a session or an unrestricted token).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     list(id: string, options?: {
@@ -103,7 +103,7 @@ export declare abstract class ProjectsPermissionsServiceBase {
     /**
      * Grant project access
      *
-     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`. Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found".
+     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`, plus `projects.members.change_roles` for a level above "read". Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found".
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     add(id: string, data: ApiProjectsPermissionsAddRequest, options?: {

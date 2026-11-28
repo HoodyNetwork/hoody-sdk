@@ -31,9 +31,8 @@ export declare abstract class CodeServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -108,8 +107,8 @@ export declare abstract class CodeServiceBase {
   ## Which instance
   
   Inside a Hoody computer the `code-{N}` hostname selects the
-  instance, as for `GET /api/v1/code`: the edge proxy sets `id` to `N`
-  and overrides any value sent. To stop instance 5, send this request
+  instance, as for `GET /api/v1/code`: `id` is set to `N`, overriding
+  any value sent. To stop instance 5, send this request
   to the `code-5` service URL. `id` is required, and read with the same
   strict rules as on `GET /api/v1/code`.
   
@@ -117,8 +116,8 @@ export declare abstract class CodeServiceBase {
   
   An instance whose editor has had no open connection for the
   deployment's idle timeout is stopped as if by this operation. The
-  timeout is three hours unless the operator set another or turned it
-  off. Three hours is also how long the editor keeps a disconnected
+  timeout is three hours.
+  Three hours is also how long the editor keeps a disconnected
   session's terminals and extension host for a reconnect, so with the
   default settings nothing a user could still have reconnected to is
   ended by it.

@@ -130,7 +130,7 @@ function processVersions() {
 function unsafeBuiltinMessage(cause) {
     const v = processVersions() ?? {};
     const why = cause instanceof Error ? cause.message : String(cause);
-    // Node 20 and older have no built-in WebSocket at all: nothing to blame on it.
+    // This runtime has no built-in WebSocket at all: nothing to blame on it.
     if (typeof globalThis.WebSocket !== "function") {
         return (`hoody-sdk: Node ${v.node ?? "unknown"} has no built-in WebSocket and the \`ws\` package ` +
             `could not be loaded (${why}). Install \`ws\` (\`npm install ws\`), or use an official Node 22.23.0+, 24.17.0+ or 26.3.1+.`);
@@ -862,9 +862,8 @@ export class CurlChannel {
             else {
                 const signal = opts.signal;
                 const onAbort = () => {
-                    // Reject the caller's promises IMMEDIATELY on abort. Previously
-                    // we only sent the cancel frame to the server and waited for the
-                    // server's `cancelled` ack to reject — but if the WS is slow,
+                    // Reject the caller's promises IMMEDIATELY on abort, not on the
+                    // server's `cancelled` ack to the cancel frame: if the WS is slow,
                     // dead, or the server never sends `cancelled`, the caller's
                     // `await stream.start` would hang forever. Spec says fetch should
                     // reject with AbortError on signal abort regardless of network.
@@ -873,7 +872,7 @@ export class CurlChannel {
                 };
                 signal.addEventListener("abort", onAbort, { once: true });
                 // `end` settles on every terminal path. Without this a signal reused
-                // across requests (or one that never aborts) kept each finished
+                // across requests (or one that never aborts) would keep each finished
                 // stream reachable through its listener.
                 const detach = () => signal.removeEventListener("abort", onAbort);
                 stream.end.then(detach, detach);
@@ -925,8 +924,8 @@ export class CurlChannel {
                 stream._rejectStart(err);
                 stream._rejectEnd(err);
                 stream._errorBody(err);
-                // BUGFIX: previously omitted _errorEvents — an SSE consumer
-                // parked on `events[Symbol.asyncIterator]().next()` would hang
+                // _errorEvents too: an SSE consumer parked on
+                // `events[Symbol.asyncIterator]().next()` would otherwise hang
                 // forever.
                 stream._errorEvents(err);
                 this.streams.delete(streamId);
@@ -1006,7 +1005,7 @@ export class CurlChannel {
                 // in-flight streams MUST ride the upcoming
                 // reconnect — they're already attached to `connectionReady` via
                 // `whenReady()`, which loops onto the renewed instance after
-                // SUPERSEDED. Renew BEFORE scheduleReconnect (which no longer renews);
+                // SUPERSEDED. Renew BEFORE scheduleReconnect (which does not renew);
                 // do NOT reject/clear the queued streams here, or pre-hello requests
                 // would fail spuriously on every transient transport-construction
                 // hiccup instead of waiting for a later successful socket.
@@ -1317,7 +1316,7 @@ export class CurlChannel {
      * timers and schedules no reconnect, and every later message is ignored.
      * Only then is the socket closed: with 1000, because the WebSocket API
      * accepts only 1000 or 3000-4999 from a client (a `close(1009)` throws and
-     * used to leave the socket open and the channel reconnecting). `reportCode`
+     * would leave the socket open and the channel reconnecting). `reportCode`
      * is what the `onClose` hook is told; it never goes on the wire.
      */
     failLocal(ws, err, reportCode) {
@@ -1508,11 +1507,11 @@ export class CurlChannel {
                 const s = this.streams.get(m.stream_id);
                 if (s) {
                     // CRITICAL ordering: close both body AND events streams BEFORE
-                    // resolving end. Previously _closeEvents was wired via
-                    // `this.end.then(onEnd)` which scheduled a microtask AFTER
-                    // `_resolveEnd`, leaving a window where a consumer that awaited
-                    // `end` and then iterated `events` would push a waiter to a queue
-                    // that wouldn't be drained until the next microtask.
+                    // resolving end. Closing events via `this.end.then(onEnd)` would
+                    // schedule a microtask AFTER `_resolveEnd`, leaving a window where
+                    // a consumer that awaited `end` and then iterated `events` would
+                    // push a waiter to a queue that wouldn't be drained until the next
+                    // microtask.
                     s._closeBody();
                     s._closeEvents();
                     s._resolveEnd(m);
@@ -1721,10 +1720,9 @@ async function buildCurlRequest(input, init, defaults, signal) {
         const h = new Headers(init.headers);
         h.forEach((v, k) => inboundHeaders.set(k, v));
     }
-    // BUGFIX: per WHATWG fetch §5.1
+    // Per WHATWG fetch §5.1
     // step 34, `init.body` being PRESENT (even as null) MUST replace the input
-    // body. The old `init.body !== null` guard meant `{ body: null }` was a
-    // no-op — callers couldn't strip a Request body.
+    // body, so `{ body: null }` strips a Request body.
     if ("body" in init) {
         body = (init.body ?? null);
     }
@@ -1742,8 +1740,7 @@ async function buildCurlRequest(input, init, defaults, signal) {
     inboundHeaders.forEach((v, k) => {
         const lk = k.toLowerCase();
         // Skip hop-by-hop / proxy-managed headers. Forward Content-Type for ANY
-        // body type (was previously gated on `typeof body === 'string'`, which
-        // dropped caller-set Content-Type for binary/blob bodies).
+        // body type, binary and blob bodies included.
         if (lk === "host" || lk === "content-length" || lk === "connection")
             return;
         headers[k] = v;
@@ -1761,10 +1758,9 @@ async function buildCurlRequest(input, init, defaults, signal) {
     // follow_redirects=false achieves 'manual'; 'error' is implemented client-side
     // in buildResponse via the status range check.
     //
-    // BUGFIX: when input is a `Request` object,
-    // `init.redirect` falls back to `input.redirect`. Previously the SDK only
-    // read `init.redirect`, so `fetch(new Request(url, { redirect: "manual" }))`
-    // lost the redirect mode.
+    // When input is a `Request` object,
+    // `init.redirect` falls back to `input.redirect`, so
+    // `fetch(new Request(url, { redirect: "manual" }))` keeps the redirect mode.
     const inputRedirect = typeof input === "object" && input !== null && input instanceof Request
         ? input.redirect
         : undefined;
@@ -2190,7 +2186,7 @@ function serializeSseEvent(ev) {
     if (ev.id !== undefined)
         lines.push(`id: ${sanitizeSseField(ev.id)}`);
     if (ev.retry !== undefined) {
-        // BUGFIX: the TS type is `number` but the
+        // The TS type is `number` but the
         // wire value comes from `JSON.parse` of an untrusted server frame — a
         // hostile server can send a string with embedded CRLF that bypasses
         // event/id sanitization. Coerce + clamp to a finite non-negative int
@@ -2212,7 +2208,7 @@ function serializeSseEvent(ev) {
 // ════════════════════════════════════════════════════════════════════════
 // hoody-sdk: retired method names
 // ════════════════════════════════════════════════════════════════════════
-// Renamed in the naming freeze; each refuses, naming the new method.
+// Renamed methods; each refuses, naming the new method.
 import { retireMethods } from "./retired-accessor.js";
 retireMethods(CurlChannel, "CurlChannel", { open: "CurlChannel.connect()" });
 retireMethods(CurlChannelStream.prototype, "CurlChannelStream", { body: "readBytes()" });

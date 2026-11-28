@@ -599,11 +599,11 @@ export class VaultServiceBase {
     /**
      * Get vault key
      *
-     * Retrieve a specific key-value pair from your encrypted vault by key name. Auth tokens need both vault_access: true and the resources.vault permission.
+     * Retrieve a specific key-value pair from your encrypted vault by key name. A key that does not exist answers 404; send `if_missing=empty` to get a 200 answer with `value: null` and no ETag header instead. Auth tokens need both vault_access: true and the resources.vault permission.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async get(key, options) {
-        const { realm_id, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { realm_id, if_missing, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Validate required parameter: key
         if (key === undefined || key === null) {
             throw new ValidationError('key is required', 'key');
@@ -628,6 +628,12 @@ export class VaultServiceBase {
         if (realm_id !== undefined && realm_id !== null) {
             if (typeof realm_id === 'string' && !new RegExp('^[0-9a-fA-F]{24}$').test(realm_id)) {
                 throw new ValidationError('realm_id must match pattern: ^[0-9a-fA-F]{24}$', 'realm_id');
+            }
+        }
+        // Runtime constraint validation for if_missing
+        if (if_missing !== undefined && if_missing !== null) {
+            if (!['empty'].includes(if_missing)) {
+                throw new ValidationError('if_missing must be one of: empty', 'if_missing');
             }
         }
         // Build URL with realm support (host scope + optional operation override)
@@ -659,6 +665,9 @@ export class VaultServiceBase {
         requestData.query = {};
         if (realm_id !== undefined) {
             requestData.query['realm_id'] = realm_id;
+        }
+        if (if_missing !== undefined) {
+            requestData.query['if_missing'] = if_missing;
         }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);

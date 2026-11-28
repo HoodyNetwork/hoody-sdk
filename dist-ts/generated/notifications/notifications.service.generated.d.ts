@@ -33,9 +33,8 @@ export declare abstract class NotificationsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -171,10 +170,10 @@ export declare abstract class NotificationsServiceBase {
      *
      * Streams new notifications as they are written.
   
-  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` (see `WS_ALLOWED_ORIGINS`) is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit (`WS_MAX_CONNECTIONS_PER_IP`) sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages (`WS_MAX_MESSAGES_PER_MINUTE`, text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
+  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
   - **Server-Sent Events**: any other GET returns `200 text/event-stream`. Each event's `data` is one JSON message described in `x-async-api`; the first is `connected`. The `retry` field asks EventSource to reconnect after 3 seconds. The stream ends when the server shuts down.
   
-  Both transports send a `heartbeat` message (WebSocket: every `WS_HEARTBEAT_INTERVAL` ms, first one interval after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
+  Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first one 30 seconds after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
   
   `displays` is required for SSE. For WebSocket it is optional: without it no notification is delivered until the client sends a `subscribe` message. The protocol Ping and the `heartbeat` message are sent either way.
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
@@ -214,10 +213,10 @@ export declare abstract class NotificationsServiceBase {
      *
      * Streams new notifications as they are written.
   
-  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` (see `WS_ALLOWED_ORIGINS`) is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit (`WS_MAX_CONNECTIONS_PER_IP`) sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages (`WS_MAX_MESSAGES_PER_MINUTE`, text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
+  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
   - **Server-Sent Events**: any other GET returns `200 text/event-stream`. Each event's `data` is one JSON message described in `x-async-api`; the first is `connected`. The `retry` field asks EventSource to reconnect after 3 seconds. The stream ends when the server shuts down.
   
-  Both transports send a `heartbeat` message (WebSocket: every `WS_HEARTBEAT_INTERVAL` ms, first one interval after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
+  Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first one 30 seconds after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
   
   `displays` is required for SSE. For WebSocket it is optional: without it no notification is delivered until the client sends a `subscribe` message. The protocol Ping and the `heartbeat` message are sent either way.
      */
@@ -254,7 +253,7 @@ export declare abstract class NotificationsServiceBase {
   
   Dismissed notifications are left out: a row is hidden when its id was dismissed globally or for its own display. Rows without an id are left out and do not count toward `limit`.
   
-  Without `username` or `session`, every history file is read (the same files the stream watches, including user session files), and only rows for the requested displays are returned. So any notification the stream delivered can be fetched again here, unless it was dismissed or has expired (`NOTIFICATION_TTL_MS`). `username`/`session` narrow the read to that user's (and session's) files: both -> `{username}-{session}-notifications.json`; `username` only -> that user's session files and `{username}-display-N` files; `session` only -> `*-{session}` files. Rows are still filtered by display.
+  Without `username` or `session`, every history file is read (the same files the stream watches, including user session files), and only rows for the requested displays are returned. So any notification the stream delivered can be fetched again here, unless it was dismissed or has expired. `username`/`session` narrow the read to that user's (and session's) files: both -> `{username}-{session}-notifications.json`; `username` only -> that user's session files and `{username}-display-N` files; `session` only -> `*-{session}` files. Rows are still filtered by display.
      */
     list(display: string, options?: {
         limit?: number;

@@ -238,13 +238,14 @@ export function sleepUnlessAborted(ms, signal) {
     });
 }
 /**
- * A kit of a computer that has just come up answers 502 BACKEND_GATEWAY_ERROR until it is
+ * A kit of a computer that has just come up answers 502 BACKEND_GATEWAY_ERROR (503 COMPUTER_STARTING
+ * while its first start is still running) until it is
  * listening, about 10 s after the computer reports `running`. Under the default policy a failure
  * isKitStarting() accepts may go again, at most KIT_STARTING_MAX_DELAY_MS apart (a Retry-After is
  * honoured as sent), within the client's `kitStartingWaitMs` of waiting in all
  * (KIT_STARTING_WAIT_MS unless set; 0 turns the wait off). Which requests may go again is still
  * shouldRetryFailure's answer: an idempotent method, never a responseIsFinal request. When the
- * wait runs out, the request fails with KIT_NOT_READY (kitNotReadyMessage).
+ * wait runs out, the request fails with KIT_NOT_READY (kitNotReadyMessage), keeping the answer's status.
  */
 export const KIT_STARTING_MAX_DELAY_MS = 5000;
 export const KIT_STARTING_WAIT_MS = 20_000;
@@ -256,9 +257,12 @@ export const KIT_NOT_READY = 'KIT_NOT_READY';
  * is (also final).
  */
 export const REQUEST_REFUSED = 'REQUEST_REFUSED';
-/** True for the answer a kit gives while it is still starting: a 502 with code `BACKEND_GATEWAY_ERROR`. */
+/**
+ * True for the answer a kit gives while it is still starting: a 502 with code `BACKEND_GATEWAY_ERROR`,
+ * or the edge's 503 `COMPUTER_STARTING` (a program's first start is still running; it sends Retry-After).
+ */
 export function isKitStarting(error) {
-    return error.status === 502 && error.code === 'BACKEND_GATEWAY_ERROR';
+    return (error.status === 502 && error.code === 'BACKEND_GATEWAY_ERROR') || (error.status === 503 && error.code === 'COMPUTER_STARTING');
 }
 /** The `kitStartingWaitMs` a client runs with: KIT_STARTING_WAIT_MS when unset, else a whole number of milliseconds, 0 or more. */
 export function resolveKitStartingWaitMs(value) {

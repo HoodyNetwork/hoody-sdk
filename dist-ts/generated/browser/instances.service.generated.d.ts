@@ -31,9 +31,8 @@ export declare abstract class InstancesServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -89,9 +88,11 @@ export declare abstract class InstancesServiceBase {
   - Configure browser emulation (user agent, viewport, geolocation)
   - Set locale and timezone for accurate geolocation
   
-  **Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata. Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
+  **Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata, read live for at most 2 s, else the last known copy (use `/tabs?start=false` for a live tab list). Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
   
-  **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). Options travel in the query string here, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `/start` and `/restart` accept only GET; an option set that does not fit in the query is passed in the JSON body of a `POST /browse`, `POST /eval` or `POST /cookies` that starts the instance.
+  **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
+  
+  **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
@@ -128,6 +129,14 @@ export declare abstract class InstancesServiceBase {
         firefoxExecutablePath?: string;
         showDevtools?: boolean;
         userProfile?: Record<string, unknown>;
+        isMobile?: boolean;
+        hasTouch?: boolean;
+        colorScheme?: "light" | "dark" | "no-preference";
+        reducedMotion?: "reduce" | "no-preference";
+        forcedColors?: "active" | "none";
+        permissions?: string[];
+        webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp";
+        expectedGeneration?: string;
         stealth?: boolean;
         iframe?: boolean;
         iframe_url?: string;
@@ -159,9 +168,11 @@ export declare abstract class InstancesServiceBase {
      *
      * Stops the addressed browser instance and releases its resources.
   A success does not guarantee that its process has already exited: while that is unconfirmed, a start at the same address is refused with `502 INSTANCE_QUARANTINED`.
+  With `expectedGeneration`, only the instance with that `instanceGeneration` is stopped: another instance, one still starting, or none answers `409 INSTANCE_CHANGED` and nothing stops.
      */
     stop(options?: {
         browser_id?: string;
+        expectedGeneration?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -187,8 +198,10 @@ export declare abstract class InstancesServiceBase {
     /**
      * Restart browser instance
      *
-     * Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. Browser state (cookies, tabs, console/network buffers) is reset.
-  Accepts the same parameters as `/start`.
+     * Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. The merged options are checked before the instance is stopped (Firefox-only rules, extension rules, proxy credentials, the display value, the `launchArguments` rules, the 96 KiB cap): a failure answers `400 VALIDATION_ERROR` and the running instance is left as it was. Launch input that only the new browser can check (a path the browser user cannot reach though the server can, a Web Store id the store does not know) is found after the stop: that restart answers `400 VALIDATION_ERROR` and leaves no instance. Browser state (cookies, tabs, console/network buffers) is reset.
+  
+  `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
+  Accepts the same parameters as `/start`, in the query or, with `POST /restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
      */
     restart(options?: {
         browser_id?: string;
@@ -223,6 +236,15 @@ export declare abstract class InstancesServiceBase {
         firefoxExecutablePath?: string;
         showDevtools?: boolean;
         userProfile?: Record<string, unknown>;
+        isMobile?: boolean;
+        hasTouch?: boolean;
+        colorScheme?: "light" | "dark" | "no-preference";
+        reducedMotion?: "reduce" | "no-preference";
+        forcedColors?: "active" | "none";
+        permissions?: string[];
+        webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp";
+        expectedGeneration?: string;
+        unset?: string;
         stealth?: boolean;
         iframe?: boolean;
         iframe_url?: string;
@@ -329,8 +351,9 @@ export declare abstract class InstancesServiceBase {
   paired 1:1 with the `browser-{N}` instance that owns the debugging session. The relay is
   reached HTTP-first: connect with `chromium.connectOverCDP("https://{projectId}-{computerId}-cdp-{N}.{server}.computers.hoody.com/")`, which
   fetches `/json/version` to resolve the live WebSocket endpoint before upgrading, and
-  cold-starts instance `N` on demand if it isn't already running. Only the read-only
-  discovery endpoints (`/json/version`, `/json/list`, `/json`) and DevTools WebSocket
+  cold-starts instance `N` on demand if it isn't already running (when the server's CDP auto-start is on: a request sent by another site's page never starts it, and a start needs a display). Only the read-only
+  discovery endpoints (`/json/version`, `/json/list`, `/json`), `/json/protocol`, the DevTools
+  frontend resources under `/devtools`, and DevTools WebSocket
   sessions (`/devtools/browser/<id>`, `/devtools/page/<id>`) are relayed. Mutation endpoints
   (`/json/new`, `/json/close`, `/json/activate`) are not exposed.
   

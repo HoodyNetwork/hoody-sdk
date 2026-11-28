@@ -99,7 +99,7 @@ export declare abstract class StorageSharesServiceBase {
     /**
      * Create storage share
      *
-     * Share a directory from a source computer to a target computer or an entire project. You must own the source computer and the target computer or project. Mounts automatically on the target(s).
+     * Share a directory from a source computer to a target computer or an entire project. You must own the source computer and the target computer or project. Mounts automatically on the target(s). Creating and deleting a share of the same folder to the same target counts like enabling and disabling one share: after a few such changes in a short time, a new create of it answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After. Deleting is never held.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     create(id: string, data: ApiStorageSharesCreateRequest, options?: {
@@ -147,7 +147,7 @@ export declare abstract class StorageSharesServiceBase {
     /**
      * Update storage share
      *
-     * Update share properties (mode, mount path, metadata, expiration). Only provided fields are updated.
+     * Update share properties (mode, mount path, metadata, expiration). Only provided fields are updated. Changing `enabled`, `mode` or `expires_at` is applied on the servers; after many such changes in a short time, a change that widens access (enable, read-write, a later or no expiry) answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After. Disabling, read-only and an earlier expiry are never held.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     update(id: string, shareId: string, data: ApiStorageSharesUpdateRequest, options?: {
@@ -171,7 +171,7 @@ export declare abstract class StorageSharesServiceBase {
     /**
      * Delete storage share
      *
-     * Remove a storage share by ID. Share ID is globally unique so computer ID is not needed. Automatically unmounts from target(s).
+     * Remove a storage share by ID. Share ID is globally unique so computer ID is not needed. Automatically unmounts from target(s). Never held by the share change cooldown; it counts toward it, so creating the same share again soon after may have to wait.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(shareId: string, options?: {

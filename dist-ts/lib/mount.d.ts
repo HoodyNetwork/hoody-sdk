@@ -207,7 +207,7 @@ export declare function mount(opts: MountOptions): Promise<MountHandle>;
  * Unmount the mount with record `id`: wait for its uploads, unmount the path, stop its rclone,
  * remove its record.
  *
- * Known limit (accepted): two unmounts of one mount at once are not coordinated. If the second
+ * Two unmounts of one mount at the same time are not coordinated with each other. If the second
  * finishes while the first waits for uploads, and a new mount claims the path in between, the
  * first then runs the unmount command on the path and unmounts the new mount. Its record
  * survives (the removal is conditional), its rclone is never signalled (the pid check fails),

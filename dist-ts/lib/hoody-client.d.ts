@@ -183,18 +183,17 @@ export declare class HoodyClient extends GeneratedHoodyClient {
      */
     listDesktopEnvironments(): string[];
     /**
-     * Build a desktop URL for a computer. `desktop-{N}` is a public reverse-proxy
-     * alias: the proxy injects the desktop/redirect query params and the terminal
-     * kit 302s the browser to display-{N+OFFSET} (default OFFSET=1600 server-side).
+     * Build a desktop URL for a computer. Opening `desktop-{N}` in a browser
+     * redirects it to display-{N+OFFSET} (the offset is chosen by the server).
      *
      * Net browser-visible navigation: `desktop-{N}` → `display-{N+OFFSET}`.
      *
      * @param computer - Computer object with project_id, id, and server fields.
      * @param options.serviceIndex - Desktop instance index (default: 1). Distinct
-     *   from regular terminal indices — the proxy offsets internally.
-     * @param options.desktopEnv - Desktop environment string (default: server-side
-     *   xfce). Only appended to the URL when explicitly provided, so the proxy's
-     *   default kicks in otherwise.
+     *   from regular terminal indices.
+     * @param options.desktopEnv - Desktop environment string (default: xfce).
+     *   Only appended to the URL when explicitly provided, so the default applies
+     *   otherwise.
      */
     getDesktopUrl(computer: ComputerLike, options?: {
         serviceIndex?: number;

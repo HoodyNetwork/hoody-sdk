@@ -5,7 +5,7 @@
  * │ Trust chain (multi-domain)                                              │
  * │                                                                         │
  * │   build-time: package.json.version + trusted-domains JSON pins         │
- * │                → the bake step   → generated/domains.ts                │
+ * │                → generated/domains.ts                                  │
  * │                → bun build --compile                                   │
  * │                                                                        │
  * │   runtime: hoody update                                                │
@@ -56,16 +56,14 @@ export interface CheckForUpdateOptions {
     /**
      * Optional second-generation pubkey for rotation fallback. When the
      * primary verification fails, we re-run verification against this key.
-     * Empty string means "no fallback". Key rotation can otherwise strand
-     * users with old baked keys — this path lets a binary
-     * built during the rotation window accept signatures from EITHER key.
+     * Empty string means "no fallback". A binary built during a key rotation
+     * accepts signatures from EITHER key.
      */
     pinnedPubkeyPrevious?: string;
     /**
      * Version floor. checkForUpdate refuses any channel.json
      * whose `latest` is strictly less than this value, EVEN if the signature
-     * verifies (including via the rotation-fallback `previous` key). Stops a
-     * compromised previous-key from signing-and-serving a downgrade. Caller
+     * verifies (including via the rotation-fallback `previous` key). Caller
      * passes the baked HOODY_VERSION_FLOOR. When omitted, no floor enforced
      * (legacy callers / tests).
      */

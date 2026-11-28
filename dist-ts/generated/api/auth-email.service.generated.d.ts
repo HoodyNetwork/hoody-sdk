@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in AuthEmailService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, ApiAuthEmailStartChangeRequest, ApiAuthEmailStartChangeResponse, ApiAuthEmailVerifyRequest, ApiAuthEmailVerifyResponse, ApiAuthEmailSendVerificationRequest, ApiAuthEmailSendVerificationResponse, ApiAuthEmailConfirmChangeRequest, ApiAuthEmailConfirmChangeResponse, ApiAuthEmailUndoChangeRequest, ApiAuthEmailUndoChangeResponse } from '../types.js';
+import type { ApiResponse, ApiAuthEmailStartChangeRequest, ApiAuthEmailStartChangeResponse, ApiAuthEmailVerifyRequest, ApiAuthEmailVerifyResponse, ApiAuthEmailDisownRequest, ApiAuthEmailDisownResponse, ApiAuthEmailSendVerificationRequest, ApiAuthEmailSendVerificationResponse, ApiAuthEmailConfirmChangeRequest, ApiAuthEmailConfirmChangeResponse, ApiAuthEmailUndoChangeRequest, ApiAuthEmailUndoChangeResponse } from '../types.js';
 export declare abstract class AuthEmailServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -55,7 +55,7 @@ export declare abstract class AuthEmailServiceBase {
     /**
      * Request an email address change
      *
-     * Start changing the email address of your account. Needs the current password, and a two-factor code whenever two-factor authentication is on. The new address gets a confirm link (valid 24 hours); the current address gets a notice. Until the link is confirmed nothing changes. After the change, the previous address gets an undo link valid for 7 days; during those days no other email change starts and the previous address stays reserved for this account. Changing the password, signing out everywhere or changing two-factor settings cancels a pending change. The answer is the same whether or not the new address already has an account; an address that does gets a mail saying so instead of a link. Only your own sign-in can call this: auth tokens, HTTP Basic, impersonation and realm-scoped requests are refused. Accounts without a password, with an unverified address, and staff accounts cannot use it.
+     * Start changing the email address of your account. Needs the current password, and a two-factor code whenever two-factor authentication is on. The new address gets a confirm link (valid 24 hours); the current address gets a notice. Until the link is confirmed nothing changes. After the change, the previous address gets an undo link valid for 7 days; during those days no other email change starts and the previous address stays reserved for this account. Changing the password, signing out everywhere or changing two-factor settings cancels a pending change. The answer is the same whether or not the new address already has an account; an address that does gets a mail saying so instead of a link. Only your own sign-in can call this: auth tokens, HTTP Basic and realm-scoped requests are refused. Accounts without a password or with an unverified address cannot use it. Paced: 5 requests an hour per account and 20 per network address (429 with Retry-After), and one mailbox receives at most 3 change emails in 24 hours from all accounts together (at most 2 of them from one account; dots and +tags of one Gmail address are one mailbox); past that the answer is the same 202 but nothing is sent: a pending change to another address ends, one to this address keeps its link. Cancelling is never held by these limits.
      */
     startChange(data: ApiAuthEmailStartChangeRequest, options?: {
         signal?: AbortSignal;
@@ -77,7 +77,7 @@ export declare abstract class AuthEmailServiceBase {
     /**
      * Cancel a pending email address change
      *
-     * Cancel the pending email change of your account; its confirm link stops working. Answers 204 whether or not a change was pending. It does not undo a change already confirmed: that is the undo link sent to the previous address. Only your own sign-in can call this: auth tokens, HTTP Basic, impersonation and realm-scoped requests are refused.
+     * Cancel the pending email change of your account; its confirm link stops working. Answers 204 whether or not a change was pending. It does not undo a change already confirmed: that is the undo link sent to the previous address. Only your own sign-in can call this: auth tokens, HTTP Basic and realm-scoped requests are refused. It is not paced by the change-request limits and never uses up their budget.
      */
     cancelChange(options?: {
         signal?: AbortSignal;
@@ -120,6 +120,30 @@ export declare abstract class AuthEmailServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiAuthEmailVerifyResponse>;
+    /**
+     * Answer a verification email with &quot;I didn&#x27;t create this account&quot;
+     *
+     * Use the token from a verification email to say the account was not created by the owner of the mailbox. The link is spent and the address is NOT verified: the password the signup set is cleared, and every session, token and other emailed link of the account is revoked. The owner of the mailbox can sign up later as usual. Applies only to an account whose address is not verified yet. A used, expired or unknown link, or an account that can no longer be disowned, answers the same 400 as POST /api/v1/auth/verify-email.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    disown(data: ApiAuthEmailDisownRequest, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiAuthEmailDisownResponse>;
     /**
      * Resend verification email
      *

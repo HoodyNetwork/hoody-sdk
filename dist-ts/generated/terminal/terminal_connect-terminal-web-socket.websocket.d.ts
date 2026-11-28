@@ -45,7 +45,7 @@ export type WebSocketFactory = (url: string, protocols?: string | string[], opti
  *
  * The hoody-agent gateway publishes `{seq, event}` (plus `incarnation` and,
  * on the frame that parks a gate, `gate`) rather than a bare typed message.
- * A client that dispatched on `message.type` alone saw NOTHING on that
+ * A client that dispatches on `message.type` alone matches nothing on that
  * stream: the type lives one level down, on `event`.
  *
  * `seq` is the resume cursor. It is monotonic WITHIN an incarnation only —
@@ -261,7 +261,7 @@ export interface IWebSocketConnectionOptions {
         cursorField?: string;
     };
 }
-/** Binary message containing user keystrokes. First byte is '0' (INPUT command), followed by raw keyboard data (UTF-8 encoded). Blocked if client has readonly mode enabled. | JSON message indicating terminal window has been resized. First byte is '1' (RESIZE_TERMINAL command), followed by JSON object with new columns and rows. | Flow control message to pause PTY output. First byte is '2' (PAUSE command), no additional data. Prevents server from sending more output until RESUME is received. | Flow control message to resume PTY output. First byte is '3' (RESUME command), no additional data. Allows server to continue sending output after PAUSE. | JSON message sent immediately after WebSocket connection establishes. First byte is '{' (JSON_DATA indicator), followed by complete JSON object containing terminal dimensions (columns, rows). Server responds by sending initial setup messages and spawning the configured process. */
+/** A message without a type name of its own. Its fields are those of every such message, merged. */
 export interface UnknownClientMessage {
     /** Command code for JSON_DATA (ASCII character '{') */
     command: '0' | '1' | '2' | '3' | '{';
@@ -274,7 +274,7 @@ export interface UnknownClientMessage {
     /** Authentication token (if server requires auth, optional otherwise) */
     token?: string;
 }
-/** Binary message containing terminal output from PTY process. First byte is '0' (OUTPUT command), followed by raw ANSI-formatted terminal data. May include ANSI escape sequences for colors, cursor positioning, etc. Broadcast to all clients sharing the terminal session. | Text message to update the browser window title. First byte is '1' (SET_WINDOW_TITLE command), followed by title text. Sent during initial connection sequence. Format is "command (hostname)". | JSON message containing client configuration preferences. First byte is '2' (SET_PREFERENCES command), followed by JSON object. Sent during initial connection sequence. Preferences may include theme, font settings, keybindings, etc. | Text message assigning terminal session ID to this client. First byte is '3' (SET_TERMINAL_ID command), followed by terminal_id string. Sent during initial connection sequence. Allows multiple clients to identify shared sessions. | Text message indicating the type of shell running in the terminal. First byte is '4' (SET_SHELL_TYPE command), followed by shell name string. Sent during initial connection sequence. Used for UI indicators and syntax highlighting hints. */
+/** A message without a type name of its own. Its fields are those of every such message, merged. */
 export interface UnknownServerMessage {
     /** Command code for SET_SHELL_TYPE (ASCII character '4') */
     command: '0' | '1' | '2' | '3' | '4';
@@ -631,8 +631,8 @@ export declare class TerminalSessionsConnectWebSocket implements ITerminalSessio
     onSetShellType(callback: (payload: string) => void): () => void;
     /**
      * Subscribe to RAW unknown frames — frames whose first byte does not match
-     * any known message-prefix in the spec. Mirrors the C server\u2019s silent-
-     * ignore policy for unknown bytes (forward compatibility).
+     * any known message-prefix in the spec. Unknown frames are ignored
+     * silently, for forward compatibility.
      */
     onUnknownFrame(callback: (buf: Uint8Array) => void): () => void;
     onConnect(callback: () => void): () => void;

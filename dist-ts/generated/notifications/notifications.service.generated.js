@@ -68,7 +68,7 @@ export class NotificationsServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -80,9 +80,8 @@ export class NotificationsServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -120,7 +119,7 @@ export class NotificationsServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -130,9 +129,9 @@ export class NotificationsServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-n-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -155,12 +154,12 @@ export class NotificationsServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -201,7 +200,6 @@ export class NotificationsServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -506,10 +504,10 @@ export class NotificationsServiceBase {
      *
      * Streams new notifications as they are written.
   
-  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` (see `WS_ALLOWED_ORIGINS`) is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit (`WS_MAX_CONNECTIONS_PER_IP`) sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages (`WS_MAX_MESSAGES_PER_MINUTE`, text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
+  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
   - **Server-Sent Events**: any other GET returns `200 text/event-stream`. Each event's `data` is one JSON message described in `x-async-api`; the first is `connected`. The `retry` field asks EventSource to reconnect after 3 seconds. The stream ends when the server shuts down.
   
-  Both transports send a `heartbeat` message (WebSocket: every `WS_HEARTBEAT_INTERVAL` ms, first one interval after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
+  Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first one 30 seconds after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
   
   `displays` is required for SSE. For WebSocket it is optional: without it no notification is delivered until the client sends a `subscribe` message. The protocol Ping and the `heartbeat` message are sent either way.
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
@@ -582,17 +580,16 @@ export class NotificationsServiceBase {
         requestData.bodyAsData = true;
         // WebSocket connection — preserve the templated URL so per-method path
         // variables reach the socket, and thread the query-params + auth token
-        // the caller provided. Previously only the base URL + path flowed
-        // through, which discarded everything the service layer built above.
+        // the caller provided. The base URL + path alone would discard
+        // everything the service layer built above.
         // The socket URL is the templated request URL: absolute in computer mode,
         // otherwise the request path (parameters substituted) on the baseURL. The
-        // baseURL form used to connect to the bare base host and pass the RAW spec
-        // path as options.path, so {id} went out literally (%7Bid%7D) and a
-        // trailing /stream was cut off.
+        // bare base host with the RAW spec path as options.path would send {id}
+        // literally (%7Bid%7D) and cut off a trailing /stream.
         const baseUrl = this.http.getBaseURL();
         // Built by the client's own request pipeline (query encoding, credential
         // scope, request middleware), so kitAuth reaches the upgrade: it is
-        // injected by middleware, which the socket used to skip.
+        // injected by middleware, which the socket would otherwise skip.
         // A bare path is passed as a path, so the client joins it to the baseURL
         // and a guarded transport can refuse a kit path on the account API host
         // exactly as it does for an HTTP call.
@@ -685,10 +682,10 @@ export class NotificationsServiceBase {
      *
      * Streams new notifications as they are written.
   
-  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` (see `WS_ALLOWED_ORIGINS`) is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit (`WS_MAX_CONNECTIONS_PER_IP`) sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages (`WS_MAX_MESSAGES_PER_MINUTE`, text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
+  - **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
   - **Server-Sent Events**: any other GET returns `200 text/event-stream`. Each event's `data` is one JSON message described in `x-async-api`; the first is `connected`. The `retry` field asks EventSource to reconnect after 3 seconds. The stream ends when the server shuts down.
   
-  Both transports send a `heartbeat` message (WebSocket: every `WS_HEARTBEAT_INTERVAL` ms, first one interval after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
+  Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first one 30 seconds after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
   
   `displays` is required for SSE. For WebSocket it is optional: without it no notification is delivered until the client sends a `subscribe` message. The protocol Ping and the `heartbeat` message are sent either way.
      */
@@ -774,7 +771,7 @@ export class NotificationsServiceBase {
   
   Dismissed notifications are left out: a row is hidden when its id was dismissed globally or for its own display. Rows without an id are left out and do not count toward `limit`.
   
-  Without `username` or `session`, every history file is read (the same files the stream watches, including user session files), and only rows for the requested displays are returned. So any notification the stream delivered can be fetched again here, unless it was dismissed or has expired (`NOTIFICATION_TTL_MS`). `username`/`session` narrow the read to that user's (and session's) files: both -> `{username}-{session}-notifications.json`; `username` only -> that user's session files and `{username}-display-N` files; `session` only -> `*-{session}` files. Rows are still filtered by display.
+  Without `username` or `session`, every history file is read (the same files the stream watches, including user session files), and only rows for the requested displays are returned. So any notification the stream delivered can be fetched again here, unless it was dismissed or has expired. `username`/`session` narrow the read to that user's (and session's) files: both -> `{username}-{session}-notifications.json`; `username` only -> that user's session files and `{username}-display-N` files; `session` only -> `*-{session}` files. Rows are still filtered by display.
      */
     async list(display, options, _templateVars) {
         const { limit, since, after_id, cursor, username, session, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

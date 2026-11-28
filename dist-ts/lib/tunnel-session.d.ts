@@ -25,8 +25,23 @@ export declare class TunnelSessionError extends Error {
     readonly code: "SESSION_LIMIT" | "RESUME_EXPIRED" | "REFUSED" | "CLOSED_BEFORE_HELLO";
     /** WebSocket close code, when the refusal came as (or with) a close. */
     readonly closeCode?: number;
-    constructor(code: TunnelSessionError["code"], message: string, closeCode?: number);
+    /** The kit's GOAWAY that refused the handshake, when one came: its code and message. */
+    readonly goaway?: {
+        code?: number;
+        message: string;
+    };
+    constructor(code: TunnelSessionError["code"], message: string, closeCode?: number, goaway?: {
+        code?: number;
+        message: string;
+    });
 }
+/**
+ * Close `session` as `close()` does, except that a handshake still in flight
+ * is given up with CLOSE_KEEP_SESSION, not ended: when the kit has already
+ * resumed the session for it, the session stays parked for the next attempt.
+ * For the tunnel client's own handshake limit; not part of the package API.
+ */
+export declare function abandonTunnelHandshake(session: TunnelSession): Promise<void>;
 export interface ConnectOptions {
     url: string;
     /**
@@ -88,6 +103,12 @@ export interface BindResult {
     bindId: number;
     computerPort: number;
     publicUrl?: string;
+}
+/** A bind the kit took back from a live session, as `onBindRevoked` listeners receive it. */
+export interface TunnelBindRevoked {
+    bindId: number;
+    /** The kit's reason, e.g. "taken over by another session". */
+    reason: string;
 }
 type FrameHandler = (frame: Frame) => void | Promise<void>;
 /** Receives every frame after the handshake, with the socket that delivered
@@ -174,6 +195,8 @@ export declare class TunnelSession {
     /** Set by setInboundRouter(). Configuration, not session state: connect()
      *  and close() keep it. */
     private inboundRouter;
+    /** `onBindRevoked` listeners. Kept across connect() and close(), like the router. */
+    private bindRevokedListeners;
     /**
      * Create a session for the tunnel WebSocket at `options.url`. Nothing is opened until
      * `connect()`. Throws when `options` carries the retired `token` option (use `kitAuth`).
@@ -202,6 +225,13 @@ export declare class TunnelSession {
      *  may never receive an EOF frame if the peer aborts). The listener is
      *  told why: `info.deliberate` is false for a drop or a kit-side end. */
     onClose(fn: (info: TunnelCloseInfo) => void): () => void;
+    /**
+     * Register a listener for a bind the kit takes back while the session stays
+     * up: another session took its port over (`takeover`). The bind serves no
+     * more traffic, and `close()` no longer releases it. Returns an unsubscribe
+     * function.
+     */
+    onBindRevoked(fn: (info: TunnelBindRevoked) => void): () => void;
     /** Session id assigned by the kit in HELLO_OK. Available after `connect()` resolves. */
     getId(): string;
     /** Full HELLO_OK result including `resumed` and `resumedBinds`. Null before connect(). */
@@ -266,6 +296,12 @@ export declare class TunnelSession {
      * send for it (WINDOW refills, or a RESET that aborts it anyway) needs no
      * particular WS. */
     sendFrame(frame: Frame): void;
+    /**
+     * This side sent its EOF or RESET for `streamId`: no DATA may follow. A send
+     * waiting for the stream's credit rejects and gives back the session credit it
+     * holds, since the peer returns no credit for a stream that has ended.
+     */
+    private endOutbound;
     private sendFrameOn;
     /** Add one encoded frame to `target`'s batch, flushed at the end of this tick. */
     private enqueue;

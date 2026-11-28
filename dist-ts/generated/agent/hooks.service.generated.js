@@ -89,7 +89,7 @@ export class HooksServiceBase {
             return;
         // Each name is read, not listed: buildTemplateUrl reads an inherited or non-enumerable one too.
         const values = argument;
-        // containerId: the earlier name of computerId, an old caller's target (MISPLACED_TEMPLATE_VAR_KEYS).
+        // A URL template variable passed in this argument is refused, never dropped.
         const misplaced = ['projectId', 'computerId', 'serviceIndex', 'serverName', 'server', 'containerId']
             .filter((key) => values[key] !== undefined && !declared.includes(key));
         if (misplaced.length === 0)
@@ -101,9 +101,8 @@ export class HooksServiceBase {
                 : 'the request options argument. Pass them in the argument before it: (..., ' + vars + ', requestOptions)'), misplaced[0]);
     }
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -141,7 +140,7 @@ export class HooksServiceBase {
      */
     buildTemplateUrl(path, variables, query, pathParams, body) {
         // A request option given where the URL template variables go (`getHealth({ timeoutMs: 500 })`)
-        // names no variable, so it was dropped and the call ran with the defaults. Say where it goes.
+        // names no variable and would be dropped, the call running with the defaults. Say where it goes.
         const misplaced = Object.keys(variables).filter((key) => variables[key] !== undefined
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
@@ -151,9 +150,9 @@ export class HooksServiceBase {
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
-        // Merge variables: method level > client level. A computer was a container: each layer's older
-        // names ({containerId}, {containersDomain}) become the current ones before the merge, so a
-        // per-call containerId beats the client's computerId (withComputer() always sets one).
+        // Merge variables: method level > client level. Each layer's older aliases become the
+        // current names before the merge, so a per-call alias beats the client's computerId
+        // (withComputer() always sets one).
         const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, 'client'), ...this._currentTemplateVarNames(variables, 'call') };
         // The computers proxy overwrites this kit's index parameter with the host's index, so the
         // parameter has to choose the host: sent to the client's default index it would silently
@@ -176,12 +175,12 @@ export class HooksServiceBase {
                 allVariables.serviceIndex = indexParam.index;
             }
         }
-        // Kit URL patterns name the server {serverName}. A per-call server (the older name) still picks
-        // the host for one release; a per-call serverName wins over it.
+        // Kit URL patterns name the server {serverName}. A per-call server (another accepted name) also
+        // picks the host; a per-call serverName wins over it.
         if (variables.server !== undefined && variables.serverName === undefined)
             allVariables.serverName = variables.server;
-        // A kit spec that keeps the older template (hoody-code names {containerId} and {containersDomain}) takes
-        // the current values under the older names: after the merge only the current name holds the winner.
+        // A kit template that still uses an older variable alias gets the current value under that
+        // alias: after the merge only the current name holds the winner.
         for (const [retired, current] of [['containerId', 'computerId'], ['containersDomain', 'computersDomain']]) {
             if (allVariables[current] !== undefined)
                 allVariables[retired] = allVariables[current];
@@ -222,7 +221,6 @@ export class HooksServiceBase {
         // older kit's ephemeral terminal; current kits stay in 1-9999), and no resolver takes it. The
         // computers proxy answers the terminal kit under the short alias
         // t-<N> too: use it when, and only when, the long label does not fit.
-        // (The rule of lib/terminal-host.ts fitTerminalHost.)
         const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url);
         if (hostLabel && hostLabel[2].length > 63) {
             const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, '-t-$1');
@@ -315,7 +313,7 @@ export class HooksServiceBase {
      */
     async list(options, _templateVars) {
         const { session_id, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.list');
         // Validate required parameter: session_id
@@ -408,11 +406,11 @@ export class HooksServiceBase {
     /**
      * Upsert a hook.
      *
-     * Creates or updates a hook. Requires the begin-write nonce and a live session_id (hooks are session-scoped). Defining a hook persists an arbitrary command that fires on lifecycle events. A hook's IDENTITY is the triple `event` + `matcher` + `command`: the daemon requires a valid `event` and a non-empty `command` on every call, an absent `matcher` means the wildcard group, and a call whose triple already exists updates that entry in place (preserving keys it does not carry). Editing a hook's command text therefore CREATES a second hook: delete the old triple to replace it. Creating a NEW hook requires non-empty `name` and `description` (the daemon rejects an undocumented create); updating an existing hook may omit them to preserve the current values. This route asks for no human confirmation: the model-facing hook-write tool refuses an autonomous caller, but this route writes the hook for any caller the proxy admits. Access is decided by the computer's proxy permission policy. A Stop or SubagentStop hook may carry a `when` condition over the calls the agent made in its current turn (see `when`); omitting `when` keeps the stored condition and `[]` removes it. The condition is part of the hook trust hash: on a fleet box an edited condition is held until acknowledged. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Creates or updates a hook. Requires the begin-write nonce and a live session_id (hooks are session-scoped). Defining a hook persists an arbitrary command that fires on lifecycle events. A hook's IDENTITY is the triple `event` + `matcher` + `command`: the daemon requires a valid `event` and a non-empty `command` on every call, an absent `matcher` means the wildcard group, and a call whose triple already exists updates that entry in place (preserving keys it does not carry). Editing a hook's command text therefore CREATES a second hook: delete the old triple to replace it. Creating a NEW hook requires non-empty `name` and `description` (the daemon rejects an undocumented create); updating an existing hook may omit them to preserve the current values. This route asks for no human confirmation: the model-facing hook-write tool refuses an autonomous caller, but this route writes the hook for any caller the proxy admits. Access is decided by the computer's proxy permission policy. A Stop or SubagentStop hook may carry a `when` condition over the calls the agent made in its current turn (see `when`); omitting `when` keeps the stored condition and `[]` removes it. The condition is part of the hook trust hash (GET /api/v1/agent/hooks trust.hash): on a Hoody computer an edited condition is held until it is acknowledged (POST /api/v1/agent/hooks/trust/ack). Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async upsert(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.upsert', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.upsert');
         // Validate required parameter: data
@@ -512,7 +510,7 @@ export class HooksServiceBase {
      */
     async delete(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.delete', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.delete');
         // Validate required parameter: data
@@ -612,7 +610,7 @@ export class HooksServiceBase {
      */
     async createWriteIntent(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.createWriteIntent', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.createWriteIntent');
         // Validate required parameter: data
@@ -712,7 +710,7 @@ export class HooksServiceBase {
      */
     async reload(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.reload', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.reload');
         // Runtime constraint validation for cwd
@@ -808,7 +806,7 @@ export class HooksServiceBase {
      */
     async getRules(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.getRules', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.getRules');
         // Runtime constraint validation for cwd
@@ -889,11 +887,11 @@ export class HooksServiceBase {
     /**
      * Set the tool-call rules.
      *
-     * Replaces the tool-call rules in one settings scope. Rules are sentences checked by Jev before every tool call that is not read-only: a `limit` rule the call breaks denies it, and a `check_in` rule the call falls under asks the user first. ask_question_to_user, report_outcome and request_view are checked only by a rule whose `tools` list names them. The Bot's control tools (stop, peek, delegates, answer_gate, wait) are never checked, not even by a rule that names them: a checked rule whose `tools` lists only them covers no call, so it is saved with a warning and left out of every count (the hooks summary, GET /api/v1/agent/sessions/{id}/rules/applies, the trust hash). If Jev cannot answer in time, the call is not let through: the main session asks, and a helper agent is denied. This is a guarded WRITE: it requires the begin-write nonce minted by POST /api/v1/agent/hooks/begin-write for op:rules_set plus a live session_id. `rules` is the COMPLETE list for the scope and is validated all-or-nothing; send an empty array to remove every rule. The same write also carries the per-computer exec trust grants (`exec_trust`, user scope only): the Rules panel adds and revokes them here, and with `exec_trust` sent `rules` may be omitted. Rules are part of the hook trust hash, so on a fleet box the new set holds every covered call until it is acknowledged: read the GET /api/v1/agent/hooks `trust.hash`, then call POST /api/v1/agent/hooks/trust/ack. The reply carries the session's rules and effective timeout after the reload, the scope's new `revision`, and `warnings` (always present, usually empty): one names each checked rule that covers no call; and when the saved set has checked rules and Jev cannot check any call right now (Jev disabled, or no usable key for its model's provider), the rules are still saved, but every call they cover asks first, or is denied where no one can be asked. The GET /api/v1/agent/hooks `rules` block carries the same `warnings`. Coverage: rules check the session's own tool calls, helper agents, workflow steps (including inline $(bash:…) and execute_if shells), tool_orchestrator inner calls, a trusted skill's !`cmd` shell commands, loop stop_when probes (only rules whose `tools` list names the probed tool, since every probe tool is read-only), a fusion member's read-only exploration calls (only rules whose `tools` list names the tool; a check-in there is denied, since no one can be asked) and POST /api/v1/agent/tools/{name}/run. Only these routes are checked: a tool run through any other entry point is not. A rule is matched by tool NAME, so a rule scoped to bash does not cover tools that run code by other means (run_codex, hoody_exec_run and similar): leave `tools` empty, or list those tools too. An oversized input fails closed, except a file-writing tool's (write_file, edit_file and their minified forms), which Jev sees as the path, the size and the first and last 8 KiB of each long text field. Auto-reply never approves a rules check-in: it is denied. Known limits: a workflow's own `env` values are not shown to Jev (only its input and step values are), so a command such as `eval "$FOO"` hides what it runs; and a confirmed run (confirm:true, which POST /api/v1/agent/tools/{name}/run accepts only with the parked run's confirm_token) passes a check-in, never a limit. Guidance and playbook rules share the list and the revision, but Jev never checks them: each covered session and helper gets them in a delimited team-rules block of its system prompt (guidance first, then playbooks, each in settings order), at most 8192 bytes of rule lines per agent; GET /api/v1/agent/sessions/{id}/rules/applies names what did not fit. A project-scope guidance or playbook rule comes from the repository's own project settings file, so a repository can add text to the prompt. A scope holds at most 32 checked rules and 32 guidance and playbook rules, capped separately; across the loaded settings files each kind keeps its first 32 and the rest is dropped with a warning, so guidance and playbook rules never displace a checked rule. A guidance or playbook rule's text must not spell a <system-reminder> tag (matched case-insensitively on a compatibility-folded form, with spaces, underscores or dashes (a minus sign included) between the words, and an HTML-entity bracket with or without its semicolon or a \u003c / \x3c escape) or contain an invisible format character (refused 400 bad_request; dropped with a warning at load). A session sees an edit from its next model request (its next turn at the latest); a helper keeps the rules it was spawned with. prompt_blocks `team_rules: false` drops the block. They are not in the trust hash: adding one never holds checked calls pending an ack, and their text reaches the model on a fleet box without an ack (like the user's agent instructions). Each rule in the reply and in GET /api/v1/agent/hooks carries applies_as (checked | prompt), derived from kind, and scope (user | project | local) with, on project and local rules, folder; an applies_as, scope or folder sent here is ignored. A limit or check_in rule may carry a `when` condition over the calls the acting agent made earlier in its turn (see rules[].when). A row whose id names a stored rule that has a condition must carry the `when` key, or the write is refused 400 bad_request and nothing is written: an editor that does not know `when` cannot drop a condition silently. Send `when: []` to remove it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Replaces the tool-call rules in one settings scope. Rules are sentences checked by Jev before every tool call that is not read-only: a `limit` rule the call breaks denies it, and a `check_in` rule the call falls under asks the user first. ask_question_to_user, report_outcome and request_view are checked only by a rule whose `tools` list names them. The Bot's control tools (stop, peek, delegates, answer_gate, wait) are never checked, not even by a rule that names them: a checked rule whose `tools` lists only them covers no call, so it is saved with a warning and left out of every count (the hooks summary, GET /api/v1/agent/sessions/{id}/rules/applies, the trust hash). If Jev cannot answer in time, the call is not let through: the main session asks, and a helper agent is denied. This is a guarded WRITE: it requires the begin-write nonce minted by POST /api/v1/agent/hooks/begin-write for op:rules_set plus a live session_id. `rules` is the COMPLETE list for the scope and is validated all-or-nothing; send an empty array to remove every rule. The same write also carries the per-computer exec trust grants (`exec_trust`, user scope only): the Rules panel adds and revokes them here, and with `exec_trust` sent `rules` may be omitted. Rules are part of the hook trust hash, so on a Hoody computer the new set holds every covered call until it is acknowledged: read the GET /api/v1/agent/hooks `trust.hash`, then call POST /api/v1/agent/hooks/trust/ack. The reply carries the session's rules and effective timeout after the reload, the scope's new `revision`, and `warnings` (always present, usually empty): one names each checked rule that covers no call; and when the saved set has checked rules and Jev cannot check any call right now (Jev disabled, or no usable key for its model's provider), the rules are still saved, but every call they cover asks first, or is denied where no one can be asked. The GET /api/v1/agent/hooks `rules` block carries the same `warnings`. Coverage: rules check the session's own tool calls, helper agents, workflow steps (including inline $(bash:…) and execute_if shells), tool_orchestrator inner calls, a trusted skill's !`cmd` shell commands, loop stop_when probes (only rules whose `tools` list names the probed tool, since every probe tool is read-only), a fusion member's read-only exploration calls (only rules whose `tools` list names the tool; a check-in there is denied, since no one can be asked) and POST /api/v1/agent/tools/{name}/run. Only these routes are checked: a tool run through any other entry point is not. A rule is matched by tool NAME, so a rule scoped to bash does not cover tools that run code by other means (run_codex, hoody_exec_run and similar): leave `tools` empty, or list those tools too. An oversized input fails closed, except a file-writing tool's (write_file, edit_file and their minified forms), which Jev sees as the path, the size and the first and last 8 KiB of each long text field. Auto-reply never approves a rules check-in: it is denied. Known limits: Jev is shown a workflow's own `env` values, except credential-named ones and ones the secret scrub changes, which it sees only as a withheld placeholder (a command that runs such a value as code is refused); and a confirmed run (confirm:true, which POST /api/v1/agent/tools/{name}/run accepts only with the parked run's confirm_token) passes a check-in, never a limit. Guidance and playbook rules share the list and the revision, but Jev never checks them: each covered session and helper gets them in a delimited team-rules block of its system prompt (guidance first, then playbooks, each in settings order), at most 8192 bytes of rule lines per agent; GET /api/v1/agent/sessions/{id}/rules/applies names what did not fit. A project-scope guidance or playbook rule comes from the repository's own project settings file, so a repository can add text to the prompt. A scope holds at most 32 checked rules and 32 guidance and playbook rules, capped separately; across the loaded settings files each kind keeps its first 32 and the rest is dropped with a warning, so guidance and playbook rules never displace a checked rule. A guidance or playbook rule's text must not spell a <system-reminder> tag (matched case-insensitively on a compatibility-folded form, with spaces, underscores or dashes (a minus sign included) between the words, and an HTML-entity bracket with or without its semicolon or a \u003c / \x3c escape) or contain an invisible format character (refused 400 bad_request; dropped with a warning at load). A session sees an edit from its next model request (its next turn at the latest); a helper keeps the rules it was spawned with. prompt_blocks `team_rules: false` drops the block. They are not in the trust hash: adding one never holds checked calls pending an ack, and their text reaches the model on a Hoody computer without an ack (like the user's agent instructions). Each rule in the reply and in GET /api/v1/agent/hooks carries applies_as (checked | prompt), derived from kind, and scope (user | project | local) with, on project and local rules, folder; an applies_as, scope or folder sent here is ignored. A limit or check_in rule may carry a `when` condition over the calls the acting agent made earlier in its turn (see rules[].when). A row whose id names a stored rule that has a condition must carry the `when` key, or the write is refused 400 bad_request and nothing is written: an editor that does not know `when` cannot drop a condition silently. Send `when: []` to remove it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async setRules(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.setRules', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.setRules');
         // Validate required parameter: data
@@ -1001,7 +999,7 @@ export class HooksServiceBase {
      */
     async trust(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.hooks.trust', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.hooks.trust');
         // Validate required parameter: data
@@ -1101,7 +1099,7 @@ export class HooksServiceBase {
      */
     async __disableAllHooks(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.hooks.enableAll'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.hooks.enableAll'));
         // Validate required parameter: data
@@ -1201,7 +1199,7 @@ export class HooksServiceBase {
      */
     async __toggleHook(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.hooks.enable'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.hooks.enable'));
         // Validate required parameter: data
@@ -1301,7 +1299,7 @@ export class HooksServiceBase {
      */
     async __testHook(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        // Keys an earlier release took and this one renamed: refused by name, never dropped (K.21).
+        // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'agent.hooks.run'), [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'agent.hooks.run'));
         // Validate required parameter: data

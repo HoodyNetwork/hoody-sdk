@@ -319,6 +319,9 @@ async function forwardHttpStream(session, streamId, openPayload, target) {
     const HTTP_EARLY_BUFFER_CAP = 1 * 1024 * 1024; // 1 MiB
     let earlyBufferedBytes = 0;
     let handleReady = null;
+    // The handle while the early buffer drains into it, before it becomes `handleReady`. A write
+    // there waits until the local app reads, so the request's end must reach it directly.
+    let pending = null;
     const end = streamEnd(session, streamId);
     end.on((f) => {
         // At once, buffered or not: the abort it leads to must not answer it.
@@ -338,6 +341,17 @@ async function forwardHttpStream(session, streamId, openPayload, target) {
                     end.off();
                     earlyBuffer.length = 0;
                     earlyBufferedBytes = 0;
+                    pending?.abort();
+                    return;
+                }
+                // The visitor's RESET ends a request still draining at once: the drain may wait on a
+                // local app that never reads again.
+                if (b.kind === "reset" && pending) {
+                    finished = true;
+                    end.off();
+                    earlyBuffer.length = 0;
+                    earlyBufferedBytes = 0;
+                    pending.abort();
                     return;
                 }
                 earlyBufferedBytes += incoming;
@@ -369,12 +383,19 @@ async function forwardHttpStream(session, streamId, openPayload, target) {
             return;
         finished = true;
         end.off();
-        handleReady?.abort();
+        (handleReady ?? pending)?.abort();
     });
     const sink = responseSink(session, streamId, end);
     try {
         const pool = getFastPool(target.host, target.port);
         const handle = await pool.requestStreaming(method, reqTarget, headerLines, sink);
+        pending = handle;
+        // Observed from the start: an abort while the early buffer drains closes the socket, and
+        // the rejection that follows must never go unhandled.
+        try {
+            handle.waitResponse().catch(() => { });
+        }
+        catch { }
         // If the early-buffer overflowed (finished=true) while
         // requestStreaming() was in flight, abort the resolved handle so the
         // pool slot / socket FD is released instead of waiting forever for
@@ -508,6 +529,8 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
         : () => { };
     let buffer = Buffer.alloc(0);
     let headersParsed = false;
+    // The local side ended cleanly: its end, and then its close, queue behind the DATA before it.
+    let localEnded = false;
     const MAX_HEAD = 32 * 1024; // cap at 32KB of header data
     const out = localToStream(session, streamId, end, socket);
     // From the start, not once the local headers arrive, and until the local side ends or
@@ -524,6 +547,10 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
         // The request's EOF (the kit sends it at once: an upgrade has no body) and any DATA
         // only matter once the local service has answered.
         if (!headersParsed)
+            return;
+        // A socket that cannot be written (the local side's FIN ended it) drops the bytes:
+        // a write there fails, and the stream's downlink may still be on its way to the visitor.
+        if (!socket.writable)
             return;
         if (f.header.frameType === FrameType.Data) {
             // Await socket drain before inbound WINDOW replenishment.
@@ -550,6 +577,40 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
             socket.end();
         }
     });
+    // A refused upgrade (not 101) with a chunked body: the kit frames the response again, so the
+    // chunk framing must not reach it as body bytes. The last chunk ends the body, and the stream,
+    // whether or not the local service closes its socket.
+    let dechunk = null;
+    let bodyDone = false;
+    const forwardBody = (chunk) => {
+        if (!dechunk) {
+            if (chunk.length > 0)
+                out.forward(chunk);
+            return;
+        }
+        if (bodyDone)
+            return;
+        const r = dechunk.feed(chunk);
+        if (r.error) {
+            end.reset("invalid chunked response body");
+            socket.destroy();
+            end.off();
+            return;
+        }
+        for (const part of r.data)
+            if (part.length > 0)
+                out.forward(part);
+        if (r.done) {
+            bodyDone = true;
+            // Before the destroy: the close it causes then waits behind the EOF instead of resetting.
+            localEnded = true;
+            out.after(() => {
+                end.eof();
+                end.off();
+            });
+            socket.destroy();
+        }
+    };
     const onHeadersReady = (statusLine, headerLines, leftover) => {
         headersParsed = true;
         if (end.ended()) {
@@ -559,6 +620,7 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
         const match = statusLine.match(/^HTTP\/1\.[01]\s+(\d{3})/);
         const status = match ? parseInt(match[1], 10) : 502;
         const respHeaders = [];
+        let chunked = false;
         for (const line of headerLines) {
             const idx = line.indexOf(":");
             if (idx < 0)
@@ -566,19 +628,24 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
             const name = line.slice(0, idx).trim();
             const value = line.slice(idx + 1).trim();
             const lower = name.toLowerCase();
+            if (lower === "transfer-encoding" && /(^|,)\s*chunked\s*$/i.test(value))
+                chunked = true;
             if (["keep-alive", "transfer-encoding"].includes(lower))
                 continue;
             respHeaders.push([name, value]);
         }
         session.sendResponseHead(streamId, status, respHeaders);
+        // Not 101: the rest is the body of the refusal, decoded when chunked. 101: raw bytes.
+        if (status !== 101 && chunked)
+            dechunk = new ChunkedDecoder();
         // The bytes that came with the head (a 101's first frames, or the body when the
         // local service did not switch protocols) go first, in order with the rest.
-        if (leftover.length > 0)
-            out.forward(leftover);
+        if (leftover.length > 0 || dechunk)
+            forwardBody(leftover);
     };
     socket.on("data", (chunk) => {
         if (headersParsed) {
-            out.forward(chunk);
+            forwardBody(chunk);
             return;
         }
         buffer = Buffer.concat([buffer, chunk]);
@@ -603,11 +670,16 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
     // gate, so a send still waiting on it gives its session credit back instead of holding it
     // for a connection that is gone. Until then the handler stays, so a visitor's RESET is
     // taken as the end and nothing answers it.
-    let localEnded = false;
     socket.on("end", () => {
         // Bun emits `end` on a socket we destroy ourselves: that is no end from the local side.
         if (socket.destroyed)
             return;
+        if (dechunk && !bodyDone) {
+            // Closed before the last chunk: the body is cut short, which is not a clean end.
+            end.reset("upstream closed mid-body");
+            end.off();
+            return;
+        }
         localEnded = true;
         out.after(() => {
             if (headersParsed) {
@@ -620,6 +692,16 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
         });
     });
     socket.on("error", () => {
+        // After the local side's clean end, an error (a write buffered before its FIN failing) does
+        // not cut the stream: the bytes and the EOF queued before it still go out, and the close
+        // that follows waits behind them.
+        if (localEnded) {
+            try {
+                socket.destroy();
+            }
+            catch { }
+            return;
+        }
         end.reset(headersParsed ? "local connection reset" : "local connect failed");
         end.off();
     });
@@ -651,6 +733,76 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
         lines.push("", "");
         socket.write(lines.join("\r\n"));
     });
+}
+/**
+ * Incremental decoder for a chunked HTTP/1.1 body: yields the chunk data and drops the framing,
+ * chunk extensions and trailer fields. `done` once the trailer section after the last chunk
+ * has ended; bytes after that are ignored.
+ */
+class ChunkedDecoder {
+    buf = Buffer.alloc(0);
+    state = "size";
+    remaining = 0;
+    // A size line or a trailer line longer than this is not a chunked body.
+    static MAX_LINE = 32 * 1024;
+    feed(chunk) {
+        const data = [];
+        if (this.state === "done")
+            return { data, done: true, error: false };
+        this.buf = this.buf.length > 0 ? Buffer.concat([this.buf, chunk]) : chunk;
+        const fail = { data, done: false, error: true };
+        while (this.state !== "done") {
+            if (this.state === "size" || this.state === "trailer") {
+                const eol = this.buf.indexOf("\r\n");
+                if (eol < 0) {
+                    if (this.buf.length > ChunkedDecoder.MAX_LINE)
+                        return fail;
+                    break;
+                }
+                const line = this.buf.subarray(0, eol).toString("latin1");
+                this.buf = this.buf.subarray(eol + 2);
+                if (this.state === "trailer") {
+                    // Trailer fields, one per line, up to an empty line.
+                    if (line.length === 0)
+                        this.state = "done";
+                    continue;
+                }
+                const sizeText = line.split(";")[0].trim();
+                if (!/^[0-9a-fA-F]{1,12}$/.test(sizeText))
+                    return fail;
+                const size = parseInt(sizeText, 16);
+                if (size === 0) {
+                    this.state = "trailer";
+                }
+                else {
+                    this.remaining = size;
+                    this.state = "data";
+                }
+            }
+            else if (this.state === "data") {
+                if (this.buf.length === 0)
+                    break;
+                const take = Math.min(this.remaining, this.buf.length);
+                data.push(this.buf.subarray(0, take));
+                this.buf = this.buf.subarray(take);
+                this.remaining -= take;
+                if (this.remaining === 0)
+                    this.state = "data-crlf";
+            }
+            else {
+                // data-crlf: each chunk's data ends with CRLF.
+                if (this.buf.length < 2)
+                    break;
+                if (this.buf[0] !== 0x0d || this.buf[1] !== 0x0a)
+                    return fail;
+                this.buf = this.buf.subarray(2);
+                this.state = "size";
+            }
+        }
+        if (this.state === "done")
+            this.buf = Buffer.alloc(0);
+        return { data, done: this.state === "done", error: false };
+    }
 }
 /**
  * Handle an incoming TCP STREAM_OPEN by forwarding to a local TCP server.

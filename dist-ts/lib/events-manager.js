@@ -1165,7 +1165,7 @@ export class EventsManager {
     onCode(attempt, code, message, _channel) {
         if (attempt.dead || attempt !== this.attempt)
             return;
-        // The same refusal arrives on both channels for one release; act once.
+        // The same refusal may arrive on both channels; act once.
         // Only within one attempt: the same code on the NEXT attempt is a new
         // refusal (a second TOKEN_AUTH_CHANGED must end the re-admission).
         const now = Date.now();

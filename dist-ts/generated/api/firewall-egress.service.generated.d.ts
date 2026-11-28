@@ -69,7 +69,7 @@ export declare abstract class FirewallEgressServiceBase {
     /**
      * Add Egress Rule
      *
-     * Add a new egress (outbound) firewall rule to a computer. Use this endpoint to control which traffic your computer can send. All rules default to `state: "enabled"` if not specified. `destination_port` is required when `protocol` is `tcp` or `udp` and not allowed with `icmp4`; without it the request is refused with 400 `INVALID_RULE_DEFINITION`. How rules are evaluated: `drop` and `reject` rules are applied before `allow` rules, whatever order they were added in, and traffic no rule matches is allowed. So an `allow` rule never overrides a matching `drop` or `reject`, however specific it is (an `allow` for one host plus a `drop` for every address drops that host too), and since unmatched traffic is already allowed, `allow` rules alone restrict nothing and cannot build an allowlist. To permit only some addresses, add `drop` or `reject` rules that cover everything else (the complement ranges); `source` and `destination` take at most 512 characters per rule, so a long list is split across several rules.
+     * Add a new egress (outbound) firewall rule to a computer. Use this endpoint to control which traffic your computer can send. All rules default to `state: "enabled"` if not specified. `destination_port` is required when `protocol` is `tcp` or `udp` and not allowed with `icmp4`; without it the request is refused with 400 `INVALID_RULE_DEFINITION`. A field this direction does not have (a misspelling such as `source_ip`, or the address field of the other direction) is refused with 400 `FIREWALL_UNKNOWN_FILTER`, never ignored. How rules are evaluated: `drop` and `reject` rules are applied before `allow` rules, whatever order they were added in, and traffic no rule matches is allowed. So an `allow` rule never overrides a matching `drop` or `reject`, however specific it is (an `allow` for one host plus a `drop` for every address drops that host too), and since unmatched traffic is already allowed, `allow` rules alone restrict nothing and cannot build an allowlist. To permit only some addresses, add `drop` or `reject` rules that cover everything else (the complement ranges); `source` and `destination` take at most 512 characters per rule, so a long list is split across several rules.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     create(id: string, data: ApiFirewallEgressCreateRequest, options?: {
@@ -117,7 +117,7 @@ export declare abstract class FirewallEgressServiceBase {
     /**
      * Toggle Egress Rule State
      *
-     * Enable or disable an egress (outbound) firewall rule without deleting it. Provide filters to identify which rule to toggle. Useful for temporarily disabling rules.
+     * Enable or disable an egress (outbound) firewall rule without deleting it. Provide filters to identify which rule to toggle. Useful for temporarily disabling rules. A body with no filter besides `state` is refused with 422 `FIREWALL_FILTER_REQUIRED`, and a body carrying a filter name this direction does not have is refused with 400 `FIREWALL_UNKNOWN_FILTER`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     protected __toggleEgressRule(id: string, data: ToggleEgressRuleRequest, options?: {

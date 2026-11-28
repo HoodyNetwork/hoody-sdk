@@ -31,9 +31,8 @@ export declare abstract class TodosServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -426,7 +425,7 @@ export declare abstract class TodosServiceBase {
     /**
      * Comment + run an orchestrator turn.
      *
-     * Posts a comment AND kicks an orchestrator turn on the todo. Returns {job_id}, but the job completes at DISPATCH: the orchestrator runs as a daemon-managed resident whose turn is NOT tracked by the job lifecycle. Poll the todo itself (GET /api/v1/agent/todos/{id}) for the orchestrator's reply/proposal on the timeline; a `succeeded` job means the turn was dispatched, not finished. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+     * Posts a comment AND kicks an orchestrator turn on the todo. Returns {job_id}, but the job completes at DISPATCH: the job does NOT follow the orchestrator's turn. Poll the todo itself (GET /api/v1/agent/todos/{id}) for the orchestrator's reply/proposal on the timeline; a `succeeded` job means the turn was dispatched, not finished. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
      */
     sendMessage(id: string, data: AgentTodosSendMessageRequest, options?: {
         cwd?: string;
@@ -586,7 +585,7 @@ export declare abstract class TodosServiceBase {
     /**
      * Run a todo&#x27;s orchestrator.
      *
-     * Dispatches a background worker to autonomously work a todo and returns {job_id, session_id}. The request itself counts as the human approval and no further confirmation is asked (the model-facing run_todo tool, by contrast, refuses an autonomous caller). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. The minted job completes at DISPATCH (it carries the worker session_id for correlation, but the resident worker runs asynchronously and is NOT tracked by the job lifecycle): a `succeeded` job means the run was STARTED, not that the TODO is finished. Poll the TODO itself (GET /api/v1/agent/todos/{id}): it lands in `review` when the worker is done. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+     * Dispatches a background worker to autonomously work a todo and returns {job_id, session_id}. The request itself counts as the human approval and no further confirmation is asked (the model-facing run_todo tool, by contrast, refuses an autonomous caller). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. The minted job completes at DISPATCH (it carries the worker session_id for correlation, but the job does NOT follow the worker's run): a `succeeded` job means the run was STARTED, not that the TODO is finished. Poll the TODO itself (GET /api/v1/agent/todos/{id}): it lands in `review` when the worker is done. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
      */
     start(id: string, data?: AgentTodosStartRequest, options?: {
         cwd?: string;

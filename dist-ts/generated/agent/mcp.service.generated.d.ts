@@ -45,9 +45,8 @@ export declare abstract class McpServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -94,7 +93,7 @@ export declare abstract class McpServiceBase {
     /**
      * Import MCP servers from another tool&#x27;s config.
      *
-     * Imports a batch of servers from a pasted config document or an explicit array. Understands the hoody (mcp_servers list), Claude/Cursor (mcpServers map) and VS Code (servers map) dialects; a document carrying more than one of them is REFUSED rather than guessed at. Validation is WHOLE-BATCH: one bad entry aborts everything, because a partial import leaves a config the operator did not author. Imported servers land DISABLED for review; enable them with POST /api/v1/agent/mcp/servers/enable. A name another settings layer already defines is refused, since that layer's fields would merge into the import; so is an entry carrying env_keys or header_keys, which are fields of the server list, not settings. Requires the begin-write nonce for op:import. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Imports a batch of servers from a pasted config document or an explicit array. Understands the hoody (mcp_servers list), Claude/Cursor (mcpServers map) and VS Code (servers map) dialects; a document carrying more than one of them is REFUSED rather than guessed at. Validation is WHOLE-BATCH: one bad entry aborts everything, because a partial import leaves a config the caller did not write. Imported servers land DISABLED for review; enable them with POST /api/v1/agent/mcp/servers/enable. A name another settings layer already defines is refused, since that layer's fields would merge into the import; so is an entry carrying env_keys or header_keys, which are fields of the server list, not settings. Requires the begin-write nonce for op:import. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     import(data: AgentMcpImportRequest, options?: {
         cwd?: string;

@@ -42,7 +42,7 @@ export interface TunnelSocks5Handle {
      */
     onSessionLost(cb: () => void): () => void;
     close(): Promise<void>;
-    /** `await using` support; attached only where the runtime has `Symbol.asyncDispose` (Node 20.4+, Bun). */
+    /** `await using` support; attached only where the runtime has `Symbol.asyncDispose` (Node 22.19+ and Bun do). */
     [Symbol.asyncDispose](): Promise<void>;
 }
 /**

@@ -31,9 +31,8 @@ export declare abstract class EphemeralProgramsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -113,7 +112,7 @@ export declare abstract class EphemeralProgramsServiceBase {
   **Key features:**
   - Not saved with permanent programs (temporary only); tracked separately with its result, so it survives a daemon restart
   - Never started automatically on reboot
-  - Lifetime: an optional `ttl` bounds the whole execution from launch, across retries and restarts; `expires_at` is that deadline. When it passes the program is stopped and `last_run.error` reads `ttl expired` (checked every 10 seconds, so not exact).
+  - Lifetime: an optional `ttl` bounds the whole execution from launch, across retries and restarts; `expires_at` is that deadline. When it passes the program is stopped and `last_run.error` reads `ttl expired` (within about 10 seconds after the deadline, so not exact).
   - Results: once the program finishes (`exited` with no restart to follow, `fatal`, or stopped through the stop endpoint) its definition is withdrawn and its status, `last_run` and logs stay readable for 10 minutes; then status and logs answer 404. Log files are never deleted.
   - Daemon restart: a program that finished while the daemon was down keeps its recorded exit code; one still running is stopped and its `last_run.error` reads `daemon restarted before the program finished`.
   - The returned `temporary_id` has the form `quick_<milliseconds>_<sequence>`; it is not a numeric program id. Every response after creation carries it, errors included.

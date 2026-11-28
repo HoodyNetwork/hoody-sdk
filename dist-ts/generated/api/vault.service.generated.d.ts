@@ -119,11 +119,12 @@ export declare abstract class VaultServiceBase {
     /**
      * Get vault key
      *
-     * Retrieve a specific key-value pair from your encrypted vault by key name. Auth tokens need both vault_access: true and the resources.vault permission.
+     * Retrieve a specific key-value pair from your encrypted vault by key name. A key that does not exist answers 404; send `if_missing=empty` to get a 200 answer with `value: null` and no ETag header instead. Auth tokens need both vault_access: true and the resources.vault permission.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     get(key: string, options?: {
         realm_id?: string;
+        if_missing?: "empty";
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;

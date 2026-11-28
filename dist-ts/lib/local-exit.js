@@ -1,13 +1,9 @@
 /**
  * Local exit proxy: publish a computer's HTTPS proxy, exit from this machine.
  *
- * Chain, outermost first:
- *
- *   client ──HTTPS proxy──> <computer>-egress.<server>.computers.hoody.com
- *          └─ hoody-egress, upstream = socks5h://127.0.0.1:<port>
- *                └─ hoody-tunnel PULL bind on computer loopback
- *                      └─ WebSocket to this process
- *                            └─ SOCKS5 terminated here, destination dialled locally
+ * A client uses the computer's egress URL (<computer>-egress.<server>.computers.hoody.com)
+ * as its HTTPS proxy. The egress kit hands each request through the tunnel kit to this
+ * process over a WebSocket, and this process dials the destination from here.
  *
  * Nothing listens on this machine. The only local sockets are outbound: one
  * WebSocket to the kit, and one TCP connection per proxied request.
@@ -26,11 +22,10 @@ import { kitAuthForNamespace, kitAuthWebSocketParts } from './kit-ws-auth.js';
  * still set.
  *
  * The unwind deliberately does not drop the tunnel in that state: closing it
- * would guarantee the dead-port condition the ordering exists to avoid. But
- * throwing a bare Error then stranded the tunnel — no handle was ever returned,
- * so an SDK caller that stays alive had a live WebSocket it could not reach.
- * ("The tunnel dies with the process" is true of the CLI and false of the SDK.)
- * This carries the escape hatch with the failure.
+ * would guarantee the dead-port condition the ordering exists to avoid. The
+ * error carries `closeTunnel()`, so an SDK caller that stays alive can still
+ * close the live tunnel. ("The tunnel dies with the process" is true of the
+ * CLI and false of the SDK.)
  */
 export class LocalExitStartupError extends Error {
     /** Always false: this error exists precisely for the not-cleared case. */
@@ -54,10 +49,8 @@ export class LocalExitStartupError extends Error {
 /**
  * The IP service of the client's own platform: `https://ip.<platform domain>`.
  *
- * It was one fixed host, so an account on any other platform confirmed its exit against
- * a different platform's service, from this machine and through the computer. The client's own
- * getIpUrl() is the answer when it has one (HoodyClient derives it from its base URL); a client
- * without it gets the same derivation from the base URL every other URL here comes from.
+ * The client's own getIpUrl() is used when it has one (HoodyClient derives it from its base URL);
+ * otherwise the same derivation from the base URL every other URL here comes from.
  * Exported for the unit test; not part of the package entry.
  */
 export function ipServiceUrl(client, baseUrl) {
@@ -273,10 +266,9 @@ export async function startLocalExit(opts) {
     const ipService = ipServiceUrl(client, baseUrl);
     const tunnelWs = `wss://${projectId}-${computerId}-tunnel-1.${server}.${domain}/api/v1/tunnel/connect`;
     // Unsuffixed, matching `getKitUrl('egress', …)`, the CLI's getKitBaseUrl and
-    // the docs. The edge normalizes a missing index to 1, so this IS index 1 —
-    // including for proxy permissions, which are evaluated per index. Emitting
-    // `-egress-1` here instead would route identically but break the parity
-    // between the SDK, the CLI and the docs, which a rename once already split.
+    // the docs. The unsuffixed URL IS index 1 — including for proxy permissions,
+    // which are evaluated per index. `-egress-1` here would reach the same proxy
+    // but break the parity between the SDK, the CLI and the docs.
     const egressBase = `https://${projectId}-${computerId}-egress.${server}.${domain}`;
     // The account token signs the API calls below (computer lookup, alias). It is
     // never sent on the tunnel: the proxy authenticates the upgrade with kitAuth.
@@ -373,7 +365,7 @@ export async function startLocalExit(opts) {
          * `enabled` and `state` answer different questions, and neither one is a
          * reachability report.
          *
-         * Since hoody-egress started refusing a configured-but-unusable upstream
+         * Since hoody-egress refuses a configured-but-unusable upstream
          * instead of quietly egressing directly, `enabled: true` means "an upstream
          * is configured" and nothing more. `state` adds what the service decided
          * about it: `active` means an address was approved and pinned, NOT that
@@ -396,21 +388,21 @@ export async function startLocalExit(opts) {
          * at all — a name that answers only with IPv6 still gets the 502 — and
          * connections already open are unaffected.)
          *
-         * The checks below it catch the shapes this flow can meet, but by accident
-         * rather than on purpose, and one of them they do not catch at all:
+         * The field checks below compare the read-back with what this flow wrote.
+         * What they do and do not distinguish:
          *
          *   - An unavailable slot whose governing text never parsed carries no
-         *     `port`, so the port comparison fires — with "expected port" as the
-         *     stated reason, which is not what went wrong.
+         *     `port`, so the port comparison fires, and its stated reason
+         *     ("expected port") names that comparison rather than the cause.
          *   - An unavailable slot that DID parse still reports a scheme, host, port
          *     and an `auth` flag, and that flag is true whenever the configured URL
          *     carried credentials. Those checks never look at the scheme, so a
          *     CREDENTIALLED upstream on this exit's own loopback port with an `http`
-         *     scheme — refused, because the loopback exception is for SOCKS only —
+         *     scheme (refused, because the loopback exception is for SOCKS only)
          *     matches on all three while the computer is refusing forwarded
-         *     requests. It is reached through the config file or a restart, never
-         *     through the management API, which classifies before it stores and
-         *     answers 400.
+         *     requests; the verification step below is what tells that case apart.
+         *     Such a slot comes from the config file or a restart, not from
+         *     the management API.
          *
          * The same slot carrying this exit's own URL needs an intervening
          * transition to be observed (the upstream cleared and the identical URL
@@ -846,8 +838,8 @@ export async function startLocalExit(opts) {
             // Same rule as stop(): do NOT drop the tunnel while the upstream still
             // points at its port. Closing here would guarantee the dead-port state
             // this unwind exists to avoid. The caller needs to know the computer was
-            // left dirty — AND needs to be able to release the tunnel, which a bare
-            // Error did not give them.
+            // left dirty — AND needs to be able to release the tunnel, so the error
+            // carries closeTunnel().
             const stranded = tunnel;
             let closed = false;
             throw new LocalExitStartupError(`${err.message}. The computer's egress upstream could NOT be cleared — ` +
@@ -928,9 +920,8 @@ export function decodeChunked(payload) {
         // A chunk-size line may carry extensions after a ';' — ignore them.
         const sizeText = payload.subarray(offset, lineEnd).toString('ascii').split(';')[0].trim();
         // Strict, matching chunkedBodyComplete. `parseInt` takes any valid prefix,
-        // so 'Expires: x' parses as 0xE and a trailer line gets consumed as a chunk
-        // header — which also meant the terminator check below was doing no work,
-        // because a malformed line happened to stop the loop by other means.
+        // so 'Expires: x' would parse as 0xE and a trailer line would be consumed
+        // as a chunk header.
         if (!/^[0-9a-fA-F]+$/.test(sizeText))
             break;
         const size = Number.parseInt(sizeText, 16);
@@ -1123,11 +1114,9 @@ export async function fetchThroughProxy(proxyUrl, targetUrl, connectHeaders = {}
             inner.on('error', (e) => settle(() => reject(e)));
             // Complete on the response's own framing, not on EOF.
             //
-            // `connection: close` is a request, not a guarantee: measured against the
-            // live edge, the full 1.8 KB response arrived in ~400ms and the socket
-            // then stayed open, so waiting for 'end' hung until the 30s timeout while
-            // the same request through curl finished in under a second. Content-Length
-            // and the chunked terminator both tell us when the body is done.
+            // `connection: close` is a request, not a guarantee, so the socket may
+            // stay open after the response. Content-Length and the chunked
+            // terminator both tell us when the body is done.
             let body = Buffer.alloc(0);
             const tryComplete = () => {
                 const res = readProxiedResponse(body);

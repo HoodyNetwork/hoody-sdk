@@ -162,7 +162,7 @@ export interface TerminalClientOptions extends DuplexOptions {
      * query param: a connection with no terminal id gets a fresh session of its
      * own (id 5001-7999, reported by the 'terminal-id' event) instead of
      * joining the shared terminal "1", and the kit cleans the session up once
-     * it is idle. Ignored by the kit together with `agent`.
+     * it is idle.
      */
     ephemeral?: boolean;
     /** DISPLAY variable for X11 apps. Server defaults to terminal_id or '1' if omitted. */
@@ -180,31 +180,9 @@ export interface TerminalClientOptions extends DuplexOptions {
      */
     cmd?: string;
     /**
-     * Agent mode (optional). Maps to the terminal kit's `?agent=true` query
-     * param: the kit spawns the server-configured hoody-agent TUI binary AS the
-     * PTY process (no shell underneath) and ignores client-supplied
-     * shell/user/cmd/ssh/pid/desktop. When the TUI exits or crashes the PTY
-     * dies and the kit closes every attached WebSocket (1000 clean / 1006
-     * crash). Used by `hoody agent` so quitting the TUI returns to the LOCAL
-     * terminal instead of stranding the user in a remote shell.
-     */
-    agent?: boolean;
-    /**
-     * Agent-mode first-run marker (optional). Maps to the terminal kit's
-     * `?onboarding=true` query param — only meaningful together with
-     * `agent: true`: at spawn the kit appends `--onboarding` to the
-     * hoody-agent TUI command line. Today the TUI records it
-     * (cfg.OnboardingRequested) as the first-launch marker; the guided
-     * onboarding flow that consumes it ships in a later TUI release. Set by
-     * the `hoody` CLI right after signup. Ignored for non-agent sessions, and
-     * silently ignored by kits that predate the param.
-     */
-    onboarding?: boolean;
-    /**
      * Show the kit login "welcome" banner (optional). Maps to the terminal kit's
      * `?welcome=` query param, read by the server's `extract_welcome` (absent =
-     * server default; `false` suppresses the banner; `true`/bare forces it). The
-     * Hoody agent's chat terminals pass `false` to suppress it.
+     * server default; `false` suppresses the banner; `true`/bare forces it).
      */
     welcome?: boolean;
     /** Remote SSH server hostname/IP */
@@ -235,9 +213,8 @@ export interface TerminalPreferences {
     fontFamily?: string;
 }
 /** Shell types the kit commonly reports via SET_SHELL_TYPE. Open-ended on
- *  purpose: the wire value is the basename of whatever the session runs —
- *  agent-mode sessions report the agent binary (e.g. `hoody-agent`), and a
- *  server-configured shell can be anything. The literal members are kept for
+ *  purpose: the wire value is the basename of whatever the session runs,
+ *  and a server-configured shell can be anything. The literal members are kept for
  *  autocompletion; `(string & {})` admits every other server value without
  *  an unsound cast. */
 export type ShellType = 'bash' | 'zsh' | 'fish' | 'sh' | 'ssh' | 'tmux' | (string & {});
@@ -352,10 +329,11 @@ export declare class TerminalClient extends Duplex {
     /**
      * Create a client for the terminal WebSocket at `url`. Nothing is sent until `connect()`,
      * unless `options.autoConnect` is set; a failed auto-connect is emitted as `'error'` only when
-     * a listener is attached. `options` is copied, so later changes to the caller's object have no
-     * effect. Throws `RangeError` for a `maxBufferedOutputBytes` that is not a whole number of
-     * bytes (0 or more, or `Infinity`), `TypeError` when `agent` and `cmd` are both set, and refuses
-     * the retired `readonly` option (it is spelled `readOnly`).
+     * a listener is attached. `options` is copied one level deep: setting or replacing a property of the
+     * caller's object later has no effect, but a nested object such as `env` is shared, so change a copy
+     * of it instead. Throws `RangeError` for a `maxBufferedOutputBytes` that is not a whole number of
+     * bytes (0 or more, or `Infinity`), `TypeError` for the removed `agent` or `onboarding` option
+     * (the agent runs in the Hub), and refuses the retired `readonly` option (it is spelled `readOnly`).
      */
     constructor(url: string, options?: TerminalClientOptions);
     /** Current connection state */

@@ -31,9 +31,8 @@ export declare abstract class SessionsAttachmentsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -80,7 +79,7 @@ export declare abstract class SessionsAttachmentsServiceBase {
     /**
      * Hold a live session (and its parked gate) alive.
      *
-     * Acquires a renewable attachment lease that keeps the live session (a parked approval gate especially) from being reaped by the 5-minute idle sweep while no stream is attached, so a client that dispatched a turn and disconnected can reconnect and still answer the gate. Returns {lease_id, expires_at}; renew with PATCH before it expires, release with DELETE. The acquire is decided atomically against the reaper: a session whose close is already committed answers 404. An attachment lease only keeps the session alive; the APPROVER lease is a separate resource with its own expiry (renew it with PATCH /api/v1/agent/sessions/{id}/approver-lease; an expired approver lease fails closed). Leases are in-memory: a daemon/gateway restart ends them (GET /api/v1/agent/sessions/{id}/state then shows the session's real state) and the client re-acquires.
+     * Acquires a renewable attachment lease that keeps the live session (a parked approval gate especially) from being closed after 5 minutes idle while no stream is attached, so a client that dispatched a turn and disconnected can reconnect and still answer the gate. Returns {lease_id, expires_at}; renew with PATCH before it expires, release with DELETE. A session that is already closing answers 404. An attachment lease only keeps the session alive; the APPROVER lease is a separate resource with its own expiry (renew it with PATCH /api/v1/agent/sessions/{id}/approver-lease; an expired approver lease fails closed). Leases are in-memory: a daemon/gateway restart ends them (GET /api/v1/agent/sessions/{id}/state then shows the session's real state) and the client re-acquires.
      */
     claim(id: string, data?: AgentSessionsAttachmentsClaimRequest, options?: {
         cwd?: string;
@@ -112,7 +111,7 @@ export declare abstract class SessionsAttachmentsServiceBase {
     /**
      * Renew an attachment lease.
      *
-     * Extends the lease's expiry: decided atomically against the reaper's close (404 once closing), refused 410 attachment_expired once lapsed (acquire a new one), 404 when the lease is unknown, not this session's, or not this owner's. Re-authorized against the session's current owner and realm, so a lease never outlives a changed pin or a credential switch.
+     * Extends the lease's expiry: 404 once the session is closing, refused 410 attachment_expired once lapsed (acquire a new one), 404 when the lease is unknown, not this session's, or not this owner's. Re-authorized against the session's current owner and realm, so a lease never outlives a changed pin or a credential switch.
      */
     renew(id: string, lease_id: string, data?: AgentSessionsAttachmentsRenewRequest, options?: {
         cwd?: string;

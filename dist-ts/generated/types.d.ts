@@ -68,7 +68,6 @@ export interface ApiAuthTokensListResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -120,7 +119,7 @@ export interface ApiAuthTokensCreateRequest {
     alias?: string;
     /** Optional ED25519 public key used for client identity derivation */
     public_key?: string | null;
-    /** Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it. */
+    /** Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it. */
     public_storage?: Record<string, unknown> | null;
     /** IP whitelist for this token. Accepts an array of IPv4 addresses/CIDR ranges, a comma-separated string, or "*" wildcard. When omitted, a token created from the account allows all IPs and a token created by another auth token inherits its parent's whitelist. At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE. */
     ip_whitelist?: string[] | string;
@@ -168,7 +167,6 @@ export interface ApiAuthTokensCreateRequest {
             };
             billing?: {
                 read?: boolean;
-                manage_payment_methods?: boolean;
                 download_invoices?: boolean;
             };
             server_rental?: {
@@ -201,7 +199,7 @@ export interface ApiAuthTokensCreateRequest {
      * @maxItems 500
      */
     realm_ids?: string[];
-    /** Whether this token can be used without a realm scope (e.g. on base domain). Defaults to true for a token created from the account; a token created by another auth token inherits its parent's value. Set to false to create a strict sub-account token that ONLY works on specific realms. A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions, invoices and payment methods are refused (403); it can still spend, without seeing balances. */
+    /** Whether this token can be used without a realm scope (e.g. on base domain). Defaults to true for a token created from the account; a token created by another auth token inherits its parent's value. Set to false to create a strict sub-account token that ONLY works on specific realms. A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions and invoices are refused (403); it can still spend, without seeing balances. */
     allow_no_realm?: boolean;
     /** Whether this token can access user vault endpoints. Defaults to false for a token created from the account; a token created by another auth token inherits its parent's value. */
     vault_access?: boolean;
@@ -212,7 +210,7 @@ export interface ApiAuthTokensCreateRequest {
     /** Token expiration: an ISO string, Unix timestamp, "today" or "tomorrow". If omitted, a token created from the account does not expire unless deny_reauthorization is true; a token created by another auth token always expires, and an omitted value gives it the latest expiry its parent may grant. */
     expires_at?: string | "today" | "tomorrow" | number;
     /**
-     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
      * @maxLength 12
      */
     otp_code?: string;
@@ -271,7 +269,6 @@ export interface ApiAuthTokensCreateResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -322,7 +319,7 @@ export interface ApiAuthTokensCopyRequest {
     /** Optional expiration override for the copied token. If omitted, the source expiration is copied when it is still in the future; a source that has expired is refused until you pass expires_at (null for a non-expiring copy). When the caller is itself an auth token (a delegated copy), the copy always expires: an omitted or null expires_at gives it the latest expiry the caller may grant. */
     expires_at?: string | null | "today" | "tomorrow" | number;
     /**
-     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
      * @maxLength 12
      */
     otp_code?: string;
@@ -381,7 +378,6 @@ export interface ApiAuthTokensCopyResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -484,7 +480,6 @@ export interface ApiAuthTokensGetCurrentResponse {
                     };
                     billing?: {
                         read?: boolean;
-                        manage_payment_methods?: boolean;
                         download_invoices?: boolean;
                     };
                     server_rental?: {
@@ -536,7 +531,7 @@ export interface ApiAuthTokensGetCurrentResponse {
 export type ApiAuthTokensUpdatePublicProfileRequest = {
     /** Optional ED25519 public key used for client identity derivation */
     public_key?: string | null;
-    /** Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it. */
+    /** Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it. */
     public_storage?: Record<string, unknown> | null;
 } & ({
     public_key: unknown;
@@ -596,7 +591,6 @@ export interface ApiAuthTokensUpdatePublicProfileResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -697,7 +691,6 @@ export interface ApiAuthTokensGetResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -747,7 +740,7 @@ export interface ApiAuthTokensUpdateRequest {
     alias?: string;
     /** Optional ED25519 public key used for client identity derivation */
     public_key?: string | null;
-    /** Public JSON object attached to the token public_key (at most 64 KB serialized), or null to clear it. */
+    /** Public JSON object attached to the token public_key (at most 64 KB serialized; for an account without a server it can grow to at most 4 KiB until the account has a server), or null to clear it. */
     public_storage?: Record<string, unknown> | null;
     /** IP whitelist for this token. Accepts an array of IPv4 addresses/CIDR ranges, a comma-separated string, or "*" wildcard. Leave it out to keep the current whitelist. At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE. */
     ip_whitelist?: string[] | string;
@@ -793,7 +786,6 @@ export interface ApiAuthTokensUpdateRequest {
             };
             billing?: {
                 read?: boolean;
-                manage_payment_methods?: boolean;
                 download_invoices?: boolean;
             };
             server_rental?: {
@@ -895,7 +887,6 @@ export interface ApiAuthTokensUpdateResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -950,7 +941,7 @@ export interface ApiAuthTokensAddRealmRequest {
      */
     realm_id: string;
     /**
-     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
      * @maxLength 12
      */
     otp_code?: string;
@@ -1008,7 +999,6 @@ export interface ApiAuthTokensAddRealmResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -1055,7 +1045,7 @@ export interface ApiAuthTokensRemoveRealmRequest {
      */
     realm_id: string;
     /**
-     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code; remove-realm does not consume one.
+     * TOTP code (6 digits) or backup code (10 alphanumeric). Required for a signed-in session (JWT) caller when the account has 2FA enabled and its token gate is on. Create, copy and add-realm need an unused code. Remove-realm leaves a TOTP code reusable but consumes a backup code.
      * @maxLength 12
      */
     otp_code?: string;
@@ -1113,7 +1103,6 @@ export interface ApiAuthTokensRemoveRealmResponse {
                 };
                 billing?: {
                     read?: boolean;
-                    manage_payment_methods?: boolean;
                     download_invoices?: boolean;
                 };
                 server_rental?: {
@@ -1183,11 +1172,11 @@ export interface ApiVaultGetResponse {
     data: {
         key: string;
         realm_id: string;
-        value: string;
+        value: string | null;
         metadata?: Record<string, unknown> | null;
         size_bytes: number;
-        created_at: string;
-        updated_at: string;
+        created_at: string | null;
+        updated_at: string | null;
     };
 }
 export interface ApiVaultSetRequest {
@@ -1265,7 +1254,7 @@ export type ApiAuthLoginRequest = {
     /** PKCE code_challenge (base64url SHA-256 of the code_verifier). Required when response_mode=intent. */
     code_challenge?: string;
     /**
-     * Optional observation token from the sign-in page (POST /api/v1/challenges/observe). Evidence only: an invalid or expired one is ignored; never affects authentication.
+     * Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
      * @maxLength 4096
      */
     observation?: string;
@@ -1373,7 +1362,7 @@ export interface ApiAuthTwoFactorVerifyRequest {
      */
     client?: string;
     /**
-     * Optional observation token from the sign-in page (POST /api/v1/challenges/observe). Evidence only: an invalid or expired one is ignored; never affects authentication.
+     * Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
      * @maxLength 4096
      */
     observation?: string;
@@ -1600,7 +1589,6 @@ export interface ApiAuthWhoamiResponse {
                         };
                         billing?: {
                             read?: boolean;
-                            manage_payment_methods?: boolean;
                             download_invoices?: boolean;
                         };
                         server_rental?: {
@@ -1660,6 +1648,7 @@ export interface ApiAuthWhoamiResponse {
         };
         support_reply_email?: boolean;
         support_reply_email_stored?: boolean;
+        updates_email?: boolean;
         has_password?: boolean;
     };
 }
@@ -1695,7 +1684,7 @@ export interface ApiUsersGetResponse {
 }
 export interface ApiUsersUpdateRequest {
     /**
-     * New display name/alias
+     * New display name/alias, shown to everyone you share a project or pool with. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or reads as Hoody or an official channel (admin, support, billing, ...) in any spelling.
      * @minLength 1
      * @maxLength 100
      */
@@ -1717,8 +1706,10 @@ export interface ApiUsersUpdateRequest {
      * @maxLength 128
      */
     current_password?: string;
-    /** Your "Support reply" email preference: true or false to choose, null to return to the default (on). The email always reads "You have a new reply in a support ticket. Sign in to read it." and names no ticket, subject or text. Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token, HTTP Basic or impersonation is refused whole. */
+    /** Your "Support reply" email preference: true or false to choose, null to return to the default (on). The email always reads "You have a new reply in a support ticket. Sign in to read it." and names no ticket, subject or text. Only for your own account, and only from a signed-in session (JWT): a request carrying this field with an auth token or HTTP Basic is refused whole. */
     support_reply_email?: boolean | null;
+    /** Your preference for product update and announcement emails (guide emails included): false to unsubscribe, true to subscribe, null to return to the default (on). No other email is affected. Only for your own account. */
+    updates_email?: boolean | null;
 }
 export interface ApiUsersUpdateResponse {
     statusCode: 200;
@@ -1899,7 +1890,15 @@ export interface ApiUsersRetrySetupResponse {
     statusCode: 200;
     message: string;
     data: {
-        server?: Record<string, unknown> | null;
+        server?: {
+            id?: string;
+            name?: string;
+            country?: string;
+            region?: string;
+            city?: string;
+            datacenter?: string;
+            is_ready?: boolean;
+        } | null;
         project?: {
             id?: string;
             alias?: string;
@@ -1925,7 +1924,8 @@ export interface ApiUsersRedeemInviteResponse {
     data: {
         unlocked?: boolean;
         required?: boolean;
-        claim_blocked_reason?: "none" | "pool_empty";
+        claim_blocked_reason?: "none" | "pool_empty" | "check_waiting" | "check_required" | "check_phone" | "check_hold" | "check_review" | "check_ready" | "check_refused";
+        free_server_waiting?: boolean;
         server?: Record<string, unknown> | null;
         project?: {
             id?: string;
@@ -1942,7 +1942,7 @@ export interface ApiUsersGetFreeTierStatusResponse {
         unlocked?: boolean;
         has_free_server?: boolean;
         can_claim?: boolean;
-        claim_blocked_reason?: "none" | "mailbox_already_used" | "email_change_window" | "hold_review" | "hold_waiting" | "invite_required" | "pool_empty" | "already_claimed";
+        claim_blocked_reason?: "none" | "mailbox_already_used" | "email_change_window" | "hold_review" | "hold_waiting" | "invite_required" | "pool_empty" | "already_claimed" | "check_waiting" | "check_required" | "check_phone" | "check_hold" | "check_review" | "check_ready" | "check_refused";
         signup_code_failed?: boolean;
         hold?: {
             kind?: "timed" | "review";
@@ -1950,6 +1950,16 @@ export interface ApiUsersGetFreeTierStatusResponse {
             next_action?: "wait" | "claim" | "review_pending" | "use_invite";
             review_state?: "none" | "pending" | "denied";
             denied_reason?: string | null;
+        } | null;
+        free_server_waiting?: boolean;
+        claim_check?: {
+            state?: "not_invited" | "invited" | "hold" | "review" | "ready" | "refused";
+            invited_at?: string | null;
+            ahead?: boolean;
+            passed_at?: string | null;
+            review_reason?: string | null;
+            refused_reason?: string | null;
+            can_start?: boolean;
         } | null;
     };
 }
@@ -1978,7 +1988,7 @@ export interface ApiProjectsListResponse {
 }
 export interface ApiProjectsCreateRequest {
     /**
-     * Human-readable project name. Must be unique across your projects (e.g., "Production", "Development", "Client-ABC").
+     * Human-readable project name. Must be unique across your projects (e.g., "Production", "Development", "Client-ABC"). Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
      * @minLength 1
      * @maxLength 100
      */
@@ -2041,7 +2051,7 @@ export interface ApiProjectsGetResponse {
 }
 export interface ApiProjectsUpdateRequest {
     /**
-     * New project name. Must be unique across your projects.
+     * New project name. Must be unique across your projects. Checked only when it differs from the current name. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script (Cyrillic, Greek, Armenian, ...) with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Billing Service" are fine).
      * @minLength 1
      * @maxLength 100
      */
@@ -2052,11 +2062,11 @@ export interface ApiProjectsUpdateRequest {
      */
     color?: string;
     /**
-     * Maximum number of computers allowed in this project. Set to null for unlimited. This quota is enforced during computer creation. Only the project owner or an administrator can change it. A delegate who sends it gets 403. A realm-restricted token may send the current value but cannot change it (the limit applies to every realm of the project).
+     * Maximum number of computers allowed in this project. Set to null for unlimited. This quota is enforced during computer creation. Only the project owner can change it. A delegate who sends it gets 403. A realm-restricted token may send the current value but cannot change it (the limit applies to every realm of the project).
      * @minimum 0
      */
     max_computers?: number | null;
-    /** Update realm membership for this project. Only the project owner or an administrator can change realm_ids. A delegate who sends it, or a realm-restricted token that sends it, gets 403. When updating from a realm subdomain, that realm is preserved and merged. */
+    /** Update realm membership for this project. Only the project owner can change realm_ids. A delegate who sends it, or a realm-restricted token that sends it, gets 403. When updating from a realm subdomain, that realm is preserved and merged. */
     realm_ids?: string[];
 }
 export interface ApiProjectsUpdateResponse {
@@ -2269,8 +2279,14 @@ export interface ApiComputersListByProjectResponse {
             created_at?: string;
             updated_at?: string;
             realm_ids?: string[];
-            snapshot_count?: number;
-            last_used_snapshot?: string | null;
+            last_restored_snapshot?: string | null;
+            last_restored_at?: string | null;
+            last_restore_operation_id?: string | null;
+            last_restore_request_id?: string | null;
+            source_computer_id?: string | null;
+            source_snapshot?: string | null;
+            source_snapshot_created_at?: string | null;
+            copy_dispatched_at?: string | null;
             runtime_info?: {
                 displays?: ({
                     display?: number;
@@ -2563,8 +2579,13 @@ export interface ApiComputersListResponse {
             created_at?: string;
             updated_at?: string;
             realm_ids?: string[];
-            snapshot_count?: number;
-            last_used_snapshot?: string | null;
+            last_restored_snapshot?: string | null;
+            last_restored_at?: string | null;
+            last_restore_operation_id?: string | null;
+            last_restore_request_id?: string | null;
+            source_snapshot?: string | null;
+            source_snapshot_created_at?: string | null;
+            copy_dispatched_at?: string | null;
             runtime_info?: {
                 displays?: ({
                     display?: number;
@@ -2766,8 +2787,13 @@ export interface ApiComputersGetResponse {
         created_at?: string;
         updated_at?: string;
         realm_ids?: string[];
-        snapshot_count?: number;
-        last_used_snapshot?: string | null;
+        last_restored_snapshot?: string | null;
+        last_restored_at?: string | null;
+        last_restore_operation_id?: string | null;
+        last_restore_request_id?: string | null;
+        source_snapshot?: string | null;
+        source_snapshot_created_at?: string | null;
+        copy_dispatched_at?: string | null;
         warnings?: ({
             type?: string;
             message?: string;
@@ -2916,19 +2942,31 @@ export interface ApiComputersUpdateRequest {
     autostart?: boolean;
     /** Sharing scope for /ramdisk. `computer` mounts only private storage. `project` is temporarily unavailable and is refused with 400; `/ramdisk` stays private to each computer. */
     ramdisk_scope?: "computer" | "project";
-    /** Whether to mount a ramdisk at /ramdisk. If omitted, the current value is preserved. Backed by a shared per-server memory pool (512 MiB by default, never more than 50% of the server memory) shared with your other computers on that server. Data survives computer restarts but is LOST on a host reboot, which is why it suits secrets and scratch data that must not persist to disk. It is RAM, so it counts against memory rather than disk. */
+    /** Whether to mount a ramdisk at /ramdisk. If omitted, the current value is preserved. Backed by a shared per-server memory pool (512 MiB by default, never more than 50% of the server memory) shared with your other computers on that server. Data survives computer restarts but is LOST on a host reboot, which is why it suits secrets and scratch data that must not persist to disk. It is RAM, so it counts against memory rather than disk. Turning it on is paced per computer: after a few changes in a short time it answers 429 RAMDISK_CHANGE_COOLDOWN with Retry-After; turning it off is never held. */
     ramdisk?: boolean;
     /** The computer's whole set of environment variables. When sent, it replaces the stored set: a variable you leave out is removed, and {} removes them all. If omitted, the current variables are preserved. A computer response always shows {} here, so do not send back the value you read. To add or change variables and keep the rest use PUT /computers/{id}/env; to remove one use DELETE /computers/{id}/env/{key}. Keys must match `^[a-zA-Z_][a-zA-Z0-9_]*$` and be at most 128 characters long. */
     environment_vars?: Record<string, string>;
-    /** SSH public key for direct SSH access to this computer. Keys are globally unique - one computer per key; re-sending the same key for the same computer is a no-op (and completes an earlier change that did not finish). Set to null to REMOVE the key: direct SSH stops accepting it within about a minute, an already-open session is closed shortly after, and the key becomes installable again afterwards. An empty or whitespace-only string is rejected with 400 (send null to remove). Requires a token with the ssh-keys resource permission to set or replace; removal needs only computer update permission. */
+    /** SSH public key for direct SSH access to this computer. Keys are globally unique - one computer per key; re-sending the same key for the same computer is a no-op (and completes an earlier change that did not finish). Set to null to REMOVE the key: direct SSH stops accepting it within about a minute, an already-open session is closed shortly after, and the key becomes installable again afterwards. An empty or whitespace-only string is rejected with 400 (send null to remove). Requires a token with the ssh-keys resource permission to set or replace; removal needs only computer update permission. Key changes are paced per computer: the first three changes (removals included) are immediate, then installing or replacing a key waits 30 seconds, doubling up to 10 minutes, and the wait shrinks again after about 10 quiet minutes per change; installs and replacements across all computers of an account are also limited per hour. A held change answers 429 SSH_KEY_CHANGE_COOLDOWN with Retry-After. Removing the key and re-sending the installed key are never held. */
     ssh_public_key?: string | null;
     /**
      * Optional comment for the computer (max 16000 characters). Set to null to clear existing comment.
      * @maxLength 16000
      */
     comment?: string | null;
-    /** Update realm membership for this computer. Computers can have different realm membership than their parent project. A signed-in session (JWT) or an auth token without realm restrictions can modify realm_ids; realm-restricted tokens cannot change realm membership. */
+    /** Update realm membership for this computer: the whole set, replacing the stored one. Computers can have different realm membership than their parent project. A signed-in session (JWT) or an auth token without realm restrictions can modify realm_ids; realm-restricted tokens cannot change realm membership. To change the set without overwriting a change made since you read it, send `expected_realm_ids` with it, or use `add_realm_ids` / `remove_realm_ids` instead (not together with `realm_ids`). */
     realm_ids?: string[];
+    /**
+     * Realms to add to this computer, keeping the others. Applied to the realm set as it is stored when the change is saved, so a realm another client added meanwhile is kept. A realm already present is left as it is. Cannot be sent with `realm_ids`, and a realm cannot be in both `add_realm_ids` and `remove_realm_ids`. Same permission as `realm_ids`.
+     * @maxItems 1000
+     */
+    add_realm_ids?: string[];
+    /**
+     * Realms to remove from this computer, keeping the others. Applied to the realm set as it is stored when the change is saved. A realm the computer is not in is ignored. On a realm-scoped URL the URL's realm is always kept. Cannot be sent with `realm_ids`. Same permission as `realm_ids`.
+     * @maxItems 1000
+     */
+    remove_realm_ids?: string[];
+    /** Save only while the computer's realms are still the ones you read: the `realm_ids` from your last read (order does not matter). If its stored realm set now differs, the answer is 412 REALM_IDS_CHANGED and nothing is saved. Unlike If-Match, a change to another setting (a rename, for example) does not refuse it, and it works with the `realm_ids` of a list row. Realm-restricted tokens cannot send it. */
+    expected_realm_ids?: string[];
 }
 export interface ApiComputersUpdateResponse {
     statusCode: number;
@@ -2989,6 +3027,13 @@ export interface ApiComputersUpdateResponse {
         ssh_key_installed_at?: string | null;
         comment?: string | null;
         source_computer_id?: string | null;
+        last_restored_snapshot?: string | null;
+        last_restored_at?: string | null;
+        last_restore_operation_id?: string | null;
+        last_restore_request_id?: string | null;
+        source_snapshot?: string | null;
+        source_snapshot_created_at?: string | null;
+        copy_dispatched_at?: string | null;
         created_at?: string;
         updated_at?: string;
         realm_ids?: string[];
@@ -3035,7 +3080,7 @@ export interface ApiComputersCopyRequest {
      */
     target_project_id: string;
     /**
-     * ID of the server where the copy will be created (defaults to source server)
+     * ID of the server where the copy will be created (defaults to the source computer's server). It must be on the same physical machine as the source: its own server, or another server of that machine. A server on another machine you may otherwise place on is answered 400 (`data.field`: `target_server_id`) and nothing is created.
      * @pattern ^[0-9a-f]{24}$
      */
     target_server_id?: string;
@@ -3050,10 +3095,17 @@ export interface ApiComputersCopyRequest {
     ssh_public_key?: string | null;
     /**
      * Specific snapshot to copy from (copies latest state if not provided). An auth token needs `computers.features.snapshots` to use it.
+     * @maxLength 255
      * @pattern ^[a-zA-Z0-9-_]+$
      */
     source_snapshot?: string;
-    /** Whether to copy firewall rules from source computer to target computer */
+    /**
+     * Copy only from the snapshot you chose: the `created_at` of `source_snapshot` as the snapshot list returned it. A name can be reused after a delete; when the snapshot now holding that name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is created. Needs `source_snapshot`. Without it the snapshot is taken by name alone.
+     * @minLength 1
+     * @maxLength 40
+     */
+    source_snapshot_created_at?: string;
+    /** Set to `true` to copy the source computer's firewall rules to the copy. Defaults to `false`. */
     copy_firewall_rules?: boolean;
     /** Whether to copy network rules/settings from source computer to target computer */
     copy_network_rules?: boolean;
@@ -3099,6 +3151,9 @@ export interface ApiComputersCopyResponse {
         kvm_note?: string;
         copy_firewall_rules?: boolean;
         copy_network_rules?: boolean;
+        source_snapshot?: string | null;
+        source_snapshot_created_at?: string | null;
+        copy_dispatched_at?: string | null;
         operation_id?: string;
         created_at?: string;
         updated_at?: string;
@@ -3351,10 +3406,10 @@ export interface ApiSnapshotsListResponse {
 }
 export interface ApiSnapshotsCreateRequest {
     /**
-     * Optional user-friendly alias for the snapshot. It is kept as the alias and also becomes the snapshot name after sanitizing (letters, digits, underscore and hyphen kept; leading and trailing hyphens and underscores stripped; at most 64 characters). If sanitizing leaves exactly one character, the request is refused with 400; if it leaves nothing, a timestamped name is used. An alias with control or invisible characters is refused with 400.
+     * Optional user-friendly alias for the snapshot; null, an empty string or leaving it out means no alias. Leading and trailing whitespace is trimmed and the alias is stored in Unicode NFC form; an alias of whitespace only is refused with 400. Aliases are unique per computer, compared without case, surrounding whitespace or Unicode normalization differences. It is kept as the alias and also becomes the snapshot name after sanitizing (letters, digits, underscore and hyphen kept; leading and trailing hyphens and underscores stripped; at most 64 characters). If sanitizing leaves exactly one character, the request is refused with 400; if it leaves nothing, a timestamped name is used. An alias with control or invisible characters, mixed look-alike scripts or a reserved name is refused with 400.
      * @maxLength 100
      */
-    alias?: string;
+    alias?: string | null;
     /**
      * Expiry in days (1–3650). Values outside this range are rejected before the snapshot is created.
      * @minimum 1
@@ -3385,6 +3440,13 @@ export interface ApiSnapshotsRestoreResponse {
     data: {
         success?: boolean;
         message?: string;
+        computer_id?: string;
+        snapshot_name?: string;
+        operation_id?: string | null;
+        request_id?: string | null;
+        receipt_recorded?: boolean | null;
+        last_restored_snapshot?: string | null;
+        last_restored_at?: string | null;
     };
 }
 export interface ApiSnapshotsDeleteResponse {
@@ -3397,7 +3459,7 @@ export interface ApiSnapshotsDeleteResponse {
 }
 export interface ApiSnapshotsSetAliasRequest {
     /**
-     * New alias for the snapshot (set to null to remove alias)
+     * New alias for the snapshot; null or an empty string removes the alias. Trimmed and stored in Unicode NFC form; whitespace only, control or invisible characters, mixed look-alike scripts or a reserved name are refused with 400. Unique per computer, compared without case, surrounding whitespace or Unicode normalization differences.
      * @maxLength 100
      */
     alias: string | null;
@@ -3453,6 +3515,7 @@ export interface ApiFirewallListRulesResponse {
         byte_count?: number;
         max_rules?: number;
         max_bytes?: number;
+        warning?: string;
     };
 }
 export interface ApiFirewallResetResponse {
@@ -4213,6 +4276,16 @@ export interface ApiInboxListAnnouncementsResponse {
         severity?: "INFO" | "WARNING" | "ERROR" | "SUCCESS";
         is_public?: boolean;
         is_global?: boolean;
+        display?: "inbox" | "bar" | "both";
+        bar_kind?: "incident" | "maintenance" | "good_news" | "notice" | null;
+        bar_text?: string | null;
+        starts_at?: string | null;
+        dismissible?: boolean;
+        auto_close_after_seconds?: number | null;
+        auto_close_after_views?: number | null;
+        link_url?: string | null;
+        link_label?: string | null;
+        bar_rev?: number;
         expires_at?: string | null;
         created_at?: string;
         updated_at?: string;
@@ -4228,6 +4301,23 @@ export interface ApiInboxGetSummaryResponse {
         latest_id?: string | null;
         latest_created_at?: string | null;
         poll_interval_seconds?: number;
+        bars?: ({
+            id: string;
+            bar_kind: "incident" | "maintenance" | "good_news" | "notice";
+            display: "bar" | "both";
+            title: string;
+            bar_text?: string | null;
+            dismissible: boolean;
+            auto_close_after_seconds?: number | null;
+            auto_close_after_views?: number | null;
+            link_url?: string | null;
+            link_label?: string | null;
+            bar_rev: number;
+            bar_views: number;
+            starts_at?: string | null;
+            expires_at?: string | null;
+            created_at?: string;
+        })[];
     };
 }
 export interface ApiInboxListResponse {
@@ -4246,6 +4336,9 @@ export interface ApiInboxListResponse {
         updated_at?: string;
         is_read?: boolean;
         read_at?: string | null;
+        display?: "inbox" | "both";
+        bar_kind?: "incident" | "maintenance" | "good_news" | "notice" | null;
+        starts_at?: string | null;
     })[];
     pagination?: {
         total?: number;
@@ -4270,6 +4363,42 @@ export interface ApiInboxMarkAllReadResponse {
     message: string;
     data: {
         count?: number;
+    };
+}
+export type ApiInboxDismissBarRequest = {
+    /** Why the bar closed. */
+    reason?: "manual" | "auto_seconds" | "auto_views";
+    /**
+     * The bar revision that was closed (default: the current one).
+     * @minimum 1
+     */
+    rev?: number;
+} | null;
+export interface ApiInboxDismissBarResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        id?: string;
+        bar_rev?: number;
+        bar_dismissed_rev?: number;
+        bar_close_reason?: "manual" | "auto_seconds" | "auto_views" | null;
+    };
+}
+export type ApiInboxMarkBarSeenRequest = {
+    /**
+     * The bar revision that was shown (default: the current one).
+     * @minimum 1
+     */
+    rev?: number;
+} | null;
+export interface ApiInboxMarkBarSeenResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        id?: string;
+        bar_rev?: number;
+        bar_seen_rev?: number;
+        bar_views?: number;
     };
 }
 export interface ApiProjectsProxyGetPermissionsResponse {
@@ -4478,7 +4607,7 @@ export interface ApiProjectsProxySetJwtGroupRequest {
     /** JWT algorithm to use for signature verification. HS256 uses symmetric keys, RS256/ES256 use asymmetric keys. */
     algorithm: "HS256" | "RS256" | "ES256";
     /**
-     * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is no longer accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
+     * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
      * @minItems 1
      */
     sources: string[];
@@ -4570,7 +4699,7 @@ export interface ApiProjectsProxySetPasswordGroupResponse {
 }
 export interface ApiProjectsProxySetIpGroupRequest {
     /**
-     * IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32. Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
+     * IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32 and each octet is 0-255 written without leading zeros ("010.0.0.0/8" is refused). Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
      * @pattern ^(\d{1,3}\.){3}\d{1,3}\/(?:[0-9]|[12][0-9]|3[0-2])$
      */
     range: string;
@@ -4816,7 +4945,7 @@ export interface ApiComputersProxySetPermissionsRequest {
         expose_type?: boolean;
         header_authoritative?: boolean;
     }>;
-    /** Per-group program permissions. Key is group name, value is map of program→access-rule. These are ACCESS CONTROL rules defining WHAT IS ALLOWED, not inventory of what exists. */
+    /** Per-group program permissions. Key is group name, value is map of program→access-rule. These are ACCESS CONTROL rules defining WHAT IS ALLOWED, not inventory of what exists. A key names a group of this document or of the computer's project. On a realm host only this document's groups and the names it already references are accepted; add a new reference to a project group from the base domain. */
     permissions: Record<string, Record<string, boolean | number | number[] | string | "*">>;
     /** What happens to a request matching no group. Defaults to deny if omitted. inherit follows the project default (allow when the project has no rules); allow or deny overrides the project. A computer with no document of its own reads as inherit, so sending a GET result back keeps following the project. */
     default?: "allow" | "deny" | "inherit";
@@ -4979,7 +5108,7 @@ export interface ApiComputersProxySetJwtGroupRequest {
     /** JWT algorithm to use for signature verification. HS256 uses symmetric keys, RS256/ES256 use asymmetric keys. */
     algorithm: "HS256" | "RS256" | "ES256";
     /**
-     * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is no longer accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
+     * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
      * @minItems 1
      */
     sources: string[];
@@ -5071,7 +5200,7 @@ export interface ApiComputersProxySetPasswordGroupResponse {
 }
 export interface ApiComputersProxySetIpGroupRequest {
     /**
-     * IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32. Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
+     * IPv4 CIDR range specifying allowed IP addresses. Format: "IP/mask" where mask is 0-32 and each octet is 0-255 written without leading zeros ("010.0.0.0/8" is refused). Examples: "192.168.1.0/24" (subnet), "10.0.0.0/8" (class A), "203.0.113.5/32" (single IP).
      * @pattern ^(\d{1,3}\.){3}\d{1,3}\/(?:[0-9]|[12][0-9]|3[0-2])$
      */
     range: string;
@@ -5782,7 +5911,7 @@ export interface ApiProxyAliasesCreateRequest {
      * @pattern ^[0-9a-f]{24}$
      */
     computer_id: string;
-    /** Custom alias name (a-z, 0-9, hyphens only, 3-61 chars, cannot start/end with hyphen) OR null/false for auto-generated 48-char hex. Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. A different account can reuse your name on a different server; you cannot. Reserved and rejected: the exact label "computers" (an infrastructure label of the computer proxy domain), and anything equal to a reserved service name (such as "egress") or starting with that name followed by "-" (such as "egress-"). Distinct labels such as "computers-my-app" and "egressmyapp" are allowed. A name another account released in the last 90 days on the same physical server, or from a computer that was deleted, is also refused with 409 ALIAS_IN_USE. */
+    /** Custom alias name (a-z, 0-9, hyphens only, 3-61 chars, cannot start/end with hyphen) OR null/false for auto-generated 48-char hex (true and numbers are refused with 400). Not allowed: "--" as the 3rd and 4th characters (the "xn--" punycode form), and names that read as Hoody or another reserved identity, also when spelled with look-alike letters or digits (such as "h0ody"); both are refused with 400. Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. A different account can reuse your name on a different server; you cannot. Reserved and rejected: the exact label "computers" (an infrastructure label of the computer proxy domain), and anything equal to a reserved service name (such as "egress") or starting with that name followed by "-" (such as "egress-"). Distinct labels such as "computers-my-app" and "egressmyapp" are allowed. A name another account released in the last 90 days on the same physical server, or from a computer that was deleted, is also refused with 409 ALIAS_IN_USE. */
     alias?: string | null | false;
     /** Which computer service the alias targets: a built-in Hoody program ("terminal", "files", "code", "browser", "display", …) or a transport protocol ("http", "https", "ssh"). To point an alias at an HTTP server you run yourself inside the computer (a process started via the daemon, a dev server, anything listening on a TCP port) use program "http" (or "https" for a TLS backend) and give the port via the "port" field (e.g. program "http" + port 3000 forwards to http://<computer>:3000). A port is required for "http"/"https": without one the request is refused (400 PORT_REQUIRED). The combined "http-3000" form and the "index"-as-port form also work; when more than one is supplied the order of authority is port > the port embedded in "http-<port>" > index, so a leftover/default index can never override a real port. Must be a known Hoody program name (or one of its aliases) or protocol. */
     program: string;
@@ -5864,10 +5993,10 @@ export interface ApiProxyAliasesGetResponse {
 }
 export interface ApiProxyAliasesUpdateRequest {
     /**
-     * New alias name. Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. Reserved and rejected: the exact label "computers" (an infrastructure label of the computer proxy domain), and anything equal to a reserved service name (such as "egress") or starting with that name followed by "-" (such as "egress-"). Distinct labels such as "computers-my-app" and "egressmyapp" are allowed. A name another account released in the last 90 days on the same physical server, or from a computer that was deleted, is also refused with 409 ALIAS_IN_USE.
+     * New alias name (a-z, 0-9, hyphens only, 3-61 chars, cannot start/end with hyphen; a string only, omit it to keep the current name). Not allowed: "--" as the 3rd and 4th characters (the "xn--" punycode form), and names that read as Hoody or another reserved identity, also when spelled with look-alike letters or digits (such as "h0ody"); both are refused with 400. Two independent uniqueness rules apply, either of which answers 409 ALIAS_IN_USE: the name must be free on the computer's physical server (across every tenant hosted there), AND your own account may hold a given name only once across all servers. Reserved and rejected: the exact label "computers" (an infrastructure label of the computer proxy domain), and anything equal to a reserved service name (such as "egress") or starting with that name followed by "-" (such as "egress-"). Distinct labels such as "computers-my-app" and "egressmyapp" are allowed. A name another account released in the last 90 days on the same physical server, or from a computer that was deleted, is also refused with 409 ALIAS_IN_USE.
      * @minLength 3
      * @maxLength 61
-     * @pattern ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$
+     * @pattern ^[a-z0-9][a-z0-9-]([a-z0-9]|(-[a-z0-9]|[a-z0-9]{2})([a-z0-9-]*[a-z0-9])?|[a-z0-9]-[a-z0-9-]*[a-z0-9])$
      */
     alias?: string;
     /** Program or protocol the alias targets: a built-in Hoody program ("terminal", "files", "code", …) or a transport protocol ("http", "https", "ssh"). Use "http"/"https" with the "port" field to reach an HTTP server running on that port inside the computer (e.g. program "http" + port 3000). The combined "http-3000" form and "index"-as-port also work; order of authority is port > embedded "http-<port>" > index. Switching an alias from a built-in program to "http"/"https" needs a port in the same request (400 PORT_REQUIRED). Must be a known Hoody program name (or one of its aliases) or protocol. */
@@ -5890,7 +6019,7 @@ export interface ApiProxyAliasesUpdateRequest {
     target_path?: string | null;
     /** When false, only the root, or target_path itself, is served, as target_path; other paths 404, and target_path's own parameters cannot be overridden. When true, a request that carries its own path is forwarded as sent. */
     allow_path_override?: boolean;
-    /** Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future is refused with 400. */
+    /** Expiration date in the future: an ISO 8601 string or a Unix timestamp in seconds or milliseconds; null removes the expiration. A date that is not in the future, or later than the year 9999, is refused with 400. */
     expires_at?: string | number | null;
     /** Whether the alias is enabled */
     enabled?: boolean;
@@ -6704,6 +6833,7 @@ export interface ApiSupportTicketsCreateRequest {
      * Optional idempotency key. Retrying with the same key and the same body returns the saved message with `replayed: true` and the ticket as it is now, and creates nothing new; the same key with another body is refused. The same text within 60 seconds under another key or no key can be refused with SUPPORT_DUPLICATE.
      * @minLength 8
      * @maxLength 64
+     * @pattern ^[^\u0000-\u001f\u007f]+$
      */
     client_key?: string;
 }
@@ -6871,6 +7001,7 @@ export interface ApiSupportTicketsReplyRequest {
      * Optional idempotency key. Retrying with the same key and the same body returns the saved message with `replayed: true` and the ticket as it is now, and creates nothing new; the same key with another body is refused. The same text within 60 seconds under another key or no key can be refused with SUPPORT_DUPLICATE.
      * @minLength 8
      * @maxLength 64
+     * @pattern ^[^\u0000-\u001f\u007f]+$
      */
     client_key?: string;
 }
@@ -7355,8 +7486,8 @@ export interface ApiEventsListResponse {
     data: {
         events: ({
             id: string;
-            event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added";
-            resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer";
+            event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated";
+            resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer" | "payment_method";
             resource_id: string;
             user_id: string;
             payload: Record<string, unknown>;
@@ -7393,9 +7524,9 @@ export interface ApiEventsListResponse {
 }
 export interface ApiEventsClearRequest {
     /** Delete all events of this type */
-    event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added";
+    event_type?: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added";
     /** Delete all events for this resource type */
-    resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer";
+    resource_type?: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer";
     /**
      * Delete all events for this resource
      * @pattern ^[0-9a-f]{24}$
@@ -7424,8 +7555,8 @@ export interface ApiEventsGetResponse {
     message: string;
     data: {
         id: string;
-        event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated" | "image.library.added";
-        resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "payment_method" | "user_image" | "reservation" | "server_offer";
+        event_type: "computer.creating" | "computer.running" | "computer.stopped" | "computer.failed" | "computer.deleting" | "computer.deleted" | "computer.autostart_enabled" | "computer.autostart_disabled" | "computer.renamed" | "computer.resource_updated" | "computer.ssh_key.added" | "computer.ssh_key.removed" | "computer.snapshot.created" | "computer.snapshot.deleted" | "computer.snapshot.restored" | "computer.snapshot.renamed" | "computer.display.enabled" | "computer.paused" | "computer.copying" | "computer.updated" | "computer.env.updated" | "computer.env.applied" | "computer.env.failed" | "computer.network.created" | "computer.network.updated" | "computer.network.running" | "computer.network.stopped" | "computer.network.failed" | "computer.network.deleted" | "computer.access_suspended" | "computer.access_restored" | "computer.operation.completed" | "computer.operation.failed" | "storage.share.created" | "storage.share.updated" | "storage.share.deleted" | "storage.share.enabled" | "storage.share.disabled" | "storage.share.expiring_soon" | "storage.share.expired" | "storage.share.mount_changed" | "notification.created" | "notification.read" | "notification.deleted" | "notification.updated" | "project.created" | "project.updated" | "project.deleted" | "project.permission.granted" | "project.permission.updated" | "project.permission.revoked" | "server.created" | "server.updated" | "server.enabled" | "server.disabled" | "server.health_changed" | "server.rental_expiring" | "server.deleted" | "server.rental_started" | "server.rental_extended" | "server.rental_expired" | "server.rental_terminated" | "server.rental_hold_started" | "server.rental_updated" | "server.command.completed" | "server.command.failed" | "server.reservation.created" | "server.reservation.fulfilled" | "server.reservation.refunded" | "server.offer.published" | "server.offer.updated" | "server.offer.withdrawn" | "firewall.rule.added" | "firewall.rule.removed" | "firewall.rule.updated" | "firewall.rule.enabled" | "firewall.rule.disabled" | "proxy.alias.created" | "proxy.alias.updated" | "proxy.alias.deleted" | "proxy.alias.enabled" | "proxy.alias.disabled" | "proxy.alias.expiring_soon" | "proxy.alias.expired" | "proxy.permissions.updated" | "proxy.permissions.default_changed" | "proxy.permissions.group_added" | "proxy.permissions.group_updated" | "proxy.permissions.group_removed" | "auth.token.created" | "auth.token.updated" | "auth.token.deleted" | "auth.token.enabled" | "auth.token.disabled" | "pool.member.joined" | "pool.member.left" | "pool.member.role_changed" | "pool.invited" | "pool.invitation_revoked" | "pool.created" | "pool.updated" | "pool.deleted" | "activity.logged" | "vault.key.set" | "vault.key.deleted" | "vault.cleared" | "account.updated" | "billing.balance_changed" | "billing.payment.succeeded" | "billing.payment.failed" | "billing.payment.updated" | "billing.invoice.created" | "image.library.added" | "billing.payment_method.added" | "billing.payment_method.removed" | "billing.payment_method.default_changed" | "billing.payment_method.updated";
+        resource_type: "computer" | "storage_share" | "notification" | "project" | "server" | "firewall" | "proxy_alias" | "proxy_permissions" | "auth_token" | "pool" | "activity_log" | "computer_network" | "project_permission" | "vault" | "account" | "wallet" | "payment" | "invoice" | "user_image" | "reservation" | "server_offer" | "payment_method";
         resource_id: string;
         user_id: string;
         payload: Record<string, unknown>;
@@ -7469,7 +7600,7 @@ export interface ApiActivityListResponse {
         method?: string;
         path?: string;
         status_code?: number;
-        ip_address?: string;
+        ip_address?: string | null;
         user_agent?: string | null;
         created_at?: string;
     })[];
@@ -7542,6 +7673,16 @@ export interface ApiServersPlansListPublicResponse {
             type?: string;
             sort_order?: number;
             price_cents_per_month?: number;
+            billing_terms?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+            }[];
             hold_days?: number;
             resources?: {
                 cpu_cores?: number;
@@ -7584,6 +7725,16 @@ export interface ApiServersPlansListResponse {
             type?: string;
             sort_order?: number;
             price_cents_per_month?: number;
+            billing_terms?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+            }[];
             hold_days?: number;
             resources?: {
                 cpu_cores?: number;
@@ -7631,7 +7782,25 @@ export interface ApiServersSubscriptionsListResponse {
         } | null;
         anchor_day?: number;
         auto_renew?: boolean;
+        billing_term_months?: number;
+        next_billing_term_months?: number | null;
         paid_through?: string | null;
+        renewal?: {
+            term_months?: number;
+            billed_months?: number;
+            free_months?: number;
+            discount_percent?: number;
+            list_cents?: number;
+            charge_cents?: number;
+            savings_cents?: number;
+            effective_cents_per_month?: number;
+            falls_back_to_monthly?: boolean;
+            requested_term_months?: number;
+            fallback_reason?: "term_off" | "wallet_short" | null;
+            wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+            will_renew?: boolean;
+            renews_at?: string | null;
+        } | null;
         active_operation_id?: string | null;
         delete_at?: string | null;
         plan?: {
@@ -7639,6 +7808,16 @@ export interface ApiServersSubscriptionsListResponse {
             title?: string;
             type_label?: string;
             price_cents_per_month?: number;
+            billing_terms?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+            }[];
             hold_days?: number;
             resources?: {
                 cpu_cores?: number;
@@ -7664,7 +7843,10 @@ export interface ApiServersSubscriptionsListResponse {
     offset?: number;
 }
 export interface ApiServersSubscriptionsBuyRequest {
-    /** Plan version id from GET /api/v1/subserver-plans. */
+    /**
+     * Plan version id from GET /api/v1/subserver-plans.
+     * @pattern ^[0-9a-f]{24}$
+     */
     plan_id: string;
     /**
      * Region code from GET /api/v1/subserver-subscriptions/regions. The subserver is placed there or the purchase is refused; never elsewhere. Leave out to let Hoody choose.
@@ -7674,7 +7856,13 @@ export interface ApiServersSubscriptionsBuyRequest {
      */
     region?: string;
     /**
-     * Caller-generated. Replaying it with the same request returns the original operation, charged once. A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+     * Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). The subscription renews on this term. A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE, nothing charged.
+     * @minimum 1
+     * @maximum 60
+     */
+    term_months?: number;
+    /**
+     * Caller-generated. Replaying it with the same request returns the original operation, charged once. A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
      * @minLength 1
      * @maxLength 128
      */
@@ -7697,6 +7885,7 @@ export interface ApiServersSubscriptionsBuyResponse {
             step?: string;
             result?: string | null;
             charge_cents?: number;
+            reason?: "auto_renew_off" | "insufficient_balance" | "banned" | "no_owner" | "other" | null;
             created_at?: string | null;
             completed_at?: string | null;
         };
@@ -7713,7 +7902,25 @@ export interface ApiServersSubscriptionsBuyResponse {
             } | null;
             anchor_day?: number;
             auto_renew?: boolean;
+            billing_term_months?: number;
+            next_billing_term_months?: number | null;
             paid_through?: string | null;
+            renewal?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+                falls_back_to_monthly?: boolean;
+                requested_term_months?: number;
+                fallback_reason?: "term_off" | "wallet_short" | null;
+                wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+                will_renew?: boolean;
+                renews_at?: string | null;
+            } | null;
             active_operation_id?: string | null;
             delete_at?: string | null;
             plan?: {
@@ -7721,6 +7928,16 @@ export interface ApiServersSubscriptionsBuyResponse {
                 title?: string;
                 type_label?: string;
                 price_cents_per_month?: number;
+                billing_terms?: {
+                    term_months?: number;
+                    billed_months?: number;
+                    free_months?: number;
+                    discount_percent?: number;
+                    list_cents?: number;
+                    charge_cents?: number;
+                    savings_cents?: number;
+                    effective_cents_per_month?: number;
+                }[];
                 hold_days?: number;
                 resources?: {
                     cpu_cores?: number;
@@ -7748,12 +7965,23 @@ export interface ApiServersPlansQuoteResponse {
     statusCode: number;
     message: string;
     data: {
-        action?: "purchase" | "upgrade" | "pay";
+        action?: "purchase" | "upgrade" | "pay" | "switch";
         plan_id?: string;
         subscription_id?: string;
         kind?: string;
         charge_cents?: number;
         price_cents_per_month?: number;
+        term_months?: number;
+        billed_months?: number;
+        free_months?: number;
+        discount_percent?: number;
+        list_cents?: number;
+        savings_cents?: number;
+        effective_cents_per_month?: number;
+        renewal_term_months?: number;
+        renewal_charge_cents?: number;
+        falls_back_to_monthly?: boolean;
+        next_paid_through?: string | null;
         recovery?: boolean;
         paid_through?: string | null;
         cap?: {
@@ -7798,7 +8026,25 @@ export interface ApiServersSubscriptionsGetResponse {
         } | null;
         anchor_day?: number;
         auto_renew?: boolean;
+        billing_term_months?: number;
+        next_billing_term_months?: number | null;
         paid_through?: string | null;
+        renewal?: {
+            term_months?: number;
+            billed_months?: number;
+            free_months?: number;
+            discount_percent?: number;
+            list_cents?: number;
+            charge_cents?: number;
+            savings_cents?: number;
+            effective_cents_per_month?: number;
+            falls_back_to_monthly?: boolean;
+            requested_term_months?: number;
+            fallback_reason?: "term_off" | "wallet_short" | null;
+            wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+            will_renew?: boolean;
+            renews_at?: string | null;
+        } | null;
         active_operation_id?: string | null;
         delete_at?: string | null;
         plan?: {
@@ -7806,6 +8052,16 @@ export interface ApiServersSubscriptionsGetResponse {
             title?: string;
             type_label?: string;
             price_cents_per_month?: number;
+            billing_terms?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+            }[];
             hold_days?: number;
             resources?: {
                 cpu_cores?: number;
@@ -7827,16 +8083,78 @@ export interface ApiServersSubscriptionsGetResponse {
         updated_at?: string | null;
     };
 }
+export interface ApiServersSubscriptionsListPeriodsResponse {
+    statusCode: number;
+    message: string;
+    data: ({
+        id?: string;
+        period_index?: number;
+        plan_id?: string;
+        period_start?: string | null;
+        period_end?: string | null;
+        amount_cents?: number;
+        transaction_id?: string | null;
+        term_months?: number;
+        billed_months?: number;
+        free_months?: number;
+        discount_percent?: number;
+        list_cents?: number;
+        requested_term_months?: number | null;
+        term_fallback?: "none" | "term_off" | "wallet_short" | null;
+        created_at?: string | null;
+    })[];
+    total?: number;
+    limit?: number;
+    offset?: number;
+}
+export interface ApiServersSubscriptionsListHistoryResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        items?: ({
+            id?: number;
+            at?: string;
+            kind?: "purchased" | "upgraded" | "term_switch_set" | "term_switch_cleared" | "auto_renew_off" | "auto_renew_on" | "renewed" | "renewal_skipped" | "held" | "paid" | "refunded" | "closed" | "notice_queued" | "notice_sent" | "notice_skipped" | "notice_emailed" | "notice_failed";
+            actor_kind?: "owner" | "token" | "support" | "system";
+            term_months?: number | null;
+            requested_term_months?: number | null;
+            charge_cents?: number | null;
+            fallback?: "none" | "term_off" | "wallet_short" | null;
+            reason?: string | null;
+            period_id?: string | null;
+            operation_id?: string | null;
+            notification_id?: string | null;
+            detail?: Record<string, unknown> | null;
+            email?: {
+                status?: "pending" | "sending" | "sent" | "failed" | "skipped";
+                reason?: string | null;
+                sent_at?: string | null;
+            } | null;
+        })[];
+        next_cursor?: string | null;
+    };
+}
 export interface ApiServersSubscriptionsQuoteResponse {
     statusCode: number;
     message: string;
     data: {
-        action?: "purchase" | "upgrade" | "pay";
+        action?: "purchase" | "upgrade" | "pay" | "switch";
         plan_id?: string;
         subscription_id?: string;
         kind?: string;
         charge_cents?: number;
         price_cents_per_month?: number;
+        term_months?: number;
+        billed_months?: number;
+        free_months?: number;
+        discount_percent?: number;
+        list_cents?: number;
+        savings_cents?: number;
+        effective_cents_per_month?: number;
+        renewal_term_months?: number;
+        renewal_charge_cents?: number;
+        falls_back_to_monthly?: boolean;
+        next_paid_through?: string | null;
         recovery?: boolean;
         paid_through?: string | null;
         cap?: {
@@ -7853,6 +8171,7 @@ export interface ApiServersSubscriptionsQuoteResponse {
     };
 }
 export interface ApiServersSubscriptionsUpgradeRequest {
+    /** @pattern ^[0-9a-f]{24}$ */
     plan_id: string;
     /**
      * Optional: the region you expect the subserver to be in. An upgrade never moves it: another region is refused (409, nothing charged).
@@ -7862,7 +8181,7 @@ export interface ApiServersSubscriptionsUpgradeRequest {
      */
     region?: string;
     /**
-     * Caller-generated. Replaying it with the same request returns the original operation, charged once. A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+     * Caller-generated. Replaying it with the same request returns the original operation, charged once. A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
      * @minLength 1
      * @maxLength 128
      */
@@ -7885,6 +8204,7 @@ export interface ApiServersSubscriptionsUpgradeResponse {
             step?: string;
             result?: string | null;
             charge_cents?: number;
+            reason?: "auto_renew_off" | "insufficient_balance" | "banned" | "no_owner" | "other" | null;
             created_at?: string | null;
             completed_at?: string | null;
         };
@@ -7901,7 +8221,25 @@ export interface ApiServersSubscriptionsUpgradeResponse {
             } | null;
             anchor_day?: number;
             auto_renew?: boolean;
+            billing_term_months?: number;
+            next_billing_term_months?: number | null;
             paid_through?: string | null;
+            renewal?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+                falls_back_to_monthly?: boolean;
+                requested_term_months?: number;
+                fallback_reason?: "term_off" | "wallet_short" | null;
+                wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+                will_renew?: boolean;
+                renews_at?: string | null;
+            } | null;
             active_operation_id?: string | null;
             delete_at?: string | null;
             plan?: {
@@ -7909,6 +8247,16 @@ export interface ApiServersSubscriptionsUpgradeResponse {
                 title?: string;
                 type_label?: string;
                 price_cents_per_month?: number;
+                billing_terms?: {
+                    term_months?: number;
+                    billed_months?: number;
+                    free_months?: number;
+                    discount_percent?: number;
+                    list_cents?: number;
+                    charge_cents?: number;
+                    savings_cents?: number;
+                    effective_cents_per_month?: number;
+                }[];
                 hold_days?: number;
                 resources?: {
                     cpu_cores?: number;
@@ -7934,7 +8282,13 @@ export interface ApiServersSubscriptionsUpgradeResponse {
 }
 export interface ApiServersSubscriptionsPayRequest {
     /**
-     * Caller-generated. Replaying it with the same request returns the original operation, charged once. A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`.
+     * Optional billing term to pay for, in calendar months. Leave out for 1 month at the monthly price (always accepted); a longer term only while the plan sells it (else 409 BILLING_TERM_NOT_AVAILABLE, nothing charged). The subscription then renews on this term. A free recovery (quote recovery: true) resumes the period already paid for: leave it out.
+     * @minimum 1
+     * @maximum 60
+     */
+    term_months?: number;
+    /**
+     * Caller-generated. Replaying it with the same request returns the original operation, charged once. A refusal for a business reason (for example the region is full or a limit is reached) is remembered under the key and answered the same way every time: use a new key to try again. If an answer says the result is not known yet, retry with the SAME key, never a new one. The same key with a different request is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`, and so is a key whose earlier result belongs to a subscription this realm cannot see: to check the result of an earlier request, keep its key and resend it from the base domain (or from the realm it was made in), never switch to a new key.
      * @minLength 1
      * @maxLength 128
      */
@@ -7957,6 +8311,7 @@ export interface ApiServersSubscriptionsPayResponse {
             step?: string;
             result?: string | null;
             charge_cents?: number;
+            reason?: "auto_renew_off" | "insufficient_balance" | "banned" | "no_owner" | "other" | null;
             created_at?: string | null;
             completed_at?: string | null;
         };
@@ -7973,7 +8328,25 @@ export interface ApiServersSubscriptionsPayResponse {
             } | null;
             anchor_day?: number;
             auto_renew?: boolean;
+            billing_term_months?: number;
+            next_billing_term_months?: number | null;
             paid_through?: string | null;
+            renewal?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+                falls_back_to_monthly?: boolean;
+                requested_term_months?: number;
+                fallback_reason?: "term_off" | "wallet_short" | null;
+                wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+                will_renew?: boolean;
+                renews_at?: string | null;
+            } | null;
             active_operation_id?: string | null;
             delete_at?: string | null;
             plan?: {
@@ -7981,6 +8354,16 @@ export interface ApiServersSubscriptionsPayResponse {
                 title?: string;
                 type_label?: string;
                 price_cents_per_month?: number;
+                billing_terms?: {
+                    term_months?: number;
+                    billed_months?: number;
+                    free_months?: number;
+                    discount_percent?: number;
+                    list_cents?: number;
+                    charge_cents?: number;
+                    savings_cents?: number;
+                    effective_cents_per_month?: number;
+                }[];
                 hold_days?: number;
                 resources?: {
                     cpu_cores?: number;
@@ -8004,6 +8387,87 @@ export interface ApiServersSubscriptionsPayResponse {
         replayed?: boolean;
     };
 }
+export interface ApiServersSubscriptionsSetBillingTermRequest {
+    /**
+     * Billing term for the next renewal, in calendar months: one of plan.billing_terms, or 1.
+     * @minimum 1
+     * @maximum 60
+     */
+    term_months: number;
+}
+export interface ApiServersSubscriptionsSetBillingTermResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        id?: string;
+        plan_id?: string;
+        state?: string;
+        server_id?: string | null;
+        server_name?: string | null;
+        region?: {
+            region?: string;
+            country?: string;
+            city?: string;
+        } | null;
+        anchor_day?: number;
+        auto_renew?: boolean;
+        billing_term_months?: number;
+        next_billing_term_months?: number | null;
+        paid_through?: string | null;
+        renewal?: {
+            term_months?: number;
+            billed_months?: number;
+            free_months?: number;
+            discount_percent?: number;
+            list_cents?: number;
+            charge_cents?: number;
+            savings_cents?: number;
+            effective_cents_per_month?: number;
+            falls_back_to_monthly?: boolean;
+            requested_term_months?: number;
+            fallback_reason?: "term_off" | "wallet_short" | null;
+            wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+            will_renew?: boolean;
+            renews_at?: string | null;
+        } | null;
+        active_operation_id?: string | null;
+        delete_at?: string | null;
+        plan?: {
+            family_id?: string;
+            title?: string;
+            type_label?: string;
+            price_cents_per_month?: number;
+            billing_terms?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+            }[];
+            hold_days?: number;
+            resources?: {
+                cpu_cores?: number;
+                ram_gb?: number;
+                disk_limit_gb?: number;
+                disk_io_read_mib?: number;
+                disk_io_write_mib?: number;
+                network_limit_mbps?: number;
+                max_computers?: number;
+                snapshots_per_computer?: number;
+                ai_multiplier?: number;
+            };
+            max_proxy_aliases?: number;
+            max_bot_urls?: number;
+            max_storage_shares?: number;
+            ai_tier?: "free" | "plus" | "pro";
+        } | null;
+        created_at?: string | null;
+        updated_at?: string | null;
+    };
+}
 export interface ApiServersSubscriptionsCancelResponse {
     statusCode: number;
     message: string;
@@ -8020,7 +8484,25 @@ export interface ApiServersSubscriptionsCancelResponse {
         } | null;
         anchor_day?: number;
         auto_renew?: boolean;
+        billing_term_months?: number;
+        next_billing_term_months?: number | null;
         paid_through?: string | null;
+        renewal?: {
+            term_months?: number;
+            billed_months?: number;
+            free_months?: number;
+            discount_percent?: number;
+            list_cents?: number;
+            charge_cents?: number;
+            savings_cents?: number;
+            effective_cents_per_month?: number;
+            falls_back_to_monthly?: boolean;
+            requested_term_months?: number;
+            fallback_reason?: "term_off" | "wallet_short" | null;
+            wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null;
+            will_renew?: boolean;
+            renews_at?: string | null;
+        } | null;
         active_operation_id?: string | null;
         delete_at?: string | null;
         plan?: {
@@ -8028,6 +8510,16 @@ export interface ApiServersSubscriptionsCancelResponse {
             title?: string;
             type_label?: string;
             price_cents_per_month?: number;
+            billing_terms?: {
+                term_months?: number;
+                billed_months?: number;
+                free_months?: number;
+                discount_percent?: number;
+                list_cents?: number;
+                charge_cents?: number;
+                savings_cents?: number;
+                effective_cents_per_month?: number;
+            }[];
             hold_days?: number;
             resources?: {
                 cpu_cores?: number;
@@ -8060,6 +8552,7 @@ export interface ApiServersGetJobResponse {
         step?: string;
         result?: string | null;
         charge_cents?: number;
+        reason?: "auto_renew_off" | "insufficient_balance" | "banned" | "no_owner" | "other" | null;
         created_at?: string | null;
         completed_at?: string | null;
     };
@@ -8247,117 +8740,6 @@ export interface ApiWalletCreditsListFeesResponse {
             limit?: number;
             totalPages?: number;
         };
-    };
-}
-export interface ApiWalletPaymentsListMethodsResponse {
-    statusCode: number;
-    message: string;
-    data: {
-        id: string;
-        user_id?: string;
-        type?: string;
-        name?: string;
-        status?: string;
-        details?: Record<string, unknown>;
-        is_default?: boolean;
-        created_at?: string;
-        updated_at?: string;
-    }[];
-    metadata?: {
-        total?: number;
-        page?: number;
-        limit?: number;
-        pages?: number;
-    };
-}
-export interface ApiWalletPaymentsCreateMethodRequest {
-    type: "credit_card" | "crypto";
-    /**
-     * Display name, at most 100 characters.
-     * @maxLength 100
-     */
-    name: string;
-    /** Provider references and masked fragments only (never a full card number or CVV). At most 4096 bytes as JSON. */
-    details?: Record<string, unknown>;
-    is_default?: boolean;
-}
-export interface ApiWalletPaymentsCreateMethodResponse {
-    statusCode: number;
-    message: string;
-    data: {
-        id?: string;
-        user_id?: string;
-        type?: string;
-        name?: string;
-        status?: string;
-        details?: Record<string, unknown>;
-        is_default?: boolean;
-        created_at?: string;
-        updated_at?: string;
-    };
-}
-export interface ApiWalletPaymentsGetMethodResponse {
-    statusCode: number;
-    message: string;
-    data: {
-        id?: string;
-        user_id?: string;
-        type?: string;
-        name?: string;
-        status?: string;
-        details?: Record<string, unknown>;
-        is_default?: boolean;
-        created_at?: string;
-        updated_at?: string;
-    };
-}
-export interface ApiWalletPaymentsUpdateMethodRequest {
-    /**
-     * Display name, at most 100 characters.
-     * @maxLength 100
-     */
-    name?: string;
-    /** Provider references and masked fragments only (never a full card number or CVV). At most 4096 bytes as JSON. */
-    details?: Record<string, unknown>;
-    status?: "active" | "inactive";
-    is_default?: boolean;
-}
-export interface ApiWalletPaymentsUpdateMethodResponse {
-    statusCode: number;
-    message: string;
-    data: {
-        id?: string;
-        user_id?: string;
-        type?: string;
-        name?: string;
-        status?: string;
-        details?: Record<string, unknown>;
-        is_default?: boolean;
-        created_at?: string;
-        updated_at?: string;
-    };
-}
-export interface ApiWalletPaymentsDeleteMethodResponse {
-    statusCode: number;
-    message: string;
-    data: {
-        statusCode?: number;
-        message?: string;
-    };
-}
-export interface ApiWalletPaymentsSetDefaultMethodResponse {
-    statusCode: number;
-    message: string;
-    data: {
-        id?: string;
-        user_id?: string;
-        type?: string;
-        name?: string;
-        status?: string;
-        details?: Record<string, unknown>;
-        is_default?: boolean;
-        created_at?: string;
-        updated_at?: string;
     };
 }
 export interface ApiWalletPaymentsCreateCardCheckoutRequest {
@@ -8624,6 +9006,7 @@ export interface ApiPoolsListResponse {
 }
 export interface ApiPoolsCreateRequest {
     /**
+     * Pool name, shown to everyone you invite. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Security Team" are fine).
      * @minLength 1
      * @maxLength 100
      */
@@ -8678,6 +9061,7 @@ export interface ApiPoolsGetResponse {
 }
 export interface ApiPoolsUpdateRequest {
     /**
+     * Pool name, shown to everyone you invite. Refused with 400 NAME_NOT_ALLOWED when it contains invisible or text-direction characters, mixes a look-alike script with Latin inside one word, or spells Hoody in any form, or an authority word such as admin or support with digits or look-alike letters (plain words like "Security Team" are fine).
      * @minLength 1
      * @maxLength 100
      */
@@ -9125,7 +9509,7 @@ export type ApiServersRunCommandRequest = {
     /** Wait for command completion before returning */
     wait?: boolean;
     /**
-     * Command timeout in seconds (cannot exceed command max_timeout)
+     * Command timeout in seconds (cannot exceed command max_timeout). A waited command longer than 90 seconds also needs a longer client timeout.
      * @minimum 1
      * @maximum 7200
      */
@@ -9183,8 +9567,31 @@ export interface ApiServersListCommandsResponse {
             id?: string;
             name?: string;
             is_ready?: boolean;
-            rental_status?: string;
+            rental_status?: "available" | "rented" | "hold" | "terminated";
+            commands_available?: boolean;
         };
+    };
+}
+export interface ApiServersRebootGracefulResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        server_id: string;
+        reboot: "graceful";
+        status: "started";
+        command_log_id: string;
+        started_at: string;
+    };
+}
+export interface ApiServersRebootForcedResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        server_id: string;
+        reboot: "forced";
+        status: "started";
+        command_log_id: string;
+        started_at: string;
     };
 }
 export interface ApiReferralsGetResponse {
@@ -9420,6 +9827,21 @@ export interface ApiAuthEmailVerifyResponse {
         } | null;
     };
 }
+export interface ApiAuthEmailDisownRequest {
+    /**
+     * Verification token from the email link
+     * @minLength 64
+     * @maxLength 64
+     */
+    token: string;
+}
+export interface ApiAuthEmailDisownResponse {
+    statusCode: 200;
+    message: string;
+    data: {
+        disowned: true;
+    };
+}
 export interface ApiAuthEmailSendVerificationRequest {
     /**
      * Email address to resend verification to
@@ -9540,7 +9962,7 @@ export interface ApiAuthOauthStartLaunchRequest {
      */
     client?: string;
     /**
-     * PKCE code_challenge (base64url SHA-256 of code_verifier, exactly 43 chars)
+     * PKCE code_challenge (base64url SHA-256 of code_verifier)
      * @minLength 43
      * @maxLength 43
      * @pattern ^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$
@@ -9561,7 +9983,7 @@ export interface ApiAuthOauthStartLaunchResponse {
 }
 export interface ApiAuthDeviceStartRequest {
     /**
-     * Shown on the verification page as the name of the client requesting access, marked there as not verified by Hoody
+     * Shown on the verification page as the name of the client requesting access, marked there as not verified by Hoody. Never refused: invisible, control and text-direction characters are removed, and a name that still mixes a look-alike script with Latin inside one word or reads as Hoody or an official channel is not shown (the request appears without a name).
      * @maxLength 64
      */
     client_name?: string;
@@ -9632,7 +10054,7 @@ export type ApiAuthDeviceLoginRequest = {
      */
     password: string;
     /**
-     * Optional observation token from the sign-in page (POST /api/v1/challenges/observe). Evidence only: an invalid or expired one is ignored; never affects authentication.
+     * Optional observation token from the sign-in page. Evidence only: an invalid or expired one is ignored; never affects authentication.
      * @maxLength 4096
      */
     observation?: string;
@@ -10007,6 +10429,23 @@ export interface BrowserInstancesStartResponse {
         chromiumExecutablePath?: string;
         browserExecutablePath?: string;
         fingerprintId?: string;
+        deviceScaleFactor?: number | null;
+        screen?: {
+            width?: number;
+            height?: number;
+        } | null;
+        proxy?: ProxySummary;
+        profileKeys?: string[];
+        optionSources?: OptionSources;
+        isMobile?: boolean | null;
+        hasTouch?: boolean | null;
+        colorScheme?: string | null;
+        reducedMotion?: string | null;
+        forcedColors?: string | null;
+        permissions?: string[];
+        extraHTTPHeaderNames?: string[];
+        webrtcPolicy?: string | null;
+        launchArguments?: string[];
         display?: string;
         iframe_url?: string | null;
         browser_host?: string;
@@ -10110,6 +10549,8 @@ export interface BrowserPageEvaluateRequest {
     tabId?: number;
     /** Set to `true` when `script` is base64-encoded. */
     scriptBase64?: boolean;
+    /** Optional guard, as the query parameter: a stale one is `409 INSTANCE_CHANGED` and the script does not run. */
+    instanceGeneration?: string;
     /**
      * Time limit for the script, in milliseconds (1 to 30000, default 30000). When it is spent the kit stops the script and answers `504 TIMEOUT` (`details.phase` `evaluate`); `details.terminated: false` means the script could not be stopped and may still be running, so check the tab before repeating a script with side effects. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`timeoutMs must not be repeated`).
      * @minimum 1
@@ -10137,6 +10578,23 @@ export interface BrowserInstancesGetResponse {
         chromiumExecutablePath?: string;
         browserExecutablePath?: string;
         fingerprintId?: string;
+        deviceScaleFactor?: number | null;
+        screen?: {
+            width?: number;
+            height?: number;
+        } | null;
+        proxy?: ProxySummary;
+        profileKeys?: string[];
+        optionSources?: OptionSources;
+        isMobile?: boolean | null;
+        hasTouch?: boolean | null;
+        colorScheme?: string | null;
+        reducedMotion?: string | null;
+        forcedColors?: string | null;
+        permissions?: string[];
+        extraHTTPHeaderNames?: string[];
+        webrtcPolicy?: string | null;
+        launchArguments?: string[];
         display?: string;
         iframe_url?: string | null;
         browser_host?: string;
@@ -10184,6 +10642,8 @@ export interface BrowserTabsCloseRequest {
      * @minimum 0
      */
     tabId?: number;
+    /** Optional guard: the instance generation from /metadata (query or JSON body). Tab ids start again at 1 in every new instance, so a close meant for an instance that was since replaced would close a tab of its replacement: a mismatch is `409 INSTANCE_CHANGED` and nothing is closed (also when no instance exists: `details.expected` is null). An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). A JSON `null` is no guard, as if omitted (SDKs send unset fields as null). */
+    instanceGeneration?: string;
 }
 export interface BrowserTabsCloseResponse {
     statusCode: number;
@@ -10276,7 +10736,7 @@ export interface BrowserPageGetSnapshotResponse {
     };
 }
 export interface BrowserPageActRequest {
-    /** From /metadata; mismatch → 409 INSTANCE_CHANGED. */
+    /** From /metadata; mismatch → 409 INSTANCE_CHANGED. An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`), never read as omitted. */
     instanceGeneration?: string;
     /**
      * Tab to act on (from /tabs); omitted → active tab; unknown → 404 TAB_NOT_FOUND.
@@ -10300,7 +10760,7 @@ export interface BrowserPageActRequest {
      * @maximum 1000
      */
     delayMs?: number;
-    /** press: Playwright key syntax (e.g. "Enter", "Control+a"). Unknown → 400. */
+    /** press: Playwright key syntax (e.g. "Enter", "Control+a", "Shift++" for the + key): one key, optionally after modifiers (Shift, Control, Alt, Meta, ControlOrMeta). An unknown key or modifier, or a chord ending in a + separator → 400. */
     key?: string;
     /**
      * select: option values or labels (first match wins). No match → 504 with details.availableOptions.
@@ -10335,7 +10795,7 @@ export interface BrowserPageActResponse {
     };
 }
 export interface BrowserPageWaitRequest {
-    /** From /metadata; mismatch → 409 INSTANCE_CHANGED. */
+    /** From /metadata; mismatch → 409 INSTANCE_CHANGED. An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`), never read as omitted. */
     instanceGeneration?: string;
     /**
      * Tab to act on (from /tabs); omitted → active tab; unknown → 404 TAB_NOT_FOUND.
@@ -10383,6 +10843,8 @@ export interface BrowserViewportSetRequest {
         width: number;
         height: number;
     } | null;
+    /** Optional guard: the instance generation from /metadata (body only, like `viewport`). A mismatch is `409 INSTANCE_CHANGED` and the viewport is not changed (also when no instance runs at the given address: `details.expected` is null). An empty or non-string value is `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). A JSON `null` is no guard, as if omitted (SDKs send unset fields as null). */
+    instanceGeneration?: string;
 }
 /**
  * Live viewport policy of a browser instance.
@@ -10449,6 +10911,8 @@ export interface BrowserCookiesSetManyRequest {
         httpOnly?: boolean;
         secure?: boolean;
         sameSite?: "Strict" | "Lax" | "None";
+        partitionKey?: string;
+        _crHasCrossSiteAncestor?: boolean;
     })[];
 }
 export interface BrowserCookiesSetManyResponse {
@@ -10507,6 +10971,12 @@ export interface BrowserHistoryListResponse {
         limit?: number;
         offset?: number;
     };
+}
+export interface BrowserHistoryClearRequest {
+    /** Delete entries before this ISO 8601 timestamp */
+    before?: string;
+    /** Delete entries for this browser ID only (see the `browser_id` query parameter) */
+    browser_id?: string | number;
 }
 export interface BrowserHistoryClearResponse {
     statusCode: number;
@@ -10950,7 +11420,7 @@ export interface DaemonProgramsStartRequest {
      * @maximum 4294967295
      */
     timeout?: number;
-    /** Only start if not already running (idempotent mode). If true, checks if instance is running first. Returns already_running field in response. Use this for edge proxy automation. */
+    /** Only start if not already running (idempotent mode). If true, checks if instance is running first. Returns already_running field in response. Use this when the same start may be requested more than once. */
     if_not_running?: boolean;
 }
 export interface DaemonProgramsStartResponse {
@@ -13071,7 +13541,7 @@ export interface ExecScriptsListResponse {
 export interface ExecScriptsGetTreeRequest {
     /** Base Dir */
     baseDir?: string;
-    /** Max Depth */
+    /** How many directory levels to walk: a level is walked while its depth (the top is 0) is below this value. Default 10. 0, a negative number or null returns no tree; a fraction counts up (`2.5` walks 3 levels); a number with no end (`1e400`) walks the whole tree. The handler also reads a string as a number: surrounding spaces and leading zeros are ignored (`" 002 "` is 2), an empty string returns no tree, and text that is not a number walks the whole tree. A boolean is read as 1 or 0. */
     maxDepth?: number;
     /** Include Metadata */
     includeMetadata?: boolean;
@@ -13509,7 +13979,7 @@ export interface ExecLogsSearchRequest {
     regex?: string;
     /** Log file names to search, as logs/list names them. When omitted or empty, every `.log` file plus the access and cron logs and their rotations are searched; execution and root JSON artifacts are excluded. */
     files?: string[];
-    /** Limit */
+    /** Most matches to return, with no maximum. Default 1000. The value is read as a number and rounded down: `5.5` is 5, and a value between 0 and 1 (`0.5`) returns no match. The handler also reads a string or a boolean the same way (`"5.5"` is 5, `" 002 "` is 2, `true` is 1). null, zero, a negative number, or a value that is not a number means the default. */
     limit?: number;
     /** Case Sensitive */
     caseSensitive?: boolean;
@@ -14064,7 +14534,7 @@ export interface ExecModulesInstallResponse {
 export interface ExecKitRestartRequest {
     /** Graceful */
     graceful?: boolean;
-    /** Drain Timeout Ms */
+    /** How long a graceful restart waits for running scripts, in milliseconds. Default 5000. The handler uses any JSON number, 0 or more, as sent: a fraction is kept (`1500.5`). A negative number, null, or a value that is not a JSON number (a string such as `"1500"`, `true`) means the default. */
     drainTimeoutMs?: number;
     /** Reason */
     reason?: string;
@@ -15182,7 +15652,10 @@ export interface FilesBackendsCreateAzureblobRequest {
   creates an empty object ending with "/", to persist the folder.
   
   This object also has the metadata "hdi_isfolder = true" to conform to
-  the Microsoft standard. */
+  the Microsoft standard.
+  
+  This is not needed on storage accounts with a hierarchical namespace
+  (see the hns option) as these always support empty directories. */
     directory_markers?: boolean;
     /** Don't store MD5 checksum with object metadata.
   
@@ -15211,6 +15684,14 @@ export interface FilesBackendsCreateAzureblobRequest {
     endpoint?: string;
     /** Runtime credentials are not available: leave env_auth false (true is refused with 400) and send the credentials in the request. */
     env_auth?: false;
+    /** Set if the storage account has a hierarchical namespace.
+  
+  Storage accounts with hierarchical namespace enabled (Azure Data Lake
+  Storage Gen2) have real directories which can be empty.
+  
+  If this is unset then Hoody will read it from the storage account
+  and save it in the config file. */
+    hns?: string;
     /** Storage Account Shared Key.
   
   Leave blank when using a SAS URL. */
@@ -15597,11 +16078,11 @@ export interface FilesBackendsCreateB2Request {
     sse_customer_algorithm?: string;
     /** To use SSE-C, you may provide the secret encryption key encoded in a UTF-8 compatible string to encrypt/decrypt your data
   
-  Alternatively you can provide --sse-customer-key-base64. */
+  Alternatively you can provide `sse_customer_key_base64`. */
     sse_customer_key?: string;
     /** To use SSE-C, you may provide the secret encryption key encoded in Base64 format to encrypt/decrypt your data
   
-  Alternatively you can provide --sse-customer-key. */
+  Alternatively you can provide `sse_customer_key`. */
     sse_customer_key_base64?: string;
     /** If using SSE-C you may provide the secret encryption key MD5 checksum (optional).
   
@@ -15838,10 +16319,8 @@ export interface FilesBackendsCreateDriveRequest {
     description?: string;
     /** Disable drive using http2.
   
-  There is currently an unsolved issue with the google drive backend and
-  HTTP/2.  HTTP/2 is therefore disabled by default for the drive backend
-  but can be re-enabled here.  When the issue is solved this flag will
-  be removed. */
+  HTTP/2 is disabled by default for the drive backend but can be
+  re-enabled here. */
     disable_http2?: boolean;
     /** The encoding for the backend. */
     encoding?: string;
@@ -15849,20 +16328,7 @@ export interface FilesBackendsCreateDriveRequest {
     env_auth?: false;
     /** Comma separated list of preferred formats for downloading Google docs. */
     export_formats?: string;
-    /** Work around a bug in Google Drive listing.
-  
-  Normally Hoody will work around a bug in Google Drive when using
-  --fast-list (ListR) where the search "(A in parents) or (B in
-  parents)" returns nothing sometimes. See Hoody detects this by finding no items in more than one directory
-  when listing and retries them as lists of individual directories.
-  
-  This means that if you have a lot of empty directories Hoody will end
-  up listing them all individually and this can take many more API
-  calls.
-  
-  This flag allows the work-around to be disabled. This is **not**
-  recommended in normal use - only if you have a particular case you are
-  having trouble with like many empty directories. */
+    /** Work around a bug in Google Drive listing. A Google Drive listing that asks for several directories at once can sometimes come back empty. With this on (the default), when more than one directory lists as empty, each is listed again on its own, so many empty directories take many more API calls to list. Set it to false to turn the work-around off; that is not recommended unless you have a particular case, such as many empty directories. */
     fast_list_bug_fix?: boolean;
     /** Deprecated: See export_formats. */
     formats?: string;
@@ -17015,7 +17481,8 @@ export interface FilesBackendsCreateHttpRequest {
   server redirects to another host (including a subdomain or a different
   port) the headers are not sent to it, or to any further hop in that
   redirect chain. When headers are set, a redirect from https to http is
-  refused as it would send them in cleartext. */
+  refused as it would send them in cleartext, even with
+  --allow-https-downgrade. */
     headers?: string;
     /** Do not escape URL metacharacters in path names. */
     no_escape?: boolean;
@@ -17034,6 +17501,24 @@ export interface FilesBackendsCreateHttpRequest {
   that directory listings are much quicker, but Hoody won't have the times or
   sizes of any files, and some files that don't exist may be in the listing. */
     no_head?: boolean;
+    /** Set the reported file size for --http-no-head.
+  
+  When HEAD requests are disabled, Hoody normally reports an unknown file size.
+  Set this option to a non-negative value to report that size for every file,
+  including 0. Leave it unset (the default, shown as "off") to keep reporting
+  an unknown size.
+  
+  The configured size is authoritative. If it does not match the actual file
+  size, transfers may fail their size check and retry unless --ignore-size is
+  used. It can also make multi-thread transfers request incorrect ranges and
+  make mounted files unreadable past the reported size. */
+    no_head_size?: string;
+    /** Set a default modification time for --http-no-head.
+  
+  When HEAD requests are disabled, Hoody normally reports an unset modification
+  time. Set this option to report the specified time for every file instead.
+  Changing the configured time later makes every file appear modified to a sync. */
+    no_head_time?: string;
     /** Set this if the site doesn't end directories with /.
   
   Use this if your target website does not use / on the end of
@@ -17569,21 +18054,12 @@ export interface FilesBackendsCreateOnedriveRequest {
   
   Setting this flag speeds up recursive listings greatly.
   
-  **However** the delta listing API **only** works at the root of the
-  drive. If you use it not at the root then it recurses from the root
-  and discards all the data that is not under the directory you asked
-  for. So it will be correct but may not be very efficient.
-  
-  This is why this flag is not set as the default.
-  
-  As a rule of thumb if nearly all of your data is under Hoody's root
-  directory (the `root/directory` in `onedrive:root/directory`) then
-  using this flag will be a big performance win. If your data is
-  mostly not under the root then using this flag will be a big
-  performance loss.
-  
-  It is recommended if you are mounting your onedrive at the root
-  (or near the root when using crypt). */
+  Hoody asks for the delta listing of the directory being listed. If
+  the drive only supports delta listings at the root of the drive (as
+  some older OneDrive for Business and SharePoint drives do) then
+  Hoody lists from the root and discards all the data that is not
+  under the directory you asked for. So it will be correct but may not
+  be very efficient. */
     delta?: boolean;
     /** Description of the remote. */
     description?: string;
@@ -17687,9 +18163,16 @@ export interface FilesBackendsCreateOnedriveRequest {
   Set this if using
   - Client Credential flow */
     tenant?: string;
+    /** The SharePoint API version to use with tenant_url.
+  
+  Set this to the SharePoint API version matching the browser-extracted
+  access token. For example, use v2.1 with a driveAccessTokenV21 token.
+  
+  This only applies when tenant_url is set. */
+    tenant_api_version?: string;
     /** The tenant URL for non-admin OneDrive access.
   
-  Set this to your SharePoint tenant URL to use the SharePoint v2.0 API
+  Set this to your SharePoint tenant URL to use the SharePoint API
   endpoint instead of the standard Microsoft Graph API. This allows
   accessing business OneDrive without admin consent.
   
@@ -18013,7 +18496,9 @@ export interface FilesBackendsCreatePikpakRequest {
     device_id?: string;
     /** The encoding for the backend. */
     encoding?: string;
-    /** Files bigger than this will be cached on disk to calculate hash if required. */
+    /** Files bigger than this will be cached on disk to calculate hash if required.
+  
+  Files of unknown size are always cached on disk. */
     hash_memory_limit?: string;
     /** Use original file links instead of media links.
   
@@ -18253,6 +18738,38 @@ export interface FilesBackendsCreateProtondriveResponse {
         };
         message: string;
         success: boolean;
+    };
+}
+export interface FilesBackendsProvidersListResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        providers: {
+            name: string;
+            type: string;
+        }[];
+    };
+}
+export interface FilesBackendsProvidersGetSchemaResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        fields: ({
+            advanced: boolean;
+            choices: {
+                label: string;
+                providers: string;
+                value: string;
+            }[];
+            exclusive: boolean;
+            fixed: string | null;
+            help: string;
+            name: string;
+            providers: string;
+            required: boolean;
+            secret: boolean;
+            type: string;
+        })[];
     };
 }
 /**
@@ -18530,9 +19047,8 @@ export interface FilesBackendsCreateS3Request {
     disable_checksum?: boolean;
     /** Disable usage of http2 for S3 backends.
   
-  There is currently an unsolved issue with the s3 (specifically minio) backend
-  and HTTP/2.  HTTP/2 is enabled by default for the s3 backend but can be
-  disabled here.  When the issue is solved this flag will be removed. */
+  HTTP/2 is enabled by default for the s3 backend but can be disabled
+  here. */
     disable_http2?: boolean;
     /** Custom endpoint for downloads.
   This is usually set to a CloudFront CDN URL as AWS S3 offers
@@ -18815,11 +19331,11 @@ export interface FilesBackendsCreateS3Request {
     sse_customer_algorithm?: string;
     /** To use SSE-C you may provide the secret encryption key used to encrypt/decrypt your data.
   
-  Alternatively you can provide --sse-customer-key-base64. */
+  Alternatively you can provide `sse_customer_key_base64`. */
     sse_customer_key?: string;
     /** If using SSE-C you must provide the secret encryption key encoded in base64 format to encrypt/decrypt your data.
   
-  Alternatively you can provide --sse-customer-key. */
+  Alternatively you can provide `sse_customer_key`. */
     sse_customer_key_base64?: string;
     /** If using SSE-C you may provide the secret encryption key MD5 checksum (optional).
   
@@ -19189,6 +19705,24 @@ export interface FilesBackendsCreateSftpRequest {
   
       umac-64-etm@openssh.com umac-128-etm@openssh.com hmac-sha2-256-etm@openssh.com */
     macs?: string;
+    /** Set this to use multi-thread (multi-connection) uploads.
+  
+  Normally Hoody uploads a single large file over one SFTP connection.
+  With this set Hoody uploads large files over several SFTP connections
+  at once (one per chunk), which greatly improves throughput on high
+  latency links, the same way multi-thread downloads already work. Each
+  connection writes a different, non-overlapping byte range of the file,
+  so this requires a server that allows several handles to the same file
+  with writes at arbitrary offsets, which OpenSSH does.
+  
+  This is off by default because many SFTP servers only accept sequential
+  writes (for example some object storage backed SFTP gateways) and would
+  fail large uploads with "truncate failed" or "invalid offset" style
+  errors.
+  
+  This is ignored (uploads stay single-threaded) when
+  --sftp-disable-concurrent-writes or --sftp-connections is in use. */
+    multithread_upload?: boolean;
     /** SSH password. An SSH agent cannot be used. */
     pass?: string;
     /** Another name for key_file_pass. An empty value is ignored; a value that differs from a non-empty key_file_pass is refused with 400. */
@@ -19464,6 +19998,13 @@ export interface FilesBackendsCreateSmbRequest {
   
   If left out, the name of the account the Hoody Files service runs as. */
     user?: string;
+    /** Workstation name sent in NTLM authentication.
+  
+  The NetBIOS name sent as the client workstation in the NTLM AUTHENTICATE
+  message. Some servers (e.g. domain-joined Windows servers with per-account
+  workstation restrictions or NTLM allow-lists) require this to match a
+  specific name. Leave blank to send no workstation name (the default). */
+    workstation?: string;
 }
 export interface FilesBackendsCreateSmbResponse {
     statusCode: number;
@@ -19834,6 +20375,17 @@ export interface FilesBackendsCreateWebdavResponse {
  * yandex backend configuration. A field not listed here is not refused for being unknown: it goes through the same admission rules (for example, an option that uses ambient credentials, a local file or a command is refused with 400).
  */
 export interface FilesBackendsCreateYandexRequest {
+    /** Use the application folder as the root.
+  
+  If you registered your own OAuth application with Yandex with only
+  the "Application Folder" permission (cloud_api:disk.app_folder)
+  instead of full disk access, then Hoody needs to address paths with
+  the "app:/" prefix instead of the usual "disk:/" prefix, otherwise
+  all requests fail with a 403 Forbidden error.
+  
+  Set this to true if your OAuth token only has access to the
+  application folder. */
+    app_folder?: boolean;
     /** Auth server URL.
   
   Leave blank to use the provider defaults. */
@@ -19930,9 +20482,8 @@ export interface FilesBackendsCreateZohoRequest {
   per-window cap. A folder listed only a handful of times (the common case - a
   sync re-listing one directory a few times then moving on) never waits.
   
-  The default 6 is the largest burst validated live under the default 19-per-60s
-  cap (bursts of 4, 5 and 6 all ran clean; an over-cap probe tripped F7008
-  exactly at the 20th listing in a window). Keep it well below ~15 - Zoho also
+  The default is 6, under the default 19-per-60s cap; Zoho answers F7008 at
+  the 20th listing of one folder in a window. Keep it well below ~15 - Zoho also
   has an instantaneous back-to-back cap around 15-16 regardless of the window.
   Set to 1 to pace from the second listing. Values >= the limit are clamped to
   limit - 1. */
@@ -19943,8 +20494,8 @@ export interface FilesBackendsCreateZohoRequest {
   folder, independently of `tpslimit`: listing one folder too often in a
   short time returns HTTP 429 (error F7008) with a multi-minute Retry-After
   penalty, which a tight polling loop can hit even at a low overall rate.
-  Measured live, Zoho allows ~19 listings of one folder in any rolling ~60s
-  window and the 20th fails, which the defaults (19 per 60s) model exactly.
+  Zoho allows about 19 listings of one folder in any rolling ~60s window and
+  the 20th fails; the defaults (19 per 60s) match that.
   
   This is a true per-window cap for any traffic pattern: each window starts
   with `list_folder_burst` listings passing back-to-back (the burst
@@ -20575,6 +21126,7 @@ export interface FilesSearchResponse {
     data: {
         allow_archive?: boolean;
         allow_delete?: boolean;
+        allow_download?: boolean;
         allow_remote?: boolean;
         allow_search?: boolean;
         allow_upload?: boolean;
@@ -20597,6 +21149,7 @@ export interface FilesUiGetPageResponse {
     data: {
         allow_archive?: boolean;
         allow_delete?: boolean;
+        allow_download?: boolean;
         allow_remote?: boolean;
         allow_search?: boolean;
         allow_upload?: boolean;
@@ -21169,7 +21722,7 @@ export interface TerminalCommandsRunRequest {
     user?: string;
     /** Custom command ID (numeric 1-65535, auto-generated if not provided). Ignored in raw mode */
     id?: string;
-    /** Timeout in seconds, from 0 to 2000000. A fraction is rounded up to whole seconds (0.5 becomes 1 second); a negative value is refused with 400 INVALID_TIMEOUT. 0 or omitted means no timeout on a persistent session and 600 seconds on an ephemeral one. In PTY mode it starts when the command is submitted for execution, once any display, defer_pid or SSH readiness wait is over; for a local command queued behind an earlier one on the same session the time in the queue counts, and a command still waiting when it elapses is never run. When it elapses the result is status timed_out with exit_code 124; on a persistent session a command that was running keeps running in the shell (commands behind it wait until it has finished); on an ephemeral one the command's job and the shell get SIGTERM, then SIGKILL after 3 s. In raw mode 0 or omitted means the server's default (600 seconds); at the timeout the command's process group gets SIGTERM, then SIGKILL after 3 s, and the result is status timed_out with completion timeout. A command started as another user through su, or through sudo with use_pty, runs in a session of its own, so a process there that ignores the SIGTERM it is passed can outlive this cleanup */
+    /** Timeout in seconds, from 0 to 2000000. A fraction is rounded up to whole seconds (0.5 becomes 1 second); a negative value is refused with 400 INVALID_TIMEOUT. 0 or omitted means no timeout on a persistent session and 600 seconds on an ephemeral one. In PTY mode it starts when the command is submitted for execution, once any display, defer_pid or SSH readiness wait is over; for a command queued behind an earlier one on the same session (local or SSH) the time in the queue counts, and a command still waiting when it elapses is never run. When it elapses the result is status timed_out with exit_code 124; on a persistent session a command that was running keeps running in the shell (commands behind it wait until it has finished; on SSH at most until the release rule in the description lets them go); through a multiplexer the output it printed is added to its result once it ends; on an ephemeral one the command's job and the shell get SIGTERM, then SIGKILL after 3 s. In raw mode 0 or omitted means the server's default (600 seconds); at the timeout the command's process group gets SIGTERM, then SIGKILL after 3 s, and the result is status timed_out with completion timeout. A command started as another user through su, or through sudo with use_pty, runs in a session of its own, so a process there that ignores the SIGTERM it is passed can outlive this cleanup */
     timeout?: number;
     /** Whether to wait for completion (default: true). For PTY commands only a local session waits: an SSH session and a request with defer_pid return at once, and a local request also returns at once when 256 other requests are already waiting for their commands. Check `status` in the response and poll GET /api/v1/terminal/result/{command_id} when it is not final. Raw mode refuses false */
     wait?: boolean;
@@ -23612,7 +24165,7 @@ export interface TunnelKitGetHealthResponse {
         built?: string | null;
         fds?: number | null;
         ip: string;
-        memory?: null | HealthMemory8;
+        memory?: HealthMemory8 | null;
         pid: number;
         service: string;
         started: string;
@@ -24995,7 +25548,7 @@ export interface AgentDefinitionsListResponse {
 export interface AgentDefinitionsCreateRequest {
     /** Agent name (the definition file stem). */
     name: string;
-    /** Optional frontmatter keys: description, model, tools, effort, max_turns, max_steps_per_turn, labels, strict_tools, mcp_tools, skills, prompt_blocks, ask_timeout, thinking, temperature, response_format, compaction, compaction_max_tokens. Any other key is rejected. strict_tools is a boolean: true gives the agent EXACTLY its tools list (no skill or workflow tool is added, no MCP tool unless mcp_tools names it, and a call to any other tool is refused), and with no tools list it gets only ask_question_to_user, todo_read, todo_write, task_output, list_tasks and bash_job_wait. mcp_tools is an array of the MCP tools the agent gets, each `server/tool`, `server/*` (every tool of that server) or `mcp__server__tool`: when present the agent is given exactly the matching MCP tools, strict or not, and an empty array means none; when absent a non-strict agent gets every MCP tool and a strict one none. skills is an array of skill names: when present the agent gets exactly those of them that are installed and enabled, and an empty array means none; when absent the chat agent gets every enabled skill and a spawned agent none. prompt_blocks is an object of block name to boolean: false drops that optional system-prompt block when this agent runs, as the chat agent or as a helper or workflow step, and never turns on a block the box settings turned off (names: contract, transcripts, frequent_files, hook_context, memory, project_instructions, agent_instructions, team_rules, skills, workflows, verbosity, hoody_platform, hoody_exec, fleet_notice, environment). ask_timeout is how long each approval or question this agent raises as a helper on a helper_gates session waits before it is denied: a duration string such as "10m" or a number of seconds, more than zero and at most 24h; the default is 15 minutes. thinking (enabled or disabled), temperature (a number from 0 to 2) and response_format (json_object) are model settings sent on every turn the agent runs, as the chat agent (a session's model_settings win per field), a helper or a workflow step; one the model cannot take is left out of the request and logged, not an error. thinking enabled takes its level from effort on models that take a level; thinking disabled together with an effort is rejected. compaction (same_prefix) makes a compaction resend the session's own system prompt, tools and transcript so it reuses the prompt cache (fusion models use the default compaction); omit it for the default compaction. compaction_max_tokens (a whole number of at least 8192) starts this agent's automatic compaction, as the chat agent, once the prompt reaches that many tokens when that is lower than the box's threshold, so a long conversation's prompt stays small and a cache miss stays fast. */
+    /** Optional frontmatter keys: description, model, tools, effort, max_turns, max_steps_per_turn, labels, strict_tools, mcp_tools, skills, prompt_blocks, ask_timeout, thinking, temperature, response_format, compaction, compaction_max_tokens. Any other key is rejected. strict_tools is a boolean: true gives the agent EXACTLY its tools list (no skill or workflow tool is added, no MCP tool unless mcp_tools names it, and a call to any other tool is refused), and with no tools list it gets only ask_question_to_user, todo_read, todo_write, task_output, list_tasks and bash_job_wait. mcp_tools is an array of the MCP tools the agent gets, each `server/tool`, `server/*` (every tool of that server) or `mcp__server__tool`: when present the agent is given exactly the matching MCP tools, strict or not, and an empty array means none; when absent a non-strict agent gets every MCP tool and a strict one none. skills is an array of skill names: when present the agent gets exactly those of them that are installed and enabled, and an empty array means none; when absent the chat agent gets every enabled skill and a spawned agent none. prompt_blocks is an object of block name to boolean: false drops that optional system-prompt block when this agent runs, as the chat agent or as a helper or workflow step, and never turns on a block the box settings turned off (names: contract, transcripts, frequent_files, hook_context, memory, project_instructions, agent_instructions, team_rules, skills, workflows, verbosity, hoody_platform, hoody_exec, fleet_notice, environment). ask_timeout is how long each approval or question this agent raises as a helper on a helper_gates session waits before it is denied: a duration string such as "10m" or a number of seconds, more than zero and at most 24h; the default is 15 minutes. thinking (enabled or disabled), temperature (a number from 0 to 2) and response_format (json_object) are model settings sent on every turn the agent runs, as the chat agent (a session's model_settings win per field), a helper or a workflow step; one the model cannot take is left out of the request and logged, not an error. thinking enabled takes its level from effort on models that take a level; thinking disabled together with an effort is rejected. compaction (same_prefix) makes a compaction resend the session's own system prompt, tools and transcript so it reuses the prompt cache (fusion models use the default compaction); compaction (default) sends a separate summary request; omitted, the general agent with its shipped system prompt uses same_prefix for automatic compaction on a provider whose prompt cache serves it at a discount (Anthropic's own API, OpenAI, DeepSeek, Xiaomi MiMo, each at its own endpoint, on a model whose catalogue entry has a cached-input price) within 5 minutes of the provider's last answer to that prompt, when the session sets no response_format, has a large enough output limit and masks no tool output; otherwise, and for every other agent, default. compaction_max_tokens (a whole number of at least 8192) starts this agent's automatic compaction, as the chat agent, once the prompt reaches that many tokens when that is lower than the box's threshold, so a long conversation's prompt stays small and a cache miss stays fast. */
     frontmatter?: {
         description?: string;
         model?: string;
@@ -25012,7 +25565,7 @@ export interface AgentDefinitionsCreateRequest {
         thinking?: "enabled" | "disabled";
         temperature?: number;
         response_format?: "json_object";
-        compaction?: "same_prefix";
+        compaction?: "same_prefix" | "default";
         compaction_max_tokens?: number;
     };
     /** The agent's system prompt body. */
@@ -25305,6 +25858,7 @@ export interface AgentBotsListResponse {
                 max: number;
             };
             open_delegates: number;
+            working_delegates?: number;
             queued: number;
             turn_running: boolean;
             turn_id?: string;
@@ -25504,6 +26058,7 @@ export interface AgentBotsCreateResponse {
             max: number;
         };
         open_delegates: number;
+        working_delegates?: number;
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -25622,6 +26177,7 @@ export interface AgentBotsGetResponse {
             max: number;
         };
         open_delegates: number;
+        working_delegates?: number;
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -25831,6 +26387,7 @@ export interface AgentBotsUpdateResponse {
             max: number;
         };
         open_delegates: number;
+        working_delegates?: number;
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -25884,7 +26441,7 @@ export interface AgentBotsGetArchiveResponse {
             };
             schema_version?: number;
             kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
-            fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+            fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
             delegate_title?: string;
             voice?: {
                 origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -27661,6 +28218,7 @@ export interface AgentBotsSetGuardrailsResponse {
             max: number;
         };
         open_delegates: number;
+        working_delegates?: number;
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -27713,7 +28271,7 @@ export interface AgentBotsGetLogsResponse {
             };
             schema_version?: number;
             kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
-            fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+            fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
             delegate_title?: string;
             voice?: {
                 origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -28324,7 +28882,7 @@ export interface AgentKitGetHealthResponse {
     };
 }
 /**
- * {connected, source, account_id?, username?, alias?, auth_active, owner_fingerprint?, identity_unavailable?, realm_isolation, realm_isolation_reason?, realm_isolation_realm?, realm_isolation_retry_at?, restricted?, realm_ids?, restriction?, restriction_reason?, realm_isolation_by_realm?, unconfirmed_revokes?, last_error?: {code, at, missing?, credential_rejected?}, realm: {id, pinned, blocked?, boot_hint?: {realm_id, outcome, at}}}. Fields marked ? are present only when known; blocked is reported for an unpinned agent. boot_hint (unpinned agents only) says what happened at startup to the realm the account last used (its hoody.last_realm hint, consulted when no realm was selected): outcome applied (the agent started in realm_id), skipped_not_member (this computer is not tagged into realm_id, so the agent stayed on all realms) or skipped_membership_unknown (the computer's realms could not be read, so the agent stayed on all realms); at is RFC3339. Absent when no hint was consulted. last_error is the latest refused login attempt (a launch or pasted token, or a bootstrap: its code, such as login_grant_insufficient, and what the token lacks) or, with credential_rejected, the platform refusing the account login on a call made with it (code hoody_auth_expired: it was revoked or expired, and a new login is needed; a realm token failing is not counted). connected reports the stored credential, so it stays true until then. last_error is dropped when the credential changes, and a rejection also when a later call with the same login succeeds.
+ * {connected, source, account_id?, auth_active, owner_fingerprint?, identity_unavailable?, realm_isolation, realm_isolation_reason?, realm_isolation_realm?, realm_isolation_retry_at?, restricted?, realm_ids?, restriction?, restriction_reason?, realm_isolation_by_realm?, unconfirmed_revokes?, last_error?: {code, at, missing?, credential_rejected?}, realm: {id, pinned, blocked?, boot_hint?: {realm_id, outcome, at}}}. Fields marked ? are present only when known; blocked is reported for an unpinned agent. boot_hint (unpinned agents only) says what happened at startup to the realm the account last used (its hoody.last_realm hint, consulted when no realm was selected): outcome applied (the agent started in realm_id), skipped_not_member (this computer is not tagged into realm_id, so the agent stayed on all realms) or skipped_membership_unknown (the computer's realms could not be read, so the agent stayed on all realms); at is RFC3339. Absent when no hint was consulted. last_error is the latest refused login attempt (a launch or pasted token, or a bootstrap: its code, such as login_grant_insufficient, and what the token lacks) or, with credential_rejected, the platform refusing the account login on a call made with it (code hoody_auth_expired: it was revoked or expired, and a new login is needed; a realm token failing is not counted). connected reports the stored credential, so it stays true until then. last_error is dropped when the credential changes, and a rejection also when a later call with the same login succeeds.
  */
 export interface AgentWhoamiResponse {
     statusCode: number;
@@ -28382,7 +28940,7 @@ export interface AgentHooksUpsertRequest {
     name?: string;
     /** Short description of what the hook does. CONDITIONALLY required exactly like name: a NEW hook is refused 400 without it; omit on update to preserve. It may hold tabs and newlines; any other character displays hide is refused 400, as in command. */
     description?: string;
-    /** Optional condition; Stop and SubagentStop hooks only (a condition on any other event is refused 400 bad_request and nothing is written). Up to 8 atoms, checked left to right over the calls the acting agent made in its current turn: `+names` means such a call happened (after the previous `+` atom's match), `-names` means none happened since. names is a tool name, `a|b` (at most 8), or `*`; Claude Code aliases such as Bash are accepted and cover their whole set of tools. An optional `(key=regex)` or `(regex)` matches the call's arguments, and an optional `:success` or `:error` its outcome. Example: `["+edit_file|write_file", "-bash(command=go test):success"]` holds when a file was edited and no passing go test ran since. A condition matches the acting agent's own tool calls as written, not their effects, and that agent controls them, so `when` is not a security boundary; calls made by helpers the agent started are not counted. A hook whose condition is false does not run. When the daemon cannot see enough of the turn to decide (after `run_workflow` or `tool_orchestrator`, after a restart, after a tool error it cannot classify, in a fusion turn, after more than 256 calls, while a Claude Code call is unsettled or held, after a call from a Claude Code subagent, or in a Claude Code session whose tools do not run through Hoody), the hook runs and its stdin carries `when_indeterminate: true`; it carries `when_indeterminate: false` when the condition held, and no such key for a hook without `when`. A hook that should act only when sure can exit 0 when it is true. Omit to keep the stored condition; `[]` or null removes it. An invalid condition is refused 400 bad_request and nothing is written. The condition is part of the hook trust hash: on a fleet box an edited condition is held until acknowledged. */
+    /** Optional condition; Stop and SubagentStop hooks only (a condition on any other event is refused 400 bad_request and nothing is written). Up to 8 atoms, checked left to right over the calls the acting agent made in its current turn: `+names` means such a call happened (after the previous `+` atom's match), `-names` means none happened since. names is a tool name, `a|b` (at most 8), or `*`; Claude Code aliases such as Bash are accepted and cover their whole set of tools. An optional `(key=regex)` or `(regex)` matches the call's arguments, and an optional `:success` or `:error` its outcome. Example: `["+edit_file|write_file", "-bash(command=go test):success"]` holds when a file was edited and no passing go test ran since. A condition matches the acting agent's own tool calls as written, not their effects, and that agent controls them, so `when` is not a security boundary; calls made by helpers the agent started are not counted. A hook whose condition is false does not run. When the daemon cannot see enough of the turn to decide (after `run_workflow` or `tool_orchestrator`, after a restart, after a tool error it cannot classify, in a fusion turn, after more than 256 calls, while a Claude Code call is unsettled or held, after a call from a Claude Code subagent, or in a Claude Code session whose tools do not run through Hoody), the hook runs and its stdin carries `when_indeterminate: true`; it carries `when_indeterminate: false` when the condition held, and no such key for a hook without `when`. A hook that should act only when sure can exit 0 when it is true. Omit to keep the stored condition; `[]` or null removes it. An invalid condition is refused 400 bad_request and nothing is written. The condition is part of the hook trust hash (GET /api/v1/agent/hooks trust.hash): on a Hoody computer an edited condition is held until it is acknowledged (POST /api/v1/agent/hooks/trust/ack). */
     when?: string[];
 }
 /**
@@ -28627,7 +29185,30 @@ export interface AgentJobsGetResponse {
         error?: string;
         outcome?: "completed" | "failed" | "cancelled";
         error_code?: string;
-        result?: Record<string, unknown>;
+        result?: {
+            run_id?: string;
+            workflow_name?: string;
+            status?: string;
+            output?: string | number | boolean | Record<string, unknown> | (string | number | boolean | Record<string, unknown> | null)[] | null;
+            output_truncated?: boolean;
+            outputs?: Record<string, string>;
+            outputs_truncated?: boolean;
+            outcome_unknown?: boolean;
+            error?: string;
+            last_step?: string;
+            steps?: {
+                step_id: string;
+                success: boolean;
+                timed_out?: boolean;
+                duration_ms?: number;
+                input_tokens?: number;
+                output_tokens?: number;
+                error?: string;
+                output?: string;
+                output_truncated?: boolean;
+                replayed?: boolean;
+            }[];
+        };
         created_at?: string;
         updated_at?: string;
     };
@@ -28654,7 +29235,30 @@ export interface AgentJobsGetResultResponse {
     message: string;
     data: {
         status?: string;
-        result?: Record<string, unknown> | null;
+        result?: {
+            run_id?: string;
+            workflow_name?: string;
+            status?: string;
+            output?: string | number | boolean | Record<string, unknown> | (string | number | boolean | Record<string, unknown> | null)[] | null;
+            output_truncated?: boolean;
+            outputs?: Record<string, string>;
+            outputs_truncated?: boolean;
+            outcome_unknown?: boolean;
+            error?: string;
+            last_step?: string;
+            steps?: {
+                step_id: string;
+                success: boolean;
+                timed_out?: boolean;
+                duration_ms?: number;
+                input_tokens?: number;
+                output_tokens?: number;
+                error?: string;
+                output?: string;
+                output_truncated?: boolean;
+                replayed?: boolean;
+            }[];
+        } | null;
         error?: string;
         session_id?: string;
     };
@@ -28817,6 +29421,7 @@ export interface AgentMcpImportResponse {
             revoked?: boolean;
             revoked_reason?: string;
             stderr_tail?: string;
+            held?: "pending_trust" | "trust_unavailable";
         })[];
         warnings?: string[];
         path?: string;
@@ -28899,6 +29504,7 @@ export interface AgentMcpReconnectResponse {
             revoked?: boolean;
             revoked_reason?: string;
             stderr_tail?: string;
+            held?: "pending_trust" | "trust_unavailable";
         })[];
         warnings?: string[];
     };
@@ -28932,6 +29538,7 @@ export interface AgentMcpListResponse {
             revoked?: boolean;
             revoked_reason?: string;
             stderr_tail?: string;
+            held?: "pending_trust" | "trust_unavailable";
         })[];
         files?: ({
             scope: "user" | "project" | "local";
@@ -28999,6 +29606,7 @@ export interface AgentMcpUpsertResponse {
             revoked?: boolean;
             revoked_reason?: string;
             stderr_tail?: string;
+            held?: "pending_trust" | "trust_unavailable";
         })[];
         warnings?: string[];
         path?: string;
@@ -29051,6 +29659,7 @@ export interface AgentMcpDeleteResponse {
             revoked?: boolean;
             revoked_reason?: string;
             stderr_tail?: string;
+            held?: "pending_trust" | "trust_unavailable";
         })[];
         warnings?: string[];
         path?: string;
@@ -29111,7 +29720,7 @@ export interface AgentMemoryGetDataHostResponse {
 export interface AgentMemoryClaimDataHostRequest {
     /** Assign THIS computer. Only true is implemented; false is refused 400 unsupported. */
     use_self: boolean;
-    /** The realm this assignment is for: "global" for the global partition, or a 24-hex realm id. Required unless X-Hoody-Realm or ?realm= names the realm; refused 400 when neither does (an empty value means the global realm to the daemon, never "unspecified"), and 400 bad_request when it names another realm than they do. */
+    /** The realm this assignment is for: "global" for the global partition, or a 24-hex realm id. Required unless X-Hoody-Realm or ?realm= names the realm; refused 400 when neither does, and 400 bad_request when it names another realm than they do. */
     expect_realm?: string;
 }
 /**
@@ -29256,6 +29865,8 @@ export interface AgentMemoryItemsDeleteResponse {
         result?: {
             deleted?: number;
             results?: Record<string, string>;
+            incomplete_erasure?: boolean;
+            incomplete_steps?: string[];
         };
         name?: string;
     };
@@ -29844,7 +30455,7 @@ export interface AgentRealmsListResponse {
     };
 }
 /**
- * The ledger rows over the computer's scripts, sorted by path.
+ * The computer's managed scripts, sorted by path.
  */
 export interface AgentScriptsListInstancesResponse {
     statusCode: number;
@@ -30051,7 +30662,7 @@ export interface AgentSessionsListResponse {
 export interface AgentSessionsCreateRequest {
     /** Realm selector to scope the session (frozen at start): global or a realm id. A realm the agent's login does not serve is 404 not_found. */
     realm?: string;
-    /** Computer id/selector to run tools on (frozen at start). */
+    /** Computer to run tools on, by id or by name (frozen at start). A new session freezes the computer's id: a name is resolved once, in the session's realm, and must name exactly one computer (else 409 binding_unverifiable and nothing starts), and started.computer_id is that id, so renaming computers later never moves the session. A fork or attach keeps its session's computer: give the computer_id its session reports, or omit it (a session started before names were resolved keeps the name it was given). */
     computer?: string;
     /** Working directory for the session (frozen at start). */
     cwd?: string;
@@ -30632,7 +31243,7 @@ export interface AgentSessionsCloseResponse {
 export interface AgentSessionsCommandsSendRequest {
     /** message, interrupt or stop. */
     kind: "message" | "interrupt" | "stop";
-    /** The message (message and interrupt: required, non-empty, at most 32 KiB). Delivered verbatim. A stop takes none. */
+    /** The message (message and interrupt: required, non-empty, at most 32 KiB). Delivered verbatim. Text starting with a slash command of the session is refused (400 slash_command_unsupported). A stop takes none. */
     text?: string;
     /** A stop only: close the session once its work is stopped. */
     close?: boolean;
@@ -30919,7 +31530,7 @@ export interface AgentLoopsCreateRequest {
     max_wall_ms?: number;
     /** Optional expiration as a duration from now, in the same grammar as interval (for example "2h" or "3 days"); omitted, "", "never", "none" or "off" (case-insensitive) means no expiration. An expired loop stops firing. Without fire_now an expiry shorter than one interval is rejected, because the loop would never fire; with fire_now it must be at least 2 seconds, so the immediate first run can happen. */
     expires_in?: string;
-    /** Run the first fire on the next scheduler tick instead of one interval out; later fires keep the normal cadence. Default false. */
+    /** Run the first fire within about a second instead of one interval out; later fires keep the normal cadence. Default false. */
     fire_now?: boolean;
 }
 /**
@@ -32843,7 +33454,7 @@ export interface AgentTodosReleaseRequest {
     outcome: "done" | "blocked" | "failed" | "cancelled";
     /** Short account of what the run did, written to the timeline as the run_end entry (capped at 1024 characters). */
     summary?: string;
-    /** A question to surface to the operator alongside the outcome: the field a blocked run uses to say what it needs (capped at 1024 characters). */
+    /** A question to surface to the user alongside the outcome: the field a blocked run uses to say what it needs (capped at 1024 characters). */
     question_for_human?: string;
 }
 /**
@@ -33038,6 +33649,7 @@ export interface AgentWorkflowsRunsListResponse {
             resumed_from?: string;
             computer_binding?: string; /** @deprecated Read-only: kept for records written before the computer rename. */
             readonly container_binding?: string;
+            outcome_unknown?: boolean;
             realm: string;
         })[];
         meta: {
@@ -33054,7 +33666,45 @@ export interface AgentWorkflowsRunsGetResponse {
     statusCode: number;
     message: string;
     data: {
-        run?: Record<string, unknown>;
+        run: {
+            run_id: string;
+            workflow_name: string;
+            session_id: string;
+            cwd?: string;
+            started_at: string;
+            finished_at?: string;
+            current_step?: string;
+            current_idx: number;
+            total_steps: number;
+            status: "running" | "completed" | "failed" | "cancelled";
+            input_tokens?: number;
+            output_tokens?: number;
+            cost?: number;
+            error?: string;
+            last_step?: string;
+            realm_id?: string;
+            owner_fingerprint?: string;
+            resumed_from?: string;
+            computer_binding?: string; /** @deprecated Read-only: kept for records written before the computer rename. */
+            readonly container_binding?: string;
+            outcome_unknown?: boolean;
+            steps?: {
+                step_id: string;
+                success: boolean;
+                timed_out?: boolean;
+                duration_ms?: number;
+                input_tokens?: number;
+                output_tokens?: number;
+                error?: string;
+                output?: string;
+                output_truncated?: boolean;
+                replayed?: boolean;
+            }[];
+            output?: string;
+            output_truncated?: boolean;
+            outputs?: Record<string, string>;
+            outputs_truncated?: boolean;
+        };
     };
 }
 /**
@@ -33135,7 +33785,7 @@ export interface AgentWorkflowsStartRequest {
     inputs?: Record<string, string>;
     /** Realm selector for the new session (frozen at start). A pinned gateway always uses its pin. */
     realm?: string;
-    /** Computer id/selector to run tools on (frozen at start). */
+    /** Computer to run tools on, by id or by name (frozen at start). A name is resolved once, in the session's realm, to the computer's id; one that does not name exactly one computer is 409 binding_unverifiable and nothing starts. */
     computer?: string;
     /** Working directory for the session (frozen at start); it also selects the project workflow layer. */
     cwd?: string;
@@ -33238,7 +33888,7 @@ export interface User {
     avatar_url?: string | null;
     /** How the user signed up, for example email, github or google */
     signup_method?: string | null;
-    /** Beta gate: whether this account may claim a free-tier server while an invite is required for free-tier access. Always true (or irrelevant) when no invite is required. */
+    /** Invite gate: whether this account may claim a free-tier server while an invite is required for free-tier access. Always true (or irrelevant) when no invite is required. */
     free_tier_unlocked?: boolean;
     /** When the account was unlocked for free-tier claiming. */
     free_tier_unlocked_at?: string | null;
@@ -33316,7 +33966,7 @@ export interface ProjectWithPermissions {
     max_computers?: number | null;
     /** True if this is the user's auto-provisioned default project. Exactly one project per user has this flag after signup. */
     is_default?: boolean;
-    /** Realm IDs this project belongs to. Projects can belong to multiple realms for multi-tenant isolation. */
+    /** Realm IDs this project belongs to. Projects can belong to multiple realms for multi-tenant isolation. A token limited to realms sees only its own realm here (the request realm, else its allowed realms); a session or an unrestricted token sees every realm. */
     realm_ids?: string[];
     /** List of users with access to this project (only included when include_permissions=true) */
     permissions?: ProjectPermission[];
@@ -33577,7 +34227,6 @@ export interface AuthToken {
             };
             billing?: {
                 read?: boolean;
-                manage_payment_methods?: boolean;
                 download_invoices?: boolean;
             };
             server_rental?: {
@@ -33708,7 +34357,15 @@ export type Viewport = {
      */
     height: number;
     deviceScaleFactor?: number;
+    /**
+     * @minimum 1
+     * @maximum 16384
+     */
     screenWidth?: number;
+    /**
+     * @minimum 1
+     * @maximum 16384
+     */
     screenHeight?: number;
 } | null;
 export interface Error {
@@ -33720,14 +34377,14 @@ export interface Error {
     details?: Record<string, unknown>;
 }
 /**
- * Error envelope of the automation routes. Messages are server-authored (never raw engine text). Codes: 400 VALIDATION_ERROR | INSTANCE_SELECTOR_CONFLICT; 404 TAB_NOT_FOUND | ELEMENT_NOT_FOUND | NOT_FOUND; 409 INSTANCE_CHANGED | STALE_SNAPSHOT | TAB_BUSY | AMBIGUOUS_TARGET | UNEXPECTED_DIALOG; 422 INVALID_ACTION_TARGET | ELEMENT_NOT_VISIBLE (/screenshot); 502 BROWSER_DISCONNECTED | PAGE_CRASHED | NAVIGATION_ERROR (from the instance) | UPSTREAM_RESPONSE_TOO_LARGE | PROXY_ERROR (from the server); 504 TIMEOUT; 500 INTERNAL_ERROR.
+ * Error envelope of the automation routes. Messages are server-authored (never raw engine text). Codes: 400 VALIDATION_ERROR | INSTANCE_SELECTOR_CONFLICT; 404 TAB_NOT_FOUND | ELEMENT_NOT_FOUND | NOT_FOUND; 408 TIMEOUT (the request body did not arrive in time); 409 INSTANCE_CHANGED | STALE_SNAPSHOT | TAB_BUSY | AMBIGUOUS_TARGET | UNEXPECTED_DIALOG; 413 PAYLOAD_TOO_LARGE; 422 INVALID_ACTION_TARGET | ELEMENT_NOT_VISIBLE (/screenshot); 502 BROWSER_DISCONNECTED | PAGE_CRASHED | NAVIGATION_ERROR (from the instance) | UPSTREAM_RESPONSE_TOO_LARGE | PROXY_ERROR (from the server); 504 TIMEOUT; 500 INTERNAL_ERROR.
  */
 export interface AutomationError {
     error: string;
     code: string;
     /** Present on errors answered by the instance; absent on those answered by the server (phase "proxy", or 409 with details.expected null). */
     instanceGeneration?: string;
-    /** Code-specific. TIMEOUT: {phase, outcome}. STALE_SNAPSHOT: {reason: superseded|navigated|frame-gone|unknown, current: the tab's current snapshot id (`<generation>:<counter>`, for example `gen_4a1c9f2b7d3e5081:4`), or null when the tab has none; on /action also outcome when a navigation landed during the action: `not-started` means nothing reached the page and a retry is safe, `unknown` means the input was dispatched and the action may have taken effect, so read the page (/snapshot) before retrying}. TAB_BUSY: {tabId, op, sinceMs}. AMBIGUOUS_TARGET: {count, candidates}: `candidates` describes up to 5 of the matching elements as {tag, role, id, name}, with `role` and `id` null when the element has none; these are not snapshot refs. Both are best effort: `count` can be missing and fewer candidates can be listed (a candidate's name never includes text typed into editable elements inside it). UNEXPECTED_DIALOG: {dialog:{type,message}, outcome}. INSTANCE_CHANGED: {expected}: the current instanceGeneration of the instance at this address, or null when none runs there. */
+    /** Code-specific. TIMEOUT: {phase, outcome} (on /wait: {phase} only, as a wait sends nothing to the page). STALE_SNAPSHOT: {reason: superseded|navigated|frame-gone|unknown, current: the tab's current snapshot id (`<generation>:<counter>`, for example `gen_4a1c9f2b7d3e5081:4`), or null when the tab has none; on /action also outcome when a navigation landed during the action: `not-started` means nothing reached the page and a retry is safe, `unknown` means the input was dispatched and the action may have taken effect, so read the page (/snapshot) before retrying}. TAB_BUSY: {tabId, op, sinceMs}. AMBIGUOUS_TARGET: {count, candidates}: `candidates` describes up to 5 of the matching elements as {tag, role, id, name}, with `role` and `id` null when the element has none; these are not snapshot refs. Both are best effort: `count` can be missing and fewer candidates can be listed (a candidate's name never includes text typed into editable elements inside it). UNEXPECTED_DIALOG: {dialog:{type,message}, outcome}. INSTANCE_CHANGED: {expected}: the current instanceGeneration of the instance at this address, or null when none runs there. */
     details?: {
         phase?: "validate" | "resolve" | "capture" | "actionability" | "action" | "dialog" | "navigation" | "wait" | "proxy" | "launch" | "server";
         outcome?: "not-started" | "unknown" | "completed";
@@ -34124,6 +34781,112 @@ export interface KillError {
     code: string;
     error: string;
 }
+export interface LaunchPreview {
+    /** `false` when a start with these options would fail for a reason other than a parameter (the fingerprint profile file cannot be read); the warnings say why. */
+    valid?: boolean;
+    /** What the launch would use: the request merged over the fingerprint profile and defaults. Credentials are never echoed (`proxy` is a summary, `hasProxyAuth` says whether credentials are set; header names only). `viewport` is absent when the engine default (1280×720) applies, null for no fixed viewport. `engine` is the one asked for. */
+    effective?: Record<string, unknown>;
+    sources?: OptionSources;
+    /** The fingerprint profile keys the launch would take. */
+    profileKeys?: string[];
+    warnings?: ({
+        code?: "FINGERPRINT_NOT_FOUND" | "FINGERPRINT_INVALID" | "INSTANCE_RUNNING" | "INSTANCE_BACKEND_MISMATCH" | "WEBRTC_NOT_PROXIED" | "STEALTH_IGNORED" | "IGNORED_WITHOUT_VIEWPORT" | "IGNORED_OPTION";
+        message?: string;
+        field?: string | null;
+    })[];
+}
+export interface FingerprintList {
+    fingerprints?: ({
+        id?: string;
+        description?: string | null;
+        summary?: {
+            showBrowser?: boolean;
+            viewport?: {
+                width?: number;
+                height?: number;
+            };
+            locale?: string;
+            timezoneId?: string;
+            userAgent?: string;
+            isMobile?: boolean;
+            hasTouch?: boolean;
+            deviceScaleFactor?: number;
+        };
+        error?: "invalid";
+    })[];
+    /** The profile used when `fingerprintId` is omitted. */
+    defaultId?: string;
+    /** More than 200 profiles: only the first 200 by id are listed. */
+    truncated?: boolean;
+}
+export interface Fingerprint {
+    id?: string;
+    description?: string | null;
+    /** The launch keys the profile sets that are applied: `showBrowser`, `launchArguments` (redacted as in instance metadata), `firefoxUserPrefs` (Firefox only). Any other launch key is listed in `ignored`. */
+    launch?: Record<string, unknown>;
+    /** The browser context options the profile sets, as applied. Removed: `httpCredentials`, `storageState`, `clientCertificates`, `recordHar`, `recordVideo`, and the proxy's user name and password; `extraHTTPHeaders` values read `***` (names kept); any secret-named key (camelCase names included, such as `authToken`) or credential-carrying value reads `***`, and so does a value naming a local file (an absolute or home path, a `file:` URL); `extraHTTPHeaders` or `proxy` in any other shape than an object reads `***` whole. */
+    context?: Record<string, unknown>;
+    /** Paths whose values were removed or replaced. */
+    redacted?: string[];
+    /** Keys in the file the server does not apply (launch-only keys under `context`, unknown `launch` keys). */
+    ignored?: string[];
+}
+/**
+ * One instance's state, read without starting it or counting as use.
+ */
+export interface InstanceStatus {
+    /** `quarantined`: an earlier instance at this address was stopped but has not been seen to exit; nothing starts here until it does. */
+    state?: "running" | "starting" | "stopping" | "restarting" | "stopped" | "quarantined";
+    /** The address reported. */
+    browser_host?: string;
+    browser_port?: number;
+    instanceGeneration?: string | null;
+    /** Browser and version, as the status page shows it. */
+    browser?: string | null;
+    browserName?: "chromium" | "firefox" | null;
+    /** The automation engine the instance runs on. */
+    engine?: "patchright" | "playwright" | null;
+    /** Whether the instance runs in stealth mode (Patchright): `false` when a stealth start fell back to Playwright (see `stealthRequested`). */
+    stealth?: boolean | null;
+    /** Whether stealth was asked for (Firefox never is). `true` with `engine: playwright` means Patchright could not be loaded. */
+    stealthRequested?: boolean | null;
+    headless?: boolean | null;
+    display?: string | null;
+    /** The fingerprint profile the instance was started with, as `fingerprintId` names it (the file name without `.json`; never the file's own `id` member), so sending it back loads the same profile. */
+    fingerprintId?: string | null;
+    /** Open tabs, as of the instance's last report (at most 5 s old). */
+    tabs?: number;
+    /** Crashed tabs, as of the same report. */
+    crashedTabs?: number;
+    uptimeSec?: number | null;
+    /** The idle stop (`--instance-max-age`): an instance nothing uses for that long is stopped. */
+    idle?: {
+        maxIdleMinutes?: number;
+        remainingSec?: number | null;
+        held?: boolean;
+        cdpClients?: number;
+    };
+    /** Seconds spent so far in `starting`, `stopping` or `restarting`; null in other states. */
+    phaseSec?: number | null;
+    /** The last start of this address that failed, as the API answered it, until a later start succeeds. Null when none failed. */
+    lastStartError?: {
+        code?: string;
+        message?: string;
+        retryAfterSec?: number | null;
+        at?: string;
+    } | null;
+    /** Whether API requests (`--disable-auto-start` off) and DevTools (CDP) connections start an absent instance. */
+    autoStart?: {
+        api?: boolean;
+        cdp?: boolean;
+    };
+    /** Link to the instance's live display (`/?view=display…`), built from the instance's own display only, or null when headless or when no display URL can be resolved. It carries the instance's `browser_host` (and on a bare server its `browser_port` too); it always carries `start=false`, so following it never starts a browser. */
+    displayHref?: string | null;
+    /** Public DevTools (CDP) URL, or null when CDP is off or the instance is not running. */
+    cdpUrl?: string | null;
+    /** Whether the request came through the instance's own service hostname (no selector needed). */
+    routed?: boolean;
+}
 export interface BrowseResult {
     /** The ID of the tab used */
     tabId: number;
@@ -34137,7 +34900,7 @@ export interface BrowseResult {
     requestedUrl: string;
     /** Document title after navigation (may be empty, e.g. with waitUntil=commit) */
     title: string;
-    /** HTTP status of the main document response; null for about:blank or same-document navigations. A website 404 is data, not an API error. */
+    /** HTTP status of the main document response; null for about:blank or same-document navigations. When the page replaced itself with another document before the wait ended (a script redirect such as `location.replace`), the status of the document the tab shows, the one `url` names. A website 404 is data, not an API error. */
     httpStatus: number | null;
     /** Generation of the instance that served the navigation (see /metadata). */
     instanceGeneration: string;
@@ -34161,6 +34924,35 @@ export interface BrowserMetadata {
     browserExecutablePath?: string;
     /** Base fingerprint profile id used to seed launch/context defaults */
     fingerprintId?: string;
+    /** Device scale factor the instance was created with (from `viewport.deviceScaleFactor` or the fingerprint profile), or null for the engine's default (1). Null too when there is no fixed viewport. */
+    deviceScaleFactor?: number | null;
+    /** Screen size pages read from `window.screen` (`viewport.screenWidth`/`screenHeight`, or the profile's `screen`), or null for the engine's default. */
+    screen?: {
+        width?: number;
+        height?: number;
+    } | null;
+    proxy?: ProxySummary;
+    /** The fingerprint profile keys this launch took (`context.<key>`, `launch.<key>`): a key the request or `userProfile` overrode, or a rule dropped, is not listed. */
+    profileKeys?: string[];
+    optionSources?: OptionSources;
+    /** Mobile emulation (`isMobile`), or null when not set (off). */
+    isMobile?: boolean | null;
+    /** Touch emulation (`hasTouch`), or null when not set (off). */
+    hasTouch?: boolean | null;
+    /** Emulated `prefers-color-scheme` (`light`, `dark`, `no-preference`), or null when not set. */
+    colorScheme?: string | null;
+    /** Emulated `prefers-reduced-motion` (`reduce`, `no-preference`), or null when not set. */
+    reducedMotion?: string | null;
+    /** Emulated `forced-colors` (`active`, `none`), or null when not set. */
+    forcedColors?: string | null;
+    /** Permissions granted to every page; a geolocation adds `geolocation`. */
+    permissions?: string[];
+    /** Names of the extra HTTP headers sent with every request. Their values are never returned. */
+    extraHTTPHeaderNames?: string[];
+    /** WebRTC IP handling policy: the request's `webrtcPolicy`, else on Chromium the last `--force-webrtc-ip-handling-policy` launch argument (the request's, then the profile's) when its value is one of the four policies, or null when not set or not a known policy (the browser's default). */
+    webrtcPolicy?: string | null;
+    /** The fingerprint profile's and the request's launch arguments, in launch order, for reading: a switch without a value is shown as given; a `--name=value` switch keeps its name, and its value is shown only for settings with a public format (`--lang`, `--accept-lang`, `--window-size`, `--window-position`, `--force-device-scale-factor`, the `--enable-`/`--disable-` feature lists, `--blink-settings`, `--use-gl`, `--use-angle`, `--ozone-platform`, `--autoplay-policy`, `--force-color-profile`, `--log-level`, `--proxy-bypass-list`, a known `--force-webrtc-ip-handling-policy`) in that format and carrying no credential; every other value reads `--name=***`. An entry that is not a switch (a URL, a path, the second word of a two-word switch) reads `***`. A profile's WebRTC switch replaced by the request's `webrtcPolicy` is not listed, nor are arguments the server adds itself. At most 200, each cut at 512 characters. */
+    launchArguments?: string[];
     /** Display identifier */
     display?: string;
     /** URL for the display iframe, if configured */
@@ -34181,7 +34973,7 @@ export interface BrowserMetadata {
     viewport?: InstanceViewport;
     /** Where the current viewport policy came from: "creation" until the first successful POST /viewport, then "runtime". */
     viewportSource?: "creation" | "runtime";
-    /** User agent string */
+    /** User agent string. One the fingerprint profile supplied (`optionSources.userAgent` is `profile`) reads `***` when it holds a credential or a local path, as in `/launch-preview`. */
     userAgentString?: string;
     /** Browser name: `chromium` or `firefox` */
     browserName?: string;
@@ -34209,7 +35001,7 @@ export interface BrowserMetadata {
   (paired 1:1 with the `browser-{N}` instance it debugs). The raw WebSocket URL is not
   promised stable across browser restarts: prefer connecting with
   `chromium.connectOverCDP("https://{projectId}-{computerId}-cdp-{N}.{server}.computers.hoody.com/")`, which resolves the live WebSocket URL via
-  `/json/version` and cold-starts instance `N` on demand if it isn't already running.
+  `/json/version` and cold-starts instance `N` on demand if it isn't already running (when the server's CDP auto-start is on: a request sent by another site's page never starts it, and a start needs a display).
   
   **Security Warning**: This URL provides full control over the browser instance.
   Only expose to trusted clients in secure environments. */
@@ -34221,10 +35013,11 @@ export interface BrowserMetadata {
   `connectOverCDP("https://{projectId}-{computerId}-cdp-{N}.{server}.computers.hoody.com/")`. */
     devtoolsHttpUrl?: string | null;
     /** Public URL to access Chrome DevTools frontend in a browser.
-  Uses the `cdp-{N}` subdomain pattern routed by the Hoody reverse proxy, paired 1:1 with the
+  Its host carries the `cdp-{N}` service label, paired 1:1 with the
   `browser-{N}` instance; on-demand: hitting this URL cold-starts instance `N` if it is not
-  already running.
-  Open this URL to get a live DevTools inspector for the running browser. */
+  already running (when the server's CDP auto-start is on: a request sent by another site's page never starts it, and a start needs a display).
+  Opened in a browser, it shows a page listing the instance's open tabs, each with a link that
+  opens DevTools for that tab. */
     devtoolsFrontendUrl?: string | null;
     /** List of loaded Chrome extension directory paths (if any) */
     extensions?: string[];
@@ -34238,7 +35031,7 @@ export interface BrowserMetadata {
     http3Disabled?: boolean;
     /** Whether DNS-over-HTTPS is enabled for this instance. Defaults to `true`. */
     dnsOverHttpsEnabled?: boolean;
-    /** DoH resolver endpoint used by the browser when DoH is enabled. Defaults to Cloudflare. */
+    /** DoH resolver endpoint used by the browser when DoH is enabled. Defaults to Cloudflare. An endpoint carrying a credential (a secret-named query parameter, for example) reads `scheme://host/***`. */
     dnsOverHttpsUrl?: string | null;
     /** List of currently open tabs in the browser instance */
     tabs?: {
@@ -34258,7 +35051,7 @@ export interface Tab {
     url?: string;
     /** Whether the tab is currently active */
     isActive?: boolean;
-    /** Present, and `true`, only when the tab's renderer crashed. Such a tab answers `502 PAGE_CRASHED` on every tab route and is skipped by `POST /viewport`; close it with `/tab/close`. */
+    /** `true` when the tab's renderer crashed, else `false` (always present). A crashed tab answers `502 PAGE_CRASHED` on every tab route and is skipped by `POST /viewport`; close it with `/tab/close`. */
     crashed?: boolean;
 }
 /**
@@ -34313,7 +35106,7 @@ export interface Metrics {
     timestamp?: string;
 }
 /**
- * Authorizes handling of ONE dialog raised during this action; it never requires one (no dialog → `dialog: null`). A dialog that does not match, or a second dialog, is dismissed and the action fails with 409 UNEXPECTED_DIALOG (details.outcome says whether the mutation had completed).
+ * Authorizes handling of ONE dialog raised once this action is dispatched (an earlier one stops the action); it never requires one (no dialog → `dialog: null`). A dialog that does not match, or a second dialog, is dismissed and the action fails with 409 UNEXPECTED_DIALOG (details.outcome says whether the mutation had completed).
  */
 export interface DialogPolicy {
     type: "alert" | "confirm" | "prompt" | "beforeunload";
@@ -34324,14 +35117,14 @@ export interface DialogPolicy {
     message?: string;
 }
 /**
- * Discriminated by `kind`. target: {target, state}; text: {target, text, match?}; url: exactly one of {url} (absolute, compared as normalized href) or {urlPrefix} (verbatim startsWith on href); loadState: {state}. A miss is 504 TIMEOUT (phase wait), never matched:false.
+ * Discriminated by `kind`. target: {target, state}; text: {target, text, match?}; url: exactly one of {url} (absolute, compared as normalized href) or {urlPrefix} (verbatim startsWith on href); loadState: {state}. A miss is 504 TIMEOUT (phase wait), never matched:false. A main-frame navigation that fails or is aborted (a download, a 204, a replaced navigation) does not end a url wait: it waits on until the URL matches or the budget is spent.
  */
 export interface WaitCondition {
     kind: "target" | "text" | "url" | "loadState";
     target?: Target;
     /** target: attached|detached|visible|hidden|enabled|disabled (detached/hidden are satisfied by absence). loadState: domcontentloaded|load. */
     state?: "attached" | "detached" | "visible" | "hidden" | "enabled" | "disabled" | "domcontentloaded" | "load";
-    /** text kind: text to find in the target's innerText (whitespace-normalized, case-sensitive). innerText does not read an input's value. */
+    /** text kind: text to find in the target's innerText (whitespace-normalized, case-sensitive). innerText does not read an input's value. An SVG or MathML element, which has no innerText, is read by its textContent. */
     text?: string;
     match?: "contains" | "equals";
     /** url kind: absolute URL; matched exactly against the normalized current href (no wildcards). */
@@ -34365,7 +35158,7 @@ export interface PageMarkdown {
     url: string;
     /** The document's `<title>` on one line, URLs in it redacted, at most 1024 characters (may be empty) */
     title: string;
-    /** HTTP status of the main document when this call navigated (`url`); null otherwise. A website 404 is data, not an API error. */
+    /** HTTP status of the main document when this call navigated (`url`); null otherwise. After a script redirect during the load, the status of the document that was read. A website 404 is data, not an API error. */
     httpStatus: number | null;
     /** When the HTML was read (ISO 8601, UTC) */
     fetchedAt: string;
@@ -34844,7 +35637,7 @@ export interface ProgramInput {
     };
     /** Parameter name for passing port (e.g. --port, -p). Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
     port_param?: string;
-    /** Enable lazy loading. When true, program/instances NOT started automatically. Started on-demand by edge proxy via ensure-started endpoint. Cannot be combined with boot:true. */
+    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
     lazy_load?: boolean;
     /**
      * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling, and an already-running port-range instance is not probed.
@@ -34968,7 +35761,7 @@ export interface ProgramUpdate {
     } | null;
     /** Parameter name for passing port (e.g. --port, -p). Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
     port_param?: string | null;
-    /** Enable lazy loading. When true, program/instances NOT started automatically. Started on-demand by edge proxy via ensure-started endpoint. Cannot be combined with boot:true. */
+    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
     lazy_load?: boolean | null;
     /**
      * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling, and an already-running port-range instance is not probed.
@@ -35172,7 +35965,7 @@ export interface EphemeralProgramInput {
      */
     log_backups?: number;
     /**
-     * Time-to-live in seconds, counted from launch (when the daemon dispatches the start) and bounding the whole execution, across retries and restarts (a 64-bit unsigned integer on the wire, 0 to 18446744073709551615; a JavaScript number is exact only up to 2^53 - 1). The deadline is returned as `expires_at`. Expiry is checked every 10 seconds, so it is not an exact deadline; `0` expires at the first check. The deadline arithmetic saturates, so a very large value means no practical expiry rather than an overflow.
+     * Time-to-live in seconds, counted from launch (when the daemon dispatches the start) and bounding the whole execution, across retries and restarts (a 64-bit unsigned integer on the wire, 0 to 18446744073709551615; a JavaScript number is exact only up to 2^53 - 1). The deadline is returned as `expires_at`. The deadline is not exact: the program is stopped within about 10 seconds after it passes, and `0` stops it within that time. The deadline arithmetic saturates, so a very large value means no practical expiry rather than an overflow.
      * @minimum 0
      */
     ttl?: number;
@@ -36450,6 +37243,8 @@ export interface ActiveDownloads {
 export interface DirectoryListing {
     allow_archive?: boolean;
     allow_delete?: boolean;
+    /** Whether this caller can start a download from a URL in this directory */
+    allow_download?: boolean;
     /** Whether the deployment allows remote backends and mounts */
     allow_remote?: boolean;
     allow_search?: boolean;
@@ -37549,6 +38344,7 @@ export interface LogConfig {
     captureRequestBody?: boolean;
     captureResponseBody?: boolean;
     /**
+     * Bytes of each captured request or response body that a row keeps. Values above 400,000 are treated as 400,000 (accepted and saved as sent).
      * @minimum 0
      * @maximum 10000000
      */
@@ -38181,6 +38977,21 @@ export interface KVBatchConditionFailure {
     /** The key whose condition failed. */
     key: string;
 }
+/**
+ * The proxy the instance uses, or null for none: the caller's `proxyServer`, else the fingerprint profile's `context.proxy`. Never carries a user name or password.
+ */
+export type ProxySummary = {
+    /** `scheme://host:port` only; `***` when the configured value is not a URL. */
+    server?: string;
+    /** The bypass list, or null. */
+    bypass?: string | null;
+    /** Whether proxy credentials are set (a user name, a password, or userinfo in the URL). */
+    hasAuth?: boolean;
+} | null;
+/**
+ * Where each launch option's value came from: `explicit` (the request's own top-level option), `userProfile` (the request's `userProfile`), `profile` (the fingerprint profile) or `default` (nothing set it; the engine's or the server's default). Precedence is in that order. `launchArguments` names the highest source that contributed (the profile's and the request's are both used). For `stealth`, `enableQuic`, `enableDnsOverHttps` and `dnsOverHttpsUrl` in instance metadata, `explicit` means the value differs from the default.
+ */
+export type OptionSources = Record<string, "explicit" | "userProfile" | "profile" | "default">;
 export interface Geolocation {
     /**
      * @minimum -90
@@ -38195,7 +39006,7 @@ export interface Geolocation {
     accuracy?: number;
 }
 /**
- * The viewport the instance reports: the size the page is emulated at (`width`, `height`), or `null` when the page follows the real browser window (`viewport=null` / `noViewport=true`). `deviceScaleFactor`, `screenWidth` and `screenHeight` are accepted when you pass `viewport` but are not reported back.
+ * The viewport the instance reports: the size the page is emulated at (`width`, `height`), or `null` when the page follows the real browser window (`viewport=null` / `noViewport=true`). `deviceScaleFactor`, `screenWidth` and `screenHeight` are accepted when you pass `viewport` but are not reported back. `screenWidth` and `screenHeight` go together (both or neither) and set what `window.screen` reports.
  */
 export type InstanceViewport = {
     /**
@@ -38220,7 +39031,7 @@ export interface Target {
     ref?: string;
     /** The snapshotId the ref came from. Must be the tab's latest and no main-frame navigation may have happened since (409 STALE_SNAPSHOT otherwise). */
     snapshotId?: string;
-    /** A single CSS selector (forced through Playwright's css engine; ">>" chaining and other engines are rejected with 400). */
+    /** A single CSS selector (forced through Playwright's css engine; ">>" chaining and other engines are rejected with 400, and so is CSS the browser does not accept, such as `[a=1]`). */
     selector?: string;
     /** ARIA role (Playwright's closed role list; unknown → 400). Combine with name. */
     role?: string;
@@ -38572,7 +39383,7 @@ export interface Program {
     };
     /** Parameter name to pass port to command. Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
     port_param?: string;
-    /** Enable lazy loading. When true, program/instances NOT started automatically. Started on-demand by edge proxy via ensure-started endpoint. Cannot be combined with boot:true. */
+    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
     lazy_load?: boolean;
     /**
      * TCP readiness port (lazy mode). When set, a start with wait=true succeeds only once this port accepts a TCP connection and the program is up: it is reported running, or it is still starting and only its own processes listen on this port. For standard programs whose port lives in their own command line (hoody-agent :45). The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling, and an already-running port-range instance is not probed.
@@ -40078,11 +40889,11 @@ export interface KVKeyHistoryOperation {
     checkpoint?: boolean;
     /** True when an INCR, DECR or PUSH created the key, which did not exist just before. Absent otherwise. */
     created_key?: boolean;
-    /** The signed change the INCR or DECR applied: positive for INCR, negative for DECR (a DECR of 5 is recorded as -5). History written by earlier versions, which accepted a zero or negative delta, may hold zero or the opposite sign. null for every other operation. */
+    /** The signed change the INCR or DECR applied: positive for INCR, negative for DECR (a DECR of 5 is recorded as -5). Some entries can hold zero or the opposite sign. null for every other operation. */
     delta: number | null;
-    /** True when new_value holds the value after the operation, a JSON null included. Only on history written by earlier versions; absent otherwise. */
+    /** True when new_value holds the value after the operation, a JSON null included. Absent on entries that use raw_new_value. */
     has_new_value?: boolean;
-    /** True when old_value holds the value before the operation, a JSON null included. Only on history written by earlier versions; absent otherwise. */
+    /** True when old_value holds the value before the operation, a JSON null included. Absent on entries that use raw_old_value. */
     has_old_value?: boolean;
     /** True when the entry records the value after the operation in raw_new_value. Absent otherwise. */
     has_raw_new_value?: boolean;
@@ -40092,13 +40903,13 @@ export interface KVKeyHistoryOperation {
     new_content_type?: string;
     /** When the key is set to expire after the operation, Unix seconds. Absent when it has no TTL. */
     new_expire_at?: number;
-    /** The value after the operation, parsed. null on what this server records, which keeps that value in raw_new_value; set only on history written by earlier versions. */
+    /** The value after the operation, parsed. null when the entry keeps that value in raw_new_value (the usual case); set on entries without raw_new_value. */
     new_value: unknown | null;
     /** Content type of the value before the operation. Absent when the entry records none; a recorded value without one is JSON. */
     old_content_type?: string;
     /** When the key was set to expire before the operation, Unix seconds. Absent when it had no TTL. */
     old_expire_at?: number;
-    /** The value before the operation, parsed. null on what this server records, which keeps that value in raw_old_value; set only on history written by earlier versions. */
+    /** The value before the operation, parsed. null when the entry keeps that value in raw_old_value (the usual case); set on entries without raw_old_value. */
     old_value: unknown | null;
     /** The recorded operation: SET, DELETE, INCR, DECR, PUSH, POP or REMOVE, or UNRECORDED for the record that a write made with history=false touched the key, which carries no value. */
     op: string;
@@ -40122,7 +40933,7 @@ export interface KVKeyHistoryOperation {
 export interface KVDiffOperation {
     /** True on a SET that a rollback recorded rather than a client wrote: it keeps the value the rollback restored readable by time travel, and its old and new value are that same value. Absent otherwise. */
     checkpoint?: boolean;
-    /** The signed change the INCR or DECR applied: positive for INCR, negative for DECR (a DECR of 5 is recorded as -5). History written by earlier versions, which accepted a zero or negative delta, may hold zero or the opposite sign. null for every other operation. */
+    /** The signed change the INCR or DECR applied: positive for INCR, negative for DECR (a DECR of 5 is recorded as -5). Some entries can hold zero or the opposite sign. null for every other operation. */
     delta: number | null;
     /** History operation number. */
     op_number: number;
@@ -40621,14 +41432,14 @@ export interface SandboxNetwork {
     /** TCP ports the program may connect to. Same item grammar as `bind_ports`. Valid only with `mode: restricted`; a non-empty list with any other mode is a 400. */
     connect_ports?: (number | string)[] | null;
     /**
-     * Source networks allowed to open NEW connections to the listening set from outside the computer. Enforcement covers IPv4 TCP arriving on the computer's network interface. Rules match by destination PORT only, never by destination address. Established and related connections return before the allowlist is consulted, so tightening this field filters new connections and never cuts live ones. Because matching is per port, an undeclared service listening on the same port on another local address is filtered too. Requires a non-empty listening set. Maximum 64 entries, each a strict dotted-quad `a.b.c.d/n`.
+     * Source networks allowed to open NEW connections to the listening set from outside the computer. Enforcement covers IPv4 TCP arriving on the computer's network interface. Rules match by destination PORT only, never by destination address. The allowlist applies to new connections only: tightening this field never cuts connections that are already open. Because matching is per port, an undeclared service listening on the same port on another local address is filtered too. Requires a non-empty listening set. Maximum 64 entries, each a strict dotted-quad `a.b.c.d/n`.
      * @maxItems 64
      */
     ingress_allow_from?: string[] | null;
-    /** Accept new connections whose source address is the computer itself or the computer's network gateway before the rate limit and the allowlist are consulted, so those sources are neither filtered nor throttled. The exemption matches the packet's source address, not the caller's identity. edge proxy forwards public traffic with the client's own address as the source, so that traffic meets the allowlist and the rate limit like any other source. A request a computer sends to a public service URL on its own server is not exempt either: it arrives from the server's public address. Default true. On its own it restricts nothing: a sandbox block whose only content is `ingress_allow_platform` normalizes to no sandbox at all and the program runs exactly as it would without one. */
+    /** Accept new connections whose source address is the computer itself or the computer's network gateway: those sources are neither filtered by the allowlist nor throttled by the rate limit. The exemption matches the packet's source address, not the caller's identity. Public traffic that arrives through a service URL keeps the client's own address as its source, so it meets the allowlist and the rate limit like any other source. A request a computer sends to a public service URL on its own server is not exempt either: it arrives from the server's public address. Default true. On its own it restricts nothing: a sandbox block whose only content is `ingress_allow_platform` normalizes to no sandbox at all and the program runs exactly as it would without one. */
     ingress_allow_platform?: boolean | null;
     /**
-     * Per-source-address budget for new connections, `"N/s"` or `"N/m"` with N between 1 and 100000. Each source is tracked for 60 s, up to 65535 sources per policy; the budget is checked after the platform exception and BEFORE the allowlist; a policy with only a rate limit has no terminal drop, so sources within budget pass. Only new connections are metered, ECN-capable connection attempts included. Two documented consequences: budgets reset whenever the computer's sandbox firewall rules are reloaded: when any sandboxed program's inbound rules are added, changed or removed, and at every daemon start and reset; and once 65535 sources are tracked new sources are untracked, so the rate limit fails open while the allowlist keeps applying.
+     * Per-source-address budget for new connections, `"N/s"` or `"N/m"` with N between 1 and 100000. Each source is tracked for 60 s, up to 65535 sources per policy; sources accepted by `ingress_allow_platform` are not metered, and a new connection over its source's budget is refused even when the allowlist admits that source; a policy with only a rate limit refuses nothing else, so sources within budget pass. Only new connections are metered, ECN-capable connection attempts included. Two documented consequences: budgets reset whenever the computer's sandbox firewall rules are reloaded: when any sandboxed program's inbound rules are added, changed or removed, and at every daemon start and reset; and once 65535 sources are tracked new sources are untracked, so the rate limit fails open while the allowlist keeps applying.
      * @pattern ^\d+/[sm]$
      */
     ingress_rate_limit?: string | null;
@@ -42266,6 +43077,7 @@ export interface AgentBotsStreamLogsEvents {
             max: number;
         };
         open_delegates?: number;
+        working_delegates?: number;
         queued?: number;
         turn_running?: boolean;
         turn_id?: string;
@@ -42311,7 +43123,7 @@ export interface AgentBotsStreamLogsEvents {
         };
         schema_version?: number;
         kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
-        fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+        fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
         delegate_title?: string;
         voice?: {
             origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -45077,6 +45889,7 @@ export interface AgentBotsStreamLogsFrames {
             max: number;
         };
         open_delegates?: number;
+        working_delegates?: number;
         queued?: number;
         turn_running?: boolean;
         turn_id?: string;
@@ -45122,7 +45935,7 @@ export interface AgentBotsStreamLogsFrames {
         };
         schema_version?: number;
         kind?: "budget" | "channel" | "error" | "gate" | "gone" | "limit" | "not_sent" | "note" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
-        fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
+        fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
         delegate_title?: string;
         voice?: {
             origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
@@ -48427,27 +49240,27 @@ export interface AgentSessionsStreamManyFrames {
 /** The error codes api_listAuthTokens documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTokensListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_createAuthToken documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTokensCreateErrorCode = "VALIDATION_ERROR" | "UNKNOWN_FIELD" | "OTP_REQUIRED" | "INVALID_ALIAS_FORMAT" | "INVALID_IP_FORMAT" | "IP_WHITELIST_TOO_LARGE" | "INVALID_EXPIRATION_FORMAT" | "PUBLIC_STORAGE_TOO_LARGE" | "EXPIRATION_IN_PAST" | "DUPLICATE_ALIAS" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AUTH_TOKEN_LIMIT_REACHED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTokensCreateErrorCode = "VALIDATION_ERROR" | "UNKNOWN_FIELD" | "OTP_REQUIRED" | "INVALID_ALIAS_FORMAT" | "INVALID_IP_FORMAT" | "IP_WHITELIST_TOO_LARGE" | "INVALID_EXPIRATION_FORMAT" | "PUBLIC_STORAGE_TOO_LARGE" | "EXPIRATION_IN_PAST" | "DUPLICATE_ALIAS" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AUTH_TOKEN_LIMIT_REACHED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_copyAuthToken documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTokensCopyErrorCode = "VALIDATION_ERROR" | "UNKNOWN_FIELD" | "OTP_REQUIRED" | "INVALID_ALIAS_FORMAT" | "INVALID_EXPIRATION_FORMAT" | "EXPIRATION_IN_PAST" | "DUPLICATE_ALIAS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND" | "AUTH_TOKEN_LIMIT_REACHED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTokensCopyErrorCode = "VALIDATION_ERROR" | "UNKNOWN_FIELD" | "NULL_REQUIRED_TO_CLEAR" | "OTP_REQUIRED" | "INVALID_ALIAS_FORMAT" | "INVALID_EXPIRATION_FORMAT" | "EXPIRATION_IN_PAST" | "DUPLICATE_ALIAS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND" | "AUTH_TOKEN_LIMIT_REACHED" | "AUTH_TOKEN_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listAuthTokenPermissionTemplates documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTokensListTemplatesErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getCurrentAuthToken documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTokensGetCurrentErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_updateCurrentAuthTokenPublicProfilePatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTokensUpdatePublicProfileErrorCode = "VALIDATION_ERROR" | "PUBLIC_STORAGE_TOO_LARGE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTokensUpdatePublicProfileErrorCode = "VALIDATION_ERROR" | "PUBLIC_STORAGE_TOO_LARGE" | "NULL_REQUIRED_TO_CLEAR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getAuthTokenPublicProfileByPublicKey documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTokensGetPublicProfileErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND";
 /** The error codes api_getAuthTokenById documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTokensGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND";
 /** The error codes api_updateAuthTokenPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTokensUpdateErrorCode = "VALIDATION_ERROR" | "UNKNOWN_FIELD" | "OTP_REQUIRED" | "INVALID_ALIAS_FORMAT" | "INVALID_IP_FORMAT" | "IP_WHITELIST_TOO_LARGE" | "INVALID_EXPIRATION_FORMAT" | "PUBLIC_STORAGE_TOO_LARGE" | "EXPIRATION_IN_PAST" | "DUPLICATE_ALIAS" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND" | "AUTH_TOKEN_LIMIT_REACHED" | "LAST_REALM_REMOVAL" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTokensUpdateErrorCode = "VALIDATION_ERROR" | "UNKNOWN_FIELD" | "NULL_REQUIRED_TO_CLEAR" | "OTP_REQUIRED" | "INVALID_ALIAS_FORMAT" | "INVALID_IP_FORMAT" | "IP_WHITELIST_TOO_LARGE" | "INVALID_EXPIRATION_FORMAT" | "PUBLIC_STORAGE_TOO_LARGE" | "EXPIRATION_IN_PAST" | "DUPLICATE_ALIAS" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND" | "AUTH_TOKEN_LIMIT_REACHED" | "LAST_REALM_REMOVAL" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteAuthToken documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTokensDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TOKEN_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_addRealmToAuthToken documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTokensAddRealmErrorCode = "OTP_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTokensAddRealmErrorCode = "OTP_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeRealmFromAuthToken documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTokensRemoveRealmErrorCode = "OTP_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "LAST_REALM_REMOVAL" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTokensRemoveRealmErrorCode = "OTP_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "TOKEN_CEILING_EXCEEDED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "LAST_REALM_REMOVAL" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getVaultStatistics documents (x-error-codes); see isApiErrorCode. */
 export type ApiVaultGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_listVaultKeys documents (x-error-codes); see isApiErrorCode. */
@@ -48455,27 +49268,27 @@ export type ApiVaultListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_E
 /** The error codes api_getVaultKey documents (x-error-codes); see isApiErrorCode. */
 export type ApiVaultGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "VAULT_KEY_NOT_FOUND";
 /** The error codes api_setVaultKeyPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiVaultSetErrorCode = "VALIDATION_ERROR" | "VAULT_LIMIT_EXCEEDED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PRECONDITION_FAILED" | "RATE_LIMIT_EXCEEDED";
+export type ApiVaultSetErrorCode = "VALIDATION_ERROR" | "VAULT_LIMIT_EXCEEDED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PRECONDITION_FAILED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteVaultKey documents (x-error-codes); see isApiErrorCode. */
-export type ApiVaultDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "VAULT_KEY_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiVaultDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "VAULT_KEY_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_clearVault documents (x-error-codes); see isApiErrorCode. */
-export type ApiVaultClearErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiVaultClearErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_login documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthLoginErrorCode = "VALIDATION_ERROR" | "MISSING_REQUIRED_FIELD" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "ACCOUNT_BANNED" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_refreshToken documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthRefreshErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "SESSION_REVOKED" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_verify2fa documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTwoFactorVerifyErrorCode = "VALIDATION_ERROR" | "MISSING_REQUIRED_FIELD" | "TWOFACTOR_NOT_ENABLED" | "DEVICE_BINDING_GONE" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "ACCOUNT_BANNED" | "TWOFACTOR_RATE_LIMIT" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTwoFactorVerifyErrorCode = "VALIDATION_ERROR" | "MISSING_REQUIRED_FIELD" | "TWOFACTOR_NOT_ENABLED" | "DEVICE_BINDING_GONE" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "ACCOUNT_BANNED" | "OAUTH_LAUNCH_DISABLED" | "TWOFACTOR_RATE_LIMIT" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_setup2fa documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTwoFactorStartSetupErrorCode = "TWOFACTOR_ALREADY_ENABLED" | "PASSWORD_NOT_SET" | "CREDENTIALS_CHANGED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTwoFactorStartSetupErrorCode = "TWOFACTOR_ALREADY_ENABLED" | "PASSWORD_NOT_SET" | "CREDENTIALS_CHANGED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TWO_FACTOR_ENROLLMENT_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_verifySetup2fa documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTwoFactorConfirmSetupErrorCode = "TWOFACTOR_NOT_ENABLED" | "TWOFACTOR_ALREADY_ENABLED" | "CREDENTIALS_CHANGED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTwoFactorConfirmSetupErrorCode = "TWOFACTOR_NOT_ENABLED" | "TWOFACTOR_ALREADY_ENABLED" | "CREDENTIALS_CHANGED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TWOFACTOR_RATE_LIMIT" | "TWO_FACTOR_ENROLLMENT_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_get2faStatus documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthTwoFactorGetStatusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_disable2fa documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTwoFactorDisableErrorCode = "TWOFACTOR_NOT_ENABLED" | "PASSWORD_NOT_SET" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTwoFactorDisableErrorCode = "TWOFACTOR_NOT_ENABLED" | "PASSWORD_NOT_SET" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_regenerateBackupCodes documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthTwoFactorRotateBackupCodesErrorCode = "TWOFACTOR_NOT_ENABLED" | "PASSWORD_NOT_SET" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthTwoFactorRotateBackupCodesErrorCode = "TWOFACTOR_NOT_ENABLED" | "PASSWORD_NOT_SET" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "INVALID_OTP_CODE" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getCurrentUser documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthWhoamiErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_logout documents (x-error-codes); see isApiErrorCode. */
@@ -48483,7 +49296,7 @@ export type ApiAuthLogoutAllErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOK
 /** The error codes api_getUserById documents (x-error-codes); see isApiErrorCode. */
 export type ApiUsersGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "USER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_updateUserPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiUsersUpdateErrorCode = "VALIDATION_ERROR" | "WEAK_PASSWORD" | "CURRENT_PASSWORD_REQUIRED" | "PASSWORD_NOT_SET" | "RESERVED_IDENTITY" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "CURRENT_PASSWORD_INCORRECT" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "USER_NOT_FOUND" | "ACCOUNT_CHANGED_DURING_REQUEST" | "CREDENTIALS_CHANGED" | "RATE_LIMIT_EXCEEDED";
+export type ApiUsersUpdateErrorCode = "WEAK_PASSWORD" | "CURRENT_PASSWORD_REQUIRED" | "PASSWORD_NOT_SET" | "NAME_NOT_ALLOWED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "CURRENT_PASSWORD_INCORRECT" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "USER_NOT_FOUND" | "ACCOUNT_CHANGED_DURING_REQUEST" | "CREDENTIALS_CHANGED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listLoginSessions documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthSessionsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "SESSION_REVOKED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "INVALID_CURSOR" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_revokeLoginSession documents (x-error-codes); see isApiErrorCode. */
@@ -48491,111 +49304,111 @@ export type ApiAuthSessionsRevokeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" |
 /** The error codes api_revokeOtherLoginSessions documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthSessionsRevokeOthersErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "SESSION_REVOKED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_api_issueIdentityClaim documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthCreateIdentityClaimErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "SIGNING_NOT_CONFIGURED";
+export type ApiAuthCreateIdentityClaimErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SIGNING_NOT_CONFIGURED";
 /** The error codes api_getSecurityHistory documents (x-error-codes); see isApiErrorCode. */
 export type ApiUsersListSecurityHistoryErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_requestEmailChange documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthEmailStartChangeErrorCode = "EMAIL_UNCHANGED" | "PASSWORD_NOT_SET" | "EMAIL_DOMAIN_NOT_ACCEPTED" | "OTP_REQUIRED" | "INVALID_PARAMETER_VALUE" | "CURRENT_PASSWORD_INCORRECT" | "INVALID_OTP_CODE" | "SESSION_REVOKED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "EMAIL_CHANGE_NOT_ALLOWED" | "ACCOUNT_BANNED" | "INSUFFICIENT_PERMISSIONS" | "EMAIL_CHANGE_LOCKED" | "ACCOUNT_CHANGED" | "RATE_LIMIT_EXCEEDED" | "TWOFACTOR_RATE_LIMIT";
+export type ApiAuthEmailStartChangeErrorCode = "EMAIL_UNCHANGED" | "PASSWORD_NOT_SET" | "EMAIL_DOMAIN_NOT_ACCEPTED" | "OTP_REQUIRED" | "INVALID_PARAMETER_VALUE" | "CURRENT_PASSWORD_INCORRECT" | "INVALID_OTP_CODE" | "SESSION_REVOKED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "EMAIL_CHANGE_NOT_ALLOWED" | "ACCOUNT_BANNED" | "INSUFFICIENT_PERMISSIONS" | "EMAIL_CHANGE_LOCKED" | "ACCOUNT_CHANGED" | "RATE_LIMIT_EXCEEDED" | "TWOFACTOR_RATE_LIMIT" | "WRITE_SLOWDOWN";
 /** The error codes api_cancelEmailChange documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthEmailCancelChangeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthEmailCancelChangeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_markOnboardingMilestone documents (x-error-codes); see isApiErrorCode. */
-export type ApiUsersCompleteOnboardingMilestoneErrorCode = "ONBOARDING_LIMIT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiUsersCompleteOnboardingMilestoneErrorCode = "ONBOARDING_LIMIT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_retrySetup documents (x-error-codes); see isApiErrorCode. */
-export type ApiUsersRetrySetupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FREE_TIER_INVITE_REQUIRED" | "FREE_TIER_MAILBOX_ALREADY_USED" | "FREE_TIER_HOLD" | "FREE_TIER_REVIEW" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "FREE_TIER_DEFERRED_EMAIL_CHANGE" | "RATE_LIMIT_EXCEEDED";
+export type ApiUsersRetrySetupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FREE_TIER_INVITE_REQUIRED" | "FREE_TIER_MAILBOX_ALREADY_USED" | "FREE_TIER_HOLD" | "FREE_TIER_REVIEW" | "FREE_TIER_CHECK_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "FREE_TIER_DEFERRED_EMAIL_CHANGE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_redeemInviteCode documents (x-error-codes); see isApiErrorCode. */
-export type ApiUsersRedeemInviteErrorCode = "INVALID_INVITE_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FREE_TIER_MAILBOX_ALREADY_USED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "FREE_TIER_DEFERRED_EMAIL_CHANGE" | "RATE_LIMIT_EXCEEDED";
+export type ApiUsersRedeemInviteErrorCode = "INVALID_INVITE_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FREE_TIER_MAILBOX_ALREADY_USED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "FREE_TIER_DEFERRED_EMAIL_CHANGE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getFreeTierStatus documents (x-error-codes); see isApiErrorCode. */
 export type ApiUsersGetFreeTierStatusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_listProjects documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsListErrorCode = "INVALID_PARAMETER_VALUE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_createProject documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsCreateErrorCode = "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DUPLICATE_ALIAS" | "DUPLICATE_ENTRY" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsCreateErrorCode = "REALM_LIMIT_REACHED" | "PROJECT_LIMIT_REACHED" | "NAME_NOT_ALLOWED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DUPLICATE_ALIAS" | "DUPLICATE_ENTRY" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getProjectById documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsGetErrorCode = "INVALID_PARAMETER_VALUE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND";
 /** The error codes api_updateProjectPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsUpdateErrorCode = "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "DUPLICATE_ALIAS" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsUpdateErrorCode = "REALM_LIMIT_REACHED" | "NAME_NOT_ALLOWED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "DUPLICATE_ALIAS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteProject documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsDeleteErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "PROJECT_HAS_COMPUTERS" | "REQUEST_SCHEMA_INVALID" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsDeleteErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "PROJECT_HAS_COMPUTERS" | "REQUEST_SCHEMA_INVALID" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getProjectPermissions documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsPermissionsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_addProjectPermission documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsPermissionsAddErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PERMISSION_ALREADY_EXISTS" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsPermissionsAddErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PERMISSION_ALREADY_EXISTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateProjectPermissionPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsPermissionsUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PERMISSION_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsPermissionsUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PERMISSION_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeProjectPermission documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsPermissionsRemoveErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsPermissionsRemoveErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listProjectComputers documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListByProjectErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_createProjectComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCreateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "IDEMPOTENCY_KEY_INVALID" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_NAME_GENERATION_FAILED" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "KVM_PROVISIONING_FAILED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "COMPUTER_CREATE_INTERRUPTED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "COMPUTER_CREATE_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE";
+export type ApiComputersCreateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "IDEMPOTENCY_KEY_INVALID" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_NAME_GENERATION_FAILED" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "KVM_PROVISIONING_FAILED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "COMPUTER_CREATE_INTERRUPTED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_CREATE_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE";
 /** The error codes api_listComputers documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_getComputerById documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_updateComputerPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_EXPIRED" | "PRECONDITION_FAILED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_EXPIRED" | "COMPUTER_OPERATION_IN_PROGRESS" | "REALM_IDS_UNREADABLE" | "PRECONDITION_FAILED" | "REALM_IDS_CHANGED" | "SSH_KEY_CHANGE_COOLDOWN" | "RAMDISK_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "COMPUTER_SERVER_MISSING" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "COMPUTER_SERVER_MISSING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_getComputerStatusLogs documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListStatusHistoryErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_copyComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCopyErrorCode = "VALIDATION_ERROR" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SOURCE_COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "OPERATION_STATE_CONFLICT" | "COMPUTER_NETWORK_POLICY_MISSING" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "RATE_LIMIT_EXCEEDED" | "COMPUTER_COPY_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE";
+export type ApiComputersCopyErrorCode = "VALIDATION_ERROR" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SOURCE_COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "OPERATION_STATE_CONFLICT" | "COMPUTER_NETWORK_POLICY_MISSING" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_COPY_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_syncComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersSyncErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "COMPUTER_NOT_COPIED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_SYNC_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_NETWORK_POLICY_MISSING" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersSyncErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "COMPUTER_NOT_COPIED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_SYNC_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_NETWORK_POLICY_MISSING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_authorizeComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCreateClaimErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersCreateClaimErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listUserImages documents (x-error-codes); see isApiErrorCode. */
 export type ApiImagesListMineErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_importFreeImage documents (x-error-codes); see isApiErrorCode. */
-export type ApiImagesImportErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiImagesImportErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_purchaseImage documents (x-error-codes); see isApiErrorCode. */
-export type ApiImagesBuyErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiImagesBuyErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_rateImage documents (x-error-codes); see isApiErrorCode. */
-export type ApiImagesRateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiImagesRateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getComputerNetworkConfig documents (x-error-codes); see isApiErrorCode. */
 export type ApiNetworkGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_updateComputerNetworkConfigPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED";
+export type ApiNetworkUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "NETWORK_NOT_RUNNING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeComputerNetworkConfig documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED";
+export type ApiNetworkDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_startComputerNetwork documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkStartErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED";
+export type ApiNetworkStartErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_stopComputerNetwork documents (x-error-codes); see isApiErrorCode. */
-export type ApiNetworkStopErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED";
+export type ApiNetworkStopErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listComputerSnapshots documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
+export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_createComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsCreateErrorCode = "COMPUTER_SNAPSHOT_LIMIT" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SNAPSHOT_OPERATION_IN_PROGRESS" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RESOURCE_ALREADY_EXISTS" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiSnapshotsCreateErrorCode = "COMPUTER_SNAPSHOT_LIMIT" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SNAPSHOT_OPERATION_IN_PROGRESS" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RESOURCE_ALREADY_EXISTS" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_restoreComputerSnapshotPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsRestoreErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED";
+export type ApiSnapshotsRestoreErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_CHANGED_DURING_REQUEST" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_deleteComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED";
+export type ApiSnapshotsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateSnapshotAliasPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsSetAliasErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_EXPIRED" | "computer_finalizing" | "RATE_LIMIT_EXCEEDED" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiSnapshotsSetAliasErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_listFirewallRules documents (x-error-codes); see isApiErrorCode. */
 export type ApiFirewallListRulesErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_resetFirewall documents (x-error-codes); see isApiErrorCode. */
-export type ApiFirewallResetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiFirewallResetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_addIngressRule documents (x-error-codes); see isApiErrorCode. */
-export type ApiFirewallIngressCreateErrorCode = "INVALID_RULE_DEFINITION" | "COMPUTER_FIREWALL_RULE_LIMIT" | "COMPUTER_FIREWALL_BYTES_LIMIT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_INVENTORY_UNAVAILABLE" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiFirewallIngressCreateErrorCode = "INVALID_RULE_DEFINITION" | "FIREWALL_UNKNOWN_FILTER" | "COMPUTER_FIREWALL_RULE_LIMIT" | "COMPUTER_FIREWALL_BYTES_LIMIT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_INVENTORY_UNAVAILABLE" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_removeIngressRule documents (x-error-codes); see isApiErrorCode. */
-export type ApiFirewallIngressDeleteErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiFirewallIngressDeleteErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_addEgressRule documents (x-error-codes); see isApiErrorCode. */
-export type ApiFirewallEgressCreateErrorCode = "INVALID_RULE_DEFINITION" | "COMPUTER_FIREWALL_RULE_LIMIT" | "COMPUTER_FIREWALL_BYTES_LIMIT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_INVENTORY_UNAVAILABLE" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiFirewallEgressCreateErrorCode = "INVALID_RULE_DEFINITION" | "FIREWALL_UNKNOWN_FILTER" | "COMPUTER_FIREWALL_RULE_LIMIT" | "COMPUTER_FIREWALL_BYTES_LIMIT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_INVENTORY_UNAVAILABLE" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_removeEgressRule documents (x-error-codes); see isApiErrorCode. */
-export type ApiFirewallEgressDeleteErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
+export type ApiFirewallEgressDeleteErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_listComputerEnvVars documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersEnvListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_bulkSetComputerEnvVarsPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersEnvUpdateErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_VALUE_INVALID" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersEnvUpdateErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_VALUE_INVALID" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_setComputerEnvVarPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersEnvSetErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_VALUE_INVALID" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersEnvSetErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_VALUE_INVALID" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_deleteComputerEnvVar documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersEnvDeleteErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersEnvDeleteErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_getComputerStats documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_getProjectStats documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "INTERNAL_SERVER_ERROR";
+export type ApiProjectsGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_getComputerProxyUsage documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyGetUsageErrorCode = "INVALID_PARAMETER_VALUE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_getProjectProxyUsage documents (x-error-codes); see isApiErrorCode. */
@@ -48610,74 +49423,78 @@ export type ApiInboxListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_E
 export type ApiInboxMarkReadErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_markAllUserNotificationsAsReadPatch documents (x-error-codes); see isApiErrorCode. */
 export type ApiInboxMarkAllReadErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+/** The error codes api_dismissNotificationBarPatch documents (x-error-codes); see isApiErrorCode. */
+export type ApiInboxDismissBarErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+/** The error codes api_markNotificationBarSeen documents (x-error-codes); see isApiErrorCode. */
+export type ApiInboxMarkBarSeenErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_getProjectProxyPermissions documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsProxyGetPermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND";
 /** The error codes api_replaceProjectProxyPermissionsPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "INVALID_JWT_CONFIG" | "INVALID_IP_RANGE" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "INVALID_JWT_CONFIG" | "INVALID_IP_RANGE" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteProjectProxyPermissions documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateProjectProxyDefault documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeProjectAuthGroup documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxyDeleteGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxyDeleteGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setProjectJwtGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetJwtGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetJwtGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setProjectPasswordGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetPasswordGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetPasswordGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setProjectIpGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetIpGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetIpGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setProjectTokenGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetTokenGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetTokenGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setProjectGroupPermissionPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxySetGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxySetGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeProjectGroupPermissions documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxyClearGroupPermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxyClearGroupPermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeProjectProgramPermission documents (x-error-codes); see isApiErrorCode. */
-export type ApiProjectsProxyDeleteGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiProjectsProxyDeleteGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getComputerProxyPermissions documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyGetPermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND";
 /** The error codes api_replaceComputerProxyPermissionsPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteComputerProxyPermissions documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateComputerProxyDefault documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeComputerAuthGroup documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyDeleteGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyDeleteGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setComputerJwtGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetJwtGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetJwtGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setComputerPasswordGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetPasswordGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetPasswordGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setComputerIpGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetIpGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetIpGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setComputerTokenGroupPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetTokenGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetTokenGroupErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setComputerGroupPermissionPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeComputerGroupPermissions documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyClearGroupPermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyClearGroupPermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeComputerProgramPermission documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyDeleteGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyDeleteGroupPermissionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listComputerProxyHooks documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyListHooksErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND";
 /** The error codes api_listComputerProxyServiceHooks documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyListHooksByServiceErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND";
 /** The error codes api_addComputerProxyHook documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyCreateHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyCreateHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_clearComputerProxyServiceHooks documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyClearHooksErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyClearHooksErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getComputerProxyHook documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyGetHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND";
 /** The error codes api_updateComputerProxyHookPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxySetHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxySetHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeComputerProxyHook documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyDeleteHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyDeleteHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_moveComputerProxyHook documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyMoveHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyMoveHookErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getComputerProxySettings documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyGetSettingsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND";
 /** The error codes api_updateComputerProxySettingsPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersProxyUpdateSettingsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED";
+export type ApiComputersProxyUpdateSettingsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listComputerProxyGroups documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyListGroupsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND";
 /** The error codes api_listComputerProxyServices documents (x-error-codes); see isApiErrorCode. */
@@ -48687,43 +49504,43 @@ export type ApiComputersProxyGetServiceErrorCode = "MISSING_TOKEN" | "INVALID_TO
 /** The error codes api_listProxyAliases documents (x-error-codes); see isApiErrorCode. */
 export type ApiProxyAliasesListErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_createProxyAlias documents (x-error-codes); see isApiErrorCode. */
-export type ApiProxyAliasesCreateErrorCode = "VALIDATION_ERROR" | "INVALID_ALIAS_FORMAT" | "PORT_REQUIRED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "ALIAS_IN_USE" | "RATE_LIMIT_EXCEEDED";
+export type ApiProxyAliasesCreateErrorCode = "VALIDATION_ERROR" | "INVALID_ALIAS_FORMAT" | "PORT_REQUIRED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "ALIAS_IN_USE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getProxyAliasById documents (x-error-codes); see isApiErrorCode. */
 export type ApiProxyAliasesGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND";
 /** The error codes api_updateProxyAlias documents (x-error-codes); see isApiErrorCode. */
-export type ApiProxyAliasesUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_ALIAS_FORMAT" | "PORT_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "ALIAS_IN_USE" | "RATE_LIMIT_EXCEEDED";
+export type ApiProxyAliasesUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_ALIAS_FORMAT" | "PORT_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "ALIAS_IN_USE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteProxyAlias documents (x-error-codes); see isApiErrorCode. */
-export type ApiProxyAliasesDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiProxyAliasesDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_suggestBotUrlLabel documents (x-error-codes); see isApiErrorCode. */
 export type ApiBotUrlsSuggestLabelErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOTS_DISABLED" | "BOT_LABEL_GENERATION_FAILED";
 /** The error codes api_listBotUrls documents (x-error-codes); see isApiErrorCode. */
 export type ApiBotUrlsListErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "INVALID_CURSOR";
 /** The error codes api_createBotUrl documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsCreateErrorCode = "BOT_LABEL_INVALID" | "BOT_FIELD_INVALID" | "BOT_REALM_INVALID" | "SERVER_BOT_URL_LIMIT" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "BOT_LABEL_RESERVED" | "BOT_LABEL_TAKEN" | "BOT_URL_EXISTS" | "SUBSERVER_DORMANT" | "BOT_LABEL_THROTTLED" | "RATE_LIMIT_EXCEEDED" | "BOTS_DISABLED" | "BOT_LABEL_GENERATION_FAILED";
+export type ApiBotUrlsCreateErrorCode = "BOT_LABEL_INVALID" | "BOT_FIELD_INVALID" | "BOT_REALM_INVALID" | "SERVER_BOT_URL_LIMIT" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "BOT_LABEL_RESERVED" | "BOT_LABEL_TAKEN" | "BOT_URL_EXISTS" | "BOT_URL_FROZEN" | "SUBSERVER_DORMANT" | "BOT_LABEL_THROTTLED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "BOTS_DISABLED" | "BOT_LABEL_GENERATION_FAILED";
 /** The error codes api_getBotUrl documents (x-error-codes); see isApiErrorCode. */
 export type ApiBotUrlsGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND";
 /** The error codes api_updateBotUrl documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsUpdateErrorCode = "BOT_FIELD_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_URL_FROZEN" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "BOTS_DISABLED";
+export type ApiBotUrlsUpdateErrorCode = "BOT_FIELD_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_URL_FROZEN" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "BOTS_DISABLED";
 /** The error codes api_deleteBotUrl documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsDeleteErrorCode = "BOT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_repointBotUrl documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsRepointErrorCode = "BOT_FIELD_INVALID" | "BOT_REALM_INVALID" | "SERVER_BOT_URL_LIMIT" | "OTP_REQUIRED" | "UPGRADE_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "COMPUTER_NOT_FOUND" | "BOT_URL_FROZEN" | "BOT_URL_EXISTS" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "BOTS_DISABLED";
+export type ApiBotUrlsRepointErrorCode = "BOT_FIELD_INVALID" | "BOT_REALM_INVALID" | "SERVER_BOT_URL_LIMIT" | "OTP_REQUIRED" | "UPGRADE_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "COMPUTER_NOT_FOUND" | "BOT_URL_FROZEN" | "BOT_URL_EXISTS" | "SUBSERVER_DORMANT" | "BOT_URL_REPOINT_COOLDOWN" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "BOTS_DISABLED";
 /** The error codes api_panicBotUrl documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsPanicErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsPanicErrorCode = "BOT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_createBotUrlKey documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsKeysCreateErrorCode = "BOT_FIELD_INVALID" | "BOT_IPV4_INVALID" | "BOT_KEY_LIMIT" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NAME_TAKEN" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsKeysCreateErrorCode = "BOT_FIELD_INVALID" | "BOT_IPV4_INVALID" | "BOT_KEY_LIMIT" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NAME_TAKEN" | "SUBSERVER_DORMANT" | "BOT_KEY_CREATE_THROTTLED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_revokeAllBotUrlKeys documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsKeysRevokeAllErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsKeysRevokeAllErrorCode = "BOT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_updateBotUrlKey documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsKeysUpdateErrorCode = "BOT_FIELD_INVALID" | "BOT_IPV4_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "BOT_KEY_NAME_TAKEN" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsKeysUpdateErrorCode = "BOT_FIELD_INVALID" | "BOT_IPV4_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "BOT_KEY_NAME_TAKEN" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_revokeBotUrlKey documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsKeysRevokeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsKeysRevokeErrorCode = "BOT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_rotateBotUrlKey documents (x-error-codes); see isApiErrorCode. */
-export type ApiBotUrlsKeysRotateErrorCode = "BOT_FIELD_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiBotUrlsKeysRotateErrorCode = "BOT_FIELD_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listSupportTickets documents (x-error-codes); see isApiErrorCode. */
 export type ApiSupportTicketsListErrorCode = "SUPPORT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "INVALID_CURSOR" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_createSupportTicket documents (x-error-codes); see isApiErrorCode. */
-export type ApiSupportTicketsCreateErrorCode = "SUPPORT_FIELD_INVALID" | "SUPPORT_TEXT_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_QUOTA_REACHED" | "SUPPORT_IDEMPOTENCY_CONFLICT" | "SUPPORT_DUPLICATE" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_BUSY" | "SUPPORT_STORAGE_FULL" | "SUPPORT_UNAVAILABLE";
+export type ApiSupportTicketsCreateErrorCode = "SUPPORT_FIELD_INVALID" | "SUPPORT_TEXT_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_QUOTA_REACHED" | "SUPPORT_IDEMPOTENCY_CONFLICT" | "SUPPORT_DUPLICATE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SUPPORT_BUSY" | "SUPPORT_STORAGE_FULL" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_listSupportTicketChanges documents (x-error-codes); see isApiErrorCode. */
 export type ApiSupportTicketsListChangesErrorCode = "SUPPORT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "INVALID_CURSOR" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_getSupportTicketByKey documents (x-error-codes); see isApiErrorCode. */
@@ -48733,9 +49550,9 @@ export type ApiSupportTicketsGetMessageByKeyErrorCode = "SUPPORT_FIELD_INVALID" 
 /** The error codes api_getSupportTicket documents (x-error-codes); see isApiErrorCode. */
 export type ApiSupportTicketsGetErrorCode = "SUPPORT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_TICKET_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_addSupportMessage documents (x-error-codes); see isApiErrorCode. */
-export type ApiSupportTicketsReplyErrorCode = "SUPPORT_FIELD_INVALID" | "SUPPORT_TEXT_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_TICKET_NOT_FOUND" | "SUPPORT_QUOTA_REACHED" | "SUPPORT_TICKET_LIMIT" | "SUPPORT_TICKET_FULL" | "SUPPORT_TICKET_EXPIRED" | "SUPPORT_IDEMPOTENCY_CONFLICT" | "SUPPORT_DUPLICATE" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_BUSY" | "SUPPORT_STORAGE_FULL" | "SUPPORT_UNAVAILABLE";
+export type ApiSupportTicketsReplyErrorCode = "SUPPORT_FIELD_INVALID" | "SUPPORT_TEXT_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_TICKET_NOT_FOUND" | "SUPPORT_QUOTA_REACHED" | "SUPPORT_TICKET_LIMIT" | "SUPPORT_TICKET_FULL" | "SUPPORT_TICKET_EXPIRED" | "SUPPORT_IDEMPOTENCY_CONFLICT" | "SUPPORT_DUPLICATE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SUPPORT_BUSY" | "SUPPORT_STORAGE_FULL" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_closeSupportTicket documents (x-error-codes); see isApiErrorCode. */
-export type ApiSupportTicketsCloseErrorCode = "SUPPORT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_TICKET_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_BUSY" | "SUPPORT_STORAGE_FULL" | "SUPPORT_UNAVAILABLE";
+export type ApiSupportTicketsCloseErrorCode = "SUPPORT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUPPORT_TICKET_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SUPPORT_BUSY" | "SUPPORT_STORAGE_FULL" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_getSupportLimits documents (x-error-codes); see isApiErrorCode. */
 export type ApiSupportGetLimitsErrorCode = "SUPPORT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SUPPORT_NOT_FOR_ACCOUNT" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "SUPPORT_UNAVAILABLE";
 /** The error codes api_listAbuseNotices documents (x-error-codes); see isApiErrorCode. */
@@ -48743,17 +49560,17 @@ export type ApiAbuseNoticesListErrorCode = "ABUSE_NOTICE_FIELD_INVALID" | "MISSI
 /** The error codes api_getAbuseNotice documents (x-error-codes); see isApiErrorCode. */
 export type ApiAbuseNoticesGetErrorCode = "ABUSE_NOTICE_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ABUSE_NOTICE_NOT_FOUND";
 /** The error codes api_replyToAbuseNotice documents (x-error-codes); see isApiErrorCode. */
-export type ApiAbuseNoticesReplyErrorCode = "ABUSE_NOTICE_TEXT_INVALID" | "ABUSE_NOTICE_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ABUSE_NOTICE_NOT_FOUND" | "ABUSE_NOTICE_RESOLVED" | "ABUSE_NOTICE_REPLY_LIMIT" | "RATE_LIMIT_EXCEEDED";
+export type ApiAbuseNoticesReplyErrorCode = "ABUSE_NOTICE_TEXT_INVALID" | "ABUSE_NOTICE_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ABUSE_NOTICE_NOT_FOUND" | "ABUSE_NOTICE_RESOLVED" | "ABUSE_NOTICE_REPLY_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listStorageShares documents (x-error-codes); see isApiErrorCode. */
 export type ApiStorageSharesListByComputerErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_createStorageShare documents (x-error-codes); see isApiErrorCode. */
-export type ApiStorageSharesCreateErrorCode = "SERVER_STORAGE_SHARE_LIMIT" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SHARE_MOUNT_PATH_COLLISION" | "PENDING" | "VALIDATION_ERROR" | "INVALID_PATH" | "SELF_SHARE" | "SHARE_ALREADY_EXISTS" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiStorageSharesCreateErrorCode = "SERVER_STORAGE_SHARE_LIMIT" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SHARE_MOUNT_PATH_COLLISION" | "PENDING" | "VALIDATION_ERROR" | "INVALID_PATH" | "SELF_SHARE" | "SHARE_ALREADY_EXISTS" | "RATE_LIMIT_EXCEEDED" | "SHARE_CHANGE_COOLDOWN" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_getStorageShareById documents (x-error-codes); see isApiErrorCode. */
 export type ApiStorageSharesGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND";
 /** The error codes api_updateStorageShare documents (x-error-codes); see isApiErrorCode. */
-export type ApiStorageSharesUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "PENDING" | "IN_PROGRESS" | "CONFLICT" | "computer_finalizing" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiStorageSharesUpdateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "PENDING" | "IN_PROGRESS" | "CONFLICT" | "computer_finalizing" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "SHARE_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_deleteStorageShare documents (x-error-codes); see isApiErrorCode. */
-export type ApiStorageSharesDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "computer_finalizing" | "RATE_LIMIT_EXCEEDED";
+export type ApiStorageSharesDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "computer_finalizing" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getIncomingShares documents (x-error-codes); see isApiErrorCode. */
 export type ApiStorageIncomingListByComputerErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getAllIncomingShares documents (x-error-codes); see isApiErrorCode. */
@@ -48785,21 +49602,27 @@ export type ApiServersPlansListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "
 /** The error codes api_listSubserverSubscriptions documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersSubscriptionsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_purchaseSubserverSubscription documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersSubscriptionsBuyErrorCode = "INSUFFICIENT_BALANCE" | "PAID_REGION_UNKNOWN" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersSubscriptionsBuyErrorCode = "INSUFFICIENT_BALANCE" | "PAID_REGION_UNKNOWN" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_quoteSubserverPurchase documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersPlansQuoteErrorCode = "PAID_REGION_UNKNOWN" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersPlansQuoteErrorCode = "PAID_REGION_UNKNOWN" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_listSubserverRegions documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersPlansListRegionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersPlansListRegionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_getSubserverSubscription documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersSubscriptionsGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND";
+/** The error codes api_listSubserverSubscriptionPeriods documents (x-error-codes); see isApiErrorCode. */
+export type ApiServersSubscriptionsListPeriodsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND";
+/** The error codes api_listSubserverSubscriptionHistory documents (x-error-codes); see isApiErrorCode. */
+export type ApiServersSubscriptionsListHistoryErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "INVALID_CURSOR";
 /** The error codes api_quoteSubserverSubscriptionChange documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersSubscriptionsQuoteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersSubscriptionsQuoteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_upgradeSubserverSubscription documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersSubscriptionsUpgradeErrorCode = "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersSubscriptionsUpgradeErrorCode = "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_paySubserverSubscription documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersSubscriptionsPayErrorCode = "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersSubscriptionsPayErrorCode = "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_setSubserverSubscriptionBillingTermPatch documents (x-error-codes); see isApiErrorCode. */
+export type ApiServersSubscriptionsSetBillingTermErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_cancelSubserverSubscription documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersSubscriptionsCancelErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED";
+export type ApiServersSubscriptionsCancelErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getSubserverOperation documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersGetJobErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSERVER_OPERATION_NOT_FOUND";
 /** The error codes api_listRealms documents (x-error-codes); see isApiErrorCode. */
@@ -48813,33 +49636,21 @@ export type ApiWalletGetGeneralBalanceErrorCode = "MISSING_TOKEN" | "INVALID_TOK
 /** The error codes api_getUserAiBalance documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletCreditsGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_transferUserBalanceToAi documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletCreditsTransferErrorCode = "INSUFFICIENT_FUNDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TRANSFER_IDEMPOTENCY_KEY_REUSED" | "TRANSFER_FEE_CONFIRMATION_REQUIRED" | "TRANSFER_FEE_CHANGED" | "RATE_LIMIT_EXCEEDED";
+export type ApiWalletCreditsTransferErrorCode = "INSUFFICIENT_FUNDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "TRANSFER_IDEMPOTENCY_KEY_REUSED" | "TRANSFER_FEE_CONFIRMATION_REQUIRED" | "TRANSFER_FEE_CHANGED" | "BALANCE_CEILING_EXCEEDED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listUserWalletTransactions documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletListTransactionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getUserWalletTransactionById documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletGetTransactionErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getUserAiFeeHistory documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletCreditsListFeesErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
-/** The error codes api_listUserPaymentMethods documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsListMethodsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
-/** The error codes api_addUserPaymentMethod documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsCreateMethodErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
-/** The error codes api_getUserPaymentMethodById documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsGetMethodErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
-/** The error codes api_updateUserPaymentMethodPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsUpdateMethodErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
-/** The error codes api_deleteUserPaymentMethod documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsDeleteMethodErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
-/** The error codes api_setUserDefaultPaymentMethodPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsSetDefaultMethodErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_createCardCheckout documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsCreateCardCheckoutErrorCode = "PAYMENT_AMOUNT_OUT_OF_RANGE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_IDEMPOTENCY_KEY_REUSED" | "PAYMENT_CHECKOUT_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "PAYMENT_VELOCITY_LIMIT_EXCEEDED" | "PAYMENT_PROVIDER_UNAVAILABLE";
+export type ApiWalletPaymentsCreateCardCheckoutErrorCode = "PAYMENT_AMOUNT_OUT_OF_RANGE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_IDEMPOTENCY_KEY_REUSED" | "PAYMENT_CHECKOUT_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "PAYMENT_VELOCITY_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PAYMENT_PROVIDER_UNAVAILABLE";
 /** The error codes api_listCardPaymentIntents documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletPaymentsListCardIntentsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_PROVIDER_UNAVAILABLE";
 /** The error codes api_getCardPaymentIntent documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletPaymentsGetCardIntentErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_PROVIDER_UNAVAILABLE";
 /** The error codes api_createCryptoInvoice documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletPaymentsCreateCryptoInvoiceErrorCode = "PAYMENT_AMOUNT_OUT_OF_RANGE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_IDEMPOTENCY_KEY_REUSED" | "PAYMENT_CHECKOUT_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "PAYMENT_VELOCITY_LIMIT_EXCEEDED" | "PAYMENT_PROVIDER_UNAVAILABLE";
+export type ApiWalletPaymentsCreateCryptoInvoiceErrorCode = "PAYMENT_AMOUNT_OUT_OF_RANGE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_IDEMPOTENCY_KEY_REUSED" | "PAYMENT_CHECKOUT_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "PAYMENT_VELOCITY_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PAYMENT_PROVIDER_UNAVAILABLE";
 /** The error codes api_listCryptoPaymentIntents documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletPaymentsListCryptoIntentsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PAYMENT_PROVIDER_UNAVAILABLE";
 /** The error codes api_getCryptoPaymentIntent documents (x-error-codes); see isApiErrorCode. */
@@ -48851,59 +49662,65 @@ export type ApiWalletInvoicesGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | 
 /** The error codes api_downloadUserInvoicePdf documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletInvoicesDownloadErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_generateUserInvoiceForTransaction documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletInvoicesCreateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiWalletInvoicesCreateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REALM_TOKEN_ACCOUNT_MONEY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listPendingPoolInvitations documents (x-error-codes); see isApiErrorCode. */
 export type ApiPoolsInvitationsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_listUserPools documents (x-error-codes); see isApiErrorCode. */
 export type ApiPoolsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_createUserPool documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsCreateErrorCode = "POOL_LIMIT" | "POOL_SETTINGS_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_ALREADY_EXISTS" | "ACCOUNT_DELETION_IN_PROGRESS" | "PAYLOAD_TOO_LARGE" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsCreateErrorCode = "POOL_LIMIT" | "POOL_SETTINGS_INVALID" | "NAME_NOT_ALLOWED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_ALREADY_EXISTS" | "ACCOUNT_DELETION_IN_PROGRESS" | "PAYLOAD_TOO_LARGE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getUserPoolById documents (x-error-codes); see isApiErrorCode. */
 export type ApiPoolsGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND";
 /** The error codes api_updateUserPoolPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsUpdateErrorCode = "BAD_REQUEST" | "POOL_SETTINGS_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_ALREADY_EXISTS" | "PAYLOAD_TOO_LARGE" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsUpdateErrorCode = "BAD_REQUEST" | "POOL_SETTINGS_INVALID" | "NAME_NOT_ALLOWED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_ALREADY_EXISTS" | "PAYLOAD_TOO_LARGE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteUserPool documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsDeleteErrorCode = "BAD_REQUEST" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "POOL_HAS_PENDING_RESERVATION" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsDeleteErrorCode = "BAD_REQUEST" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "POOL_HAS_PENDING_RESERVATION" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_invitePoolMember documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsMembersInviteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "USER_NOT_FOUND" | "RESOURCE_ALREADY_EXISTS" | "ACCOUNT_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsMembersInviteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "USER_NOT_FOUND" | "RESOURCE_ALREADY_EXISTS" | "ACCOUNT_DELETION_IN_PROGRESS" | "POOL_INVITE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updatePoolMemberRolePatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsMembersSetRoleErrorCode = "BAD_REQUEST" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsMembersSetRoleErrorCode = "BAD_REQUEST" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "POOL_INVITE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removePoolMember documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsMembersRemoveErrorCode = "BAD_REQUEST" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsMembersRemoveErrorCode = "BAD_REQUEST" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "FORBIDDEN" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_acceptPoolInvitation documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsInvitationsAcceptErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "ACCOUNT_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsInvitationsAcceptErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "ACCOUNT_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_rejectPoolInvitation documents (x-error-codes); see isApiErrorCode. */
-export type ApiPoolsInvitationsRejectErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+export type ApiPoolsInvitationsRejectErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_browseRentalMarketplace documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListMarketplaceErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_rentServer documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersRentErrorCode = "INSUFFICIENT_BALANCE" | "INVALID_DURATION" | "NO_PRICING" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_UNAVAILABLE" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "PRICING_INVALID";
+export type ApiServersRentErrorCode = "INSUFFICIENT_BALANCE" | "INVALID_DURATION" | "NO_PRICING" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_UNAVAILABLE" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PRICING_INVALID";
 /** The error codes api_listUserRentals documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getUserRentalById documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND";
 /** The error codes api_extendUserRental documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersExtendErrorCode = "INVALID_DURATION" | "NO_PRICING" | "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "EXTENSION_ALREADY_APPLIED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "SERVER_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED";
+export type ApiServersExtendErrorCode = "INVALID_DURATION" | "NO_PRICING" | "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "EXTENSION_ALREADY_APPLIED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "SERVER_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getRentalRuntime documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RUNTIME_HOST_SHARED" | "RATE_LIMIT_EXCEEDED" | "RUNTIME_UNAVAILABLE";
 /** The error codes api_executeServerCommand documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersRunCommandErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_NOT_READY" | "SERVER_COMMAND_COOLDOWN" | "SERVER_COMMAND_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "SSH_OUTPUT_TOO_LARGE";
+export type ApiServersRunCommandErrorCode = "SERVER_REBOOT_OPERATION_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_NOT_READY" | "SERVER_COMMAND_COOLDOWN" | "SERVER_COMMAND_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMMAND_OUTPUT_TOO_LARGE";
 /** The error codes api_listServerAvailableCommands documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListCommandsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
+/** The error codes api_rebootServerGraceful documents (x-error-codes); see isApiErrorCode. */
+export type ApiServersRebootGracefulErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_NOT_READY" | "SERVER_COMMAND_COOLDOWN" | "SERVER_COMMAND_RATE_LIMITED" | "SERVER_REBOOT_NOT_STARTED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SERVER_REBOOT_OUTCOME_UNKNOWN";
+/** The error codes api_rebootServerForced documents (x-error-codes); see isApiErrorCode. */
+export type ApiServersRebootForcedErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_NOT_READY" | "SERVER_COMMAND_COOLDOWN" | "SERVER_COMMAND_RATE_LIMITED" | "SERVER_REBOOT_NOT_STARTED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SERVER_REBOOT_OUTCOME_UNKNOWN";
 /** The error codes api_getMyReferrals documents (x-error-codes); see isApiErrorCode. */
 export type ApiReferralsGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_joinReferralProgram documents (x-error-codes); see isApiErrorCode. */
-export type ApiReferralsJoinErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "AFFILIATE_NOT_ELIGIBLE" | "AFFILIATE_REMOVED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AFFILIATE_ALREADY_ENROLLED" | "AFFILIATE_ENROLMENT_PAUSED" | "RATE_LIMIT_EXCEEDED";
+export type ApiReferralsJoinErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "AFFILIATE_NOT_ELIGIBLE" | "AFFILIATE_REMOVED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AFFILIATE_ALREADY_ENROLLED" | "AFFILIATE_ENROLMENT_PAUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_createMyReferralCode documents (x-error-codes); see isApiErrorCode. */
-export type ApiReferralsCodesCreateErrorCode = "REFERRAL_CODE_INVALID" | "REFERRAL_CODE_RESERVED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REFERRAL_CODE_ISSUANCE_BLOCKED" | "AFFILIATE_REMOVED" | "AFFILIATE_NOT_ELIGIBLE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AFFILIATE_NOT_ENROLLED" | "REFERRAL_CODE_TAKEN" | "REFERRAL_CODE_LIMIT_REACHED" | "RATE_LIMIT_EXCEEDED";
+export type ApiReferralsCodesCreateErrorCode = "REFERRAL_CODE_INVALID" | "REFERRAL_CODE_RESERVED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REFERRAL_CODE_ISSUANCE_BLOCKED" | "AFFILIATE_REMOVED" | "AFFILIATE_NOT_ELIGIBLE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AFFILIATE_NOT_ENROLLED" | "REFERRAL_CODE_TAKEN" | "REFERRAL_CODE_LIMIT_REACHED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_releaseMyReferralCode documents (x-error-codes); see isApiErrorCode. */
-export type ApiReferralsCodesReleaseErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "REFERRAL_CODE_NOT_FOUND" | "REFERRAL_CODE_NOT_REMOVABLE" | "RATE_LIMIT_EXCEEDED";
+export type ApiReferralsCodesReleaseErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "REFERRAL_CODE_NOT_FOUND" | "REFERRAL_CODE_NOT_REMOVABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_checkMyReferralCode documents (x-error-codes); see isApiErrorCode. */
 export type ApiReferralsCodesCheckErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "REFERRAL_CODE_ISSUANCE_BLOCKED" | "AFFILIATE_REMOVED" | "AFFILIATE_NOT_ELIGIBLE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "AFFILIATE_NOT_ENROLLED" | "REFERRAL_CODE_LIMIT_REACHED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_signup documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthSignupErrorCode = "EMAIL_DOMAIN_NOT_ACCEPTED" | "SIGNUP_DAILY_LIMIT_REACHED" | "SIGNUP_DISABLED" | "CHALLENGE_REQUIRED" | "CHALLENGE_PENDING" | "CHALLENGE_INVALID" | "RATE_LIMIT_EXCEEDED" | "SIGNUP_STATE_UNAVAILABLE" | "CHALLENGE_BUSY";
 /** The error codes api_verifyEmail documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthEmailVerifyErrorCode = "ACCOUNT_BANNED" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
+/** The error codes api_disownEmailVerification documents (x-error-codes); see isApiErrorCode. */
+export type ApiAuthEmailDisownErrorCode = "RATE_LIMIT_EXCEEDED";
 /** The error codes api_resendVerification documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthEmailSendVerificationErrorCode = "RATE_LIMIT_EXCEEDED";
 /** The error codes api_forgotPassword documents (x-error-codes); see isApiErrorCode. */
@@ -48919,7 +49736,7 @@ export type ApiAuthTwoFactorUndoEnrollmentErrorCode = "TWO_FACTOR_UNDO_LINK_INVA
 /** The error codes api_getAvailableRegions documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListRegionsErrorCode = "RATE_LIMIT_EXCEEDED";
 /** The error codes api_oauthLaunchInitiate documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthOauthStartLaunchErrorCode = "RATE_LIMIT_EXCEEDED";
+export type ApiAuthOauthStartLaunchErrorCode = "OAUTH_LAUNCH_DISABLED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_oauthCancelIntent documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthOauthCancelIntentErrorCode = "RATE_LIMIT_EXCEEDED";
 /** The error codes api_oauthDeviceCode documents (x-error-codes); see isApiErrorCode. */
@@ -48933,39 +49750,39 @@ export type ApiAuthDeviceDenyErrorCode = "VALIDATION_ERROR" | "RATE_LIMIT_EXCEED
 /** The error codes api_oauthDeviceToken documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthDevicePollErrorCode = "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_oauthAuthorize documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthOauthAuthorizeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthOauthAuthorizeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "OAUTH_LAUNCH_DISABLED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_oauthExchange documents (x-error-codes); see isApiErrorCode. */
-export type ApiAuthOauthExchangeErrorCode = "ACCOUNT_BANNED" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
+export type ApiAuthOauthExchangeErrorCode = "ACCOUNT_BANNED" | "OAUTH_LAUNCH_DISABLED" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_getGithubBonus documents (x-error-codes); see isApiErrorCode. */
 export type ApiWalletGetGithubBonusStatusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_claimGithubBonus documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletClaimGithubBonusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiWalletClaimGithubBonusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_listServerOffers documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListOffersErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_reserveServerOffer documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersReserveOfferErrorCode = "IDEMPOTENCY_KEY_REQUIRED" | "INVALID_DURATION" | "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "POOL_NOT_OWNED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "OFFER_NOT_FOUND" | "OFFER_UNAVAILABLE" | "OUT_OF_STOCK" | "IDEMPOTENCY_INTENT_MISMATCH" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "PRICING_INVALID";
+export type ApiServersReserveOfferErrorCode = "IDEMPOTENCY_KEY_REQUIRED" | "INVALID_DURATION" | "INSUFFICIENT_BALANCE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "POOL_NOT_OWNED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "OFFER_NOT_FOUND" | "OFFER_UNAVAILABLE" | "OUT_OF_STOCK" | "IDEMPOTENCY_INTENT_MISMATCH" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PRICING_INVALID";
 /** The error codes api_listMyReservations documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListReservationsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getMyReservation documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersGetReservationErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes browser_startInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INSTANCE_BACKEND_MISMATCH" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
+export type BrowserInstancesStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
 /** The error codes browser_stopInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TIMEOUT";
+export type BrowserInstancesStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "INSTANCE_QUARANTINED" | "TIMEOUT";
 /** The error codes browser_restartInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesRestartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_BACKEND_MISMATCH" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
+export type BrowserInstancesRestartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
 /** The error codes browser_takeScreenshot documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageCaptureScreenshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "TAB_BUSY" | "PORT_IN_USE" | "NAVIGATION_IS_DOWNLOAD" | "ELEMENT_NOT_VISIBLE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
+export type BrowserPageCaptureScreenshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "PAGE_NAVIGATED" | "TAB_BUSY" | "PORT_IN_USE" | "NAVIGATION_IS_DOWNLOAD" | "ELEMENT_NOT_VISIBLE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
 /** The error codes browser_browsePost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageNavigateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NAVIGATION_IS_DOWNLOAD" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
+export type BrowserPageNavigateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "PAYLOAD_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_evalPost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageEvaluateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "PAGE_NAVIGATED" | "PORT_IN_USE" | "EVAL_ERROR" | "RESULT_NOT_SERIALIZABLE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
+export type BrowserPageEvaluateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "PAYLOAD_TOO_LARGE" | "EVAL_ERROR" | "RESULT_NOT_SERIALIZABLE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_getMetadata documents (x-error-codes); see isApiErrorCode. */
 export type BrowserInstancesGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_listTabs documents (x-error-codes); see isApiErrorCode. */
 export type BrowserTabsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_closeTab documents (x-error-codes); see isApiErrorCode. */
-export type BrowserTabsCloseErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_BUSY" | "PORT_IN_USE" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
+export type BrowserTabsCloseErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "TAB_BUSY" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_shutdown documents (x-error-codes); see isApiErrorCode. */
 export type BrowserInstancesShutdownErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND";
 /** The error codes browser_getDevtoolsUrl documents (x-error-codes); see isApiErrorCode. */
@@ -48973,13 +49790,13 @@ export type BrowserInstancesGetDevtoolsUrlsErrorCode = "VALIDATION_ERROR" | "INS
 /** The error codes browser_getSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type BrowserPageGetSnapshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT";
 /** The error codes browser_performAction documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageActErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT";
+export type BrowserPageActErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "PAYLOAD_TOO_LARGE";
 /** The error codes browser_waitFor documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageWaitErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT";
+export type BrowserPageWaitErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "PAYLOAD_TOO_LARGE";
 /** The error codes browser_getViewport documents (x-error-codes); see isApiErrorCode. */
 export type BrowserViewportGetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT";
 /** The error codes browser_setViewport documents (x-error-codes); see isApiErrorCode. */
-export type BrowserViewportSetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT";
+export type BrowserViewportSetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "REQUIRES_RESTART" | "INSTANCE_CHANGED" | "PAYLOAD_TOO_LARGE";
 /** The error codes browser_getPageHtml documents (x-error-codes); see isApiErrorCode. */
 export type BrowserPageGetHtmlErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "PAGE_NAVIGATED" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "TIMEOUT";
 /** The error codes browser_getPageText documents (x-error-codes); see isApiErrorCode. */
@@ -48991,15 +49808,15 @@ export type BrowserPageExportPdfErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELEC
 /** The error codes browser_getCookies documents (x-error-codes); see isApiErrorCode. */
 export type BrowserCookiesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_setCookies documents (x-error-codes); see isApiErrorCode. */
-export type BrowserCookiesSetManyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
+export type BrowserCookiesSetManyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TIMEOUT" | "PORT_IN_USE" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_clearCookies documents (x-error-codes); see isApiErrorCode. */
-export type BrowserCookiesClearErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
+export type BrowserCookiesClearErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_getConsoleLogs documents (x-error-codes); see isApiErrorCode. */
-export type BrowserLogsListConsoleErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
+export type BrowserLogsListConsoleErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_getNetworkLogs documents (x-error-codes); see isApiErrorCode. */
-export type BrowserLogsListNetworkErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
+export type BrowserLogsListNetworkErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE";
 /** The error codes browser_getHistory documents (x-error-codes); see isApiErrorCode. */
-export type BrowserHistoryListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT";
+export type BrowserHistoryListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INTERNAL_ERROR" | "TIMEOUT";
 /** The error codes browser_deleteHistory documents (x-error-codes); see isApiErrorCode. */
 export type BrowserHistoryClearErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INTERNAL_ERROR" | "TIMEOUT";
 /** The error codes code_stopVSCode documents (x-error-codes); see isApiErrorCode. */
@@ -49589,7 +50406,7 @@ export type SqliteSqlQueryReadOnlyErrorCode = "INVALID_PARAMETERS" | "INVALID_DB
 /** The error codes terminal_executeCommand documents (x-error-codes); see isApiErrorCode. */
 export type TerminalCommandsRunErrorCode = "VALIDATION_ERROR" | "INVALID_TERMINAL_ID" | "INVALID_MODE" | "INVALID_TIMEOUT" | "INVALID_BASE64" | "RAW_WAIT_UNSUPPORTED" | "RAW_MODE_LOCAL_ONLY" | "COMMAND_TOO_LONG" | "INVALID_CWD" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "EXECUTE_QUEUE_BUSY" | "SHELL_REPLACED" | "INCARNATION_MISMATCH" | "COMMAND_ID_EXISTS" | "TRACK_LIMIT" | "SHELL_UNSUPPORTED" | "STAGING_UNAVAILABLE" | "USER_SWITCH_UNAVAILABLE" | "PERSISTENT_SESSION" | "EXECUTE_BACKLOG_FULL" | "EXECUTION_FAILED" | "SPAWN_FAILED" | "RAW_EXEC_UNAVAILABLE" | "RAW_EXEC_BUSY" | "SERVER_SHUTTING_DOWN" | "SERVICE_UNAVAILABLE";
 /** The error codes terminal_createTerminal documents (x-error-codes); see isApiErrorCode. */
-export type TerminalSessionsCreateErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "TERMINAL_ID_MISMATCH" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "SESSION_EXISTS" | "USER_SWITCH_UNAVAILABLE" | "EPHEMERAL_SESSION" | "SPAWN_FAILED";
+export type TerminalSessionsCreateErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "TERMINAL_ID_MISMATCH" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "SESSION_EXISTS" | "USER_SWITCH_UNAVAILABLE" | "EPHEMERAL_SESSION" | "SHELL_REPLACED" | "AGENT_MODE_GONE" | "SPAWN_FAILED";
 /** The error codes terminal_getCommandResult documents (x-error-codes); see isApiErrorCode. */
 export type TerminalCommandsGetErrorCode = "COMMAND_NOT_FOUND";
 /** The error codes terminal_getTerminalHistory documents (x-error-codes); see isApiErrorCode. */
@@ -49599,9 +50416,9 @@ export type TerminalSessionsDeleteErrorCode = "TERMINAL_ID_MISMATCH" | "VALIDATI
 /** The error codes terminal_getRawTerminalOutput documents (x-error-codes); see isApiErrorCode. */
 export type TerminalSessionsReadErrorCode = "TERMINAL_ID_ZERO" | "INVALID_TERMINAL_ID" | "SSH_ONLY" | "DAEMON_PROGRAM_NOT_RUNNING" | "DAEMON_TERMINAL";
 /** The error codes terminal_captureTerminalScreenshot documents (x-error-codes); see isApiErrorCode. */
-export type TerminalSessionsCaptureScreenshotErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "SSH_ONLY" | "DAEMON_PROGRAM_NOT_RUNNING" | "DAEMON_TERMINAL" | "TOOL_NOT_AVAILABLE";
+export type TerminalSessionsCaptureScreenshotErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "SSH_ONLY" | "DAEMON_PROGRAM_NOT_RUNNING" | "DAEMON_TERMINAL" | "TOOL_NOT_AVAILABLE" | "HELPER_BUSY";
 /** The error codes terminal_sendProcessSignal documents (x-error-codes); see isApiErrorCode. */
-export type TerminalProcessesSignalErrorCode = "MISSING_TARGET" | "INVALID_SIGNAL" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "SIGNAL_FAILED";
+export type TerminalProcessesSignalErrorCode = "MISSING_TARGET" | "INVALID_SIGNAL" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "PID_NAMESPACE_MISMATCH" | "SIGNAL_FAILED";
 /** The error codes terminal_freezeProcess documents (x-error-codes); see isApiErrorCode. */
 export type TerminalProcessesPauseErrorCode = "MISSING_TARGET" | "INVALID_PID" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "FREEZE_FAILED" | "PROC_SNAPSHOT_OOM" | "PROC_TABLE_TOO_LARGE";
 /** The error codes terminal_unfreezeProcess documents (x-error-codes); see isApiErrorCode. */
@@ -49618,6 +50435,8 @@ export type TerminalCommandsCancelErrorCode = "INVALID_COMMAND_ID" | "INVALID_TE
 export type TerminalWorkloadsListErrorCode = "VALIDATION_ERROR";
 /** The error codes terminal_signalTerminalWorkload documents (x-error-codes); see isApiErrorCode. */
 export type TerminalWorkloadsSignalErrorCode = "VALIDATION_ERROR" | "WORKLOAD_NOT_FOUND";
+/** The error codes terminal_getDisplayInfo documents (x-error-codes); see isApiErrorCode. */
+export type TerminalSystemListDisplaysErrorCode = "DISPLAY_INFO_FAILED" | "HELPER_BUSY";
 /** The error codes terminal_stopDisplay documents (x-error-codes); see isApiErrorCode. */
 export type TerminalSystemStopDisplayErrorCode = "INVALID_DISPLAY" | "PERMISSION_DENIED" | "DISPLAY_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "DISPLAY_BUSY" | "DISPLAY_STOP_FAILED" | "DISPLAY_LOOKUP_FAILED";
 /** The error codes terminal_getTerminalSnapshot documents (x-error-codes); see isApiErrorCode. */
@@ -50253,7 +51072,7 @@ export type AgentMemorySearchErrorCode = "bad_request" | "realm_scope_unsupporte
 /** The error codes agent_getMemoryStatus documents (x-error-codes); see isApiErrorCode. */
 export type AgentMemoryGetStatusErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_beginMemoryWrite documents (x-error-codes); see isApiErrorCode. */
-export type AgentMemoryCreateWriteIntentErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "realm_mismatch" | "payload_too_large" | "rate_limited" | "memory_write_intents_full" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentMemoryCreateWriteIntentErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "write_intent_invalid" | "realm_mismatch" | "payload_too_large" | "rate_limited" | "memory_write_intents_full" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_metrics documents (x-error-codes); see isApiErrorCode. */
 export type AgentKitGetMetricsErrorCode = "forbidden" | "rate_limited";
 /** The error codes agent_listModels documents (x-error-codes); see isApiErrorCode. */
@@ -50365,7 +51184,7 @@ export type AgentSessionsTurnsCancelErrorCode = "bad_request" | "realm_scope_uns
 /** The error codes agent_closeSession documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsCloseErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable";
 /** The error codes agent_postSessionCommand documents (x-error-codes); see isApiErrorCode. */
-export type AgentSessionsCommandsSendErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "session_closed" | "command_unsupported" | "command_key_retired" | "payload_too_large" | "idempotency_key_reused" | "command_queue_full" | "idempotency_keys_exhausted" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown" | "admission_write_failed" | "admission_unconfirmed";
+export type AgentSessionsCommandsSendErrorCode = "bad_request" | "realm_scope_unsupported" | "slash_command_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "session_closed" | "command_unsupported" | "command_key_retired" | "payload_too_large" | "idempotency_key_reused" | "command_queue_full" | "idempotency_keys_exhausted" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown" | "admission_write_failed" | "admission_unconfirmed";
 /** The error codes agent_getSessionCommandByKey documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsCommandsGetByKeyErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "command_not_found" | "session_closed" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_retireSessionCommandByKey documents (x-error-codes); see isApiErrorCode. */
@@ -50569,7 +51388,7 @@ export type AgentWorkflowsSetErrorCode = "bad_request" | "tool_mutation_refused"
 /** The error codes agent_deleteWorkflow documents (x-error-codes); see isApiErrorCode. */
 export type AgentWorkflowsDeleteErrorCode = "bad_request" | "tool_mutation_refused" | "realm_scope_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "tool_not_found" | "not_found" | "rate_limited" | "internal_error" | "restriction_unknown" | "daemon_paused";
 /** The error codes agent_runWorkflow documents (x-error-codes); see isApiErrorCode. */
-export type AgentWorkflowsStartErrorCode = "bad_request" | "realm_blocked" | "realm_corrupt" | "realm_conflict" | "invalid_realm" | "computer_conflict" | "invalid_tool_mode" | "invalid_dir_scope" | "unsupported_setting" | "upgrade_required" | "realm_not_allowed" | "forbidden" | "not_found" | "workflow_not_found" | "session_busy" | "session_not_attachable" | "approval_policy_unsatisfiable" | "approval_policy_locked" | "approver_lease_invalid" | "turn_in_flight" | "gate_parked" | "payload_too_large" | "cwd_not_found" | "computer_gone" | "acp_computer_unsupported" | "unknown_model" | "unknown_chat_agent" | "model_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "policy_commit_failed" | "session_terminating" | "restriction_unknown" | "admission_write_failed" | "admission_unconfirmed";
+export type AgentWorkflowsStartErrorCode = "bad_request" | "realm_blocked" | "realm_corrupt" | "realm_conflict" | "invalid_realm" | "computer_conflict" | "invalid_tool_mode" | "invalid_dir_scope" | "unsupported_setting" | "upgrade_required" | "realm_not_allowed" | "forbidden" | "not_found" | "workflow_not_found" | "session_busy" | "session_not_attachable" | "approval_policy_unsatisfiable" | "approval_policy_locked" | "binding_unverifiable" | "approver_lease_invalid" | "turn_in_flight" | "gate_parked" | "payload_too_large" | "cwd_not_found" | "computer_gone" | "acp_computer_unsupported" | "unknown_model" | "unknown_chat_agent" | "model_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "policy_commit_failed" | "session_terminating" | "restriction_unknown" | "admission_write_failed" | "admission_unconfirmed";
 /** The error codes agent_setWorkflowSummary documents (x-error-codes); see isApiErrorCode. */
 export type AgentWorkflowsSetSummaryErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "revision_conflict" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "restriction_unknown";
 export type ApiAuthTwoFactorEnableTokenGateRequest = SetTokenGatePatchRequest;

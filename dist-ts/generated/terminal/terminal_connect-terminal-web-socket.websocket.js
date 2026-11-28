@@ -1490,7 +1490,7 @@ export class TerminalSessionsConnectWebSocket {
             }
             default:
                 // Unknown command byte — emit raw frame for forward-compat. Mirrors
-                // server policy: protocol.c silently ignores unknown client bytes.
+                // server policy: hoody-terminal ignores unknown client bytes.
                 this.emitEvent("unknownFrame", buf);
         }
     }
@@ -1599,8 +1599,8 @@ export class TerminalSessionsConnectWebSocket {
     }
     /**
      * Subscribe to RAW unknown frames — frames whose first byte does not match
-     * any known message-prefix in the spec. Mirrors the C server\u2019s silent-
-     * ignore policy for unknown bytes (forward compatibility).
+     * any known message-prefix in the spec. Unknown frames are ignored
+     * silently, for forward compatibility.
      */
     onUnknownFrame(callback) {
         return this.addEventListener("unknownFrame", callback);

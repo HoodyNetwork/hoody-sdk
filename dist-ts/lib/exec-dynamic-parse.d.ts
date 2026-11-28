@@ -30,8 +30,7 @@ export interface RawScriptEntry {
  * scripts: [...]}}`, and the SDK HttpClient wraps that body as
  * `{statusCode, message, data: <body>}`, so the array sits two `data` levels
  * below the response. Each level is probed for an array, `scripts` or
- * `items` before stepping into its `data`; reading one fixed level found
- * nothing and discovery was always empty.
+ * `items` before stepping into its `data`.
  */
 export declare function extractRawScriptList(response: unknown): RawScriptEntry[];
 /**

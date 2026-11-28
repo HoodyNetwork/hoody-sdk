@@ -218,7 +218,7 @@ export class ProjectsPermissionsServiceBase {
     /**
      * List project permissions
      *
-     * List all users who have been granted access to this project with their permission levels. Supports pagination and sorting. An auth token needs at least one of `projects.members.invite`, `projects.members.remove` or `projects.members.change_roles` (403 otherwise).
+     * List all users who have been granted access to this project with their permission levels. Supports pagination and sorting. An auth token needs at least one of `projects.members.invite`, `projects.members.remove` or `projects.members.change_roles` and must not be limited to realms (403 otherwise; use a session or an unrestricted token).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async list(id, options) {
@@ -239,30 +239,33 @@ export class ProjectsPermissionsServiceBase {
         }
         // Runtime constraint validation for page
         if (page !== undefined && page !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof page === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(page) ? Number(page) : page;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof page === 'string' && /^-?\d+$/.test(page) ? Number(page) : page;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const page = __named;
-                if (typeof page !== 'number' || !Number.isFinite(page)) {
-                    throw new ValidationError('page must be a finite number', 'page');
+                if (typeof page !== 'number' || !Number.isFinite(page) || !Number.isInteger(page)) {
+                    throw new ValidationError('page must be an integer', 'page');
                 }
                 if (page < 1) {
                     throw new ValidationError('page must be >= 1', 'page');
+                }
+                if (page > 45035996273704) {
+                    throw new ValidationError('page must be <= 45035996273704', 'page');
                 }
             }
         }
         // Runtime constraint validation for limit
         if (limit !== undefined && limit !== null) {
-            // A number written as a string ('1.5') is the same value on the wire (a path segment, a
-            // query value, a header): it is checked as the number it names, not refused for its type.
-            const __named = typeof limit === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(limit) ? Number(limit) : limit;
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
             // Checked under the parameter's own name, shadowed by the number for this block.
             {
                 const limit = __named;
-                if (typeof limit !== 'number' || !Number.isFinite(limit)) {
-                    throw new ValidationError('limit must be a finite number', 'limit');
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
                 }
                 if (limit < 1) {
                     throw new ValidationError('limit must be >= 1', 'limit');
@@ -607,7 +610,7 @@ export class ProjectsPermissionsServiceBase {
     /**
      * Grant project access
      *
-     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`. Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found".
+     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`, plus `projects.members.change_roles` for a level above "read". Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found".
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async add(id, data, options) {

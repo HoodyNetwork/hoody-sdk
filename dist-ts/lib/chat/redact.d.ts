@@ -14,8 +14,8 @@
  *   - REPL readline history file.
  *   - HOODY_CHAT_DEBUG=1 stderr output.
  *
- * Known residuals: base64-wrapped secrets, secrets split across multiple
- * turns, novel token shapes not in the pattern set, non-ASCII tokens.
+ * Matching is by the patterns above: a secret that is base64-wrapped, split across
+ * several turns, outside the pattern set or non-ASCII is written as typed.
  * In-memory API history keeps raw text so the LLM still sees what the
  * user typed, except Bot URL key secrets: service-client.ts removes those
  * from the question and history before they are sent, and the renderer
@@ -25,8 +25,7 @@ export declare const SECRET_PATTERNS: readonly RegExp[];
 /**
  * Sensitive flag names — value following any of these is redacted.
  * MUST match the shared argv sanitizer's sensitive set verbatim so the two
- * code paths agree on which flag values to redact. Parity is locked by
- * a dedicated unit test.
+ * code paths agree on which flag values to redact.
  */
 export declare const SENSITIVE_FLAGS: ReadonlySet<string>;
 export declare const REDACTED = "<REDACTED>";

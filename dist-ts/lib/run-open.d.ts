@@ -2,10 +2,10 @@
  * Open an app in a computer — `box.run.open()`, `getStatus()`, `wait()`, `findOpen()`, `canOpen()` and `close()`.
  * Browser-safe (no Node imports). Maintained in lib/, not generated.
  *
- * The machine is lib/run-open-core.js, shared with the Hub (which loads its own copy of that
- * file) and driven by the CLI's `hoody run <app> --open` too. This file only gives
- * it a transport over this client and types for its results. Hoody Run (`run-1`) only resolves
- * what to run; the terminal kit creates the terminal, runs the app as a tracked workload and
+ * The machine is lib/run-open-core.js, which the Hub Apps view and the CLI's
+ * `hoody run <app> --open` use too. This file only gives
+ * it a transport over this client and types for its results. Hoody Run (`run-1`) answers
+ * what to run; the terminal kit opens the app in a terminal and
  * reports its state. See the core's header for the evidence each state needs.
  *
  * Every request goes out once (`retries: 0`): the core decides what may be re-sent (an execute

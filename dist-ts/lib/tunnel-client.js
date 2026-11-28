@@ -4,7 +4,7 @@
  * forwarding (HTTP fetch / TCP / Bun.serve) so callers don't have to wire
  * the lower-level protocol pieces themselves.
  */
-import { TunnelSession, TunnelSessionError } from "./tunnel-session.js";
+import { TunnelSession, TunnelSessionError, abandonTunnelHandshake } from "./tunnel-session.js";
 import { setupAutoForwarding } from "./tunnel-http-pump.js";
 import { FrameType } from "./tunnel-protocol-types.js";
 import { decodeFrames } from "./tunnel-protocol-codec.js";
@@ -52,7 +52,7 @@ export function tunnelConnectUrl(computer) {
  * `<project>-<computer>-tunnel-<n>.<server>.<domain>` gives
  * `https://<project>-<computer>-http-<port>.<server>.<domain>`, the proxy's
  * route to that port (kit catalog `http-{port}`). For the BIND_OK of a kit
- * run without HOODY_TUNNEL_PUBLIC_URL_PATTERN, whose `publicUrl` is null.
+ * run with no public URL pattern configured, whose `publicUrl` is null.
  * Undefined for a host of any other shape (a kit reached directly).
  */
 export function exposedPortUrl(kitUrl, computerPort) {
@@ -136,7 +136,8 @@ async function connectResume(session, control) {
         throw new TunnelResumeAbortedError();
     let timedOut = false;
     let closed = null;
-    const stop = () => {
+    /** End the attempt. `keepSession`: the handshake limit ran out, which leaves the kit's session parked. */
+    const stop = (keepSession) => {
         // No stream opened from here on reaches the local target; everything else
         // (UNBIND_OK above all) still reaches the session so its close completes.
         session.setInboundRouter((frame, ws) => {
@@ -146,13 +147,14 @@ async function connectResume(session, control) {
             }
             session.dispatchFrame(frame, ws);
         });
-        closed ??= session.close().catch(() => { });
+        closed ??= (keepSession ? abandonTunnelHandshake(session) : session.close()).catch(() => { });
     };
+    const onAbort = () => stop(false);
     const limit = control.handshakeTimeoutMs;
     const timer = limit === undefined
         ? null
-        : setTimeout(() => { timedOut = true; stop(); }, Math.max(0, limit));
-    signal?.addEventListener("abort", stop, { once: true });
+        : setTimeout(() => { timedOut = true; stop(true); }, Math.max(0, limit));
+    signal?.addEventListener("abort", onAbort, { once: true });
     try {
         await session.connect();
     }
@@ -168,10 +170,10 @@ async function connectResume(session, control) {
     finally {
         if (timer)
             clearTimeout(timer);
-        signal?.removeEventListener("abort", stop);
+        signal?.removeEventListener("abort", onAbort);
     }
     if (signal?.aborted) {
-        stop();
+        stop(false);
         await closed;
         throw new TunnelResumeAbortedError();
     }
@@ -364,6 +366,8 @@ export async function resumePull(opts) {
         throw err;
     }
 }
+/** The kit's word (GOAWAY or close reason) for a session closed through the sessions API: never resumable. */
+const ADMIN_KILL = /\bclosed by admin\b/i;
 /** How long the kit parks a dropped session's binds by default (`--takeover-grace`). */
 export const TUNNEL_RESUME_WINDOW_MS = 60_000;
 /**
@@ -405,6 +409,11 @@ export function keepTunnelAlive(handle, opts) {
         await dropped.close().catch(() => { });
         if (closedByCaller)
             return;
+        // The session was closed through the sessions API: the kit keeps nothing to resume.
+        if (ADMIN_KILL.test(lost.reason)) {
+            end({ deliberate: false, reason: `${lost.reason} (the session was ended for good: not resumable)` });
+            return;
+        }
         try {
             opts.onLost?.(lost);
         }
@@ -456,6 +465,11 @@ export function keepTunnelAlive(handle, opts) {
                 const error = err instanceof Error ? err : new Error(String(err));
                 if (error instanceof TunnelSessionError && error.code === "RESUME_EXPIRED") {
                     end({ deliberate: false, reason: `${lost.reason}; resume refused: ${error.message}`, code: "RESUME_EXPIRED" });
+                    return;
+                }
+                // The session was closed through the sessions API while it was parked: no later attempt can resume it.
+                if (error instanceof TunnelSessionError && error.goaway && ADMIN_KILL.test(error.goaway.message)) {
+                    end({ deliberate: false, reason: `${lost.reason}; resume refused: ${error.message}` });
                     return;
                 }
                 last = error.message;

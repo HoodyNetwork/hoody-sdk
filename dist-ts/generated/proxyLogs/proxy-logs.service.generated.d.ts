@@ -32,9 +32,8 @@ export declare abstract class ProxyLogsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -219,7 +218,7 @@ export declare abstract class ProxyLogsServiceBase {
   The replay buffer holds at most the 2,000 most recent frames and at most 8 MiB of them, whichever limit is reached first; entries can leave the buffer sooner. The server can also end a stream once it has sent a per-connection byte budget; reconnecting with `Last-Event-ID` continues from where it stopped.
   
   **Named events**:
-  - `event: gap`: sent first on a resume when frames your stream could match were dropped from the buffer after your `Last-Event-ID` (or the buffer does not reach back that far); those entries are not replayed. It has no `id:`. Its data is `{"after": "<your Last-Event-ID>", "resumedFrom": "<id of the next frame kept for your stream>"}`. Read what you missed from `GET /_logs` (match on `traceId` and `tsMs`), then carry on with the frames that follow.
+  - `event: gap`: sent first on a resume when frames your stream could match were dropped from the buffer after your `Last-Event-ID` (or the buffer does not reach back that far); those entries are not replayed. It has no `id:`. Its data is `{"after": "<your Last-Event-ID>", "resumedFrom": "<id of the next frame kept for your stream>"}`. On a tenant stream of one computer, `resumedFrom` is left out when no kept frame follows. Read what you missed from `GET /_logs` (match on `traceId` and `tsMs`), then carry on with the frames that follow.
   - `event: purged`: carries an `id:` and `data: {}`. It stands in for a buffered entry whose logs were deleted, so your cursor still moves past it.
   - `event: scope-destroyed`: computer destroyed; stream closes immediately after. Clients should exit cleanly.
   - `event: reset`: the stream is being reset and closes right after. Discard the last `id` you saw and reconnect without `Last-Event-ID`.

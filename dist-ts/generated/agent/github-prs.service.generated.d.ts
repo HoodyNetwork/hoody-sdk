@@ -31,9 +31,8 @@ export declare abstract class GithubPrsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -147,7 +146,7 @@ export declare abstract class GithubPrsServiceBase {
     /**
      * Check out a pull request.
      *
-     * Checks out a pull request's head commit in the requesting cwd's repository. IT LEAVES THE REPOSITORY IN DETACHED HEAD, deliberately: the daemon fetches the PR head into a transient ref and checks that ref out detached rather than creating or force-updating a local branch, so a pre-existing branch of the same name is never overwritten and its commits are never orphaned. Commit from here and you commit onto no branch: create one with POST /api/v1/agent/github/branch first if you intend to keep the work. NOTE the consequence for pushing: POST /api/v1/agent/github/sync refuses a detached HEAD, because there is no branch to push. The fetch carries the token and the worktree update does NOT: they are separate processes precisely so a hostile in-tree filter cannot run with the credential in its environment. GitHub (and GHES) expose every PR, cross-fork included, under the base repository's refs, so no fork remote is needed. `number` is a positive PR number, as a decimal string ("42") or a JSON integer (what GET /api/v1/agent/github/pr returns); 0, a fraction, a negative or a non-numeric value is refused. A PR that does not exist, or a checkout blocked by local changes, comes back as 502 git_command_failed with git's output. A repository whose .git/config sets an http.* option that could redirect the credential is refused before the fetch with 409 unsafe_transport_config. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Checks out a pull request's head commit in the requesting cwd's repository. IT LEAVES THE REPOSITORY IN DETACHED HEAD, deliberately: no local branch is created or force-updated, so a pre-existing branch of the same name is never overwritten and its commits are never orphaned. Commit from here and you commit onto no branch: create one with POST /api/v1/agent/github/branch first if you intend to keep the work. NOTE the consequence for pushing: POST /api/v1/agent/github/sync refuses a detached HEAD, because there is no branch to push. GitHub (and GHES) expose every PR, cross-fork included, under the base repository's refs, so no fork remote is needed. `number` is a positive PR number, as a decimal string ("42") or a JSON integer (what GET /api/v1/agent/github/pr returns); 0, a fraction, a negative or a non-numeric value is refused. A PR that does not exist, or a checkout blocked by local changes, comes back as 502 git_command_failed with git's output. A repository whose .git/config sets an http.* option that could redirect the credential is refused before the fetch with 409 unsafe_transport_config. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     checkout(data: AgentGithubPrsCheckoutRequest, options?: {
         cwd?: string;

@@ -31,9 +31,8 @@ export declare abstract class JobsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -80,7 +79,7 @@ export declare abstract class JobsServiceBase {
     /**
      * Get an async job&#x27;s status.
      *
-     * Returns the status of an async job (dispatch / workflow run / long tool call). run_id is null during the brief dispatch window for workflow runs. A dispatch or workflow-run job carries the turn_id of the turn it started. Cancelling a dispatch job (DELETE /api/v1/agent/jobs/{id}) cancels only that turn.
+     * Returns the status of an async job (dispatch / workflow run / long tool call). run_id is null during the brief dispatch window for workflow runs. A dispatch or workflow-run job carries the turn_id of the turn it started. A workflow-run job (kind session.workflow) that succeeded, failed or was canceled carries its run's result: status, output, declared outputs and per-step outcomes, read from the run as soon as the job ends; a job whose outcome is unknown carries none. Cancelling a dispatch job (DELETE /api/v1/agent/jobs/{id}) cancels only that turn.
      */
     get(id: string, _templateVars?: {
         projectId?: string;
@@ -136,7 +135,7 @@ export declare abstract class JobsServiceBase {
     /**
      * Get an async job&#x27;s result.
      *
-     * Returns the result of a completed job, or the running status (dispatch jobs are observed on the session stream; the result is terminal status only).
+     * Returns the result of a completed job, or the running status. A prompt dispatch job's output is observed on the session stream; its result is terminal status only. A workflow-run job (kind session.workflow) that succeeded, failed or was canceled returns its run's result: status, output, declared outputs and per-step outcomes, read from the run as soon as the job ends.
      */
     getResult(id: string, _templateVars?: {
         projectId?: string;

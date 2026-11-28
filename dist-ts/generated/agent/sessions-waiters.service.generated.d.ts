@@ -31,9 +31,8 @@ export declare abstract class SessionsWaitersServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -112,7 +111,7 @@ export declare abstract class SessionsWaitersServiceBase {
     /**
      * Wait for an outcome in another session&#x27;s work.
      *
-     * Creates a waiter owned by the path session: it watches another live session of the same realm (target) until one of the named outcomes shows in the target's work, or until the deadline. An outcome is exact (match: an event's kind, tool, exit status, error flag, text or turn outcome, checked on every event) or judged (when: a sentence a model checks against a short window of the target's tool calls, tool results and questions; the target's replies are not evidence, so a worker saying it is done is not taken as done). A judged outcome is found only when the model is confident and points at one event; it is a finding, not a proof. Judged checks run a few seconds after new tool results, at most every 5 seconds, and at once when a target turn ends; each model request, a retried one included, costs a fraction of a cent and counts toward max_checks. When the deadline passes, events already seen get one last check. The end is announced on the path session's stream as event.waiter_done, carrying the waiter; GET reads it while it is retained: at most 64 ended waiters are retained, and those older than 24 hours may be removed. A waiter does not survive a restart of the agent: it then reads outcome interrupted. Idempotency-Key (optional): the same key and body on this session answers the same waiter (200); the same key with another body is 422. X-Hoody-Cwd and X-Hoody-Config-Dir are not read: the path session supplies both.
+     * Creates a waiter owned by the path session: it watches another live session of the same realm (target) until one of the named outcomes shows in the target's work, or until the deadline. An outcome is exact (match: an event's kind, tool, exit status, error flag, text or turn outcome, checked on every event) or judged (when: a sentence a model checks against a short window of the target's tool calls, tool results and questions; the target's replies are not evidence, so a worker saying it is done is not taken as done). A judged outcome is found only when the model is confident and points at one event; it is a finding, not a proof. Judged checks run a few seconds after new tool results, at most every 5 seconds, and at once when a target turn ends; each model request, a retried one included, costs a fraction of a cent and counts toward max_checks. When the deadline passes, events already seen get one last check. The end is announced on the path session's stream as event.waiter_done, carrying the waiter; GET reads it while it is retained: at most 64 ended waiters are retained, and those older than 24 hours may be removed. A waiter does not survive a restart of the agent: it then reads outcome interrupted. While the waiter waits, the path session is kept open even with no client attached, and a session that created a waiter is saved, so the waiter can still be read after the session is closed. Idempotency-Key (optional): the same key and body on this session answers the same waiter (200); the same key with another body is 422. X-Hoody-Cwd and X-Hoody-Config-Dir are not read: the path session supplies both.
      */
     create(id: string, data: AgentSessionsWaitersCreateRequest, options?: {
         idempotencyKey?: string;

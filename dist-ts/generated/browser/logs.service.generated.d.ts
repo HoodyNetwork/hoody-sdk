@@ -31,9 +31,8 @@ export declare abstract class LogsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -86,6 +85,7 @@ export declare abstract class LogsServiceBase {
         browser_id?: string;
         tabId?: number;
         start?: boolean;
+        instanceGeneration?: string;
         type?: string;
         since?: string;
         clear?: boolean;
@@ -114,12 +114,13 @@ export declare abstract class LogsServiceBase {
     /**
      * Get network logs
      *
-     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries.
+     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet.
      */
     listNetwork(options?: {
         browser_id?: string;
         tabId?: number;
         start?: boolean;
+        instanceGeneration?: string;
         since?: string;
         clear?: boolean;
         signal?: AbortSignal;

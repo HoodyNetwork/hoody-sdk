@@ -22,7 +22,7 @@
  */
 import { type PipeTransport } from './pipe-transport.js';
 export interface PipeMediaConfig {
-    /** Full pipe kit base URL (e.g. https://proj-ctr-pipe-1.srv.computers.hoody.com) */
+    /** Full pipe kit base URL (e.g. https://{projectId}-{computerId}-pipe-1.{server}.computers.hoody.com) */
     pipeBaseUrl: string;
     /** Path prefix for pipe endpoints (default: '/api/v1/pipe') */
     basePath?: string;

@@ -3,8 +3,7 @@
  * Browser-safe (no Node imports). Maintained in lib/, not generated.
  *
  * ask() first reads whether the kit keeps message keys (GET /api/v1/agent/version
- * lists the `bots` capability, as every released hoody-agent with /bots routes
- * does, or `bot_message_idempotency`). When it does, the message goes with
+ * lists the `bots` or the `bot_message_idempotency` capability). When it does, the message goes with
  * postBotMessage's Idempotency-Key, a lost answer is retried under that key,
  * and a queued message is re-sent under it to read its turn. A kit that lists
  * neither ignores the key, so any second send there would queue the message
@@ -12,33 +11,30 @@
  * header is blanked for that send), and a queued one is reported as
  * BOT_RECEIPT_UNAVAILABLE. The result's `keyed` says which case it was.
  *
- * How a Bot answers (hoody-agent /bots routes):
+ * What a caller sees from the agent's /bots routes:
  *
- * - POST /bots/{id}/messages logs the message as a `user` row carrying its
- *   message_id, then answers 202 with a receipt: `posted` with the turn_id of
- *   the Bot turn it started, or `queued` while the Bot is busy. Messages
- *   queued by the end of the Bot's turn are posted together as its next turn.
- * - The reply is ONE `bot` row carrying that turn_id, written when the turn
- *   ends and only when the Bot wrote text. A turn that ends silently, fails or
- *   is cancelled writes no `bot` row (one stopped at its step limit writes a
- *   `system` row), so the end of a silent turn is read from the Bot session's
- *   turn ledger (GET /sessions/{session_id}/turns/{turn_id}). A turn the
- *   agent's restart cut short does write a `bot` row: the text so far, then
- *   "[response interrupted: the agent restarted]". ask() takes that row for
- *   no reply (`reply: null`, `turnState: 'interrupted'`), however the poll fell.
+ * - POST /bots/{id}/messages answers 202 with a receipt: `posted` with the
+ *   turn_id of the Bot turn it started, or `queued` while the Bot is busy.
+ *   Messages queued by the end of the Bot's turn are posted together as its
+ *   next turn.
+ * - The reply is the Bot's `bot` log entry for that turn_id, present only when
+ *   the Bot wrote text. A turn that ends silently, fails or is cancelled has
+ *   none, so its end is read from GET /sessions/{session_id}/turns/{turn_id}.
+ *   A turn cut short by an agent restart logs the text so far, then
+ *   "[response interrupted: the agent restarted]". ask() takes that entry for
+ *   no reply (`reply: null`, `turnState: 'interrupted'`).
  * - Sending the same message again with the same Idempotency-Key queues
  *   nothing: the kit answers with the same message_id and the message's
- *   CURRENT state (waiting a few seconds for the turn_id). That re-send is how
- *   a queued message's turn_id is read.
- * - GET /bots/{id}/stream follows the log. Each `row` frame's id is the row's
- *   seq; a reconnect resumes with ?since=<seq> (the one resume cursor: the
- *   Last-Event-ID header is not an SDK option there). Besides rows the kit may send
- *   `state` (the Bot, first and when it changes), `lagged` (the rows between
- *   the cursor and min_seq are no longer in the log; the rows that follow
- *   start at min_seq) and `end` (the Bot was deleted or the kit ended the
- *   stream). followLogs() reconnects when the connection closes without an `end`.
- *   It also drops a connection that sends nothing, not even the heartbeat
- *   comment the kit writes every 15 s, for 45 s, and resumes the same way.
+ *   current state, turn_id included once known. That re-send is how a queued
+ *   message's turn_id is read.
+ * - GET /bots/{id}/stream follows the log. Each `row` frame's id is its seq;
+ *   a reconnect resumes with ?since=<seq> (the Last-Event-ID header is not an
+ *   SDK option there). Besides rows the stream may carry `state` (the Bot,
+ *   first and when it changes), `lagged` (entries before min_seq are no longer
+ *   available; the rows that follow start at min_seq) and `end` (the Bot was
+ *   deleted or the stream ended). followLogs() reconnects when the connection
+ *   closes without an `end`, and when the stream stays silent, heartbeats
+ *   included, for FOLLOW_IDLE_TIMEOUT_MS.
  */
 import { BotsService } from '../generated/agent/bots.service.js';
 import { isApiError, isRetryableApiError, RetiredOptionError } from '../generated/errors.js';
@@ -55,7 +51,7 @@ const TERMINAL_TURN_STATES = new Set(['completed', 'failed', 'cancelled', 'inter
 /**
  * The marker the agent closes a cut turn's text with (its sendTurnClose), alone or after
  * the partial text and a blank line. The row carries no other sign of the cut, and the
- * ledger is read only on a poll tick, so a reply row is checked for it.
+ * turn's state is not read on every poll, so a reply row is checked for it.
  */
 const TURN_RESTART_MARKER = '[response interrupted: the agent restarted]';
 const TURN_CUT_MARKER = /(?:^|\n\n)\[response interrupted: [^\]\n]+\]$/;
@@ -70,7 +66,7 @@ const LIVE_CONNECTION_MS = 30_000;
 /** Bot replies ask() keeps while its message's turn is unknown: at most this many rows and this much text. */
 const EARLY_REPLY_MAX_ROWS = 64;
 const EARLY_REPLY_MAX_CHARS = 1_048_576;
-/** Three missed heartbeats: the kit writes a heartbeat comment on the stream every 15 s. */
+/** How long followLogs() waits on a silent stream (no rows, no heartbeat) before it reconnects. */
 const FOLLOW_IDLE_TIMEOUT_MS = 45_000;
 /**
  * The service as stream() should see it to send the request with a read-idle
@@ -253,7 +249,7 @@ async function keyedResendSupported(svc, templateVars, signal) {
         throw error;
     }
 }
-/** The turn's ledger state, or null when the ledger does not hold it. */
+/** The turn's state as the agent reports it, or null when it reports none. */
 async function turnState(svc, sessionId, turnId, templateVars, signal, realm) {
     const url = svc
         .buildTemplateUrl('/api/v1/agent/sessions/{id}/turns/{turn_id}', templateVars ?? {}, {}, { id: sessionId, turn_id: turnId })
@@ -333,7 +329,7 @@ async function ask(id, text, options = {}, templateVars) {
         // message's reply can be logged before the receipt names its turn.
         const early = new Map();
         let earlyChars = 0;
-        // A cut turn's row is no reply: null, with the state the ledger gave or the marker says.
+        // A cut turn's row is no reply: null, with the state the agent reported or the marker says.
         const settle = (row, known) => {
             const cut = cutTurnState(row);
             return cut === undefined ? [row, known] : [null, known ?? cut];
@@ -434,7 +430,7 @@ export function patchBotChatExtensions() {
     proto[PATCHED] = true;
     proto.ask = ask;
     proto.followLogs = followLogs;
-    // Renamed in the naming freeze; refuses, naming followLogs().
+    // A renamed method; it refuses, naming followLogs().
     retireMethods(proto, 'agent.bots', { follow: 'agent.bots.followLogs()' });
     // `resume` is now `resumeAll` (every Bot; it takes options only). An argument that is not an options
     // object (a Bot id, say) is refused naming the method, never read as no options.

@@ -69,7 +69,7 @@ export declare abstract class ProjectsProxyServiceBase {
     /**
      * Get proxied-usage documents for every computer in a project
      *
-     * Same measurement as the per-computer route, for every computer in the project. The project owner or an administrator can read this usage. A non-administrator with a shared project permission gets 403. Expired and suspended computers ARE included. TOTALS sum the documents actually returned: they are NOT comprehensive whenever coverage_complete is false (some usage could not be read, or a month is no longer available), and they always exclude deleted computers. totals.exact is false if a sum exceeded exact integer range. Older months are kept only if they were read before they expired, so a month never queried in time may be gone permanently. A month withdrawn by an ownership change stops being served.
+     * Same measurement as the per-computer route, for every computer in the project. Only the project owner can read this usage. A user with a shared project permission gets 403. Expired and suspended computers ARE included. TOTALS sum the documents actually returned: they are NOT comprehensive whenever coverage_complete is false (some usage could not be read, or a month is no longer available), and they always exclude deleted computers. totals.exact is false if a sum exceeded exact integer range. Older months are kept only if they were read before they expired, so a month never queried in time may be gone permanently. A month withdrawn by an ownership change stops being served.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     getUsage(id: string, options: {

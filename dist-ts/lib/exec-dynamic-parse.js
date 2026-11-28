@@ -16,8 +16,7 @@ import { assertBasePath } from './exec-path-utils.js';
  * scripts: [...]}}`, and the SDK HttpClient wraps that body as
  * `{statusCode, message, data: <body>}`, so the array sits two `data` levels
  * below the response. Each level is probed for an array, `scripts` or
- * `items` before stepping into its `data`; reading one fixed level found
- * nothing and discovery was always empty.
+ * `items` before stepping into its `data`.
  */
 export function extractRawScriptList(response) {
     let node = response;
@@ -142,7 +141,7 @@ export function parseRawScriptEntry(raw) {
             let variantParams = schema
                 ? extractParamsFromSchema(schema, variantMethod)
                 : [];
-            // Merge path params into variant (fix: don't lose them)
+            // Merge path params into the variant
             if (pathParams.length > 0) {
                 const variantExistingNames = new Set(variantParams.map((p) => p.name));
                 for (const pp of pathParams) {

@@ -597,10 +597,10 @@ export async function readState(id, home) {
     return withCurrentNames(parsed);
 }
 /**
- * A record written before the computer rename names the computer `containerId` and the claim
- * authentication `containerClaim`. Both are read as the current names, so an old mount still lists,
- * unmounts by computer and unmounts by id; a record written from here on carries only the new names.
- * (The version stays 1: the record layout did not change, two names did.)
+ * A record may name the computer `containerId` and the claim authentication `containerClaim`.
+ * Both are read as the current names, so such a mount still lists, unmounts by computer and
+ * unmounts by id; a record written now carries only the current names. (The version stays 1:
+ * the record layout is the same.)
  */
 function withCurrentNames(rec) {
     const old = rec;

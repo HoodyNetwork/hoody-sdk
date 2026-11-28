@@ -43,7 +43,7 @@ export declare function facadeRestrict(label: string, body: Record<string, unkno
  * The caller's options as a facade passes them on: every key the backing method could read by name, own or
  * inherited, enumerable or not, a getter's value included, minus `omit` (the facade's own options). A non-enumerable
  * function (a class method, `constructor`) is not an option and stays behind. An object spread copies own enumerable
- * keys only: an inherited `ifMatch` was dropped, and a conditional write went out unconditional.
+ * keys only: it would drop an inherited `ifMatch`, and a conditional write would go out unconditional.
  */
 export declare function facadeOptions(given: Record<string, unknown>, omit?: readonly string[]): Record<string, unknown>;
 /** Is the value a byte body: a Blob, ArrayBuffer, typed array or stream? */

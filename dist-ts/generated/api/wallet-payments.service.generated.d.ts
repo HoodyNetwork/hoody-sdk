@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in WalletPaymentsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiWalletPaymentsGetAvailabilityResponse, ApiWalletPaymentsListMethodsResponse, ApiWalletPaymentsCreateMethodRequest, ApiWalletPaymentsCreateMethodResponse, ApiWalletPaymentsGetMethodResponse, ApiWalletPaymentsUpdateMethodRequest, ApiWalletPaymentsUpdateMethodResponse, ApiWalletPaymentsDeleteMethodResponse, ApiWalletPaymentsSetDefaultMethodResponse, ApiWalletPaymentsCreateCardCheckoutRequest, ApiWalletPaymentsCreateCardCheckoutResponse, ApiWalletPaymentsListCardIntentsResponse, ApiWalletPaymentsGetCardIntentResponse, ApiWalletPaymentsCreateCryptoInvoiceRequest, ApiWalletPaymentsCreateCryptoInvoiceResponse, ApiWalletPaymentsListCryptoIntentsResponse, ApiWalletPaymentsGetCryptoIntentResponse } from '../types.js';
+import type { ApiWalletPaymentsGetAvailabilityResponse, ApiWalletPaymentsCreateCardCheckoutRequest, ApiWalletPaymentsCreateCardCheckoutResponse, ApiWalletPaymentsListCardIntentsResponse, ApiWalletPaymentsGetCardIntentResponse, ApiWalletPaymentsCreateCryptoInvoiceRequest, ApiWalletPaymentsCreateCryptoInvoiceResponse, ApiWalletPaymentsListCryptoIntentsResponse, ApiWalletPaymentsGetCryptoIntentResponse } from '../types.js';
 export declare abstract class WalletPaymentsServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -77,171 +77,9 @@ export declare abstract class WalletPaymentsServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiWalletPaymentsGetAvailabilityResponse>;
     /**
-     * Get all payment methods
-     *
-     * List the current user's payment methods, default first, then newest. Paged: `limit` defaults to and is capped at 100; `metadata` carries the total. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
-    listMethods(options?: {
-        page?: number;
-        limit?: number;
-        _realm?: string | null;
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletPaymentsListMethodsResponse>;
-    /**
-     * Async iterator helper for paginated operation listMethods.
-     * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
-     */
-    listMethodsIterator(...args: Parameters<WalletPaymentsServiceBase['listMethods']>): AsyncGenerator<(NonNullable<ApiWalletPaymentsListMethodsResponse> extends {
-        data?: infer T0;
-    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown>;
-    /**
-     * Fetch every item across all pages for operation listMethods, as one array.
-     * Use listMethodsIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
-     */
-    listMethodsAll(...args: Parameters<WalletPaymentsServiceBase['listMethods']>): Promise<(NonNullable<ApiWalletPaymentsListMethodsResponse> extends {
-        data?: infer T0;
-    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[]>;
-    /**
-     * Add a new payment method
-     *
-     * Add a new payment method for the current user Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
-    createMethod(data: ApiWalletPaymentsCreateMethodRequest, options?: {
-        _realm?: string | null;
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletPaymentsCreateMethodResponse>;
-    /**
-     * Get payment method by ID
-     *
-     * Get a specific payment method by ID Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
-    getMethod(id: string, options?: {
-        _realm?: string | null;
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletPaymentsGetMethodResponse>;
-    /**
-     * Update a payment method
-     *
-     * Update an existing payment method Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
-    updateMethod(id: string, data: ApiWalletPaymentsUpdateMethodRequest, options?: {
-        _realm?: string | null;
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletPaymentsUpdateMethodResponse>;
-    /**
-     * Delete a payment method
-     *
-     * Delete an existing payment method Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
-    deleteMethod(id: string, options?: {
-        _realm?: string | null;
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletPaymentsDeleteMethodResponse>;
-    /**
-     * Set a payment method as default
-     *
-     * Set an existing payment method as the default payment method Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
-    setDefaultMethod(id: string, options?: {
-        _realm?: string | null;
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletPaymentsSetDefaultMethodResponse>;
-    /**
      * Start a card payment (card checkout)
      *
-     * Creates a payment intent and a hosted card checkout session. Redirect the user to checkout_url; the wallet is credited only after the payment is confirmed as settled. Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused with 403).
+     * Creates a payment intent and a hosted card checkout session. Redirect the user to checkout_url; the wallet is credited only after the payment is confirmed as settled. Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     createCardCheckout(data: ApiWalletPaymentsCreateCardCheckoutRequest, options?: {
@@ -265,7 +103,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * List card payment intents
      *
-     * Lists the authenticated user's card payment intents, newest first. Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused with 403).
+     * Lists the authenticated user's card payment intents, newest first. Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     listCardIntents(options?: {
@@ -291,7 +129,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Get a card payment intent
      *
-     * Returns one of the authenticated user's card payment intents (poll after checkout redirect). Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused with 403).
+     * Returns one of the authenticated user's card payment intents (poll after checkout redirect). Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     getCardIntent(id: string, options?: {
@@ -315,7 +153,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Start a crypto payment (hosted invoice)
      *
-     * Creates a payment intent and a hosted crypto payment invoice. Redirect the user to invoice_url; the wallet is credited only after the payment is confirmed. Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused with 403).
+     * Creates a payment intent and a hosted crypto payment invoice. Redirect the user to invoice_url; the wallet is credited only after the payment is confirmed. Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     createCryptoInvoice(data: ApiWalletPaymentsCreateCryptoInvoiceRequest, options?: {
@@ -339,7 +177,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * List crypto payment intents
      *
-     * Lists the authenticated user's crypto payment intents, newest first. Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused with 403).
+     * Lists the authenticated user's crypto payment intents, newest first. Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     listCryptoIntents(options?: {
@@ -365,7 +203,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Get a crypto payment intent
      *
-     * Returns one of the authenticated user's crypto payment intents (poll after invoice redirect). Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused with 403).
+     * Returns one of the authenticated user's crypto payment intents (poll after invoice redirect). Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     getCryptoIntent(id: string, options?: {

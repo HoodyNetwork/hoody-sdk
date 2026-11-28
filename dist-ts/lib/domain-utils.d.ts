@@ -42,7 +42,7 @@ export declare function platformHost(baseURL: string | null | undefined, service
 export declare function platformUrl(baseURL: string | null | undefined, service: PlatformService, path?: string): string;
 /** The host label a computer's kit hosts are emitted under: `{projectId}-{computerId}-{kit}-{n}.{server}.computers.<base host>`. */
 export declare const COMPUTERS_LABEL = "computers";
-/** The label kit hosts lived under before the rename. It still routes, so it is still accepted wherever a kit host is recognised. */
+/** The other label a kit host is accepted under, wherever a kit host is recognised. It routes too. */
 export declare const LEGACY_COMPUTERS_LABEL = "containers";
 /**
  * Both spellings of a computers domain, canonical first. The label is swapped only when it is the
@@ -67,7 +67,7 @@ export declare function isLocalhostDomain(domain: string): boolean;
  *
  * Ordered branches: an IPv4 or IPv6 literal and bare `localhost` are kept as the host (there is no
  * DNS suffix to transform; localhost still resolves a kit host under it, an IP address cannot); `computers.*` and
- * the earlier `containers.*` are kept; a 24-hex realm label before `.api.` is replaced; `api.` becomes `computers.`;
+ * `containers.*` are kept; a 24-hex realm label before `.api.` is replaced; `api.` becomes `computers.`;
  * the first `.api.` becomes `.computers.` (so `api.localhost` gives `computers.localhost`); a `*.localhost` name
  * without an api label is kept (`dev.localhost`); otherwise `computers.` is prepended. An empty or unparseable
  * base URL gives `computers.hoody.com`.

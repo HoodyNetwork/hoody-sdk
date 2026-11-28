@@ -406,7 +406,7 @@ export class AbuseNoticesServiceBase {
     /**
      * Reply to a notice
      *
-     * Open notices only; up to 20 replies per notice and 10 per hour. Plain text, up to 4,000 characters. Requires a first-party sign-in (auth tokens, HTTP Basic and impersonation are refused). Base host only.
+     * Open notices only; up to 20 replies per notice and 10 per hour. Plain text, up to 4,000 characters. Requires a first-party sign-in (auth tokens and HTTP Basic are refused). Base host only.
      */
     async reply(id, data, options) {
         const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

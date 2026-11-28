@@ -125,7 +125,7 @@ export declare abstract class BotUrlsServiceBase {
     /**
      * Create a Bot URL
      *
-     * Gives an agent Bot in one of your computers a public URL https://<label>.<Bot zone> (for example https://alice-bot.hoody.bot). Omit label to get a generated one. The URL has no keys yet: create one with POST /api/v1/bot-urls/{id}/keys. Counts against the hosting server's Bot URL limit. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+     * Gives an agent Bot in one of your computers a public URL https://<label>.<Bot zone> (for example https://alice-bot.hoody.bot). Omit label to get a generated one. The URL has no keys yet: create one with POST /api/v1/bot-urls/{id}/keys. Counts against the hosting server's Bot URL limit. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     create(data: ApiBotUrlsCreateRequest, options?: {
@@ -149,7 +149,7 @@ export declare abstract class BotUrlsServiceBase {
     /**
      * Get a Bot URL
      *
-     * Status (active, disabled, detached, frozen) with its reason, keys (no secrets), a copyable test call, and `propagation`: the latest publication state of this Bot URL. After a change, poll this until propagation.state is "applied". After a delete this answers 404 BOT_URL_NOT_FOUND right away, which does not mean the removal is applied; the DELETE reply carries the removal's propagation. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+     * Status (active, disabled, detached, frozen) with its reason, keys (no secrets), a copyable test call, and `propagation`: the latest publication state of this Bot URL. After a change, poll this until propagation.state is "applied". After a delete this answers 404 BOT_URL_NOT_FOUND right away, which does not mean the removal is applied; the DELETE reply carries the removal's propagation. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     get(id: string, options?: {
@@ -173,7 +173,7 @@ export declare abstract class BotUrlsServiceBase {
     /**
      * Change Bot URL settings
      *
-     * Turn the URL on or off, allow or refuse browser calls, let other websites show the Bot page in a frame, change request limits. Turning it on is refused while frozen or while Bot URLs are switched off. Turning it on, allowing browser calls, allowing frames or changing limits needs `otp_code` when your account requires 2FA for API keys; turning it off, refusing browser calls or refusing frames does not. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+     * Turn the URL on or off, allow or refuse browser calls, let other websites show the Bot page in a frame, change request limits. Turning it on is refused while frozen or while Bot URLs are switched off. Turning it on, allowing browser calls, allowing frames or changing limits needs `otp_code` when your account requires 2FA for API keys; turning it off, refusing browser calls or refusing frames does not. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     update(id: string, data: ApiBotUrlsUpdateRequest, options?: {
@@ -197,7 +197,7 @@ export declare abstract class BotUrlsServiceBase {
     /**
      * Delete a Bot URL
      *
-     * Removes the URL. Its label stays taken forever and can never be used again, by anyone. The reply carries the removal's `propagation`, its only snapshot: GET /api/v1/bot-urls/{id} answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+     * Removes the URL. Its label stays taken forever and can never be used again, by anyone. The reply carries the removal's `propagation`, its only snapshot: GET /api/v1/bot-urls/{id} answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(id: string, options?: {
@@ -221,7 +221,7 @@ export declare abstract class BotUrlsServiceBase {
     /**
      * Point a Bot URL at another computer
      *
-     * Moves the URL to a Bot in another computer you own (for example after copying the computer). Same label and keys. The destination server's limit is checked when the move adds the URL to that server (from another server, or a detached URL); a move between computers on the same server keeps the URL's place there while it holds one. A detached URL is attached again, and its state is then derived from its other facts (an owner switch that is off or a suspension still applies). Needs `otp_code` when your account requires 2FA for API keys: the URL's keys then reach the new Bot. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+     * Moves the URL to a Bot in another computer you own (for example after copying the computer). Same label and keys. The destination server's limit is checked when the move adds the URL to that server (from another server, or a detached URL); a move between computers on the same server keeps the URL's place there while it holds one. A detached URL is attached again, and its state is then derived from its other facts (an owner switch that is off or a suspension still applies). Needs `otp_code` when your account requires 2FA for API keys: the URL's keys then reach the new Bot. A URL can move to a computer on another server once a minute (30 such moves an hour per account); a sooner one answers 429 BOT_URL_REPOINT_COOLDOWN with Retry-After, checked before your code is used. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     repoint(id: string, data: ApiBotUrlsRepointRequest, options?: {
@@ -245,7 +245,7 @@ export declare abstract class BotUrlsServiceBase {
     /**
      * Panic: turn a Bot URL off and revoke every key
      *
-     * One step: the URL is turned off and every key is revoked. Callers are refused once the change is applied. Work the Bot already started keeps running; stop it in the agent. Owner only: the project owner (or an administrator); project members are refused. Auth tokens need resources.bot_urls.
+     * One step: the URL is turned off and every key is revoked. Callers are refused once the change is applied. Work the Bot already started keeps running; stop it in the agent. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     panic(id: string, options?: {

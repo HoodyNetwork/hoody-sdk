@@ -142,13 +142,14 @@ export declare function keyedDeadlinePassed(deadlineAt: number | undefined, now:
 /** Wait `ms`, or less when `signal` aborts first (the next attempt then fails as an aborted request). */
 export declare function sleepUnlessAborted(ms: number, signal?: AbortSignal): Promise<void>;
 /**
- * A kit of a computer that has just come up answers 502 BACKEND_GATEWAY_ERROR until it is
+ * A kit of a computer that has just come up answers 502 BACKEND_GATEWAY_ERROR (503 COMPUTER_STARTING
+ * while its first start is still running) until it is
  * listening, about 10 s after the computer reports `running`. Under the default policy a failure
  * isKitStarting() accepts may go again, at most KIT_STARTING_MAX_DELAY_MS apart (a Retry-After is
  * honoured as sent), within the client's `kitStartingWaitMs` of waiting in all
  * (KIT_STARTING_WAIT_MS unless set; 0 turns the wait off). Which requests may go again is still
  * shouldRetryFailure's answer: an idempotent method, never a responseIsFinal request. When the
- * wait runs out, the request fails with KIT_NOT_READY (kitNotReadyMessage).
+ * wait runs out, the request fails with KIT_NOT_READY (kitNotReadyMessage), keeping the answer's status.
  */
 export declare const KIT_STARTING_MAX_DELAY_MS = 5000;
 export declare const KIT_STARTING_WAIT_MS = 20000;
@@ -160,7 +161,10 @@ export declare const KIT_NOT_READY = "KIT_NOT_READY";
  * is (also final).
  */
 export declare const REQUEST_REFUSED = "REQUEST_REFUSED";
-/** True for the answer a kit gives while it is still starting: a 502 with code `BACKEND_GATEWAY_ERROR`. */
+/**
+ * True for the answer a kit gives while it is still starting: a 502 with code `BACKEND_GATEWAY_ERROR`,
+ * or the edge's 503 `COMPUTER_STARTING` (a program's first start is still running; it sends Retry-After).
+ */
 export declare function isKitStarting(error: RetryableFailure): boolean;
 /** The `kitStartingWaitMs` a client runs with: KIT_STARTING_WAIT_MS when unset, else a whole number of milliseconds, 0 or more. */
 export declare function resolveKitStartingWaitMs(value: unknown): number;

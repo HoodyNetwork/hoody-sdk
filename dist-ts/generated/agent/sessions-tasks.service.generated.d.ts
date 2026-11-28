@@ -31,9 +31,8 @@ export declare abstract class SessionsTasksServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -80,7 +79,7 @@ export declare abstract class SessionsTasksServiceBase {
     /**
      * List a session&#x27;s background tasks.
      *
-     * Returns the session's background-subagent task catalog INLINE: no attach, no live session required, and no stream to observe. The catalog is the union of the LIVE registry and the PERSISTED per-session task store, keyed by task id with the live entry winning: the live registry evicts completed tasks at spawn time, so a finished task can leave memory while its transcript is still durable, and a live-only list would hide it. `session_live` reports whether a live session backed this read. A session that is not visible to this caller is a plain 404 (uniform envelope). CONFIG-DIR: X-Hoody-Config-Dir selects the record store. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404.
+     * Returns the session's background-subagent task catalog INLINE: no attach, no live session required, and no stream to observe. The catalog lists running tasks and finished ones whose transcript is kept, one entry per task id, so a finished task stays listed after it ends. `session_live` reports whether the session was live for this read. A session that is not visible to this caller is a plain 404 (uniform envelope). CONFIG-DIR: X-Hoody-Config-Dir selects the record store. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404.
      */
     list(id: string, options?: {
         cwd?: string;

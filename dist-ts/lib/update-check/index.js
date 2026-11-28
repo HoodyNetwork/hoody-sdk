@@ -5,7 +5,7 @@
  * │ Trust chain (multi-domain)                                              │
  * │                                                                         │
  * │   build-time: package.json.version + trusted-domains JSON pins         │
- * │                → the bake step   → generated/domains.ts                │
+ * │                → generated/domains.ts                                  │
  * │                → bun build --compile                                   │
  * │                                                                        │
  * │   runtime: hoody update                                                │
@@ -137,8 +137,7 @@ export async function checkForUpdate(opts) {
         catch (primaryErr) {
             // Primary key failed. If a previous-generation key is baked in, try
             // it as the rotation fallback. This lets binaries built during a
-            // key rotation accept signatures from EITHER key while servers are
-            // still using the old one (before the rotation tick catches up).
+            // key rotation accept signatures from EITHER key.
             if (pubkeyPrevious !== null) {
                 trustedComment = verifyMessage(channelRes.body, sig, pubkeyPrevious);
                 verifiedByPrevious = true;
@@ -196,10 +195,8 @@ export async function checkForUpdate(opts) {
         };
     }
     // Require the EXACT trusted_comment format
-    // (`hoody-cdn bin version=<channelLatest>`) to match the server-side
-    // and client-side (install.sh) enforcement. A loose
-    // regex previously accepted any comment containing "version=X" which
-    // violated the cross-validator binding invariant.
+    // (`hoody-cdn bin version=<channelLatest>`), the format install.sh
+    // requires too: a comment that only contains "version=X" is refused.
     const expectedComment = `hoody-cdn bin version=${channelLatest}`;
     if (trustedComment !== expectedComment) {
         return {
@@ -212,16 +209,11 @@ export async function checkForUpdate(opts) {
             notAfter: null,
         };
     }
-    // Rotation-fallback downgrade defense. If the signature
-    // verified via the `previous` key, refuse any `latest` strictly less
-    // than the baked version floor. A stale `previous` slot left in
-    // `trustedDomains[X]` (not cleared after a rotation
-    // cycle) is otherwise a full update-channel takeover for any binary
-    // coerced to domain X via HOODY_DOMAIN: attacker re-signs an OLDER
-    // (vulnerable) channel.json with the compromised previous-key. The
-    // `expectedComment` check above already binds `trustedComment` to
-    // `channelLatest`, so it's enough to compare `channelLatest` to the
-    // baked floor here.
+    // Version floor for the fallback key: a signature verified via the
+    // `previous` key never accepts a `latest` strictly less than the baked
+    // version floor. The `expectedComment` check above already binds
+    // `trustedComment` to `channelLatest`, so it's enough to compare
+    // `channelLatest` to the baked floor here.
     if (verifiedByPrevious && opts.versionFloor) {
         const cmp = compareVersions(opts.versionFloor, channelLatest);
         if (cmp === 'behind') { // floor BEHIND latest = OK (latest >= floor)

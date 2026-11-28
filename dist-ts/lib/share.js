@@ -958,6 +958,24 @@ class ShareOwner {
             this.bindId = tunnel.bind.bindId;
         // onClose listeners fire once per session; every new session registers again.
         tunnel.session.onClose(() => this.onTunnelClosed(tunnel));
+        tunnel.session.onBindRevoked?.((info) => this.onBindRevoked(tunnel, info));
+    }
+    /**
+     * Another session took the share's computer port over. The share never takes
+     * it back (it binds without takeover), so serving ends with a conflict.
+     */
+    onBindRevoked(tunnel, info) {
+        if (this.deliberate.has(tunnel) || this.tunnel !== tunnel)
+            return;
+        if (tunnel.bind.bindId !== undefined && info.bindId !== tunnel.bind.bindId)
+            return;
+        const why = `conflict: computer port ${tunnel.bind.computerPort} was taken over by another tunnel session (${info.reason}); the share does not take it back`;
+        // The binding is gone: nothing reaches this machine through the tunnel any more.
+        this.closeTunnel(tunnel);
+        if (this.state === 'stopping')
+            this.emit('warn', why);
+        else
+            void this.stop(why, 'conflict');
     }
     onTunnelClosed(tunnel) {
         if (this.deliberate.has(tunnel) || this.tunnel !== tunnel)

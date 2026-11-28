@@ -4,12 +4,10 @@ export type ExecutionMode = "sync" | "async";
  * CurlRequest mirrors the server's serde shape (snake_case). Field set kept
  * in sync with the upstream curl protocol `CurlRequest`.
  *
- * Note: the following fields exist server-side but are REJECTED at validation
- * (`proxy`, `proxy_user`, `proxy_password`, `cacert`, `cert`, `key`,
- * `schedule`) — they are NOT exposed here because sending any of them returns
- * 400. The TLS client-cert fields (cacert/cert/key) accept filesystem paths;
- * until the server gets a `--cert-dir` flag they remain rejected. Recurring
- * requests are created with `POST /api/v1/curl/schedule`.
+ * Note: the following fields are REJECTED at validation (`proxy`,
+ * `proxy_user`, `proxy_password`, `cacert`, `cert`, `key`, `schedule`) —
+ * they are NOT exposed here because sending any of them returns 400.
+ * Recurring requests are created with `POST /api/v1/curl/schedule`.
  */
 export interface CurlRequest {
     url: string;
@@ -526,7 +524,7 @@ export declare class CurlChannel {
      * timers and schedules no reconnect, and every later message is ignored.
      * Only then is the socket closed: with 1000, because the WebSocket API
      * accepts only 1000 or 3000-4999 from a client (a `close(1009)` throws and
-     * used to leave the socket open and the channel reconnecting). `reportCode`
+     * would leave the socket open and the channel reconnecting). `reportCode`
      * is what the `onClose` hook is told; it never goes on the wire.
      */
     private failLocal;

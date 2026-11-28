@@ -37,8 +37,7 @@ export interface BotFollowLogsOptions {
     maxRetries?: number;
     /**
      * Drops a connection that sends nothing for this many ms, a heartbeat
-     * included, and reconnects after the last row (default 45000: three missed
-     * heartbeats, which the kit sends every 15 s). Without it a connection that
+     * included, and reconnects after the last row (default 45000). Without it a connection that
      * died behind a proxy that keeps it open waits forever.
      */
     idleTimeoutMs?: number;
@@ -74,7 +73,7 @@ export interface BotAskOptions {
     /** How often to re-read the receipt or the turn while waiting, in ms (default 2000). */
     pollMs?: number;
     /**
-     * How long a turn the ledger reports ended may take to log its reply
+     * How long a turn the agent reports ended may take to log its reply
      * before the reply is taken to be none, in ms (default 10000).
      */
     replyGraceMs?: number;
@@ -100,9 +99,9 @@ export interface BotAskResult {
      */
     reply: BotLogRow | null;
     /**
-     * The turn's state from the Bot session's turn ledger (completed, failed,
-     * cancelled, interrupted), when it was read, or `interrupted` / `cancelled`
-     * read from a cut turn's row. Always set when `reply` is null.
+     * The turn's state (completed, failed, cancelled, interrupted) as the agent
+     * reports it, or `interrupted` / `cancelled` read from a cut turn's row.
+     * Always set when `reply` is null.
      */
     turnState?: string;
     /** The rows onRow received, the reply included. */

@@ -73,7 +73,7 @@ export declare function isWebSocketUpgradeFailedError(error: unknown): error is 
  * this error instead and no reconnect follows.
  *
  * Only a credential given for the socket itself is refused. A client-level
- * kitAuth keeps the old behaviour: the dropped header names are reported once
+ * kitAuth is not refused: the dropped header names are reported once
  * with a console warning and the socket opens. A header whose name an operator
  * chose (kitAuth `header`) is not recognised here; it is dropped with the warning.
  *

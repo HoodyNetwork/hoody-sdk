@@ -31,10 +31,9 @@ export interface EventServerMessage {
  * its realm rooms, and any project or computer room joined here — so filtering by `event_type`
  * belongs on the client, which is what {@link EventsClient}'s per-type handlers do.
  *
- * This interface previously declared `action`, `event_types`, `resource_id` and `resource_type`.
- * The server reads none of those names, and nothing in this SDK ever sent one, so anybody who
- * hand-rolled a subscribe from the exported type got silence with no error. Omitting both fields
- * below is valid and joins no additional room.
+ * The server reads no other field: `action`, `event_types`, `resource_id` or `resource_type` on a
+ * subscribe is ignored with no error. Omitting both fields below is valid and joins no additional
+ * room.
  */
 export interface EventClientMessage {
     /** 24-hex project id. Joins that project's delivery room. */

@@ -218,11 +218,17 @@ export class InboxServiceBase {
     /**
      * Get all public notifications
      *
-     * Up to 100 unexpired public notifications, newest first, without authentication. No pagination.
+     * Up to 100 live public notifications (started and not expired), newest first, without authentication. No pagination. `display=bar` returns the public announcement bars (display bar or both) in bar stack order (incident, maintenance, good news, notice); `display=inbox` the rows shown in an inbox (inbox or both); `display=both` only rows shown in both. The answer may be up to 5 seconds old.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async listAnnouncements(options) {
-        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { display, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Runtime constraint validation for display
+        if (display !== undefined && display !== null) {
+            if (!['inbox', 'bar', 'both'].includes(display)) {
+                throw new ValidationError('display must be one of: inbox, bar, both', 'display');
+            }
+        }
         // Build URL with realm support (host scope + optional operation override)
         let requestUrl = this.buildRealmUrl(`/api/v1/notifications/public`, _realm, {
             optional: true,
@@ -231,6 +237,11 @@ export class InboxServiceBase {
             parameterName: 'realm_id',
         });
         const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (display !== undefined) {
+            requestData.query['display'] = display;
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -513,7 +524,7 @@ export class InboxServiceBase {
     /**
      * Unread notification count and newest position
      *
-     * Lightweight polling endpoint: returns the unread count and the newest notification position without any notification bodies. Use this to detect new notifications; fetch the list only when something changed. Auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. It is protected like the list because the count and newest timestamp reveal notification activity. JWT/owner callers are unaffected.
+     * Lightweight polling endpoint: returns the unread count and the newest notification position without any notification bodies, plus `bars`: the live Hub announcement bars this user has not closed (at most 10, in stack order: incident that cannot be closed, incident, maintenance that cannot be closed, maintenance, good news, notice; then newest first). Bar-only announcements are not in the inbox or the unread count. Use this to detect new notifications; fetch the list only when something changed. Auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. It is protected like the list because the count and newest timestamp reveal notification activity. JWT/owner callers are unaffected.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async getSummary(options) {
@@ -1079,5 +1090,191 @@ export class InboxServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         return this.http.put(requestUrl, requestData);
+    }
+    /**
+     * Close an announcement bar
+     *
+     * Close a Hub announcement bar for the signed-in account. Closing never marks the notification read, and reading never closes the bar. The close holds for the bar revision it was made on: when the bar is edited and shown again (a new `bar_rev`), it appears again. `rev` is the revision the client closed (defaults to the current one; a newer value counts as the current one). `reason` records why it closed (manual, or the Hub's auto_seconds / auto_views timers). Requires a first-party account login (JWT). 404 when the bar does not exist, is not live, is not a bar, or is not shown to this account; 403 `BAR_NOT_DISMISSIBLE` on a bar users cannot close.
+     */
+    async dismissBar(id, data, options) {
+        const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.inbox.dismissBar(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+            if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+                throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+            }
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        let requestUrl = `/api/v1/notifications/{id}/bar/dismiss`;
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.put(requestUrl, requestData);
+    }
+    /**
+     * Record a view of an announcement bar
+     *
+     * Record that the signed-in account saw a Hub announcement bar. The Hub sends it once per tab session per bar revision. The first view of a revision sets `bar_views` to 1; later ones add 1 (up to 1000). A view reported for an older revision (`rev` below the current one) is not counted. Never changes read or close state. The Hub compares `bar_views` with `auto_close_after_views` to stop showing a bar. Requires a first-party account login (JWT); 404 when the bar is not live or not shown to this account.
+     */
+    async markBarSeen(id, data, options) {
+        const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.inbox.markBarSeen(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+            if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+                throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+            }
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        let requestUrl = `/api/v1/notifications/{id}/bar/seen`;
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.post(requestUrl, requestData);
     }
 }

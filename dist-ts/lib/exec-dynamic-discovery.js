@@ -176,10 +176,8 @@ export async function listCallableScripts(openapiService, scriptsService, option
                 continue;
             try {
                 // Same endpoint as listScripts above: the caller's templateVars
-                // override (another computer / execId) and signal. Without them the
-                // companion schema was read from the service's DEFAULT endpoint — a
-                // different computer's file, or none — while the list came from the
-                // override.
+                // override (another computer / execId) and signal, so the companion
+                // schema comes from the same computer as the list.
                 const schemaResponse = await scriptsService.readFile(scriptPath.replace(/\.(ts|js|mjs|cjs)$/i, ''), { kind: 'schema', ...(options?.signal ? { signal: options.signal } : {}) }, templateVars);
                 const content = schemaResponse?.data;
                 const schemaContent = typeof content === 'object' && content !== null

@@ -350,7 +350,7 @@ export class ServersSubscriptionsServiceBase {
     /**
      * Buy a paid subserver (charges immediately)
      *
-     * Charges the first month from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region.
+     * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async buy(data, options) {
@@ -521,13 +521,267 @@ export class ServersSubscriptionsServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
-     * Quote an upgrade or a payment
+     * Billed periods of one of your paid subserver subscriptions
      *
-     * `action=upgrade` with `plan_id` prices the upgrade for the rest of the period; `action=pay` prices a late payment.
+     * Every period this subscription was billed for, newest first: dates, charge, the billing term it was sold on (with its free months and discount), the term the subscription asked for and, when they differ, why (term_fallback).
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async listPeriods(id, options) {
+        const { limit, offset, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.servers.subscriptions.listPeriods(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Runtime constraint validation for limit
+        if (limit !== undefined && limit !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const limit = __named;
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
+                }
+                if (limit < 1) {
+                    throw new ValidationError('limit must be >= 1', 'limit');
+                }
+                if (limit > 200) {
+                    throw new ValidationError('limit must be <= 200', 'limit');
+                }
+            }
+        }
+        // Runtime constraint validation for offset
+        if (offset !== undefined && offset !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof offset === 'string' && /^-?\d+$/.test(offset) ? Number(offset) : offset;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const offset = __named;
+                if (typeof offset !== 'number' || !Number.isFinite(offset) || !Number.isInteger(offset)) {
+                    throw new ValidationError('offset must be an integer', 'offset');
+                }
+            }
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/subserver-subscriptions/{id}/periods`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (limit !== undefined) {
+            requestData.query['limit'] = limit;
+        }
+        if (offset !== undefined) {
+            requestData.query['offset'] = offset;
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * History of one of your paid subserver subscriptions
+     *
+     * What happened to this subscription, newest first: purchase, upgrades, payments, renewals (with the term billed and why it differs from the term asked for), billing term switches, auto-renew changes, holds, refunds, closing, and the notices sent about it. Pages of up to 100; pass next_cursor as cursor for the next page.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async listHistory(id, options) {
+        const { limit, cursor, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.servers.subscriptions.listHistory(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Runtime constraint validation for limit
+        if (limit !== undefined && limit !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const limit = __named;
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
+                }
+                if (limit < 1) {
+                    throw new ValidationError('limit must be >= 1', 'limit');
+                }
+                if (limit > 100) {
+                    throw new ValidationError('limit must be <= 100', 'limit');
+                }
+            }
+        }
+        // Runtime constraint validation for cursor
+        if (cursor !== undefined && cursor !== null) {
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/subserver-subscriptions/{id}/history`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (limit !== undefined) {
+            requestData.query['limit'] = limit;
+        }
+        if (cursor !== undefined) {
+            requestData.query['cursor'] = cursor;
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Quote an upgrade, a payment or a billing term switch
+     *
+     * `action=upgrade` with `plan_id` prices the upgrade for the rest of the period (both plans priced on the current period's term); `action=pay` prices a late payment (`term_months` optional, default 1 month); `action=switch` with `term_months` shows what the next renewal would charge on that term (nothing is charged now).
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async quote(id, options) {
-        const { action, plan_id, region, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { action, plan_id, region, term_months, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Validate required parameter: id
         if (id === undefined || id === null) {
             throw new ValidationError('id is required', 'id');
@@ -545,8 +799,8 @@ export class ServersSubscriptionsServiceBase {
         }
         // Runtime constraint validation for action
         if (action !== undefined && action !== null) {
-            if (!['upgrade', 'pay'].includes(action)) {
-                throw new ValidationError('action must be one of: upgrade, pay', 'action');
+            if (!['upgrade', 'pay', 'switch'].includes(action)) {
+                throw new ValidationError('action must be one of: upgrade, pay, switch', 'action');
             }
         }
         // Runtime constraint validation for plan_id
@@ -562,6 +816,25 @@ export class ServersSubscriptionsServiceBase {
             }
             if (typeof region === 'string' && !new RegExp('\\S').test(region)) {
                 throw new ValidationError('region must match pattern: \\S', 'region');
+            }
+        }
+        // Runtime constraint validation for term_months
+        if (term_months !== undefined && term_months !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof term_months === 'string' && /^-?\d+$/.test(term_months) ? Number(term_months) : term_months;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const term_months = __named;
+                if (typeof term_months !== 'number' || !Number.isFinite(term_months) || !Number.isInteger(term_months)) {
+                    throw new ValidationError('term_months must be an integer', 'term_months');
+                }
+                if (term_months < 1) {
+                    throw new ValidationError('term_months must be >= 1', 'term_months');
+                }
+                if (term_months > 60) {
+                    throw new ValidationError('term_months must be <= 60', 'term_months');
+                }
             }
         }
         // Build URL with realm support (host scope + optional operation override)
@@ -599,6 +872,9 @@ export class ServersSubscriptionsServiceBase {
         }
         if (region !== undefined) {
             requestData.query['region'] = region;
+        }
+        if (term_months !== undefined) {
+            requestData.query['term_months'] = term_months;
         }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
@@ -750,9 +1026,9 @@ export class ServersSubscriptionsServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
-     * Pay a held subscription and resume it (charges one month)
+     * Pay a held subscription and resume it (charges one billing term, one month by default)
      *
-     * Charges one month starting today (the renewal day moves to today) and resumes the subserver from its host. Months spent on hold are never charged. A failed paid recovery is retried at no charge while the period it paid for is still current, its charge was not refunded and no later recovery succeeded; quote action=pay to see the charge. A subserver permanently deleted after its hold (wiping, or since deleted) cannot be paid for (409, nothing charged). Returns 202 with the operation to poll.
+     * Charges one month starting today, or the billing term `term_months` names (the renewal day moves to today), and resumes the subserver from its host. Months spent on hold are never charged. A failed paid recovery is retried at no charge while the period it paid for is still current, its charge was not refunded and no later recovery succeeded; quote action=pay to see the charge. A subserver permanently deleted after its hold (wiping, or since deleted) cannot be paid for (409, nothing charged). Returns 202 with the operation to poll.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async pay(id, data, options) {
@@ -849,6 +1125,107 @@ export class ServersSubscriptionsServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Choose the billing term of the next renewal
+     *
+     * Sets the term (in calendar months) the next renewal bills, for example 12 to renew yearly or 1 to go back to monthly. Nothing is charged now and the subserver is not restarted: the current period runs to paid_through, then renews on the chosen term at its price then. Sending the current term cancels a scheduled switch. Monthly is always accepted; a longer term only while the plan sells it (409 BILLING_TERM_NOT_AVAILABLE). Active subscriptions only. Quote first with action=switch to see the renewal charge.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async setBillingTerm(id, data, options) {
+        const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.servers.subscriptions.setBillingTerm(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/subserver-subscriptions/{id}/billing-term`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.put(requestUrl, requestData);
     }
     /**
      * Cancel a paid subserver subscription

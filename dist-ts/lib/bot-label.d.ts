@@ -12,10 +12,10 @@
  *
  * Platform zones come from botZoneFor(), a first-match chain with no map literal: production
  * first, then a zone written relative to the platform it is given. A platform with no Bot
- * zone gives none (a unit test checks the answers).
+ * zone gives none.
  *
- * The step rules below are the contract's lookahead-free form; the contract's
- * label-vectors.json is the oracle (a unit test runs every vector).
+ * The step rules below are the lookahead-free form of the label rule; the shared
+ * label-vectors.json test fixture is the oracle.
  */
 /** The production Bot zone: production Bot URLs are `https://<label>.hoody.bot`. */
 export declare const BOT_URL_ZONE = "hoody.bot";

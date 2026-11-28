@@ -31,9 +31,8 @@ export declare abstract class PushServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -108,7 +107,7 @@ export declare abstract class PushServiceBase {
     /**
      * Send a test push
      *
-     * Sends a fixed test alert to one subscription (`subscriptionId`) or to all, ignoring delivery cooldowns, and reports what the push services answered within 20 seconds. `accepted` means the push service took the message, not that the device showed it. A subscription the push service reports gone is deleted and counted in `removed`. Rate-limited per client IP with the `RATE_LIMIT_NOTIFY_MAX` budget (default 10 per window), counted apart from POST /notify.
+     * Sends a fixed test alert to one subscription (`subscriptionId`) or to all, ignoring delivery cooldowns, and reports what the push services answered within 20 seconds. `accepted` means the push service took the message, not that the device showed it. A subscription the push service reports gone is deleted and counted in `removed`. Rate-limited per client IP (default 10 per window), counted apart from POST /notify.
      */
     test(data?: NotificationsPushTestRequest, _templateVars?: {
         projectId?: string;

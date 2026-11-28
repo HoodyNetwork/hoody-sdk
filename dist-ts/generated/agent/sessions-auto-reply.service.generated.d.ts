@@ -45,9 +45,8 @@ export declare abstract class SessionsAutoReplyServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -94,7 +93,7 @@ export declare abstract class SessionsAutoReplyServiceBase {
     /**
      * Arm/disarm the auto-reply loop.
      *
-     * Arm or disarm the self-driving auto-reply loop (rounds, replier model, write opt-in). Arming with a speech model (or a fusion composite naming one) as the replier is refused 422 model_unavailable (details.reason speech_model) and nothing is armed.
+     * Arm or disarm the self-driving auto-reply loop (rounds, replier model, write opt-in). Arming with a speech model (or a fusion composite naming one) as the replier is refused 422 model_unavailable (details.reason speech_model) and nothing is armed. A round continues the conversation: on a session with no user message yet, the arm is accepted, then the first round sends an event.error and disarms without composing anything; send the task first, then arm.
      */
     update(id: string, data?: AgentSessionsAutoReplyUpdateRequest, options?: {
         cwd?: string;

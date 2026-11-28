@@ -31,9 +31,8 @@ export declare abstract class WorkflowsRunsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -133,7 +132,7 @@ export declare abstract class WorkflowsRunsServiceBase {
     /**
      * Get one workflow run by id.
      *
-     * Returns a single workflow run by run id, including its per-step outcomes (step id, status, duration, tokens, and error), which the leaner GET /api/v1/agent/workflows/runs snapshot omits. 404 not_found when the run id is no longer retained (evicted or never existed), or belongs to another realm/account (never revealed as existing). Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+     * Returns a single workflow run by run id, including its per-step outcomes (step id, status, duration, tokens, error and an output excerpt) and a completed run's output and declared outputs, which the leaner GET /api/v1/agent/workflows/runs snapshot omits. 404 not_found when the run id is no longer retained (evicted or never existed), or belongs to another realm/account (never revealed as existing). Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
      */
     get(run_id: string, options?: {
         cwd?: string;

@@ -92,7 +92,9 @@ export function parseComputerPort(input) {
         return 0;
     }
     const port = parseInt(input, 10);
-    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    // parseInt() reads only the digits it meets first: `0x50` would be port 0 (any port), `8e3` port 8 and `80.9`
+    // port 80. A value whose number is another one is refused; every other way of writing the port reads as before.
+    if (!Number.isInteger(port) || port !== Number(input) || port < 0 || port > 65535) {
         throw new Error(`Invalid computer port: ${input}. Use a number 0-65535 or "random".`);
     }
     return port;

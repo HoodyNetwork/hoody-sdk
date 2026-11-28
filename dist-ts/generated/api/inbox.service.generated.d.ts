@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in InboxService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiInboxListAnnouncementsResponse, ApiInboxGetSummaryResponse, ApiInboxListResponse, ApiInboxMarkReadResponse, ApiInboxMarkAllReadResponse } from '../types.js';
+import type { ApiInboxListAnnouncementsResponse, ApiInboxGetSummaryResponse, ApiInboxListResponse, ApiInboxMarkReadResponse, ApiInboxMarkAllReadResponse, ApiInboxDismissBarRequest, ApiInboxDismissBarResponse, ApiInboxMarkBarSeenRequest, ApiInboxMarkBarSeenResponse } from '../types.js';
 export declare abstract class InboxServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -55,10 +55,11 @@ export declare abstract class InboxServiceBase {
     /**
      * Get all public notifications
      *
-     * Up to 100 unexpired public notifications, newest first, without authentication. No pagination.
+     * Up to 100 live public notifications (started and not expired), newest first, without authentication. No pagination. `display=bar` returns the public announcement bars (display bar or both) in bar stack order (incident, maintenance, good news, notice); `display=inbox` the rows shown in an inbox (inbox or both); `display=both` only rows shown in both. The answer may be up to 5 seconds old.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     listAnnouncements(options?: {
+        display?: "inbox" | "bar" | "both";
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -93,7 +94,7 @@ export declare abstract class InboxServiceBase {
     /**
      * Unread notification count and newest position
      *
-     * Lightweight polling endpoint: returns the unread count and the newest notification position without any notification bodies. Use this to detect new notifications; fetch the list only when something changed. Auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. It is protected like the list because the count and newest timestamp reveal notification activity. JWT/owner callers are unaffected.
+     * Lightweight polling endpoint: returns the unread count and the newest notification position without any notification bodies, plus `bars`: the live Hub announcement bars this user has not closed (at most 10, in stack order: incident that cannot be closed, incident, maintenance that cannot be closed, maintenance, good news, notice; then newest first). Bar-only announcements are not in the inbox or the unread count. Use this to detect new notifications; fetch the list only when something changed. Auth-token callers must hold the `resources.read_account` permission; tokens without it, and tokens restricted to realms, receive 403. It is protected like the list because the count and newest timestamp reveal notification activity. JWT/owner callers are unaffected.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     getSummary(options?: {
@@ -203,4 +204,48 @@ export declare abstract class InboxServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiInboxMarkAllReadResponse>;
+    /**
+     * Close an announcement bar
+     *
+     * Close a Hub announcement bar for the signed-in account. Closing never marks the notification read, and reading never closes the bar. The close holds for the bar revision it was made on: when the bar is edited and shown again (a new `bar_rev`), it appears again. `rev` is the revision the client closed (defaults to the current one; a newer value counts as the current one). `reason` records why it closed (manual, or the Hub's auto_seconds / auto_views timers). Requires a first-party account login (JWT). 404 when the bar does not exist, is not live, is not a bar, or is not shown to this account; 403 `BAR_NOT_DISMISSIBLE` on a bar users cannot close.
+     */
+    dismissBar(id: string, data?: ApiInboxDismissBarRequest, options?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiInboxDismissBarResponse>;
+    /**
+     * Record a view of an announcement bar
+     *
+     * Record that the signed-in account saw a Hub announcement bar. The Hub sends it once per tab session per bar revision. The first view of a revision sets `bar_views` to 1; later ones add 1 (up to 1000). A view reported for an older revision (`rev` below the current one) is not counted. Never changes read or close state. The Hub compares `bar_views` with `auto_close_after_views` to stop showing a bar. Requires a first-party account login (JWT); 404 when the bar is not live or not shown to this account.
+     */
+    markBarSeen(id: string, data?: ApiInboxMarkBarSeenRequest, options?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiInboxMarkBarSeenResponse>;
 }

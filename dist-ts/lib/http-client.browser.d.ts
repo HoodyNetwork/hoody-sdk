@@ -88,8 +88,9 @@ export interface IHttpClientConfig {
     retryDelayMs?: number;
     /**
      * How long, under the default policy, a request waits for a kit that is still starting (a
-     * computer that has just come up answers 502 BACKEND_GATEWAY_ERROR until its kits listen):
-     * the retries are at most 5 s apart and wait this many milliseconds in all. Default 20000;
+     * computer that has just come up answers 502 BACKEND_GATEWAY_ERROR, or 503 COMPUTER_STARTING
+     * with Retry-After, until its kits listen): the retries wait for Retry-After when the 503
+     * sends one, are otherwise at most 5 s apart, and wait this many milliseconds in all. Default 20000;
      * 0 turns the wait off. When it runs out the request fails with code KIT_NOT_READY. Only the
      * requests the default policy may send again wait (no POST without its declared idempotency
      * key, no responseIsFinal request).
@@ -569,7 +570,7 @@ export interface IStreamEventsOptions {
     /**
      * The error codes the operation's spec documents (x-error-codes), as
      * `{ CODE: 'its title in the spec' }`. Generated stream methods fill this
-     * in. It no longer changes what is raised: an HTTP error keeps the server's
+     * in. It does not change what is raised: an HTTP error keeps the server's
      * own code and message (see _toStreamError).
      */
     documentedErrorCodes?: Record<string, string>;
@@ -842,7 +843,7 @@ export declare class HttpClient {
      * The one accessor every derivation uses (`withRealm`, `withComputer`, the realm-error
      * introspection client). It exists because the two HTTP implementations store the injection
      * differently — Node resolves it into `config.fetch`, the browser keeps it out of `config` on
-     * purpose — so a derivation that reads `config.fetch` (an earlier version did) silently drops the injection in
+     * purpose — so a derivation that reads `config.fetch` silently drops the injection in
      * the BROWSER build.
      *
      * Distinct from `getFetch()`: this one never reports the global. Carrying the global into a
@@ -1021,13 +1022,13 @@ export declare class HttpClient {
      * and here the same length bounds the gap between two chunks, reset on every
      * chunk. A slow but flowing download of any length completes; one that goes
      * quiet for timeoutMs fails with a body-stalled error (code ETIMEDOUT, as the
-     * CLI reports it). It used to be a total deadline, so a large file, a zip or a
-     * pipe receive failed after timeoutMs while data was still arriving.
+     * CLI reports it). It is not a total deadline: a large file, a zip or a
+     * pipe receive never fails after timeoutMs while data is still arriving.
      *
      * The transport stops forwarding the caller's signal and clears its timer as
-     * soon as the headers arrive, so a body that never ended (an event stream
-     * reached through the buffered path, a stalled download) kept request()
-     * pending past both: curl sseJobEvents() ignored its abort. The
+     * soon as the headers arrive, so a body that never ends (an event stream
+     * reached through the buffered path, a stalled download) would keep request()
+     * pending past both, and curl sseJobEvents() would ignore its abort. The
      * body is read here instead; an abort or the idle timer cancels the reader,
      * which settles a pending read on every transport, including an injected one
      * that ignores the fetch signal. A caller's abort always wins, and rejects as
@@ -1153,18 +1154,16 @@ export declare class HttpClient {
      *
      * The path matches on a segment boundary: a base of /v1/ covers /v1 and
      * /v1/x but not /v10/x. The realm exception requires the base's scheme AND
-     * port: a realm name on another port is another service. Both used to
-     * match, so the API bearer went to /v10 and to realm:8443.
+     * port: a realm name on another port is another service.
      *
      * A realm host is exactly one label, a 24-hex realm id, in front of the
-     * base host. Any subdomain used to count, and the kit hosts withComputer()
-     * derives from a base with no api. label (computers.<base host>) are
-     * subdomains of it, so every kit request carried the account bearer.
+     * base host. No other subdomain is in scope, the kit hosts withComputer()
+     * derives from a base with no api. label (computers.<base host>) included,
+     * so a kit request never carries the account bearer.
      *
      * Both URLs are resolved as the transport resolves them (resolveDestination),
      * and an omitted baseURL is the page's origin, where the browser transport
-     * sends a same-origin request. A URL that does not resolve is outside: a
-     * string-prefix fallback here used to judge a spelling it could not parse.
+     * sends a same-origin request. A URL that does not resolve is outside.
      */
     private isSameOriginAndPath;
     /** The scope rule of isSameOriginAndPath, over two resolved URLs. */
@@ -1175,9 +1174,8 @@ export declare class HttpClient {
      * undefined when it does not resolve. Every scope decision goes through
      * this, so a spelling the URL parser rewrites (HTTPS://, //host, a
      * backslash for a slash, a tab inside the scheme) is judged by where the
-     * request actually goes. A case-sensitive prefix test used to call
-     * HTTPS://elsewhere and //elsewhere API-relative, and the API bearer went
-     * with them.
+     * request actually goes: HTTPS://elsewhere and //elsewhere are never
+     * API-relative, and the API bearer never goes with them.
      */
     private resolveDestination;
     /**
@@ -1190,8 +1188,8 @@ export declare class HttpClient {
     private isExternalDestination;
     /**
      * Remove the client's own Authorization, in every spelling. Header names are
-     * case-insensitive, so a configured "authorization" survived a delete of
-     * "Authorization" and rode out to an external host. `callHeaders` are the
+     * case-insensitive, so a delete of "Authorization" alone would leave a
+     * configured "authorization" to ride out to an external host. `callHeaders` are the
      * request's own headers: an Authorization there is put back (see below).
      */
     private deleteAuthorization;

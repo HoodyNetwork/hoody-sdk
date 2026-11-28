@@ -11,11 +11,26 @@ import { refuseRetiredOptions } from "../generated/errors.js";
 import { kitAuthForNamespace, kitAuthWebSocketParts, openWebSocketWithHeaders, builtinWebSocketProhibited, } from "./kit-ws-auth.js";
 /**
  * WebSocket `readyState` values, the same numbers on the DOM WebSocket and on
- * `ws`. Read as plain numbers, never as `WebSocket.OPEN`: Node 20 and 21 have no
- * global WebSocket (the socket comes from `ws` there), so naming the global throws.
+ * `ws`. Read as plain numbers, never as `WebSocket.OPEN`: on a runtime with no
+ * global WebSocket (the socket comes from `ws` there), naming the global throws.
  */
 const WS_OPEN = 1;
 const WS_CLOSED = 3;
+/**
+ * Close code for a socket given up on without ending the kit's session. The kit
+ * takes a close with no code, or with 1000, as the client ending its session (no
+ * resume after it); any other code is a lost connection, and a session the kit
+ * already resumed for this socket stays parked for the next attempt.
+ */
+const CLOSE_KEEP_SESSION = 4000;
+/** Close `ws` with CLOSE_KEEP_SESSION (see there). */
+function closeKeepingSession(ws, reason) {
+    try {
+        if (ws.readyState !== WS_CLOSED)
+            ws.close(CLOSE_KEEP_SESSION, reason);
+    }
+    catch { /* already closing */ }
+}
 /** True when this runtime has a WebSocket constructor of its own. */
 function hasGlobalWebSocket() {
     return typeof globalThis.WebSocket === "function";
@@ -49,13 +64,33 @@ export class TunnelSessionError extends Error {
     code;
     /** WebSocket close code, when the refusal came as (or with) a close. */
     closeCode;
-    constructor(code, message, closeCode) {
+    /** The kit's GOAWAY that refused the handshake, when one came: its code and message. */
+    goaway;
+    constructor(code, message, closeCode, goaway) {
         super(message);
         this.name = "TunnelSessionError";
         this.code = code;
         if (closeCode !== undefined)
             this.closeCode = closeCode;
+        if (goaway !== undefined)
+            this.goaway = goaway;
     }
+}
+/** Sessions whose next teardown gives up their handshake without ending the kit's session. */
+const keepSessionOnTeardown = new WeakSet();
+/**
+ * Close `session` as `close()` does, except that a handshake still in flight
+ * is given up with CLOSE_KEEP_SESSION, not ended: when the kit has already
+ * resumed the session for it, the session stays parked for the next attempt.
+ * For the tunnel client's own handshake limit; not part of the package API.
+ */
+export function abandonTunnelHandshake(session) {
+    keepSessionOnTeardown.add(session);
+    // close() tears down at once when it has no binds to release, and a session
+    // with binds has no handshake in flight: only that first teardown reads the mark.
+    const done = session.close();
+    keepSessionOnTeardown.delete(session);
+    return done;
 }
 /** RESOURCE_EXHAUSTED: the reset code the kit's GOAWAY carries for a full session cap. */
 const GOAWAY_RESOURCE_EXHAUSTED = 0x000e;
@@ -64,15 +99,21 @@ const UNBIND_ON_CLOSE_TIMEOUT_MS = 2_000;
 /** The error for a kit GOAWAY (and/or close) that refuses the handshake. */
 function handshakeRefusal(goaway, closeCode, closeReason, resuming) {
     const message = typeof goaway?.message === "string" && goaway.message ? goaway.message : (closeReason || "");
+    const g = goaway
+        ? {
+            ...(typeof goaway.code === "number" ? { code: goaway.code } : {}),
+            message: typeof goaway.message === "string" ? goaway.message : "",
+        }
+        : undefined;
     const hint = "list the open sessions with tunnel.sessions.list() and close one, or wait for it to end";
     if (goaway?.code === GOAWAY_RESOURCE_EXHAUSTED || (closeCode === 1013 && /session limit/i.test(message))) {
-        return new TunnelSessionError("SESSION_LIMIT", `tunnel: ${message || "tunnel session limit reached"} (${hint})`, closeCode);
+        return new TunnelSessionError("SESSION_LIMIT", `tunnel: ${message || "tunnel session limit reached"} (${hint})`, closeCode, g);
     }
     if (/resume (grace )?expired/i.test(message) || (resuming && closeCode === 1008)) {
-        return new TunnelSessionError("RESUME_EXPIRED", `tunnel: ${message || "resume expired"}: the kit no longer holds that session`, closeCode);
+        return new TunnelSessionError("RESUME_EXPIRED", `tunnel: ${message || "resume expired"}: the kit no longer holds that session`, closeCode, g);
     }
     if (message)
-        return new TunnelSessionError("REFUSED", `tunnel: the kit refused the session: ${message}`, closeCode);
+        return new TunnelSessionError("REFUSED", `tunnel: the kit refused the session: ${message}`, closeCode, g);
     // No GOAWAY and no close reason. A kit that predates the named refusal closes this way
     // when its session cap is full, so say so instead of leaving a bare "closed".
     return new TunnelSessionError("CLOSED_BEFORE_HELLO", `tunnel: the WebSocket closed before HELLO_OK${closeCode !== undefined ? ` (code ${closeCode})` : ""}. `
@@ -167,6 +208,8 @@ export class TunnelSession {
     /** Set by setInboundRouter(). Configuration, not session state: connect()
      *  and close() keep it. */
     inboundRouter = null;
+    /** `onBindRevoked` listeners. Kept across connect() and close(), like the router. */
+    bindRevokedListeners = new Set();
     /**
      * Create a session for the tunnel WebSocket at `options.url`. Nothing is opened until
      * `connect()`. Throws when `options` carries the retired `token` option (use `kitAuth`).
@@ -211,6 +254,16 @@ export class TunnelSession {
         this.closeListeners.add(fn);
         return () => { this.closeListeners.delete(fn); };
     }
+    /**
+     * Register a listener for a bind the kit takes back while the session stays
+     * up: another session took its port over (`takeover`). The bind serves no
+     * more traffic, and `close()` no longer releases it. Returns an unsubscribe
+     * function.
+     */
+    onBindRevoked(fn) {
+        this.bindRevokedListeners.add(fn);
+        return () => { this.bindRevokedListeners.delete(fn); };
+    }
     /** Session id assigned by the kit in HELLO_OK. Available after `connect()` resolves. */
     getId() {
         return this.sessionId;
@@ -228,8 +281,8 @@ export class TunnelSession {
         const parts = kitAuthWebSocketParts(this.options.url, kitAuthForNamespace(this.options.kitAuth, "tunnel"), "tunnel");
         // The synchronous path constructs the runtime's own WebSocket, so it is
         // taken only where there is one and it is allowed: on a Node whose built-in
-        // is prohibited (kit-ws-auth), or one without a global WebSocket (Node 20,
-        // 21), the socket comes from `ws`, through the async path below.
+        // is prohibited (kit-ws-auth), or one without a global WebSocket, the
+        // socket comes from `ws`, through the async path below.
         if (Object.keys(parts.headers).length === 0 && !builtinWebSocketProhibited() && hasGlobalWebSocket()) {
             const ws = new WebSocket(parts.url, subprotocol);
             ws.binaryType = "arraybuffer";
@@ -280,6 +333,14 @@ export class TunnelSession {
         const opened = this.openSocket(subprotocol);
         const ws = opened instanceof Promise ? await this.settleSocket(opened, myGeneration) : opened;
         await new Promise((resolve, reject) => {
+            // A close() or a newer connect() that ran while the socket was being
+            // opened found nothing to cancel: this connect ends here, and its socket
+            // never sends HELLO.
+            if (this.connectGeneration !== myGeneration) {
+                reject(new Error("connect superseded"));
+                closeKeepingSession(ws, "connect superseded");
+                return;
+            }
             // Track the in-progress WS so close() can tear it down before
             // HELLO_OK populates `this.ws`.
             this.connectingWs = ws;
@@ -287,14 +348,17 @@ export class TunnelSession {
             // accepted the WebSocket but never replied to HELLO hangs connect()
             // forever. 30s is enough for any real network path.
             const HELLO_TIMEOUT_MS = 30_000;
+            // The timeout ends this connect: a HELLO_OK that still arrives on its
+            // socket is dropped. The close keeps a session the kit may already have
+            // resumed for this HELLO parked for the next attempt.
             const helloTimeoutId = setTimeout(() => {
                 if (this.connectGeneration !== myGeneration)
                     return;
-                try {
-                    ws.close();
-                }
-                catch { }
+                this.connectGeneration++;
+                this.connectingWs = null;
+                this.connectReject = null;
                 reject(new Error(`HELLO_OK: timed out after ${HELLO_TIMEOUT_MS}ms`));
+                closeKeepingSession(ws, "hello timeout");
             }, HELLO_TIMEOUT_MS);
             const origResolve = resolve;
             const origReject = reject;
@@ -303,6 +367,14 @@ export class TunnelSession {
             this.connectReject = reject;
             let helloSent = false;
             ws.onopen = () => {
+                // Superseded before the socket opened (close() or a newer connect()):
+                // send no HELLO. A HELLO{resume} from here would claim the kit's parked
+                // session for a socket that is about to go away.
+                if (this.connectGeneration !== myGeneration) {
+                    reject(new Error("connect superseded"));
+                    closeKeepingSession(ws, "connect superseded");
+                    return;
+                }
                 helloSent = true;
                 const helloPayload = {
                     version: helloVersion,
@@ -324,15 +396,15 @@ export class TunnelSession {
                 ws.send(encodeFrame(frame));
             };
             ws.onmessage = (event) => {
-                // Generation guard: a superseding connect() has bumped the
-                // counter and already rejected this promise. Dropping the
-                // message (and closing the now-zombie WS) prevents a late
-                // HELLO_OK from clobbering the new session's sessionId/ws/wsAll.
+                // Generation guard: a superseding connect(), a close() or the HELLO
+                // timeout ended this connect. Dropping the message (and closing the
+                // now-zombie WS) keeps a late HELLO_OK from clobbering the new
+                // session's sessionId/ws/wsAll. The close code keeps a session the
+                // kit resumed for this socket parked, for the connect that replaced
+                // it; a session that was up has already been closed by its own end.
                 if (this.connectGeneration !== myGeneration) {
-                    try {
-                        ws.close();
-                    }
-                    catch { }
+                    reject(new Error("connect superseded"));
+                    closeKeepingSession(ws, "connect superseded");
                     return;
                 }
                 const data = new Uint8Array(event.data);
@@ -713,6 +785,35 @@ export class TunnelSession {
                     this.unbindSettled?.();
                 break;
             }
+            case FrameType.BindRevoked: {
+                // The kit took a bind back (another session's takeover). A revoke for a
+                // bind this session does not hold is dropped: it is a second revoke for
+                // the same bind, or one that came ahead of the bind's BIND_OK, which the
+                // kit follows with another revoke after the OK.
+                let payload;
+                try {
+                    payload = JSON.parse(new TextDecoder().decode(frame.payload));
+                }
+                catch {
+                    break;
+                }
+                const bindId = payload?.bindId;
+                if (typeof bindId !== "number" || !this.liveBinds.delete(bindId))
+                    break;
+                if (this.liveBinds.size === 0)
+                    this.unbindSettled?.();
+                const info = {
+                    bindId,
+                    reason: typeof payload.reason === "string" && payload.reason ? payload.reason : "revoked by the kit",
+                };
+                for (const fn of [...this.bindRevokedListeners]) {
+                    try {
+                        fn(info);
+                    }
+                    catch { /* listener errors must not stop the dispatcher */ }
+                }
+                break;
+            }
             case FrameType.Goaway: {
                 // Kit-initiated session shutdown. Close the session so pending
                 // sendData()/bind() calls reject cleanly rather than hanging on a
@@ -864,6 +965,9 @@ export class TunnelSession {
         // silently drops the BIND — onclose cleanup already ran so nothing
         // will ever reject the new promise, and the caller hangs forever.
         if (!this.ws || this.ws.readyState !== WS_OPEN) {
+            // A session that has ended says why (a kit shutdown, a lost connection).
+            if (this.endedInfo)
+                throw new Error(`bind: ${this.endedInfo.reason}`);
             throw new Error("bind: primary WebSocket is not open");
         }
         const ref_ = this.nextBindRef++;
@@ -942,8 +1046,23 @@ export class TunnelSession {
     sendFrame(frame) {
         this.sendFrameOn(frame);
         const t = frame.header.frameType;
-        if (frame.header.streamId !== 0 && (t === FrameType.Eof || t === FrameType.Reset)) {
-            this.streamWs.delete(frame.header.streamId);
+        const sid = frame.header.streamId;
+        if (sid !== 0 && (t === FrameType.Eof || t === FrameType.Reset)) {
+            this.streamWs.delete(sid);
+            this.endOutbound(sid, t === FrameType.Eof ? `stream ${sid} closed (EOF sent)` : `stream ${sid} reset locally`);
+        }
+    }
+    /**
+     * This side sent its EOF or RESET for `streamId`: no DATA may follow. A send
+     * waiting for the stream's credit rejects and gives back the session credit it
+     * holds, since the peer returns no credit for a stream that has ended.
+     */
+    endOutbound(streamId, reason) {
+        this.markStreamClosed(streamId);
+        const gate = this.streamCredit.get(streamId);
+        if (gate) {
+            gate.close(new Error(reason));
+            this.streamCredit.delete(streamId);
         }
     }
     sendFrameOn(frame) {
@@ -1374,11 +1493,17 @@ export class TunnelSession {
             this.connectReject(new Error("connect cancelled by close()"));
             this.connectReject = null;
         }
+        // A deliberate close ends the kit's session (a close with no code). A
+        // handshake given up through abandonTunnelHandshake() keeps it parked.
+        const keepSession = keepSessionOnTeardown.has(this);
         if (this.connectingWs && this.connectingWs.readyState !== WS_CLOSED) {
-            try {
-                this.connectingWs.close();
-            }
-            catch { }
+            if (keepSession)
+                closeKeepingSession(this.connectingWs, "handshake abandoned");
+            else
+                try {
+                    this.connectingWs.close();
+                }
+                catch { }
         }
         this.connectingWs = null;
         // Close any in-flight v2 secondary WSes that never reached JOIN_OK.
@@ -1426,9 +1551,11 @@ export class TunnelSession {
         }
         this.streamCredit.clear();
         this.sessionCredit = null;
-        // Reject any still-pending bind() whose BIND_OK/BIND_ERR never arrived.
+        // Reject any still-pending bind() whose BIND_OK/BIND_ERR never arrived,
+        // with what ended the session when it was not this side.
+        const bindError = info.deliberate ? "bind: session closed" : `bind: ${info.reason}`;
         for (const [, pending] of this.bindPromises) {
-            pending.reject(new Error("bind: session closed"));
+            pending.reject(new Error(bindError));
         }
         this.bindPromises.clear();
         // Reset connection state so the same instance can be reconnected.
@@ -1496,12 +1623,10 @@ export class TunnelSession {
             }
             catch { }
         }
-        if (priorConnectingWs && priorConnectingWs.readyState !== WS_CLOSED) {
-            try {
-                priorConnectingWs.close();
-            }
-            catch { }
-        }
+        // Not an end of the kit's session: a HELLO{resume} it may already have
+        // taken from this socket leaves the session parked for this connect.
+        if (priorConnectingWs)
+            closeKeepingSession(priorConnectingWs, "connect superseded");
         // Cancel any in-flight v2 secondaries that never hit JOIN_OK. Their
         // Promise.all in connect() will reject via the close() handler.
         for (const ws of this.pendingSecondaries) {

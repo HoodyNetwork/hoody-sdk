@@ -1,11 +1,11 @@
 /** Every event type the server declares, in catalog order. */
-export declare const EVENT_TYPES: readonly ["account.updated", "activity.logged", "auth.token.created", "auth.token.deleted", "auth.token.disabled", "auth.token.enabled", "auth.token.updated", "billing.balance_changed", "billing.invoice.created", "billing.payment_method.added", "billing.payment_method.default_changed", "billing.payment_method.removed", "billing.payment_method.updated", "billing.payment.failed", "billing.payment.succeeded", "billing.payment.updated", "computer.access_restored", "computer.access_suspended", "computer.autostart_disabled", "computer.autostart_enabled", "computer.copying", "computer.creating", "computer.deleted", "computer.deleting", "computer.display.enabled", "computer.env.applied", "computer.env.failed", "computer.env.updated", "computer.failed", "computer.network.created", "computer.network.deleted", "computer.network.failed", "computer.network.running", "computer.network.stopped", "computer.network.updated", "computer.operation.completed", "computer.operation.failed", "computer.paused", "computer.renamed", "computer.resource_updated", "computer.running", "computer.snapshot.created", "computer.snapshot.deleted", "computer.snapshot.renamed", "computer.snapshot.restored", "computer.ssh_key.added", "computer.ssh_key.removed", "computer.stopped", "computer.updated", "firewall.rule.added", "firewall.rule.disabled", "firewall.rule.enabled", "firewall.rule.removed", "firewall.rule.updated", "image.library.added", "notification.created", "notification.deleted", "notification.read", "notification.updated", "pool.created", "pool.deleted", "pool.invitation_revoked", "pool.invited", "pool.member.joined", "pool.member.left", "pool.member.role_changed", "pool.updated", "project.created", "project.deleted", "project.permission.granted", "project.permission.revoked", "project.permission.updated", "project.updated", "proxy.alias.created", "proxy.alias.deleted", "proxy.alias.disabled", "proxy.alias.enabled", "proxy.alias.expired", "proxy.alias.expiring_soon", "proxy.alias.updated", "proxy.permissions.default_changed", "proxy.permissions.group_added", "proxy.permissions.group_removed", "proxy.permissions.group_updated", "proxy.permissions.updated", "server.command.completed", "server.command.failed", "server.created", "server.deleted", "server.disabled", "server.enabled", "server.health_changed", "server.offer.published", "server.offer.updated", "server.offer.withdrawn", "server.rental_expired", "server.rental_expiring", "server.rental_extended", "server.rental_hold_started", "server.rental_started", "server.rental_terminated", "server.rental_updated", "server.reservation.created", "server.reservation.fulfilled", "server.reservation.refunded", "server.updated", "storage.share.created", "storage.share.deleted", "storage.share.disabled", "storage.share.enabled", "storage.share.expired", "storage.share.expiring_soon", "storage.share.mount_changed", "storage.share.updated", "vault.cleared", "vault.key.deleted", "vault.key.set"];
+export declare const EVENT_TYPES: readonly ["account.updated", "activity.logged", "auth.token.created", "auth.token.deleted", "auth.token.disabled", "auth.token.enabled", "auth.token.updated", "billing.balance_changed", "billing.invoice.created", "billing.payment.failed", "billing.payment.succeeded", "billing.payment.updated", "computer.access_restored", "computer.access_suspended", "computer.autostart_disabled", "computer.autostart_enabled", "computer.copying", "computer.creating", "computer.deleted", "computer.deleting", "computer.display.enabled", "computer.env.applied", "computer.env.failed", "computer.env.updated", "computer.failed", "computer.network.created", "computer.network.deleted", "computer.network.failed", "computer.network.running", "computer.network.stopped", "computer.network.updated", "computer.operation.completed", "computer.operation.failed", "computer.paused", "computer.renamed", "computer.resource_updated", "computer.running", "computer.snapshot.created", "computer.snapshot.deleted", "computer.snapshot.renamed", "computer.snapshot.restored", "computer.ssh_key.added", "computer.ssh_key.removed", "computer.stopped", "computer.updated", "firewall.rule.added", "firewall.rule.disabled", "firewall.rule.enabled", "firewall.rule.removed", "firewall.rule.updated", "image.library.added", "notification.created", "notification.deleted", "notification.read", "notification.updated", "pool.created", "pool.deleted", "pool.invitation_revoked", "pool.invited", "pool.member.joined", "pool.member.left", "pool.member.role_changed", "pool.updated", "project.created", "project.deleted", "project.permission.granted", "project.permission.revoked", "project.permission.updated", "project.updated", "proxy.alias.created", "proxy.alias.deleted", "proxy.alias.disabled", "proxy.alias.enabled", "proxy.alias.expired", "proxy.alias.expiring_soon", "proxy.alias.updated", "proxy.permissions.default_changed", "proxy.permissions.group_added", "proxy.permissions.group_removed", "proxy.permissions.group_updated", "proxy.permissions.updated", "server.command.completed", "server.command.failed", "server.created", "server.deleted", "server.disabled", "server.enabled", "server.health_changed", "server.offer.published", "server.offer.updated", "server.offer.withdrawn", "server.rental_expired", "server.rental_expiring", "server.rental_extended", "server.rental_hold_started", "server.rental_started", "server.rental_terminated", "server.rental_updated", "server.reservation.created", "server.reservation.fulfilled", "server.reservation.refunded", "server.updated", "storage.share.created", "storage.share.deleted", "storage.share.disabled", "storage.share.enabled", "storage.share.expired", "storage.share.expiring_soon", "storage.share.mount_changed", "storage.share.updated", "vault.cleared", "vault.key.deleted", "vault.key.set"];
 /** An event type name. */
 export type EventType = typeof EVENT_TYPES[number];
 /** A resource type named by the catalog. */
-export type ResourceType = 'account' | 'activity_log' | 'auth_token' | 'computer' | 'computer_network' | 'firewall' | 'invoice' | 'notification' | 'payment' | 'payment_method' | 'pool' | 'project' | 'project_permission' | 'proxy_alias' | 'proxy_permissions' | 'reservation' | 'server' | 'server_offer' | 'storage_share' | 'user_image' | 'vault' | 'wallet';
+export type ResourceType = 'account' | 'activity_log' | 'auth_token' | 'computer' | 'computer_network' | 'firewall' | 'invoice' | 'notification' | 'payment' | 'pool' | 'project' | 'project_permission' | 'proxy_alias' | 'proxy_permissions' | 'reservation' | 'server' | 'server_offer' | 'storage_share' | 'user_image' | 'vault' | 'wallet';
 /** Types written to history and delivered with a cursor. */
-export type PersistedEventType = 'account.updated' | 'auth.token.created' | 'auth.token.deleted' | 'auth.token.disabled' | 'auth.token.enabled' | 'auth.token.updated' | 'billing.balance_changed' | 'billing.invoice.created' | 'billing.payment_method.added' | 'billing.payment_method.default_changed' | 'billing.payment_method.removed' | 'billing.payment_method.updated' | 'billing.payment.failed' | 'billing.payment.succeeded' | 'billing.payment.updated' | 'computer.access_restored' | 'computer.access_suspended' | 'computer.autostart_disabled' | 'computer.autostart_enabled' | 'computer.copying' | 'computer.creating' | 'computer.deleted' | 'computer.deleting' | 'computer.display.enabled' | 'computer.env.applied' | 'computer.env.failed' | 'computer.env.updated' | 'computer.failed' | 'computer.network.created' | 'computer.network.deleted' | 'computer.network.failed' | 'computer.network.running' | 'computer.network.stopped' | 'computer.network.updated' | 'computer.operation.completed' | 'computer.operation.failed' | 'computer.paused' | 'computer.renamed' | 'computer.resource_updated' | 'computer.running' | 'computer.snapshot.created' | 'computer.snapshot.deleted' | 'computer.snapshot.renamed' | 'computer.snapshot.restored' | 'computer.ssh_key.added' | 'computer.ssh_key.removed' | 'computer.stopped' | 'computer.updated' | 'firewall.rule.added' | 'firewall.rule.disabled' | 'firewall.rule.enabled' | 'firewall.rule.removed' | 'firewall.rule.updated' | 'image.library.added' | 'notification.created' | 'notification.deleted' | 'notification.read' | 'notification.updated' | 'pool.created' | 'pool.deleted' | 'pool.invitation_revoked' | 'pool.invited' | 'pool.member.joined' | 'pool.member.left' | 'pool.member.role_changed' | 'pool.updated' | 'project.created' | 'project.deleted' | 'project.permission.granted' | 'project.permission.revoked' | 'project.permission.updated' | 'project.updated' | 'proxy.alias.created' | 'proxy.alias.deleted' | 'proxy.alias.disabled' | 'proxy.alias.enabled' | 'proxy.alias.expired' | 'proxy.alias.expiring_soon' | 'proxy.alias.updated' | 'proxy.permissions.default_changed' | 'proxy.permissions.group_added' | 'proxy.permissions.group_removed' | 'proxy.permissions.group_updated' | 'proxy.permissions.updated' | 'server.command.completed' | 'server.command.failed' | 'server.created' | 'server.deleted' | 'server.disabled' | 'server.enabled' | 'server.health_changed' | 'server.offer.published' | 'server.offer.updated' | 'server.offer.withdrawn' | 'server.rental_expired' | 'server.rental_expiring' | 'server.rental_extended' | 'server.rental_hold_started' | 'server.rental_started' | 'server.rental_terminated' | 'server.rental_updated' | 'server.reservation.created' | 'server.reservation.fulfilled' | 'server.reservation.refunded' | 'server.updated' | 'storage.share.created' | 'storage.share.deleted' | 'storage.share.disabled' | 'storage.share.enabled' | 'storage.share.expired' | 'storage.share.expiring_soon' | 'storage.share.mount_changed' | 'storage.share.updated' | 'vault.cleared' | 'vault.key.deleted' | 'vault.key.set';
+export type PersistedEventType = 'account.updated' | 'auth.token.created' | 'auth.token.deleted' | 'auth.token.disabled' | 'auth.token.enabled' | 'auth.token.updated' | 'billing.balance_changed' | 'billing.invoice.created' | 'billing.payment.failed' | 'billing.payment.succeeded' | 'billing.payment.updated' | 'computer.access_restored' | 'computer.access_suspended' | 'computer.autostart_disabled' | 'computer.autostart_enabled' | 'computer.copying' | 'computer.creating' | 'computer.deleted' | 'computer.deleting' | 'computer.display.enabled' | 'computer.env.applied' | 'computer.env.failed' | 'computer.env.updated' | 'computer.failed' | 'computer.network.created' | 'computer.network.deleted' | 'computer.network.failed' | 'computer.network.running' | 'computer.network.stopped' | 'computer.network.updated' | 'computer.operation.completed' | 'computer.operation.failed' | 'computer.paused' | 'computer.renamed' | 'computer.resource_updated' | 'computer.running' | 'computer.snapshot.created' | 'computer.snapshot.deleted' | 'computer.snapshot.renamed' | 'computer.snapshot.restored' | 'computer.ssh_key.added' | 'computer.ssh_key.removed' | 'computer.stopped' | 'computer.updated' | 'firewall.rule.added' | 'firewall.rule.disabled' | 'firewall.rule.enabled' | 'firewall.rule.removed' | 'firewall.rule.updated' | 'image.library.added' | 'notification.created' | 'notification.deleted' | 'notification.read' | 'notification.updated' | 'pool.created' | 'pool.deleted' | 'pool.invitation_revoked' | 'pool.invited' | 'pool.member.joined' | 'pool.member.left' | 'pool.member.role_changed' | 'pool.updated' | 'project.created' | 'project.deleted' | 'project.permission.granted' | 'project.permission.revoked' | 'project.permission.updated' | 'project.updated' | 'proxy.alias.created' | 'proxy.alias.deleted' | 'proxy.alias.disabled' | 'proxy.alias.enabled' | 'proxy.alias.expired' | 'proxy.alias.expiring_soon' | 'proxy.alias.updated' | 'proxy.permissions.default_changed' | 'proxy.permissions.group_added' | 'proxy.permissions.group_removed' | 'proxy.permissions.group_updated' | 'proxy.permissions.updated' | 'server.command.completed' | 'server.command.failed' | 'server.created' | 'server.deleted' | 'server.disabled' | 'server.enabled' | 'server.health_changed' | 'server.offer.published' | 'server.offer.updated' | 'server.offer.withdrawn' | 'server.rental_expired' | 'server.rental_expiring' | 'server.rental_extended' | 'server.rental_hold_started' | 'server.rental_started' | 'server.rental_terminated' | 'server.rental_updated' | 'server.reservation.created' | 'server.reservation.fulfilled' | 'server.reservation.refunded' | 'server.updated' | 'storage.share.created' | 'storage.share.deleted' | 'storage.share.disabled' | 'storage.share.enabled' | 'storage.share.expired' | 'storage.share.expiring_soon' | 'storage.share.mount_changed' | 'storage.share.updated' | 'vault.cleared' | 'vault.key.deleted' | 'vault.key.set';
 /** Live-only types: `cursor: null`, `ephemeral: true`, never replayed; losing one never raises a gap. */
 export type EphemeralEventType = 'activity.logged';
 /** Declared names the server does not emit. */
@@ -114,50 +114,6 @@ export declare const EVENT_CATALOG: {
     readonly 'billing.invoice.created': {
         readonly group: "billing";
         readonly resource_type: "invoice";
-        readonly audience: "user";
-        readonly status: "emitted";
-        readonly persisted: true;
-        readonly realm_scoped: false;
-        readonly variants: readonly ["full"];
-        readonly schema_version: 1;
-        readonly since: "2026-09-27";
-    };
-    readonly 'billing.payment_method.added': {
-        readonly group: "billing";
-        readonly resource_type: "payment_method";
-        readonly audience: "user";
-        readonly status: "emitted";
-        readonly persisted: true;
-        readonly realm_scoped: false;
-        readonly variants: readonly ["full"];
-        readonly schema_version: 1;
-        readonly since: "2026-09-27";
-    };
-    readonly 'billing.payment_method.default_changed': {
-        readonly group: "billing";
-        readonly resource_type: "payment_method";
-        readonly audience: "user";
-        readonly status: "emitted";
-        readonly persisted: true;
-        readonly realm_scoped: false;
-        readonly variants: readonly ["full"];
-        readonly schema_version: 1;
-        readonly since: "2026-09-27";
-    };
-    readonly 'billing.payment_method.removed': {
-        readonly group: "billing";
-        readonly resource_type: "payment_method";
-        readonly audience: "user";
-        readonly status: "emitted";
-        readonly persisted: true;
-        readonly realm_scoped: false;
-        readonly variants: readonly ["full"];
-        readonly schema_version: 1;
-        readonly since: "2026-09-27";
-    };
-    readonly 'billing.payment_method.updated': {
-        readonly group: "billing";
-        readonly resource_type: "payment_method";
         readonly audience: "user";
         readonly status: "emitted";
         readonly persisted: true;
@@ -1322,10 +1278,6 @@ export interface EventResourceTypeMap {
     'auth.token.updated': 'auth_token';
     'billing.balance_changed': 'wallet';
     'billing.invoice.created': 'invoice';
-    'billing.payment_method.added': 'payment_method';
-    'billing.payment_method.default_changed': 'payment_method';
-    'billing.payment_method.removed': 'payment_method';
-    'billing.payment_method.updated': 'payment_method';
     'billing.payment.failed': 'payment';
     'billing.payment.succeeded': 'payment';
     'billing.payment.updated': 'payment';
@@ -1572,34 +1524,6 @@ export type BillingInvoiceCreatedPayload = {
         currency: string;
         status: string;
     };
-};
-/** Payload of `billing.payment_method.added` (schema_version 1). */
-export type BillingPaymentMethodAddedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
-};
-/** Payload of `billing.payment_method.default_changed` (schema_version 1). */
-export type BillingPaymentMethodDefaultChangedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
-};
-/** Payload of `billing.payment_method.removed` (schema_version 1). */
-export type BillingPaymentMethodRemovedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
-};
-/** Payload of `billing.payment_method.updated` (schema_version 1). */
-export type BillingPaymentMethodUpdatedPayload = {
-    payment_method: {
-        id: string;
-    };
-    previous_id?: string;
 };
 /** Payload of `billing.payment.failed` (schema_version 1). */
 export type BillingPaymentFailedPayload = {
@@ -2433,7 +2357,7 @@ export type NotificationUpdatedPayload = {
 export type PoolCreatedPayload = {
     pool: {
         id: string;
-        owner_id: string;
+        owner_id: string | null;
         name: string;
         description?: string | null;
         is_default?: boolean | null;
@@ -2522,7 +2446,7 @@ export type PoolMemberRoleChangedPayload = {
 export type PoolUpdatedPayload = {
     pool: {
         id: string;
-        owner_id: string;
+        owner_id: string | null;
         name: string;
         description?: string | null;
         is_default?: boolean | null;
@@ -3411,10 +3335,6 @@ export interface HoodyEventMap {
     'auth.token.updated': AuthTokenUpdatedPayload;
     'billing.balance_changed': BillingBalanceChangedPayload;
     'billing.invoice.created': BillingInvoiceCreatedPayload;
-    'billing.payment_method.added': BillingPaymentMethodAddedPayload;
-    'billing.payment_method.default_changed': BillingPaymentMethodDefaultChangedPayload;
-    'billing.payment_method.removed': BillingPaymentMethodRemovedPayload;
-    'billing.payment_method.updated': BillingPaymentMethodUpdatedPayload;
     'billing.payment.failed': BillingPaymentFailedPayload;
     'billing.payment.succeeded': BillingPaymentSucceededPayload;
     'billing.payment.updated': BillingPaymentUpdatedPayload;

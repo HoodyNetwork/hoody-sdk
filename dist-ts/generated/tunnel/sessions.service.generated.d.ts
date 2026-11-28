@@ -31,9 +31,8 @@ export declare abstract class SessionsServiceBase {
      */
     private _refuseTemplateVarsIn;
     /**
-     * One layer of URL template variables (the client's defaults, or one call's) with the names the
-     * computer rename retired read as the current ones: containerId is computerId, containersDomain is
-     * computersDomain. A layer that gives both names different values is refused, as it names two
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
      * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
      * is. The layer itself is never changed.
      */
@@ -108,7 +107,7 @@ export declare abstract class SessionsServiceBase {
     /**
      * Terminate an active tunnel session
      *
-     * Signals the tunnel kit to close the named session. Live sessions receive a GOAWAY(0x0001, "closed by admin") sent directly on the WebSocket and are force-closed after `grace_ms`. Admin kills are non-resumable (orphan parking is skipped).
+     * Signals the tunnel kit to close the named session. Live sessions receive a GOAWAY(0x0001, "closed by admin") sent directly on the WebSocket and are force-closed after `grace_ms`. A killed session cannot be resumed.
      */
     close(session_id: string, options?: {
         grace_ms?: number;
