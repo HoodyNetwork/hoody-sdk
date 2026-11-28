@@ -39,7 +39,7 @@ import { HeldServerBands, BannedBand, ReturnBand, UnknownBands } from '../parts/
 import { HeldTopUpSlot } from '../parts/HeldTopUp';
 import { OpenNotice } from '../parts/OpenNotice';
 import billingStrings from '../strings.en.json';
-import { type Finding, type Suspension, cleanAt, suspendedState, useAccount, useBalance, useListings, useReservations } from './data';
+import { type Finding, type Suspension, findingOf, useAccount, useBalance, useListings, useReservations } from './data';
 import {
   BANDWIDTH_RANGE,
   CORES_RANGE,
@@ -122,8 +122,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   // refused 403 ACCOUNT_BANNED (that refusal is the band's details; an account state alone has none), or the one the
   // page holds (found earlier and not yet cleared by a full recheck: the reservations walk forgets its refusal as soon
   // as it reads again).
-  const { banned: seen, rejection: seenRejection } = suspendedState([identity.data?.banned, account.data?.banned], [identity.error, account.error, list.suspension, balance.error, res.error, res.moreError, res.pollError]);
-  const answeredAt = Math.min(cleanAt(identity), cleanAt(account), list.answeredAt, cleanAt(balance), res.answeredAt);
+  const { banned: seen, rejection: seenRejection, answeredAt } = findingOf(identity, account, list, balance, res);
   useEffect(() => onSuspension?.({ banned: seen, rejection: seenRejection, answeredAt }), [seen, seenRejection, answeredAt, onSuspension]);
   const banned = seen || !!held?.banned;
   const suspension = seenRejection ?? (held?.banned ? held.rejection : null);
@@ -354,7 +353,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
 
   // The page banner, the same as ../view.tsx's for the other views: the money notices (the view bar is `views`). One
   // suspended band from the view's one suspension, carrying the refusal behind it when a read was refused (no details
-  // when only an account state says so). C9: a rent or reserve core never heard back on shows once, here, in
+  // when only an account state says so). a rent or reserve core never heard back on shows once, here, in
   // Billing's one UnknownBands list.
   const banner = (
     <>
@@ -531,4 +530,38 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       }
     />
   );
+}
+
+/**
+ * The page's Check status outside Bare metal while a suspension this view found is held (view.tsx): this view's own
+ * reads read again (the reservations walk starts again on mount) and told to the page as the view tells it, so a clean
+ * full recheck lifts the hold from Wallet & usage or Plans too. Draws nothing. `onDone` once every read has answered
+ * (clean, or still suspended), so nothing keeps reading after the check.
+ */
+export function SuspensionRecheck({ onSuspension, onDone }: { onSuspension: (f: Finding) => void; onDone: () => void }) {
+  const identity = useIdentity();
+  const account = useAccount();
+  const list = useListings();
+  const balance = useBalance();
+  const res = useReservations();
+  const [readsDone, setReadsDone] = useState(false);
+  const { refetch: refetchAccount } = account;
+  const { refetch: refetchList } = list;
+  const { refetch: refetchBalance } = balance;
+  useEffect(() => {
+    let live = true;
+    // Cached answers from before the suspension came to light prove nothing: every read is asked again.
+    void Promise.allSettled([refetchAccount(), refetchList(), refetchBalance()]).then(() => live && setReadsDone(true));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per recheck (its mount)
+  }, []);
+  const f = findingOf(identity, account, list, balance, res);
+  useEffect(() => onSuspension(f), [f.banned, f.rejection, f.answeredAt, onSuspension]); // eslint-disable-line react-hooks/exhaustive-deps -- the finding's fields
+  const done = f.answeredAt > 0 || (readsDone && !res.isPending && !identity.isFetching);
+  useEffect(() => {
+    if (done) onDone();
+  }, [done, onDone]);
+  return null;
 }

@@ -1,10 +1,12 @@
 // copyReply: copies a finished reply for a request made in words ("/copy", "/copy 3" in the composer), the typed twin of the reply's
-// own Copy button (Reply.tsx). It copies the same text that button copies; only a FINISHED reply counts (one still being written is
+// own Copy button (Reply.tsx). It copies the same text that button copies (hideSecrets: a written or percent-encoded key the chat
+// shows as [hidden] is copied as [hidden]); only a FINISHED reply counts (one still being written is
 // not copied). No words: the last finished reply. A number N: the reply that closes finished turn N (1-based as typed; reply blocks
 // carry the 0-based index). Nothing goes to the agent. The host says the outcome in its own words (a typed command has no control
 // to turn into "Copied").
 // Use the reply's Copy button (or a menu item's `copy:`) for a press; this is only for a request made in words.
 import { copyText } from '../data/Ids';
+import { hideSecrets } from './md';
 import type { ConvSnapshot } from './source';
 import { turnArg } from './TurnRun';
 
@@ -39,7 +41,7 @@ export function pickReplyToCopy(blocks: ConvSnapshot['blocks'], args: string): C
 export async function copyReply(blocks: ConvSnapshot['blocks'], args: string): Promise<CopyReplyOutcome> {
   const pick = pickReplyToCopy(blocks, args);
   if (pick.k !== 'ok') return pick;
-  const ok = await copyText(pick.text);
+  const ok = await copyText(hideSecrets(pick.text));
   if (!ok) return { k: 'failed' };
   return pick.n ? { k: 'copied', n: pick.n } : { k: 'copied' };
 }

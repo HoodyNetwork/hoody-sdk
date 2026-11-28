@@ -19,12 +19,12 @@ On atlas ▾             │  │ / Search                 Filters              
                        │  │   Signed in            22 days ago       203.0.113.24 · SG          Browser           │
 Account                │  │   Signed in            22 days ago       192.0.2.88 · US            Browser           │
  Plans & Billing       │  │   Signed in            22 days ago       198.51.100.130 · GB        Browser           │
- Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────┘▄
+ Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
  Keys and tokens       │                                                                                           █
  API                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
  Notifications      26 │  │ SSH keys                                                                              │█
 ▌Account               │  │ Each computer takes one SSH key, set on that computer.                                │█
-                       │  │ / Search                                                       5 computers  ↻ Refresh │█
+                       │  │ / Search                                                       5 computers  ↻ Refresh │
  + Rent servers        │  │                                                                                       │
  Guide                 │  │   Computer ↑        Key                                                               │
  Support               │  │ › atlas             ED25519 …AcctKey1                                                 │

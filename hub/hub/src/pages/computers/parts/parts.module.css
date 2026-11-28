@@ -204,15 +204,15 @@
   container: ytiles / inline-size;
 }
 
-/* Home's "Your computer" programs as one launch strip: five joined cells in one frame, each a grey
-   head (icon over name, a new-tab mark) over a darker actions band that runs under all five. Two existing greys,
+/* Home's "Your computer" programs as one launch strip: four joined cells in one frame, each a grey
+   head (icon over name, a new-tab mark) over a darker actions band that runs under all four. Two existing greys,
    no white: light --hx-fill over --hx-sec-bg, dark --hx-fill over --hx-card. A cell's hover tints head and band
    together; hover or keyboard focus adds the accent edge on top. A narrow widget gets one row per program. */
 .tiles {
   --strip-band: var(--hx-sec-bg);
 
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-1);
   background: var(--strip-band);
@@ -303,9 +303,10 @@
   color: var(--hx-ink);
 }
 
-/* Narrow: one row per program, the name on the left, its actions in the band on the right. Five columns need a 152 px
-   cell for the band (room for three 40 px actions, two 8 px gaps, 8 px padding each side) plus six 1 px borders: 766 px; on
-   touch (44 px actions) 164 px a cell, 826 px (the block below). */
+/* Narrow: one row per program, the name on the left, its actions in the band on the right. A column needs a 152 px cell
+   for the band (room for three 40 px actions, two 8 px gaps, 8 px padding each side); on touch (44 px actions) 164 px.
+   Four columns fit from 613 px (touch 661 px); the switch stays at 768 px (touch 840 px, the block below), where the
+   strip has always turned into rows. */
 @container ytiles (width < 768px) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);

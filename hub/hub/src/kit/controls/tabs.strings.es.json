@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Acciones de la pestaña: {{name}}",
+  "tabs.rename": "Renombrar",
+  "tabs.renameLabel": "Renombrar {{name}}",
+  "tabs.moveLeft": "Mover a la izquierda",
+  "tabs.moveRight": "Mover a la derecha",
+  "tabs.moved": "{{name}} se movió al puesto {{n}} de {{total}}"
+}

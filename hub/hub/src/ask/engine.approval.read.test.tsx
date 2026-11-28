@@ -222,6 +222,11 @@ describe('what the person sees', () => {
     expect(t.eng.getSnapshot().modeUnread).toBeUndefined();
     await t.read({ body: { mode: 'weird', locked: false, yolo: false } });
     expect(t.eng.getSnapshot().modeUnread).toBe(true);
+    // What the note says is what this Hub does: it approves nothing by itself (its approver hold is strict), and it promises
+    // nothing about what the agent does.
+    expect(t.eng.activation().strict, 'the note says this Hub approves nothing by itself, but it is not strict').toBe(true);
+    expect(strings['ask.modeUnread']).toMatch(/this Hub approves nothing/);
+    expect(strings['ask.modeUnread']).not.toMatch(/(chat|agent) asks every time/);
     await t.read(ok({ mode: 'default', yolo: false }));
     expect(t.eng.getSnapshot().modeUnread).toBeUndefined();
   });

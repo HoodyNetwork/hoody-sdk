@@ -11,7 +11,7 @@
 // Narrow lists shed Visitor, then Took, then From, as the web's container query does.
 import { Button, Skeleton, StatusPill, formatNumber } from '@kit';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, type DataItem, type ListItem } from '../logic';
+import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, type DataItem } from '../logic';
 import type * as Web from './LogList';
 import { useIpLookup } from './useIpLookup';
 import { asTx, clockTime, dayLabel } from './words';
@@ -38,14 +38,19 @@ const WHAT_MIN_VISITOR = 36;
 
 type Col = 'time' | 'out' | 'src' | 'what' | 'visitor' | 'took';
 
+/** The cursor's row: the page's active row (j/k move it there too); none yet, or one no longer in the list (a filter
+ *  took it away) = the first data row, so the cursor never disappears. */
+export function cursorKeyOf(active: string | undefined, data: readonly { k: string }[]): string | undefined {
+  return active !== undefined && data.some((x) => x.k === active) ? active : data[0]?.k;
+}
+
 export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOlder, onNewer, onJump, onReading, active, onActive }) => {
   const tx = asTx(t);
   const [size, onSize] = useBoxSize();
   const width = size?.width ?? 80;
   const items = snap.items;
   const data = useMemo(() => items.filter(isData), [items]);
-  // The cursor is the page's active row (j/k move it there too); none yet = the first data row.
-  const cursorKey = active ?? data[0]?.k;
+  const cursorKey = cursorKeyOf(active, data);
   const cursor = Math.max(0, items.findIndex((x) => x.k === cursorKey));
   const heights = useMemo(() => items.map(() => 1), [items]);
   const [viewSize, onViewSize] = useBoxSize();

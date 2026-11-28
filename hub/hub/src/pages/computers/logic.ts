@@ -1,22 +1,14 @@
 // Pure rules of the computers page: states and
 // their allowed actions, the access padlock, id masking, handles for the URL, listeners and
 // server rows. No React, no I/O.
-import { formatPercent, formatStorage } from '@kit';
-import type { Computer, Project, Server, Usage } from './types';
+import { commerceRules, computerDisplayState, type ComputerDisplayState } from '@core';
+import { hubLocale, formatPercent, formatStorage } from '@kit';
+import type { Computer, Project, Server, Subscription, Usage } from './types';
 
-export type Bucket = 'running' | 'stopped' | 'paused' | 'failed' | 'starting' | 'gone' | 'reinstalled' | 'attention';
+/** The state words of the API folded into the few the page draws: core's display states, which Home's cards share. */
+export type Bucket = ComputerDisplayState;
+export const bucket: (status: unknown) => Bucket = computerDisplayState;
 export type Op = 'start' | 'stop' | 'restart' | 'resume';
-
-/** The state words of the API folded into the few the page draws. */
-export function bucket(status: string | undefined): Bucket {
-  const s = String(status ?? '').toLowerCase();
-  if (s === 'running' || s === 'stopped' || s === 'paused' || s === 'failed') return s;
-  if (/^(creating|copying|claiming|starting|provisioning|restarting|pending)$/.test(s)) return 'starting';
-  if (s === 'deleting' || s === 'deleted') return 'gone';
-  // The server it ran on was reinstalled: its files are gone and nothing can run it again (only Delete is left).
-  if (s === 'host_reinstalled') return 'reinstalled';
-  return 'attention';
-}
 
 const OPS: Partial<Record<Bucket, readonly Op[]>> = { running: ['restart', 'stop'], stopped: ['start'], paused: ['resume'], failed: ['restart'] };
 
@@ -116,15 +108,17 @@ export function handleOf(c: Pick<Computer, 'id' | 'name'>): string {
 
 /** The listed computer a handle names. The name in a handle goes out of date with a rename (this tab's, another
  *  tab's, a kept link), the id's last four never do: a handle no computer has exactly names the one listed computer
- *  whose id ends with its four-character tail. Two computers with that tail name neither (never a guess). */
-export function findByHandle(list: readonly Computer[], handle: string | undefined): Computer | undefined {
+ *  whose id ends with its four-character tail. Two computers with that tail name neither (never a guess). `byTail:
+ *  false` (a list still being read, or one that failed or was capped): only an exact handle names a computer, since a
+ *  computer on a page not read yet may share the tail. */
+export function findByHandle(list: readonly Computer[], handle: string | undefined, o: { byTail?: boolean } = {}): Computer | undefined {
   if (!handle) return undefined;
   const dot = handle.lastIndexOf('.');
   if (dot < 1) return list.find((c) => c.name === handle);
   const name = handle.slice(0, dot);
   const tail = handle.slice(dot + 1);
   const exact = list.find((c) => c.name === name && c.id.endsWith(tail));
-  if (exact || tail.length !== 4) return exact;
+  if (exact || tail.length !== 4 || o.byTail === false) return exact;
   const byTail = list.filter((c) => c.id.endsWith(tail));
   return byTail.length === 1 ? byTail[0] : undefined;
 }
@@ -198,12 +192,33 @@ export function offered(servers: readonly Server[] | undefined): Server[] {
   return (servers ?? []).filter((x) => (x.status === 'active' || !x.status) && !serverFull(x));
 }
 
+/** Servers a copy of a computer may land on: only the computer's own server. A copy stays on the machine its computer
+ *  runs on, and the server list does not say which servers share a machine, so no other server is offered (the API
+ *  refuses a copy to another machine). A listed own server is offered while it is active with room. One the list does
+ *  not show (a server the person does not rent, or the list not read yet) is offered as the computer row names it: the
+ *  API places the copy there exactly as for a copy that names no server, and answers if it cannot. */
+export function copyRoom(servers: readonly Server[] | undefined, source: Pick<Computer, 'server_id' | 'server_name' | 'server'>): Server[] {
+  const id = source.server_id;
+  if (!id) return [];
+  const listed = (servers ?? []).find((x) => x.id === id);
+  if (listed) return offered([listed]);
+  return [{ id, name: source.server_name || source.server?.name || '', place: source.server?.city ?? '', ...(source.server?.country ? { cc: source.server.country } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null }];
+}
+
 // ── program links of a computer ────────────────────────────────────────────────────────
 
-export const PROGRAMS = ['agent', 'terminal', 'screen', 'files', 'browser'] as const;
+/** Every program an access rule can name (who may reach it). The agent is one: its address also serves the agent API
+ *  the Hub's own conversations use. */
+export const ACCESS_PROGRAMS = ['agent', 'terminal', 'screen', 'files', 'browser'] as const;
+export type AccessProgram = (typeof ACCESS_PROGRAMS)[number];
+/** The programs a computer links to by address (each has a page). The agent is not one: a conversation with it is the
+ *  Hub's own (AI), so the Hub never gives out or opens the agent's address as a page. */
+export const PROGRAMS = ['terminal', 'screen', 'files', 'browser'] as const satisfies readonly AccessProgram[];
 export type ProgramLink = (typeof PROGRAMS)[number];
-/** The slug each program has in a port URL. */
-export const SLUG: Record<ProgramLink, string> = { agent: 'agent', terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
+/** Whether an access program has a page to link to. */
+export const hasPage = (p: AccessProgram): p is ProgramLink => p !== 'agent';
+/** The slug each program has in a port URL (an access rule names a program by it). */
+export const SLUG: Record<AccessProgram, string> = { agent: 'agent', terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
 
 const HOST_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i;
 export function sshHost(c: Pick<Computer, 'ssh_hostname'>): string {
@@ -235,6 +250,62 @@ export const SUB_STATE_KEY: Record<string, SubKey> = {
 };
 
 export type SubTone = 'ok' | 'warn' | 'danger' | 'neutral';
+
+/** A paid server's Renews words: how often it renews, when, and what the renewal charges (the API's renewal, at today's
+ *  rate); a scheduled switch or a fall back to monthly says so. Auto-renew off: when it ends. A row that owes a payment:
+ *  since when it is unpaid, as Billing says it (unpaidSince). A row whose term cannot be read keeps the plain date, no
+ *  price on a guess. Each is one whole sentence per count (term names never slotted). */
+export type RenewsKey = 'sub.renews' | 'sub.stops' | 'sub.renewsPrice' | 'sub.renewsSwitch' | 'sub.renewsFallback' | 'sub.unpaidSince' | 'sub.unpaidSincePrice';
+type RenewsSub = Pick<Subscription, 'auto_renew' | 'terms'> & Partial<Pick<Subscription, 'state' | 'delete_at' | 'plan'>>;
+export function renewsLine(sub: RenewsSub, date: string): { k: RenewsKey; v: { date: string; price?: string; count?: number } } {
+  const unpaid = unpaidSince(sub, date);
+  if (unpaid) return unpaid.price === null ? { k: 'sub.unpaidSince', v: { date } } : { k: 'sub.unpaidSincePrice', v: { date, price: unpaid.price } };
+  if (sub.auto_renew === false) return { k: 'sub.stops', v: { date } };
+  const tm = sub.terms;
+  if (!tm) return { k: 'sub.renews', v: { date } };
+  const r = tm.renewal;
+  if (!r) return { k: 'sub.renews', v: { date } };
+  const price = commerceRules.centsText(r.chargeCents);
+  if (r.fallsBackToMonthly) return { k: 'sub.renewsFallback', v: { date, price } };
+  if (tm.nextTermMonths !== null) return { k: 'sub.renewsSwitch', v: { count: r.termMonths, date, price } };
+  return { k: 'sub.renewsPrice', v: { count: r.termMonths, date, price } };
+}
+
+/** The plan's monthly list price as the subscription answer nests it (the price Pay now charges an owing row); null when
+ *  the answer does not carry a whole number of cents. */
+function monthlyListCents(sub: Pick<Subscription, 'plan'>): number | null {
+  const m = sub.plan?.price_cents_per_month;
+  return typeof m === 'number' && Number.isSafeInteger(m) && m >= 0 ? m : null;
+}
+
+/** A row that owes a payment (past_due, or held while unpaid): its paid_through date, already past, is when it went
+ *  unpaid. Nothing renews on it: the row comes back only through Pay now, which bills one month at list from the day it
+ *  is paid and renews monthly, so the price named is the plan's monthly price (null when the answer does not carry it),
+ *  never the answer's renewal. null: the row owes nothing (active, or a paid hold). */
+export function unpaidSince(sub: Pick<Subscription, 'plan'> & { state?: unknown; delete_at?: unknown }, date: string): { date: string; price: string | null } | null {
+  if (!commerceRules.owesPayment(sub)) return null;
+  const m = monthlyListCents(sub);
+  return { date, price: m === null ? null : commerceRules.centsText(m) };
+}
+
+/** Server detail's "Next renewal" fact while the row renews (auto-renew on, a renewal read and no payment owed: an owing
+ *  row shows its "Unpaid since" fact instead, unpaidSince): its date and what it bills, said as monthly when it falls
+ *  back to monthly. null: the Renews words instead. */
+export function nextRenewalFact(sub: RenewsSub, date: string): { k: 'sub.fact.nextRenewalValue' | 'sub.fact.nextRenewalFallback'; v: { date: string; price: string } } | null {
+  const r = sub.terms?.renewal;
+  if (!r || sub.auto_renew === false || commerceRules.owesPayment(sub)) return null;
+  return { k: r.fallsBackToMonthly ? 'sub.fact.nextRenewalFallback' : 'sub.fact.nextRenewalValue', v: { date, price: commerceRules.centsText(r.chargeCents) } };
+}
+
+/** The term a switch scheduled for the next renewal will bill, while it will happen: auto-renew on, the term still
+ *  sold (a scheduled term no longer sold renews monthly, which the renewal words say) and no payment owed (Pay now
+ *  bills one month and clears the schedule). null: nothing to say. */
+export function scheduledTerm(sub: Pick<Subscription, 'auto_renew' | 'terms'> & { state?: unknown; delete_at?: unknown }): number | null {
+  const tm = sub.terms;
+  if (!tm || tm.nextTermMonths === null || sub.auto_renew === false || tm.renewal?.fallsBackToMonthly) return null;
+  if (commerceRules.owesPayment(sub)) return null;
+  return tm.nextTermMonths;
+}
 
 /** A subscription's state key, tone and whether Pay now is due. */
 export function subView(sub: { state: string; auto_renew?: boolean; delete_at?: string | null; active_operation_id?: string | null }): { key: SubKey; tone: SubTone; pay: boolean } {
@@ -289,15 +360,7 @@ export function usageReadings(u: Pick<Usage, 'cpu' | 'mem' | 'disk'>): { id: Usa
 
 // ── programs of a computer (the Programs tab) ─────────────────────────────────────────
 
-export const PROGRAM_ATTENTION: ReadonlySet<string> = new Set(['failed', 'restarting', 'unknown']);
-
-/** What a program can do from its state. A port-range program starts, and restarts after failing, per port
- *  only (the daemon needs the port), so the whole-program Start and failed Restart are not offered. */
-export function programCan(state: string, range = false): { start: boolean; stop: boolean; restart: boolean } {
-  const startable = !range && (state === 'stopped' || state === 'idle' || state === 'failed');
-  const stoppable = state === 'running' || state === 'starting' || state === 'restarting';
-  return { start: startable, stop: stoppable, restart: state === 'running' || (!range && state === 'failed') };
-}
+export const PROGRAM_ATTENTION: ReadonlySet<string> = new Set(['failed', 'ended', 'restarting', 'unknown']);
 
 /** `3d 2h`, `5h 12m`, `42s`: how long a program has been up. */
 export function uptimeParts(seconds: number): { d: number; h: number; m: number; s: number } {
@@ -350,7 +413,7 @@ export function dateOf(v: unknown): Date | null {
 
 /** "Nov 5, 2026": the one date format of the Overview. */
 export function dayText(d: Date): string {
-  return d.toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(hubLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** Seconds since `started` at `now`; null when the date is unreadable or in the future. */

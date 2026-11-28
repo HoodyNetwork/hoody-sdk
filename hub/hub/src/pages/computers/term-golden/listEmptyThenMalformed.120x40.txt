@@ -6,13 +6,13 @@
  Board                 │
  Demo                  │
  Vault                 │
-                       │                          ┌────────────────────────────────────────────┐
-On this computer       │                          │ No computers here yet                      │
- Programs              │                          │                                            │
- Schedules             │                          │ Create your first computer to get started. │
- Scripts               │                          │                                            │
- Logs                  │                          │ [+ Create your first computer]             │
- Tunnels               │                          └────────────────────────────────────────────┘
+                       │                              ┌───────────────────────────────────┐
+On this computer       │                              │ No computers here yet             │
+ Programs              │                              │                                   │
+ Schedules             │                              │ Get your first computer to begin. │
+ Scripts               │                              │                                   │
+ Logs                  │                              │ [+ Get your first computer]       │
+ Tunnels               │                              └───────────────────────────────────┘
  Notes                 │
  AI                    │
  VMs                   │

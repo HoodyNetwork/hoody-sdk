@@ -72,7 +72,7 @@ export const IDENTIFIER_KEYS: readonly string[] = [
   'service_principal_name', 'msi_object_id', 'msi_client_id', 'msi_mi_res_id', 'application_credential_id',
   'application_credential_name', 'impersonate', 'impersonate_admin', 'cloud_name', 'namespace', 'compartment',
   'project_number', 'user_project', 'drive_id', 'team_drive', 'root_folder_id', 'root_folder_slug', 'root_id',
-  'deleted_id', 'sse_kms_key_id',
+  'deleted_id', 'sse_kms_key_id', 'workstation',
 ];
 /** The one reviewed list of text fields that hold no secret (beyond the program's IDENTIFIER_KEYS): names, places,
  *  sizes, modes, times. Every other text field of every form is secret. A name the program treats as a credential never
@@ -83,9 +83,9 @@ export const PLAIN_TEXT: readonly string[] = [
   'provider', 'region', 'port', 'vendor', 'drive_type',
   // generated forms
   'access', 'access_tier', 'app_version', 'authorization_expiry', 'batch_mode', 'bucket_acl', 'chunk_size', 'copy_cutoff',
-  'data_transfer_protection', 'description', 'effective_upload_time', 'encoding', 'endpoint_type', 'hash_memory_limit',
+  'data_transfer_protection', 'description', 'effective_upload_time', 'encoding', 'endpoint_type', 'hash_memory_limit', 'hns',
   'item_metadata', 'library', 'location', 'max_stream_size', 'maximal_summary_chunk_size', 'md5_memory_limit',
-  'media_extensions', 'minimal_chunk_size', 'mountid', 'object_acl', 'protocol', 'public_access', 'root_prefix',
+  'media_extensions', 'minimal_chunk_size', 'mountid', 'no_head_size', 'no_head_time', 'object_acl', 'protocol', 'public_access', 'root_prefix',
   'scope_access', 'scope_role', 'service', 'share_name', 'shared_folder', 'speedup_file_patterns', 'speedup_max_disk',
   'speedup_max_memory', 'sse_customer_algorithm', 'storage_class', 'storage_policy', 'storage_tier', 'test_mode',
   'token_expiry', 'tpslimit', 'upload_cutoff', 'upload_preset', 'upload_resume_limit', 'upload_tags',
@@ -113,15 +113,15 @@ const OAUTH_TOKEN = /^OAuth (?:token, as a JSON object|Access Token as a JSON bl
 
 /** S3 provider names as people know them; a provider missing here stops the generator (the test names it). */
 export const S3_NAMES: Readonly<Record<string, string>> = {
-  AWS: 'Amazon S3', Alibaba: 'Alibaba Cloud OSS', ArvanCloud: 'ArvanCloud', BizflyCloud: 'Bizfly Cloud', Ceph: 'Ceph',
+  AWS: 'Amazon S3', Alibaba: 'Alibaba Cloud OSS', ArvanCloud: 'ArvanCloud', Autonomys: 'Autonomys Auto Drive', BizflyCloud: 'Bizfly Cloud', Cellar: 'Clever Cloud Cellar', Ceph: 'Ceph',
   ChinaMobile: 'China Mobile Ecloud', Cloudflare: 'Cloudflare R2', Cubbit: 'Cubbit', DigitalOcean: 'DigitalOcean Spaces',
   Dreamhost: 'DreamHost DreamObjects', Exaba: 'Exaba', Fastly: 'Fastly Object Storage', FileLu: 'FileLu S5',
   FlashBlade: 'Pure Storage FlashBlade', GCS: 'Google Cloud Storage (S3 API)', HCP: 'Hitachi Content Platform',
   Hetzner: 'Hetzner Object Storage', HuaweiOBS: 'Huawei OBS', IBMCOS: 'IBM Cloud Object Storage', IDrive: 'IDrive e2',
-  ImpossibleCloud: 'Impossible Cloud', Intercolo: 'Intercolo', IONOS: 'IONOS Cloud', Leviia: 'Leviia', Liara: 'Liara',
+  ImpossibleCloud: 'Impossible Cloud', Infomaniak: 'Infomaniak Swiss Backup', Intercolo: 'Intercolo', IONOS: 'IONOS Cloud', Leviia: 'Leviia', Liara: 'Liara',
   Linode: 'Linode Object Storage', LyveCloud: 'Seagate Lyve Cloud', Magalu: 'Magalu Cloud', Mega: 'MEGA S4',
-  Minio: 'MinIO', Netease: 'Netease NOS', Outscale: 'Outscale OOS', OVHcloud: 'OVHcloud Object Storage',
-  Petabox: 'Petabox', Qiniu: 'Qiniu Kodo', Rabata: 'Rabata', RackCorp: 'RackCorp', Scaleway: 'Scaleway',
+  Minio: 'MinIO', Neon: 'Neon Object Storage', Netease: 'Netease NOS', Outscale: 'Outscale OOS', OVHcloud: 'OVHcloud Object Storage',
+  Petabox: 'Petabox', Qiniu: 'Qiniu Kodo', Rabata: 'Rabata', RackCorp: 'RackCorp', RelAix: 'RelAix.Storage', Scaleway: 'Scaleway',
   Scality: 'Scality', SeaweedFS: 'SeaweedFS', Selectel: 'Selectel', Servercore: 'Servercore',
   SpectraLogic: 'Spectra Logic', Storj: 'Storj', Synology: 'Synology C2', TencentCOS: 'Tencent COS', US3: 'UCloud US3',
   Wasabi: 'Wasabi', Zadara: 'Zadara', Zata: 'Zata', ZeroServices: 'Zero Services', Other: 'Other S3-compatible service',
@@ -135,7 +135,7 @@ const ACRONYMS: Readonly<Record<string, string>> = {
   api: 'API', url: 'URL', id: 'ID', ids: 'IDs', sse: 'SSE', kms: 'KMS', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256',
   sas: 'SAS', otp: 'OTP', http: 'HTTP', https: 'HTTPS', oauth: 'OAuth', msi: 'MSI', spn: 'SPN', tls: 'TLS', ssl: 'SSL',
   ca: 'CA', acl: 'ACL', s3: 'S3', aws: 'AWS', dns: 'DNS', ip: 'IP', uri: 'URI', pem: 'PEM', jwt: 'JWT', cdn: 'CDN',
-  az: 'Azure CLI', gcs: 'GCS', iam: 'IAM', sts: 'STS', ibm: 'IBM', utc: 'UTC', ttl: 'TTL', ua: 'User agent', b2: 'B2',
+  az: 'Azure CLI', gcs: 'GCS', iam: 'IAM', sts: 'STS', ibm: 'IBM', utc: 'UTC', ttl: 'TTL', ua: 'User agent', b2: 'B2', hns: 'Hierarchical namespace',
 };
 
 export class GenerateError extends Error {}

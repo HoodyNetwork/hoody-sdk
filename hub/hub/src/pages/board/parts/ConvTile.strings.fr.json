@@ -1,0 +1,15 @@
+{
+  "conv.needs": "Action requise",
+  "conv.running": "En cours",
+  "conv.opening": "Ouverture de la conversation",
+  "conv.placeholder": "Écrire à votre agent",
+  "conv.send.notSent": "Message non envoyé. Rien n’a été exécuté.",
+  "conv.send.again": "Envoyer maintenant",
+  "conv.send.unknown": "Ce message a peut-être déjà été envoyé. Vérifiez le chat avant de le renvoyer.",
+  "conv.send.dismiss": "Arrêter le suivi",
+  "conv.send.dismissed": "Si le message a été envoyé, il apparaîtra dans le chat.",
+  "conv.send.held": "Vérifiez d’abord le chat : votre dernier message a peut-être déjà été envoyé",
+  "conv.send.unresolved": "Un message précédent dans ce chat reste en suspens. Vérifiez-le d’abord.",
+  "conv.stop.unknown": "La demande d’arrêt a peut-être abouti. Le chat indique quand le tour se termine.",
+  "conv.stop.refused": "Le tour n’a pas été interrompu."
+}

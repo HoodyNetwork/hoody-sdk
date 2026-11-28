@@ -405,18 +405,15 @@ describe('recon: random interleavings keep every approval visible and never send
   for (const seed of seeds) it(`seed ${seed}`, async () => { await randomRun(seed, steps); }, 120_000);
 });
 
-// Seeds the wide search (3000 seeds x 150 steps) once failed on, each kept as a regression: 24 (a newer turn key from
-// another tab overwrote a pending one: kw), 44 (a snapshot read inside a resolution frame brought a decided gate back;
-// the agent resolves before it reports), 73 (a send stored an older turn over another tab's newer one), 159 (a resync
-// read /state for its turn but not for the cards: the reopened stream started past a new gate), 211 (a silent
-// stream never watched again after one quiet check), 335 (a reload tied another turn to a pending key), 407 (a late
-// receipt for an older key cleared a newer key's w), 1077 (a snapshot read held across two re-attaches named an
-// incarnation the page never saw and took the book over: the epoch fence reads again). A later harness (storage wakes,
-// capture gaps, noise) changed those worlds, so a second search pinned new ones for the guards they no longer reach:
-// 45 (a late answer for an older key cleared a newer key's pending mark), 936 (no epoch fence on snapshot reads),
-// 135 and 262 (a gate only the resync's replay saw). A third search pinned 233 (two tabs storing and removing one
-// decision at one instant, without end: settled request ids (dg) are the evidence that ends it) and 661 (no epoch
-// fence on snapshot reads, which 936 no longer reaches).
+// Seeds from the wide search (3000 seeds x 150 steps) that reach the tricky interleavings, run at 150 steps. Between
+// them they guard: a newer turn key from another tab is never overwritten by a pending one (kw); a snapshot read inside
+// a resolution frame never brings a decided gate back (the agent resolves before it reports); a send never stores an
+// older turn over another tab's newer one; a resync reads /state for its turn and for the cards, so the reopened stream
+// never starts past a new gate; a silent stream is watched again after a quiet check; a reload never ties another turn
+// to a pending key; a late receipt or answer for an older key never clears a newer key's w or pending mark; a snapshot
+// read held across re-attaches never names an incarnation the page never saw (the epoch fence reads again, and every
+// snapshot read is fenced); a gate only the resync's replay sees is not lost; two tabs storing and removing one
+// decision at one instant settle, with settled request ids (dg) as the evidence that ends it.
 describe('recon: seeds the wide search found', () => {
   for (const seed of [24, 44, 73, 159, 211, 335, 407, 1077, 45, 936, 135, 262, 233, 661]) it(`seed ${seed} (150 steps)`, async () => { await randomRun(seed, 150); }, 120_000);
 });
@@ -493,7 +490,7 @@ describe('recon: named cases', () => {
     w.safety();
   });
   // H1..H3: three high-risk orderings, step for step.
-  it('H1 A recovers its older turn and takes B\'s stored turn, queues a follow-up, B ends unseen and its follow-up C parks; resume, then reload: C\'s card shows', async () => {
+  it('A recovers its older turn and takes B\'s stored turn, queues a follow-up, B ends unseen and its follow-up C parks; resume, then reload: C\'s card shows', async () => {
     const long: Beat[] = [{ k: 'text', text: 'b' }, ...Array.from({ length: 14 }, (): Beat => ({ k: 'tool', name: 'bash', summary: 'step' }))];
     const w = new World(11, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 'step' }], long, scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
@@ -521,7 +518,7 @@ describe('recon: named cases', () => {
     w.safety();
     expect(w.tabs.flatMap((t) => t.io.log).filter(([m]) => m === 'command')).toHaveLength(1);
   });
-  it('H2 a resume whose replay fails and whose reads hang, while the stream replays an old commit, never hides C\'s card (and a reload shows it)', async () => {
+  it('a resume whose replay fails and whose reads hang, while the stream replays an old commit, never hides C\'s card (and a reload shows it)', async () => {
     const w = new World(12, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 'step' }], [{ k: 'text', text: 'two' }], scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -547,7 +544,7 @@ describe('recon: named cases', () => {
     w.safety();
   });
   for (const reopened of [false, true]) {
-    it(`H3 a follow-up whose POST answer is still out when the turn ends; the next turn parks later: its card shows before the answer comes (${reopened ? 'dock closed and reopened' : 'dock open'})`, async () => {
+    it(`a follow-up whose POST answer is still out when the turn ends; the next turn parks later: its card shows before the answer comes (${reopened ? 'dock closed and reopened' : 'dock open'})`, async () => {
       const w = new World(13, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 'step' }], scripts.approval], holdQueued: true, queuedGapMs: 4000, pace: 300 });
       const a = await w.tab();
       w.send(a);
@@ -563,7 +560,7 @@ describe('recon: named cases', () => {
       expect(a.io.log.filter(([m]) => m === 'command')).toHaveLength(1);
     });
   }
-  it('B1 suspended before the turn ends; the next turn starts and parks before the resume', async () => {
+  it('suspended before the turn ends; the next turn starts and parks before the resume', async () => {
     const w = new World(21, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }], scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -578,7 +575,7 @@ describe('recon: named cases', () => {
     expect(w.agent.parked(w.sid()!).lead.every((id) => c.some((x) => x.id === id))).toBe(true);
     w.safety();
   });
-  it('B6 reopened in the gap after one turn ended and before the next started', async () => {
+  it('reopened in the gap after one turn ended and before the next started', async () => {
     const w = new World(26, { script: [[{ k: 'text', text: 'one' }], scripts.approval], holdQueued: true, pace: 600 });
     const a = await w.tab();
     w.send(a);
@@ -591,7 +588,7 @@ describe('recon: named cases', () => {
     expect(w.agent.parked(w.sid()!).lead.every((id) => c.some((x) => x.id === id))).toBe(true);
     w.safety();
   });
-  it('B2 a late successful POST for an older turn never hides the newer turn\'s card (and a reload shows it)', async () => {
+  it('a late successful POST for an older turn never hides the newer turn\'s card (and a reload shows it)', async () => {
     const w = new World(22, { script: [[{ k: 'text', text: 'one' }], [{ k: 'text', text: 'two' }], scripts.approval], pace: 200 });
     const a = await w.tab();
     w.send(a);
@@ -610,7 +607,7 @@ describe('recon: named cases', () => {
     await w.reload(a);
     await w.recovered();
   });
-  it('B3 a stale receipt for an older turn never marks the newer turn done or hides its card', async () => {
+  it('a stale receipt for an older turn never marks the newer turn done or hides its card', async () => {
     const w = new World(23, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }], scripts.approval], pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -625,7 +622,7 @@ describe('recon: named cases', () => {
     w.safety();
     await w.recovered();
   });
-  it('B4 a receipt that lands after the history was read again never settles the newer turn', async () => {
+  it('a receipt that lands after the history was read again never settles the newer turn', async () => {
     const w = new World(24, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }], scripts.approval], pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -642,7 +639,7 @@ describe('recon: named cases', () => {
     w.safety();
     await w.recovered();
   });
-  it('B5 a late command read, a store merge and a Dismiss of the old row leave the newer card alone', async () => {
+  it('a late command read, a store merge and a Dismiss of the old row leave the newer card alone', async () => {
     const w = new World(25, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }, { k: 'text', text: 'done' }], scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -663,7 +660,7 @@ describe('recon: named cases', () => {
     w.safety();
     await w.recovered();
   });
-  it('B7 a reload of a completed record whose follow-up has no command id still shows the follow-up turn\'s card', async () => {
+  it('a reload of a completed record whose follow-up has no command id still shows the follow-up turn\'s card', async () => {
     const w = new World(27, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }], scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -679,7 +676,7 @@ describe('recon: named cases', () => {
     await w.recovered();
     expect(Object.values(a.eng.getSnapshot().conv.users).some((u) => u.via === 'command' && u.state === 'unknown')).toBe(true);
   });
-  it('B8 a follow-up POST out across the turn\'s end, answered after the next turn parked: card stays, row settles', async () => {
+  it('a follow-up POST out across the turn\'s end, answered after the next turn parked: card stays, row settles', async () => {
     const w = new World(28, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }], scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -695,7 +692,7 @@ describe('recon: named cases', () => {
     w.safety();
     await w.recovered();
   });
-  it('B9 Recent says unknown, not Done, over a follow-up whose outcome is unknown', async () => {
+  it('Recent says unknown, not Done, over a follow-up whose outcome is unknown', async () => {
     const w = new World(29, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }]], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -795,7 +792,7 @@ describe('recon: named cases', () => {
     await w.flush(2000);
     expect(cardsOf(a.eng.getSnapshot()).map((x) => x.id)).toEqual(w.agent.parked(w.sid()!).lead);
   });
-  it('K1 a turn key whose answer is lost, then another tab sends a newer turn: the older key stays stored, shows after a reload, and goes on Dismiss', async () => {
+  it('a turn key whose answer is lost, then another tab sends a newer turn: the older key stays stored, shows after a reload, and goes on Dismiss', async () => {
     const w = new World(37, { script: [[{ k: 'text', text: 'one' }], [{ k: 'text', text: 'two' }], [{ k: 'text', text: 'three' }]], pace: 100 });
     const a = await w.tab();
     w.send(a);
@@ -820,7 +817,7 @@ describe('recon: named cases', () => {
     expect(JSON.stringify(w.store.read(ACCOUNT).a[ACCOUNT]?.map((r) => r.kw ?? []))).not.toContain(lost);
     w.safety();
   });
-  it('K1 a late receipt for an older turn key leaves pending the newer key a tab sent and closed before its receipt', async () => {
+  it('a late receipt for an older turn key leaves pending the newer key a tab sent and closed before its receipt', async () => {
     const w = new World(71, { script: [[{ k: 'text', text: 'one' }], [{ k: 'text', text: 'two' }], [{ k: 'text', text: 'three' }]], pace: 100 });
     const a = await w.tab();
     w.send(a);
@@ -1007,7 +1004,7 @@ describe('recon: orderings, part 1', () => {
     expect(w.decide(a)).toBe(false);
     w.safety();
   });
-  it('A2 an older snapshot with the same watermark, landing after a newer one, keeps an unknown decision unknown', async () => {
+  it('an older snapshot with the same watermark, landing after a newer one, keeps an unknown decision unknown', async () => {
     const w = new World(45, { script: [scripts.approval], decisionLost: true, decisionLag: 120_000 });
     const a = await w.tab();
     w.send(a);
@@ -1037,7 +1034,7 @@ describe('recon: orderings, part 1', () => {
     expect(w.decide(a)).toBe(false);
     w.safety();
   });
-  it('A3 a snapshot whose watermark predates turn A\'s end shows turn B\'s approval; A\'s end and B\'s opening replay after it: the card shows throughout', async () => {
+  it('a snapshot whose watermark predates turn A\'s end shows turn B\'s approval; A\'s end and B\'s opening replay after it: the card shows throughout', async () => {
     const w = new World(46, { script: [[{ k: 'text', text: 'one' }, { k: 'tool', name: 'bash', summary: 's' }], scripts.approval], holdQueued: true, pace: 300 });
     const a = await w.tab();
     w.send(a);
@@ -1061,7 +1058,7 @@ describe('recon: orderings, part 1', () => {
     expect(seen, w.trace.join('\n')).toBe(true);
     w.safety();
   });
-  it('A4 an approval only the resync\'s replay saw shows within seconds while unrelated frames keep the stream busy', async () => {
+  it('an approval only the resync\'s replay saw shows within seconds while unrelated frames keep the stream busy', async () => {
     const steps = Array.from({ length: 8 }, (): Beat => ({ k: 'tool', name: 'bash', summary: 'step' }));
     const o: Partial<FakeOptions> = { script: [[{ k: 'text', text: 'one' }], [{ k: 'text', text: 'b' }, ...steps, ...scripts.approval]], pace: 300, replayGapMs: 800, noiseMs: 1000 };
     // Both runs are the same deterministic world: the first finds when the other tab's gate parks.
@@ -1090,7 +1087,7 @@ describe('recon: orderings, part 1', () => {
     expect(cardsOf(a.eng.getSnapshot()).map((c) => c.id), w.trace.join('\n')).toEqual(lead);
     w.safety();
   });
-  it('A5 nine decisions with unknown outcomes: at most eight go out, and none is decidable again after a reload', async () => {
+  it('nine decisions with unknown outcomes: at most eight go out, and none is decidable again after a reload', async () => {
     const gates = Array.from({ length: 9 }, (_, i) => ({ tool: 'bash', params: { command: 'make ' + i } }));
     const w = new World(48, { script: [[{ k: 'text', text: 'Nine lanes.' }, { k: 'lanes', gates }]] });
     const a = await w.tab();
@@ -1108,7 +1105,7 @@ describe('recon: orderings, part 1', () => {
     expect(w.decide(a)).toBe(false);
     w.safety();
   });
-  it('A5 ten tabs each send a message that never leaves: no key is forgotten', async () => {
+  it('ten tabs each send a message that never leaves: no key is forgotten', async () => {
     const w = new World(49, { script: [[{ k: 'text', text: 'one' }]] });
     const first = await w.tab();
     w.send(first);
@@ -1331,7 +1328,7 @@ describe('recon: orderings, part 2', () => {
     expect(pick(b, g)?.decidable, w.trace.join('\n')).toBe(true);
     w.safety();
   });
-  it('A1 another tab\'s ordinary save that read the store before this tab\'s claim never leaves the claim lost', async () => {
+  it('another tab\'s ordinary save that read the store before this tab\'s claim never leaves the claim lost', async () => {
     const w = new World(62, { script: [scripts.approval], decisionLost: true, decisionLag: 120_000 });
     const a = await w.tab();
     w.send(a);
@@ -1353,7 +1350,7 @@ describe('recon: orderings, part 2', () => {
     expect(w.decide(b)).toBe(false);
     w.safety();
   });
-  it('A1 a third tab\'s stale save drops another tab\'s decision from the store: a tab that took it in never offers the card meanwhile', async () => {
+  it('a third tab\'s stale save drops another tab\'s decision from the store: a tab that took it in never offers the card meanwhile', async () => {
     const w = new World(69, { script: [scripts.approval], decisionLost: true, decisionLag: 120_000 });
     const a = await w.tab();
     w.send(a);
@@ -1375,7 +1372,7 @@ describe('recon: orderings, part 2', () => {
     expect(Object.keys(w.store.read(ACCOUNT).a[ACCOUNT]?.[0]?.da ?? {})).toHaveLength(1);
     w.safety();
   });
-  it('A1 a decision another tab settled is not stored again by the tab that sent it, while that tab has not seen the end yet', async () => {
+  it('a decision another tab settled is not stored again by the tab that sent it, while that tab has not seen the end yet', async () => {
     const w = new World(70, { script: [scripts.approval], decisionLost: true, decisionLag: 3000 });
     const a = await w.tab();
     w.send(a);
@@ -1393,7 +1390,7 @@ describe('recon: orderings, part 2', () => {
     await w.flush(2000);
     w.safety();
   });
-  it('A3 eight decisions settled while their answers were out, the page closed, the replay moved on: the next approval is decidable', async () => {
+  it('eight decisions settled while their answers were out, the page closed, the replay moved on: the next approval is decidable', async () => {
     const gates = Array.from({ length: 8 }, (_, i) => ({ tool: 'bash', params: { command: 'make ' + i } }));
     const w = new World(63, { ringMax: 6, script: [[{ k: 'text', text: 'Eight lanes.' }, { k: 'lanes', gates }, { k: 'text', text: 'Now one more.' }, { k: 'confirm', tool: 'bash', params: { command: 'deploy' } }]] });
     const a = await w.tab();
@@ -1412,7 +1409,7 @@ describe('recon: orderings, part 2', () => {
     w.safety();
     await w.recovered();
   });
-  it('A2 a tab opened while another tab\'s decision was stored never stores it again after that tab\'s refusal', async () => {
+  it('a tab opened while another tab\'s decision was stored never stores it again after that tab\'s refusal', async () => {
     const w = new World(65, { script: [scripts.approval], rateLimitOnce: true });
     const a = await w.tab();
     w.send(a);
@@ -1433,7 +1430,7 @@ describe('recon: orderings, part 2', () => {
     expect(cardsOf(b.eng.getSnapshot()).map((c) => c.decidable), w.trace.join('\n')).toEqual([true]);
     w.safety();
   });
-  it('A2 a save that runs before this tab hears another tab\'s refusal never stores that decision again', async () => {
+  it('a save that runs before this tab hears another tab\'s refusal never stores that decision again', async () => {
     const w = new World(66, { script: [scripts.approval], rateLimitOnce: true });
     const a = await w.tab();
     w.send(a);
@@ -1456,7 +1453,7 @@ describe('recon: orderings, part 2', () => {
     expect(cardsOf(b.eng.getSnapshot()).map((c) => c.decidable), w.trace.join('\n')).toEqual([true]);
     w.safety();
   });
-  it('A3 a snapshot that went out before another tab\'s decision was taken in never retires it', async () => {
+  it('a snapshot that went out before another tab\'s decision was taken in never retires it', async () => {
     const w = new World(67, { script: [[{ k: 'text', text: 'one' }], scripts.approval], decisionLost: true, decisionLag: 120_000 });
     const a = await w.tab();
     w.send(a);
@@ -1476,7 +1473,7 @@ describe('recon: orderings, part 2', () => {
     expect(pick(b, g)?.decidable, w.trace.join('\n')).toBe(false);
     w.safety();
   });
-  it('A3 a snapshot that shows a gate before its ref never retires another tab\'s decision on it', async () => {
+  it('a snapshot that shows a gate before its ref never retires another tab\'s decision on it', async () => {
     const w = new World(68, { script: [[{ k: 'text', text: 'one' }], scripts.approval], refLagMs: 6000, decisionLost: true, decisionLag: 120_000 });
     const a = await w.tab();
     w.send(a);

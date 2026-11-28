@@ -7,7 +7,7 @@
 // | 2 | Token mount (core's purge follower skips token sessions), the client says revoked: the mount still ends, reason expired; signed-out on a token mount reads signed-out | 'token notices end the mount' |
 // | 3 | Account mount, a request after boot ANSWERED 401 with no notice at all: the adapter purges ('expiry'), the mount ends expired (never signed-out), the notice listener is unsubscribed, and nothing reaches the client after the end | 'account expiry' |
 // | 4 | A notice for another sid changes nothing | 'other sid' |
-// | 6 | Strict globals on (the live default), a computer page with no agent routing (the seam names no proxy domain): the page shows its couldn't-load state, nothing reads `document`, the mount quits ok with no trap (F11) | 'no agent routing, no trap' |
+// | 6 | Strict globals on (the live default), a computer page with no agent routing (the seam names no proxy domain): the page shows its couldn't-load state, nothing reads `document`, the mount quits ok with no trap | 'no agent routing, no trap' |
 // | 5 | Account mount started on a realm, GET /realms answering late: a list that names the realm keeps it selected and the page's realm calls go to that realm's host; a list WITHOUT it falls back to all realms, as on the web (never to another realm); no call ever goes to another realm's host. A token mount stays pinned and asks for no realm list | 'account realm, late realm list' |
 import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { api } from '../../core/api';

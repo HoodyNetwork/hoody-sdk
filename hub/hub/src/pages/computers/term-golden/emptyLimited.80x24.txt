@@ -5,11 +5,12 @@
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
                                                                               █
-                 ┌────────────────────────────────────────────┐               █
-                 │ No computers here yet                      │               █
-                 │                                            │               █
-                 │ Create your first computer to get started. │               █
-                 └────────────────────────────────────────────┘               █
+     ┌───────────────────────────────────────────────────────────────────┐    █
+     │ No computers here yet                                             │    █
+     │                                                                   │    █
+     │ This login can't get computers. Open Computers with a login that  │    █
+     │ can, such as the account owner's.                                 │    █
+     └───────────────────────────────────────────────────────────────────┘    █
                                                                               █
                                                                               █
                                                                               █
@@ -18,7 +19,6 @@
  ▸ What are realms and projects?                                              █
  ▸ Who can open my computer's programs?                                       █
  ▸ How does the firewall work, and what does No internet block?               █
- ▸ How do I use a computer as a proxy, and what is an exit?                   █
- ▸ How do I use my own domain for a web address?                              █
- ▸ How do I get a shell on my computer?
+ ▸ How do I use a computer as a proxy, and what is an exit?
+ ▸ How do I use my own domain for a web address?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

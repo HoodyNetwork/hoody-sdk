@@ -9,11 +9,11 @@
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Programs              │  │ Overview                                                                                  │
- Schedules             │  │ Memory                  32 GB                 Disk connection         VirtIO              │
- Scripts               │  │ CPUs                    8                     Screen                  Off                 │
- Logs                  │  │ Disk                    20 GB                 Open ports              0                   │
- Tunnels               │  │ Starts with             UEFI                  Starts with the         No                  │
- Notes                 │  │ TPM                     No                    computer                                    │
+ Schedules             │  │ Memory                32 GB                   Disk connection       VirtIO                │
+ Scripts               │  │ CPUs                  8                       Screen                Off                   │
+ Logs                  │  │ Disk                  20 GB                   Open ports            0                     │
+ Tunnels               │  │ Starts with           UEFI                    Starts with computer  No                    │
+ Notes                 │  │ TPM                   No                                                                  │
  AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
 ▌VMs                   │
                        │

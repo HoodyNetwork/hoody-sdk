@@ -1,6 +1,6 @@
 // Every request of the AI page goes to the SERVER the computer runs on (`container.server_name`, the host label
-// core/hosts.ts builds the agent's address from), never to the computer's display name. The AI page used to put the display name
-// there (`sunny-red-lemur`), so the agent's host was wrong. Here the real registry builds its engines, pinned engines, fork
+// core/hosts.ts builds the agent's address from), never to the computer's display name (`sunny-red-lemur`),
+// which would give a wrong agent host. Here the real registry builds its engines, pinned engines, fork
 // recovery and starters over a `liveIO` that records the target it is given; the address that target makes is asserted, and an
 // unknown server makes no address at all (nothing is sent, never a guessed host).
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -45,7 +45,7 @@ const last = () => targets().at(-1)!;
 const agentAddr = (t: Target) => buildPortUrl(t.project, t.container, 'agent', 1);
 const reg = async (): Promise<typeof Reg> => import('./registry');
 
-beforeEach(() => { resetApproversForTests(); resetStartersForTests(); setProxyDomain('hoody.test'); (globalThis as { __targets?: unknown[] }).__targets = []; });
+beforeEach(() => { resetApproversForTests(); resetStartersForTests(); setProxyDomain('cloud.test'); (globalThis as { __targets?: unknown[] }).__targets = []; });
 afterEach(async () => {
   (await reg()).resetRegistryForTests();
   resetStartersForTests();

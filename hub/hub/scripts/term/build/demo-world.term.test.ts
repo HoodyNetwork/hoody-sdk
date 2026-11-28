@@ -115,7 +115,7 @@ describe('the recorded sample world', () => {
     // notification links its help page): no subdomain of it, no other real domain.
     const reserved = /^hoody\.com$|(?:^|\.)(?:invalid|test|example|localhost|example\.(?:com|net|org))$/;
     expect(['hoody.com', 'a.example.com', 'x.demo.invalid'].every((h) => reserved.test(h))).toBe(true);
-    expect(['api.hoody.com', 'www.hoody.com', 'nothoody.com', 'hoody.com.evil.net', 'hoody.net'].some((h) => reserved.test(h))).toBe(false);
+    expect(['api.hoody.com', 'www.hoody.com', 'nothoody.com', 'hoody.com.evil.net', 'hoody-com.net'].some((h) => reserved.test(h))).toBe(false);
     const hosts = new Set<string>();
     for (const m of TEXT.matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) hosts.add(m[1]!.toLowerCase());
     for (const m of TEXT.matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g)) hosts.add(m[1]!.toLowerCase());
@@ -945,7 +945,7 @@ describe('what a person opens from a list (each page\'s own readers take it whol
     expect(list.tickets.map((t) => t.subject)).toEqual(DEMO_TICKETS.map((t) => t.subject));
     const froms = new Set<string>();
     for (const t of list.tickets) {
-      const th = selectThread(await c.request('GET', `/support/tickets/${t.id}`));
+      const th = selectThread(await c.request('GET', `/support/tickets/${t.id}`), t.id);
       expect(th.ticket).toEqual(t);
       expect(th.messages.length).toBeGreaterThan(0);
       // Oldest first once read; the newest message is the ticket's last message.
@@ -1160,7 +1160,7 @@ describe('what a person opens in a tab (each page\'s own readers take it whole)'
     }
     await expect(c.request('GET', '/projects/6a0000000000000000000009/permissions')).rejects.toEqual({ status: 404, code: 'NOT_FOUND' });
     const servers = [...new Set(computers.map((x) => (x as unknown as { server_id: string }).server_id))];
-    for (const id of servers) expect(commandsOf(await c.request('GET', `/servers/${id}/available-commands`)), id).not.toBeNull();
+    for (const id of servers) expect(commandsOf(await c.request('GET', `/servers/${id}/available-commands`), id), id).not.toBeNull();
     expect(parseNoticeList(await c.request('GET', '/abuse-notices?page=1&limit=100'))).not.toBeNull();
   });
 

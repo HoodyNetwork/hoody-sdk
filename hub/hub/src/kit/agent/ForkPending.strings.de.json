@@ -1,0 +1,14 @@
+{
+  "fp.title": "Zweig ab Antwort {{n}}",
+  "fp.titleWhole": "Zweig dieses Chats",
+  "fp.titleBad": "Zweig (Details nicht lesbar)",
+  "fp.making": "Wird verzweigt …",
+  "fp.unconfirmed": "Noch unbestätigt.",
+  "fp.checking": "Wird geprüft …",
+  "fp.result": "{{title}}: geprüft",
+  "fp.check": "Erneut prüfen",
+  "fp.hide": "Ausblenden",
+  "fp.hidden": "Ausgeblendet",
+  "fp.more": "Über unbestätigte Zweige",
+  "fp.elsewhere": "{{computer}} · {{realm}}: {{n}} unbestätigt"
+}

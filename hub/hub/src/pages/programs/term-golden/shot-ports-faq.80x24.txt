@@ -12,7 +12,7 @@
    - Web: a TCP port. It gets a web address, which carries HTTP
    (WebSockets included) and nothing else. The Hub does not check
    that the port speaks HTTP.
-   - Other: a UDP port, or a port number known for a service that             ▄
+   - Other: a UDP port, or a port number known for a service that
    is not the web, such as 22 (SSH) or 5432 (PostgreSQL). It                  █
    shows "No web address".                                                    █
                                                                               █

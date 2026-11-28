@@ -9,7 +9,7 @@
                        │  │ ! Your email address is not verified yet.                              [Resend email] │█
 On atlas ▾             │  │ ✓ Two-step sign-in is on.                                                             │█
  Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │█
- Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘▀
+ Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Scripts               │
  Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
  Tunnels               │  │ Profile                                                                               │

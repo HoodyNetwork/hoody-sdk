@@ -1,5 +1,5 @@
 // Acceptance tests (through seam.ts), group ENGINE: AskEngine + FakeAgent over the real journal on the production-faithful storage. The rule: an
-// unknown outcome is never shown as done or failed (C9), and an entry (evidence that a request may have left) leaves the store
+// unknown outcome is never shown as done or failed, and an entry (evidence that a request may have left) leaves the store
 // only on proof. Each test names the case it pins; the "control:" tests pin the baseline behaviour.
 //
 // FakeAgent.confirm() answers `{}`. The agent's documented success body is `{status:"ok"}` (openapi: "the
@@ -16,6 +16,8 @@ let w: World | null = null;
 afterEach(() => { w?.dispose(); w = null; });
 
 const unknownGate = (e: any) => e.getSnapshot().gates.some((g: any) => g.decision === 'unknown');
+// The gate key of the unknown decision the card shows: the one the person's Stop tracking names.
+const unknownKey = (e: any): string => [...e.attempts].find(([, x]: [string, any]) => x.status === 'unknown')![0];
 const decisions = (x: World) => storedEntries(x.fs).filter((e) => e.kind === 'decision');
 const lastUser = (e: any) => users(e.getSnapshot(), C).at(-1);
 const NOT_FOUND = { status: 404, code: 'not_found' };
@@ -180,9 +182,31 @@ describe('an unreadable request store concludes nothing about an adopted decisio
     });
     expect(reached.length).toBeGreaterThanOrEqual(1);
   });
+  it('a dismiss that names no gate frees nothing: the unknown decision stays stored and shown (never "whichever is unknown now")', async () => {
+    const { a } = await adopted();
+    expect(decisions(w!).length).toBeGreaterThan(0);
+    (a as unknown as { dismissDecision(k?: string, tok?: number): boolean }).dismissDecision(undefined, a.canDismiss() || 0);
+    await w!.flush(50);
+    expect(decisions(w!).length, 'a dismiss with no gate removed the decision entry').toBeGreaterThan(0);
+    expect(unknownGate(a)).toBe(true);
+  });
+  it('a stale tok (the card drawn for another attempt) frees nothing; the tok canDismiss hands out frees exactly that attempt', async () => {
+    const { a } = await adopted();
+    const k = unknownKey(a);
+    const tok = a.canDismiss(k);
+    expect(typeof tok).toBe('number');
+    expect(a.dismissDecision(k, (tok as number) + 1)).toBe(false);
+    await w!.flush(50);
+    expect(decisions(w!).length, 'a stale tok removed the decision entry').toBeGreaterThan(0);
+    expect(unknownGate(a)).toBe(true);
+    expect(a.dismissDecision(k, tok as number)).toBe(true);
+    await w!.flush(50);
+    expect(decisions(w!)).toHaveLength(0);
+    expect(unknownGate(a)).toBe(false);
+  });
   it('control: after A dismisses the decision and the store is readable, B drops it (a successful scan is authoritative)', async () => {
     const { a, b } = await adopted();
-    a.dismissDecision();
+    a.dismissDecision(unknownKey(a), a.canDismiss(unknownKey(a)) as number);
     await w!.flush(50);
     expect(decisions(w!)).toHaveLength(0);
     b.wake();
@@ -205,7 +229,13 @@ describe('storage events: another tab\'s change reaches this tab\'s engines', ()
     await w.flush(900);
     w.listen(a);
     expect(unknownGate(a)).toBe(true);
-    w.asB(() => b.dismissDecision());
+    // B holds the attempt imported from A (own false): it is freed only by the tok B's card was drawn with (the warned path).
+    const kb = unknownKey(b);
+    expect((b as any).attempts.get(kb).own, 'B holds an attempt imported from A').toBe(false);
+    const tb = b.canDismiss(kb);
+    expect(typeof tb).toBe('number');
+    expect(w.asB(() => b.dismissDecision(kb, (tb as number) + 1)), 'a stale tok frees nothing, imported or not').toBe(false);
+    w.asB(() => b.dismissDecision(kb, tb as number));
     await settleReal(5);
     await w.flush(400);
     expect(w.fs.events.some((e) => e.key === REQ), 'A heard the request store change').toBe(true);
@@ -242,7 +272,7 @@ describe('a conversation reset during the "sending" notification strands no neve
     expect(posts(w.agent, 'create')).toHaveLength(1);
     expect(eng.record?.s).toBeTruthy();
   });
-  it('control: end() when the entry appears: no POST, no entry (fixed)', async () => {
+  it('control: end() when the entry appears: no POST, no entry', async () => {
     w = world();
     const eng = await w.dock();
     let did = false;

@@ -1,0 +1,11 @@
+{
+  "trim.title": "Hapus semua setelah ini?",
+  "trim.go": "Hapus",
+  "trim.body": "Balasan ini dan semua yang sebelumnya tetap ada. Semua setelahnya dihapus dan tidak dapat dipulihkan.",
+  "trim.blocked": "Selesaikan dulu perubahan nama, penutupan, atau penghapusan chat ini.",
+  "trim.busy": "Balasan sedang berlangsung. Coba lagi setelah selesai.",
+  "trim.cannot": "Chat ini tidak dapat dipangkas di sini.",
+  "trim.gone": "Chat ini tidak terbuka di komputernya, sehingga tidak ada yang dihapus.",
+  "trim.failed": "Tidak ada yang dihapus.",
+  "trim.refused": "Agen tidak menghapus apa pun."
+}

@@ -1,0 +1,22 @@
+{
+  "progress": "第 {{now}} 步，共 {{total}} 步",
+  "partial": "已完成 {{done}} 项，共 {{total}} 项",
+  "ready": "就绪",
+  "stuck": "需要你处理",
+  "count": "{{done}}/{{total}}",
+  "state.done": "完成",
+  "state.now": "进行中",
+  "state.next": "未开始",
+  "state.stuck": "需要你处理",
+  "cards.role": "轮播",
+  "cards.slide": "卡片",
+  "cards.place": "第 {{n}} 张，共 {{total}} 张",
+  "cards.controls": "卡片控制",
+  "cards.prev": "上一张卡片",
+  "cards.next": "下一张卡片",
+  "cards.pause": "暂停轮播",
+  "cards.play": "播放轮播",
+  "cards.atStart": "这是第一张卡片。",
+  "cards.atEnd": "这是最后一步。",
+  "cards.stopped": "卡片轮播会在最后一步停止。"
+}

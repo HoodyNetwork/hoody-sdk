@@ -1,7 +1,7 @@
-// TEST ONLY, FROZEN. The Board types as persist.v1-frozen.ts was written against them (boards.ts before its noun rename):
-// the in-memory tile names its computer `container`, the old Hub storage shape that frozen parser reads and writes. boards.ts
-// renamed that field to `computer`; this copy keeps the old shape so the frozen parser compiles unchanged and keeps proving
-// that today's Hub reads what an old Hub tab wrote. Never edit it to follow boards.ts, and never import it from product code
+// TEST ONLY, FROZEN. A frozen copy of the stored Board types persist.v1-frozen.ts is written against: the in-memory tile
+// names its computer `container`, the older storage shape that frozen parser reads and writes.
+// boards.ts names that field `computer`; this copy keeps the older shape so the frozen parser compiles unchanged and keeps
+// proving that today's Hub reads what an older Hub version stored. Never edit it to follow boards.ts, and never import it from product code
 // (persist.v1-frozen.ts and persist.frozen.test.ts alone import it; persist.frozen.test.ts pins both files' bytes).
 import type { EmbedValue } from '../embed/build';
 import type { TileProgram } from '../embed/catalog';

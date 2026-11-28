@@ -16,7 +16,7 @@ On atlas ▾             │  ┃ ✓ │ Join the referral program?            
  Notes                 │  ┃   │                                                          │                           ┃█
  AI                    │  ┃  J│ • Referral credit pays for servers only. It is not cash: │                           ┃█
  VMs                   │  ┗━━━│ it can't be sent to another account or moved to AI, and  │━━━━━━━━━━━━━━━━━━━━━━━━━━━┛█
-                       │      │ it can't be withdrawn, except that Creators can ask      │                            █
+                       │      │ it can't be withdrawn, except that Creators can ask      │
 Account                │      │ Hoody support about withdrawing their credit.            │
  Plans & Billing       │  ┌───│ • You can't leave the program from the Hub.              │───────────────────────────┐
 ▌Referrals             │  │ Wh│                                                          │                           │

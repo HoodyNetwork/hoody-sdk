@@ -11,7 +11,7 @@
 //   - useFolder(c, path, enabled) lists one folder of one computer through the per-depth routes. A folder blockedPath
 //     refuses is never read. select turns a body that is not a listing into an error (never an empty folder).
 //   - useFilesChange(kind) sends one change (new folder, rename, delete, copy or move of a file, move of a folder)
-//     through core's C9 lock, keyed by the computer: one change at a time on a computer, across every tab, while one
+//     through core's unknown-outcome lock, keyed by the computer: one change at a time on a computer, across every tab, while one
 //     is out or may have gone through (core refuses the press: BUSY, READ_BACK_FIRST, HELD_BY_OTHER). A hold an
 //     earlier build filed per path holds it back too (not_sent HELD_OVERLAP). verdictOf(identity) says what this tab's
 //     read-back proved for THAT send (its `op`, one per press), so the page can say it (not copied, another item
@@ -21,10 +21,10 @@
 //     computer is refused (HELD_OVERLAP), and an upload is refused while a Files change is held or out there.
 //     Uploads do not pass core's change lock, so each side writes its own hold before it reads the other's: two
 //     tabs can never both send (both may refuse).
-import { api, can, onAuthPurge, outcomeOf, computerState, coreSource, heldAttempts, heldChanges, pickComputer, portAddress, queryClient, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type SourceTable } from '@core';
+import { api, can, onAuthPurge, outcomeOf, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { blockedPath, folderOf, joinPath, nameIn, parentOf, partsOf, rootListingOf, type Folder, type FreshFolder, type Rules } from './logic';
-import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type Mounts } from './plan';
+import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type MountRef, type Mounts } from './plan';
 import { compareTrees, manifestOf, walkTree, type Compare, type Got, type Manifest, type Walk } from './tree';
 import { metaOf as uploadMetaOf, type UploadMeta } from './upload';
 import { archiveListRoute, copyRoute, deleteRoute, extractHistoryRoute, extractRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute } from './routes';
@@ -53,7 +53,8 @@ export function computerOf(raw: unknown): FilesComputer | null {
   const c = obj(raw);
   const id = str(c.id);
   if (!id) return null;
-  const realms = Array.isArray(c.realm_ids) ? c.realm_ids.filter((x): x is string => typeof x === 'string') : undefined;
+  // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
+  const realms = Array.isArray(c.realm_ids) ? (realmSetOf(c.realm_ids) ?? []) : undefined;
   const scope = c.proxy_permissions_scope;
   // The same reading as the computers page's access(): a known scope wins; 'unknown', a null flag or no field at all
   // is not known; then the flag alone.
@@ -203,6 +204,16 @@ export function useFileHash(c: FilesComputer | undefined, path: string, enabled:
   const ok = !!c && n > 0 && !blockedPath(path) && !!c.project_id && !!c.server_name;
   useHeldReads('hash', c, useMemo(() => [path], [path]), enabled && ok);
   return source.useQuery<FileHash, FolderParams>('hash', paramsOf(c, path), { enabled: enabled && ok });
+}
+
+/** The computer's connected storage as last read: what an early check (Share's path check) may refuse on. Read while
+ *  `read` (Share a folder); otherwise only what an earlier read left (the planner's, the dialog's), never a request of
+ *  its own. Unread, failed or partial reads give what is known (none or some): a missing mount only leaves the check
+ *  to the server, never sends one the Hub knows it refuses. Shares the planner's `mounts` read. */
+const NO_MOUNTS: readonly MountRef[] = [];
+export function useKnownMounts(c: FilesComputer | undefined, read: boolean): readonly MountRef[] {
+  const q = source.useQuery<Mounts, FolderParams>('mounts', paramsOf(c, '/'), { enabled: read && !!c });
+  return (c && q.data?.items) || NO_MOUNTS;
 }
 
 /** Where each item resolves (realpath) and the computer's open storages, read fresh while `enabled` (the delete
@@ -492,7 +503,7 @@ export function useArchiveList(c: FilesComputer | undefined, path: string, enabl
   const ok = !!c && n > 0 && !blockedPath(path) && !!c.project_id && !!c.server_name;
   return source.useQuery<ArchiveList, FolderParams>('arch', paramsOf(c, path), { enabled: enabled && ok });
 }
-/** One change kind, through core's C9 lock: never sent twice; a lost answer is read back from the parent folder. */
+/** One change kind, through core's unknown-outcome lock: never sent twice; a lost answer is read back from the parent folder. */
 export function useFilesChange(kind: ChangeKind) {
   return useLockedChange<ChangeVars, unknown>(
     (v, _idem, ctx) => {
@@ -566,6 +577,15 @@ export function useHeldOn(computerId: string | undefined): readonly (HeldChange 
   return heldChanges(FILES_LOCK)
     .filter((h): h is HeldChange & { identity: ChangeIdentity } => obj(h.identity).computer === computerId && typeof obj(h.identity).kind === 'string')
     .sort((a, b) => b.at - a.at);
+}
+
+/** Files changes held that name no computer (an older build's record, converted on load: no sender, no identity).
+ *  One lock spans every computer (FILES_LOCK), so such a hold makes every Files change wait, and no computer's line
+ *  shows it (useHeldOn needs a computer and a kind). Rows as core nobodysHeld gives them, for the warned Stop tracking
+ *  that frees each by its hold token. */
+export function useUnnamedHeld(): readonly HeldRow[] {
+  useChangesVersion();
+  return nobodysHeld(FILES_LOCK).filter((h) => !(typeof obj(h.identity).computer === 'string' && typeof obj(h.identity).kind === 'string'));
 }
 
 /** Changes need an account session or a token with computers.actions.exec; read live. */

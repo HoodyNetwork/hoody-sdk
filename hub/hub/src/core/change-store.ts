@@ -1,4 +1,4 @@
-// change-store.ts: the stored copy of the C9 registry's held changes (changes.ts), so a hold survives a reload
+// change-store.ts: the stored copy of the unknown-outcome registry's held changes (changes.ts), so a hold survives a reload
 // and every tab of the account sees it.
 //
 // Contract, in plain words:

@@ -1,7 +1,6 @@
 // The AI page's key step closed on an unknown save leaves its
 // "may have gone through" toast (the step's own). Its Check again must still read once the step went, and close the toast on proof,
-// as the kit's KeySetup does (ProviderSetup.leave.test.tsx). Before, it returned false whenever the step was unmounted,
-// so the toast could never close.
+// as the kit's KeySetup does (ProviderSetup.leave.test.tsx), so the toast can close after the step is unmounted.
 import type { providers } from '@core';
 import { act, render, screen, userEvent, waitFor } from '@app/testing';
 import { useState } from 'react';
@@ -57,7 +56,7 @@ async function leaveUnknown(endpoint: boolean) {
   const auth = vi.fn(() => Promise.resolve(ok({ auth: { api_key_fingerprint: f.stored } })));
   const keyPut = vi.fn(() => Promise.resolve(err('pending', 'timeout')));
   const none = () => Promise.resolve(err('failed', 'unexpected', 500));
-  const over = { provider: () => Promise.resolve(endpoint ? def : err('failed', 'unexpected', 500)), keyPut, auth } as Partial<Api>;
+  const over = { provider: () => Promise.resolve(endpoint ? def : ok({ provider: { id: 'openai' } })), keyPut, auth } as Partial<Api>;
   const api = new Proxy(over as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : none) });
   const env: providers.Env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
   const onSaved = vi.fn();
@@ -96,7 +95,7 @@ describe('the AI page key step: the leave toast of an unknown save', () => {
       const auth = vi.fn(() => Promise.resolve(ok({ auth: { api_key_fingerprint: stored } })));
       const keyPut = vi.fn(() => Promise.resolve(err('pending', 'timeout')));
       const none = () => Promise.resolve(err('failed', 'unexpected', 500));
-      const over = { provider: () => Promise.resolve(endpoint ? def : err('failed', 'unexpected', 500)), keyPut, auth } as Partial<Api>;
+      const over = { provider: () => Promise.resolve(endpoint ? def : ok({ provider: { id: 'openai' } })), keyPut, auth } as Partial<Api>;
       const api = new Proxy(over as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : none) });
       const env: providers.Env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
       const onSaved = vi.fn();

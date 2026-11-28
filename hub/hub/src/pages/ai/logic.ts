@@ -9,8 +9,10 @@
 //   - Hoody AI is named by the Hub (core providers): its provider line reads as the Hub's own words, and a model
 //     or spend line under it shows a name or id only in Hoody's own form, else the generic word; every other
 //     provider is named as the agent names it.
-import { providers } from '@core';
-import { makeT, type StringVars } from '@kit';
+import { agent, providers } from '@core';
+import { makeT, rollupOf } from '@kit/pure';
+import type { StringVars } from '@kit';
+import { delegatedOf, parseAcpAgents } from './acp';
 import strings from './strings.en.json';
 import type { Catalogue, Checker, ClaudeCode, ClaudeState, Defaults, Model, Obj, Pay, Settled } from './types';
 
@@ -199,37 +201,47 @@ export function claudeOf(
     installHint: null,
     loginHint: null,
   };
-  out.selected = def === null ? false : def && def.ok && obj(def.body) ? def.body.delegated_agent === 'claude' : null;
+  // GET /acp/default, parsed (acp.ts delegatedOf): an answer that is not its shape is unknown, never Hoody's own agent.
+  const sel = def && def.ok ? delegatedOf(def.body) : null;
+  out.selected = def === null ? false : sel === null ? null : sel === 'claude';
   if (!acp || !acp.ok) {
-    if (acp && !acp.ok && acp.err.status === 404 && acp.err.code === 'unknown_agent') out.state = 'unavailable';
+    if (acp && !acp.ok && agent.noClaudeCode(acp.err)) out.state = 'unavailable';
     return out;
   }
-  // GET /acp/agents → {status, report:{agents:[…]}}
-  const report = obj(acp.body) ? acp.body.report : null;
-  const list = rows(report, 'agents');
-  const row = list.find((r) => obj(r) && r.name === 'claude') as Obj | undefined;
+  // GET /acp/agents, parsed (acp.ts parseAcpAgents): an answer that is not its shape is unknown; only a readable list
+  // without Claude Code reads unavailable.
+  const parsed = parseAcpAgents(acp.body);
+  if (!parsed) return out;
+  const row = parsed.claude;
   if (!row) {
     out.state = 'unavailable';
     return out;
   }
-  const is = row.install_state;
+  const is = row.installState;
   let s: ClaudeState;
-  if (row.missing_launcher === true || is === 'missing_launcher') s = 'agent_update';
+  if (row.missingLauncher || is === 'missing_launcher') s = 'agent_update';
   else if (is === 'probe_failure') s = 'check_failed';
-  else if (row.installed !== true || is === 'missing_binary') s = 'not_installed';
+  else if (!row.installed || is === 'missing_binary') s = 'not_installed';
   else if (is === 'unsupported_version') s = 'outdated';
-  else if (row.logged_in === 'logged_out') s = 'signed_out';
-  else if (row.logged_in === 'logged_in') s = 'signed_in';
+  else if (row.loggedIn === 'logged_out') s = 'signed_out';
+  else if (row.loggedIn === 'logged_in') s = 'signed_in';
   else s = 'sign_in_unknown';
   out.state = s;
-  out.enabled = row.enabled === true;
-  out.startable = row.startable === true;
-  out.loginVerified = row.login_verified === true;
-  out.setupUser = strOr(row.setup_user);
-  out.installHint = strOr(row.install_hint);
-  out.loginHint = strOr(row.login_hint);
+  out.enabled = row.enabled;
+  out.startable = row.startable;
+  out.loginVerified = row.loginVerified;
+  out.setupUser = strOr(row.setupUser);
+  out.installHint = strOr(row.installHint);
+  out.loginHint = strOr(row.loginHint);
   out.inUse = s === 'signed_in' && out.enabled && out.selected === true && out.startable;
   return out;
+}
+
+/** What the headline may say of Claude Code: 'ready' (chosen and in use), 'unready' (chosen, not in use), null (not chosen,
+ *  or the choice is unknown). */
+export function claudeHead(c: ClaudeCode | null): 'ready' | 'unready' | null {
+  if (!c || c.selected !== true) return null;
+  return c.inUse ? 'ready' : 'unready';
 }
 
 /** hoody | claude_code | unknown: what the helper runs on. */
@@ -486,9 +498,14 @@ export function problemOf(u: UsableResult, d: Defaults | null, models: readonly 
 }
 
 /** The subtitle: one plain sentence about what everything on this computer uses. */
-export function headline(d: Defaults, models: readonly Model[], computer: string): string {
+/** `claudeUnready`: Claude Code is chosen for chats but is not in use (claudeHead): the headline says so and never that the
+ *  computer chats with it, nor which agent answers meanwhile. */
+export function headline(d: Defaults, models: readonly Model[], computer: string, claudeUnready = false): string {
   const model = modelLabel(models, d.helper.effective);
-  if (d.helperBackend === 'claude_code') return t('page.headClaude', { computer, model });
+  // The two Claude Code headlines name only the Bots model ("runs Bots on …"): chats are Claude Code's.
+  const bots = modelLabel(models, d.bots.effective);
+  if (d.helperBackend === 'claude_code') return t('page.headClaude', { computer, model: bots });
+  if (claudeUnready) return t('page.headClaudeUnready', { computer, model: bots });
   if (d.helper.effective === d.bots.effective) return t(d.helper.effective === FREE ? 'page.headFree' : 'page.headModel', { computer, model });
   return t('page.headSplit', { computer, model, bots: modelLabel(models, d.bots.effective) });
 }
@@ -519,10 +536,6 @@ export function money(n: unknown): string {
   return n < 0.01 ? t('spend.lt') : `$${n.toFixed(2)}`;
 }
 
-function num(r: Obj, a: string, b: string): number {
-  const v = r[a] !== undefined ? r[a] : r[b];
-  return typeof v === 'number' && isFinite(v) ? v : 0;
-}
 /** An uncatalogued spend line's model, by its spec: the part after the provider, for a Hoody AI line only when the id is in Hoody's own form. */
 function lineModel(model: string, spec: string): string {
   return providers.publicId(spec) ? model.slice(model.indexOf('/') + 1) : '';
@@ -534,16 +547,19 @@ export interface SpendRow {
   provider: string;
   calls: number;
   rate: string;
+  /** The cost as shown (money()); `costUsd` is its number (0 when none), the column's sort value. */
   cost: string;
+  costUsd: number;
   other: boolean;
 }
 /**
- * The usage rollup → table rows. The rollup's Go field names (Model, Provider, Calls, SuccessRate,
- * TotalCostUSD) and snake_case are both read. Catalogued rows first, in the agent's order; then "Other
- * models", named by their spec without the provider prefix.
+ * The usage rollup → table rows, read through the kit's one rollup parser (`rollupOf`): null when the answer is not the
+ * rollup or any row is malformed (a cost that is not a number is never shown as "No cost recorded" or left out of the
+ * total). Catalogued rows first, in the agent's order; then "Other models", named by their spec without the provider prefix.
  */
-export function spendTable(body: unknown, models: readonly Model[]): { rows: SpendRow[]; total: number } {
-  const list = obj(body) && Array.isArray(body.rollup) ? (body.rollup as unknown[]) : rows(body, 'rollup');
+export function spendTable(body: unknown, models: readonly Model[]): { rows: SpendRow[]; total: number } | null {
+  const list = rollupOf(body);
+  if (!list) return null;
   const by: Record<string, Model> = {};
   const prov: Record<string, string> = {};
   for (const m of models) {
@@ -553,22 +569,21 @@ export function spendTable(body: unknown, models: readonly Model[]): { rows: Spe
   const out: SpendRow[] = [];
   let total = 0;
   list.forEach((r, i) => {
-    if (!obj(r)) return;
-    const model = String(r.Model !== undefined ? r.Model : (r.model ?? ''));
-    let p = String(r.Provider !== undefined ? r.Provider : (r.provider ?? ''));
+    const model = r.model;
+    let p = r.provider;
     const spec = model.indexOf('/') > 0 ? model : `${p}/${model}`;
     const m = by[spec];
-    const cost = num(r, 'TotalCostUSD', 'total_cost_usd');
+    const cost = r.cost;
     p = p || spec.slice(0, spec.indexOf('/'));
-    const rate = r.SuccessRate !== undefined ? r.SuccessRate : r.success_rate;
-    total += cost > 0 ? cost : 0;
+    total += cost;
     out.push({
       id: `${i}:${spec}`,
-      label: m ? m.label : lineModel(model, spec) || generic('provider'),
+      label: m ? m.label : lineModel(model, spec) || generic('model'),
       provider: m ? m.providerLabel : (str(prov[p]) ? prov[p] : '') || generic('provider'),
-      calls: num(r, 'Calls', 'calls'),
-      rate: typeof rate === 'number' && isFinite(rate) ? `${Math.round(rate * 100)}%` : '',
+      calls: r.calls,
+      rate: `${Math.round(r.successRate * 100)}%`,
       cost: money(cost),
+      costUsd: cost,
       other: !m,
     });
   });

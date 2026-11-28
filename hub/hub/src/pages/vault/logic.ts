@@ -31,13 +31,15 @@ export function partitionQuery(p: Partition): { realm_id?: string } {
 export const KEY_MAX = 100;
 const KEY_RE = /^[a-zA-Z0-9._-]+$/;
 
-export type KeyProblem = 'empty' | 'too_long' | 'chars' | 'reserved';
+export type KeyProblem = 'empty' | 'too_long' | 'chars' | 'reserved' | 'dots';
 
 /** Why a NEW key name cannot be used (null: it can). hoody.* names belong to Hoody's own tools. */
 export function keyProblem(name: string): KeyProblem | null {
   if (!name) return 'empty';
   if (name.length > KEY_MAX) return 'too_long';
   if (!KEY_RE.test(name)) return 'chars';
+  // A path segment the route refuses unsent (core routes: '.' and '..').
+  if (name === '.' || name === '..') return 'dots';
   if (isHoodyKey(name)) return 'reserved';
   return null;
 }
@@ -86,13 +88,42 @@ export function rowsOf(answer: unknown): VaultRow[] {
   return out;
 }
 
+/** What this view saw when it read entries' values: for each key, the version its last read answered (the value read's
+ *  own updated_at, a valid timestamp) and whether that value was an envelope. A read without a valid version leaves none. */
+export type SeenEncrypted = ReadonlyMap<string, { readonly version: string; readonly encrypted: boolean }>;
+
+/** A version a read may be matched on: a timestamp the API writes (updated_at). '' or any other text never matches. */
+const isVersion = (v: string): boolean => v !== '' && Number.isFinite(Date.parse(v));
+
 /**
- * The lock hint: the reserved metadata.encrypted marker, or this view has seen the value is an envelope. False means
- * only "not marked": an envelope saved without the marker reads false until its value is read, so the words for
- * false never say "not encrypted".
+ * The lock hint. This view's own read of the entry's value at the very version the row shows decides it, envelope or
+ * plain, over the reserved metadata.encrypted marker (a plain value saved over an envelope can keep the old marker: the
+ * API keeps metadata a write leaves out). Otherwise the marker decides. A row or a read without a valid version never
+ * matches (an unversioned replacement is not called encrypted). False means only "not marked": an envelope saved without
+ * the marker reads false until its value is read, so the words for false never say "not encrypted".
  */
-export function looksEncrypted(row: Pick<VaultRow, 'key' | 'metadata'>, seen: ReadonlySet<string>): boolean {
-  return seen.has(row.key) || row.metadata?.encrypted === true;
+export function looksEncrypted(row: Pick<VaultRow, 'key' | 'metadata' | 'updated_at'>, seen: SeenEncrypted): boolean {
+  const v = seen.get(row.key);
+  if (v !== undefined && isVersion(v.version) && v.version === row.updated_at) return v.encrypted;
+  return row.metadata?.encrypted === true;
+}
+
+/** Records one value read at its version (envelope or plain); a read with no valid version clears the key (a stale
+ *  observation never outlives a read that contradicts it). Unchanged: the same map. */
+export function noteRead(seen: SeenEncrypted, key: string, version: string, encrypted: boolean): SeenEncrypted {
+  if (isVersion(version)) {
+    const was = seen.get(key);
+    if (was && was.version === version && was.encrypted === encrypted) return seen;
+    return new Map(seen).set(key, { version, encrypted });
+  }
+  return forgetSeen(seen, (k) => k === key);
+}
+
+/** Drops the observations `gone` names: a key deleted here, or one a fresh list of the partition no longer holds (a key
+ *  made again later is a new entry and never inherits what was seen of the old one). Unchanged: the same map. */
+export function forgetSeen(seen: SeenEncrypted, gone: (key: string) => boolean): SeenEncrypted {
+  if (![...seen.keys()].some(gone)) return seen;
+  return new Map([...seen].filter(([k]) => !gone(k)));
 }
 
 /** Metadata the API takes (JSON, at most 256 KB). */

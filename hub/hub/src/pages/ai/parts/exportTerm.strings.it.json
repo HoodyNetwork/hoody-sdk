@@ -1,0 +1,6 @@
+{
+  "export.copied": "Chat copiata in Markdown",
+  "export.copiedBody": "Il terminale non salva file. Incolla la chat in {{name}} o dove vuoi conservarla.",
+  "export.notCopied": "Chat non copiata",
+  "export.notCopiedBody": "Impossibile copiare la chat da questo terminale. La chat potrebbe essere troppo lunga. Esportala dall'Hub sul web per salvarla come file."
+}

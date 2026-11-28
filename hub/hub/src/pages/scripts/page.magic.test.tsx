@@ -56,7 +56,7 @@ const comp = { id: 'c1', name: 'atlas', handle: 'atlas.1111', state: 'on', serve
 const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
 const isDry = (c: Call) => !!c.body && typeof c.body === 'object' && (c.body as { dry_run?: unknown }).dry_run === true;
 const reply = (c: Call): Reply => {
-  if (c.url.includes('/exec/ops/settle')) return { status: 200, body: { opId: 'x', state: world.settle } };
+  if (c.url.includes('/exec/ops/settle')) return { status: 200, body: { opId: (c.body as { opId?: string } | null | undefined)?.opId, state: world.settle, ...(world.settle === 'forgotten' ? {} : { at: '2026-11-23T00:00:00.000Z' }), ...(world.settle === 'committed' ? { revision: null } : {}), ...(world.settle === 'refused' ? { code: 'REFUSED' } : {}) } };
   if (c.url.includes('/magic-comments/schema')) return { status: 200, body: world.schema ?? SCHEMA };
   if (c.url.includes('/magic-comments/read')) return { status: 200, body: { path: PATH, resolvedPath: PATH, revision: world.revision, comments: world.comments, warnings: world.warnings } };
   if (c.url.includes('/magic-comments/update')) {

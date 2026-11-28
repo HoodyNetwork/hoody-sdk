@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "Janela de 5 horas",
+  "rl.window.seven_day": "Janela semanal",
+  "rl.window.seven_day_opus": "Janela semanal do Opus",
+  "rl.window.seven_day_sonnet": "Janela semanal do Sonnet",
+  "rl.window.seven_day_overage_included": "Janela semanal do Fable",
+  "rl.window.overage": "Crédito de uso",
+  "rl.used": "{{window}} {{percent}}%",
+  "rl.usedResets": "{{window}} {{percent}}%, renova {{at}}",
+  "rl.resets": "{{window}}, renova {{at}}",
+  "rl.usedUp": "{{window}}: limite atingido",
+  "rl.usedUpResets": "{{window}}: limite atingido, renova {{at}}"
+}

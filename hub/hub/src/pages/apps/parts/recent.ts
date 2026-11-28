@@ -1,13 +1,13 @@
 // The recent list (hub_apps_recent_v2): the launches this account opened, handles and names only. Rows earlier
 // releases wrote are still read here (the older computer spellings below). It is what lets a reload or another tab still Stop or Check an
-// app, and what keeps C9 across them: a copy whose outcome is unknown stays listed and holds a second Open
+// app, and what keeps the unknown-outcome rule across them: a copy whose outcome is unknown stays listed and holds a second Open
 // of its app (a launch reads the list again first). Only a Dismiss the user confirms, warned that
 // opening again may start a second copy, takes it off.
 //
-// Stored: {v:2, rows:[{name, catalog_id?, app?, candidate?, asks_code?, opens_in, computer:{project, computer_id} (earlier releases wrote computer, and before that container, for the id; read, never written),
+// Stored: {v:2, rows:[{name, catalog_id?, app?, candidate?, asks_code?, opens_in, computer:{project, computer_id} (older stored rows may hold computer or container for the id; read, never written),
 // terminal_id, incarnation, command_id, launch_tag, display, kind?, web?:{port, path}, started_at}],
-// p?, left?, ack:[catalog_id]}. `left` (with command_id 0) is a terminal the core made and could not prove closed (its
-// leftover, C9): no command runs in it, it is never read or stopped, and its Remove (the core's discard) is its only
+// p?, left?, settled?, ack:[catalog_id]}. `left` (with command_id 0) is a terminal the core made and could not prove closed (its
+// leftover): no command runs in it, it is never read or stopped, and its Remove (the core's discard) is its only
 // action. `p` marks a Files launch: a value this Hub does not know (a newer
 // Hub's) is kept as UNKNOWN_P, still marked, so such a row never relaunches by its name. Never an access code, a setting's value or a command. Every read is checked; anything
 // unreadable is an empty list. `candidate` (logic candidateOf: a search row's source and candidate id) is what
@@ -22,8 +22,12 @@ const INCARNATION = /^[0-9a-f]{32}$/;
 const LAUNCH_TAG = /^[0-9a-f]{16}$/;
 /** logic candidateOf: a source, then the run kit's candidate id (data.ts keeps ids of at most 200 characters). */
 const CANDIDATE = /^(?:nix|pkgx|appimage|oci|registry|system|other|):[\x21-\x7e]{1,200}$/;
-// left: leftover terminals count apart from the 20 launches, so newer launches never push one out (C9).
-const LIMITS = { recent: 20, left: 32, name: 80, query: 200, catalogRows: 64 } as const;
+// recent: launches a read settled (`settled`: they hold no Open). open: launches not settled (their outcome may still be
+// unknown, so each holds a second Open of its app). left: leftover terminals. Each counts apart, so newer launches never
+// push out a launch that still holds an Open, nor a leftover. A launch is refused before it is sent while `open` are
+// not settled (openRoomLeft, parts/live.ts); what still goes over it (another tab, a lost Stop) takes settled room
+// (readRecent), so an unsettled launch is pushed out only past both bounds.
+const LIMITS = { recent: 20, open: 32, left: 32, name: 80, query: 200, catalogRows: 64 } as const;
 const OPENS_IN: Record<string, Opens> = { screen: 'screen', terminal: 'terminal', web: 'web' };
 const RUN_OPENS_IN: Record<string, Opens> = { window: 'screen', terminal: 'terminal', web: 'web' };
 const WIRE_OPENS_IN: Record<Opens, 'window' | 'terminal' | 'web'> = { screen: 'window', terminal: 'terminal', web: 'web' };
@@ -49,6 +53,9 @@ export interface StoredRow {
   p?: string;
   /** A leftover terminal (command_id 0): kept until the core's discard proves it closed. */
   left?: true;
+  /** A read proved where the launch stands and it holds no Open (logic heldOpen): it counts in the capped history.
+   *  Without it the launch may still be unresolved, and is kept apart from that cap (LIMITS.open). */
+  settled?: true;
 }
 export interface RecentDoc {
   v: 2;
@@ -71,7 +78,7 @@ const opensInOf = (w: unknown): Opens => (typeof w === 'string' && own(RUN_OPENS
 
 function normRow(r: unknown): StoredRow | null {
   if (!isObj(r) || !isObj(r.computer)) return null;
-  // Stored as computer:{project, computer_id}; rows earlier releases wrote have computer or container for the id (computerIdOf).
+  // Stored as computer:{project, computer_id}; older stored rows may have computer or container for the id (computerIdOf).
   const p = r.computer.project, c = computerIdOf(r.computer);
   if (typeof p !== 'string' || typeof c !== 'string' || !RID.test(p) || !RID.test(c)) return null;
   if (r.left != null && r.left !== true) return null;
@@ -84,6 +91,8 @@ function normRow(r: unknown): StoredRow | null {
     computer: { project: p, computer_id: c }, terminal_id: r.terminal_id, incarnation: r.incarnation, command_id: r.command_id as number, launch_tag: r.launch_tag, display: r.terminal_id,
     name, opens_in: typeof r.opens_in === 'string' && own(OPENS_IN, r.opens_in) ? (OPENS_IN[r.opens_in] as Opens) : 'terminal', started_at: r.started_at,
     ...(left ? { left: true as const } : {}),
+    // Anything but true is not settled: the row is kept as one that may still hold an Open (fails closed).
+    ...(!left && r.settled === true ? { settled: true as const } : {}),
   };
   if (r.catalog_id != null) {
     if (typeof r.catalog_id !== 'string' || !CATALOG_ID.test(r.catalog_id)) return null;
@@ -127,15 +136,20 @@ export function readRecent(doc: unknown): RecentDoc {
   if (!isObj(doc) || doc.v !== 2) return out;
   const seen = new Set<string>();
   if (Array.isArray(doc.rows)) {
-    let plain = 0, left = 0;
-    for (let i = 0; i < doc.rows.length && (plain < LIMITS.recent || left < LIMITS.left); i++) {
+    const rows: StoredRow[] = [];
+    for (let i = 0; i < doc.rows.length; i++) {
       const r = normRow(doc.rows[i]);
-      if (!r || seen.has(recentKey(r)) || (r.left ? left >= LIMITS.left : plain >= LIMITS.recent)) continue;
+      if (!r || seen.has(recentKey(r))) continue;
       seen.add(recentKey(r));
-      if (r.left) left++;
-      else plain++;
-      out.rows.push(r);
+      rows.push(r);
     }
+    // A launch not settled is never pushed out by a count while settled history is left to give: over its own bound
+    // (two tabs admitting at once, a lost Stop putting a settled launch back) it takes the room of the oldest settled
+    // rows. Only past both bounds is the oldest one dropped.
+    const open = rows.filter((r) => !r.left && !r.settled).slice(0, LIMITS.open + LIMITS.recent);
+    const settled = rows.filter((r) => !r.left && r.settled).slice(0, LIMITS.recent - Math.max(0, open.length - LIMITS.open));
+    const keep = new Set([...open, ...settled, ...rows.filter((r) => r.left).slice(0, LIMITS.left)]);
+    out.rows = rows.filter((r) => keep.has(r));
   }
   if (Array.isArray(doc.ack)) {
     for (let j = 0; j < doc.ack.length && out.ack.length < LIMITS.catalogRows; j++) {
@@ -146,11 +160,28 @@ export function readRecent(doc: unknown): RecentDoc {
   return out;
 }
 
+/** How many more unsettled launches the list can keep, with `out` launches of this tab sent and not stored yet (one
+ *  whose row progress already stored counts once, as that row): a new launch is sent only while this is above zero. */
+export function openRoomLeft(doc: unknown, out: number): number {
+  return LIMITS.open - readRecent(doc).rows.filter((r) => !r.left && !r.settled).length - out;
+}
+
 /** The document with row r first (replacing the same launch), capped. */
 export function addRecent(doc: unknown, r: StoredRow): RecentDoc {
   const d = readRecent(doc), row = normRow(r);
   if (!row) return d;
   return readRecent({ v: 2, rows: [row, ...d.rows.filter((x) => recentKey(x) !== recentKey(row))], ack: d.ack });
+}
+/** The document with the stored row of launch `key` (and launch tag `tag`) marked settled or not, in place (its order,
+ *  which decides what the cap drops, is kept); a launch not listed is not added. */
+export function settleRecent(doc: unknown, key: string, tag: string, settled: boolean): RecentDoc {
+  const d = readRecent(doc);
+  const rows = d.rows.map((x) => {
+    if (recentKey(x) !== key || x.launch_tag !== tag || x.left || !!x.settled === settled) return x;
+    const { settled: _was, ...rest } = x;
+    return settled ? { ...rest, settled: true as const } : rest;
+  });
+  return readRecent({ ...d, rows });
 }
 export function removeRecent(doc: unknown, key: string): RecentDoc {
   const d = readRecent(doc);

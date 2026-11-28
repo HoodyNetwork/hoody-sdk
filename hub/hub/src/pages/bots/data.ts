@@ -2,11 +2,11 @@
 //
 // Live: reads go through coreSource over the routes below (the real OpenAPI shapes, mapped in the
 // selects); changes go through useLockedChange over api(), so a change is never resent and a lost
-// answer is read back first (C9). Under a fixture transport (tests, hub:dev, hub:shots) both answer
+// answer is read back first. Under a fixture transport (tests, hub:dev, hub:shots) both answer
 // from fixtures. The page shows the Bots of every running computer of the selected realm: one list
 // read per computer (useBotLists), joined in useBots. Agent routes go to the Bot's own computer's
 // agent, Bot URL routes to the Hoody API.
-import { alive, api, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
+import { alive, api, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
 import { agentSignedOut, countryFlag, ipDetailsFrom, type IpDetails, type OutcomeKind } from '@kit';
 import { readBotMessage } from '@ask/io';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +16,7 @@ import { beginIssue, clearCode, offerCode } from './codes';
 import { MINT_LOCKED, botIdFromName, botKey, parseBotKey, zoneOfLinks, zoneOfUrl } from './logic';
 import { LABEL_WORDS, botModelLabel, specLabel } from './models.logic';
 import { startLogWaker } from './logstream';
-import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, rawDelegateIdle, rawListOk } from './parts/proofs';
+import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateIdle, rawListOk, uniqueKeyIds, type KeyFacts } from './parts/proofs';
 
 // ── types ───────────────────────────────────────────────────────────────────────────
 
@@ -254,6 +254,10 @@ export interface LinkKey {
   holderNote: string;
   createdAt: string;
   rotatedAt: string | null;
+  /** The key as a read-back proof may take it: the wire values only, never the display defaults above (an `enabled`
+   *  the answer left out is not "on"). null when a field the API always sends is missing or malformed; absent on a key
+   *  not read from the wire (a fixture). */
+  proof?: KeyFacts | null;
 }
 
 export interface Propagation {
@@ -598,7 +602,7 @@ export const ROUTES = {
   // Hoody API: the caller's address as Hoody sees it ("Add my IP"), and Bot URLs (links and keys)
   myIp: myIpRoute,
   // A computer's project, for its owner (Delete Bot: the API lists a computer's Bot URLs to its project's owner alone).
-  project: defineRoute({ method: 'GET', path: '/projects/:pid', scope: 'base' }),
+  project: projectReadRoute,
   urlList: defineRoute({ method: 'GET', path: '/bot-urls', scope: 'realm', query: ['project_id', 'computer_id', 'limit', 'cursor'] }),
   urlGet: defineRoute({ method: 'GET', path: '/bot-urls/:id', scope: 'realm' }),
   urlSuggest: defineRoute({ method: 'GET', path: '/bot-urls/suggest-label', scope: 'realm' }),
@@ -1036,8 +1040,16 @@ function createdChannelStated(c: Record<string, unknown> | undefined): boolean {
 function identityOf(i: Record<string, unknown> | undefined): { identity: NonNullable<Channel['identity']> } | undefined {
   if (!i) return undefined;
   const username = str(i.username).replace(/^@/, '');
-  const inviteUrl = /^https:\/\//.test(str(i.invite_url)) ? str(i.invite_url) : '';
-  return { identity: { name: str(i.name), username, inviteUrl } };
+  return { identity: { name: str(i.name), username, inviteUrl: discordInvite(i.invite_url) } };
+}
+
+const DISCORD_HOSTS = new Set(['discord.com', 'discordapp.com']);
+/** The agent's Discord invite link as the address the "Invite link" opens, or '' (shown as no link): https only, on Discord's own
+ *  host exactly (no subdomain, no other port), with no user name or password (`https://discord.com@evil.example/` names another host). */
+export function discordInvite(v: unknown): string {
+  let u: URL;
+  try { u = new URL(str(v)); } catch { return ''; }
+  return u.protocol === 'https:' && u.username === '' && u.password === '' && u.port === '' && DISCORD_HOSTS.has(u.hostname) ? u.href : '';
 }
 
 /** An owner code is redeemed only in direct messages set to owner-only or pairing; under any other policy the agent ignores it. A policy the Hub does not know yet is not blocked. */
@@ -1120,7 +1132,24 @@ export const keyOf = (k: Raw): LinkKey => ({
   holderNote: str(k?.holder_note),
   createdAt: str(k?.created_at),
   rotatedAt: str(k?.rotated_at) || null,
+  proof: keyFactsOf(k),
 });
+
+const strOrNull = (v: unknown): v is string | null => v === null || typeof v === 'string';
+/**
+ * A key's read-back facts from its wire answer (Hoody API keyView: every field is always sent; notes, holder note, expiry and
+ * rotation may be null). A field missing or of another type makes the key unknown (null): a proof never compares a
+ * default it filled in. The id must be a key id as the API issues it (parts/proofs.ts isBotKeyId): a blank, padded or cut
+ * one names no key, so the row is unknown and its list proves no key absent.
+ */
+export function keyFactsOf(k: Raw): KeyFacts | null {
+  if (!k) return null;
+  const allow = k.ipv4_allow;
+  if (!isBotKeyId(k.id) || typeof k.name !== 'string' || typeof k.enabled !== 'boolean' || typeof k.status !== 'string') return null;
+  if (!Array.isArray(allow) || !allow.every((a) => typeof a === 'string')) return null;
+  if (!strOrNull(k.expires_at) || !strOrNull(k.notes) || !strOrNull(k.holder_note) || !strOrNull(k.rotated_at)) return null;
+  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: [...(allow as string[])], expiresAt: k.expires_at, notes: k.notes ?? '', holderNote: k.holder_note ?? '', rotatedAt: k.rotated_at };
+}
 
 const LINK_STATUS: readonly LinkStatus[] = ['active', 'disabled', 'detached', 'frozen'];
 
@@ -1242,7 +1271,7 @@ const viewKey = (p: ViewParam): string => (typeof p === 'string' ? p : p.key);
  *  such a map is not known to have no link (useBotLink reads its computer's own list). */
 const LINKS_MORE = 'more';
 /** One page of GET /bot-urls as links by Bot key, marked LINKS_MORE when the answer says more pages follow. */
-function linkMap(raw: unknown): Record<string, BotLink | null> {
+export function linkMap(raw: unknown): Record<string, BotLink | null> {
   const d = obj(dataOf(raw));
   const out: Record<string, BotLink | null> = {};
   for (const u of arr(d?.bot_urls).map(obj)) {
@@ -1829,7 +1858,7 @@ export function useChannels(key: string | undefined) {
 }
 
 // ── changes ─────────────────────────────────────────────────────────────────────────
-// Each change returns the C9 outcome (done | pending | failed | not_sent | stale). A pending
+// Each change returns the change outcome (done | pending | failed | not_sent | stale). A pending
 // change is never sent again: the page shows "may have gone through", reads back, and only then
 // offers the action again (useLockedChange; under fixtures the fixture mutation answers).
 
@@ -1839,6 +1868,14 @@ export type RunOutcome = 'idle' | 'running' | OutcomeKind;
 export interface HeldSend {
   readonly identity: unknown;
   readonly hold: string;
+}
+
+/** The identity of the attempt a Change's banner shows: the hold tokens of the sends core holds for it now (one string,
+ *  equal across redraws while the same sends are held; another send held in their place makes another). The kit
+ *  OutcomeBanner's Stop tracking question belongs to it (`attempt`). Undefined in fixture mode (core holds none). */
+export function heldAttempt(c: { held?: () => ReadonlyArray<HeldSend> | undefined }): string | undefined {
+  const h = typeof c.held === 'function' ? c.held() : undefined;
+  return h ? h.map((x) => x.hold).join(' ') : undefined;
 }
 
 export interface Change<T, V> {
@@ -1851,10 +1888,14 @@ export interface Change<T, V> {
   details: Readonly<Record<string, unknown>> | undefined;
   idem: string | undefined;
   running: boolean;
+  /** The last held send was proved applied by a read-back, the one core runs right after the lost answer or a Check
+   *  again: its answer never arrived (a lost one-time secret stays lost). Cleared by the next press or reset. */
+  proved?: boolean;
   /** After pending: re-read the state; the action is offered again afterwards. */
   /** true only when the read proved the outcome (the lock was freed). */
   readBack: () => Promise<boolean>;
-  /** "May have gone through", acknowledged: frees this change without proof (the person was warned). */
+  /** "May have gone through", acknowledged: frees without proof the sends shown when it was rendered (the person was
+   *  warned; the kit warning keeps the Dismiss it opened with), each by its token, never one held after them. */
   dismiss: () => void;
   /** The sends core holds for this change in the current scope, read now: what dismiss() would free, each with its
    *  identity (createBot: { computerId }) and that very send's hold token. Fixture mode holds none: undefined. */
@@ -1892,7 +1933,41 @@ type Send = (v: any, idem: string) => Promise<unknown>;
 /** The change's lock id: it survives a remount, and one Bot's pending change never holds another Bot's. */
 // A change that is held per task carries the task in its id: another task's hold is not this one's pending state, and a dismiss frees only its own.
 // A create carries its computer (useCreateBot) the same way: another computer's held create is not this one's.
-export const changeId = (key: string, ctx: Record<string, unknown>): string => `bots.${key}.${String(ctx.botKey ?? ctx.linkId ?? ctx.computerId ?? '')}${typeof ctx.sessionId === 'string' && ctx.sessionId !== '' ? `.${ctx.sessionId}` : ''}`;
+// `slot`: an operation shown on its own (the Auto-approve pill's save beside Settings', a link delete beside the Bot's actions)
+// is its own change: its own pending state, sender and Dismiss, never the other banner's.
+export const changeId = (key: string, ctx: Record<string, unknown>): string => `bots.${key}.${String(ctx.botKey ?? ctx.linkId ?? ctx.computerId ?? '')}${typeof ctx.sessionId === 'string' && ctx.sessionId !== '' ? `.${ctx.sessionId}` : ''}${typeof ctx.slot === 'string' && ctx.slot !== '' ? `.${ctx.slot}` : ''}`;
+
+const isLinkDelete = (identity: unknown): boolean => obj(identity)?.action === 'deleteLink';
+/** The Auto-approve pill's save: the one field, no rules (LOCK_KEYS.saveSettings; Settings' Behaviour save carries more fields). */
+const isAutoSave = (identity: unknown): boolean => {
+  const o = obj(identity);
+  return o?.fields === 'yolo' && o.rules === false;
+};
+
+/**
+ * Operations of one change shown on their own (ctx.slot): the Auto-approve pill's save beside Settings', a link's delete
+ * beside the Bot's actions. They are ONE core change (coreId: one lock id, sender and stored record, the id every build
+ * filed them under), so core admits, refuses, reads back and frees them in its own store-lock turn whichever control or
+ * build sent them: a hold a previous build left is simply this build's hold. What differs is what each control SHOWS
+ * and may free: the held and running sends whose recorded identity is its own (`shows`). `none`: a control bound to
+ * nothing (a link delete with no link id) shows nothing and sends nothing. undefined: the change has no such split.
+ */
+export function holdView(key: string, ctx: Record<string, unknown>): { shows: (identity: unknown) => boolean; none?: true } | undefined {
+  const slot = typeof ctx.slot === 'string' ? ctx.slot : '';
+  if (key === 'saveSettings') return slot === 'auto' ? { shows: isAutoSave } : { shows: (i) => !isAutoSave(i) };
+  if (key === 'botAction') {
+    // Every link delete of the Bot (useHeldLinkDeletes): read only.
+    if (slot === 'links') return { shows: isLinkDelete, none: true };
+    if (slot.startsWith('link.')) {
+      const linkId = slot.slice('link.'.length);
+      return linkId === '' ? { shows: () => false, none: true } : { shows: (i) => isLinkDelete(i) && obj(i)?.linkId === linkId };
+    }
+    return { shows: (i) => !isLinkDelete(i) };
+  }
+  return undefined;
+}
+/** The id of the core change (lock, sender, stored holds) behind a hook's change id: the same without its slot (holdView). */
+export const coreChangeId = (key: string, ctx: Record<string, unknown>): string => changeId(key, { ...ctx, slot: undefined });
 
 /**
  * What a change shows: the core lock decides pending and running (every mount of the same change sees
@@ -1946,7 +2021,34 @@ export const IDENTITIES: Readonly<Record<string, (v: Record<string, unknown>) =>
   stopDelegate: (v) => ({ botKey: v.botKey, sessionId: v.sessionId, close: v.close === true }),
   // What the action was and the baseline its press saw (a resume: the paused count), ids and counts only.
   botAction: (v) => BOT_PROOFS.botAction.identity(v),
+  // A key's pause, resume, revoke or edit (an edit: digests of the fields it sent); a mint: digests of its fields and the
+  // key ids the press saw (parts/proofs.ts keyChange, mintKey).
+  keyChange: (v) => BOT_PROOFS.keyChange.identity(v),
+  mintKey: (v) => BOT_PROOFS.mintKey.identity(v),
 };
+
+/** The 'link' read-back answers ({ [botKey]: BotLink | null }) as the link index the key proofs read (parts/proofs.ts
+ *  LinkIndex): every link listed, never  (one link's read is no whole list). A malformed link is left out. */
+export function linkIndexOf(answers: readonly unknown[]): { complete: false; links: unknown[] } {
+  const links: unknown[] = [];
+  for (const a of answers) {
+    if (!a || typeof a !== 'object') continue;
+    for (const l of Object.values(a as Record<string, BotLink | null>)) {
+      if (!l || typeof l !== 'object' || typeof l.id !== 'string' || !Array.isArray(l.keys)) continue;
+      // The keys as the wire gave them (LinkKey.proof): one the answer did not fully give makes the link's key list unknown.
+      const facts = l.keys.map((k) => k.proof);
+      // Two rows under one id do not say which is the key: that list is unknown too.
+      const known = l.keysKnown === true && facts.every((f): f is KeyFacts => !!f) && uniqueKeyIds(facts as KeyFacts[]);
+      links.push({
+        id: l.id, botKey: '', botUid: '', label: l.label, ownerEnabled: l.ownerEnabled, cors: l.cors,
+        limits: Object.fromEntries(Object.entries(l.limits ?? {}).filter(([, n]) => typeof n === 'number')),
+        keysKnown: known,
+        keys: known ? (facts as KeyFacts[]) : [],
+      });
+    }
+  }
+  return { complete: false, links };
+}
 
 /**
  * The Bot action proof's read 0 (parts/proofs.ts botAction: a computer's own Bots list) from what a read-back fetched: each list
@@ -2030,6 +2132,10 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
     if ((identity as { action?: unknown } | null)?.action !== 'resume') return undefined;
     return BOT_PROOFS.botAction.proves(identity, [listProofAnswers(answers[0] ?? [])]) === 'applied' ? 'applied' : undefined;
   },
+  // A key change or a mint stuck as unknown is applied on the link's fresh read (parts/proofs.ts keyChange, mintKey): the key
+  // listed in the wanted state, gone from a known key list, or a new key the press did not see with the fields it set.
+  keyChange: (identity, answers) => (BOT_PROOFS.keyChange.proves(identity, [[linkIndexOf(answers[0] ?? [])]]) === 'applied' ? 'applied' : undefined),
+  mintKey: (identity, answers) => (BOT_PROOFS.mintKey.proves(identity, [[linkIndexOf(answers[0] ?? [])]]) === 'applied' ? 'applied' : undefined),
   // A gate decision stuck as unknown is applied once the Bot's view no longer shows that gate.
   decideGate: (identity, answers) => {
     const id = identity as { gate?: string; generation?: number; botKey?: string } | null;
@@ -2069,7 +2175,12 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
   // What the read-back reads: the change's read names (only this Bot's computer's, for a change keyed by Bot), or the
   // caller's own predicate (keyRevokeAllReads).
   const readPred = typeof reads === 'function' ? reads : readsOf(reads, parseBotKey(typeof ctx.botKey === 'string' ? ctx.botKey : undefined)?.computerId);
-  const locked = useLockedChange<unknown, T>(send as (v: unknown, idem: string) => Promise<T>, [readPred], id, { realm: true, quietCancel: true, ...(LOCK_KEYS[key] ? { lockKey: LOCK_KEYS[key] as (v: unknown) => unknown } : {}), ...(IDENTITIES[key] ? { identity: IDENTITIES[key] as (v: unknown) => unknown } : {}), ...(PROVES[key] ? { proves: PROVES[key] } : {}), ...(SECRET_ANSWERS.has(key) ? { secret: true } : {}) });
+  const lockOpts = { realm: true, quietCancel: true, ...(LOCK_KEYS[key] ? { lockKey: LOCK_KEYS[key] as (v: unknown) => unknown } : {}), ...(IDENTITIES[key] ? { identity: IDENTITIES[key] as (v: unknown) => unknown } : {}), ...(PROVES[key] ? { proves: PROVES[key] } : {}), ...(SECRET_ANSWERS.has(key) ? { secret: true } : {}) };
+  // The core change is the id without its slot: a slot's operation and its neighbour are one lock, shown apart (holdView).
+  const view = holdView(key, ctx);
+  const locked = useLockedChange<unknown, T>(send as (v: unknown, idem: string) => Promise<T>, [readPred], coreChangeId(key, ctx), lockOpts);
+  // held() and sending() are read on a render: a hold made or freed (here, another mount, another tab) renders again.
+  useChangesVersion();
   // The hook's own outcome, one slot per change id (`byId`; `at` is the id on screen). The pane stays mounted across a Bot
   // change, so a hook keyed by Bot or link gets another id then: the new id shows its own slot (idle at first, never the
   // last Bot's outcome), and the left slot is kept, so what only the hook knows (a guardrails save whose rules may have gone
@@ -2080,9 +2191,9 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
   // is keyed by its computer the same way (useCreateBot): a computer change shows that computer's slot.
   // `ctx`: the context captured at the press that wrote it. Live, a slot is shown only while that context lives
   // (core alive): a late answer after a realm switch, an account change or a sign-out renders nothing.
-  type Own = { outcome: RunOutcome; data?: T; code?: string; details?: Readonly<Record<string, unknown>>; idem?: string; ctx?: PressCtx };
+  type Own = { outcome: RunOutcome; data?: T; code?: string; details?: Readonly<Record<string, unknown>>; idem?: string; ctx?: PressCtx; proved?: true };
   const [slots, setSlots] = useState<{ at: string; byId: Readonly<Record<string, Own>> }>(() => ({ at: id, byId: {} }));
-  const offScreen = (o: Own): Own => (SECRET_ANSWERS.has(key) ? { outcome: o.outcome } : o);
+  const offScreen = (o: Own): Own => (SECRET_ANSWERS.has(key) ? { outcome: o.outcome, ...(o.proved ? { proved: true as const } : {}) } : o);
   // A SECRET_ANSWERS change's state without its answer (`data`, where the key rides); outcome, code and the rest kept.
   const withoutKey = (o: Own): Own => {
     if (!SECRET_ANSWERS.has(key)) return o;
@@ -2120,6 +2231,8 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
     // Running, a SECRET_ANSWERS change holds no earlier key either: reset refuses a running change, so a drop of the key
     // shown while this press is out (Done, leaving Link, a page hide) leaves nothing behind in the hook.
     // A slot written in a context that has died carries nothing of it into this press.
+    // A control bound to nothing (a link delete with no link read) has nothing to send to.
+    if (view?.none) return { outcome: 'not_sent', code: 'INPUT_INVALID' };
     setState((s) => ({ ...(s.ctx && !alive(s.ctx) ? {} : withoutKey(s)), outcome: 'running', ...(press ? { ctx: press } : {}) }));
     if (live) {
       const r = await locked.run(all);
@@ -2127,6 +2240,9 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
       if (r.cancelled) { const c = afterCancel(before); setState(c.state); return c.answer; }
       const held = r.code === 'READ_BACK_FIRST';
       setState({ outcome: held ? 'pending' : (r.outcome as OutcomeKind), data: r.data as T | undefined, code: r.code, details: r.details, idem: r.idem, ...(press ? { ctx: press } : {}) });
+      // Core's own read-back of a lost answer, of exactly that send (its hold): when it proves the send applied, the
+      // change says so as a Check again would. A hold dismissed or replaced while that read was out proves nothing.
+      if (r.proved) void r.proved.then((p) => p && setState((s) => (s.outcome === 'pending' ? { outcome: 'idle', proved: true, ...(s.ctx ? { ctx: s.ctx } : {}) } : s)));
       return { outcome: held ? 'not_sent' : (r.outcome as OutcomeKind), data: r.data as T | undefined, code: r.code };
     }
     try {
@@ -2140,14 +2256,31 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
       return { outcome: 'failed' };
     }
   };
+  // The sends this control shows, read now from core: its id's held sends whose identity is its own (holdView), each
+  // with that very send's hold token.
+  const heldNow = (): ReadonlyArray<HeldSend> => (live ? locked.held().filter((r) => !view || view.shows(r.identity)) : []);
+  const idle = (proved: boolean) => (s: Own): Own => ({ outcome: 'idle', ...(proved ? { proved: true as const } : {}), ...(s.ctx ? { ctx: s.ctx } : {}) });
   const readBack = async (): Promise<boolean> => {
-    if (live) {
-      const proved = await locked.readBack();
-      if (proved) setState({ outcome: 'idle' });
-      return proved;
+    if (!live) {
+      await Promise.all(fixtureReads.map((r) => r.refetch()));
+      setState({ outcome: 'idle' });
+      return true;
     }
-    await Promise.all(fixtureReads.map((r) => r.refetch()));
-    setState({ outcome: 'idle' });
+    const rows = heldNow();
+    if (rows.length === 1) {
+      // The one send shown, by its token: true only when THIS read proved that send applied and its free was stored
+      // (core readBack({ hold })). Then, and only then, the change says it was proved, whatever this mount's own state
+      // was (after a reload the hold is shown from storage while the hook's state is idle): a lost one-time secret is
+      // said lost. A lock found free some other way (dismissed or replaced while the read was out) is no proof.
+      if (await locked.readBack({ hold: rows[0]!.hold })) {
+        setState(idle(true));
+        return true;
+      }
+    } else if (rows.length > 1) await locked.readBack();
+    // A control with a view holds nothing more when none of its own sends is left; a change shown whole asks core.
+    else if (!view && !(await locked.readBack())) return false;
+    if (heldNow().length > 0) return false;
+    setState(idle(false));
     return true;
   };
   // Each row by its identity and hold (core dismissOne): a send that replaced one since it was shown is not freed.
@@ -2156,9 +2289,27 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
     if (freed) setState({ outcome: 'idle' });
     return freed;
   };
-  const pending = live && locked.state === 'pending';
-  const outcome = shownOutcome(live, locked.state, state.outcome);
-  return { run, outcome, data: state.data, code: state.code, details: state.details, idem: state.idem, running: outcome === 'running', readBack, dismiss: () => { if (live) locked.dismiss(); setState({ outcome: 'idle' }); }, held: () => (live ? locked.held() : undefined), dismissShown, reset: () => !pending && state.outcome !== 'pending' && state.outcome !== 'running' && setState({ outcome: 'idle' }) };
+  // The holds this render shows. The banner's warning keeps the Dismiss it had when it opened (kit OutcomeBanner), so that
+  // Dismiss frees exactly these, each by its own token (a lock that records no identity too, core dismissOne), never a
+  // hold sent after them: one that replaced them keeps the banner up, and the next Dismiss stands for it. None shown
+  // frees nothing. With a view they are this control's own only: its Dismiss never frees its neighbour's send.
+  const shownNow = heldNow();
+  // What core says of this control's part: pending while one of its sends is held, running while one is out (a send
+  // whose identity core does not know holds every control back), else free. A change shown whole: the lock's own state.
+  const lockState: 'free' | 'running' | 'pending' = !view || !live
+    ? locked.state
+    : shownNow.length > 0
+      ? 'pending'
+      : locked.state === 'running' && locked.sending().some((x) => x.identity === undefined || x.identity === null || view.shows(x.identity))
+        ? 'running'
+        : 'free';
+  const pending = live && lockState === 'pending';
+  const outcome = shownOutcome(live, lockState, state.outcome);
+  const dismiss = (): void => {
+    if (!live) return setState({ outcome: 'idle' });
+    void dismissShown(shownNow);
+  };
+  return { run, outcome, data: state.data, code: state.code, details: state.details, idem: state.idem, running: outcome === 'running', proved: state.proved === true, readBack, dismiss, held: () => (live ? heldNow() : undefined), dismissShown, reset: () => !pending && state.outcome !== 'pending' && state.outcome !== 'running' && setState({ outcome: 'idle' }) };
 }
 
 const botQuery = (v: { uid?: string; revision?: number }) => ({ expect_uid: v.uid, ...(v.revision !== undefined ? { expect_revision: v.revision } : {}) });
@@ -2300,7 +2451,12 @@ export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
   }
   try {
     const minted = await mintCall((scrub) => api(ROUTES.keyCreate, { ctx, params: { id: link.id }, body: { name: 'default', ipv4_allow: [], notes: '' }, scrub }));
-    return done('done', link, minted.secret);
+    // An answer that names no key, or whose key id is not one the API issues (blank, padded, cut: parts/proofs.ts
+    // isBotKeyId, the check the read-back proofs use), does not say which key was made: the person reads the Bot's keys
+    // (keyunknown). One that names its key but carried no secret: that key's one-time credential is lost, never "done"
+    // (rotate it).
+    if (!isBotKeyId(minted.key.id)) return done('keyunknown', link);
+    return minted.secret ? done('done', link, minted.secret) : done('keylost', link);
   } catch (e) {
     // Only the name refusal (the route keeps that code) means a key of this name is there; any other 409 (a held server's
     // SUBSERVER_DORMANT) made no key. The 2FA lockout (the other code the route keeps) made no key either, and has its own
@@ -2328,7 +2484,8 @@ export interface SavedSettings {
   revision?: number;
 }
 
-export const useSaveSettings = (c: BotCtx) =>
+/** `slot`: a save shown on its own (the Auto-approve pill: 'auto'), apart from the Settings drawer's (changeId). */
+export const useSaveSettings = (c: BotCtx, slot?: string) =>
   useChange<SavedSettings, { patch: SettingsPatch; uid?: string; revision?: number }>(
     'saveSettings',
     async (v: BotCtx & { patch: SettingsPatch }): Promise<SavedSettings> => {
@@ -2337,7 +2494,7 @@ export const useSaveSettings = (c: BotCtx) =>
       return revision !== undefined ? { revision } : {};
     },
     ['view', 'bots', 'computerBots'],
-    { ...c },
+    { ...c, ...(slot ? { slot } : {}) },
   );
 
 /**
@@ -2600,7 +2757,7 @@ export function useFrozenUid(open: boolean, key: string, viewUid: string | undef
 export type SayCheck = { t: 'found'; answer: SayAnswer } | { t: 'missing' } | { t: 'accepting' } | { t: 'unknown' };
 
 /**
- * A message to the Bot (C9): sent once with an Idempotency-Key. A lost answer is held (core's lock, kept across a reload) and never sent
+ * A message to the Bot: sent once with an Idempotency-Key. A lost answer is held (core's lock, kept across a reload) and never sent
  * again from here: Check again reads the message by the HELD key (GET /bots/{id}/messages/by-key/{key}); only a found message frees
  * the hold. A miss proves nothing (the key may have expired, or the message is still on its way), so it stays held until the person stops
  * tracking it. Only this page's own sends are judged (heldBy 'self').
@@ -2628,7 +2785,8 @@ export function useSay(botKey: string) {
   };
   const send = async (text: string) => m.mutateAsync({ botKey, text });
   const stopTracking = async () => (held?.hold ? m.dismiss({ botKey, text: '' }, held.hold) : false);
-  return { send, held: held !== undefined, check, checking, stopTracking, sending: m.isPending };
+  // `hold`: the held send's token, the identity of the attempt the banner shows (its Stop tracking question belongs to it).
+  return { send, held: held !== undefined, hold: held?.hold, check, checking, stopTracking, sending: m.isPending };
 }
 
 /**
@@ -2792,8 +2950,25 @@ export const useBotAction = (c: { botKey?: string; uid?: string; linkId?: string
       else await api(ROUTES[v.action], { ...botCall(v.botKey), query: q });
     },
     ['bots', 'computerBots', 'view', 'link', 'log'],
-    { ...c },
+    // A hook given a link (`linkId`, even an empty one: no link read yet) is that link's delete and nothing else: it shows,
+    // reads back and frees only that link's held delete (holdView), never the Bot's other actions, and with no link id it
+    // shows and sends nothing. Without one it is the Bot's actions, and shows no link delete.
+    { ...c, ...(c.linkId !== undefined ? { slot: `link.${c.linkId}` } : {}) },
   );
+
+const NO_SEND: Send = async () => {
+  throw { code: 'INPUT_INVALID' };
+};
+/**
+ * The links of this Bot whose delete may have gone through, by link id, read from the holds core keeps: they are there
+ * after a reload and while another link (a replacement) is shown, when the page itself no longer knows the deleted
+ * link's id. Each gets its own Check again and Stop tracking through useBotAction({ linkId }). Fixture mode holds none.
+ */
+export function useHeldLinkDeletes(botKey: string | undefined): readonly string[] {
+  const all = useChange<void, never>('botAction', NO_SEND, ['bots', 'computerBots', 'view', 'link', 'log'], { botKey, slot: 'links' });
+  const ids = (all.held() ?? []).map((r) => str(obj(r.identity)?.linkId)).filter((id) => id !== '');
+  return [...new Set(ids)].sort();
+}
 
 export const useCreateLink = (c: BotCtx) =>
   useChange<BotLink, { label: string; cors: boolean }>(
@@ -2902,23 +3077,29 @@ export const keyNotesTooLong = (s: string): boolean => Array.from(s).length > KE
 /** A new key carries a holder note only when there is one. */
 export const mintKeyBody = (f: KeyFields) => ({ name: f.name, ipv4_allow: f.allowlist, ...(f.expiresAt ? { expires_at: f.expiresAt } : {}), notes: f.notes, ...(f.holderNote ? { holder_note: f.holderNote } : {}) });
 
+/** An edit's fields: only those the person changed (a field left out is not sent, so a change made elsewhere since the
+ *  drawer opened, an address list say, is never overwritten by the form's older copy). */
+export type EditKeyFields = Partial<KeyFields>;
+
 /**
- * An edit sends every field as the form holds it, except an untouched holder note and an untouched expiry (left out, so the stored
- * ones stay); an empty note clears the note, and a null expiry clears the expiry. The API refuses an empty string as an expiry.
+ * An edit sends only the fields it carries (the ones the person changed); an empty note clears the note, and a null expiry
+ * clears the expiry. The API refuses an empty string as an expiry.
  */
-export const editKeyBody = (f: KeyFields) => ({
-  name: f.name,
-  ipv4_allow: f.allowlist,
+export const editKeyBody = (f: EditKeyFields) => ({
+  ...(f.name !== undefined ? { name: f.name } : {}),
+  ...(f.allowlist !== undefined ? { ipv4_allow: f.allowlist } : {}),
   ...(f.expiresAt !== undefined ? { expires_at: f.expiresAt } : {}),
-  notes: f.notes,
+  ...(f.notes !== undefined ? { notes: f.notes } : {}),
   ...(f.holderNote !== undefined ? { holder_note: f.holderNote } : {}),
 });
 
-export const useMintKey = (linkId: string) =>
-  useChange<MintResult, KeyFields>(
+/** A mint and a key change read back the same lists as Revoke all (keyRevokeAllReads): a link the Link tab found only
+ *  on its computer's own list (linkHere, past the account's page) is proved there too. */
+export const useMintKey = (linkId: string, computerId?: string) =>
+  useChange<MintResult, KeyFields & { knownKeyIds?: readonly string[] }>(
     'mintKey',
     (v: KeyFields & { linkId: string }) => mintCall((scrub) => api(ROUTES.keyCreate, { params: { id: v.linkId }, body: mintKeyBody(v), scrub })),
-    ['link'],
+    keyRevokeAllReads(computerId),
     { linkId },
   );
 
@@ -2930,10 +3111,10 @@ export const useRotateKey = (linkId: string) =>
     { linkId },
   );
 
-export const useKeyChange = (linkId: string) =>
-  useChange<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: KeyFields }>(
+export const useKeyChange = (linkId: string, computerId?: string) =>
+  useChange<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }>(
     'keyChange',
-    async (v: { linkId: string; keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: KeyFields }) => {
+    async (v: { linkId: string; keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }) => {
       const p = { id: v.linkId, keyId: v.keyId };
       if (v.action === 'revoke') {
         await api(ROUTES.keyDelete, { params: p });
@@ -2944,7 +3125,7 @@ export const useKeyChange = (linkId: string) =>
       const raw = await api(ROUTES.keyPatch, { params: p, body });
       return keyOf(dataOf(raw));
     },
-    ['link'],
+    keyRevokeAllReads(computerId),
     { linkId },
   );
 
@@ -3127,24 +3308,24 @@ export async function channelChangeCall(v: ChannelVars & { botKey: string }, ide
     const uid = v.uid ?? '';
     const request = v.ticket ?? beginIssue(uid, v.channelId);
     // An owner code carries every right and is sent without a rights member (the agent refuses both together).
-    const raw = await api(ROUTES.pairCreate, {
+    // The code and the line that repeats it leave the answer here, into this call's own locals (never a field of the
+    // answer, which core may keep); the code goes to the holder.
+    let code = '';
+    let expires = '';
+    await api(ROUTES.pairCreate, {
       ...b,
       params: p,
       body: { ...(inv.owner ? { owner: true } : { rights: inv.rights }), make_home: inv.makeHome || undefined },
-      // The code and the line that repeats it leave the answer here; the code goes to the holder.
       scrub: (a) => {
         const d = obj(a);
         if (!d) return;
-        const m = d as Record<string, unknown>;
-        m.__code = str(d.code);
-        m.__expires = str(d.expires_at);
+        code = str(d.code);
+        expires = str(d.expires_at);
         d.code = null;
         d.instructions = null;
       },
     });
-    const got = obj(raw);
-    const code = str(got?.__code);
-    const at = Date.parse(str(got?.__expires));
+    const at = Date.parse(expires);
     offerCode(uid, v.channelId, request, { code, expiresAt: Number.isFinite(at) ? at : 0, kind: v.action === 'invite' ? 'invite' : 'owner' });
     return { issued: code !== '' } satisfies ChannelChange;
   }

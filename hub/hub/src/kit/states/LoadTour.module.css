@@ -1,0 +1,1005 @@
+/* LoadTour (states/LoadTour.tsx) and LoadScreen's tour variant: the setup page of a new account. The Getting started
+   card on its own surface at the end side, the greeting and What next and the topics at the start side; both sides end
+   on one line from 880 px of frame. Everything that moves is decoration and stops under reduced motion and Performance
+   mode (the rules at the end); the hazard stripes never move. */
+
+/* ── The screen ─────────────────────────────────────────────────────────────────────── */
+.screen {
+  position: relative;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--hx-bg);
+}
+
+.scroll {
+  block-size: 100%;
+  overflow: hidden auto;
+  container-type: inline-size;
+}
+
+.column {
+  display: grid;
+  grid-template-areas: "intro" "plate" "main";
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  inline-size: 100%;
+  max-inline-size: calc(24 * var(--sp-10));
+  min-block-size: 100%;
+  margin-inline: auto;
+  padding: var(--sp-5) var(--sp-4);
+  align-content: start;
+}
+
+@container (inline-size >= 880px) {
+  .column {
+    grid-template-areas: "intro plate" "main plate";
+    grid-template-columns: minmax(0, 1fr) calc(5 * var(--sp-10) + var(--sp-2) + 2 * var(--bw));
+    grid-template-rows: auto 1fr;
+    gap: var(--sp-6) var(--sp-8);
+    padding: calc(var(--sp-6) + var(--sp-1));
+  }
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  grid-area: intro;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.greeting {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--hx-muted-text);
+  font: var(--t-title);
+}
+
+.hero {
+  max-inline-size: 30ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--hx-ink);
+  font-family: var(--font-head);
+  font-size: clamp(var(--fs-2xl), 3.8cqi, var(--sp-8));
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  grid-area: plate;
+  min-inline-size: 0;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  grid-area: main;
+  gap: var(--sp-5);
+  min-inline-size: 0;
+}
+
+/* ── The Getting started card ───────────────────────────────────────────────────────── */
+.plateFrame {
+  flex: 1 0 auto;
+}
+
+.plate {
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  color: var(--hx-ink);
+  background: var(--hx-tour-plate);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.title {
+  min-inline-size: 0;
+}
+
+.title > [data-hub-heading] {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--t-title);
+}
+
+.caption {
+  color: var(--hx-ink);
+  font: var(--t-label);
+  text-transform: uppercase;
+}
+
+.tally {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.tallyMark {
+  flex: none;
+  inline-size: var(--sp-10);
+  block-size: var(--sp-10);
+}
+
+.count {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--hx-muted-text);
+  font-family: var(--font-head);
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.countDone {
+  color: var(--hx-ink);
+  font-size: var(--sp-10);
+  font-weight: var(--fw-bold);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: repeat(var(--load-steps, 4), minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+
+.seg {
+  position: relative;
+  block-size: var(--sp-2);
+  overflow: hidden;
+  border: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-meter-track);
+}
+
+.segDone {
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+}
+
+.segNow {
+  border-color: var(--hx-acc-edge);
+}
+
+.segHazard {
+  border-color: var(--hx-acc-ink);
+}
+
+/* Waiting on the person without a failure: a neutral line, no stripes. */
+.segAttention {
+  border-color: var(--hx-ink);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
+.stepNext {
+  color: var(--hx-muted-text);
+}
+
+.stepMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--icon-sm);
+  block-size: var(--lh-box-small);
+}
+
+.square {
+  position: relative;
+  inline-size: var(--sp-3);
+  block-size: var(--sp-3);
+  overflow: hidden;
+  border: var(--bw) solid var(--hx-ink);
+}
+
+.squareNow {
+  background: var(--hx-acc);
+}
+
+.squareNext {
+  border-color: var(--hx-panel-line);
+}
+
+.summary {
+  min-block-size: var(--lh-box-body);
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  font-size: var(--fs-xl);
+  line-height: var(--lh-snug);
+}
+
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+}
+
+/* The card's buttons: words at the start, the glyph at the end, as wide as the card. */
+.actions > [data-variant] {
+  justify-content: space-between;
+}
+
+/* The setup's actions under the question block: past a rule, as the question block is past one above it. */
+.actionsAfter {
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-panel-line);
+}
+
+/* "Your answers": the folded question block, one line and Edit. */
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-panel-line);
+}
+
+.answersHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.answersLabel {
+  color: var(--hx-muted-text);
+  font: var(--t-label);
+  text-transform: uppercase;
+}
+
+.answersValue {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+/* ── Stripes: running (two yellows that move) and hazard (yellow and ink, still) ───── */
+.runningStripe,
+.hazardStripe {
+  position: relative;
+  overflow: hidden;
+}
+
+.runningStripe::before {
+  position: absolute;
+  inset-block: 0;
+
+  /* Bleeds a stripe period on both sides, so the moving stripes fill the box in either writing direction. */
+  inset-inline: calc(-1 * var(--sp-2) * 1.4142);
+  background: repeating-linear-gradient(45deg, var(--hx-acc) 0 var(--sp-1), var(--hx-tour-run-alt) var(--sp-1) var(--sp-2));
+  content: "";
+  animation: tour-stripe var(--dur-tour-stripe) linear infinite;
+}
+
+.hazardStripe {
+  background: repeating-linear-gradient(45deg, var(--hx-acc) 0 var(--sp-1), var(--hx-acc-ink) var(--sp-1) var(--sp-2));
+}
+
+/* ── The mark, ink on its yellow plate ─────────────────────────────────────────────── */
+.onYellow {
+  display: block;
+}
+
+.onYellowGround {
+  fill: var(--hx-brand-yellow);
+}
+
+.onYellowGlyph {
+  fill: var(--hx-acc-ink);
+}
+
+/* ── Shared decoration: the floor, the wires, the orbits ───────────────────────────── */
+.floor {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  inline-size: 100%;
+  block-size: 62%;
+  mask-image: linear-gradient(to bottom, transparent, var(--hx-ink) 45%);
+  pointer-events: none;
+}
+
+.floorLine {
+  stroke: var(--hx-line);
+  stroke-width: var(--bw);
+}
+
+.wires {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-raised);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wires:dir(rtl) {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.wire {
+  fill: none;
+  stroke: var(--hx-muted-text);
+  stroke-width: var(--bw);
+}
+
+.wireStatus {
+  stroke: var(--hx-muted-text);
+}
+
+.packet {
+  fill: var(--hx-acc);
+  stroke: var(--hx-acc-ink);
+  stroke-width: var(--bw);
+}
+
+.orbits {
+  position: absolute;
+  inset: -45%;
+  inline-size: 190%;
+  block-size: 190%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.orbit {
+  fill: none;
+  stroke: var(--hx-muted-text);
+  stroke-width: var(--bw);
+  opacity: 0.6;
+  transform-origin: 50% 50%;
+}
+
+.pulseRing {
+  fill: none;
+  stroke: var(--hx-ink);
+  stroke-width: var(--bw);
+}
+
+.orbitDot {
+  fill: var(--hx-muted-text);
+  opacity: 0.7;
+}
+
+/* ── What next ─────────────────────────────────────────────────────────────────────── */
+.nextFrame {
+  flex: none;
+}
+
+.nextInner {
+  position: relative;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  background: var(--hx-tour-stage);
+}
+
+.nextTitle {
+  position: relative;
+  z-index: var(--z-raised);
+}
+
+.nextTitle > [data-hub-heading] {
+  margin: 0;
+  font: var(--t-title);
+  font-size: var(--fs-2xl);
+}
+
+.nextArt {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+/* On a phone the mark has a band of its own, the floor behind it, the frame wide; the list comes below it. */
+.nextBand {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.nextFloorWide {
+  display: none;
+}
+
+.nextFloorBand {
+  inset-inline-start: calc(-1 * var(--sp-5));
+  inline-size: calc(100% + 2 * var(--sp-5));
+  block-size: 80%;
+}
+
+.nextCenter {
+  position: relative;
+  z-index: var(--z-raised);
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  margin-block: var(--sp-7);
+}
+
+.nextMark {
+  position: relative;
+  display: block;
+  inline-size: calc(var(--sp-10) + var(--sp-6));
+  block-size: calc(var(--sp-10) + var(--sp-6));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--sp-3)), calc(100% - var(--sp-3)) 100%, 0 100%);
+}
+
+.nextMarkSvg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.nextList {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nextItem {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/* A What next row: the kit's ghost link drawn as a grey plate the row wide, its words wrapping. */
+.nextItem > .nextRow {
+  --plate: var(--hx-grey);
+  --plate-h: auto;
+
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  padding-block: var(--sp-2);
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+  text-align: start;
+  white-space: normal;
+}
+
+/* The row's own grey plate outweighs the kit's hover and press fills (same weight, later file): give them back. */
+.nextItem > .nextRow[data-hovered] {
+  --plate: var(--hx-btn-plate-hover);
+}
+
+.nextItem > .nextRow[data-pressed] {
+  --plate: var(--hx-btn-plate-press);
+}
+
+.nextRow > [data-btn-label] {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@container (inline-size >= 640px) {
+  .nextArt {
+    grid-template-rows: repeat(3, minmax(calc(var(--sp-9) + var(--sp-3)), auto));
+    grid-template-columns: minmax(0, 1fr) calc(3 * var(--sp-10)) minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-4);
+  }
+
+  .nextCenter {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    margin-block: 0;
+  }
+
+  /* Wide: the band dissolves (the mark is the grid's middle column) and the floor lies behind the whole picture. */
+  .nextBand {
+    display: contents;
+  }
+
+  .nextFloorBand {
+    display: none;
+  }
+
+  .nextFloorWide {
+    display: block;
+  }
+
+  .nextMark {
+    inline-size: calc(2 * var(--sp-10));
+    block-size: calc(2 * var(--sp-10));
+  }
+}
+
+/* ── The topics ────────────────────────────────────────────────────────────────────── */
+.caption2 {
+  padding-block-end: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+  color: var(--hx-ink);
+  font: var(--t-label);
+  text-transform: uppercase;
+}
+
+.learn {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: var(--bw) solid var(--hx-panel-line);
+  border-inline-start: var(--bw) solid var(--hx-panel-line);
+}
+
+@container (inline-size >= 640px) {
+  .tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+  border-inline-end: var(--bw) solid var(--hx-panel-line);
+  color: var(--hx-muted-text);
+  background: var(--hx-bg);
+  font: var(--t-small);
+  font-size: var(--fs-md);
+  cursor: pointer;
+  outline: none;
+}
+
+.tab:hover {
+  color: var(--hx-ink);
+}
+
+.tabOn {
+  z-index: var(--z-raised);
+  color: var(--hx-ink);
+  background: var(--hx-tour-stage);
+  font-weight: var(--fw-bold);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-ink);
+}
+
+.tabFocus {
+  z-index: calc(var(--z-raised) + 1);
+  box-shadow: var(--focus-ring);
+}
+
+.tabIcon {
+  flex: none;
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
+.tabLabel {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (pointer: coarse) {
+  .tab {
+    min-block-size: var(--touch-min);
+  }
+}
+
+/* The stage: one topic, its clock, its picture; it grows to the card's bottom. Its frame (CutFrame: the slanted corner)
+   sits one line up, so its top line is the tabs' bottom line. */
+.stageFrame {
+  flex: 1 0 auto;
+  margin-block-start: calc(-1 * var(--bw));
+}
+
+.stage {
+  position: relative;
+  gap: var(--sp-4);
+  min-block-size: calc(6 * var(--sp-10) + var(--sp-8));
+  padding: var(--sp-5);
+  overflow: hidden;
+  background: var(--hx-tour-stage);
+}
+
+.stageHead {
+  position: relative;
+  z-index: var(--z-raised);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  min-inline-size: 0;
+  outline: none;
+}
+
+/* Every topic's text in the same cell: the panel is as tall as the tallest, so no topic moves the picture. */
+.panelItem {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.panelOff {
+  visibility: hidden;
+}
+
+.panel:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.topicTitle [data-hub-heading] {
+  margin: 0;
+  font: var(--t-title);
+  font-size: var(--fs-2xl);
+}
+
+.topicBody {
+  max-inline-size: 72ch;
+  min-block-size: calc(2 * var(--lh-box-body));
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.ring {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--hx-meter-track);
+  stroke-width: var(--bw-2);
+}
+
+.ringLeft {
+  fill: none;
+  stroke: var(--hx-muted-text);
+  stroke-width: var(--bw-2);
+  stroke-dashoffset: 0;
+  animation: tour-ring var(--dur-tour-topic) linear both;
+}
+
+.ringHeld {
+  animation-play-state: paused;
+}
+
+/* The picture: the chips, the computer and its plate, on the floor. */
+.art {
+  position: relative;
+  z-index: var(--z-raised);
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-areas: "chips chips" "hub plate";
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-6) var(--sp-5);
+  align-items: center;
+  min-block-size: calc(5 * var(--sp-10));
+  padding-block-end: var(--sp-5);
+}
+
+@container (inline-size >= 640px) {
+  .art {
+    grid-template-areas: "chips hub plate";
+    grid-template-columns: minmax(0, calc(3 * var(--sp-10))) calc(3 * var(--sp-10)) minmax(0, calc(3 * var(--sp-10)));
+    justify-content: space-between;
+    gap: var(--sp-5);
+  }
+}
+
+.chips {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: row;
+  grid-area: chips;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-self: start;
+}
+
+@container (inline-size >= 640px) {
+  .chips {
+    flex-direction: column;
+    align-self: start;
+    margin-block-start: var(--sp-3);
+  }
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: calc(var(--sp-7) + var(--sp-1));
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-3);
+  border: var(--bw) solid var(--hx-ink);
+  color: var(--hx-ink);
+  background: var(--hx-tour-stage);
+  font: var(--t-small);
+  font-size: var(--fs-md);
+}
+
+.chipIcon {
+  flex: none;
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
+.chipText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.chipLabel {
+  overflow-wrap: anywhere;
+}
+
+.chipDetail {
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.port {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border: var(--bw) solid var(--hx-acc-ink);
+  background: var(--hx-acc);
+}
+
+.hub {
+  position: relative;
+  display: grid;
+  grid-area: hub;
+  place-items: center;
+  justify-self: center;
+  margin: var(--sp-7);
+}
+
+.tile {
+  position: relative;
+  z-index: var(--z-raised);
+  display: grid;
+  place-items: center;
+  inline-size: calc(2 * var(--sp-10));
+  block-size: calc(2 * var(--sp-10));
+  color: var(--hx-acc-ink);
+  background: var(--hx-acc);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--sp-3)), calc(100% - var(--sp-3)) 100%, 0 100%);
+}
+
+.tileIcon {
+  inline-size: var(--sp-9);
+  block-size: var(--sp-9);
+}
+
+.tilePlate {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  grid-area: plate;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-tour-stage);
+}
+
+.plateName {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+
+.plateIcon {
+  flex: none;
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
+.platePlace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.plateServer {
+  overflow-wrap: anywhere;
+}
+
+.plateStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  font-size: var(--fs-md);
+}
+
+.swatch {
+  flex: none;
+  inline-size: var(--sp-6);
+  block-size: var(--sp-2);
+  border: var(--bw) solid var(--hx-acc-edge);
+}
+
+.swatchDone {
+  background: var(--hx-acc);
+}
+
+.swatchAttention {
+  border-color: var(--hx-ink);
+}
+
+.plateOpen {
+  display: flex;
+}
+
+.plateOpen > * {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: auto;
+
+  /* The kit's coarse-pointer floor has no weight against this rule: keep it here. */
+  min-block-size: max(var(--btn-h-sm), var(--touch-min));
+  padding-block: var(--sp-1);
+  white-space: normal;
+}
+
+.plateOpen > * > [data-btn-label] {
+  overflow: visible;
+  white-space: normal;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: var(--bw);
+  block-size: var(--bw);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Narrow: less room around the card. */
+@container (inline-size < 520px) {
+  .plate {
+    padding: var(--sp-4);
+  }
+
+  .stage {
+    padding: var(--sp-4);
+  }
+
+  .hub {
+    margin: var(--sp-6);
+  }
+
+  .tile {
+    inline-size: calc(var(--sp-10) + var(--sp-7));
+    block-size: calc(var(--sp-10) + var(--sp-7));
+  }
+}
+
+@keyframes tour-stripe {
+  to {
+    transform: translateX(calc(var(--sp-2) * 1.4142));
+  }
+}
+
+@keyframes tour-ring {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+
+/* Reduced motion: nothing moves. The stripes stay as a still pattern, the text and marks say the state. */
+@media (prefers-reduced-motion: reduce) {
+  .runningStripe::before,
+  .ringLeft {
+    animation: none;
+  }
+}
+
+/* Performance mode (kit/perf.ts) stops them too. */
+:root[data-hx-perf] .runningStripe::before,
+:root[data-hx-perf] .ringLeft {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .seg {
+    border: var(--bw) solid canvastext;
+  }
+
+  .segDone {
+    background: canvastext;
+  }
+
+  .tabOn {
+    outline: var(--bw-2) solid canvastext;
+  }
+
+  /* The focus ring is a shadow, which forced colours drop: an outline in the system's highlight takes its place. */
+  .tabFocus,
+  .panel:focus-visible {
+    outline: var(--bw-2) solid highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+}

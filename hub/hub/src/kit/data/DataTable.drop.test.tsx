@@ -1,4 +1,4 @@
-// Vitest (OP-A): DataTable drag and drop (drag.tsx). Rows drag the page's own
+// Vitest: DataTable drag and drop (drag.tsx). Rows drag the page's own
 // type (the row alone, or every selected row), never from a checkbox or the menu; the frame and its rows take drops
 // judged by rowTarget ('row' / 'body' / 'none') and accept; the target is marked and the hint shown and announced;
 // a drop parses the payload (a bad one is dropped silently) or takes the regular files and counts folders; group

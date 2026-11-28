@@ -230,7 +230,7 @@ export const managedShare = (n: number, hours: number, o: Partial<RawToken> = {}
 
 /** What a fake server's write does: applies and answers (done), answers "may have gone through" having applied it
  *  (landed) or not (lost), answers that the key is gone (404), or asks for the sign-in code and applies nothing (otp). */
-export type ShareWrite = "done" | "landed" | "lost" | "gone" | "otp";
+export type ShareWrite = "done" | "landed" | "lost" | "gone" | "goneToken" | "otp";
 /**
  * Tests (state `sharedServer`): the shares a fake server keeps, changed by what the page sends to it. `reset()`
  * before each test; tests may change `rows` to play another tab or person changing a share.
@@ -270,6 +270,7 @@ const serverWrite =
     const how = sharedServer[kind];
     const at = sharedServer.rows.findIndex((r) => r.id === id);
     if (how === "otp") return refused("OTP_REQUIRED", 400);
+    if (how === "goneToken") return refused("TOKEN_NOT_FOUND", 404);
     if (how === "gone" || at < 0) return refused("NOT_FOUND", 404);
     if (how !== "lost") {
       if (kind === "remove") sharedServer.rows.splice(at, 1);
@@ -288,7 +289,7 @@ const wire = (rows: RawToken[], truncated = false) => ({
 const computer: TopComputer = {
   id: (world.computers.find((c) => c.name === "atlas") as { id: string }).id,
   name: "atlas",
-  ssh_hostname: "atlas.ssh.hoody.example",
+  ssh_hostname: "atlas.ssh.cloud.example",
   ssh_public_key:
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 ana@laptop",
 };
@@ -649,7 +650,7 @@ const appearing = (): FixtureRule[] => {
 const okList = (rows: RawToken[]) => ({ status: 200, body: wire(rows) });
 
 // The list as it is once the lost changes landed: ci-deploy (keys[0]) paused after a pause was sent, gone after
-// a delete was sent. A read-back proves a change only by showing it (C9).
+// a delete was sent. A read-back proves a change only by showing it.
 const landed = () => {
   const first = (keys[0] as RawToken).id;
   return okList(
@@ -1236,6 +1237,8 @@ export default defineFixtures({
       remove: refused("SERVER_ERROR", 500),
       setSsh: refused("SERVER_ERROR", 500),
     }),
+    /** A copy whose name is taken. */
+    copyDup: state({ copy: refused("DUPLICATE_ALIAS") }),
     /** The key was made but no secret came back. */
     noSecret: state({ create: done(made("ci-deploy", null)) }),
     /** Making a key asks for the 2FA code first (123456 in fixtures). */

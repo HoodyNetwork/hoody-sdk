@@ -1,0 +1,17 @@
+{
+  "kept": "Vorhandene Backups",
+  "kept.value": "3 von 10",
+  "kept.meter": "3 von 10 Backups vorhanden",
+  "newest": "Neuestes",
+  "space": "Belegter Speicher",
+  "space.value": "40 GB",
+  "access": "Internetzugang",
+  "access.value": "Erlaubt",
+  "access.tip": "Ob Programme auf diesem Computer das Internet erreichen. Die Firewall-Regeln unten legen das fest.",
+  "used": "Zuletzt verwendet",
+  "rules": "Firewall-Regeln",
+  "rules.value": "4",
+  "rules.max": "4 von 10",
+  "rules.meter": "4 von 10 Firewall-Regeln",
+  "rules.tip": "Zeigt, wie viele Firewall-Regeln der Computer nutzt und wie viele er insgesamt unterstützt."
+}

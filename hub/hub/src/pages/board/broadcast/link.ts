@@ -12,7 +12,7 @@
 //     lists of the change's own computer, since core's read-back of a realm read refreshes every computer's): `rows`, the broadcast aliases shown (program pipe, pinned, a
 //     broadcast target, nameOfTarget; a row without an id is dropped), and `ids`, the id of EVERY alias listed,
 //     broadcast or not. null when the answer is not a list (then it proves nothing).
-//   - createProves / removeProves are the C9 read-backs, on fresh lists of the change's computer only: one holding
+//   - createProves / removeProves are the unknown-outcome read-backs, on fresh lists of the change's computer only: one holding
 //     a broadcast alias with this broadcast's name proves the create; one without it, read once the create's own
 //     expiry has passed (CREATE_SETTLE_MS after it), proves it not applied (made or not, it no longer opens); a fresh list whose ids (all aliases, so an alias edited into another
 //     shape still counts as there) no longer hold the alias id proves the remove. renewProves: a fresh list whose
@@ -20,7 +20,7 @@
 //     proves it was not applied (the alias is gone), and so does the row still listed with a readable earlier expiry once
 //     the sent time plus CREATE_SETTLE_MS passed (the link has expired either way; the service keeps expired rows).
 //     Anything else proves nothing (a row without a readable expiry, or an id whose row is no broadcast alias now).
-import { stringOrEmpty as str } from '@core';
+import { aliasListWhole, stringOrEmpty as str } from '@core';
 import { nameOfTarget, targetPathOf } from './name';
 
 export const LINK_TTL_MS = 15 * 60 * 1000;
@@ -64,9 +64,12 @@ export function aliasOf(raw: unknown): BroadcastAlias | null {
 
 export interface AliasList { readonly computer: string; readonly rows: readonly BroadcastAlias[]; readonly ids: readonly string[] }
 
+/** The list answer of `computer`, or null when it is not that computer's whole list (core aliasListWhole, the rule Scripts
+ *  and Computers prove a removal by): no list, a row without an id, a count that disagrees with the rows, or a row of
+ *  another computer. An unidentified or missing row can never prove an alias gone. */
 export function aliasListOf(raw: unknown, computer: string): AliasList | null {
-  const list = obj(obj(raw)?.data)?.aliases;
-  if (!Array.isArray(list)) return null;
+  const list = aliasListWhole(raw, computer);
+  if (list === null) return null;
   return {
     computer,
     rows: list.map(aliasOf).filter((a): a is BroadcastAlias => a !== null),

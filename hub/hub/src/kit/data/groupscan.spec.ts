@@ -2,7 +2,7 @@
 // own band (the text font at 600 14/20, normal case, its count quieter in the small text font, never mono), the rows
 // under it are its children (their first content starts at the header's label, 24 px in from its chevron), and the
 // group's note is an inset callout (a framed box, its action inside it) whose edge is its own: never the
-// heading's, never the rows'. Read on the Bots list grouped by computer (the shot: paused computers with
+// heading's, never the rows'. Read on the Bots list grouped by computer (paused computers with
 // notes), the kit gallery's grouped tables and the AI chat rail's time groups; both themes, fine and coarse pointer.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub, type GotoOptions } from '@app/e2e';

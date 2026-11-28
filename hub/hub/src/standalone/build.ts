@@ -3,7 +3,7 @@
 //
 // Contract:
 //   - HUB_FILE_BUILD is a whole number that only grows. Raise it in a release whose file a Hoody must be able to tell
-//     apart from older files; the API then raises HUB_FILE_MIN to it when an API change breaks older files.
+//     apart from older files; a Hoody then raises its `hub_file_min` floor to it when an API change breaks older files.
 //   - fileTooOld is true only when the Hoody named a floor above this build. No floor (an older Hoody, a malformed
 //     value, no answer) never refuses: the check tells the person to get the current file before signing in; it is not
 //     a security boundary, and nothing is downloaded for them.

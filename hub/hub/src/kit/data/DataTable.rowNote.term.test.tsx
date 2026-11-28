@@ -1,7 +1,7 @@
 // A table cell that stacks a name over a RowNote (Account > SSH keys: the key, then its comment) draws the note on the
 // lines under it: the row takes its tallest cell's lines. A long note wraps whole, `cut` too (a terminal has no hover,
-// the web's `(hover: none)` rule). Before, a table row was one line: the note was dropped behind a "…"
-// and could not be read anywhere. A row whose cell gets short again goes back to one line.
+// the web's `(hover: none)` rule), never dropped behind a "…" where it
+// could not be read anywhere. A row whose cell gets short again goes back to one line.
 import { expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

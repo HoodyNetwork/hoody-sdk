@@ -3,7 +3,7 @@
 // (other than the API's trace id), tokens, filled paths or query values. Words are the kit's (kit/states/errorWords.ts);
 // core only states facts. This file is the ErrorInfo contract.
 //
-// C9: a rejection or outcome that may have gone through stays 'pending' here whatever its status says, so no
+// A rejection or outcome that may have gone through stays 'pending' here whatever its status says, so no
 // surface can read "failed" into a change that may have applied.
 import { outcomeOf } from './api';
 import { isPublishedCode } from './error-codes.gen';
@@ -20,7 +20,7 @@ export interface ErrorInfo {
   readonly status: number | null;
   /** A fixed code only: one the Hoody API or a kit program publishes (error-codes.gen.ts), one of core's own
    *  (TOKEN_SESSION_REFUSED, CANCELLED, …) or one a declared route lists; anything else (an answer can echo what was
-   *  sent in its code field too) is null. Read raw for the outcome first (C9). */
+   *  sent in its code field too) is null. Read raw for the outcome first. */
   readonly code: string | null;
   /** Always null from core: an API message can echo what was sent (a submitted alias, an id), and a copied
    *  rejection cannot prove its message is the API's rather than the Hub's own. Kept in the contract for words a
@@ -73,7 +73,7 @@ function currentPage(): string | null {
 // Whoever adds a code core emits adds it here; errors.test.ts checks the code sites its scan can see and every
 // run-open MESSAGES key.
 const CORE_CODES: ReadonlySet<string> = new Set([
-  'ACCEPT_INVALID', 'ACCOUNT_CHANGED', 'AGENT_REALM_IN_PATH', 'AGENT_REALM_REQUIRED', 'ALIAS_INVALID', 'BAD_AMOUNT', 'BAD_API_BASE',
+  'ACCEPT_INVALID', 'ACCOUNT_CHANGED', 'AGENT_REALM_IN_PATH', 'AGENT_REALM_REQUIRED', 'ALIAS_INVALID', 'BAD_AMOUNT', 'BAD_ANSWER', 'BAD_API_BASE',
   'BAD_CHECKOUT_URL', 'BAD_JSON', 'BAD_LIST', 'BAD_QUOTE', 'BODY_INVALID', 'BOOT_TOKEN_FAILED', 'BUSY', 'CALL_FAILED', 'CANCELLED', 'CAS_REQUIRED',
   'FILE_CHANGED', 'FILE_UNREADABLE', 'FRAMED_ACTION_REFUSED', 'FULL', 'HEADER_NOT_ALLOWED', 'HELD', 'HELD_BY_OTHER', 'HOLDS_FULL',
   'IDEMPOTENCY_KEY_INVALID', 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'IF_MATCH_INVALID', 'INPUT_INVALID',

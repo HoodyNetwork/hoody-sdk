@@ -378,6 +378,16 @@ export function serverBody(d: Draft, orig: McpServer | null): Record<string, unk
 /** True when the write sends a credential VALUE: names in a later list cannot show whether a value was saved. */
 export const setsValues = (d: Draft): boolean => credsOf(d).some((c) => c.kind === 'set');
 
+/** The draft with every typed credential value dropped (its row too): what a wipe (page hide, lock, context end) leaves of a
+ *  staged change. Kept and removed rows name no value and stay. */
+export const withoutValues = (d: Draft): Draft => ({
+  ...d,
+  env: d.env.filter((c) => c.kind !== 'set'),
+  headers: d.headers.filter((c) => c.kind !== 'set'),
+});
+/** True when the draft holds a typed credential value in either list (the shown one or the other transport's). */
+export const holdsValues = (d: Draft): boolean => [...d.env, ...d.headers].some((c) => c.kind === 'set');
+
 // ---- a change's intent and its proof ----
 
 /** What an entry is, by what the list shows (names only, never a value). */

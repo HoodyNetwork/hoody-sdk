@@ -1,0 +1,8 @@
+{
+  "term.reason": "Pano, çalışan programları ve web sayfalarını tarayıcı çerçevelerinde yan yana gösterir. Terminal bu çerçeveleri görüntüleyemez.",
+  "term.what": "Pano",
+  "term.local": "Panolarınız, onları oluşturduğunuz her web tarayıcısında ayrı ayrı kaydedilir. Bu terminalde gösterilecek pano yok.",
+  "term.view.reason": "Bu program, web panosunda bir tarayıcı çerçevesinde çalışır. Terminal bu çerçeveyi görüntüleyemez.",
+  "term.view.what": "program",
+  "term.view.title": "{{name}} ({{computer}})"
+}

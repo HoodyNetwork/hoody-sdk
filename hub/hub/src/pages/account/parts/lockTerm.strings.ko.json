@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "터미널 Hub에는 잠금 암호 기능이 없어요.",
+  "term.lock.reason": "웹 Hub에서 잠금 암호를 설정하면 해당 브라우저에서 Hub가 잠겨요.",
+  "term.lock.what": "잠금 암호"
+}

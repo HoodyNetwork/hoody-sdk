@@ -5,7 +5,7 @@
  / Search schedules     Filters           75 schedules  ↻ Refresh  View options
    Name                            Next run ↑     Last result            On
  ▌   ping-api   Web request        in 3 minutes   ● Worked         [■ on ]   ⋯█
-   ! queue-drain   Script          in 4 minutes   ● Failed                   ⋯█
+   ! queue-drain   Script          in 4 minutes   ● Failed                −  ⋯█
      Watch the build   Agent loop  in 4 minutes   ● Worked         [■ on ]   ⋯█
    ! sync-photos   Command         in 8 minutes   ● Failed         [■ on ]   ⋯█
      Nightly backup   Command      in 9 hours     ● Worked         [■ on ]   ⋯█

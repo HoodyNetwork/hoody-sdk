@@ -2,7 +2,7 @@
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal · · atlas (Stopped) · SG n12
 
- orion needs a look                                                           █
+ orion needs a look.                                                          █
                                                                               █
    ! Needs you    orion needs a look in Personal                      [Open]  █
                                                                               █
@@ -16,9 +16,9 @@
  │ Your computer                                                  View all › │
  │ atlas ● Stopped SG n12 [▷ Start]                                          │
  │                                                                           │
- │ Agent ⇗                                                                   │
  │ Terminal ⇗                                                                │
  │ Desktop ⇗                                                                 │
  │ Files ⇗                                                                   │
  │ Browser ⇗                                                                 │
+ │                                                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

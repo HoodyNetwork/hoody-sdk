@@ -129,7 +129,13 @@ function Held({ target, at, children }: LaunchHoldProps) {
       {checking ? (
         <Loader step={t('hold.checking', { name: shown.name })} />
       ) : (
-        <OutcomeBanner kind="pending" title={title} body={t('hold.body')} onCheck={() => void a.check(shown)} checking={reading} />
+        // No handle came (start_unread): nothing to read back, so no Check; Stop tracking below stays.
+        <OutcomeBanner
+          kind="pending"
+          title={title}
+          body={t(shown.code === 'start_unread' ? 'outcome.unread.body' : 'hold.body')}
+          {...(shown.code === 'start_unread' ? {} : { onCheck: () => void a.check(shown), checking: reading })}
+        />
       )}
       <div className={l.actions}>
         <Button size="sm" variant="ghost" onPress={() => a.askForget(shown)}>

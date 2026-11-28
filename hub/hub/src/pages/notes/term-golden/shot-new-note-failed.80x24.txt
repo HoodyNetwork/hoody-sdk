@@ -13,12 +13,12 @@
      Backu│                                                          │       ⋯█
  ▾ boreali│                                                          │        █
      Stagi│ ✗ This didn't go through                                 │       ⋯█
-     Custo│ Notes does not let you add notes here. Nothing was       │       ⋯█
-     Launc│ added.                                                   │       ⋯█
-     Open │                                                          │       ⋯█
+     Custo│ You are not allowed to add notes on this computer.       │       ⋯█
+     Launc│ Nothing was added. Ask its owner for access, or use      │       ⋯█
+     Open │ another computer.                                        │       ⋯█
    cedar T│                                                          │        █
-   dune Th│                                       [Cancel]   Create  │mputers █
-   ember T└──────────────────────────────────────────────────────────┘omputers█
-   fjord This computer is stopped. Start it from Computers. Computers         █
+   dune Th│                                                          │mputers █
+   ember T│                                       [Cancel]   Create  │omputers█
+   fjord T└──────────────────────────────────────────────────────────┘        █
    granite Notes here is too old to list recent notes. Update it. Open Notes  ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

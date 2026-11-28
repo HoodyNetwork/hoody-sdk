@@ -50,13 +50,14 @@ async function stalled() {
 }
 
 describe('setup panel states', () => {
-  it('the pending banner ends once a warned Dismiss opens the hold', async () => {
+  it('the pending banner offers no Check again and ends once a warned Dismiss opens the hold', async () => {
     const view = await renderPage(page, { state: 'inviteRedeemRecover', realm: 'all' });
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field']), 'abc123');
     await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
     await waitFor(() => expect(document.body.textContent).toMatch(/may have gone through/i));
-    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
-    expect(document.body.textContent).toMatch(/may have gone through/i);
+    // No read can tell whether the code was spent: the band says so and has no Check again.
+    expect(screen.getByText(strings['setup.redeemUnclear'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: kitStates['err.stopTracking'] }));
     await userEvent.click(await screen.findByRole('button', { name: strings['setup.dismiss.confirm'] }));
     await waitFor(() => expect(document.body.textContent).not.toMatch(/may have gone through/i));

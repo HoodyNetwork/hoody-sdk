@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Gestoppt. Starte den Computer, um seine Dateien zu lesen.",
+  "chooser.off.starting": "Startet noch. Sobald der Computer läuft, kannst du seine Dateien lesen.",
+  "chooser.off.attention": "Prüfe den Status unter „Computer“. Die Dateien lassen sich bis dahin nicht lesen.",
+  "chooser.off.noAddress": "Die Dateien sind noch nicht erreichbar.",
+  "chooser.place.home": "Persönliche Ordner",
+  "chooser.place.root": "Administratorordner",
+  "chooser.place.tmp": "Temporäre Dateien",
+  "chooser.lossy": "Dieser Name enthält Zeichen, die sich nicht unverändert übertragen lassen.",
+  "chooser.findTop": "Öffne zuerst einen Ordner. Die oberste Ebene eines Computers lässt sich nicht auf einmal durchsuchen.",
+  "chooser.preview.empty": "Diese Datei ist leer.",
+  "chooser.preview.off": "Auf diesem Computer gibt es keine Bildvorschau.",
+  "chooser.preview.big": "Zu groß für die Vorschau.",
+  "chooser.preview.notImage": "Dieses Bild lässt sich hier nicht anzeigen.",
+  "chooser.preview.notText": "Diese Datei ist keine Textdatei und lässt sich daher nicht in der Vorschau anzeigen.",
+  "chooser.preview.gone": "Diese Datei ist nicht mehr vorhanden."
+}

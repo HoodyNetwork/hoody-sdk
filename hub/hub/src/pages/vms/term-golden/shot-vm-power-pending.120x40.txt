@@ -10,11 +10,11 @@
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Schedules             │  │ Overview                                                                                  │
- Scripts               │  │ Memory                  2 GB                  Disk connection         VirtIO              │
- Logs                  │  │ CPUs                    2                     Screen                  On                  │
- Tunnels               │  │ Disk                    20 GB                 Open ports              2                   │
- Notes                 │  │ Starts with             UEFI                  Starts with the         Yes                 │
- AI                    │  │ TPM                     No                    computer                                    │
+ Scripts               │  │ Memory                2 GB                    Disk connection       VirtIO                │
+ Logs                  │  │ CPUs                  2                       Screen                On                    │
+ Tunnels               │  │ Disk                  20 GB                   Open ports            2                     │
+ Notes                 │  │ Starts with           UEFI                    Starts with computer  Yes                   │
+ AI                    │  │ TPM                   No                                                                  │
 ▌VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
                        │
 Account                │

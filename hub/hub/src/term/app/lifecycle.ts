@@ -21,6 +21,7 @@
 import '../env/preinstall';
 import { focusManager, onlineManager, type QueryClient } from '@tanstack/react-query';
 import { hostEnv } from '../../core/host-env';
+import { realm as selectedRealm } from '../../core/ctx';
 import type { PageManifest } from '@kit/page';
 import { createTermApp } from './App';
 import { runTerm, type TermExit, type TermRun, type TermRunOptions } from './run';
@@ -97,8 +98,9 @@ export interface TermHubEnd {
   exit: TermExit | { reason: 'expired'; code: 0 } | { reason: 'signed-out'; code: 0 } | { reason: 'boot-failed'; code: 1; error: unknown };
   /** The safe end reason (no error, no text): what a host prints and decides on. */
   reason: EndReason;
-  /** The page and route shown last. */
-  lastView: { page: string; path: string; search: Record<string, string> };
+  /** The page and route shown last, and the realm selected then (core's, read before teardown: a realm switched to
+   *  during the run is the one the host resumes in). */
+  lastView: { page: string; path: string; search: Record<string, string>; realm?: string };
   /** Failures of the teardown steps, as diagnostic records (never thrown: the mount still ended). The raw errors are
    *  not kept; neither is a crash's or failed boot's: `exit.error` holds its record. */
   disposeErrors: Diagnostic[];
@@ -227,10 +229,15 @@ export async function startTermHub(o: TermHubOptions): Promise<TermHub> {
 
   const closeGate = (): void => { try { o.boot.closeGate?.(); } catch { /* the end goes on; dispose trips it again */ } };
 
+  // Whether this mount's boot installed its realm selection: before that, core's realm is its initial 'all' (or a
+  // previous mount's), never the realm this run is in, so the receipt names none (the host keeps the start realm).
+  let booted = false;
   const lastView = (): TermHubEnd['lastView'] => {
     const loc = app?.router.state.location;
     const page = app?.router.state.matches.at(-1)?.staticData.pageId ?? o.pages.find((p) => o.path.startsWith(p.path))?.id ?? 'home';
-    return { page, path: loc?.pathname ?? o.path.split('?')[0]!, search: { ...((loc?.search ?? {}) as Record<string, string>) } };
+    let realm: string | undefined;
+    if (booted) { try { realm = selectedRealm(); } catch { realm = undefined; } }
+    return { page, path: loc?.pathname ?? o.path.split('?')[0]!, search: { ...((loc?.search ?? {}) as Record<string, string>) }, ...(realm ? { realm } : {}) };
   };
 
   const dispose = async (exit: TermHubEnd['exit']): Promise<void> => {
@@ -335,6 +342,7 @@ export async function startTermHub(o: TermHubOptions): Promise<TermHub> {
     await dispose({ reason: 'boot-failed', code: 1, error });
     return hub;
   }
+  booted = true;
   const early = forced as TermHubEnd['exit'] | null;
   if (early) { await dispose(early); return hub; }
 

@@ -500,11 +500,11 @@ describe('the Find table and the Options secrets', () => {
   });
 });
 
-describe('apps C9: a held Open is dismissed, never quietly forgotten', () => {
+describe('apps, the unknown-outcome rule: a held Open is dismissed, never quietly forgotten', () => {
   beforeEach(() => ops.reset());
 
   it('an Open that may have gone through offers Dismiss with a warning; Cancel keeps it, Dismiss removes it', async () => {
-    await renderPage(page, { path: '/apps?appsel=a1b2c3', state: 'held' });
+    await renderPage(page, { path: '/apps?appsel=a1b2c3', state: 'open-held' });
     await screen.findByRole('heading', { name: 'JupyterLab' });
     expect(screen.queryByRole('button', { name: strings['act.forget'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['act.dismiss'] }));
@@ -519,7 +519,7 @@ describe('apps C9: a held Open is dismissed, never quietly forgotten', () => {
   });
 
   it('the row menu says Dismiss on a held row and Remove from this list on a settled one', async () => {
-    await renderPage(page, { path: '/apps', state: 'held' });
+    await renderPage(page, { path: '/apps', state: 'open-held' });
     const table = await screen.findByRole('table', { name: strings['tab.open'] });
     await userEvent.click(within(await within(table).findByRole('row', { name: /JupyterLab/ })).getByRole('button', { name: 'Row actions' }));
     expect(await screen.findByRole('menuitem', { name: strings['menu.dismiss'] })).toBeInTheDocument();

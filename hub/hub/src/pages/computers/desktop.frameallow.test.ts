@@ -28,7 +28,7 @@ describe('computers: the desktop frame grants its features only to plain https h
     ['a terminal dot and a port together', withHost(desk, (h) => `${h}.:8443`), `${new URL(desk).origin}.:8443`],
   ];
   it.each(kept)('keeps %s', (_what, url, origin) => {
-    expect(desktopFrameAllow([url])).toBe(grants(origin));
+    expect(desktopFrameAllow([url], { clipboardRead: true })).toBe(grants(origin));
   });
 
   const refused: Array<[string, string]> = [
@@ -59,10 +59,10 @@ describe('computers: the desktop frame grants its features only to plain https h
     ['not a URL', 'not a url'],
   ];
   it.each(refused)('refuses %s', (_what, url) => {
-    expect(desktopFrameAllow([url])).toBe('');
+    expect(desktopFrameAllow([url], { clipboardRead: true })).toBe('');
   });
 
   it('a refused origin beside a kept one leaves only the kept one granted', () => {
-    expect(desktopFrameAllow(['https://*.example.com/', desk, 'https://127.1/'])).toBe(grants(new URL(desk).origin));
+    expect(desktopFrameAllow(['https://*.example.com/', desk, 'https://127.1/'], { clipboardRead: true })).toBe(grants(new URL(desk).origin));
   });
 });

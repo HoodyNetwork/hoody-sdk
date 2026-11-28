@@ -1,6 +1,6 @@
 // An Ask engine as an ACTIVE source, over the real engine, the real journal and the FakeAgent. The facts
 // the capability table reads come from the live journal, attachment lease and approver lease; every operation answers from the
-// snapshots that follow it, and what they do not prove is `unknown` (C9); nothing is ever sent a second time.
+// snapshots that follow it, and what they do not prove is `unknown`; nothing is ever sent a second time.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -328,7 +328,7 @@ describe('stop, check and dismiss', () => {
     const { d } = deps(w!);
     const src = engineActive(handleOf(eng), REF(sid), host, d);
     expect(src.canDismiss({ id: 'g', generation: 1 })).toBe(false);
-    expect(() => src.dismissDecision({ id: 'g', generation: 1 })).not.toThrow();
+    expect(() => src.dismissDecision({ id: 'g', generation: 1 }, 1)).not.toThrow();
   });
 });
 
@@ -684,7 +684,7 @@ describe('a malformed computer handle is not a journal', () => {
     w = world({ script: [scripts.dashboard] });
     const { AskEngine } = await import('./engine');
     const { slot } = await import('./accept/env');
-    const eng = new AskEngine(slot, w.agent, w.j.view('bad handle', 'sess-x'), w.clock, { sid: 'sess-x', journal: { j: w.j, handle: 'bad handle' } });
+    const eng = new AskEngine(slot, w.agent, w.j.view('bad handle', slot.realm, 'sess-x'), w.clock, { sid: 'sess-x', journal: { j: w.j, handle: 'bad handle' } });
     eng.open();
     await w.flush(500);
     expect(eng.activation().journal).toBe(false);

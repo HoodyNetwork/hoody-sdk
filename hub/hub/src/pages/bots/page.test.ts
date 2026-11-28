@@ -265,10 +265,10 @@ describe('link and keys', () => {
     const dialog = await screen.findByRole('dialog', { name: strings['keyForm.newTitle'] });
     await userEvent.click(within(dialog).getByRole('button', { name: strings['keyForm.create'] }));
     const secret = await screen.findByRole('dialog', { name: /Copy the key/ });
-    expect(secret.textContent).not.toContain('hk_live');
+    expect(secret.textContent).not.toContain('EXAMPLEnotArealKey');
     await userEvent.click(within(secret).getByRole('button', { name: strings['secret.done'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.body.textContent).not.toContain('hk_live');
+    expect(document.body.textContent).not.toContain('EXAMPLEnotArealKey');
   });
 
   it('puts Panic behind a confirmation that says what stops', async () => {

@@ -236,4 +236,33 @@ describe('referrals layout', () => {
     expect(screen.getByText(strings['level.notKnown'])).toBeInTheDocument();
     expect(screen.queryByText(/^Referrer · /)).toBeNull();
   });
+
+  it('web tickets: two tier tickets, this month\'s yours, Where you stand on a whole row, How you earn as four numbered notes', async () => {
+    await ready();
+    const levels = section('referral-levels');
+    const grid = levels.querySelector('[data-kit=plan-grid]')!;
+    expect(grid).toHaveAttribute('data-plan-arrangement', 'tiers');
+    const referrer = card(strings['levels.referrer']);
+    const creator = card(strings['levels.creator']);
+    expect(referrer).toHaveAttribute('data-ticket', 'quiet');
+    expect(referrer).toHaveAttribute('data-owned', '');
+    expect(creator).toHaveAttribute('data-ticket', 'quiet');
+    expect(creator).not.toHaveAttribute('data-owned');
+    for (const c of [referrer, creator]) expect(c.querySelector('[data-ticket-seam]')).toHaveAttribute('data-plan-part', 'price-line');
+    expect(card(strings['stand.title']).querySelector('[data-ticket-seam]')).toHaveAttribute('data-plan-part', 'body');
+    const earn = section('referral-earn');
+    const notes = [strings['earn.what'], strings['earn.long'], strings['earn.hold'], strings['earn.creator']].map((n) => within(earn).getByRole('group', { name: n }));
+    for (const n of notes) {
+      expect(n).toHaveAttribute('data-ticket', 'quiet');
+      // The number is a CSS counter on a hidden stub: no digits in the text or the accessible tree.
+      expect(n.querySelector('[data-ticket-seam]')).toHaveAttribute('aria-hidden', 'true');
+      expect(n.textContent).not.toMatch(/\b0[1-4]\b/);
+    }
+  });
+
+  it('a Creator: the Creator ticket is yours, the Referrer ticket is not', async () => {
+    await ready('creator');
+    expect(card(strings['levels.creator'])).toHaveAttribute('data-owned', '');
+    expect(card(strings['levels.referrer'])).not.toHaveAttribute('data-owned');
+  });
 });

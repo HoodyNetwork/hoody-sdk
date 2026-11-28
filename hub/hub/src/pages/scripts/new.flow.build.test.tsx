@@ -285,7 +285,7 @@ describe('New script flow: Build it', () => {
 
   // How the build ended is one kit Verdict, the step's top plate, above the call
   // rows and the controls. Its sentence is the end's own words; the one coloured phrase is a broken end only (failed, no
-  // usable script); an end it cannot tell, a stop, or nothing sent is never coloured (rule 6, C9); the reason or the stop
+  // usable script); an end it cannot tell, a stop, or nothing sent is never coloured (rule 6); the reason or the stop
   // race is its one muted line.
   const verdict = () => screen.getByRole('group', { name: strings['flow.built.verdict'] });
   const mark = () => verdict().querySelector('[data-verdict-mark]');
@@ -353,7 +353,7 @@ describe('New script flow: Build it', () => {
     expect(within(verdict()).getByText(strings['ai.err.no_block'])).toBeTruthy();
   });
 
-  it('verdict: an end it cannot tell, a stop and nothing sent are never coloured (C9)', async () => {
+  it('verdict: an end it cannot tell, a stop and nothing sent are never coloured', async () => {
     const { user } = await toBuild();
     await end(1, { outcome: 'pending' });
     await screen.findByText(strings['flow.built.unknown'].replace('{{computer}}', 'atlas'), undefined, SLOW);
@@ -388,7 +388,7 @@ describe('New script flow: Build it', () => {
     await screen.findByText(strings['flow.built.failed'], undefined, SLOW);
     expect(verdict().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it('verdict: a stop it cannot tell is the plate\'s uncoloured sentence (C9)', async () => {
+  it('verdict: a stop it cannot tell is the plate\'s uncoloured sentence', async () => {
     const { user } = await toBuild();
     io.cancel = async () => 'unknown';
     await user.click(btn('flow.built.stop'));

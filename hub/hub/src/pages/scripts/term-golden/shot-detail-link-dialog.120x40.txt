@@ -35,6 +35,6 @@ Account                │ │                                                  
                        │  │ Public links                                                                             │
                        │  │ A link anyone can open, without signing in, that runs this script.       [+ Make a link] │
                        │  │ ▸ Who can open a public link?                                                            │
-                       │  │ atlas-1.hoody.example.test                               [■ on ] On ⧉ copy [Remove link] │
+                       │  │ atlas-1.cloud.example.test                               [■ on ] On ⧉ copy [Remove link] │
                        │  │ /weather                                                                                 │
  Typing · Esc leaves the field · Ctrl+K commands

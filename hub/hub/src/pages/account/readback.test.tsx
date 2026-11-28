@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { TwoFactorSection } from './parts/TwoFactorSection';
 import { locks } from './parts/locks';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 import { useStartSetup, useEndOthers, useNewCodes, useSessionPages, useSessions, useSetGate, useTurnOff, useTwoFactor, useVerifySetup, useChangePassword, useProfile, useEndSession } from './data';
 
@@ -548,7 +549,7 @@ describe('a read-back frees a change only by what it proves', () => {
     expect(ok).toBe(false);
     expect(o.h.pending).toBe(true);
     await act(async () => {
-      o.h.dismissShown();
+      await o.h.dismissRows(o.h.heldNow());
       await flush();
     });
     expect(o.h.pending).toBe(false);
@@ -680,7 +681,7 @@ describe('answers that cannot be trusted prove nothing', () => {
     expect(ok).toBe(false);
     expect(out.h!.pending).toBe(true);
     await act(async () => {
-      out.h!.dismissShown();
+      await out.h!.dismissRows(out.h!.heldNow());
       await flush();
     });
     expect(out.h!.pending).toBe(false);
@@ -828,6 +829,10 @@ describe('the 2FA section frees a change no read can prove only by a warned Star
     const startOver = await screen.findByRole('button', { name: strings['check.startOver'] });
     await act(async () => {
       fireEvent.click(startOver);
+      await flush();
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
       await flush();
     });
     expect(locks.get('codes')).toBeUndefined();

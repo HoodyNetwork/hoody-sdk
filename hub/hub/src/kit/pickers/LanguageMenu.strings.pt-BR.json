@@ -1,0 +1,8 @@
+{
+  "language.title": "Idioma",
+  "language.named": "Idioma: {{name}}",
+  "language.note": "Por enquanto, o Hub está em inglês. Mais idiomas chegam em breve.",
+  "language.fileTitle": "Alterar o idioma para {{name}}?",
+  "language.fileBody": "Este Hub foi aberto como arquivo. Por isso, ao alterar o idioma, o Hub recarrega e encerra sua sessão. Depois, você entra de novo.",
+  "language.fileConfirm": "Alterar e recarregar"
+}

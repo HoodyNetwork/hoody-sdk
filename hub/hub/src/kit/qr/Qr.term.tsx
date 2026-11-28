@@ -325,12 +325,14 @@ export const QrPanel: typeof Web.QrPanel = ({ url, name, secret = true, keyed = 
         </Box>
       )}
       <Box dir="row" gap={2} shrink={0}>
+        {/* In a dialog the focus opens on the first action, never on the trust sentence above (an InfoTip shows on
+            focus: opened there, its tip lay over the address the person asked to see). */}
         {secret && (
-          <Button size="sm" onPress={toggle} shortcut="s">
+          <Button size="sm" onPress={toggle} shortcut="s" autoFocus={inDialog}>
             {revealed ? t('qr.hide') : t('qr.show')}
           </Button>
         )}
-        <Button size="sm" onPress={copyUrl}>
+        <Button size="sm" onPress={copyUrl} autoFocus={inDialog && !secret}>
           {copyState === 'copied' ? t('qr.copied') : copyState === 'failed' ? t('qr.copyFailed') : t('qr.copy')}
         </Button>
       </Box>

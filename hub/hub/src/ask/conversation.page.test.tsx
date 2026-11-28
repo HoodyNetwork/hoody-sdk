@@ -1,7 +1,7 @@
 // The AI tab's open chat on /ai/c over the REAL Ask engine as an active
 // source, the real journal and the FakeAgent, mounted through the tab's routes. It lives under ask/ because pages reach
 // src/ask only through @ask/io, and this test needs the engine itself. Send reaches the agent once and the draft clears only when the engine's row
-// says the agent took it; a send whose answer never comes reads "may have gone through" and nothing sends it again (C9).
+// says the agent took it; a send whose answer never comes reads "may have gone through" and nothing sends it again.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

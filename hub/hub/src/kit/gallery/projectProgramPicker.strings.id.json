@@ -1,0 +1,15 @@
+{
+  "title": "Pemilih proyek dan program",
+  "project": "Proyek contoh",
+  "program": "Program contoh",
+  "field": "Proyek dalam formulir",
+  "fieldHelp": "Lokasi komputer baru.",
+  "fieldError": "Pilih proyek dulu",
+  "newProject": "Proyek baru",
+  "computers_other": "{{count}} komputer",
+  "notInRealm": "Tidak ada di ranah ini",
+  "groupYours": "Milik Anda",
+  "groupSystem": "Sistem",
+  "running": "Berjalan",
+  "stopped": "Mati"
+}

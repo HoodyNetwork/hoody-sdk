@@ -3,9 +3,11 @@
 //
 // Contract, in plain words:
 //   - agentLoginOf(status, account): what a status answer says for this account. 'ready': signed in as it, with its
-//     identity and realm restriction known. 'login': signed out, or its login was rejected (a Hub sign-out revokes the
-//     key). 'account': signed in to another account. 'identity': no identity or restriction yet, or no answer to read.
-//     Pages read this projection, never their own.
+//     identity and realm restriction known. 'login': signed out, or this account's login was rejected (a Hub sign-out
+//     revokes the key; a rejected login that names no account is 'identity', as Ask's readiness reads it).
+//     'account': signed in to another account. 'identity': no identity or restriction yet, or no answer to read
+//     (not a plain object, auth_active not a boolean, account_id neither a string nor absent). Pages read this
+//     projection, never their own; it is parseAgentStatus (agent-status.ts), the parser Ask's readiness reads too.
 //   - signInOffered(ctx): the Hub may offer the sign-in: a live account session whose account is known. Never in a
 //     shared-access (token) session.
 //   - signInAgent(ctx, target): one sign-in, then the proof. It resolves, never rejects:
@@ -17,29 +19,48 @@
 //                                     'busy' (an earlier sign-in's key work is still finishing: nothing was asked),
 //                                     'disabled' (the agent refuses sign-in from the Hub: 404), 'notThisBox' (it could
 //                                     not prove the computer is the account's), 'computerLogin' (a login set on the
-//                                     computer that it never replaces), 'refused' (any other refusal, or never sent);
+//                                     computer that it never replaces), 'liveLogin' (replaceAgentLogin only: the
+//                                     other account's sign-in on the agent still works, and a working sign-in is
+//                                     never replaced from the Hub), 'refused' (any other refusal, or never sent);
+//                                     'ownerUnread' (the platform did not say whose computer this is: no key
+//                                     was made, nothing was sent; it may be tried again);
 //       {kind: 'notAllowed', reason}  'shared' (a token session), 'otherAccount' (the agent's answer, or a status read,
-//                                     names another account), 'admin' (an administrator's key);
+//                                     names another account), 'admin' (an administrator's key), 'notOwner' (the
+//                                     platform says the computer is another account's: no key was made);
 //       {kind: 'stale'}               the context died (account or realm changed), or the Hub showed another
 //                                     computer than `target` at any moment since the call began (going back to it
 //                                     does not revive the call): show nothing. Checked before the key is asked for,
 //                                     by the key's mint (agentBootToken still), at every send (the bootstrap and each
 //                                     status read) and after each answer.
-//     C9: 'signedIn' comes only from a status read, every refused/notAllowed only from a refusal code, a status read or
+//     'signedIn' comes only from a status read, every refused/notAllowed only from a refusal code, a status read or
 //     a refusal made before anything was sent. Never "signed in" or "could not" without one of them.
+//   - replaceAgentLogin(ctx, target): the same sign-in, asking the agent to replace a sign-in of ANOTHER account that
+//     Hoody no longer accepts (the body's replace_dead_login). Only for an agent whose /version lists the capability
+//     REPLACE_DEAD_LOGIN_CAP: the caller checks it (agentReplaceOffer). The agent decides the replace: it asks Hoody
+//     itself whether the computer is this account's own and whether the stored sign-in is refused. Results
+//     as signInAgent's, plus: 'liveLogin'; 'workRunning' (chats started under the other sign-in are still open on the
+//     agent, which never lets them continue under this account: restarting the computer ends them); {notAllowed, 'notOwner'} and {refused, 'ownerUnread'}, which signInAgent gives too: before a key is made, for a
+//     plain sign-in and a replace alike,
+//     the platform is asked whose computer the target is (agentComputerOwner), and nothing is made or sent unless it
+//     says this account's (the key is the account's own: it never goes to another owner's computer); {refused,
+//     'notChecked'}: the agent answered that it could not check the stored sign-in and changed nothing (its 503 with
+//     platform_unavailable), so it may be tried again. After a replace went out with any other 5xx or no answer, a
+//     status read still showing the other account proves nothing (the replace may land after it): unknown, held.
+//     One call per computer at a time and the same hold as signInAgent (a sign-in and a replace share both).
 //   - checkAgentLogin(ctx, target, o?): one status read only (Check again): the projection, 'unread' when no answer came,
 //     'stale' as above (from the call's own start). The status route keeps the agent transport's own timeout; the proof bounds each of its reads
 //     to PROOF_READ_MS with its own signal (a read cut there is 'unread').
 //   - One sign-in per computer at a time: a call while one runs for the same computer and account shares its result and
 //     sends nothing more.
-//   - An unknown sign-in holds its computer (C9): for the same account and computer, every
+//   - An unknown sign-in holds its computer: for the same account and computer, every
 //     later call answers {kind: 'unknown'} and sends nothing, whatever place asks (a remount, a second list of the same
 //     computer, the Ask dock), across computer and realm switches. So does one whose bootstrap went out (or may have:
 //     answered, or pending) and that then ended stale because the Hub left the computer or the context ended while it
 //     ran: its caller shows nothing, but the sign-in may have landed. Held only while the account is
 //     the one that sent it. Only a status read that started after the unknown came ends it (checkAgentLogin, or a read
-//     a place sends itself and notes with noteAgentStatus, as the Ask dock does): one that says 'ready', or any answer
-//     to a read started UNSURE_HOLD_MS or more after the unknown came (the sign-in had its time to land; a late one is
+//     a place sends itself and notes with noteAgentStatus, as the Ask dock does): one that says 'ready', or a readable
+//     'login' or 'account' answer to a read started UNSURE_HOLD_MS or more after the unknown came ('identity', an
+//     unreadable or incomplete status, never ends it; the sign-in had its time to land; a late one is
 //     single-flight on the agent, bootstrap_in_progress). Dropped with the account (a bump keepsChanges does not keep, as changes.ts drops its locks) and by resetAgentSignIn. Memory only: the web
 //     keeps no record of the send (directChange has no gate there); a reload starts over. signInUnsure tells a place
 //     to show the held outcome; subscribeSignInUnsure tells it when that may have changed.
@@ -50,8 +71,10 @@ import { api, outcomeOf, type HubError } from './api';
 import { agentBootToken } from './boot-token';
 import { keepsChanges } from './changes';
 import { alive, capture, onBump, subscribe, target as shownTarget, tokenSession, type Ctx, type Target } from './ctx';
+import { versionRoute } from './kit-io';
 import { defineRoute } from './routes';
 import { directChange } from './live-gate';
+import { parseAgentStatus } from './agent-status';
 import { isRecord } from './shape';
 
 /** Status reads after the sign-in before it is unknown, and the wait before each (a fresh install may not report its
@@ -64,14 +87,21 @@ export const PROOF_READ_MS = 15000;
 
 const REFUSAL_CODES = [
   'login_not_for_this_box', 'credential_present', 'agent_login_conflict', 'admin_login_refused',
-  'token_rejected', 'login_grant_insufficient', 'login_expiring', 'login_changed',
+  'token_rejected', 'login_grant_insufficient', 'login_expiring', 'login_changed', 'agent_login_live', 'agent_work_running', 'platform_unavailable',
 ] as const;
+
+/** The /version capability of an agent that takes replace_dead_login (replaceAgentLogin). */
+export const REPLACE_DEAD_LOGIN_CAP = 'replace_dead_login';
+
+/** One project, and one computer, by id on the base host. Core reads them for agentComputerOwner; pages that read the same
+ *  endpoints use these routes. */
+export const projectReadRoute = defineRoute({ method: 'GET', path: '/projects/:pid', scope: 'base' });
+export const computerReadRoute = defineRoute({ method: 'GET', path: '/computers/:id', scope: 'base' });
 
 export const agentSignInRoutes = Object.freeze({
   status: defineRoute({ method: 'GET', path: '/hoody/auth/status', scope: 'agent', realm: 'none' }),
-  // bootstrap_in_progress: an install is running on the agent (single-flight), maybe this one: under way, never failed.
-  bootstrap: defineRoute<unknown, { token: string }>({
-    method: 'POST', path: '/hoody/auth/bootstrap', scope: 'agent', realm: 'none', body: ['token'],
+  bootstrap: defineRoute<unknown, { token: string; replace_dead_login?: true }>({
+    method: 'POST', path: '/hoody/auth/bootstrap', scope: 'agent', realm: 'none', body: ['token', 'replace_dead_login'],
     secret: ['token'], codes: REFUSAL_CODES, unknownCodes: ['bootstrap_in_progress'],
   }),
 });
@@ -80,21 +110,14 @@ export type AgentLogin = 'ready' | 'login' | 'account' | 'identity';
 export type SignInResult =
   | { kind: 'signedIn' }
   | { kind: 'unknown' }
-  | { kind: 'refused'; reason: 'key' | 'cancelled' | 'busy' | 'disabled' | 'notThisBox' | 'computerLogin' | 'refused' }
-  | { kind: 'notAllowed'; reason: 'shared' | 'otherAccount' | 'admin' }
+  | { kind: 'refused'; reason: 'key' | 'cancelled' | 'busy' | 'disabled' | 'notThisBox' | 'computerLogin' | 'liveLogin' | 'workRunning' | 'notChecked' | 'ownerUnread' | 'refused' }
+  | { kind: 'notAllowed'; reason: 'shared' | 'otherAccount' | 'admin' | 'notOwner' }
   | { kind: 'stale' };
 
 
-/** What a status answer says for `account` (see the contract). */
+/** What a status answer says for `account` (see the contract): the one status parser Ask's readiness reads too. */
 export function agentLoginOf(status: unknown, account: unknown): AgentLogin {
-  if (!isRecord(status) || typeof account !== 'string' || !account) return 'identity';
-  const acct = status.account_id == null ? '' : String(status.account_id);
-  if (acct && acct !== account) return 'account';
-  const rejected = isRecord(status.last_error) && status.last_error.credential_rejected === true;
-  if (status.auth_active !== true || rejected) return 'login';
-  if (!acct || status.identity_unavailable === true || typeof status.owner_fingerprint !== 'string' || !status.owner_fingerprint) return 'identity';
-  if (status.restriction !== 'none' && status.restriction !== 'realms') return 'identity';
-  return 'ready';
+  return parseAgentStatus(status, account).login;
 }
 
 const tid = (t: Target | null | undefined): string => `${t?.project?.id ?? ''}\u0000${t?.container?.id ?? ''}`;
@@ -119,8 +142,65 @@ export function watchComputer(computerId: string, onLeave: () => void): () => vo
   return subscribe(() => { if ((shownTarget()?.container?.id ?? '') !== computerId) onLeave(); });
 }
 
+/** A shared-access (token) session: never offered a sign-in or a replace. */
+export function signInShared(): boolean { return tokenSession(); }
+
 export function signInOffered(ctx: Ctx): boolean {
   return alive(ctx) && !!ctx.account && !tokenSession();
+}
+
+/** Whose computer the target is, by the platform's own records: 'mine' only when the project read by id names this project and
+ *  this account as its owner AND the computer read by id names this computer in this project. 'other': an answer that names
+ *  another owner, project or computer. 'unread': a read that did not answer or did not say. A replace is never offered, and no
+ *  sign-in key is made or sent for one, without 'mine': the key is the account's, and the computer it goes to must be its own. */
+export type AgentOwner = 'mine' | 'other' | 'unread' | 'stale';
+export async function agentComputerOwner(ctx: Ctx, target: Target): Promise<AgentOwner> {
+  const p = pin(target);
+  try { return await ownerPinned(ctx, p); } finally { p.drop(); }
+}
+async function ownerPinned(ctx: Ctx, p: Pin): Promise<AgentOwner> {
+  const pid = p.t?.project?.id ?? '';
+  const cid = p.t?.container?.id ?? '';
+  if (!live(ctx, p) || !ctx.account) return 'stale';
+  if (!pid || !cid) return 'unread';
+  let proj: unknown; let comp: unknown;
+  try {
+    [proj, comp] = await Promise.all([
+      api(projectReadRoute, { ctx, params: { pid }, still: () => holds(p) }),
+      api(computerReadRoute, { ctx, params: { id: cid }, still: () => holds(p) }),
+    ]);
+  } catch {
+    return live(ctx, p) ? 'unread' : 'stale';
+  }
+  if (!live(ctx, p)) return 'stale';
+  const pd = isRecord(proj) && isRecord(proj.data) ? proj.data : null;
+  const cd = isRecord(comp) && isRecord(comp.data) ? comp.data : null;
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+  if (!pd || !cd || !str(pd.id) || !str(pd.user_id) || !str(cd.id) || !str(cd.project_id)) return 'unread';
+  return pd.id === pid && pd.user_id === ctx.account && cd.id === cid && cd.project_id === pid ? 'mine' : 'other';
+}
+
+/** May a place offer replaceAgentLogin for this computer now: this session may sign agents in, the agent lists the
+ *  capability as available, its status shows a stored sign-in of another account, and the platform says the computer is this
+ *  account's (agentComputerOwner). Reads only, nothing sent; any read that does not answer, or a dead context, is false (the
+ *  place keeps its plain refusal). The agent still decides. */
+export async function agentReplaceOffer(ctx: Ctx, target: Target): Promise<boolean> {
+  if (!signInOffered(ctx)) return false;
+  const p = pin(target);
+  try {
+    if (!live(ctx, p)) return false;
+    const [v, st] = await Promise.all([
+      api(versionRoute, { ctx, target: p.t, still: () => holds(p) }),
+      api(agentSignInRoutes.status, { ctx, target: p.t, still: () => holds(p) }),
+    ]);
+    if (!live(ctx, p)) return false;
+    const caps = isRecord(v) && Array.isArray(v.capabilities) ? (v.capabilities as unknown[]) : [];
+    const cap = caps.some((c) => isRecord(c) && c.name === REPLACE_DEAD_LOGIN_CAP && c.supported === true && c.available === true);
+    if (!(cap && isRecord(st) && st.source === 'stored' && agentLoginOf(st, ctx.account) === 'account')) return false;
+    return (await ownerPinned(ctx, p)) === 'mine';
+  } catch {
+    return false;
+  } finally { p.drop(); }
 }
 
 /** One status read (Check again): the projection for ctx's account, 'unread' when no answer came, 'stale' when the
@@ -165,13 +245,14 @@ function unsureChanged(): void {
 // The account ended (sign-out, another account, a fresh boot): its holds go with it, as changes.ts drops its locks.
 onBump((reason) => { if (!keepsChanges(reason) && unsure.size > 0) { unsure.clear(); unsureChanged(); } });
 
-/** A status read ends the hold of its computer: at once when it says ready; otherwise only when it started UNSURE_HOLD_MS
- *  or more after the unknown came. A read that started before the unknown came (even in the same millisecond) says
- *  nothing about it. */
+/** A status read ends the hold of its computer: at once when it says ready; a readable signed-out ('login') or
+ *  other-account answer only when the read started UNSURE_HOLD_MS or more after the unknown came; 'identity' (no
+ *  answer to read, or one that proves nothing) never. A read that started before the unknown came (even in the same
+ *  millisecond) says nothing about it. */
 function proved(k: string, r: AgentLogin, started: Mark): void {
   const held = unsure.get(k);
   if (held === undefined || started.seq < held.seq) return;
-  if (r === 'ready' || started.at - held.at >= UNSURE_HOLD_MS) { unsure.delete(k); unsureChanged(); }
+  if (r === 'ready' || ((r === 'login' || r === 'account') && started.at - held.at >= UNSURE_HOLD_MS)) { unsure.delete(k); unsureChanged(); }
 }
 
 /** A status read a place sends itself (GET /hoody/auth/status through its own route) counts for the hold as Check again's
@@ -200,14 +281,23 @@ export function subscribeSignInUnsure(fn: () => void): () => void {
 }
 
 export function signInAgent(ctx: Ctx, target: Target): Promise<SignInResult> {
+  return signInOnce(ctx, target, false);
+}
+
+/** signInAgent, asking the agent to replace another account's sign-in that Hoody no longer accepts (see the contract). */
+export function replaceAgentLogin(ctx: Ctx, target: Target): Promise<SignInResult> {
+  return signInOnce(ctx, target, true);
+}
+
+function signInOnce(ctx: Ctx, target: Target, replace: boolean): Promise<SignInResult> {
   const k = targetKey(ctx, target);
   const was = running.get(k);
   if (was) return was;
-  // Held (C9): nothing is sent. A call for a computer the Hub no longer shows, or from a dead context, is stale as signIn
+  // Held: nothing is sent. A call for a computer the Hub no longer shows, or from a dead context, is stale as signIn
   // would answer it.
   if (unsure.has(k)) return Promise.resolve<SignInResult>(alive(ctx) && shows(target) ? { kind: 'unknown' } : { kind: 'stale' });
   const sent: Sent = { v: false };
-  const p = signIn(ctx, target, sent).then((r) => {
+  const p = signIn(ctx, target, sent, replace).then((r) => {
     // Unknown, or stale after the bootstrap went out: it may have landed (see the contract).
     if ((r.kind === 'unknown' || (r.kind === 'stale' && sent.v)) && sameAccount(ctx)) { unsure.set(k, mark()); unsureChanged(); }
     return r;
@@ -224,15 +314,22 @@ const codeOf = (e: unknown): string => (isRecord(e) && typeof e.code === 'string
 /** Set once the bootstrap went out (answered, or pending: it may have). */
 type Sent = { v: boolean };
 
-async function signIn(ctx: Ctx, target: Target, sent: Sent): Promise<SignInResult> {
+async function signIn(ctx: Ctx, target: Target, sent: Sent, replace: boolean): Promise<SignInResult> {
   const p = pin(target);
-  try { return await signInPinned(ctx, p, sent); } finally { p.drop(); }
+  try { return await signInPinned(ctx, p, sent, replace); } finally { p.drop(); }
 }
 
-async function signInPinned(ctx: Ctx, p: Pin, sent: Sent): Promise<SignInResult> {
+async function signInPinned(ctx: Ctx, p: Pin, sent: Sent, replace: boolean): Promise<SignInResult> {
   const target = p.t;
   if (!live(ctx, p) || !ctx.account) return { kind: 'stale' };
   if (tokenSession()) return { kind: 'notAllowed', reason: 'shared' };
+  // A sign-in key goes only to a computer the platform says is this account's, for a plain sign-in and a replace alike:
+  // checked here, before a key is made, so no place can send the account's key to someone else's computer. Nothing was
+  // made or sent on either answer.
+  const own = await ownerPinned(ctx, p);
+  if (own === 'stale') return { kind: 'stale' };
+  if (own === 'other') return { kind: 'notAllowed', reason: 'notOwner' };
+  if (own === 'unread') return { kind: 'refused', reason: 'ownerUnread' };
   let token: string;
   try {
     token = await agentBootToken(ctx, { codePrompt: true, still: () => holds(p) });
@@ -246,17 +343,20 @@ async function signInPinned(ctx: Ctx, p: Pin, sent: Sent): Promise<SignInResult>
   if (!live(ctx, p)) { token = ''; return { kind: 'stale' }; }
   try {
     // Answered (installed or renewed) or under way: either way only the status says whether it took.
-    await directChange('agent-bootstrap', { project: target.project.id, computer: target.container.id }, (bind) => api(agentSignInRoutes.bootstrap, { ctx, target, body: { token }, recovers: true, still: () => holds(p), ...(bind ? { bind } : {}) }));
+    await directChange('agent-bootstrap', { project: target.project.id, computer: target.container.id }, (bind) => api(agentSignInRoutes.bootstrap, { ctx, target, body: replace ? { token, replace_dead_login: true } : { token }, recovers: true, still: () => holds(p), ...(bind ? { bind } : {}) }));
     sent.v = true;
   } catch (e) {
     const o = outcomeOf(e, true);
+    // A replace the agent answered with its own "could not check the stored sign-in" (503 with that code) changed nothing:
+    // the agent says so before it touches anything. Any other 5xx, or no answer, may have landed (below).
+    if (replace && o === 'pending' && (e as HubError)?.status === 503 && codeOf(e) === 'platform_unavailable') return { kind: 'refused', reason: 'notChecked' };
     if (o === 'pending') sent.v = true;
     if (o === 'stale' || !live(ctx, p)) return { kind: 'stale' };
     if (o === 'not_sent') return { kind: 'refused', reason: 'refused' };
     if (o !== 'pending') return refusalOf(e as HubError);
   } finally { token = ''; }
   if (!live(ctx, p)) return { kind: 'stale' };
-  return prove(ctx, p);
+  return prove(ctx, p, replace);
 }
 
 function refusalOf(e: HubError): SignInResult {
@@ -266,6 +366,8 @@ function refusalOf(e: HubError): SignInResult {
     case 'admin_login_refused': return { kind: 'notAllowed', reason: 'admin' };
     case 'login_not_for_this_box': return { kind: 'refused', reason: 'notThisBox' };
     case 'credential_present': return { kind: 'refused', reason: 'computerLogin' };
+    case 'agent_login_live': return { kind: 'refused', reason: 'liveLogin' };
+    case 'agent_work_running': return { kind: 'refused', reason: 'workRunning' };
     case 'token_rejected': case 'login_grant_insufficient': case 'login_expiring': case 'login_changed':
       return { kind: 'refused', reason: 'key' };
     default: return { kind: 'refused', reason: 'refused' };
@@ -274,7 +376,9 @@ function refusalOf(e: HubError): SignInResult {
 
 // The proof: up to PROOF_TRIES status reads. 'ready' proves it; another account is a fact the read shows; anything else
 // (signed out, no identity yet, no answer) after the last read is unknown: the sign-in may still finish.
-async function prove(ctx: Ctx, p: Pin): Promise<SignInResult> {
+// After a replace, a read that still shows the other account proves nothing: the replace may be waiting on the agent and land
+// after it. Only 'ready' ends it; otherwise it is unknown and held, never offered again as "not replaced".
+async function prove(ctx: Ctx, p: Pin, replace = false): Promise<SignInResult> {
   for (let i = 0; i < PROOF_TRIES; i++) {
     if (i > 0) await wait(proofGap);
     const ac = new AbortController();
@@ -283,7 +387,7 @@ async function prove(ctx: Ctx, p: Pin): Promise<SignInResult> {
     try { r = await readStatus(ctx, p, ac.signal); } finally { clearTimeout(cut); }
     if (r === 'stale') return { kind: 'stale' };
     if (r === 'ready') return { kind: 'signedIn' };
-    if (r === 'account') return { kind: 'notAllowed', reason: 'otherAccount' };
+    if (r === 'account' && !replace) return { kind: 'notAllowed', reason: 'otherAccount' };
   }
   return { kind: 'unknown' };
 }

@@ -67,7 +67,7 @@ async function parentChat(turns = 2) {
 }
 const spec = (bounds: readonly number[], turn: number): F.ForkSpec => ({ turn, pin: bounds[turn] as number });
 
-describe('A an unresolved fork enters storage only through the claim; lost answers never fill the capacity', () => {
+describe('an unresolved fork enters storage only through the claim; lost answers never fill the capacity', () => {
   it('a direct put() of a NEW unresolved fork is refused at every count: the claim is the only inserter', async () => {
     w = world();
     expect(await w.j.put(HANDLE, fork(1))).toBe('lost');
@@ -111,7 +111,7 @@ describe('A an unresolved fork enters storage only through the claim; lost answe
   });
 });
 
-describe('B put() moves a record from create:<k1> to its session as one unit', () => {
+describe('put() moves a record from create:<k1> to its session as one unit', () => {
   const K = key(5, 'e'), Kold = key(6, 'e');
   const src = (over: Record<string, unknown> = {}): any => ({ ...fork(1), k1: key(1), k2: K, fk: { s: 'sess-1', i: 2 }, ...over });
   const to = (over: Record<string, unknown> = {}): any => ({ ...src(), s: 'sess-5', ...over });
@@ -210,7 +210,7 @@ describe('B put() moves a record from create:<k1> to its session as one unit', (
   });
 });
 
-describe('C moveCreate certifies only a destination that is this chat', () => {
+describe('moveCreate certifies only a destination that is this chat', () => {
   const K1 = key(1);
   const src = (over: Record<string, unknown> = {}): any => ({ ...fork(1), fk: { s: 'sess-1', i: 2 }, ...over });
   const dest = (over: Record<string, unknown> = {}): any => ({ ...TPL, s: 'sess-9', t: 'turn-9', k1: key(9), k2: key(9, 'b'), at: 1, ...over });
@@ -258,7 +258,7 @@ describe('C moveCreate certifies only a destination that is this chat', () => {
   });
 });
 
-describe('D a claim whose send never began is released', () => {
+describe('a claim whose send never began is released', () => {
   it('the engine ends while the claim waits for the record lock: no fork is left, and the next Fork makes one', async () => {
     const { p, sid, bounds } = await parentChat(2);
     const release = await holdName(recsLockName(ACCOUNT));
@@ -279,7 +279,7 @@ describe('D a claim whose send never began is released', () => {
   });
 });
 
-describe('E the keys are minted only after the claim decided who owns the fork', () => {
+describe('the keys are minted only after the claim decided who owns the fork', () => {
   it('two journals racing for the same fork mint one create key and one turn key between them, and send once', async () => {
     const { p, sid, bounds } = await parentChat(2);
     const pB = w!.pinned(sid, 'B');

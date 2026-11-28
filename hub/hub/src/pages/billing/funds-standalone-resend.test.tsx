@@ -19,7 +19,7 @@ import { useFunds } from './parts/Funds';
 import strings from './strings.en.json';
 import { isOff } from '@app/testing';
 
-const fx = vi.hoisted(() => ({ standalone: false, served: 'https://hoody.example/auth/home' }));
+const fx = vi.hoisted(() => ({ standalone: false, served: 'https://cloud.example/auth/home' }));
 vi.mock('@core', async (orig) => {
   const a: Record<string, unknown> = await orig();
   return { ...a, isStandalone: () => fx.standalone, servedHubUrl: (route = '') => (fx.served ? fx.served + (route ? '#' + route : '') : '') };
@@ -98,7 +98,7 @@ const inFunds = () => within(screen.getByTestId('funds'));
 beforeEach(() => {
   leave.mockReset();
   fx.standalone = false;
-  fx.served = 'https://hoody.example/auth/home';
+  fx.served = 'https://cloud.example/auth/home';
   boot();
   queryClient.clear();
   onFetch((c) => (c.method === 'GET' ? availability : { status: 0, network: true }));
@@ -122,7 +122,7 @@ describe('standalone Hub: the confirmed resend of a held top-up', () => {
     expect(banner).not.toBeNull();
     expect(within(banner).getByText(strings['top.handoff'], { exact: false })).toBeInTheDocument();
     expect(within(banner).getByRole('link', { name: strings['co.standaloneOpen'] }).getAttribute('href')).toMatch(
-      /^https:\/\/hoody\.example\/auth\/home#\/billing\?sheet=funds/,
+      /^https:\/\/cloud\.example\/auth\/home#\/billing\?sheet=funds/,
     );
     // Still unknown: kept, Check again still offered, nothing went out, no payment page opened.
     expect(stored()).toHaveLength(1);

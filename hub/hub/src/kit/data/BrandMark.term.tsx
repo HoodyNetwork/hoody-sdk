@@ -6,11 +6,12 @@ import { Text } from '@term/prim';
 import { useStrings } from '../strings';
 import strings from './BrandMark.strings.en.json';
 
-export type { BrandMarkProps } from './BrandMark';
+export type { BrandArt, BrandMarkProps } from './BrandMark';
 
 /** The web module's art constants, the same values (kitDecisions.term.test pins them): the terminal draws no art. */
 export const BRAND_MARK_PATH: typeof Web.BRAND_MARK_PATH = 'M0 0h64v64H0zM10 10h8v24h-8zM10 42h8v12h-8zM18 34h36v20h-8V42H18z';
-export const BRAND_WIDTH: typeof Web.BRAND_WIDTH = { mark: 64, hoody: 229.2, hub: 331.21 } as const;
+export const BRAND_WIDTH: typeof Web.BRAND_WIDTH = { mark: 64, hoody: 229.2, hub: 332.54333333 } as const;
+export const HOODY_32_MARK_PATH: typeof Web.HOODY_32_MARK_PATH = 'M0 0h32v32H0zM5 5h4v12H5zM5 21h4v6H5zM23 5h4v12h-4zM9 17h14v4H9zM23 21h4v6h-4z';
 
 export const BrandMark: typeof Web.BrandMark = ({ hub = true, words = true }) => {
   const t = useStrings(strings);

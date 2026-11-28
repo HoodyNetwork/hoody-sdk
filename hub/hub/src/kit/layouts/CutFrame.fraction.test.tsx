@@ -1,5 +1,5 @@
 // A frame of a fractional size (a card 159.5 px tall): offsetHeight rounds it up to 160, so the line drawn on h - 0.5
-// sat on the card's clipped edge and its bottom line vanished (computers Overview "On atlas"). The
+// sat on the card's clipped edge and its bottom line vanished (a card on the computers Overview). The
 // measured size is the layout box floored, so the line stays inside the clip. Where the layout box is unknown (0, as
 // in a test DOM) the offset size stands.
 import { render, screen } from '@testing-library/react';

@@ -1,0 +1,20 @@
+{
+  "realm": "Realm {{realm}}",
+  "sep": " · ",
+  "loading": "Localizando onde fica a memória deste realm…",
+  "leader": "armazenada em {{host}} (host da memória deste realm)",
+  "follower": "armazenada em {{host}} (host da memória deste realm)",
+  "electing": "Escolhendo o host da memória deste realm…",
+  "unavailable": "Host da memória indisponível no momento",
+  "stuck": "A escolha do host da memória travou",
+  "not_realm_member": "{{computer}} não faz parte do realm {{realm}}",
+  "fleet_disabled": "A memória compartilhada está desativada em {{computer}}. A memória é local.",
+  "realm_blocked": "A memória do realm {{realm}} está bloqueada",
+  "cold": "A memória do realm {{realm}} não está conectada em {{computer}} no momento. Ela se conecta enquanto o realm está em uso em {{computer}}.",
+  "unreachable": "Sem acesso à memória no momento",
+  "on": "memória ativada",
+  "off": "memória desativada",
+  "retry": "Tentar de novo",
+  "details": "Detalhes",
+  "hideDetails": "Ocultar detalhes"
+}

@@ -13,15 +13,18 @@ import {
   RowNote,
   StatusPill,
   Switch,
+  Tag,
   createColumnHelper,
+  textWidth,
   useDataView,
   useGo,
   type RowActionEntry,
+  type TextMetrics,
   type Tone,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAutoRenew, usePlans, useSubs } from '../data';
-import { anyBusy, cents, subRows, type SubRow } from '../logic';
+import { type Held, useAutoRenew, usePlans, useSubs } from '../data';
+import { anyBusy, subRows, type SubRow } from '../logic';
 import { links } from '../links';
 import { pageFaq } from '../faq';
 import { Band, Flag, Section, type T, say } from './Bits';
@@ -37,6 +40,10 @@ const col = createColumnHelper<SubRow>();
  *  of an account with two servers on one plan. */
 const rowName = (r: SubRow): string => (r.title ? `${r.title} ${r.host}` : r.host);
 
+/** What the turn-off dialog shows of a row (its name, the paid-through sentence, the hold after it) and whether it can
+ *  be turned off: a change in any of it while the dialog is open needs a new confirmation. */
+const offTerms = (r: SubRow): string => JSON.stringify([r.renewable, r.renewOn, r.title, r.host, r.dates, r.holdDays]);
+
 const TONE: Record<SubRow['tone'], Tone> = {
   ok: 'ok',
   warn: 'warn',
@@ -47,6 +54,32 @@ const TONE: Record<SubRow['tone'], Tone> = {
   busy: 'info',
   muted: 'neutral',
 };
+
+// The type the Price and action cells draw in, for their floors (measured from the rows' own words, never the DOM): the
+// table text's size in Geist Mono (.money), a Tag (the text face at --fs-xs, weight 500, --hx-tag-pad sides and its
+// edge), and a small kit Button (Geist Mono 13 px caps with --btn-tracking, --btn-pad each side, its frame, and the end
+// glyph's box with its gap). A cell adds its own padding (--sp-3 each side) and a little slack for a font that loads late.
+const PRICE_TYPE: TextMetrics = { font: '400 13px "Geist Mono", ui-monospace, monospace', glyph: 7.8 };
+const TAG_TYPE: TextMetrics = { font: '500 11px "Geist", system-ui, sans-serif', glyph: 6.6, pad: 2 * 7 + 2 };
+const BUTTON_TYPE: TextMetrics = { font: '500 13px "Geist Mono", ui-monospace, monospace', glyph: 7.8, tracking: 0.3, caps: true, pad: 2 * 14 + 2 + 12 + 10 };
+const CELL_ROOM = 24 + 6;
+/** The least the Price column takes (as before): an empty table still has a Price header. */
+const PRICE_MIN = 100;
+/** The least the action column takes: the widest English action ("Try again") as a small button. */
+const ACTION_MIN = 154;
+
+/** The widths the Price and action columns need for the words these rows show: the Price column holds each row's renewal
+ *  ("$290.00/yr", "290,00 $/Jahr") and the tag under it whole, the action column each row's button label
+ *  ("Jetzt bezahlen") whole beside the ⋯. At least the English floors. */
+export function subsColumnFloors(rows: readonly SubRow[] | undefined, t: T): { price: number; action: number } {
+  if (!rows || rows.length === 0) return { price: PRICE_MIN, action: ACTION_MIN };
+  const prices = rows.map((r) => (r.price ? say(t, r.price) : ''));
+  const tags = rows.map((r) => (r.priceTag ? t(r.priceTag === 'monthlyNext' ? 'subs.tagMonthlyNext' : 'subs.tagSwitching') : ''));
+  const actions = rows.map((r) => (r.pay ? t(r.pay === 'retry' ? 'subs.retry' : 'subs.payNow') : r.upgrade === 'ok' ? t('up.button') : r.upgrade === 'busy' ? t('up.running') : ''));
+  const price = Math.max(textWidth(prices, PRICE_TYPE), textWidth(tags, TAG_TYPE)) + CELL_ROOM;
+  const action = textWidth(actions, BUTTON_TYPE) + CELL_ROOM;
+  return { price: Math.max(PRICE_MIN, price), action: Math.max(ACTION_MIN, action) };
+}
 
 interface RenewNote {
   id: string;
@@ -66,9 +99,33 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
   // One recovery per unresolved row: a later result never replaces it and only a successful read-back ends it.
   const [unknowns, setUnknowns] = useState<Readonly<Record<string, string>>>({});
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
-  // Core's own lock for the change: it outlives this section (leaving and returning), so it locks every row too. It frees only when a read shows the sent value.
-  const corePending = renew.pending;
+  // Core's own holds of the change outlive this section (leaving and returning): each locks its own row until a read
+  // shows the sent value (renew.rowHeld), never the other rows.
+  const rowHeld = renew.rowHeld;
+  // Core holds with no recovery band of their own (restored after a reload, another tab): a row this visit's band does
+  // not show. A hold that names no row is recovered by the setting-wide band while no row band is shown.
+  const orphans = renew.heldIds.filter((id) => !(id in unknowns));
+  const orphanBand = renew.pending && (orphans.length > 0 || (renew.heldAll && Object.keys(unknowns).length === 0));
+  const checkOrphans = async (): Promise<void> => {
+    const ok = orphans.length > 0 && !renew.heldAll ? (await Promise.all(orphans.map((id) => renew.readBackRow(id)))).every(Boolean) : await renew.readBack();
+    if (ok) void subs.refetch();
+  };
+  const orphanHolds = async (): Promise<Held[]> =>
+    orphans.length > 0 && !renew.heldAll ? (await renew.holds()).filter((h) => orphans.includes(String(h.vars.id))) : renew.holds();
   const handedOff = moneyInWebHub();
+  // The subscriptions as read now: the last read answered and none is failing (cached rows after a failed refresh are
+  // an older answer).
+  const readNow = subs.data !== undefined && !subs.isError;
+  // The terms a row shows are read now only when every source they came from is: a row whose terms come from the plan
+  // catalogue needs the plans read too (after a failed plans refresh its hold period is an older answer).
+  const plansNow = plans.data !== undefined && !plans.isError;
+  // The table's Refresh and Try again read the plans too while their read failed or never answered: a turn-off of a
+  // row whose terms come from the catalogue waits for both, and nothing else on this view reads the plans again.
+  const refreshAll = () => {
+    void subs.refetch();
+    if (!plansNow) void plans.refetch();
+  };
+  const termsNow = (r: SubRow | null): boolean => readNow && (!r?.termsFromCatalogue || plansNow);
 
   const rows = useMemo(
     () => (subs.data ? subRows(subs.data.subs, plans.data).map((r) => (r.id in edits ? { ...r, renewOn: edits[r.id] as boolean } : r)) : undefined),
@@ -90,6 +147,11 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
     }, 15_000);
     return () => clearTimeout(id);
   }, [busy, beats, subs]);
+
+  // A suspension that arrives while the turn-off dialog is open closes it (nothing was sent from it yet).
+  useEffect(() => {
+    if (banned && offOutcome === null) setConfirmOff(null);
+  }, [banned, offOutcome]);
 
   const mark = (id: string, on: boolean) => setPending((p) => (on ? new Set(p).add(id) : new Set([...p].filter((x) => x !== id))));
 
@@ -125,9 +187,9 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
   };
   // The lock ends only when a fresh read shows the value that was sent: a failed read, or a row still showing the old value, proves nothing.
   const checkAgain = async (id: string): Promise<boolean> => {
-    // One read-back frees each pending change of this setting whose sent value the fresh read shows; any other
-    // stays held. The row clears only when its own change was freed.
-    const ok = await renew.readBack();
+    // This row's own holds, each read back on its own: another row's change that the read cannot prove never keeps
+    // this row unknown. The row clears only when its own change was freed (here or elsewhere).
+    const ok = await renew.readBackRow(id);
     if (!ok) return false;
     void subs.refetch();
     setUnknowns((u) => {
@@ -141,6 +203,9 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
   const setRenewRef = useRef(setRenew);
   setRenewRef.current = setRenew;
 
+  // The Price and action floors, from the words these rows show (measured, never the DOM): numbers, so the columns are
+  // built again only when a floor moves.
+  const floors = useMemo(() => subsColumnFloors(rows, t), [rows, t]);
   const columns = useMemo(
     () => [
       col.accessor('title', {
@@ -184,7 +249,8 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         id: 'dates',
         header: t('col.dates'),
         // A sentence ("Runs until Nov 19, 2026, then stops"): room for it in two lines, or the column drops by priority.
-        meta: { width: '18%', minWidth: 170, label: t('col.dates'), priority: 2 }, // 170: the state, server and chip action floors still fit at 1100
+        // listWraps: in a list row (a phone) the sentence takes the lines it needs and the row grows, never over the next.
+        meta: { width: '18%', minWidth: 170, label: t('col.dates'), priority: 2, listWraps: true }, // 170: the state, server and chip action floors still fit at 1100
         cell: (c) => <span className={s.datesCell}>{c.getValue() || '—'}</span>,
       }),
       col.accessor((r) => r.priceCents ?? -1, {
@@ -192,22 +258,28 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         header: t('col.price'),
         meta: {
           width: '10%',
-          minWidth: 100, // a monthly price whole
+          // The widest renewal these rows show ("$290.00/yr", "$12.00/Monat") and its tag ("Wechsel geplant"), whole: never
+          // cut with an ellipsis. In a list row the price and its tag take the lines they need.
+          minWidth: floors.price,
+          listWraps: true,
           align: 'end',
           label: t('col.price'),
           // 1: kept over Dates; where both do not fit (1100), Dates drops first and the price stays (a money column).
           priority: 1,
         },
-        cell: (c) =>
-          c.row.original.priceCents === null ? (
-            '—'
-          ) : (
-            <span className={s.money}>
-              {t('buy.perMonthShort', {
-                price: cents(c.row.original.priceCents),
-              })}
-            </span>
-          ),
+        // What the next renewal charges, for its period (the API's renewal); a server that renews nothing shows its plan's
+        // monthly price; a live one whose renewal is not known shows a dash. A scheduled switch or a fall back to monthly
+        // adds one short tag under it, so the change still shows where Dates has dropped.
+        cell: (c) => {
+          const r = c.row.original;
+          if (!r.price) return '—';
+          return (
+            <CellLines>
+              <span className={s.money}>{say(t, r.price)}</span>
+              {r.priceTag && <Tag tone={r.priceTag === 'monthlyNext' ? 'warn' : 'neutral'}>{t(r.priceTag === 'monthlyNext' ? 'subs.tagMonthlyNext' : 'subs.tagSwitching')}</Tag>}
+            </CellLines>
+          );
+        },
       }),
       col.accessor((r) => (r.renewable ? (r.renewOn ? 'on' : 'off') : ''), {
         id: 'renew',
@@ -222,7 +294,7 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
               label={r.renewOn ? t('on') : t('off')}
               aria-label={t('subs.autoRenewFor', { name: rowName(r) })}
               isSelected={r.renewOn}
-              isDisabled={banned || pending.has(r.id) || corePending}
+              isDisabled={banned || pending.has(r.id) || rowHeld(r.id)}
               // A suspension is said here; a held or unknown change is said by its own band above the table.
               {...(banned ? { disabledReason: t('mkt.suspended') } : {})}
               onChange={(on) => {
@@ -241,7 +313,7 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         header: () => <span className={s.srOnly}>{t('col.action')}</span>,
         meta: {
           width: '10%',
-          minWidth: 154, // Pay now / Upgrade / Try again (the widest, 127 px) as a small chip button and the cell's padding
+          minWidth: floors.action, // the widest action these rows show ("Jetzt bezahlen") as a small chip button and the cell's padding
           label: t('col.action'),
           priority: 1,
           list: false,
@@ -290,7 +362,7 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         },
       })]),
     ],
-    [t, banned, pending, go, corePending, handedOff],
+    [t, banned, pending, go, rowHeld, handedOff, floors.price, floors.action],
   );
 
   // The standard data view: search, the state filter, sort and the URL keys come from the kit, not from this page.
@@ -334,15 +406,26 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
     // A change under way has no press: its word stands where the action would, off, with what to do as its reason.
     if (inline && r.upgrade === 'busy')
       items.push({ id: 'changing', label: t('up.running'), inline: true, isDisabled: true, disabledReason: t('up.finishing', { server: r.host }), onAction: () => undefined });
+    // Change billing term: an active server whose plan sells more than one term (monthly always among them). Nothing
+    // is charged by it; where this Hub sends no money route it is the web Hub's (the section's hand-off says so).
+    if (r.switchable.length > 1 && !handedOff)
+      items.push({
+        id: 'term',
+        label: t('subs.changeTerm'),
+        icon: 'calendar',
+        isDisabled: banned,
+        disabledReason: banned ? t('mkt.suspended') : undefined,
+        onAction: () => go(links.termSwitch(r.id)),
+      });
     if (r.renewable && !handedOff) {
-      const isDisabled = banned || pending.has(r.id) || renew.pending;
+      const isDisabled = banned || pending.has(r.id) || renew.rowHeld(r.id);
       items.push({
         id: 'renew',
         label: r.renewOn ? t('subs.offConfirm') : t('subs.renewOn'),
         icon: 'reload',
         isDisabled,
         disabledReason: isDisabled
-          ? t(renewReasonKey({ banned, unknown: r.id in unknowns, sending: renew.running, held: renew.pending, locked: pending.has(r.id) }))
+          ? t(renewReasonKey({ banned, unknown: r.id in unknowns, sending: renew.running, held: renew.rowHeld(r.id), locked: pending.has(r.id) }))
           : undefined,
         onAction: () => {
           if (!r.renewOn) void setRenewRef.current(r, true);
@@ -367,17 +450,17 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
       }
     >
       {handedOff && rows?.some((r) => r.renewable) ? <MoneyHandoff /> : null}
-      {corePending && Object.keys(unknowns).length === 0 && (
+      {orphanBand && (
         // Core still holds an unread change (the page was left and reopened): the row is unknown, so recover it.
         <Band
           tone="warn"
           dataAttr="renew-unknown"
           actions={
             <>
-              <Button size="sm" icon="reload" onPress={() => void renew.readBack().then((ok) => ok && void subs.refetch())}>
+              <Button size="sm" icon="reload" onPress={() => void checkOrphans()}>
                 {t('buy.checkAgain')}
               </Button>
-              <HoldDismiss t={t} find={() => renew.holds()} onDismiss={(h) => void renew.dismissHeld(h).finally(() => void subs.refetch())} />
+              <HoldDismiss t={t} find={orphanHolds} onDismiss={(h) => void renew.dismissHeld(h).finally(() => void subs.refetch())} />
             </>
           }
         >
@@ -444,19 +527,19 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         </Band>
       )}
       <DataTable<SubRow>
-        onRefresh={() => void subs.refetch()}
+        onRefresh={refreshAll}
         label={t('subs.heading')}
         view={view}
         columns={columns}
         getRowId={(r) => r.id}
-        onRetry={() => void subs.refetch()}
+        onRetry={refreshAll}
         actions={menu}
         noViewMenu
         fill={false}
         empty={
           <EmptyState
             size="sm"
-            icon="server"
+            icon="host"
             title={t('noSubs.title')}
             body={t('noSubs.body')}
             action={
@@ -496,6 +579,10 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         }
         confirmLabel={renew.running ? t('subs.offWorking') : t('subs.offConfirm')}
         busy={renew.running}
+        // The terms shown are only as good as the last read: after a failed refresh they are an older answer, and
+        // nothing is sent on it (a later read that succeeds gives Confirm back).
+        confirmDisabled={!termsNow(confirmOff)}
+        {...(termsNow(confirmOff) ? {} : { confirmDisabledReason: t('subs.offUnread') })}
         // A send whose answer is unknown (or refused) keeps the dialog: it locks on pending and reads back from here.
         outcome={offOutcome ? { kind: offOutcome } : undefined}
         onCheck={
@@ -511,8 +598,20 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
             : undefined
         }
         onConfirm={() => {
-          const row = confirmOff;
-          if (!row) return;
+          const shown = confirmOff;
+          if (!shown || !termsNow(shown)) return;
+          // Bound to the row that opened it, read now: a suspension, or a row gone or no longer renewing, closes it and
+          // sends nothing; terms that moved while it was open are shown again, and only a second press sends.
+          const row = rows?.find((x) => x.id === shown.id);
+          if (banned || !row || !row.renewable || !row.renewOn) {
+            setConfirmOff(null);
+            setOffOutcome(null);
+            return;
+          }
+          if (offTerms(row) !== offTerms(shown)) {
+            setConfirmOff(row);
+            return;
+          }
           void setRenew(row, false).then((r) => {
             if (r === 'done') setConfirmOff(null);
             else setOffOutcome(r);

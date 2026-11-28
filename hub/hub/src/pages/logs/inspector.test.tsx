@@ -48,7 +48,7 @@ describe('Inspector', () => {
     expect(container.textContent).toContain('/files/a.txt');
     expect(container.textContent).toContain('203.0.113.7');
     const dd = (label: string) => screen.getByText(label).closest('div') as HTMLElement;
-    expect(dd(table['det.address'] as string).className).toMatch(/factWide/);
+    expect(dd(table['det.address'] as string).className).toMatch(/cellWide/); // kit Facts grid layout (its default): a wide fact spans the row
     expect(dd(table['det.ip'] as string).querySelector('button')).toBeNull();
     expect(dd(table['det.address'] as string).querySelector('button')).not.toBeNull();
   });

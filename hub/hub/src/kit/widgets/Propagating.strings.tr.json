@@ -1,0 +1,4 @@
+{
+  "propagating.created": "Yeni bağlantıların çalışmaya başlaması, adresin DNS üzerinden yayılması sırasında yaklaşık bir dakika sürebilir.",
+  "propagating.row": "Bir dakikadan kısa süre önce oluşturuldu. Adres hâlâ DNS üzerinden yayılıyor olabilir ve bağlantı henüz yanıt vermeyebilir."
+}

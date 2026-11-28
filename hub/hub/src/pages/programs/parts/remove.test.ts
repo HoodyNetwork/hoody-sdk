@@ -1,14 +1,14 @@
 // Remove a program (parts/remove.ts) against the daemon's real answers (those of
 // its program removal): each answer's meaning, one send per confirm, and a lost answer held until a fresh list proves it.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { answers, bootFixtureCore, programRoutes, queryClient, reply, type FixtureRule, type Target } from '@core';
+import { answers, bootFixtureCore, programRoutes, queryClient, reply, type FixtureAnswer, type FixtureRule, type Target } from '@core';
 import { resetChanges } from '@core/changes';
 import { snapshot } from '@core/ctx';
-import { checkRemove, dismissRemoveAttempt, refusalOf, removeHolds, removeRoute, removeStore, runRemove } from './remove';
+import { checkRemove, dismissRemoveAttempt, readGone, refusalOf, removeHolds, removeRoute, removeStore, runRemove } from './remove';
 
 type Answer = { status: number; body: unknown };
 const prog = (id: number, name: string, kit = false) => ({ id, name, status: 'stopped', states_known: true, hoody_kit: kit, instances: [] });
-interface World { listed: number[]; sends: string[]; reads: number; answer: (id: string) => Answer; overview?: () => Answer }
+interface World { listed: number[]; sends: string[]; reads: number; answer: (id: string) => Answer; overview?: () => FixtureAnswer }
 function boot(w: World): Target {
   const rules: FixtureRule[] = [
     reply(programRoutes.overview, () => {
@@ -149,5 +149,26 @@ describe('one confirmed removal', () => {
     expect(await runRemove(K, { id: '7', name: 'p7', target })).toBeUndefined();
     expect(removeStore.get(K)).toMatchObject({ status: 'unknown', stuck: true });
     expect(w.reads).toBe(1);
+  });
+});
+
+describe('a malformed overview row proves no removal', () => {
+  it('a row whose id is the target as text, or any row the model cannot read, leaves the removal unread and held', async () => {
+    const w: World = { listed: [7], sends: [], reads: 0, answer: () => ({ status: 500, body: { success: false } }) };
+    const target = boot(w);
+    expect(await runRemove(K, { id: '7', name: 'p7', target })).toBeUndefined();
+    const held = removeStore.get(K);
+    expect(held?.hold).toEqual(expect.any(String));
+    w.overview = () => answers.ok({ programs: [{ ...prog(8, 'p8') }, { ...prog(7, 'p7'), id: '7' }], features: [] });
+    expect(await readGone('7', target)).toBe('unread');
+    expect(await checkRemove(K, removeStore.get(K))).toBe(false);
+    expect(removeHolds(target)).toHaveLength(1);
+    w.overview = () => answers.ok({ programs: [prog(8, 'p8'), null], features: [] });
+    expect(await readGone('7', target)).toBe('unread');
+    // A whole, readable list without the program proves it.
+    w.overview = () => answers.ok({ programs: [prog(8, 'p8')], features: [] });
+    expect(await readGone('7', target)).toBe('gone');
+    expect(await checkRemove(K, removeStore.get(K))).toBe(true);
+    expect(removeHolds(target)).toEqual([]);
   });
 });

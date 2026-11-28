@@ -89,8 +89,11 @@ export function NavGuard({ onBlock }: { onBlock: (proceed: () => void, reset: ()
   useEffect(() => onLifecycle((e) => { if (e.kind === 'leaving') leaving.current = true; }), []);
   const blocker = useBlocker({
     shouldBlockFn: ({ action, current, next }) => {
-      if (takeAllowedNavigation()) return false;
-      return action === 'BACK' || action === 'FORWARD' || action === 'GO' || current.pathname !== next.pathname;
+      // A deliberate trip's token (allowNextNavigation) is spent only on a navigation this guard would stop: a same-page
+      // write queued before it (the terminal history runs both after the token is set) passes without taking it.
+      const would = action === 'BACK' || action === 'FORWARD' || action === 'GO' || current.pathname !== next.pathname;
+      if (!would) return false;
+      return !takeAllowedNavigation();
     },
     enableBeforeUnload: () => !leaving.current,
     withResolver: true,

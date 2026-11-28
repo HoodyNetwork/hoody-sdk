@@ -32,7 +32,6 @@
   "row.refused": "Not uploaded: the computer refused it",
   "row.unknown": "This may have gone through",
   "row.notSent": "Not sent",
-  "row.notThere": "Not uploaded: it isn't there",
   "progress": "Uploading: {{done}} of {{count}} files, {{bytes}} of {{total}}",
   "progress_one": "Uploading: {{done}} of {{count}} file, {{bytes}} of {{total}}",
   "background": "You can close this. The upload keeps going while the Hub is open in this tab.",
@@ -64,13 +63,14 @@
   "held.blocks": "Other changes on {{computer}} wait until these are checked.",
   "check": "Check again",
   "checkFailed": "Couldn't check: the computer didn't answer. Try again.",
+  "checkOther": "A file in {{folder}} has the name with other contents. The upload may have gone through and been changed since: look at the file before you stop tracking.",
+  "checkPartial": "A file in {{folder}} is smaller than the one sent. It may still be arriving, or the upload stopped part way: check again in a moment.",
+  "checkAbsent": "Not in {{folder}} now. An upload still arriving can appear later: check again in a moment.",
   "continue": "Continue",
   "stop": "Stop tracking",
   "dismiss": "Dismiss",
   "stopTitle": "Stop tracking these uploads?",
   "stopBody": "The Hub stops tracking the uploads to {{folder}} on {{computer}}. Files that may have gone through stay as they are. Check the folder yourself.",
   "stopFailed": "Couldn't stop tracking. Try again.",
-  "note.absent": "{{name}} was not uploaded: it isn't in {{folder}}.",
-  "note.uploaded": "{{name}} is in {{folder}}: uploaded.",
-  "note.other": "Another file now has the name {{name}} in {{folder}}."
+  "note.uploaded": "{{name}} is in {{folder}}: uploaded."
 }

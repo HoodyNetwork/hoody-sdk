@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Support                                                          + New ticket
  Ask us about anything in Hoody. We answer here, in writing.
- │ i Some older tickets weren't checked for new replies.
- / Search               Filters              7 tickets  ↻ Refresh  View options
+ │ i The unread count isn't available.
+ / Search subjects      Filters              7 tickets  ↻ Refresh  View options
    Subject                             Status                 Last message
  ▌ • Computer will not start after r…  ● Waiting for you      9 days ago
      Invoice shows the wrong country   ● Waiting for support  9 days ago

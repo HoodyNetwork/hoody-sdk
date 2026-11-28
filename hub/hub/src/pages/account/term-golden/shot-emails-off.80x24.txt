@@ -6,19 +6,19 @@
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Emails                                                                    │
  │ What Hoody also sends to your email address.                              │
- │                                                                           │
- │ Support replies                 [□ off]                                   │
- │ Email me when support replies                                             │
- │ to one of my tickets. The                                                 │
- │ email names no ticket and                                                 │
- │ shows none of its text.                                                   │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Elsewhere                                                                 │
- │ Other places that act on your account.                                    │█
- │                                                                           │▀
- │ API keys                        [Open]                                    │
- │ Make, rename and remove the                                               │
- │ keys your tools sign in with.                                             │
- │                                                                           │
+ │ ┌───────────────────────────────────────────────────────────────────────┐ │
+ │ │                                                                       │ │
+ │ │ Support replies                 [□ off]                               │ │
+ │ │ Email me when support replies                                         │ │
+ │ │ to one of my tickets. The                                             │ │
+ │ │ email names no ticket and                                             │ │
+ │ │ shows none of its text.                                               │ │
+ │ │                                                                       │ │
+ │ │ Product updates                 [■ on ]                               │ │█
+ │ │ Email me about new features                                           │ │▀
+ │ │ and announcements from Hoody.                                         │ │
+ │ │ Sign-in, security and service                                         │ │
+ │ │ emails always arrive, whatever                                        │ │
+ │ │ you choose here.                                                      │ │
+ │ │                                                                       │ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

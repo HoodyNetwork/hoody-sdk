@@ -99,7 +99,7 @@ export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: ()
     if (p.state === 'stopped' || p.state === 'stale') return;
     job.current = null;
     // The job ending may be a finished sign-in (done in another tab): read the login before showing an end.
-    // C9: only a login new since the start is a sign-in, and only a login read as signed out is the end; an unreadable
+    // Only a login new since the start is a sign-in, and only a login read as signed out is the end; an unreadable
     // login, or one stored when the attempt began or whose start was never read, may have gone through.
     if (p.state === 'expired' || p.state === 'gone') {
       const r = await signedIn(api);
@@ -117,7 +117,7 @@ export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: ()
   // The step left while its job ran: its cancel's answer is read, never dropped, as the kit's ChatGptSetup reads it
   // (kit signinLeave, which a page cannot import). Cancelled, or a job read as ended: nothing to
   // say. A sign-in that won the race re-reads the page, so it shows connected. Neither known (the cancel's answer lost
-  // and the job's end unreadable, or the job still open): the C9 unknown toast, whose Check again only reads the job's
+  // and the job's end unreadable, or the job still open): the unknown-outcome toast, whose Check again only reads the job's
   // end and closes once it is known (a sign-in proved there re-reads the page too). All of it belongs to the scope the
   // step ran in (account, realm, computer): once that ends nothing shows, and an open toast closes.
   const leave = async (sc: providers.StepScope, j: string) => {

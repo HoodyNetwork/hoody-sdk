@@ -1,16 +1,21 @@
-// The server control commands on a live page: the real core over a fake fetch. A run is sent once: nothing before the
+// The server control commands on a live page: the real core over a fake fetch. A reading runs through execute-command and
+// each of the two reboots through its own operation, one at a time per server. A run is sent once: nothing before the
 // warned confirm, a lost answer is held ("may have run", never failed, never resent), no read ever frees a hold (a fresh boot
-// time proves nothing about this send), and only a person's warned Dismiss frees it.
+// time proves nothing about this send), and only a person's warned Dismiss, from the change that sent it, frees it.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the panel, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
+import { coreSource, defineRoute } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
 import { interpolate } from '@kit';
 import type { Computer, Server } from '../types';
+import { useRunner } from './runner';
 import { ServerDetailBody } from './ServerDetail';
+import { identityOf, type RunVars } from './ServerDetail.commands.logic';
+import { useRebootForced, useRebootGraceful, useRunServerCommand } from './ServerDetail.data';
 import detail from './ServerDetail.strings.en.json';
 import strings from '../strings.en.json';
 import kitStrings from '@kit/strings.en.json';
@@ -34,7 +39,8 @@ vi.mock('@core', async (orig) => {
 const SID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
 const RID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const UP = '1'.repeat(24);
-const REBOOT = '2'.repeat(24);
+const GRACEFUL = '2'.repeat(24);
+const FORCED = '8'.repeat(24);
 const row = (o: Record<string, unknown> = {}, sv: Record<string, unknown> = {}) => ({
   id: RID,
   status: 'active',
@@ -51,12 +57,17 @@ const computer = (id: string, name: string, server_id: string): Computer => ({ i
 const computers = [computer('0123456789abcdef0000a1b2', 'atlas', SID), computer('0123456789abcdef0000c3d4', 'borealis', SID)];
 
 const uptime = { id: UP, name: 'Uptime', slug: 'check-uptime', description: 'Get system uptime', risk_level: 'low', requires_confirmation: false, parameter_schema: null };
-const reboot = { id: REBOOT, name: 'Immediate Reboot (Kexec)', slug: 'kexec-reboot', description: 'Immediate kernel reboot', risk_level: 'critical', requires_confirmation: true, cooldown_seconds: 600, rate_limit_per_day: 1, parameter_schema: null };
-const info = { id: SID, name: 'node-7', is_ready: true, rental_status: 'active' };
+const graceful = { id: GRACEFUL, name: 'Graceful reboot', slug: 'reboot-graceful', description: 'Stops your running computers cleanly, then restarts the server.', risk_level: 'critical', requires_confirmation: true, cooldown_seconds: 1500, rate_limit_per_day: 10, parameter_schema: null };
+const forced = { id: FORCED, name: 'Forced reboot', slug: 'reboot-forced', description: 'Restarts the server immediately; running computers are not stopped first.', risk_level: 'critical', requires_confirmation: true, cooldown_seconds: 600, rate_limit_per_day: 10, parameter_schema: null };
+/** The forced reboot: the row most tests press (the one that stops everything at once). */
+const reboot = forced;
+const info = { id: SID, name: 'node-7', is_ready: true, rental_status: 'rented', commands_available: true };
+type Kind = 'graceful' | 'forced';
+const started = (kind: Kind, sid = SID): Reply => ({ status: 200, body: { data: { server_id: sid, reboot: kind, status: 'started', command_log_id: 'c'.repeat(24), started_at: '2026-11-23T10:00:00.000Z' } } });
 
 const world = {
   rows: [row()] as unknown[],
-  commands: [uptime, reboot] as unknown[],
+  commands: [uptime, graceful, forced] as unknown[],
   info: info as Record<string, unknown>,
   uptime: 90_000 as number | null,
   /** The start of the test on the API's clock; runtime times are offsets from it. */
@@ -68,10 +79,13 @@ const world = {
   /** Another server's runtime, by rental id: [uptime_s, ts]. */
   other: {} as Record<string, [number, number]>,
   exec: ((): Reply => ({ status: 200, body: { data: { status: 'completed', output: '{"uptime_seconds": 90000}', exit_code: 0 } } })) as () => Reply,
+  reboot: ((kind: Kind): Reply => started(kind)) as (kind: Kind) => Reply,
 };
 const serve = () =>
   onFetch((c) => {
     if (c.method === 'POST' && c.url.includes('/execute-command')) return world.exec();
+    if (c.method === 'POST' && c.url.includes('/reboot/graceful')) return world.reboot('graceful');
+    if (c.method === 'POST' && c.url.includes('/reboot/forced')) return world.reboot('forced');
     if (c.url.includes('/available-commands')) return { status: 200, body: { data: { commands: world.commands, server_info: world.info } } };
     if (c.url.includes('/runtime')) {
       if (world.runtimeDown) return { status: 503, body: { message: 'down' } };
@@ -95,10 +109,16 @@ const press = async (name: string) => {
   await act(flush);
 };
 const runBtn = (n: string) => interpolate(detail['sd.cmd.runNamed'], { name: n });
-const restartBtn = detail['sd.cmd.restart.run'];
+const gracefulBtn = detail['sd.cmd.reboot.graceful.run'];
+const forcedBtn = detail['sd.cmd.reboot.forced.run'];
+const restartBtn = forcedBtn;
+const btnOf = (kind: Kind) => (kind === 'graceful' ? gracefulBtn : forcedBtn);
+const nameOf = (kind: Kind) => (kind === 'graceful' ? graceful.name : forced.name);
+const goOf = (kind: Kind) => detail[`sd.cmd.reboot.${kind}.confirm.go`];
+const forcedGo = goOf('forced');
 /** A Run the panel offers but will not act on: it stays focusable and says why (kit ReasonButton). */
 const isOff = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true';
-const held = () => screen.queryByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }));
+const held = (name: string = reboot.name) => screen.queryByText(interpolate(detail['sd.cmd.held'], { command: name, server: 'node-7' }));
 
 beforeEach(() => {
   cleanup();
@@ -107,7 +127,7 @@ beforeEach(() => {
   out.has.billing = true;
   session.account = true;
   world.rows = [row()];
-  world.commands = [uptime, reboot];
+  world.commands = [uptime, graceful, forced];
   world.info = info;
   world.uptime = 90_000;
   world.t0 = Date.now();
@@ -116,6 +136,7 @@ beforeEach(() => {
   world.runtimeStale = false;
   world.runtimeDown = false;
   world.exec = () => ({ status: 200, body: { data: { status: 'completed', output: '{"uptime_seconds": 90000}', exit_code: 0 } } });
+  world.reboot = (kind) => started(kind);
   serve();
 });
 
@@ -153,50 +174,92 @@ describe('server control', () => {
     expect(detail['sd.cmd.refused.generic']).toMatch(/Try again later\. Nothing was run\.$/);
   });
 
-  it('a restart sends nothing until the warned confirm, which names the server and says every computer on it goes down', async () => {
-    await mount();
-    await press(restartBtn);
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.title'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
-    expect(within(dialog).getByText(/Every computer on it goes down/)).toBeInTheDocument();
-    expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 2 }))).toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
-    await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
-    await act(flush);
-    expect(posts()).toHaveLength(0);
+  it('each reboot sends nothing until its own warned confirm, which names the server and says what happens to the computers on it', async () => {
+    for (const kind of ['graceful', 'forced'] as const) {
+      cleanup();
+      queryClient.clear();
+      await mount();
+      await press(btnOf(kind));
+      const dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.title`], { server: 'node-7' }))).toBeInTheDocument();
+      expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.body`], { server: 'node-7' }))).toBeInTheDocument();
+      expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 2 }))).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: goOf(kind) })).toBeInTheDocument();
+      expect(posts()).toHaveLength(0);
+      await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
+      await act(flush);
+      expect(posts()).toHaveLength(0);
+    }
+    // The words: what each kind does to running computers, and what happens after (automatic start), never a promise
+    // that every computer comes back.
+    expect(detail['sd.cmd.reboot.graceful.confirm.body']).toMatch(/stopped cleanly/);
+    expect(detail['sd.cmd.reboot.forced.confirm.body']).toMatch(/not stopped first, so unsaved work in them is lost/);
+    for (const k of ['sd.cmd.reboot.graceful.confirm.body', 'sd.cmd.reboot.forced.confirm.body', 'sd.cmd.reboot.after'] as const) {
+      expect(detail[k]).toMatch(/set to start automatically \(the default\) start again/);
+      expect(detail[k]).toMatch(/automatic start turned off stay stopped/);
+    }
   });
 
-  it('a confirmed restart is sent once, accepted without waiting, and said to run on its own', async () => {
-    world.exec = () => ({ status: 202, body: { data: { command_log_id: 'x', status: 'pending' } } });
-    await mount();
-    await press(restartBtn);
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: interpolate(detail['sd.cmd.confirm.go'], { command: reboot.name }) }));
-    await act(flush);
-    expect(posts()).toHaveLength(1);
-    expect(posts()[0]?.body).toEqual({ command_id: REBOOT, parameters: {}, wait: false });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.accepted'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
-    expect(held()).toBeNull();
+  it('a confirmed reboot is sent once to its own operation, with no command body, and its start is said in its own words', async () => {
+    for (const kind of ['graceful', 'forced'] as const) {
+      cleanup();
+      boot();
+      queryClient.clear();
+      serve();
+      await mount();
+      await press(btnOf(kind));
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: goOf(kind) }));
+      await act(flush);
+      expect(posts()).toHaveLength(1);
+      expect(posts()[0]?.url).toContain(`/servers/${SID}/reboot/${kind}`);
+      expect(posts()[0]?.body).toBeNull();
+      expect(calls.some((c) => c.url.includes('/execute-command'))).toBe(false);
+      expect(await screen.findByText(interpolate(detail[`sd.cmd.reboot.${kind}.started`], { server: 'node-7' }))).toBeInTheDocument();
+      expect(held(nameOf(kind))).toBeNull();
+    }
   });
 
-  const sendRebootLost = async (reply: Reply) => {
-    world.exec = () => reply;
+  const sendRebootLost = async (reply: Reply, kind: Kind = 'forced') => {
+    world.reboot = () => reply;
     await mount();
     await screen.findByText('Get system uptime');
-    await press(restartBtn);
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: interpolate(detail['sd.cmd.confirm.go'], { command: reboot.name }) }));
+    await press(btnOf(kind));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: goOf(kind) }));
     await act(flush);
   };
 
-  it('a lost answer or a 5xx is "may have run", never failed, and nothing is sent again by Check again', async () => {
-    for (const reply of [{ status: 500, body: { message: 'x' } }, { status: 200, network: true }] as Reply[]) {
+  it('a 200 that does not say this server started this reboot is not proof: it is held as "may have run"', async () => {
+    for (const reply of [
+      started('graceful'),
+      started('forced', 'cccccccccccccccccccccccc'),
+      { status: 200, body: { data: { server_id: SID, reboot: 'forced', status: 'queued' } } },
+      { status: 200, body: { data: {} } },
+    ] as Reply[]) {
+      cleanup();
+      boot();
+      queryClient.clear();
+      serve();
+      await sendRebootLost(reply, 'forced');
+      expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: forced.name, server: 'node-7' }))).toBeInTheDocument();
+      expect(screen.queryByText(interpolate(detail['sd.cmd.reboot.forced.started'], { server: 'node-7' }))).toBeNull();
+    }
+  });
+
+  it('a lost answer, a 5xx or the 502 SERVER_REBOOT_OUTCOME_UNKNOWN is "may have run", never failed, and nothing is sent again by Check again', async () => {
+    for (const reply of [
+      { status: 500, body: { message: 'x' } },
+      { status: 200, network: true },
+      { status: 502, body: { statusCode: 502, error: 'SERVER_REBOOT_OUTCOME_UNKNOWN', code: 'SERVER_REBOOT_OUTCOME_UNKNOWN', message: 'unknown', data: {} } },
+    ] as Reply[]) {
       cleanup();
       boot();
       queryClient.clear();
       serve();
       await sendRebootLost(reply);
       expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
-      expect(screen.queryByText(/did not accept|Nothing was run/)).toBeNull();
+      expect(screen.queryByText(/did not accept|did not start|Nothing was run/)).toBeNull();
       expect(isOff(screen.getByRole('button', { name: restartBtn }))).toBe(true);
+      expect(isOff(screen.getByRole('button', { name: gracefulBtn }))).toBe(true);
       expect(isOff(screen.getByRole('button', { name: runBtn('Uptime') }))).toBe(true);
       await userEvent.click(screen.getByRole('button', { name: strings['held.check'] }));
       await act(flush);
@@ -227,6 +290,156 @@ describe('server control', () => {
     await waitFor(() => expect(held()).toBeNull());
     expect(isOff(screen.getByRole('button', { name: restartBtn }))).toBe(false);
     expect(posts()).toHaveLength(1);
+  });
+
+  // One test per sender (each a whole mount, send and three dismiss attempts): the three together outran the 15 s test limit
+  // on a loaded host.
+  it.each(['reading', 'graceful', 'forced'] as const)('a hold sent by the %s change is dismissed through its own runner; the other two free nothing', async (only) => {
+    let probe!: { reading: ReturnType<typeof useRunner<RunVars>>; graceful: ReturnType<typeof useRunner<RunVars>>; forced: ReturnType<typeof useRunner<RunVars>> };
+    const pick = (i: Record<string, unknown>) => i.serverId === SID;
+    const vars = (i: Record<string, unknown>): RunVars => ({ serverId: String(i.serverId), rentalId: String(i.rentalId), serverName: String(i.serverName), commandId: '', commandName: String(i.commandName), slug: String(i.slug), readOnly: i.readOnly === true, params: {} });
+    function Probe() {
+      probe = {
+        reading: useRunner(useRunServerCommand(), { lock: 'server.command', change: 'runCommand', pick, vars }),
+        graceful: useRunner(useRebootGraceful(), { lock: 'server.command', change: 'rebootGraceful', pick, vars }),
+        forced: useRunner(useRebootForced(), { lock: 'server.command', change: 'rebootForced', pick, vars }),
+      };
+      return null;
+    }
+    const sends: readonly [keyof typeof probe, () => Promise<void>][] = [
+      ['reading', async () => { world.exec = () => ({ status: 500, body: { message: 'x' } }); await mount(); await press(runBtn('Uptime')); }],
+      ['graceful', () => sendRebootLost({ status: 500, body: { message: 'x' } }, 'graceful')],
+      ['forced', () => sendRebootLost({ status: 500, body: { message: 'x' } }, 'forced')],
+    ];
+    for (const [sender, sendIt] of sends.filter(([k]) => k === only)) {
+      cleanup();
+      boot();
+      queryClient.clear();
+      serve();
+      await sendIt();
+      render(<QueryClientProvider client={queryClient}><Probe /></QueryClientProvider>);
+      await act(flush);
+      // Every runner sees the hold; only its sender is not "elsewhere".
+      for (const k of ['reading', 'graceful', 'forced'] as const) {
+        expect(probe[k].held).not.toBeNull();
+        expect(probe[k].elsewhere === null).toBe(k === sender);
+      }
+      for (const k of (['reading', 'graceful', 'forced'] as const).filter((x) => x !== sender)) {
+        const other = probe[k].dismiss;
+        let freed = true;
+        await act(async () => { freed = await other(); });
+        expect(freed).toBe(false);
+        await act(flush);
+        expect(probe[sender].held).not.toBeNull();
+      }
+      const own = probe[sender].dismiss;
+      let freed = false;
+      await act(async () => { freed = await own(); });
+      await act(flush);
+      expect(freed).toBe(true);
+      expect(probe[sender].held).toBeNull();
+      expect(posts()).toHaveLength(1);
+    }
+  });
+
+  it('a hold another page sent shows the page\'s "sent from another page" words and no button', async () => {
+    const route = defineRoute({ method: 'POST', path: '/servers/:id/reboot/forced', scope: 'base' });
+    const other = coreSource('scripts', { reads: {}, changes: { reboot: { route, input: (v: RunVars) => ({ params: { id: v.serverId } }), lock: 'server.command', lockKey: (v: RunVars) => ({ server: v.serverId }), identity: (v: RunVars) => identityOf(v) } } });
+    let m!: ReturnType<typeof other.useMutation<unknown, RunVars>>;
+    function Other() { m = other.useMutation<unknown, RunVars>('reboot'); return null; }
+    world.reboot = () => ({ status: 500, body: { message: 'x' } });
+    render(<QueryClientProvider client={queryClient}><Other /></QueryClientProvider>);
+    await act(async () => { await m.mutateAsync({ serverId: SID, rentalId: RID, serverName: 'node-7', commandId: FORCED, commandName: forced.name, slug: forced.slug, readOnly: false, params: {} }); await flush(); });
+    await mount();
+    expect(await screen.findByText(interpolate(strings['held.elsewhere'], { page: strings['held.from.other'] }))).toBeInTheDocument();
+    expect(held()).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['held.check'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: detail['sd.cmd.stop'] })).toBeNull();
+    expect(isOff(screen.getByRole('button', { name: gracefulBtn }))).toBe(true);
+    expect(posts()).toHaveLength(1);
+  });
+
+  it('one send at a time across the three: while a reboot is out, no other run or reboot is sent', async () => {
+    world.reboot = (kind) => ({ ...started(kind), delayMs: 300 });
+    await mount();
+    await press(gracefulBtn);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: goOf('graceful') }));
+    await userEvent.click(screen.getByRole('button', { name: forcedBtn }));
+    await userEvent.click(screen.getByRole('button', { name: runBtn('Uptime') }));
+    await act(flush);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    await act(flush);
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]?.url).toContain('/reboot/graceful');
+  });
+
+  it('a hold stays shown when the list goes empty, at the head of the section', async () => {
+    await sendRebootLost({ status: 500, body: { message: 'x' } });
+    expect(held()).not.toBeNull();
+    world.commands = [];
+    await act(async () => { await queryClient.invalidateQueries(); });
+    await act(flush);
+    expect(screen.getByRole('heading', { name: detail['sd.control'] })).toBeInTheDocument();
+    expect(held()).not.toBeNull();
+    expect(screen.queryByRole('button', { name: restartBtn })).toBeNull();
+  });
+
+  it('the confirm is bound to the row that opened it: when that row goes, it closes and sends nothing', async () => {
+    await mount();
+    await press(forcedBtn);
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    world.commands = [uptime, graceful];
+    await act(async () => { await queryClient.invalidateQueries(); });
+    await act(flush);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(posts()).toHaveLength(0);
+    expect(await screen.findByText(interpolate(detail['sd.cmd.notSent'], { command: forced.name }))).toBeInTheDocument();
+  });
+
+  it('a reboot the server did not start says so (nothing stopped, not counted) and is not held; nor is any other refusal', async () => {
+    world.reboot = () => ({ status: 409, body: { statusCode: 409, error: 'SERVER_REBOOT_NOT_STARTED', code: 'SERVER_REBOOT_NOT_STARTED', message: 'no', data: {} } });
+    await sendRebootLost(world.reboot('graceful'), 'graceful');
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.notStarted'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(held(graceful.name)).toBeNull();
+    expect(isOff(screen.getByRole('button', { name: gracefulBtn }))).toBe(false);
+    cleanup();
+    boot();
+    queryClient.clear();
+    serve();
+    await sendRebootLost({ status: 403, body: { statusCode: 403, error: 'INSUFFICIENT_PERMISSIONS', code: 'INSUFFICIENT_PERMISSIONS', message: 'no', data: {} } });
+    expect(await screen.findByText(interpolate(detail['sd.cmd.refused.generic'], { command: forced.name }))).toBeInTheDocument();
+    expect(held()).toBeNull();
+  });
+
+  it('a daily-limit refusal of a reboot says only that it cannot be rebooted yet (never that it was rebooted, never "today"), with the wait the API named', async () => {
+    await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_RATE_LIMITED', code: 'SERVER_COMMAND_RATE_LIMITED', message: 'limit', data: { retry_after_seconds: 7200 } }, headers: { 'Retry-After': '7200' } });
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYetIn'], { server: 'node-7', wait: '2 hours' }))).toBeInTheDocument();
+    expect(screen.queryByText(/today|was rebooted|too many times/)).toBeNull();
+    expect(held()).toBeNull();
+    cleanup();
+    boot();
+    queryClient.clear();
+    serve();
+    await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_RATE_LIMITED', code: 'SERVER_COMMAND_RATE_LIMITED', message: 'limit', data: {} } });
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYet'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(screen.queryByText(/Try again in about/)).toBeNull();
+  });
+
+  it('a cooldown refusal of a reboot takes its wait from the answer, never from the pressed row', async () => {
+    // A forced press 12 minutes after a graceful reboot still waits 13 minutes, not the forced row's 10.
+    await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_COOLDOWN', code: 'SERVER_COMMAND_COOLDOWN', message: 'wait', data: { retry_after_seconds: 780 } } });
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYetIn'], { server: 'node-7', wait: '13 minutes' }))).toBeInTheDocument();
+    expect(screen.queryByText(/was rebooted|a short time ago/)).toBeNull();
+    expect(screen.queryByText(/10 minutes\. Nothing was run/)).toBeNull();
+    expect(held()).toBeNull();
+    cleanup();
+    boot();
+    queryClient.clear();
+    serve();
+    await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_COOLDOWN', code: 'SERVER_COMMAND_COOLDOWN', message: 'wait', data: {} } });
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYet'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(screen.queryByText(/Try again in about/)).toBeNull();
   });
 
   it('a reading whose answer is lost is held the same way (every run is send-once)', async () => {
@@ -307,7 +520,7 @@ describe('server control', () => {
     await press(restartBtn);
     dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(detail['sd.cmd.confirm.unknown'])).toBeInTheDocument();
-    expect(within(dialog).getByText(/Every computer on it goes down until the server is back/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Running computers are not stopped first/)).toBeInTheDocument();
     expect(posts()).toHaveLength(0);
   });
 
@@ -336,16 +549,30 @@ describe('server control', () => {
   });
 
   it('a server that is not ready, or whose rental is not current, offers the commands disabled and says why', async () => {
-    world.info = { ...info, is_ready: false };
-    await mount();
-    expect((await screen.findAllByText(detail['sd.cmd.notReady'])).length).toBeGreaterThan(0);
-    expect(isOff(screen.getByRole('button', { name: runBtn('Uptime') }))).toBe(true);
+    for (const i of [{ ...info, is_ready: false }, { ...info, rental_status: 'hold' }, { ...info, rental_status: 'active' }]) {
+      cleanup();
+      queryClient.clear();
+      world.info = i;
+      await mount();
+      expect((await screen.findAllByText(detail['sd.cmd.notReady'])).length).toBeGreaterThan(0);
+      expect(isOff(screen.getByRole('button', { name: runBtn('Uptime') }))).toBe(true);
+      expect(isOff(screen.getByRole('button', { name: forcedBtn }))).toBe(true);
+    }
   });
 
-  it('an empty list says why, and an unreadable one says it could not be read', async () => {
-    world.commands = [];
-    await mount();
-    expect(await screen.findByText(detail['sd.cmd.none'])).toBeInTheDocument();
+  it('an empty list, or the API saying commands are not available here, draws no section; an unreadable one says it could not be read', async () => {
+    for (const [commands, i] of [[[], info], [[uptime, graceful, forced], { ...info, commands_available: false }]] as const) {
+      cleanup();
+      queryClient.clear();
+      world.commands = [...commands];
+      world.info = i;
+      await mount();
+      await screen.findByText(detail['sd.about']);
+      await act(flush);
+      expect(calls.some((c) => c.url.includes('/available-commands'))).toBe(true);
+      expect(screen.queryByText(detail['sd.control'])).toBeNull();
+      expect(screen.queryByRole('button', { name: forcedBtn })).toBeNull();
+    }
     cleanup();
     queryClient.clear();
     onFetch((c) => (c.url.includes('/available-commands') ? { status: 500, body: { message: 'down' } } : c.url.includes('/runtime') ? { status: 409, body: {} } : { status: 200, body: { data: world.rows } }));
@@ -354,12 +581,24 @@ describe('server control', () => {
     expect(screen.queryByRole('button', { name: runBtn('Uptime') })).toBeNull();
   });
 
+  it('a commands answer without this server\'s own block, or naming another server, reads as failed and offers no reboot', async () => {
+    for (const i of [{ ...info, id: 'cccccccccccccccccccccccc' }, { is_ready: true, rental_status: 'rented', commands_available: true }]) {
+      cleanup();
+      queryClient.clear();
+      world.info = i;
+      await mount();
+      expect(await screen.findByText(kitStrings['state.errorTitle'])).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: forcedBtn })).toBeNull();
+      expect(screen.queryByRole('button', { name: gracefulBtn })).toBeNull();
+    }
+  });
+
   it('a press while another send of this server is still out (after a remount) says it is still being sent, never "not sent", and sends nothing', async () => {
-    world.exec = () => ({ status: 202, delayMs: 2500, body: { data: { command_log_id: 'x', status: 'pending' } } });
+    world.reboot = (kind) => ({ ...started(kind), delayMs: 2500 });
     await mount();
     await screen.findByText('Get system uptime');
     await press(restartBtn);
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: interpolate(detail['sd.cmd.confirm.go'], { command: reboot.name }) }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: forcedGo }));
     // The panel is closed and opened again while the first request is out: nothing here knows of it.
     cleanup();
     await mount();
@@ -391,16 +630,15 @@ describe('server control', () => {
     expect(screen.queryByText(/still being sent/)).toBeNull();
   });
 
-  it('a confirm that stays open while the server stops being ready sends nothing when it is confirmed, and says so', async () => {
+  it('a confirm open while the server stops being ready closes by itself, sends nothing, and says so', async () => {
     await mount();
     await screen.findByText('Get system uptime');
     await press(restartBtn);
-    const dialog = await screen.findByRole('alertdialog');
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     world.info = { ...info, is_ready: false };
     await act(async () => { await queryClient.invalidateQueries(); });
     await act(flush);
-    await userEvent.click(within(dialog).getByRole('button', { name: interpolate(detail['sd.cmd.confirm.go'], { command: reboot.name }) }));
-    await act(flush);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(posts()).toHaveLength(0);
     expect(await screen.findByText(interpolate(detail['sd.cmd.notSent'], { command: reboot.name }))).toBeInTheDocument();
     // It says nothing ran and what to wait for.
@@ -416,10 +654,14 @@ describe('server control', () => {
     expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 0 }))).toBeInTheDocument();
   });
 
-  it('is not offered for a free server, a slice of a shared host, or in an access-token session, and asks nothing there', async () => {
+  it('is not offered for a free server, a slice of a shared host, a server whose kind is not said, a rental that is not current, or in an access-token session, and asks nothing there', async () => {
     for (const [rows, account] of [
       [[row({ is_free_tier: true })], true],
       [[row({}, { is_vm: true })], true],
+      [[row({}, { is_vm: undefined })], true],
+      [[row({ status: 'hold' })], true],
+      [[row({ status: 'expired' })], true],
+      [[row({ status: 'terminated' })], true],
       [[row()], false],
     ] as const) {
       cleanup();
@@ -442,19 +684,25 @@ describe('server control', () => {
     // The runtime now reads as a fresh boot, collected well after the send: nothing here can say that this send did it.
     world.uptime = 45;
     world.ts = world.t0 + 300_000;
+    const runtimeGets = () => calls.filter((c) => c.method === 'GET' && c.url.includes(`/rentals/${RID}/runtime`)).length;
+    const before = runtimeGets();
     await userEvent.click(screen.getByRole('button', { name: strings['held.check'] }));
     await act(flush);
+    // Check again did read this rental's usage again, and the fresh-boot answer was taken in; it still frees nothing.
+    expect(runtimeGets()).toBe(before + 1);
+    const runtime = queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes('serverRuntime') }).map((q) => q.state.data as { uptimeS?: number } | undefined);
+    expect(runtime.some((d) => d?.uptimeS === 45)).toBe(true);
     expect(held()).not.toBeNull();
     expect(screen.getByText(interpolate(detail['sd.cmd.stillUnknown'], { command: reboot.name }))).toBeInTheDocument();
     // The words themselves: nothing proves it ran or did not run, so it stays held.
     expect(screen.getByText(/Nothing here can tell whether .* ran, so it stays held/)).toBeInTheDocument();
-    expect(screen.queryByText(/\(Kexec\) did not run\./)).toBeNull();
+    expect(screen.queryByText(/Forced reboot did not run\./)).toBeNull();
     expect(isOff(screen.getByRole('button', { name: restartBtn }))).toBe(true);
     expect(posts()).toHaveLength(1);
   });
 
-  it('two panels confirming the same restart at once send it once', async () => {
-    world.exec = () => ({ status: 202, delayMs: 3000, body: { data: { command_log_id: 'x', status: 'pending' } } });
+  it('two panels confirming the same reboot at once send it once', async () => {
+    world.reboot = (kind) => ({ ...started(kind), delayMs: 3000 });
     await mount();
     await screen.findByText('Get system uptime');
     render(<QueryClientProvider client={queryClient}>{body}</QueryClientProvider>);
@@ -464,7 +712,7 @@ describe('server control', () => {
     await userEvent.click(buttons[0] as HTMLElement);
     await act(flush);
     const dialogs = await screen.findAllByRole('alertdialog');
-    const go = (d: HTMLElement) => within(d).getByRole('button', { name: interpolate(detail['sd.cmd.confirm.go'], { command: reboot.name }) });
+    const go = (d: HTMLElement) => within(d).getByRole('button', { name: forcedGo });
     // The second panel is opened before the first confirms.
     expect(dialogs).toHaveLength(1);
     await act(async () => { go(dialogs[0] as HTMLElement).click(); });
@@ -484,7 +732,7 @@ describe('server control', () => {
     cleanup();
     const SID2 = 'cccccccccccccccccccccccc';
     world.rows = [row(), row({ id: 'dddddddddddddddddddddddd', server_id: SID2 }, { id: SID2, name: 'node-8' })];
-    world.info = { id: SID2, name: 'node-8', is_ready: true, rental_status: 'active' };
+    world.info = { id: SID2, name: 'node-8', is_ready: true, rental_status: 'rented', commands_available: true };
     render(<QueryClientProvider client={queryClient}><ServerDetailBody server={{ ...server, id: SID2, name: 'node-8' }} computers={[]} subs={[]} /></QueryClientProvider>);
     await act(flush);
     expect(isOff(await screen.findByRole('button', { name: restartBtn }))).toBe(false);
@@ -512,16 +760,24 @@ describe('server control layout and words', () => {
     expect(within(sec as HTMLElement).getByRole('button', { name: new RegExp(detail['sd.control']) })).toBeInTheDocument();
   });
 
-  it('the restart says what it does, offers "Restart now…" in the danger tone, and never shows "Critical"', async () => {
+  it('two reboot rows: each says what it does under the API name, the forced one in the danger tone, and never "Critical"', async () => {
     await mount();
     await screen.findByText('Get system uptime');
-    const r = rowOf(reboot.name);
-    expect(within(r).getByText(detail['sd.cmd.restart.meta'])).toBeInTheDocument();
-    const btn = within(r).getByRole('button', { name: restartBtn });
-    expect(btn.textContent).toContain('Restart now');
-    expect(btn.className).toMatch(/danger/i);
+    const g = rowOf(graceful.name);
+    expect(within(g).getByText(detail['sd.cmd.reboot.graceful.meta'], { exact: false })).toBeInTheDocument();
+    const gb = within(g).getByRole('button', { name: gracefulBtn });
+    expect(gb.textContent).toContain('Reboot');
+    expect(gb.className).not.toMatch(/danger/i);
+    const f = rowOf(forced.name);
+    expect(within(f).getByText(detail['sd.cmd.reboot.forced.meta'], { exact: false })).toBeInTheDocument();
+    const fb = within(f).getByRole('button', { name: forcedBtn });
+    expect(fb.textContent).toContain('Force reboot');
+    expect(fb.className).toMatch(/danger/i);
     expect(screen.queryByText(/critical/i)).toBeNull();
-    expect(within(r).queryByRole('button', { name: runBtn(reboot.name) })).toBeNull();
+    expect(within(f).queryByRole('button', { name: runBtn(forced.name) })).toBeNull();
+    // What happens after a reboot is the section's note, once; no shared or daily limit is named.
+    expect(screen.getByText(detail['sd.cmd.reboot.after'])).toBeInTheDocument();
+    expect(screen.queryByText(/share their limits|reboots a day/)).toBeNull();
   });
 
   it('a command other than the restart keeps its API name and description and a plain Run', async () => {
@@ -532,25 +788,40 @@ describe('server control layout and words', () => {
   });
 
   it('a command that confirms first says "Asks before running"; a harmless reading does not', async () => {
-    world.commands = [uptime, reboot, { ...uptime, id: '6'.repeat(24), slug: 'odd', name: 'Odd', description: 'An odd one', risk_level: 'high', requires_confirmation: false }];
+    world.commands = [uptime, graceful, forced, { ...uptime, id: '6'.repeat(24), slug: 'odd', name: 'Odd', description: 'An odd one', risk_level: 'high', requires_confirmation: false }];
     await mount();
     await screen.findByText('Get system uptime');
-    expect(within(rowOf(reboot.name)).getByText(detail['sd.cmd.asks'])).toBeInTheDocument();
+    expect(within(rowOf(graceful.name)).getByText(detail['sd.cmd.asks'])).toBeInTheDocument();
+    expect(within(rowOf(forced.name)).getByText(detail['sd.cmd.asks'])).toBeInTheDocument();
     expect(within(rowOf('Odd')).getByText(detail['sd.cmd.asks'])).toBeInTheDocument();
     expect(within(rowOf('Odd')).queryByText(/high risk/i)).toBeNull();
     expect(within(rowOf('Uptime')).queryByText(detail['sd.cmd.asks'])).toBeNull();
   });
 
-  it('rate words come from the answer: cooldown and daily limit both shown, neither when the API sends neither', async () => {
+  it('rate words come from the answer: each reboot row its own wait and no daily limit; a reading keeps the generic words', async () => {
+    world.commands = [{ ...uptime, cooldown_seconds: 300, rate_limit_per_day: 3 }, graceful, forced];
     await mount();
     await screen.findByText('Get system uptime');
-    const r = rowOf(reboot.name);
-    expect(within(r).getByText(/Minimum time between runs: 10 minutes\./)).toBeInTheDocument();
-    expect(within(r).getByText(/At most 1 run a day\./)).toBeInTheDocument();
+    const g = rowOf(graceful.name);
+    expect(within(g).getByText(/the next reboot of either kind can be sent 25 minutes later\./)).toBeInTheDocument();
+    expect(within(g).queryByText(/reboots? a day/)).toBeNull();
+    const f = rowOf(forced.name);
+    expect(within(f).getByText(/the next reboot of either kind can be sent 10 minutes later\./)).toBeInTheDocument();
+    expect(within(f).queryByText(/reboots? a day/)).toBeNull();
+    expect(within(f).queryByText(/Minimum time between runs/)).toBeNull();
+    const u = rowOf('Uptime');
+    expect(within(u).getByText(/Minimum time between runs: 5 minutes\./)).toBeInTheDocument();
+    expect(within(u).getByText(/At most 3 runs a day\./)).toBeInTheDocument();
+    cleanup();
+    queryClient.clear();
+    world.commands = [uptime];
+    await mount();
     expect(within(rowOf('Uptime')).queryByText(/Minimum time between runs|run a day|runs a day/)).toBeNull();
+    // No reboot listed: no reboot note.
+    expect(screen.queryByText(detail['sd.cmd.reboot.after'])).toBeNull();
   });
 
-  it('the restart is confirmed first even when the API stores it as low risk asking for no confirmation', async () => {
+  it('a reboot is confirmed first even when the API stores it as low risk asking for no confirmation', async () => {
     world.commands = [uptime, { ...reboot, risk_level: 'low', requires_confirmation: false }];
     await mount();
     expect(within(rowOf(reboot.name)).getByText(detail['sd.cmd.asks'])).toBeInTheDocument();
@@ -561,20 +832,25 @@ describe('server control layout and words', () => {
 
   it('a cooldown is said exactly as sent: no rounding to the minute, no upper limit', async () => {
     world.commands = [
-      { ...reboot, cooldown_seconds: 61, rate_limit_per_day: null },
+      { ...uptime, id: '9'.repeat(24), slug: 'short', name: 'Short', description: 'A short one', cooldown_seconds: 61, rate_limit_per_day: null },
       { ...uptime, id: '7'.repeat(24), slug: 'long', name: 'Long', description: 'A long one', cooldown_seconds: 90_000 },
+      { ...reboot, cooldown_seconds: 61 },
     ];
     await mount();
-    expect(within(rowOf(reboot.name)).getByText(/Minimum time between runs: 1 minute 1 second\./)).toBeInTheDocument();
+    expect(within(rowOf('Short')).getByText(/Minimum time between runs: 1 minute 1 second\./)).toBeInTheDocument();
+    expect(within(rowOf(reboot.name)).getByText(/can be sent 1 minute 1 second later\./)).toBeInTheDocument();
     expect(within(rowOf('Long')).getByText(/Minimum time between runs: 25 hours\./)).toBeInTheDocument();
   });
 
-  it('only a daily limit: one sentence, in the plural form', async () => {
-    world.commands = [{ ...reboot, cooldown_seconds: null, rate_limit_per_day: 3 }];
+  it('only a daily limit: one sentence for a command; a reboot row shows no rate words (no daily-limit text)', async () => {
+    world.commands = [{ ...uptime, cooldown_seconds: null, rate_limit_per_day: 3 }, { ...reboot, cooldown_seconds: null, rate_limit_per_day: 1 }];
     await mount();
-    const r = rowOf(reboot.name);
+    const r = rowOf('Uptime');
     expect(within(r).getByText(/At most 3 runs a day\./)).toBeInTheDocument();
     expect(within(r).queryByText(/Minimum time between runs/)).toBeNull();
+    const f = rowOf(reboot.name);
+    expect(within(f).queryByText(/reboots? a day/)).toBeNull();
+    expect(within(f).queryByText(/can be sent/)).toBeNull();
   });
 
   it('a server that is not ready says so once, in a warn band, and every Run says why it waits', async () => {
@@ -614,7 +890,7 @@ describe('server control layout and words', () => {
 
   it('a held run shows under the row of the command it was', async () => {
     world.exec = () => ({ status: 500, body: { message: 'x' } });
-    world.commands = [reboot, uptime];
+    world.commands = [graceful, forced, uptime];
     await mount();
     await press(runBtn('Uptime'));
     const band = await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }));

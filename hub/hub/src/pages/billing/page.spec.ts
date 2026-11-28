@@ -252,3 +252,21 @@ test('servers: with a server open at 1440 px, the list keeps its RAM column @ram
   await expect(table.getByRole('columnheader', { name: serverStrings['col.ram'] })).toBeVisible();
   await expect(table.getByRole('columnheader', { name: serverStrings['col.from'] })).toBeVisible();
 });
+
+// "No servers yet" on Wallet & usage shows the website's Host icon (a machine: a screen bay over a
+// split base) in its unchanged 20 px tile glyph; See plans still opens the plans.
+test('no subscriptions: the empty tile shows the Host icon, and See plans opens the plans', async ({ page }) => {
+  await gotoHub(page, '/billing?view=wallet', { state: 'empty' });
+  const subs = page.locator('#subscriptions');
+  const title = subs.getByText(strings['noSubs.title'], { exact: true });
+  await expect(title).toBeVisible();
+  const tile = subs.locator('svg[viewBox="0 0 16 16"]').filter({ has: page.locator('path[d="M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z"]') });
+  await expect(tile).toHaveCount(1);
+  await tile.scrollIntoViewIfNeeded();
+  await expect(tile).toBeVisible();
+  await expect(tile).toHaveAttribute('aria-hidden', 'true');
+  const box = (await tile.boundingBox())!;
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([20, 20]);
+  await subs.getByRole('button', { name: strings.seePlans, exact: true }).click();
+  await expect(page).toHaveURL(/#\/billing\?view=plans#plans$/);
+});

@@ -8,17 +8,17 @@
  │ Each computer takes one SSH key, set on that computer.                    │
  │ / Search                                                        ↻ Refresh │
  │                                                                           │
- │ ✗ SSH keys: This didn't load                                              │
- │ Try again                                                                 │
+ │ ✗ SSH keys: No answer from the server. Check your connection, then try    │
+ │ again.                                                                    │
+ │ Try again  ▸ Details                                                      │
  │                                                                           │
  └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Emails                                                                    │
- │ What Hoody also sends to your email address.                              │█
- │                                                                           │▀
- │ Support replies                 [■ on ]                                   │
- │ Email me when support replies                                             │
- │ to one of my tickets. The                                                 │
- │ email names no ticket and                                                 │
- │ shows none of its text.                                                   │
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Emails                                                                    │▀
+ │ What Hoody also sends to your email address.                              │
+ │ ┌───────────────────────────────────────────────────────────────────────┐ │
+ │ │                                                                       │ │
+ │ │ Support replies                 [■ on ]                               │ │
+ │ │ Email me when support replies                                         │ │
+ │ │ to one of my tickets. The                                             │ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

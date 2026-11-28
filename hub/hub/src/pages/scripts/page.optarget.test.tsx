@@ -13,8 +13,8 @@ const A = TARGET;
 const B = { ...TARGET, container: { id: 'c2', server_name: 'sv1' } };
 const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
 const world = { state: 'committed' };
-const reply = (c: { url: string; method: string }): Reply => {
-  if (c.url.includes('/ops/settle')) return { status: 200, body: { opId: 'x', state: world.state } };
+const reply = (c: { url: string; method: string; body?: unknown }): Reply => {
+  if (c.url.includes('/ops/settle')) return { status: 200, body: { opId: (c.body as { opId?: string } | null | undefined)?.opId, state: world.state, ...(world.state === 'forgotten' ? {} : { at: '2026-11-23T00:00:00.000Z' }), ...(world.state === 'committed' ? { revision: null } : {}), ...(world.state === 'refused' ? { code: 'REFUSED' } : {}) } };
   if (c.method === 'GET') return { status: 200, body: {} };
   return { status: 502, body: {} };
 };

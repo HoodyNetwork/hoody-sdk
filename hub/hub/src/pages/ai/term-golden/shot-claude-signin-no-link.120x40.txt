@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
+ Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
+ Files                 │  atlas › Models & keys
+ Bots                  │  Models & keys                                                           + Connect an account
+ Board                 │  atlas uses Hoody Free for everything.
+ Demo                  │
+ Vault                 │   Default model  Accounts ▌Claude Code  Hoody AI allowance  Spending  Advanced  Questions
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  │ Claude Code                                                                           │
+ Schedules             │  │ Use your own Claude plan through Claude Code on this computer.                        │
+ Scripts               │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Logs                  │  │ │                                                                                   │ │
+ Tunnels               │  │ │ Claude Code on this computer                                                      │ │
+ Notes                 │  │ │ Not signed in to Claude Code                                                      │ │█
+▌AI                    │  │ │                                                                                   │ │█
+ VMs                   │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │█
+                       │  │                                                                                       │█
+Account                │  │ Setting up Claude Code                                                                │█
+ Plans & Billing       │  │ The sign-in command is running in a terminal on the computer. Open the sign-in page,  │█
+ Referrals             │  │ sign in, then paste the code Claude gives you; Open outside the Hub shows the         │▀
+ Keys and tokens       │  │ terminal. This page sees when you are signed in.                                      │
+ API                   │  │                                                                                       │
+ Notifications      26 │  │ i The sign-in link has not shown up yet. Open outside the Hub shows the    Look again │
+ Account               │  │   terminal, where you can follow it; or look again in a moment.                       │
+                       │  │ Paste the code                                                                        │
+ + Rent servers        │  │ │ ___________________________________________________________________________________ │
+ Guide                 │  │ [Send code]                                                                           │
+ Support               │  │ [Check again] [Do it myself]                                                          │
+                       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+                       │  │ │                                                                                   │ │
+                       │  │ │ Sign-in on other computers      [Copy sign-in…]                                   │ │
+                       │  │ │ Copy Claude Code's sign-in                                                        │ │
+                       │  │ │ from a computer where it works                                                    │ │
+                       │  │ │ to another computer of this                                                       │ │
+                       │  │ │ realm.                                                                            │ │
+                       │  │ │                                                                                   │ │
+                       │  │ │ Settings on other computers     [Copy settings…]                                  │ │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

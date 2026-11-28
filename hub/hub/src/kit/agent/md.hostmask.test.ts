@@ -6,13 +6,13 @@ import { inline } from './md';
 
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
-const HOST = `${P}-${C}-http-3000.sg1.computers.hoody.test`;
+const HOST = `${P}-${C}-http-3000.sg1.computers.cloud.test`;
 
 describe('the real host after misleading words', () => {
   it('a computer\'s host: its ids masked', () => {
     const r = inline(`[example.com](https://${HOST}/)`);
     const after = r.find((x) => x.k === 'text' && x.s.startsWith(' ('));
-    expect(after).toEqual({ k: 'text', s: ` (aaaa…aaaa-bbbb…bbbb-http-3000.sg1.computers.hoody.test)` });
+    expect(after).toEqual({ k: 'text', s: ` (aaaa…aaaa-bbbb…bbbb-http-3000.sg1.computers.cloud.test)` });
     expect(JSON.stringify(r.filter((x) => x.k === 'text'))).not.toContain(C);
   });
   it('any other host: unchanged', () => {

@@ -5,9 +5,9 @@
  ──────────────────────────────────────────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Two-step sign-in                                                          │
- │                                                                           │
+ │                                                                           │▄
  │ Two-step sign-in                                                          │█
- │ Signing in asks for a code from your authenticator app, or a backup code. │▀
+ │ Signing in asks for a code from your authenticator app, or a backup code. │
  │ ● On ! Backup codes left: 2                 [New backup codes] [Turn off] │
  │                                                                           │
  │ Ask for a code when API keys    [■ on ] Ask for a code                    │

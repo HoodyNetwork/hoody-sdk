@@ -88,7 +88,9 @@ export function useChangeFeed(at: ChatsAt, o: { budget?: StreamBudget; connect?:
   const watch = useRef<Watch | null>(null);
   const atRef = useRef(at);
   atRef.current = at;
-  const pid = at.target.project.id, cid = at.target.container.id;
+  // The routing node is part of the feed's identity: a computer moved to another node closes the old stream (and its
+  // tokens, which could otherwise keep the lists from their slow re-read) and opens one on the new node.
+  const pid = at.target.project.id, cid = at.target.container.id, node = at.target.container.server_name ?? '';
   useEffect(() => {
     if (!one) { setView({ tokens: null, live: false, why: 'allRealms' }); return; }
     setView({ tokens: null, live: false, why: 'pending' });
@@ -138,7 +140,7 @@ export function useChangeFeed(at: ChatsAt, o: { budget?: StreamBudget; connect?:
     });
     watch.current = w;
     return () => { gone = true; watch.current = null; w.release(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one feed per computer and realm (the target object may be rebuilt)
-  }, [one, pid, cid, at.realm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one feed per computer, node and realm (the target object may be rebuilt)
+  }, [one, pid, cid, node, at.realm]);
   return { ...view, retry: () => watch.current?.retry() };
 }

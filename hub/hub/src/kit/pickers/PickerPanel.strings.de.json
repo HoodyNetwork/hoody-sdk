@@ -1,0 +1,14 @@
+{
+  "pp.search": "Suche",
+  "pp.actions": "Auswahlaktionen",
+  "pp.selected_one": "{{count}} ausgewählt",
+  "pp.selected_other": "{{count}} ausgewählt",
+  "pp.shown": "{{shown}} von {{total}} angezeigt",
+  "pp.noMatch": "Kein Treffer für „{{q}}“.",
+  "pp.clear": "Alle anzeigen",
+  "pp.groupCount": "{{title}} ({{n}})",
+  "pp.empty": "Keine Auswahl verfügbar.",
+  "pp.error": "Die Optionen konnten nicht geladen werden.",
+  "pp.minPicked_one": "Mindestens {{count}} Eintrag muss ausgewählt bleiben.",
+  "pp.minPicked_other": "Mindestens {{count}} Einträge müssen ausgewählt bleiben."
+}

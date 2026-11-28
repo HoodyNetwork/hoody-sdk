@@ -6,12 +6,22 @@
 //     'room' (a server or slice with room for a new computer), 'maybe' (a slice whose room the answer does not say),
 //     'none' (no server it could go on), null (the read failed or has no list); reinstalledOffers says what a page
 //     offers for each: Create only with a server to create on, Rent unless one has room, so no account is stuck) | 'expired' (a server of the account expired: rent another) | 'invite' (an
-//     invite code is needed; signupCodeFailed when the sign-up code did not work) | 'capacity' (the free pool is
-//     empty) | 'mailbox' (this mailbox already had a free computer) | 'empty' (no computer here and no evidence that one
+//     invite code is needed; signupCodeFailed when the sign-up code did not work) | 'waiting' (no free server is
+//     available now and the server says the account is on the list: one is added automatically when one becomes
+//     available, and the account is emailed; free_server_waiting true with claim reason pool_empty. Nothing to
+//     press, no check again) | 'capacity' (no free server now and the account is not on that list: it comes back to claim one) |
+//     'mailbox' (this mailbox already had a free computer) | 'review' (the account's free server is given only after
+//     a review by the Hoody team: denied true once the review was declined, with deniedReason, the team's own words
+//     for the person, when the answer holds some; an invite code still gets the server) | 'held' (the free server is
+//     on hold for a while after sign-up: releaseAt, when the answer gives a valid time still to come; ended true when
+//     that time has passed and the answer still says wait (nothing to press: the server goes on by itself); claim true
+//     once a free server can be claimed now: the hold has ended, or the server says a claim would pass; the setup
+//     retry claims it) | 'emailChange' (the account's email address was changed recently: the free server waits until that
+//     change can no longer be undone) | 'empty' (no computer here and no evidence that one
 //     is being set up: the page offers to create one). 'provisioning' (the free computer is being set up) stays in
 //     the type for a server signal that would prove it; no read answers it today. On 'empty',
-//     freeSetup: all realms only, the account can still get its free computer (claim reason 'none'; retrySetup claims
-//     it); accountComputers: a realm only, whether the account has a computer in any realm (this one included; on a
+//     freeSetup: all realms only, the account can still get its free computer (claim reason 'none'; the setup retry
+//     claims it); accountComputers: a realm only, whether the account has a computer in any realm (this one included; on a
 //     page whose realm list is empty, that means elsewhere: the import offer), from one more read of the
 //     account-wide list made only then: true when it shows a row, false only when it is whole and empty, null when
 //     it failed or is not whole (unknown, never a guess either way). Two reads under one context: the
@@ -27,16 +37,13 @@
 //     unknown state shows (it must not strand the account behind an invite wall). A context that moved on fails it
 //     as stale. Home shows it when the list has no computer.
 //   - A token session never reads it (can('account') is false): it is refused unsent; useSetupState stays idle.
-//   - redeemInvite(code): the code trimmed and upper-cased (empty → not sent). done: 'claimed' (a server came with
-//     it) | 'capacity' | 'refresh' (read the state again). A failure names its reason: 'mailbox' | 'rate' | 'invalid'
-//     | 'generic'. Never resent; an answer that did not come back is pending ("may have gone through").
-//   - retrySetup(): the server allows one a minute, so a second press within 60 s is not sent (reason 'cooldown',
-//     retrySetupWait() says how long). done: 'blocked' (support must recover it) | 'valid' (nothing to repair) |
-//     'queued'. Only a request that provably never went out releases the minute; a lost answer keeps it.
-//     Failure reasons: 'invite' | 'mailbox' | 'generic'.
+//   - The setup sends (redeem an invite code, set the computer up again) are made only by pages, through locked
+//     changes with setupLocks (redeemRoute, retrySetupRoute), so an unknown answer holds every page. The server allows
+//     one retry a minute per account: claimRetryMinute() takes it for one press (retrySetupWait() says how long);
+//     only a request that provably never went out releases it.
 //   - setupFixtures: fixture rules for each state, for pages' fixture states.
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { api, outcomeOf, type HubError, type Outcome } from './api';
+import { api, type HubError } from './api';
 import { alive, capture, onBump, snapshot, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
 import { prefix, useCore } from './query';
@@ -46,23 +53,91 @@ import { defineRoute } from './routes';
 import { can } from './token';
 import { reply, type FixtureRule } from './transport';
 
-export type SetupKind = 'expired' | 'reinstalled' | 'invite' | 'capacity' | 'mailbox' | 'provisioning' | 'empty';
+export type SetupKind = 'expired' | 'reinstalled' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'held' | 'emailChange' | 'provisioning' | 'empty'
+  | CheckKind;
+/** The free-server check states (claim reasons check_*): not invited yet (checkWaiting); invited, the check to do
+ *  (checkRequired, with `ahead` when the invitation came ahead of stock); the check asked on a phone (checkPhone); a
+ *  pass, in line (checkPassed: hold and ready read the same, so a release is never shown); in review (checkReview);
+ *  refused (checkRefused, with the person's message when one was written). */
+export type CheckKind = 'checkWaiting' | 'checkRequired' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** Reinstalled's room (see the contract): 'room' | 'maybe' | 'none'; null when the server list could not be read. */
 export type SetupRoom = 'room' | 'maybe' | 'none';
 export interface SetupState {
   readonly kind: SetupKind;
   /** invite only: the code given at sign-up did not work. */
   readonly signupCodeFailed?: boolean;
-  /** empty only: the account can still get its free computer (retrySetup claims it; it lands in no realm). */
+  /** empty only: the account can still get its free computer (the setup retry claims it; it lands in no realm). */
   readonly freeSetup?: boolean;
   /** empty in a realm only: the account has a computer in any realm (true/false), or null (unknown). */
   readonly accountComputers?: boolean | null;
   /** reinstalled only: the server list shows a server or slice a new computer can be made on (true/false), or null (unknown). */
   readonly room?: SetupRoom | null;
+  /** review only: the review was declined. */
+  readonly denied?: boolean;
+  /** review, declined only: why, in the Hoody team's words for the person (plain text; absent when none was given). */
+  readonly deniedReason?: string;
+  /** held only: when the hold ends (ISO time), when the answer says. */
+  readonly releaseAt?: string;
+  /** held only: a free server can be claimed now (the setup retry). */
+  readonly claim?: boolean;
+  /** held, not claimable, only: the hold's time has passed (or none is said): nothing is left to wait out; the server
+   *  adds the free server by itself when one can be assigned. No releaseAt then (a past time is never shown). */
+  readonly ended?: boolean;
+  /** checkRequired only: the invitation came ahead of stock (its own line). */
+  readonly ahead?: boolean;
+  /** checkRefused only: the message written for the person (plain text; absent when none was written). */
+  readonly refusedMessage?: string;
 }
 
-type GateAnswer = { data?: { claim_blocked_reason?: unknown; gate_enabled?: unknown; signup_code_failed?: unknown } | null };
-/** The shared C9 locks of the setup actions: every page that sends them must spread these into its
+type GateAnswer = { data?: { claim_blocked_reason?: unknown; gate_enabled?: unknown; signup_code_failed?: unknown; free_server_waiting?: unknown; hold?: unknown; claim_check?: unknown } | null };
+// The check reasons and the claim state each one stands for (claim_check.state when the answer holds the object).
+const CHECK_REASONS: Readonly<Record<string, { kind: CheckKind; states: readonly string[] }>> = {
+  check_waiting: { kind: 'checkWaiting', states: ['not_invited'] },
+  check_required: { kind: 'checkRequired', states: ['invited'] },
+  check_phone: { kind: 'checkPhone', states: ['invited'] },
+  check_hold: { kind: 'checkPassed', states: ['hold'] },
+  check_ready: { kind: 'checkPassed', states: ['ready'] },
+  check_review: { kind: 'checkReview', states: ['review'] },
+  check_refused: { kind: 'checkRefused', states: ['refused'] },
+};
+/** A check reason's state, read from the answer's claim_check field by field: null when the object contradicts the
+ *  reason or a field read is not of its type (unknown, never a guess). An invited claim must carry the object (its
+ *  `ahead` says which line it gets); the others may leave it out. */
+function checkStateOf(reason: string, raw: unknown): SetupState | null {
+  const r = CHECK_REASONS[reason];
+  if (!r) return null;
+  if (raw === null || raw === undefined) return r.kind === 'checkRequired' || r.kind === 'checkPhone' ? null : { kind: r.kind };
+  if (typeof raw !== 'object') return null;
+  const c = raw as { state?: unknown; ahead?: unknown; refused_reason?: unknown };
+  if (typeof c.state !== 'string' || !r.states.includes(c.state)) return null;
+  if (c.ahead !== undefined && c.ahead !== null && typeof c.ahead !== 'boolean') return null;
+  if (c.refused_reason !== undefined && c.refused_reason !== null && typeof c.refused_reason !== 'string') return null;
+  if (r.kind === 'checkRequired') return { kind: r.kind, ahead: c.ahead === true };
+  if (r.kind === 'checkRefused') {
+    // Cut by code points (the server's own bound), so a character outside the basic plane is never split.
+    const msg = typeof c.refused_reason === 'string' ? Array.from(c.refused_reason.trim()).slice(0, DENIED_MAX).join('') : '';
+    return msg ? { kind: r.kind, refusedMessage: msg } : { kind: r.kind };
+  }
+  return { kind: r.kind };
+}
+// The hold of the free-tier answer, read field by field: anything not a known value is absent, never a guess.
+interface Hold { present: boolean; nextAction?: string; reviewState?: string; releaseAt?: string; deniedReason?: string }
+const DENIED_MAX = 500;
+function holdOf(v: unknown): Hold {
+  if (!v || typeof v !== 'object') return { present: false };
+  const x = v as { next_action?: unknown; review_state?: unknown; release_at?: unknown; denied_reason?: unknown };
+  const at = typeof x.release_at === 'string' && Number.isFinite(Date.parse(x.release_at)) ? x.release_at : undefined;
+  // Cut by code points (the server's own bound), so a character outside the basic plane is never split.
+  const why = typeof x.denied_reason === 'string' ? Array.from(x.denied_reason.trim()).slice(0, DENIED_MAX).join('') : '';
+  return {
+    present: true,
+    ...(typeof x.next_action === 'string' ? { nextAction: x.next_action } : {}),
+    ...(typeof x.review_state === 'string' ? { reviewState: x.review_state } : {}),
+    ...(at ? { releaseAt: at } : {}),
+    ...(why ? { deniedReason: why } : {}),
+  };
+}
+/** The shared unknown-outcome locks of the setup actions: every page that sends them must spread these into its
  *  useLockedChange options or its coreSource change, so one pending send shows and holds on every page (a page
  *  that sends one without them gets a lock of its own and is not held). A read-back frees only the change its
  *  own page sent (changes.ts `by`); another page's stays held until that page proves it.
@@ -148,7 +223,39 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   const g = g0 || {}, reason = g.claim_blocked_reason;
   if (reason === 'mailbox_already_used') return { kind: 'mailbox' };
   if (reason === 'invite_required' && g.gate_enabled) return { kind: 'invite', signupCodeFailed: !!g.signup_code_failed };
-  if (reason === 'pool_empty') return { kind: 'capacity' };
+  // The free-server check: its state from the reason, checked against the claim object; a contradiction is unknown.
+  if (typeof reason === 'string' && Object.hasOwn(CHECK_REASONS, reason)) {
+    const c = checkStateOf(reason, g.claim_check);
+    if (!c) throw { kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError;
+    return c;
+  }
+  // On the list (only an exact true, with the reason that says none is available now): one comes by itself.
+  // Anything else with pool_empty (false, absent, not a boolean) is capacity: never a promise on an unknown.
+  if (reason === 'pool_empty') return g.free_server_waiting === true ? { kind: 'waiting' } : { kind: 'capacity' };
+  // The account email changed recently: the free server waits until that change can no longer be undone.
+  if (reason === 'email_change_window') return { kind: 'emailChange' };
+  const hold = holdOf(g.hold);
+  // Declined only on an exact 'denied'; the reason only then (the team wrote it for the person).
+  if (reason === 'hold_review') {
+    const denied = hold.reviewState === 'denied';
+    return { kind: 'review', denied, ...(denied && hold.deniedReason ? { deniedReason: hold.deniedReason } : {}) };
+  }
+  // On hold: claimable only when the answer says so (next_action 'claim'); else it waits, with its end when given.
+  if (reason === 'hold_waiting') {
+    if (hold.nextAction === 'claim') return { kind: 'held', claim: true, ...(hold.releaseAt ? { releaseAt: hold.releaseAt } : {}) };
+    // No valid time said (none, one that is no date, or no hold object): on hold, with no end shown and nothing
+    // promised on an unknown.
+    if (!hold.releaseAt) return { kind: 'held', claim: false };
+    // Still 'wait' with its time passed: the hold itself has ended and the server goes on by itself when a free server
+    // can be assigned. A past time is never shown as the hold's end.
+    if (Date.parse(hold.releaseAt) <= Date.now()) return { kind: 'held', claim: false, ended: true };
+    return { kind: 'held', claim: false, releaseAt: hold.releaseAt };
+  }
+  // Reason 'none' with a hold still on the account: a free server can be claimed now (the hold has ended, or
+  // something on the account releases it at the claim, whatever the hold's own next action says), and only a claim
+  // of the person is sure to take it: the page offers the claim (in every view, as an invite: the account has no free
+  // server). 'none' with no hold stays the plain empty state below.
+  if (reason === 'none' && hold.present) return { kind: 'held', claim: true };
   if (reason !== 'already_claimed' && reason !== 'none') throw { kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError;
   if (ctx.realm === 'all') return { kind: 'empty', freeSetup: reason === 'none' };
   const accountComputers = await api(accountContainersRoute, { query: { page: 1, limit: 1 }, ctx }).then((r) => {
@@ -169,33 +276,14 @@ export function useSetupState(o: { enabled?: boolean } = {}): UseQueryResult<Set
     queryFn: () => readSetupState(capture()),
     enabled: (o.enabled ?? true) && allowed,
     retry: false,
+    // On the list: every return to the page reads again (stale or not), so the card goes on the first read that shows
+    // the free server owned. No polling.
+    // The free-server check is done in another tab: back on the Hub, the state is read again (a pass, a review).
+    refetchOnWindowFocus: (q) => (q.state.data?.kind === 'waiting' || REFOCUS_CHECK.includes(q.state.data?.kind as SetupKind) ? 'always' : false),
   });
 }
 
-export type SetupResult<D, R extends string> =
-  | { readonly outcome: 'done'; readonly data: D }
-  | { readonly outcome: Exclude<Outcome, 'done'>; readonly reason?: R; readonly error?: HubError };
-
-function failure<R extends string>(e: unknown, reason: (x: HubError) => R): { outcome: Exclude<Outcome, 'done'>; reason?: R; error: HubError } {
-  const x = (e || {}) as HubError;
-  // A cancelled 2FA prompt is quiet, as a context that moved on (the old failed(): stale).
-  const outcome = x.cancelled && outcomeOf(x, true) !== 'pending' ? 'stale' : outcomeOf(x, true);
-  return outcome === 'failed' || outcome === 'not_sent' ? { outcome, reason: reason(x), error: x } : { outcome, error: x };
-}
-
-/** Redeems an invite code (see the contract). Never rejects. */
-export async function redeemInvite(code: unknown): Promise<SetupResult<'claimed' | 'capacity' | 'refresh', 'empty' | 'mailbox' | 'rate' | 'invalid' | 'generic'>> {
-  if (!can('account')) return { outcome: 'not_sent', error: refused() };
-  const c = String(code == null ? '' : code).trim().toUpperCase();
-  if (!c) return { outcome: 'not_sent', reason: 'empty' };
-  try {
-    const r = await api(redeemRoute, { body: { code: c } });
-    const d = (r && r.data) || {};
-    return { outcome: 'done', data: d.server ? 'claimed' : d.claim_blocked_reason === 'pool_empty' ? 'capacity' : 'refresh' };
-  } catch (e) {
-    return failure(e, (x) => (x.code === 'FREE_TIER_MAILBOX_ALREADY_USED' ? 'mailbox' : x.status === 429 ? 'rate' : x.status === 400 ? 'invalid' : 'generic'));
-  }
-}
+const REFOCUS_CHECK: readonly SetupKind[] = ['checkRequired', 'checkPhone'];
 
 const RETRY_MS = 60000;
 // The server's minute is per account: each account's own minute (keyed strictly by the account that pressed;
@@ -206,11 +294,11 @@ const retryUntil = new Map<string, { until: number }>();
 const ACCOUNTLESS = '\u0000';
 const ownerKey = (): string => snapshot().account ?? ACCOUNTLESS;
 onBump((reason) => { if (!keepsChanges(reason)) retryUntil.clear(); });
-/** Milliseconds until retrySetup may send again (0 = now), for the shown account. */
+/** Milliseconds until the setup retry may send again (0 = now), for the shown account. */
 export function retrySetupWait(): number { const m = retryUntil.get(ownerKey()); return m ? Math.max(0, m.until - Date.now()) : 0; }
 
-/** Takes the shown account's retry minute for one press, or null while it runs. core's retrySetup and Home's locked
- *  retry take it, so those two share one minute per account. `release` is for a request
+/** Takes the shown account's retry minute for one press, or null while it runs. every setup retry (Home's locked
+ *  retry) takes it, so they share one minute per account. `release` is for a request
  *  that provably never went out: it frees this claim only (never a later press's, never another account's). */
 export function claimRetryMinute(): { release: () => void } | null {
   if (retrySetupWait()) return null;
@@ -219,40 +307,39 @@ export function claimRetryMinute(): { release: () => void } | null {
   return { release: () => { if (retryUntil.get(owner) === mine) retryUntil.delete(owner); } };
 }
 
-/** Asks the server to set the account's computer up again (see the contract). Never rejects. */
-export async function retrySetup(): Promise<SetupResult<'blocked' | 'valid' | 'queued', 'cooldown' | 'invite' | 'mailbox' | 'generic'>> {
-  if (!can('account')) return { outcome: 'not_sent', error: refused() };
-  const claim = claimRetryMinute();
-  if (!claim) return { outcome: 'not_sent', reason: 'cooldown' };
-  try {
-    const r = await api(retrySetupRoute, { body: {} });
-    const d = (r && r.data) || {};
-    const b = d.blocked_reason;
-    // support_required is the current name; admin_recovery_required the older one
-    return { outcome: 'done', data: b === 'support_required' || b === 'admin_recovery_required' ? 'blocked' : d.computer ? 'valid' : 'queued' };
-  } catch (e) {
-    const x = (e || {}) as HubError;
-    if (x.notSent) claim.release();
-    return failure(x, (y) => (y.code === 'FREE_TIER_INVITE_REQUIRED' ? 'invite' : y.code === 'FREE_TIER_MAILBOX_ALREADY_USED' ? 'mailbox' : 'generic'));
-  }
-}
-
 /** Fixture rules for readSetupState's answer `kind` (for pages' fixture states). The answer depends on the view
  *  as the read's does. 'empty' (claim reason none) answers 'empty' with free setup on All realms. 'provisioning'
  *  stands for the free server claimed (already_claimed): no read answers 'provisioning' today, so it answers
  *  'empty' without free setup; the key stays for the pages' existing fixture states. In a named realm both answer
  *  'empty' without free setup (the free computer never lands in a realm). accountComputers: what the account-wide list
  *  shows for 'empty' in a realm (default: no computer). servers: what the server list shows, for 'reinstalled':
- *  true a dedicated server ('room'), 'slice' a free slice without its gauge ('maybe'), default none ('none'). */
-export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice' } = {}): FixtureRule[] {
+ *  true a dedicated server ('room'), 'slice' a free slice without its gauge ('maybe'), default none ('none').
+ *  'review': denied (with deniedReason) for a declined review. 'held': releaseAt (null: none said; a past time or none answers `ended`), claim (a
+ *  free server can be claimed now). */
+export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string } = {}): FixtureRule[] {
+  // The claim object of a check reason, as the free-tier read answers it (no address, device or reason code).
+  const claim = (state: string, extra: Record<string, unknown> = {}) => ({ state, invited_at: state === 'not_invited' ? null : '2026-11-20T09:00:00.000Z', ahead: !!o.ahead, passed_at: null, review_reason: null, refused_reason: null, can_start: state === 'invited', ...extra });
   const gate: Record<SetupKind, Record<string, unknown>> = {
     expired: {},
     reinstalled: {},
     invite: { gate_enabled: true, claim_blocked_reason: 'invite_required', signup_code_failed: !!o.signupCodeFailed },
-    capacity: { gate_enabled: true, claim_blocked_reason: 'pool_empty' },
+    waiting: { gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: true },
+    capacity: { gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: false },
     mailbox: { claim_blocked_reason: 'mailbox_already_used' },
+    review: { claim_blocked_reason: 'hold_review', hold: { kind: 'review', release_at: null, next_action: o.denied ? 'use_invite' : 'review_pending', review_state: o.denied ? 'denied' : 'pending', denied_reason: o.denied ? (o.deniedReason ?? null) : null } },
+    // claim: the hold has ended, as the server answers it (reason none, the hold kept until it is claimed).
+    held: o.claim
+      ? { claim_blocked_reason: 'none', hold: { kind: 'timed', release_at: o.releaseAt ?? '2026-01-01T00:00:00.000Z', next_action: 'claim', review_state: 'none', denied_reason: null } }
+      : { claim_blocked_reason: 'hold_waiting', hold: { kind: 'timed', release_at: o.releaseAt === undefined ? '2030-01-02T15:04:00.000Z' : o.releaseAt, next_action: 'wait', review_state: 'none', denied_reason: null } },
+    emailChange: { claim_blocked_reason: 'email_change_window' },
     provisioning: { claim_blocked_reason: 'already_claimed' },
     empty: { claim_blocked_reason: 'none' },
+    checkWaiting: { gate_enabled: true, claim_blocked_reason: 'check_waiting', free_server_waiting: false, claim_check: claim('not_invited') },
+    checkRequired: { gate_enabled: true, claim_blocked_reason: 'check_required', free_server_waiting: false, claim_check: claim('invited') },
+    checkPhone: { gate_enabled: true, claim_blocked_reason: 'check_phone', free_server_waiting: false, claim_check: claim('invited') },
+    checkPassed: { gate_enabled: true, claim_blocked_reason: o.ready ? 'check_ready' : 'check_hold', free_server_waiting: true, claim_check: claim(o.ready ? 'ready' : 'hold', { passed_at: '2026-11-21T10:00:00.000Z' }) },
+    checkReview: { gate_enabled: true, claim_blocked_reason: 'check_review', free_server_waiting: false, claim_check: claim('review', { review_reason: 'alt' }) },
+    checkRefused: { gate_enabled: true, claim_blocked_reason: 'check_refused', free_server_waiting: false, claim_check: claim('refused', { refused_reason: o.refusedMessage ?? null }) },
   };
   return [
     // Only setup's own check (it asks for expired and deleting rows): the computer list falls through to its own rule.

@@ -175,7 +175,7 @@ describe('older records, quarantined holds and lockKey presses', () => {
     expect(C.pendingOf('lock:f3j.gone').filter((c) => C.quarantinedDigest(c.digest))).toEqual([]);
   });
 
-  it('j5a: an older record another tab is sending (a live stamp) stays until that send ends, refusing the press BUSY; stale, it becomes an older change', async () => {
+  it('an older record another tab is sending (a live stamp) stays until that send ends, refusing the press BUSY; stale, it becomes an older change', async () => {
     const { m, legacy } = keyedOn('f3j.stamp');
     const digest = await legacy({ pending: false, sending: { tab: 'otherTab', at: Date.now() } });
     C.reloadChangesForTests();
@@ -273,7 +273,7 @@ describe('older records, quarantined holds and lockKey presses', () => {
     return open;
   }
   for (const key of ['KB', null] as const) {
-    it(`j7 (key ${key === null ? 'none' : 'kept'}): a send's answer queued behind the store lock never writes tab B's live send adopted meanwhile; a third press sends nothing`, async () => {
+    it(`(key ${key === null ? 'none' : 'kept'}): a send's answer queued behind the store lock never writes tab B's live send adopted meanwhile; a third press sends nothing`, async () => {
       let answer!: (v: { outcome: 'pending'; idem: string }) => void;
       const going = C.guarded('s', 'c2', () => new Promise<{ outcome: 'pending'; idem: string }>((r) => { answer = r; }), META);
       await settle();

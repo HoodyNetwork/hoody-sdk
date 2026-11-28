@@ -75,7 +75,7 @@ describe('schedules: sources that were not read', () => {
     expect(screen.queryByText(strings['n.loopFailed'])).toBeNull();
   });
 
-  // Item 33: the sign-in is here (signin.test.tsx), through core, never a trip to Bots.
+  // The sign-in is here (signin.test.tsx), through core, never a trip to Bots.
   it.each(twoComputers.map((c) => [c.name, c] as const))('offers the sign-in here on the selected computer (%s), never a link to Bots', async (_n, c) => {
     const { router } = await renderPage(page, { state: 'signed-out' });
     await act(async () => { chooseComputer(c); });

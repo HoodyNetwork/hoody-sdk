@@ -52,6 +52,22 @@ const NEWCOMER = {
   next_release_at: null,
 };
 
+/** No earnings yet and no release scheduled: the zero-data member. */
+const NO_MONTHLY = {
+  ...MEMBER,
+  monthly: [],
+  credit: { pending: '0.00', available: '0.00', reversed: '0.00', owed: '0.00' },
+  next_release_at: null,
+  counts: { signed_up: '0', paying: '0', active: '0' },
+  creator_customers: '0',
+};
+/** The wallet with no code of your own: three free slots behind the main ticket ("0 of 3"). */
+const WALLET_EMPTY = { ...NO_MONTHLY, codes: [code('k7m2q9xa', 'random')], vanity_codes_left: 3 };
+/** The wallet with two active codes of your own: the two nearest tickets behind are filled, one slot stays free. */
+const WALLET_TWO_ACTIVE = { ...WALLET_EMPTY, codes: [...WALLET_EMPTY.codes, code('maya-builds', 'vanity'), code('fresh-one', 'vanity')], vanity_codes_left: 1 };
+/** The full wallet: three active codes of your own, every ticket behind filled, no New code ticket. */
+const WALLET_FULL = { ...WALLET_TWO_ACTIVE, codes: [...WALLET_TWO_ACTIVE.codes, code('third-one', 'vanity')], vanity_codes_left: 0 };
+
 type Me = Record<string, unknown>;
 const me = (data: Me | 'error' | 'slow'): FixtureRule =>
   reply(routes.me, () =>
@@ -182,7 +198,13 @@ export default defineFixtures({
     /** The largest amounts usdText takes (13 digits): every digit and every label stays readable at 390. */
     bigCredit: rules({ ...MEMBER, credit: { ...MEMBER.credit, available: '9999999999999.99', pending: '8888888888888.88' } }),
     /** No earnings yet and no release scheduled. */
-    noMonthly: rules({ ...MEMBER, monthly: [], credit: { pending: '0.00', available: '0.00', reversed: '0.00', owed: '0.00' }, next_release_at: null, counts: { signed_up: '0', paying: '0', active: '0' }, creator_customers: '0' }),
+    noMonthly: rules(NO_MONTHLY),
+    /** The wallet at 0 of 3: three free slots behind the main ticket, New code as the next blank ticket. */
+    walletEmpty: world(WALLET_EMPTY),
+    /** The wallet at 2 of 3: two filled tickets behind, one free; Create fills the third. */
+    walletTwoActive: world(WALLET_TWO_ACTIVE),
+    /** The wallet at 3 of 3: every ticket behind filled, the form gone (the counter says the wallet is full). */
+    walletFull: world(WALLET_FULL),
     /** An earning Referrer whose answer has no Creator number: the ladder names no figure. */
     noThreshold: rules({ ...MEMBER, creator_threshold_active_customers: null }),
     /** An earning Referrer whose answer sends no share: a dash, never a guessed number. */
@@ -200,5 +222,7 @@ export default defineFixtures({
     unknownLevelPaused: rules({ ...MEMBER, eligible: false, vanity_codes_left: 0, level: undefined }),
     /** Money the API sent in no known shape: dashes, never a guess. */
     oddMoney: rules({ ...MEMBER, credit: { pending: '8', available: 'abc', reversed: '-1.00', owed: 12 } }),
+    /** The widest share the API may send (three digits, two decimals): the tier figure still fits on one line. */
+    wideRate: rules({ ...MEMBER, rate_percent: '100.00', creator_rate_percent: '100.00' }),
   },
 });

@@ -1,6 +1,8 @@
 // Vitest: the pure rules of the AI models page (catalogue, readiness, defaults, checker, Claude Code,
 // accounts, impact, spending, words).
 // Expected sentences come from strings.en.json through t()/tk(), never hardcoded.
+import { compareValues } from '@kit';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   FREE,
@@ -19,6 +21,7 @@ import {
   orderModels,
   checkerOf,
   claudeCard,
+  claudeHead,
   claudeOf,
   classify,
   connectsKey,
@@ -389,7 +392,7 @@ describe('realmOf', () => {
 });
 
 // The computer's record as realmOf's input (New chat and the AI sub-pages under All realms): proof or not told, never a
-// list with entries left out (a record with no or a malformed realm_ids read as "no realm" ran in Global).
+// list with entries left out (a record with no or a malformed realm_ids read as "no realm" would run in Global).
 describe('membershipOf', () => {
   const C = 'c0a7150000000000000000a1';
   it("the computer's own list of realm ids, empty included (the only proof of no realm)", () => {
@@ -530,8 +533,31 @@ describe('Claude Code reducer', () => {
     ['logged_in', ok(base), 'signed_in'],
   ];
   for (const [name, acp, want] of rows) it(`state: ${name}`, () => expect(claudeOf(acp, null).state).toBe(want));
-  it('the top-level agents list (not the report envelope) reads unavailable', () => {
-    expect(claudeOf({ ok: true, body: { status: 'ok', agents: [{ name: 'claude', ...base }] } }, null).state).toBe('unavailable');
+  it('an answer that is not the report envelope is unreadable (unknown), never unavailable', () => {
+    expect(claudeOf({ ok: true, body: { status: 'ok', agents: [{ name: 'claude', ...base }] } }, null).state).toBe('unknown');
+    expect(claudeOf({ ok: true, body: { report: {} } }, null).state).toBe('unknown');
+    // A valid list without Claude Code is still unavailable.
+    expect(claudeOf({ ok: true, body: { status: 'ok', report: { agents: [] } } }, null).state).toBe('unavailable');
+  });
+  it('an error envelope, or one with no status, proves nothing: its list, empty or with an enabled row, is unknown, never unavailable or a confirmation', () => {
+    const row = { name: 'claude', ...base };
+    for (const status of ['error', undefined, 'OK', 1]) {
+      for (const agents of [[], [row]]) {
+        const body = { ...(status === undefined ? {} : { status }), report: { agents } };
+        expect(claudeOf({ ok: true, body }, null).state).toBe('unknown');
+      }
+    }
+  });
+  it('a default read without the documented value leaves the choice unknown, never Hoody', () => {
+    for (const body of [{}, { delegated_agent: null }, { delegated_agent: 'codex' }]) expect(claudeOf(ok(base), { ok: true, body }).selected).toBeNull();
+    expect(claudeOf(ok(base), { ok: true, body: { delegated_agent: '' } }).selected).toBe(false);
+  });
+  it('the headline never says the computer chats with Claude Code while it is chosen but not in use', () => {
+    const sel: Settled<unknown> = { ok: true, body: { delegated_agent: 'claude' } };
+    expect(claudeHead(claudeOf(ok(base), sel))).toBe('ready');
+    expect(claudeHead(claudeOf(ok({ ...base, startable: false }), sel))).toBe('unready');
+    expect(claudeHead(claudeOf(ok(base), { ok: true, body: { delegated_agent: '' } }))).toBeNull();
+    expect(claudeHead(claudeOf(ok(base), fail(500)))).toBeNull();
   });
   it('"in use" is true only for signed_in, enabled, selected and startable (16 rows)', () => {
     let n = 0;
@@ -706,6 +732,19 @@ describe('problems and the headline', () => {
     expect(headline(withHelper('anthropic/claude-opus-5-5'), models, 'box')).toBe(t('page.headModel', { computer: 'box', model: 'Claude Opus 5.5' }));
     expect(headline(withHelper(FREE, 'openai/gpt-5.5'), models, 'box')).toBe(t('page.headSplit', { computer: 'box', model: 'Hoody Free', bots: 'GPT-5.5' }));
     expect(headline({ ...withHelper(FREE), helperBackend: 'claude_code' }, models, 'box')).toBe(t('page.headClaude', { computer: 'box', model: 'Hoody Free' }));
+    const unready = headline({ ...withHelper(FREE), helperBackend: 'hoody' }, models, 'box', true);
+    expect(unready).toBe(t('page.headClaudeUnready', { computer: 'box', model: 'Hoody Free' }));
+    expect(unready).not.toBe(t('page.headClaude', { computer: 'box', model: 'Hoody Free' }));
+  });
+  it('logic.ts takes kit values only from @kit/pure, never the browser kit barrel', () => {
+    const src = readFileSync(new URL('./logic.ts', import.meta.url), 'utf8');
+    expect(src.match(/^import \{[^}]*\} from '@kit';$/gm) ?? []).toEqual([]);
+    expect(src).toMatch(/^import \{[^}]*\brollupOf\b[^}]*\} from '@kit\/pure';$/m);
+  });
+  it('the Claude Code headlines name the Bots model, never the chat helper\'s', () => {
+    const split = withHelper(FREE, 'openai/gpt-5.5');
+    expect(headline({ ...split, helperBackend: 'claude_code' }, models, 'box')).toBe(t('page.headClaude', { computer: 'box', model: 'GPT-5.5' }));
+    expect(headline({ ...split, helperBackend: 'hoody' }, models, 'box', true)).toBe(t('page.headClaudeUnready', { computer: 'box', model: 'GPT-5.5' }));
   });
   it('defaultVia says how the default connects', () => {
     expect(defaultVia(withHelper(FREE), models)).toBe(t('page.accIncluded'));
@@ -729,11 +768,13 @@ describe('problems and the headline', () => {
 describe('spending', () => {
   const DAY = 86400;
   const ROLLUP = [
-    { Model: 'openai/gpt-5.5', Provider: 'openai', Calls: 40, SuccessRate: 0.875, TotalCostUSD: 0.4249 },
-    { Model: 'acme/foo-1', Provider: 'acme', Calls: 3, SuccessRate: 1, TotalCostUSD: 0.004 },
-    { Model: 'hoody-ai/hoody-free', Provider: 'hoody-ai', Calls: 12, SuccessRate: 1, TotalCostUSD: 0 },
-    { Model: 'openrouter/meta/llama-5', Provider: 'openrouter', Calls: 2, SuccessRate: 0.5, TotalCostUSD: 0.02 },
+    { Model: 'openai/gpt-5.5', Provider: 'openai', Calls: 40, Successes: 35, SuccessRate: 0.875, TotalCostUSD: 0.4249, AvgLatencyMs: 900, CostPerSuccessUSD: 0.0121 },
+    { Model: 'acme/foo-1', Provider: 'acme', Calls: 3, Successes: 3, SuccessRate: 1, TotalCostUSD: 0.004, AvgLatencyMs: 900, CostPerSuccessUSD: 0.0013 },
+    { Model: 'hoody-ai/hoody-free', Provider: 'hoody-ai', Calls: 12, Successes: 12, SuccessRate: 1, TotalCostUSD: 0, AvgLatencyMs: 900, CostPerSuccessUSD: 0 },
+    { Model: 'openrouter/meta/llama-5', Provider: 'openrouter', Calls: 2, Successes: 1, SuccessRate: 0.5, TotalCostUSD: 0.02, AvgLatencyMs: 900, CostPerSuccessUSD: 0.02 },
   ];
+  // A rollup row as the agent writes it (every field of its contract); `o` overrides.
+  const line = (o: Record<string, unknown>) => ({ Provider: 'openai', Calls: 1, Successes: 1, SuccessRate: 1, TotalCostUSD: 0, AvgLatencyMs: 1, CostPerSuccessUSD: 0, ...o });
   const full = catalogue({
     providers: env([...PROVIDERS, { id: 'openrouter', display_name: 'OpenRouter', prefix: 'openrouter' }]),
     models: env([...MODELS, { spec: 'openrouter/meta/llama-5', display_name: 'Llama 5' }]),
@@ -754,7 +795,7 @@ describe('spending', () => {
     expect(money(0)).not.toMatch(/\$0\.00|free/i);
   });
   it('spendTable reads Go field names, uses catalogue labels and puts uncatalogued rows last', () => {
-    const tbl = spendTable({ status: 'ok', rollup: ROLLUP }, models);
+    const tbl = spendTable({ status: 'ok', rollup: ROLLUP }, models)!;
     expect(tbl.rows.map((r) => [r.label, r.calls, r.rate, r.cost, r.other])).toEqual([
       ['GPT-5.5', 40, '88%', '$0.42', false],
       ['Hoody Free', 12, '100%', t('spend.none'), false],
@@ -766,26 +807,47 @@ describe('spending', () => {
     expect(tbl.total).toBeCloseTo(0.4489, 6);
   });
   it('spendTable reads snake_case rows', () => {
-    const tbl = spendTable({ rollup: [{ model: 'gpt-5.5', provider: 'openai', calls: 2, success_rate: 0.5, total_cost_usd: 1.5 }] }, models);
+    const tbl = spendTable({ rollup: [{ model: 'gpt-5.5', provider: 'openai', calls: 2, successes: 1, success_rate: 0.5, total_cost_usd: 1.5, avg_latency_ms: 1, cost_per_success_usd: 1.5 }] }, models)!;
     expect(tbl.rows[0]).toMatchObject({ label: 'GPT-5.5', provider: 'OpenAI', calls: 2, rate: '50%', cost: '$1.50', other: false });
   });
   it('spendTable names an uncatalogued line by its model and its provider; a Hoody AI line shows a model only in Hoody\'s own form', () => {
-    const tbl = spendTable({ rollup: [...ROLLUP, { Model: 'mimo/x/new', Provider: 'mimo', Calls: 1, SuccessRate: 1, TotalCostUSD: 0.1 }, { Model: 'hoody-ai/UPSTREAM-auto', Provider: 'hoody-ai', Calls: 1 }, { Model: 'hoody-ai/hoody-fast', Provider: 'hoody-ai', Calls: 1 }] }, models);
+    const tbl = spendTable({ rollup: [...ROLLUP, line({ Model: 'mimo/x/new', Provider: 'mimo', TotalCostUSD: 0.1 }), line({ Model: 'hoody-ai/UPSTREAM-auto', Provider: 'hoody-ai' }), line({ Model: 'hoody-ai/hoody-fast', Provider: 'hoody-ai' })] }, models)!;
     const row = (spec: string) => tbl.rows.find((r) => r.id.endsWith(`:${spec}`));
     expect(row('mimo/x/new')).toMatchObject({ label: 'x/new', provider: 'Xiaomi MiMo' });
     // The row id is an internal key (it keeps the spec); only the visible fields are user text.
     const { id: _id, ...visible } = row('hoody-ai/UPSTREAM-auto') ?? { id: '' };
-    expect(visible).toMatchObject({ label: t('name.provider'), provider: 'Hoody AI' });
+    // A model the line does not show reads "A model" (the model column's word), never the provider's.
+    expect(visible).toMatchObject({ label: t('name.model'), provider: 'Hoody AI' });
     expect(JSON.stringify(visible)).not.toMatch(/up\s*stream/i);
     expect(row('hoody-ai/hoody-fast')).toMatchObject({ label: 'hoody-fast', provider: 'Hoody AI' });
     expect(tbl.rows).toHaveLength(7);
   });
   it('spendTable names a catalogued line by its provider\'s name', () => {
-    const tbl = spendTable({ rollup: ROLLUP }, models);
+    const tbl = spendTable({ rollup: ROLLUP }, models)!;
     expect(tbl.rows.find((r) => r.id.endsWith(':openrouter/meta/llama-5'))?.provider).toBe('OpenRouter');
   });
-  it('spendTable of nothing is empty', () => {
-    expect(spendTable(null, models)).toEqual({ rows: [], total: 0 });
+  it('spendTable keeps each cost as a number, so a dollar charge sorts above sub-cent ones and sub-cent ones apart', () => {
+    const tbl = spendTable({ rollup: [
+      line({ Model: 'openai/gpt-5.5', TotalCostUSD: 0.003 }),
+      line({ Model: 'openai/gpt-5.5', TotalCostUSD: 12 }),
+      line({ Model: 'openai/gpt-5.5', TotalCostUSD: 0.008 }),
+      line({ Model: 'openai/gpt-5.5', TotalCostUSD: 2.5 }),
+      line({ Model: 'openai/gpt-5.5' }),
+    ] }, models)!;
+    expect(tbl.rows.map((r) => r.cost)).toEqual([t('spend.lt'), '$12.00', t('spend.lt'), '$2.50', t('spend.none')]);
+    const by = (desc: boolean) => [...tbl.rows].sort((a, b) => (desc ? -1 : 1) * compareValues(a.costUsd, b.costUsd)).map((r) => r.costUsd);
+    expect(by(false)).toEqual([0, 0.003, 0.008, 2.5, 12]);
+    expect(by(true)).toEqual([12, 2.5, 0.008, 0.003, 0]);
+  });
+  it('spendTable of an empty rollup is empty; anything that is not the rollup is unreadable (null)', () => {
+    expect(spendTable({ rollup: [] }, models)).toEqual({ rows: [], total: 0 });
+    expect(spendTable(null, models)).toBeNull();
+  });
+  it('a malformed cost makes the whole rollup unreadable: never "No cost recorded", never left out of the total', () => {
+    for (const cost of ['0.5', null, -1, NaN, undefined]) expect(spendTable({ rollup: [...ROLLUP, line({ Model: 'openai/gpt-5.5', TotalCostUSD: cost })] }, models)).toBeNull();
+    const ok = spendTable({ rollup: [line({ Model: 'openai/gpt-5.5', TotalCostUSD: 0 }), line({ Model: 'openai/gpt-5.5', TotalCostUSD: 2 })] }, models)!;
+    expect(ok.rows.map((r) => r.cost)).toEqual([t('spend.none'), '$2.00']);
+    expect(ok.total).toBe(2);
   });
   it('credit shows an amount only while the AI balance is live and readable', () => {
     expect(creditAmount({ aiLive: true, aiRemaining: '8.5' })).toBe(8.5);

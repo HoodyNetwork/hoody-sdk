@@ -1,0 +1,8 @@
+{
+  "term.reason": "El Board muestra programas en ejecución y páginas web en paralelo en marcos del navegador, que una terminal no puede mostrar.",
+  "term.what": "Board",
+  "term.local": "Cada Board se guarda en el navegador web donde lo creaste, así que esta terminal no tiene ninguno que mostrar.",
+  "term.view.reason": "Este programa se ejecuta en un marco del navegador en el Board web. La terminal no puede mostrar ese marco.",
+  "term.view.what": "programa",
+  "term.view.title": "{{name}} en {{computer}}"
+}

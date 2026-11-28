@@ -3,22 +3,22 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview  Screen ▸Ports  Storage  Snapshots  Settings  Logs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Ports                                                                        Open a port  │
-On atlas ▾             │  │ Ports that lead into the VM.                                                              │
- Programs              │  │◷ The new ports of win11 may have gone through. It is not    [Check again]  [Stop tracking]│
- Schedules             │  │  confirmed yet.                                                                           │
- Scripts               │  │          ┌──────────────────────────────────────────────────────────────────────┐         │
- Logs                  │  │          │ No open ports                                                        │         │
- Tunnels               │  │          │                                                                      │         │
- Notes                 │  │          │ The VM can reach out, and nothing can reach in. Open a port to let a │         │
- AI                    │  │          │ service in.                                                          │         │
-▌VMs                   │  │          └──────────────────────────────────────────────────────────────────────┘         │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-Account                │
- Plans & Billing       │
+ Board                 │  │ ! Another change to this VM may have gone through. Check it where it was made.
+ Demo                  │
+ Vault                 │   Overview  Screen ▸Ports  Storage  Snapshots  Settings  Logs
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  │ Ports                                                                        Open a port  │
+ Schedules             │  │ Ports that lead into the VM.                                                              │
+ Scripts               │  │◷ The new ports of win11 may have gone through. It is not    [Check again]  [Stop tracking]│
+ Logs                  │  │  confirmed yet.                                                                           │
+ Tunnels               │  │          ┌──────────────────────────────────────────────────────────────────────┐         │
+ Notes                 │  │          │ No open ports                                                        │         │
+ AI                    │  │          │                                                                      │         │
+▌VMs                   │  │          │ The VM can reach out, and nothing can reach in. Open a port to let a │         │
+                       │  │          │ service in.                                                          │         │
+Account                │  │          └──────────────────────────────────────────────────────────────────────┘         │
+ Plans & Billing       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Referrals             │
  Keys and tokens       │
  API                   │

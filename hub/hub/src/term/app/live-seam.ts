@@ -36,15 +36,17 @@ export function domainOf(v: unknown, code: 'TERM_PROXY_DOMAIN' | 'TERM_REALM_DOM
   return v;
 }
 
-/** The client's three places, checked together: what a live boot keeps for the life of the mount. */
+/** The client's three places, checked together: what a live boot keeps for the life of the mount. A realm API domain
+ *  of '' is the platform's "no realm hosts" (GET /hub/config `realm_api_domain: null`): every call goes to the API
+ *  origin, as core's hubApiBase does on a page that names no realm domain. */
 export function seamPlaces(client: { apiOrigin?: unknown; realmApiDomain?: unknown; proxyDomain?: unknown }, o: { loopbackHttp?: boolean } = {}): { apiOrigin: string; realmApiDomain: string; proxyDomain: string | null } {
   const apiOrigin = apiOriginOf(client.apiOrigin, o);
-  const realmApiDomain = domainOf(client.realmApiDomain, 'TERM_REALM_DOMAIN');
+  const realmApiDomain = client.realmApiDomain === '' ? '' : domainOf(client.realmApiDomain, 'TERM_REALM_DOMAIN');
   const proxyDomain = client.proxyDomain === undefined ? null : domainOf(client.proxyDomain, 'TERM_PROXY_DOMAIN');
   const apiHost = apiOrigin.replace(/^https?:\/\//, '').replace(/:\d+$/, '');
   // A computer address must never be the API, sit under the API host, or sit under the realm API domain (admission row 3).
   const under = (h: string, d: string): boolean => h === d || h.endsWith('.' + d);
-  if (proxyDomain !== null && (under(apiHost, proxyDomain) || under(proxyDomain, apiHost) || under(proxyDomain, realmApiDomain) || under(realmApiDomain, proxyDomain))) throw new SeamRefusal('TERM_PROXY_DOMAIN');
+  if (proxyDomain !== null && (under(apiHost, proxyDomain) || under(proxyDomain, apiHost) || (realmApiDomain !== '' && (under(proxyDomain, realmApiDomain) || under(realmApiDomain, proxyDomain))))) throw new SeamRefusal('TERM_PROXY_DOMAIN');
   return { apiOrigin, realmApiDomain, proxyDomain };
 }
 

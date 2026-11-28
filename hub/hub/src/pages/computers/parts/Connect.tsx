@@ -15,7 +15,6 @@ import { kitProgramUrl } from '../urls';
 import s from './parts.module.css';
 
 const ICON: Record<KitProgramKey, IconName> = {
-  agent: 'agent',
   terminal: 'terminal',
   screen: 'display',
   files: 'files',

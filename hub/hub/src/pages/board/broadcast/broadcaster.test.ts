@@ -112,7 +112,7 @@ describe('Broadcaster start', () => {
   });
 });
 
-describe('Broadcaster link (C9)', () => {
+describe('Broadcaster link', () => {
   it('once live, one alias create for this name; done with a url → ready', async () => {
     const r = rig();
     await goLive(r);

@@ -24,6 +24,14 @@ import { SRC } from './resolve';
 import { FIXTURE_WEB_ORIGIN } from './fixture-origin';
 import { devRoute } from './dev-route';
 import { hardInterrupt } from './dev-interrupt';
+import type * as StrictGlobalsMod from '../../src/term/env/strict-globals';
+import type * as StylesMod from '../../src/term/app/styles';
+import type * as RouterMod from '../../src/term/app/router';
+import type * as ReactQueryMod from '@tanstack/react-query';
+import type * as PagesMod from '../../src/app/pages';
+import type * as EntryFixtureMod from '../../src/term/entry.fixture';
+import type * as SafeMod from '../../src/term/prim/safe';
+import type * as IdleMod from '../../src/term/app/idle';
 
 const arg = (n: string): string | undefined => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : undefined; };
 const src = (p: string): string => path.join(SRC, p);
@@ -36,9 +44,9 @@ installTermLoader({ flavour: strict ? 'strict' : 'fixture', fixtures: true });
 // TERM_IDLE_FILE: report the idle signal there for a driver in another process (shots.ts via termshot). The timer
 // ledger goes on before react is imported and holds long Hub timers, as in goldens (src/term/app/idle.ts).
 const idleFile = process.env.TERM_IDLE_FILE;
-const idle = idleFile ? await import(src('term/app/idle.ts')) as typeof import('../../src/term/app/idle') : null;
+const idle = idleFile ? await import(src('term/app/idle.ts')) as typeof IdleMod : null;
 idle?.trackTimers({ holdLong: true });
-const { safeDiagnostic } = await import(src('term/prim/safe.ts')) as typeof import('../../src/term/prim/safe');
+const { safeDiagnostic } = await import(src('term/prim/safe.ts')) as typeof SafeMod;
 
 // Warnings would be written over the frame: sanitised, to the log file, or held until exit.
 const log = arg('log');
@@ -50,24 +58,24 @@ const note = (...a: unknown[]): void => {
 };
 console.error = console.warn = note;
 
-let entry: typeof import('../../src/term/entry.fixture');
+let entry: typeof EntryFixtureMod;
 try {
-  entry = await import(src('term/entry.fixture.ts')) as typeof import('../../src/term/entry.fixture');
+  entry = await import(src('term/entry.fixture.ts')) as typeof EntryFixtureMod;
 } catch (e) {
   process.stderr.write(safeDiagnostic(`load failed: ${(e as Error).message}`) + '\n');
   process.exit(1);
 }
-const { discoverPages, visiblePages } = await import(src('app/pages.ts')) as typeof import('../../src/app/pages');
+const { discoverPages, visiblePages } = await import(src('app/pages.ts')) as typeof PagesMod;
 // No --page opens Home (dev-route.ts DEV_DEFAULT_PAGE).
 const route = devRoute(arg('page'), arg('path'), visiblePages(discoverPages().pages, { preview: true, only: '*', fixtures: false }));
 let reporter: { wrote(): void; poke(): void; stop(): void } | null = null;
 if (idle && idleFile) {
-  const core = await import(src('core/index.ts')) as { queryClient: import('@tanstack/react-query').QueryClient };
-  const { viewsLoading } = await import(src('term/app/router.tsx')) as typeof import('../../src/term/app/router');
+  const core = await import(src('core/index.ts')) as { queryClient: ReactQueryMod.QueryClient };
+  const { viewsLoading } = await import(src('term/app/router.tsx')) as typeof RouterMod;
   reporter = idle.startIdleReporter({ queryClient: core.queryClient, views: viewsLoading, file: idleFile });
 }
 // The class styles from the stylesheets (style-table.ts, cached under .term-cache), each width's table built on first use.
-const { stylesFromBands } = await import(src('term/app/styles.ts')) as typeof import('../../src/term/app/styles');
+const { stylesFromBands } = await import(src('term/app/styles.ts')) as typeof StylesMod;
 const { bandTables } = await import('./style-table');
 const bands = bandTables();
 const styles = stylesFromBands(bands.keyFor, bands.tableOf, 'stylesheets');
@@ -113,7 +121,7 @@ try {
   reporter?.stop();
   if (stdin.isTTY) stdin.setRawMode(false);
   // Every strict-globals trap with the first frames of its stack (where a DOM global was read), through note().
-  const { activeStrictGlobals } = await import(src('term/env/strict-globals.ts')) as typeof import('../../src/term/env/strict-globals');
+  const { activeStrictGlobals } = await import(src('term/env/strict-globals.ts')) as typeof StrictGlobalsMod;
   for (const r of activeStrictGlobals()?.ledger() ?? []) note(`strict global ${r.name} read at ${r.stack.split('\n').slice(1, 7).map((l) => l.trim()).join(' | ')}`);
   for (const l of held) process.stderr.write(l + '\n');
   if (LAX) process.stderr.write(LAX_BANNER + '\n');

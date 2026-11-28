@@ -1,0 +1,6 @@
+{
+  "prompt": "Agende: ",
+  "ex.backups": "toda manhã às 8h, verifique meus backups e avise se algum falhou",
+  "ex.disk": "a cada hora, avise se o disco estiver com mais de 90% de espaço usado",
+  "ex.logs": "toda segunda-feira às 9h, resuma os erros da semana passada nos logs"
+}

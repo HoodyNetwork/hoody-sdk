@@ -5,8 +5,8 @@
  Bots                  │  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
  Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
  Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  ! This computer's logs are private.                                               [Try again]
-                       │    Time     Result   From    What happened                                  Visitor
+ Vault                 │  ! This computer's logs are private. The rows below are what could be read.
+                       │    Time     Result   From    What happened                                 Visitor
 On atlas ▾             │  ▌ 08:35:00          Changes Computer started
  Programs              │    06:25:00          Changes Computer renamed
  Schedules             │    04:15:00          Changes Realm assigned

@@ -10,7 +10,7 @@
 On atlas ▾┃ │ YOU GET                                                                                                │█
  Programs ┃ │ Not ready yet: no server has room.                                                                     │█
  Schedules┃ │ Get more room under Server.                                                                            │█
- Scripts  ┃ │ Size      Known once a server is picked              Software  Hoody kit, Developer kit, Hoody AI      │█
+ Scripts  ┃ │ Size      Known once a server is picked              Software  Hoody Kit, Developer kit, Hoody AI      │█
  Logs     ┃ │ System    Debian 13                                                                                    │█
  Tunnels  ┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes    ┃                                                                                                           █

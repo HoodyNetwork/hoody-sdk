@@ -29,6 +29,7 @@ import { isOff } from '@app/testing';
 // eslint-disable-next-line hub/page-boundaries -- mounts the billing page in the app's router (as renderPage does), on the real core
 import { buildRouter } from '../../app/router';
 import { resetUnknownCheckouts } from './data';
+import { useBalance as useMarketBalance, useReservations } from './servers/data';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -97,10 +98,10 @@ const netFail: Reply = { status: 0, network: true };
 function fixture(route: string): Reply {
   const f = W.fail[route];
   if (f) return f;
-  if (route === '/users/auth/me') return ok({ id: UID });
+  if (route === '/users/auth/me') return ok({ id: UID, is_banned: false });
   if (route === '/subserver-plans' || route === '/meta/subserver-plans') return ok({ requested_locale: 'en', plans: W.plans });
   if (route === '/subserver-subscriptions') return ok(W.subs, W.subs.length);
-  if (route === '/subserver-subscriptions/quote' || route.endsWith('/quote')) return ok({ charge_cents: 900, price_cents_per_month: 900, paid_through: '2026-12-01T00:00:00Z' });
+  if (route === '/subserver-subscriptions/quote' || route.endsWith('/quote')) return ok({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900, paid_through: '2026-12-01T00:00:00Z' });
   const by = /^\/subserver-subscriptions\/([^/]+)$/.exec(route);
   if (by) return W.byId[by[1] as string] ? ok(W.byId[by[1] as string]) : { status: 404, body: { error: 'NOT_FOUND' } };
   if (route === '/wallet/balances') return ok(W.balances);
@@ -182,7 +183,7 @@ async function keepTopUp(method: 'card' | 'crypto'): Promise<Sent> {
 }
 
 /** The billing page in the app's router, on the booted core. */
-async function open(at: string): Promise<void> {
+async function open(at: string): Promise<ReturnType<typeof buildRouter>> {
   const history = createMemoryHistory({ initialEntries: [at] });
   const router = buildRouter([page], { queryClient, shell: false, history });
   await act(async () => {
@@ -190,6 +191,7 @@ async function open(at: string): Promise<void> {
     await router.load();
   });
   await act(flush);
+  return router;
 }
 
 beforeEach(() => {
@@ -541,6 +543,135 @@ describe.each(['buy', 'pay', 'upgrade', 'reserve'] as const)('%s resend: one wri
     // A reservation's amount is its kept MarketPending.ceiling, the same number as the body's max.
     await resendThrough(d, ceiling(lost), RESEND_ANSWER[kind]);
     await expectOneResend(lost);
+  }, T);
+});
+
+// A held reservation completed by its confirmed resend (the held view's path, not the checkout machine's own answer) makes
+// the same updates as an ordinary completion: Bare metal's balance and a mounted, empty Reservations walk read again.
+describe('reserve resend from the held view: the page follows the completion', () => {
+  function MarketProbes() {
+    const b = useMarketBalance();
+    const r = useReservations();
+    return createElement(
+      'div',
+      null,
+      createElement('p', { 'data-testid': 'mkt-balance' }, b.data ? String(b.data.general) : 'pending'),
+      createElement('p', { 'data-testid': 'mkt-res' }, r.data ? r.data.rows.map((x) => x.id).join(',') || 'none' : 'pending'),
+    );
+  }
+  it('Bare metal balance and the Reservations walk mounted beside it read again after the resend completes', async () => {
+    const lost = await keep('reserve');
+    gone('reserve');
+    await act(async () => {
+      render(createElement(QueryClientProvider, { client: queryClient }, createElement(MarketProbes)));
+      await flush();
+    });
+    await waitFor(() => expect(screen.getByTestId('mkt-res').textContent).toBe('none'), WAIT);
+    await waitFor(() => expect(screen.getByTestId('mkt-balance').textContent).toBe('10000'), WAIT);
+    await open(`/billing?${AT.reserve}`);
+    const d = await dialog();
+    await within(d).findByText(strings['mkt.goneHeldBody'], {}, WAIT);
+    await resendThrough(d, fmt((lost.body as { max_charge_cents: number }).max_charge_cents), (c) => {
+      // The reservation now exists and its charge left the wallet.
+      W.reservations = [{ id: 'res-new', offer_id: 'o1', days: 7, state: 'pending', created_at: new Date().toISOString() }];
+      W.balances = { general_balance: '80.00', referral_credit: '0.00', referral_credit_owed: '0.00' };
+      return RESEND_ANSWER.reserve(c);
+    });
+    await waitFor(() => expect(stored('reserve')).toEqual([]), WAIT);
+    await waitFor(() => expect(screen.getByTestId('mkt-res').textContent).toBe('res-new'), WAIT);
+    await waitFor(() => expect(screen.getByTestId('mkt-balance').textContent).toBe('8000'), WAIT);
+  }, T);
+});
+
+// An ordinary reservation, its first send answered: the same updates as a held one's completion, through the live
+// checkout (Bare metal's balance and a mounted, empty Reservations walk read again).
+describe('reserve completed on its first send: the page follows it', () => {
+  function MarketProbes() {
+    const b = useMarketBalance();
+    const r = useReservations();
+    return createElement(
+      'div',
+      null,
+      createElement('p', { 'data-testid': 'mkt-balance' }, b.data ? String(b.data.general) : 'pending'),
+      createElement('p', { 'data-testid': 'mkt-res' }, r.data ? r.data.rows.map((x) => x.id).join(',') || 'none' : 'pending'),
+    );
+  }
+  it('Confirm and pay answered 201: the new reservation shows in the mounted walk and the balance follows', async () => {
+    await act(async () => {
+      render(createElement(QueryClientProvider, { client: queryClient }, createElement(MarketProbes)));
+      await flush();
+    });
+    await waitFor(() => expect(screen.getByTestId('mkt-res').textContent).toBe('none'), WAIT);
+    await waitFor(() => expect(screen.getByTestId('mkt-balance').textContent).toBe('10000'), WAIT);
+    await open(`/billing?${AT.reserve}`);
+    const d = await dialog();
+    const tick = await within(d).findAllByRole('checkbox', {}, WAIT).catch(() => [] as HTMLElement[]);
+    for (const c of tick) await userEvent.click(c);
+    const confirm = await waitFor(() => {
+      const b = within(d).getByRole('button', { name: strings['mkt.confirmCta'] });
+      expect(isOff(b)).toBe(false);
+      return b;
+    }, WAIT);
+    answerOneWrite = () => {
+      W.reservations = [{ id: 'res-first', offer_id: 'o1', days: 7, state: 'pending', created_at: new Date().toISOString() }];
+      W.balances = { general_balance: '80.00', referral_credit: '0.00', referral_credit_owed: '0.00' };
+      return { status: 201, body: reserve201(false) };
+    };
+    await userEvent.click(confirm);
+    await waitFor(() => expect(screen.getByTestId('mkt-res').textContent).toBe('res-first'), WAIT);
+    await waitFor(() => expect(screen.getByTestId('mkt-balance').textContent).toBe('8000'), WAIT);
+    expect(writesIn(calls)).toEqual([expect.objectContaining({ method: 'POST', route: RESEND_ROUTE.reserve })]);
+  }, T);
+});
+
+// The two upgrade refusals with a way on of their own, driven through the live checkout from Wallet & usage: the
+// POST refused, the drawer's failed view says the upgrade's words and offers only its way on. Pay now opens the
+// subscription's payment over the same view, and closing that drawer returns there.
+describe('upgrade refused in the live checkout', () => {
+  const UP = `/billing?checkout=upgrade&sub=${SUBID}&plan=v2&view=wallet`;
+  async function refuseWith(code: string): Promise<{ d: HTMLElement; router: Awaited<ReturnType<typeof open>> }> {
+    const router = await open(UP);
+    const d = await dialog();
+    await userEvent.click(await within(d).findByRole('checkbox', {}, WAIT));
+    const confirm = await waitFor(() => {
+      const b = within(d).getByRole('button', { name: strings['up.confirm'] });
+      expect(isOff(b)).toBe(false);
+      return b;
+    }, WAIT);
+    answerOneWrite = () => ({ status: 409, body: { error: code } });
+    await userEvent.click(confirm);
+    await waitFor(() => expect(phase()).toBe('failed'), WAIT);
+    await act(flush);
+    expect(writesIn(calls)).toEqual([expect.objectContaining({ method: 'POST', route: `/subserver-subscriptions/${SUBID}/upgrade` })]);
+    return { d, router };
+  }
+
+  it('SUBSCRIPTION_PERIOD_ENDED: the ended-period words, Pay now (no Try again); Pay now keeps Wallet & usage and closes back to it', async () => {
+    const { d, router } = await refuseWith('SUBSCRIPTION_PERIOD_ENDED');
+    expect(d.textContent).toContain(strings['up.ended']);
+    expect(within(d).queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
+    await userEvent.click(within(d).getByRole('button', { name: strings['subs.payNow'] }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: SUBID, view: 'wallet' }), WAIT);
+    // Nothing more was sent: the payment opens on its own review.
+    expect(writesIn(calls)).toHaveLength(1);
+    const pay = await dialog();
+    await within(pay).findByRole('button', { name: strings['subs.payConfirm'] }, WAIT);
+    await userEvent.click(within(pay).getAllByRole('button', { name: strings['action.cancel'] })[0] as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
+    expect(router.state.location.search).toEqual({ view: 'wallet' });
+    expect(writesIn(calls)).toHaveLength(1);
+  }, T);
+
+  it('PLAN_CHANGE_NOT_UPGRADE: the not-an-upgrade words, no Try again nor Pay now, the subscriptions and the plans read again', async () => {
+    const { d } = await refuseWith('PLAN_CHANGE_NOT_UPGRADE');
+    expect(d.textContent).toContain(strings['up.notUpgrade']);
+    expect(within(d).queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['subs.payNow'] })).toBeNull();
+    // Read again after the refusal: a GET of the subscriptions and one of the plan catalogue after the refused POST.
+    const post = calls.findIndex((c) => c.method === 'POST');
+    await waitFor(() => expect(getsIn(calls.slice(post + 1))).toContain('/subserver-subscriptions'), WAIT);
+    await waitFor(() => expect(getsIn(calls.slice(post + 1)).some((r) => r === '/subserver-plans' || r === '/meta/subserver-plans')).toBe(true), WAIT);
+    expect(writesIn(calls)).toHaveLength(1);
   }, T);
 });
 

@@ -48,11 +48,20 @@ export function readStatus(w: unknown): SandboxStatus | null {
     rev = w.rev;
   }
   let effective: SandboxStatus['effective'] = null;
-  if (isObj(w.effective)) {
-    const b = strings(w.effective.bwrap_argv) ?? [];
-    const s = strings(w.effective.scope_argv) ?? [];
+  if (w.effective !== null) {
+    if (!isObj(w.effective)) return null;
+    // Both vectors are always sent with an effective policy (the daemon builds them together): missing or not a list
+    // of strings is malformed, never an empty policy.
+    const b = strings(w.effective.bwrap_argv);
+    const s = strings(w.effective.scope_argv);
+    if (!b || !s) return null;
     effective = { bwrap: b, scope: s };
   }
+  // The daemon's own relation: a revision and an effective policy come together (both from one validated stored
+  // block) or not at all. Either without the other, or a revision with no stored block, contradicts itself: malformed,
+  // never "Policy set".
+  if ((rev === null) !== (effective === null)) return null;
+  if (rev !== null && configured === null) return null;
   const l = isObj(w.live) ? w.live : {};
   const live = {
     tablePresent: l.table_present === true,

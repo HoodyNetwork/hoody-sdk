@@ -70,7 +70,7 @@ describe('Launch an app: the sections below FIND_MIN letters', () => {
   });
 
   it('a held recent row offers only Check (through useApps), never Open', async () => {
-    await show(undefined, 'held');
+    await show(undefined, 'open-held');
     const recent = section(fill('launch.recent', { computer: NAME }));
     const jl = bodyRows(recent).find((r) => r.textContent?.includes('JupyterLab'));
     expect(jl).toBeDefined();

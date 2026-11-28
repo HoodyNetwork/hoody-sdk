@@ -1,6 +1,6 @@
 // Logs, Explain: what the drawer says when the answer does not come back as an answer. A lost answer (the fixture
 // state explainLost: the completion's answer never arrives) may still have spent the person's AI budget, so the drawer
-// says so as "may have gone through" (C9) and offers "Ask again": nothing is sent again until the person presses it.
+// says so as "may have gone through" and offers "Ask again": nothing is sent again until the person presses it.
 // A refusal for load (explainBusy: 429 rate_limited) is a plain failure that says to try again in a moment.
 //
 // Each completion the drawer sends is counted at the page's fixture seam (fixtureApiSeam.ts): the test installs a

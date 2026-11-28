@@ -4,7 +4,7 @@
 // (admin.ts). What is said is only what the agent answered: a 200 to a tidy-up is "queued", never "finished"; a lost answer
 // is "may have gone through" with Check again (reads only) and Stop waiting, never a resend.
 import {
-  ActionMenu, Button, ConfirmEffect, OutcomeBanner, TextButton, formatRelative, useStrings, type MenuEntry,
+  ActionMenu, Button, ConfirmEffect, OutcomeBanner, TextButton, formatRelative, useStopQuestion, useStrings, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
 import { type Admin as AdminState, type AdminChange, useConsolidation } from './admin';
@@ -59,10 +59,12 @@ interface NoticeProps<D> {
 
 /** One action's notice: its hold (may have gone through), or nothing. A finished or refused press, and a
  *  wait that ended, say nothing here: the page's re-read lists are all that shows. */
-function Notice<D>({ change, t, heldText, heldExtra, nameOfHeld }: NoticeProps<D>) {
+export function Notice<D>({ change, t, heldText, heldExtra, nameOfHeld }: NoticeProps<D>) {
   const [checking, setChecking] = useState(false);
-  const [asked, setAsked] = useState(false);
   const { held, notice } = change;
+  // The Stop tracking warning belongs to the hold it was opened for (the kit's one rule, useStopQuestion): a hold that
+  // went or was replaced takes the warning with it, and its confirm frees that hold only.
+  const stop = useStopQuestion(held?.hold, !!held);
   if (held) {
     const identity = (held.identity ?? {}) as Record<string, unknown>;
     const name = notice.names[String(identity.project ?? '')] ?? nameOfHeld(identity);
@@ -77,10 +79,10 @@ function Notice<D>({ change, t, heldText, heldExtra, nameOfHeld }: NoticeProps<D
           body={<>{heldText(name)}{heldExtra ? ` ${heldExtra}` : ''}</>}
           onCheck={check}
           checking={checking}
-          onDismiss={() => setAsked(true)}
+          onDismiss={() => stop.ask(() => change.stopWaiting(held))}
           dismissWarned
         />
-        <StopWaiting asked={asked} setAsked={setAsked} t={t} onConfirm={() => { setAsked(false); void change.stopWaiting(); }} />
+        <StopWaiting asked={stop.open} setAsked={(v) => { if (!v) stop.close(); }} t={t} onConfirm={stop.confirm} />
       </>
     );
   }
@@ -198,10 +200,10 @@ function FlushNotice({ flush, t }: { flush: AdminState['flush']; t: T }) {
   const key = `${o}:${flush.code ?? ''}:${flush.status ?? ''}`;
   if (flush.busy || o === null || key === flush.closed) return null;
   if (o === 'done') return <OutcomeBanner kind="done" title={t('flush.done')} onDismiss={() => flush.close(key)} />;
-  if (o === 'pending') return <OutcomeBanner kind="pending" /* noDetails: no answer came back, so there is no rejection to show */ body={t('flush.pending')} onDismiss={() => flush.close(key)} />;
+  if (o === 'pending') return <OutcomeBanner kind="pending" /* noDetails: no answer came back, so there is no rejection to show */ body={t('flush.pending')} attempt={key} onDismiss={() => flush.close(key)} />;
   const last = { outcome: o, ...(flush.code ? { code: flush.code } : {}), ...(flush.status !== undefined ? { status: flush.status } : {}), ...(flush.traceId ? { traceId: flush.traceId } : {}), ...(flush.route ? { route: flush.route } : {}) };
   const body = refusalBody(last, t);
-  return <OutcomeBanner kind={o} error={errorOf(last)} body={body} onDismiss={() => flush.close(key)} />;
+  return <OutcomeBanner kind={o} error={errorOf(last)} body={body} attempt={key} onDismiss={() => flush.close(key)} />;
 }
 
 function HostNotice({ admin, computer, t }: { admin: AdminState; computer: string; t: T }) {

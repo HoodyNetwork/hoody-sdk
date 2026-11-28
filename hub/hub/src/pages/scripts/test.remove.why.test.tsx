@@ -1,6 +1,5 @@
 // Vitest: a saved test's remove confirm that is open when a change to the saved tests begins (a save still going, or
-// one that may have gone through) stays open with Remove off and says why. Before, Remove closed the confirm and sent
-// nothing without a word. The real tab runs on core's change source; only the tab's three reads are replaced, and the
+// one that may have gone through) stays open with Remove off and says why. The real tab runs on core's change source; only the tab's three reads are replaced, and the
 // saved-tests lock is switched from outside (the lock itself is ops.ts's, tested in page.opcheck.test.tsx).
 import { CoreQueryProvider, queryClient } from '@core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';

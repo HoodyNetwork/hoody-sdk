@@ -1,6 +1,6 @@
 // The composer's send and Stop (kit/agent/convComposer.ts), on a fake
 // ActiveSource: one send at a time per chat; done clears the text; a refusal keeps it; an unknown holds Send until dismissed and
-// nothing sends that text again (C9); the answer lands on the chat it was sent to; one Stop per turn until certain facts settle
+// nothing sends that text again; the answer lands on the chat it was sent to; one Stop per turn until certain facts settle
 // it; the page's files go with the send and leave only when the outcome took them or left no proof.
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,7 +74,7 @@ describe('useConvComposer: the send', () => {
       expect(f.sends[0]!.d).toEqual({ text: typed });
     });
 
-  it('a second press while a command is on its way sends nothing; an unknown clears the typed box and holds Send (C9)', async () => {
+  it('a second press while a command is on its way sends nothing; an unknown clears the typed box and holds Send', async () => {
     const f = fakeSource();
     const h = renderHook(() => useConvComposer(f.src, T1));
     act(() => h.result.current.setDraft('/clear '));

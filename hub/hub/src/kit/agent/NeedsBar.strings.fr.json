@@ -1,0 +1,9 @@
+{
+  "needs.label": "Action requise",
+  "needs.more": "+{{n}}",
+  "needs.show": "Afficher",
+  "needs.approve": "Autoriser {{what}} ?",
+  "needs.approveTool": "Autoriser cette action ?",
+  "needs.askQuestion": "Une question attend une réponse.",
+  "needs.aria": "Action requise"
+}

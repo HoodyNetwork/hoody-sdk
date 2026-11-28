@@ -200,7 +200,7 @@ export interface Graph {
   readonly rows: readonly GraphRow[];
   /** Per step, where it leads on to (forward links, every one, merges included), in authored order. */
   readonly then: ReadonlyMap<string, readonly Link[]>;
-  /** Per step, the earlier steps it goes back to (a retry or a review round). */
+  /** Per step, the earlier steps it goes back to (a retry or another review). */
   readonly back: ReadonlyMap<string, readonly string[]>;
   /** Steps the agent marks unreachable: an authoring mistake, after the rows. */
   readonly unreachable: readonly Step[];

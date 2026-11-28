@@ -3,9 +3,9 @@
 // streamed token. Auto-follow while the person is at the bottom; once they scroll up the view stays put and "New
 // activity" offers the way back. It draws no gate card: a decision goes only through the active
 // source, whose prerequisites (attachment hold, approver lease) the column does not have; dock sessions are drawn by
-// DockSession (8b-3b).
+// DockSession.
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, Link, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, useNow, useStrings } from '@kit';
+import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, formatTime, useNow, useStrings } from '@kit';
 import { StoredPicture } from '@kit/agent/StepPictures';
 import { parseAskMessage } from '@kit/ask';
 import { Author, SentText } from '@kit/agent/SentMessage';
@@ -40,7 +40,7 @@ export function duration(ms: number): string {
 }
 export function clock(iso: string): string {
   const d = new Date(iso);
-  return Number.isFinite(d.getTime()) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  return Number.isFinite(d.getTime()) ? formatTime(d) : '';
 }
 
 // ---- user message ----
@@ -145,7 +145,7 @@ export function toolVerb(name: string, t: T): string {
 // A step's words (its summary, why it failed, a note) come from the model and its tools: keys are hidden first, then the text is
 // cleaned (cleaning can glue a key to the word before it).
 const stepState = (s: Step): StepView['state'] => (s.ok === null ? 'running' : s.unknown ? 'unknown' : s.ok ? 'ok' : 'failed');
-/** Why a step failed: held hooks (the card below says why and points to the Agent app), an unknown outcome (it may have run;
+/** Why a step failed: held hooks (the card below says why), an unknown outcome (it may have run;
  *  never "failed"), or the first line the tool answered, cleaned and cut. */
 function stepNote(s: Step, t: T): string | undefined {
   if (s.ok !== false) return undefined;
@@ -272,7 +272,7 @@ function answeredAt(bs: readonly C.Block[], i: number): number | undefined {
   return at;
 }
 
-function BlockView({ b, eng, t, last, live, agentUrl, onEdit, turnMenu, headAt }: { b: C.Block; eng: AskEngine; t: T; last: boolean; live: boolean; agentUrl: string; onEdit?: (uid: string) => void; turnMenu?: TurnMenu; headAt?: number }): ReactNode {
+function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt }: { b: C.Block; eng: AskEngine; t: T; last: boolean; live: boolean; onEdit?: (uid: string) => void; turnMenu?: TurnMenu; headAt?: number }): ReactNode {
   switch (b.k) {
     case 'user': return <UserBlock msg={b.msg} eng={eng} t={t} onEdit={onEdit} />;
     case 'trail': return <StepTrail b={trailSteps(b, t)} />;
@@ -295,30 +295,25 @@ function BlockView({ b, eng, t, last, live, agentUrl, onEdit, turnMenu, headAt }
     case 'error': return <Failure code={b.code} retryAt={b.retryAt} retry={null} ended={false} eng={eng} t={t} />;
     case 'unsure':
       return (
-        // An outcome that could not be read is pending, never a failure (C9): the warn band, and only the read-back action.
+        // An outcome that could not be read is pending, never a failure: the warn band, and only the read-back action.
         <Band tone="warn" size="table" actions={<CheckAgain eng={eng} t={t} />}>{t('ask.o.unsure')}</Band>
       );
     case 'stopUnsure': return <Band tone="warn" size="table" actions={<CheckAgain eng={eng} t={t} />}>{t('ask.stopUnsure')}</Band>;
-    case 'hooks': return <HooksHeld agentUrl={agentUrl} t={t} />;
+    case 'hooks': return <HooksHeld t={t} />;
     // The agent's summary of the earlier conversation: folded, opened to the summary as a reply is drawn.
     case 'summary': { const text = shownReply(b.text); return text ? <SummaryNote text={text} /> : null; }
   }
 }
 
-/** Hooks in the computer's settings hold the agent until someone trusts them. The Hub only says so and
- *  points to the Agent app, where the hooks are shown and trusted: no trust is sent from here. */
-export function HooksHeld({ agentUrl, t }: { agentUrl: string; t: T }) {
+/** Hooks in the computer's settings hold the agent until someone trusts them. The Hub only says so: no trust is sent
+ *  from here. */
+export function HooksHeld({ t }: { t: T }) {
   return (
     <CardFrame label={t('ask.hooksTitle')}>
       <CardHead>{t('ask.hooksTitle')}</CardHead>
       <CardBody>
         <p className={s.hooksText}>{t('ask.hooksBody')}</p>
       </CardBody>
-      {agentUrl && (
-        <div className={s.errorActions}>
-          <Link href={agentUrl} target="_blank" rel="noopener noreferrer" iconEnd="external">{t('ask.hooksOpenAgent')}</Link>
-        </div>
-      )}
     </CardFrame>
   );
 }
@@ -326,7 +321,6 @@ export function HooksHeld({ agentUrl, t }: { agentUrl: string; t: T }) {
 export interface ColumnProps {
   eng: AskEngine;
   snap: Snapshot;
-  agentUrl: string;
   /** Unused: the column draws no gate card. Kept so its callers need no change. */
   typing?: boolean;
   /** Shown when the conversation is empty (first use). */
@@ -339,7 +333,7 @@ export interface ColumnProps {
   turnMenu?: TurnMenu;
 }
 
-export function Column({ eng, snap, agentUrl, empty, top, onEdit, turnMenu }: ColumnProps) {
+export function Column({ eng, snap, empty, top, onEdit, turnMenu }: ColumnProps) {
   const t = useStrings(strings);
   const live = snap.status !== null && snap.status !== 'waiting';
   const now = useNow(live);
@@ -384,7 +378,7 @@ export function Column({ eng, snap, agentUrl, empty, top, onEdit, turnMenu }: Co
           return (
             <Fragment key={b.key}>
               {head && <div className={s.blk} data-k="author" {...(i >= lastTurn ? { 'data-latest': '' } : {})}><Author who="agent" at={headAt} /></div>}
-              <div className={cx(s.blk, b.k === 'user' && i > 0 && s.turnGap)} {...(i >= lastTurn ? { 'data-latest': '' } : {})}><BlockView b={b} eng={eng} t={t} last={i === bs.length - 1} live={snap.status === 'working'} agentUrl={agentUrl} onEdit={onEdit} turnMenu={turnMenu} headAt={headAt} /></div>
+              <div className={cx(s.blk, b.k === 'user' && i > 0 && s.turnGap)} {...(i >= lastTurn ? { 'data-latest': '' } : {})}><BlockView b={b} eng={eng} t={t} last={i === bs.length - 1} live={snap.status === 'working'} onEdit={onEdit} turnMenu={turnMenu} headAt={headAt} /></div>
             </Fragment>
           );
         })}

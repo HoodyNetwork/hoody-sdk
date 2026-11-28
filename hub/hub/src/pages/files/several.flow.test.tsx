@@ -98,15 +98,15 @@ describe('copy several items', () => {
     expect(sentChanges).toHaveLength(2);
   });
 
-  it('a held item a read proves NOT made says what the read found; nothing is sent again', async () => {
+  it('a lost item whose read-back finds nothing at its name stays held (the copy may still land); nothing after it is sent', async () => {
     await renderPage(page, two('/home/ada', '/tmp', 'transferNone'));
     await select(/notes\.txt/, /report\.pdf/);
     const d = await bulk('copy');
     await press(d, 'copy');
-    // Core's own read-back after the lost answer settles it: nothing there.
-    expect(await within(items(d)).findByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toBeInTheDocument();
+    // Core's own read-back after the lost answer finds nothing at the name: that proves nothing, so it stays held.
+    expect(await within(items(d)).findByText(ts['several.pending'])).toBeInTheDocument();
+    expect(within(items(d)).queryByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toBeNull();
     expect(within(items(d)).getByText(ts['several.notSent'])).toBeInTheDocument();
-    expect(within(d).getByText([fill(ts['several.sumCopied'], { count: '0' }), fill(ts['several.sumStopped'], { name: 'notes.txt' }), fill(ts['several.sumNotSent'], { count: '1' })].join(' '))).toBeInTheDocument();
     expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
   });
 

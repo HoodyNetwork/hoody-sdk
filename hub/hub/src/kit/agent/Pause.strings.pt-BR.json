@@ -1,0 +1,18 @@
+{
+  "pause.description": "A pausa vale para todos os agentes de {{computer}}, em todos os realms, antes da próxima etapa de cada um. As mensagens que você enviar ficam em espera. Etapas em execução chegam ao fim. Tarefas do shell continuam em execução. Nada é cancelado.",
+  "pause.pause": "Pausar agentes",
+  "pause.pausing": "Pausando…",
+  "pause.resume": "Retomar",
+  "pause.resuming": "Retomando…",
+  "pause.strip": "Pausado · cada turno fica em espera ao chegar à próxima etapa",
+  "pause.band": "Os agentes em {{computer}} estão pausados. As mensagens que você enviar ficam em espera até você selecionar Retomar.",
+  "pause.unsure": "Os agentes em {{computer}} podem estar pausados. A resposta à última alteração não chegou. Estamos verificando.",
+  "pause.unsureStrip": "Pode estar pausado",
+  "pause.checkAgain": "Verificar de novo",
+  "pause.readFailed": "Não foi possível verificar se os agentes em {{computer}} estão pausados.",
+  "pause.readFailedStrip": "Estado da pausa desconhecido",
+  "pause.tryAgain": "Tentar de novo",
+  "pause.setFailed": "O agente recusou a alteração. Nada mudou ({{code}}).",
+  "pause.setFailedNoCode": "O agente recusou a alteração. Nada mudou.",
+  "pause.refusedStrip": "Alteração recusada · nada mudou"
+}

@@ -36,11 +36,12 @@
 //   - Subscription card states (cardView): the server's state decides, never this browser's clock. Each
 //     state maps to a tone, a plain-words text and the pay action (null / 'pay' / 'retry'); an unknown state
 //     reads as unavailable, never as the raw enum. Cards sort by need of attention.
-//   - Language and strings: lang() is the module language (default the page's _hoodyInitialLang, else
-//     'en'); the subs strings come from an injectable translator whose default substitutes {{name}} into
+//   - Language and strings: lang() is the module language (default the language the Hub is drawn in, English
+//     when none is); the subs strings come from an injectable translator whose default substitutes {{name}} into
 //     the English fallback.
 
 // Storage goes through the host env (web: localStorage; terminal: the mount's session), never the global itself.
+import { hubLanguage } from '../kit/lang';
 import { hostEnv, localStore, sessionStore } from './host-env';
 
 type Rec = Record<string, unknown>;
@@ -59,9 +60,9 @@ export function setLang(l: string | null | undefined): void {
 }
 
 export function lang(): string {
-  if (langOverride) return langOverride;
-  const initial = (globalThis as { _hoodyInitialLang?: unknown })._hoodyInitialLang;
-  return (typeof initial === 'string' && initial) || 'en';
+  // The language the Hub is drawn in (kit/lang.ts): a plan's name and every date read in the page's own language,
+  // whatever `?lang=` the address carries.
+  return langOverride ?? hubLanguage();
 }
 
 export type Vars = Record<string, unknown>;
@@ -100,20 +101,45 @@ export function normRuleMap(v: unknown): Rec | null {
   return (v !== null && typeof v === 'object' && !Array.isArray(v)) ? (v as Rec) : null;
 }
 
-function mCentsFromUsdString(s: unknown): number | null {
-  if (typeof s !== 'string') return null;
-  if (!/^(0|[1-9]\d*)\.\d{2}$/.test(s)) return null;
+/** The canonical USD amount as the API sends it: "D.CC", no leading zero, at most 13 integer digits. The one grammar
+ *  of both the parser (centsFromUsdString) and the text formatter (usdText). */
+export const USD_AMOUNT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
+
+/** A canonical USD amount (USD_AMOUNT) as integer cents; null for anything else. One rule for the market and buy
+ *  sections (and Billing, through buy.centsFromUsdString). */
+function centsFromUsdString(s: unknown): number | null {
+  if (typeof s !== 'string' || !USD_AMOUNT.test(s)) return null;
   const dot = s.indexOf('.');
-  const intPart = s.slice(0, dot);
-  if (intPart.length > 13) return null;
-  return parseInt(intPart, 10) * 100 + parseInt(s.slice(dot + 1), 10);
+  return parseInt(s.slice(0, dot), 10) * 100 + parseInt(s.slice(dot + 1), 10);
 }
 
-function mFmtCents(cents: unknown): string {
+/** Integer cents as "$D.CC" (no grouping); a dash for anything else. One formatter for the market and buy sections. */
+function fmtCents(cents: unknown): string {
   if (typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 0) return '—';
   const f = cents % 100;
   const d = (cents - f) / 100;
   return '$' + String(d) + '.' + (f < 10 ? '0' : '') + String(f);
+}
+
+/**
+ * A fresh idempotency key: crypto.randomUUID, else `prefix` + 32 hex from crypto.getRandomValues, else (no WebCrypto at
+ * all) from Math.random. One generator for the market ('mk-') and buy ('sb-') sections.
+ */
+function newIdemKey(prefix: 'mk-' | 'sb-'): string {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  } catch { /* fall through to the hex fallbacks */ }
+  let s = prefix;
+  try {
+    const a = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(a);
+    for (const b of a) s += (b < 16 ? '0' : '') + b.toString(16);
+    return s;
+  } catch {
+    for (let j = 0; j < 32; j++) s += Math.floor(Math.random() * 16).toString(16);
+    return s;
+  }
 }
 
 export function canonicalDayKey(d: unknown): d is string {
@@ -159,7 +185,7 @@ export function tierValidity(kind: string, d: unknown, maps: Maps | null | undef
     if (!tiers || !has(tiers, d)) return false;
     const tier = tiers[d];
     if (tier === null || typeof tier !== 'object' || Array.isArray(tier)) return false;
-    return mCentsFromUsdString((tier as Rec).total_first_payment) !== null;
+    return centsFromUsdString((tier as Rec).total_first_payment) !== null;
   }
   return false;
 }
@@ -258,9 +284,9 @@ export function quoteFor(row: RowLike | null | undefined, d: unknown): Quote | n
   }
   const tier = (maps.tiers as Rec)[key] as Rec;
   return {
-    priceCents: mCentsFromUsdString(tier.price), // display-only; may be null — total is authoritative
+    priceCents: centsFromUsdString(tier.price), // display-only; may be null — total is authoritative
     feeCents: null,                              // already resolved into total_first_payment
-    totalCents: mCentsFromUsdString(tier.total_first_payment),
+    totalCents: centsFromUsdString(tier.total_first_payment),
     holdDays: (typeof tier.hold_days === 'number' && isFinite(tier.hold_days)) ? tier.hold_days : null,
   };
 }
@@ -308,8 +334,8 @@ export function normalizeStockRow(rawIn: unknown, seq: number): MarketRow {
   const disks = asObj(specs.disks);
   const net = asObj(specs.network);
   const extra = asObj(specs.additional);
-  // pricing==null stays the defensive unbuyable path — the live route cannot emit
-  // it (INNER JOIN required:true + !pricing filter), the guard is for skew.
+  // pricing==null stays the defensive unbuyable path — the live route never sends
+  // it, the guard is for skew.
   const pricing = isObj(raw.pricing) ? raw.pricing : null;
   const row: MarketRow = {
     kind: 'stock',
@@ -498,7 +524,7 @@ export function applyFilters(listIn: unknown, fIn?: Filters | null): MarketRow[]
     };
   } else {
     // Featured (default): the SERVER'S own listing order for stock
-    // (featured DESC, popularity_rank ASC NULLS LAST, created ASC — already the
+    // (featured first, then popularity rank, then creation — already the
     // arrival order of /servers/available), offers appended in listing order.
     // seq preserves both arrival orders; stock ranks before offers — and
     // buyable rows before dead ones within each rail.
@@ -531,6 +557,14 @@ export type PostEvent =
   | 'rent_409_server_unavailable' | 'http_409_intent_mismatch' | 'http_5xx_pricing_invalid'
   | 'http_5xx_other' | 'typed_4xx';
 
+/** A send the Hoody API refused for maintenance (api(): 503 API_MAINTENANCE, marked notApplied, never pending): its gate
+ *  answers before any handler runs, so this request charged nothing and wrote nothing under its key. It says nothing
+ *  about an EARLIER send of the same key: a resend keeps its unknown outcome (the callers check that). */
+export function maintenanceRefused(err: unknown): boolean {
+  const e = err as (ErrLike & { notApplied?: unknown; pending?: unknown; kind?: unknown }) | null;
+  return !!e && typeof e === 'object' && e.status === 503 && e.code === 'API_MAINTENANCE' && e.notApplied === true && e.pending !== true && e.kind !== 'pending';
+}
+
 export function postEventFor(rail: string, err: unknown): PostEvent {
   if (isAccountBannedError(err)) return 'http_403_banned';
   const e = err as ErrLike;
@@ -540,6 +574,8 @@ export function postEventFor(rail: string, err: unknown): PostEvent {
   if (s === 429) return 'http_429';
   if (rail === 'rent' && s === 409 && (e as ErrLike)?.code === 'SERVER_UNAVAILABLE') return 'rent_409_server_unavailable';
   if (s === 409 && (e as ErrLike)?.code === 'IDEMPOTENCY_INTENT_MISMATCH') return 'http_409_intent_mismatch';
+  // Refused for maintenance before any handler: a definite refusal like a typed 4xx (a replay still reads it as unknown).
+  if (maintenanceRefused(err)) return 'typed_4xx';
   if (s >= 500) return ((e as ErrLike)?.code === 'PRICING_INVALID') ? 'http_5xx_pricing_invalid' : 'http_5xx_other';
   return 'typed_4xx';
 }
@@ -599,8 +635,8 @@ export function purchaseTransition(state: string, event: string, modeIn?: string
       return null;
     }
     switch (event) {
-      // Definitive pre-handler refusals: the limiter increments-then-rejects and
-      // auth throws before the handler — nothing executed.
+      // Definitive pre-handler refusals: a 429 and an auth refusal
+      // come before the handler runs — nothing executed.
       case 'http_429': return to('failed', null, { retryAfter: true });
       case 'http_403_banned': return to('failed', null, { bannedNow: true });
       case 'typed_4xx': return to('failed');
@@ -609,8 +645,8 @@ export function purchaseTransition(state: string, event: string, modeIn?: string
       case 'http_409_intent_mismatch': return to('indeterminate', null, { advisory: true });
       // The one typed 4xx whose meaning is ambiguous → ownership check.
       case 'rent_409_server_unavailable': return to('reconciling');
-      // Charge resolution precedes the debit in both services, so this
-      // one 5xx is provably pre-commit; every OTHER initial 5xx can follow a
+      // This one 5xx is provably pre-commit;
+      // every OTHER initial 5xx can follow a
       // committed transaction.
       case 'http_5xx_pricing_invalid': return to('failed');
       case 'http_5xx_other': return to('reconciling');
@@ -721,16 +757,6 @@ export function lruPollPick(trackedMap: unknown, exclude: unknown, cap: unknown)
   return ids;
 }
 
-function mNewIdemKey(): string {
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-  } catch { /* fall through to the hex fallback */ }
-  let s = 'mk-';
-  for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
-  return s;
-}
-
 const MARKET_RESUME_KEY = 'hub_market_resume';
 
 export function writeResumeMarker(kind: string, id: string, days: string): void {
@@ -820,7 +846,12 @@ const BUY_RESUME_KEY = 'hub_buy_resume';
 
 const BUY_RESUME_TTL_MS = 24 * 60 * 60 * 1000;
 
-export interface BuyResume { user: string; plan: string; title: string; region?: string }
+export interface BuyResume {
+  user: string; plan: string; title: string; region?: string;
+  /** The billing term chosen before Add funds (months, above 1 only: monthly is the default and is never stored). Offered
+   *  again on return only while the plan still sells it. */
+  term_months?: number;
+}
 export interface PayResume {
   user: string;
   pay: string;
@@ -845,7 +876,7 @@ export function parseResume(raw: string, now: number): BuyResume | PayResume | n
     };
   }
   if (m.kind !== 'subserver' || typeof m.plan !== 'string' || !FAMILY_RE.test(m.plan)) return null;
-  return { user: m.user, plan: m.plan, title, ...(regionCode(m.region) ? { region: m.region } : {}) };
+  return { user: m.user, plan: m.plan, title, ...(regionCode(m.region) ? { region: m.region } : {}), ...(termMonths(m.term_months) && m.term_months > 1 ? { term_months: m.term_months } : {}) };
 }
 
 export function parseIntent(raw: string, now: number): string | null {
@@ -875,6 +906,9 @@ export interface PendingEntry {
   /** buy: the location the person chose (a region code of the plan's list). Absent: Automatic. Part of the request:
    *  a kept buy is resent with it or without it, exactly as it was first sent. */
   region?: string;
+  /** buy: the billing term in months, only above 1 (a monthly buy sends none, as the API's own intent leaves it out).
+   *  Part of the request: a kept buy is resent with exactly the term it was first sent with. */
+  term_months?: number;
 }
 
 /** A region code as the API lists one: 1-64 characters, already trimmed and lower-case (the form the API compares). */
@@ -890,6 +924,8 @@ function validPending(eIn: unknown): eIn is PendingEntry {
   if (e.title != null && typeof e.title !== 'string') return false;
   // A location belongs to a buy only, and only as a whole code: an entry with any other value is no request this Hub made.
   if (e.region != null && (e.kind !== 'buy' || !regionCode(e.region))) return false;
+  // A term belongs to a buy only, above 1 month (a monthly buy carries none): any other value is no request this Hub made.
+  if (e.term_months != null && (e.kind !== 'buy' || !termMonths(e.term_months) || e.term_months === 1)) return false;
   if (e.kind === 'buy') return typeof e.family_id === 'string' && FAMILY_RE.test(e.family_id) && shortStr(e.plan_id, 64);
   return typeof e.sub_id === 'string' && SUB_ID_RE.test(e.sub_id);
 }
@@ -986,10 +1022,15 @@ export function dropPending(e: PendingEntry | null | undefined): Promise<void> {
   });
 }
 
-export function pendingBody(e: PendingEntry): { plan_id?: string; idempotency_key: string; max_charge_cents: number; region?: string } {
+export function pendingBody(e: PendingEntry): { plan_id?: string; idempotency_key: string; max_charge_cents: number; region?: string; term_months?: number } {
   // `region` only when one was chosen: a buy without it is "Automatic", and its body is the one it always was.
+  // `term_months` only above 1 month: a monthly buy's body is the one it always was (the API's default term).
   return e.kind === 'buy'
-    ? { plan_id: e.plan_id as string, idempotency_key: e.key, max_charge_cents: e.max_charge_cents, ...(e.region ? { region: e.region } : {}) }
+    ? {
+        plan_id: e.plan_id as string, idempotency_key: e.key, max_charge_cents: e.max_charge_cents,
+        ...(e.region ? { region: e.region } : {}),
+        ...(e.term_months && e.term_months > 1 ? { term_months: e.term_months } : {}),
+      }
     : { idempotency_key: e.key, max_charge_cents: e.max_charge_cents };
 }
 
@@ -1014,7 +1055,7 @@ export interface EnvelopeRequest { kind: 'buy' | 'pay' | 'upgrade'; subId?: stri
  *  each other (the operation is the subscription's), with a known result, an operation of this action's kind and, for
  *  a buy or an upgrade, of the plan sent; for pay and upgrade about the subscription the request named. The
  *  subscription's own plan is never compared: a replay returns the subscription as it is now. Anything else proves
- *  nothing: the caller keeps the request held as unknown (C9). */
+ *  nothing: the caller keeps the request held as unknown. */
 export function validEnvelope(d: unknown, req: EnvelopeRequest): boolean {
   const r = d as Rec | null | undefined;
   const op = r && r.operation as Rec | undefined;
@@ -1053,7 +1094,7 @@ export function validMarketReceipt(rail: 'rent' | 'reserve', d: unknown, sent: {
 // key kept), never "nothing was charged". Core always replays the same body under a key, so it is not expected.
 export const MONEY_DEFINITIVE: { buy: string[]; pay: string[] } = {
   buy: ['PLAN_NOT_AVAILABLE', 'PAID_SUBSERVER_LIMIT_REACHED', 'NO_PAID_CAPACITY', 'NO_PAID_CAPACITY_IN_REGION', 'PAID_REGION_UNKNOWN',
-    'CHARGE_CONFIRMATION_REQUIRED', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE'],
+    'BILLING_TERM_NOT_AVAILABLE', 'CHARGE_CONFIRMATION_REQUIRED', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE'],
   pay: ['SUBSERVER_WIPE_IN_PROGRESS', 'SUBSCRIPTION_NOT_PAYABLE', 'SUBSERVER_DORMANT', 'HOST_UNAVAILABLE',
     'CHARGE_CONFIRMATION_REQUIRED', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE'],
 };
@@ -1069,30 +1110,22 @@ export function definitive(kind: string, err: unknown): boolean {
   return typeof (e as { code?: unknown }).code === 'string' && codes.indexOf((e as { code: string }).code) !== -1;
 }
 
-function bFmtCents(cents: unknown): string {
-  if (typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 0) return '—';
-  const f = cents % 100;
-  const d = (cents - f) / 100;
-  return '$' + String(d) + '.' + (f < 10 ? '0' : '') + String(f);
-}
-
-function bCentsFromUsdString(s: unknown): number | null {
-  if (typeof s !== 'string' || !/^(0|[1-9]\d{0,12})\.\d{2}$/.test(s)) return null;
-  const dot = s.indexOf('.');
-  return parseInt(s.slice(0, dot), 10) * 100 + parseInt(s.slice(dot + 1), 10);
-}
-
-const USD_TEXT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
-
 /**
  * A wallet amount as the API sends it ("1234.50") as text: "$1,234.50", thousands separated. Anything that is not
  * the canonical D.CC form is a dash, never a guess. Shared here so Billing and the Referrals page
  * format the same way without a page-to-page import.
  */
 export function usdText(s: unknown): string {
-  if (typeof s !== 'string' || !USD_TEXT.test(s)) return '—';
+  if (typeof s !== 'string' || !USD_AMOUNT.test(s)) return '—';
   const dot = s.indexOf('.');
   return `$${s.slice(0, dot).replace(/\B(?=(\d{3})+$)/g, ',')}${s.slice(dot)}`;
+}
+
+/** A whole number of wallet cents as text ("$1,234.50"); anything else is a dash. For pages that hold an amount in cents
+ *  (a renewal's charge_cents) and must not import Billing's own formatter. */
+export function centsText(c: unknown): string {
+  if (typeof c !== 'number' || !Number.isSafeInteger(c) || c < 0) return '—';
+  return usdText(`${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`);
 }
 
 export function fmtUtcDate(iso: unknown): string | null {
@@ -1174,6 +1207,18 @@ export function upgradeGate(sub: UpgradeSub | null | undefined, now: number = Da
   return Number.isFinite(pt) && pt > now ? 'ok' : 'ended';
 }
 
+/**
+ * Whether a paid subscription owes a payment: `past_due`, or `held` while unpaid (the API sets `delete_at` only on an
+ * unpaid hold; a paid hold, `delete_at === null`, is a free recovery that resumes the period already paid for, on its own
+ * term). Such a row comes back only through Pay now, which charges one month at the plan's list price and bills monthly
+ * from then on (the API's pay with no term, which the Hub sends), so the renewal its answer still carries is never billed:
+ * Billing and Computers show the plan's monthly price on it instead (one rule for both pages).
+ */
+export function owesPayment(sub: { state?: unknown; delete_at?: unknown } | null | undefined): boolean {
+  if (!sub) return false;
+  return sub.state === 'past_due' || (sub.state === 'held' && sub.delete_at !== null);
+}
+
 const AI_RANK = ['free', 'plus', 'pro'];
 /** An AI tier's rank: free 0, plus 1, pro 2; anything else counts as free. */
 export const aiRank = (t: unknown) => Math.max(0, AI_RANK.indexOf(String(t)));
@@ -1227,12 +1272,14 @@ export function findPlan(plans: unknown, familyId: string): Plan | null {
 }
 
 export type ErrorClass =
-  | 'unknown' | 'auth' | 'rate' | 'permission' | 'gone' | 'funds' | 'priceChanged' | 'limit' | 'capacity' | 'regionFull' | 'regionUnknown' | 'intent' | 'refused';
+  | 'unknown' | 'auth' | 'rate' | 'permission' | 'gone' | 'funds' | 'priceChanged' | 'limit' | 'capacity' | 'regionFull' | 'regionUnknown' | 'termGone' | 'intent' | 'refused';
 
 export function classifyError(err: unknown): ErrorClass {
   const e = err as ErrLike;
   const status = e && e.status;
   const code = e && e.code;
+  // Refused for maintenance before any handler: a verdict (nothing ran), not a lost answer.
+  if (maintenanceRefused(err)) return 'refused';
   if (typeof status !== 'number' || status === 0 || status >= 500) return 'unknown'; // verdict never arrived
   if (status === 401) return 'auth';
   if (status === 429) return 'rate';
@@ -1245,6 +1292,8 @@ export function classifyError(err: unknown): ErrorClass {
   // The chosen location has no room now (never placed elsewhere), or is not a location of the list any more.
   if (code === 'NO_PAID_CAPACITY_IN_REGION') return 'regionFull';
   if (code === 'PAID_REGION_UNKNOWN') return 'regionUnknown';
+  // The billing term asked for is not sold on this plan now (refused before any debit).
+  if (code === 'BILLING_TERM_NOT_AVAILABLE') return 'termGone';
   if (code === 'IDEMPOTENCY_INTENT_MISMATCH') return 'intent';
   return 'refused';
 }
@@ -1281,23 +1330,6 @@ export function paidRegions(d: unknown, planId: string): PaidRegion[] | null {
     out.push({ ...p, available });
   }
   return out;
-}
-
-function bNewIdemKey(): string {
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-  } catch { /* fall through */ }
-  let s = 'sb-';
-  try {
-    const a = new Uint8Array(16);
-    globalThis.crypto.getRandomValues(a);
-    for (const b of a) s += (b < 16 ? '0' : '') + b.toString(16);
-    return s;
-  } catch {
-    for (let j = 0; j < 32; j++) s += Math.floor(Math.random() * 16).toString(16);
-    return s;
-  }
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1440,10 +1472,10 @@ export function hostLabel(sub: SubLike): string {
 // ════════════════════════════════════════════════════════════════════════════
 
 export const market = {
-  isAccountBannedError, normRuleMap, centsFromUsdString: mCentsFromUsdString, fmtCents: mFmtCents, tierValidity, quoteFor,
+  isAccountBannedError, normRuleMap, centsFromUsdString, fmtCents, tierValidity, quoteFor,
   normalizeStockRow, normalizeOfferRow, defaultFilters, applyFilters, errData, isAmbiguous, postEventFor,
   purchaseTransition, pmCanClose, PM_TERMINALS, advisoryMatch, validMarketReceipt, validResumeMarker, lruPollPick, readAvailableDays,
-  denyRowTiers, RENTAL_DAYS_MAX, RESUME_TTL_MS: MARKET_RESUME_TTL_MS, newIdemKey: mNewIdemKey,
+  denyRowTiers, RENTAL_DAYS_MAX, RESUME_TTL_MS: MARKET_RESUME_TTL_MS, newIdemKey: () => newIdemKey('mk-'),
   writeResumeMarker, readResumeMarker, clearResumeMarker, hasResume, RESUME_KEY: MARKET_RESUME_KEY,
 };
 
@@ -1501,19 +1533,226 @@ export function payEvidence(sub: unknown): HoldEvidence | null {
 
 /** The request a kept record would send, as one comparable string: owner, key, ceiling and every body field (never its
  *  phase, time or title). A resend goes only while the record still has exactly the signature it was confirmed for. */
-export function heldRequestSig(e: { kind?: string; user_id: string; key: string; max_charge_cents?: number; ceiling?: number; sub_id?: string; plan_id?: string; family_id?: string; offer_id?: string; days?: string; region?: string }): string {
-  // A buy's chosen location is a body field too; a request without one keeps the signature it always had.
-  return JSON.stringify([e.kind ?? null, e.user_id, e.key, e.max_charge_cents ?? e.ceiling ?? null, e.sub_id ?? null, e.plan_id ?? null, e.family_id ?? null, e.offer_id ?? null, e.days ?? null, ...(e.region ? [e.region] : [])]);
+export function heldRequestSig(e: { kind?: string; user_id: string; key: string; max_charge_cents?: number; ceiling?: number; sub_id?: string; plan_id?: string; family_id?: string; offer_id?: string; days?: string; region?: string; term_months?: number }): string {
+  // A buy's chosen location and billing term are body fields too; a request without them keeps the signature it always had.
+  // The term is its own tagged entry, so it can never read as a location.
+  return JSON.stringify([e.kind ?? null, e.user_id, e.key, e.max_charge_cents ?? e.ceiling ?? null, e.sub_id ?? null, e.plan_id ?? null, e.family_id ?? null, e.offer_id ?? null, e.days ?? null, ...(e.region ? [e.region] : []), ...(e.term_months && e.term_months > 1 ? [['term', e.term_months]] : [])]);
 }
 
+// ---- billing terms of paid plans ----
+// One parser per wire shape (AGENTS.md "Parse at the boundary"): the catalogue's billing_terms, a subscription's term
+// fields, and the three quotes that price a term (buy, switch, upgrade), each shaped as the API sends it. Every field
+// read is checked; a contradiction is unknown (null), never a guess. The Hub never computes a price from these: it shows
+// the API's own figures.
+
+/** Longest billing term the API sells, in months. */
+export const TERM_MONTHS_MAX = 60;
+/** Most a term's discount may take, in percent (the API's own ceiling). */
+export const TERM_DISCOUNT_MAX = 90;
+
+/** A billing term length in calendar months: a whole number 1..60. */
+export function termMonths(x: unknown): x is number {
+  return isSafeInt(x) && x >= 1 && x <= TERM_MONTHS_MAX;
+}
+
+/** One billing term of a plan, as the catalogue lists it (and as a subscription's renewal prices it). Integer cents. */
+export interface BillingTerm {
+  termMonths: number;
+  billedMonths: number;
+  freeMonths: number;
+  discountPercent: number;
+  listCents: number;
+  chargeCents: number;
+  savingsCents: number;
+  effectiveCentsPerMonth: number;
+}
+
+/** The rule part of a term (months, free months, discount), checked against itself. */
+function termRule(r: Rec): Pick<BillingTerm, 'termMonths' | 'billedMonths' | 'freeMonths' | 'discountPercent'> | null {
+  const { term_months: term, billed_months: billed, free_months: free, discount_percent: off } = r;
+  if (!termMonths(term) || !isCount(free) || !isCount(billed) || !isCount(off)) return null;
+  if (free > term - 1 || billed !== term - free || off > TERM_DISCOUNT_MAX) return null;
+  // Monthly has no offer: one month is never free or discounted.
+  if (term === 1 && (free !== 0 || off !== 0)) return null;
+  return { termMonths: term, billedMonths: billed, freeMonths: free, discountPercent: off };
+}
+
+/** A term's money with its charge under `chargeKey` (charge_cents, or renewal_charge_cents on a switch quote). */
+function termMoney(r: Rec, chargeKey: 'charge_cents' | 'renewal_charge_cents'): BillingTerm | null {
+  const rule = termRule(r);
+  if (!rule) return null;
+  const { list_cents: list, savings_cents: save, effective_cents_per_month: eff } = r;
+  const charge = r[chargeKey];
+  if (!isCount(list) || !isCount(charge) || !isCount(save) || !isCount(eff)) return null;
+  if (charge > list || save !== list - charge || eff > charge) return null;
+  return { ...rule, listCents: list, chargeCents: charge, savingsCents: save, effectiveCentsPerMonth: eff };
+}
+
+/** One entry of a plan's billing_terms; null when a field is missing, of another type, or contradicts another. */
+export function parseBillingTerm(raw: unknown): BillingTerm | null {
+  return isObj(raw) && !Array.isArray(raw) ? termMoney(raw, 'charge_cents') : null;
+}
+
+/** A plan's billing_terms, shortest first. A malformed entry is dropped; two entries for one length drop both (which
+ *  price is meant would hang on their order). Anything that is not a list is no term at all. */
+export function parsePlanBillingTerms(raw: unknown): BillingTerm[] {
+  if (!Array.isArray(raw) || raw.length > TERM_MONTHS_MAX) return [];
+  const terms = raw.map(parseBillingTerm).filter((x): x is BillingTerm => x !== null);
+  const seen = new Map<number, number>();
+  for (const x of raw as unknown[]) {
+    const m = isObj(x) ? x.term_months : undefined;
+    if (termMonths(m)) seen.set(m, (seen.get(m) ?? 0) + 1);
+  }
+  return terms.filter((x) => seen.get(x.termMonths) === 1).sort((a, b) => a.termMonths - b.termMonths);
+}
+
+/** What the next renewal of a subscription bills: a term priced on its plan, and whether it fell back to monthly. */
+export interface Renewal extends BillingTerm { fallsBackToMonthly: boolean }
+
+/** A subscription's billing term as the API sends it (GET /subserver-subscriptions, /:id). `renewal` null: nothing
+ *  renews, or its answer could not be read (unknown, never a guess). */
+export interface SubTerms {
+  /** The current paid period's term in months. */
+  termMonths: number;
+  /** The term chosen for the next renewal; null when it keeps `termMonths`. */
+  nextTermMonths: number | null;
+  renewal: Renewal | null;
+  /** The plan version's terms on sale (shortest first). */
+  planTerms: BillingTerm[];
+}
+
+/** A subscription's term fields; null when its own term (billing_term_months) cannot be read. A renewal that
+ *  contradicts the term it should bill is null (unknown). */
+export function parseSubTerms(rawSub: unknown): SubTerms | null {
+  if (!isObj(rawSub)) return null;
+  const term = rawSub.billing_term_months;
+  const next = rawSub.next_billing_term_months;
+  if (!termMonths(term)) return null;
+  if (next !== null && next !== undefined && !termMonths(next)) return null;
+  const nextTerm = termMonths(next) ? next : null;
+  const planTerms = parsePlanBillingTerms(isObj(rawSub.plan) ? rawSub.plan.billing_terms : undefined);
+  let renewal: Renewal | null = null;
+  const r = rawSub.renewal;
+  if (isObj(r) && !Array.isArray(r) && typeof r.falls_back_to_monthly === 'boolean') {
+    const priced = termMoney(r, 'charge_cents');
+    const desired = nextTerm ?? term;
+    // The API bills the desired term while it is sold, else one month at list (falls_back_to_monthly, only for a longer one).
+    const fits = priced && (r.falls_back_to_monthly ? priced.termMonths === 1 && desired > 1 : priced.termMonths === desired);
+    if (priced && fits) renewal = { ...priced, fallsBackToMonthly: r.falls_back_to_monthly };
+  }
+  return { termMonths: term, nextTermMonths: nextTerm, renewal, planTerms };
+}
+
+const isoDate = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 40 && !isNaN(new Date(v).getTime());
+
+/** A purchase quote (GET /subserver-subscriptions/quote): the term priced, its charge now, and when it is paid until. */
+export interface BuyQuote extends BillingTerm {
+  /** When the first term ends; null when the answer names none. */
+  paidThrough: string | null;
+}
+
+/** A purchase quote's term part; null when a field read is missing or contradicts another (the attempt is BAD_QUOTE). */
+export function parseBuyQuote(raw: unknown): BuyQuote | null {
+  if (!isObj(raw) || raw.action !== 'purchase') return null;
+  const t = termMoney(raw, 'charge_cents');
+  if (!t) return null;
+  const pt = raw.paid_through;
+  if (pt !== undefined && pt !== null && !isoDate(pt)) return null;
+  return { ...t, paidThrough: isoDate(pt) ? pt : null };
+}
+
+/** A term switch quote (GET /subserver-subscriptions/:id/quote?action=switch): nothing charged now, the next renewal
+ *  priced on the term asked for. */
+export interface SwitchQuote extends BillingTerm {
+  subscriptionId: string;
+  /** Today's end of the paid period (when the switch takes effect); null when the answer names none. */
+  paidThrough: string | null;
+  /** When the period after the next renewal would end on that term; null when there is no paid period. */
+  nextPaidThrough: string | null;
+}
+
+/** A switch quote: `charge_cents` 0, the term's money on `renewal_charge_cents`; null on any missing field or
+ *  contradiction (a charge now, a renewal that does not add up), and for another subscription than the one asked for. */
+export function parseSwitchQuote(raw: unknown, subId: string): SwitchQuote | null {
+  if (!isObj(raw) || raw.action !== 'switch' || raw.subscription_id !== subId || raw.charge_cents !== 0) return null;
+  const t = termMoney(raw, 'renewal_charge_cents');
+  if (!t) return null;
+  const pt = raw.paid_through;
+  const npt = raw.next_paid_through;
+  if (pt !== null && !isoDate(pt)) return null;
+  if (npt !== null && !isoDate(npt)) return null;
+  return { ...t, subscriptionId: subId, paidThrough: isoDate(pt) ? pt : null, nextPaidThrough: isoDate(npt) ? npt : null };
+}
+
+/** An upgrade quote's term part (action=upgrade): the period's own term (kept), and what the next renewal on the new
+ *  plan bills. */
+export interface UpgradeTerms {
+  termMonths: number;
+  renewalTermMonths: number;
+  renewalChargeCents: number;
+  fallsBackToMonthly: boolean;
+}
+
+/** An upgrade quote's term fields; null when one is missing or they contradict (a fallback that renews a longer term). */
+export function parseUpgradeQuote(raw: unknown, subId?: string): UpgradeTerms | null {
+  if (!isObj(raw) || raw.action !== 'upgrade') return null;
+  if (subId !== undefined && raw.subscription_id !== subId) return null;
+  const { term_months: term, renewal_term_months: rterm, renewal_charge_cents: rcharge, falls_back_to_monthly: back } = raw;
+  if (!termMonths(term) || !termMonths(rterm) || !isCount(rcharge) || typeof back !== 'boolean') return null;
+  if (back && rterm !== 1) return null;
+  return { termMonths: term, renewalTermMonths: rterm, renewalChargeCents: rcharge, fallsBackToMonthly: back };
+}
+
+export const terms = { termMonths, parseBillingTerm, parsePlanBillingTerms, parseSubTerms, parseBuyQuote, parseSwitchQuote, parseUpgradeQuote, TERM_MONTHS_MAX };
+
 export const buy = {
-  parseIntent, readIntent, dropIntent, parseResume, centsFromUsdString: bCentsFromUsdString, fmtCents: bFmtCents,
-  fmtUtcDate, findPlan, validPlan, classifyError, newIdemKey: bNewIdemKey, parsePending, failedOutcome, definitive,
+  parseIntent, readIntent, dropIntent, parseResume, centsFromUsdString, fmtCents,
+  fmtUtcDate, findPlan, validPlan, classifyError, newIdemKey: () => newIdemKey('sb-'), parsePending, failedOutcome, definitive,
   validEnvelope, claimPending, claimShown, dropPending, readPendingAll, pendingBody, withPendingLock, findPending,
-  hasWebLocks, pendingLockHeld, regionCode,
+  hasWebLocks, pendingLockHeld, regionCode, termMonths, parseBuyQuote,
   writePendingAll, INTENT_KEY, INTENT_TTL_MS, RESUME_KEY: BUY_RESUME_KEY, RESUME_TTL_MS: BUY_RESUME_TTL_MS,
   PENDING_KEY, MONEY_DEFINITIVE,
 };
+
+/** A top-up method the wallet's availability answer enables, with its bounds in USD. */
+export interface PayMethodBounds { key: 'card' | 'crypto'; min: number; max: number }
+/**
+ * The one parser of GET /wallet/payment-availability's `data` (core's top-up machine and Billing's fixture read): the
+ * enabled methods, card first, each with its bounds, and the AI transfer fee (null = unknown). null when it is not an
+ * answer: both providers must say whether they are enabled (a gateway page, an empty object or one provider missing is
+ * a failed read, never "no method is enabled"). A bound that is not a finite number >= 0 takes its default (5,
+ * 10000); a fractional bound is kept as sent.
+ */
+export function availabilityOf(data: unknown): { methods: PayMethodBounds[]; feeBps: number | null } | null {
+  const av = normRuleMap(data) ?? {};
+  const card = normRuleMap(av.card) ?? {}, crypto = normRuleMap(av.crypto) ?? {};
+  if (typeof card.enabled !== 'boolean' || typeof crypto.enabled !== 'boolean') return null;
+  const amt = (v: unknown, dflt: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : dflt);
+  const bnd = (b: Rec) => ({ min: amt(b.min_usd, 5), max: amt(b.max_usd, 10000) });
+  const methods: PayMethodBounds[] = [];
+  if (card.enabled) methods.push({ key: 'card', ...bnd(card) });
+  if (crypto.enabled) methods.push({ key: 'crypto', ...bnd(crypto) });
+  return { methods, feeBps: typeof av.ai_credit_fee_bps === 'number' ? av.ai_credit_fee_bps : null };
+}
+
+/**
+ * A top-up method's bounds (USD as availability sends them, possibly fractional: 5.004, 5.504) as the one interval of
+ * whole cents every use shares: the help text, the form's gate and the send's own check. The minimum rounds up and the
+ * maximum down, so every amount inside is inside the server's own bounds; min > max is an empty interval.
+ */
+export function topUpCents(m: { min: number; max: number }): { min: number; max: number } {
+  // To a millionth of a cent first: 0.29 * 100 is 28.999999999999996, which is 29 cents, never 28. That rounding can
+  // drop a real remainder (5.000000004), so each end is then checked against the bound itself and moved inward: c / 100
+  // is the nearest double to the whole-cent amount, the same value a typed amount parses to.
+  const at = (usd: number): number => Math.round(usd * 1e8) / 1e6;
+  let min = Math.ceil(at(m.min));
+  if (min / 100 < m.min) min += 1;
+  else if ((min - 1) / 100 >= m.min) min -= 1;
+  let max = Math.floor(at(m.max));
+  if (max / 100 > m.max) max -= 1;
+  else if ((max + 1) / 100 <= m.max) max += 1;
+  return { min, max };
+}
 
 export const wallet = {
   normalizeAmount, CARD_HOST_RE, CRYPTO_HOST_RE, REFETCH_AFTER, RETURN_POLL_MAX, RETURN_POLL_MS, returnProviderPrefix,

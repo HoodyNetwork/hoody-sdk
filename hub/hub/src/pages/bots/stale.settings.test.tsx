@@ -6,7 +6,7 @@
 // The agent's refusal of the fence, read by its code: 412 revision_mismatch is "Changed elsewhere" with Reload, 412 bot_changed is the Bot gone
 // with a way back to the list; neither is said as a failed save. Any other failure (a 5xx) still is.
 // A refusal belongs to the save that answered it (Behaviour/model vs Guardrails): a later save of the other kind speaks for the form,
-// a failure or a may-have-gone-through with its Check again (C9); while the Bot is gone no model pick is sent.
+// a failure or a may-have-gone-through with its Check again; while the Bot is gone no model pick is sent.
 // The saves' outcomes outlive the form (closing the drawer unmounts it), and so does which save owns a refusal: reopening keeps the band / the Bot gone.
 // The owner lives with the saves (BotPane), so a pane that draws something else in the drawer's place and then the drawer again keeps it too.
 // The BotPane wiring is pinned at its source, and a model pick while the Bot is gone must find a locked chooser.
@@ -24,7 +24,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BotView, Change, GuardrailsResult, ModelRow, SavedSettings, SettingsPatch, Workers } from './data';
 import type { SettingsSection } from './logic';
 import { registerTargets } from './data';
-import { SettingsDrawer, type SettingsLastSave } from './parts/SettingsDrawer';
+import { SettingsDrawer, useSettingsLastSaves } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -479,7 +479,7 @@ function Host2({ first, section: from }: { first: BotView; section: SettingsSect
   const [bot, set] = useState<BotView>(first);
   const [section, setS] = useState<SettingsSection | undefined>(from);
   const [shown, setSh] = useState(true);
-  const [last, setLast] = useState<SettingsLastSave | null>(null);
+  const [last, setLast] = useSettingsLastSaves();
   setBot = set;
   setSection = setS;
   setOpen = setS;
@@ -734,7 +734,7 @@ describe('the Bot\'s pane holds the refusal owner beside the saves', () => {
   const pane = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'parts', 'BotPane.tsx'), 'utf8');
   const drawer = pane.slice(pane.indexOf('<SettingsDrawer'), pane.indexOf('/>', pane.indexOf('<SettingsDrawer')));
   it('declares it with the two saves, before any early return, and passes it to the drawer', () => {
-    const owner = pane.indexOf('const [settingsLast, setSettingsLast] = useState<SettingsLastSave | null>(null);');
+    const owner = pane.indexOf('const [settingsLast, setSettingsLast] = useSettingsLastSaves();');
     expect(owner).toBeGreaterThan(pane.indexOf('const saveRules = useSaveGuardrails(ctx);'));
     expect(owner).toBeLessThan(pane.indexOf('if (viewQ.isPending'));
     expect(drawer).toMatch(/\bsave=\{save\}/);

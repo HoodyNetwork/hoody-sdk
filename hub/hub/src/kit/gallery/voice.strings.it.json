@@ -1,0 +1,18 @@
+{
+  "tab": "Voce",
+  "sec.mic": "Pulsante “Parla”",
+  "sec.micDesc": "Attiva la voce in una conversazione con un Bot. Quando la voce non si può avviare, il pulsante resta raggiungibile da tastiera e ne spiega il motivo.",
+  "sec.live": "Barra vocale dal vivo",
+  "sec.liveDesc": "Tieni premuto per parlare, modalità, livello, disattivazione del microfono, arresto e dispositivi. Tieni premuto il pulsante oppure, quando ha il focus, tieni premuto Space o Enter. Rilascia per inviare.",
+  "sec.phases": "Barra vocale nelle altre fasi",
+  "sec.phasesDesc": "Ogni fase ha una fascia con un'azione per proseguire.",
+  "sec.captions": "Sottotitoli",
+  "sec.captionsDesc": "Il testo rilevato compare subito. Il lettore di schermo annuncia solo le righe definitive.",
+  "sample.device": "Microfono da tavolo",
+  "sample.speaker": "Cuffie",
+  "sample.stage": "provider vocale",
+  "sample.bot": "Juno",
+  "sample.you": "prenota il volo per venerdì",
+  "sample.kitButton": "Pulsante del Kit",
+  "sample.reply": "Avvio un'attività per occuparmene"
+}

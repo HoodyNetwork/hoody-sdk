@@ -11,7 +11,8 @@ vi.mock('./data', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   useTests: () => ({ data: { revision: 'abcdef0123456789', cases: [] }, refetch: async () => undefined }),
   useRunTest: () => ({
-    held: world.held,
+    held: world.held && { ...world.held, exec: 1, hold: 'h-1', identity: world.held },
+    dismiss: async () => true,
     mutateAsync: async () => {
       world.sends++;
       return { outcome: 'done', data: { status: 200, ms: 3, body: 'ok' } };

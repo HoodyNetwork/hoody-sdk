@@ -1,0 +1,23 @@
+{
+  "title": "Sélecteur de fichiers",
+  "about": "Un même sélecteur pour choisir un fichier, plusieurs fichiers ou un dossier sur un ordinateur. Toutes les données présentées ici sont fictives et restent dans cette page.",
+  "open.file": "Choisir un seul fichier",
+  "open.files": "Choisir plusieurs fichiers",
+  "open.folder": "Choisir un dossier",
+  "open.any": "Choisir un fichier ou un dossier",
+  "open.one": "Un emplacement, aucun ordinateur",
+  "open.failed": "Dossier illisible",
+  "picked": "Dernière sélection : {{last}}",
+  "nothing": "Aucune sélection pour le moment.",
+  "running": "En marche",
+  "stopped": "À l’arrêt",
+  "startFirst": "L’ordinateur est à l’arrêt. Démarrez-le pour lire ses fichiers.",
+  "place.projects": "Projets",
+  "place.logs": "Logs",
+  "tooBig": "Trop volumineux (1 MB max.)",
+  "limit": "Trois fichiers de 1 MB chacun au maximum.",
+  "noPreview": "Aucun aperçu pour ce type de fichier.",
+  "onlyTs": "Seuls les fichiers .ts sont acceptés ici",
+  "pickedOne": "{{from}}, écrit sous la forme {{written}}",
+  "findOff": "Ouvrez d’abord un dossier pour rechercher dans son contenu."
+}

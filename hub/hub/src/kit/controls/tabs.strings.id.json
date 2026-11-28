@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Tindakan tab: {{name}}",
+  "tabs.rename": "Ubah nama",
+  "tabs.renameLabel": "Ubah nama {{name}}",
+  "tabs.moveLeft": "Geser ke kiri",
+  "tabs.moveRight": "Geser ke kanan",
+  "tabs.moved": "{{name}} dipindahkan ke posisi {{n}} dari {{total}}"
+}

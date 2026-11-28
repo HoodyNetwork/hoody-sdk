@@ -5,8 +5,8 @@
  ──────────────────────────────────────────────────────────────────────────────
  / Search servers                                     ↻ Refresh  … More actions
 
- ✗ Servers: This didn't load
- Try again
+ ✗ Servers: The server had a problem. Try again in a moment.
+ Try again  ▸ Details
 
 
 

@@ -1,7 +1,7 @@
 // The rules and state of ScheduleField (web and terminal): the kinds, the fields a preset holds, the expression a kind
 // makes, and the hook that reads the value and takes the edits. No DOM and no styles: ScheduleField.tsx draws the web
 // field, ScheduleField.term.tsx the terminal one.
-import { type Ref, useEffect, useState } from 'react';
+import { type Ref, useEffect, useRef, useState } from 'react';
 import { nextRuns, recognise, toExpr, type Preset } from '../cron';
 import { useStrings } from '../strings';
 import { type Option, normalizeTime } from './more.pure';
@@ -93,23 +93,36 @@ export function useScheduleField({ value, onChange, now = Date.now(), onValid }:
   const shownTime = `${pad(fields.hour)}:${pad(fields.minute)}`;
   const [timeText, setTimeText] = useState(shownTime);
   // The value changed from outside this field (another kind, a reset draft): the time box follows it. A time being typed
-  // changes the value only once it reads as a time, and then it already matches.
-  const [seen, setSeen] = useState(expr);
-  if (seen !== expr) {
-    setSeen(expr);
+  // changes the value only once it reads as a time, and then it already matches. Compared raw, as recognise() reads it:
+  // null (Never) is not an empty custom text, and "0  8 * * *" is not the daily "0 8 * * *".
+  const [seen, setSeen] = useState<string | null>(value);
+  // The value this field last sent (undefined: none yet): a value that differs from it came from outside (a reset
+  // draft, another record).
+  const [sent, setSent] = useState<string | null | undefined>(undefined);
+  if (seen !== value) {
+    setSeen(value);
     if (normalizeTime(timeText) !== shownTime) setTimeText(shownTime);
+    // An outside change ends a picked Custom: the selector shows what the new value reads as (Never, a preset). The
+    // field's own custom edits keep it (their text may spell a preset while typed).
+    if (custom && sent !== value) setCustom(false);
   }
+  const emit = (v: string | null) => {
+    setSent(v);
+    onChange(v);
+  };
   const timeBad = !TIME.test(normalizeTime(timeText));
   const set = (k: Exclude<Kind, 'off' | 'custom'>, patch: Partial<Fields>) => {
     const e = exprOf(k, { ...fields, ...patch });
-    if (e !== null) onChange(e);
+    if (e !== null) emit(e);
   };
   const pick = (k: Kind) => {
     setCustom(k === 'custom');
-    if (k === 'off') onChange(null);
-    else if (k === 'custom') onChange(value ?? '');
+    if (k === 'off') emit(null);
+    else if (k === 'custom') emit(value ?? '');
     else set(k, {});
   };
+  /** The custom expression box's edit. */
+  const editCustom = (v: string) => emit(v);
   const onTime = (v: string) => {
     setTimeText(v);
     const m = TIME.exec(normalizeTime(v));
@@ -120,11 +133,16 @@ export function useScheduleField({ value, onChange, now = Date.now(), onValid }:
   useEffect(() => {
     onValid?.(valid);
   }, [valid, onValid]);
-  // Gone (another field kind, a fresh draft): nothing of it blocks the review any more.
-  useEffect(() => () => onValid?.(true), [onValid]);
+  // Gone (another field kind, a fresh draft): nothing of it blocks the review any more. Only on unmount, through the
+  // latest callback: a new callback identity is no leave and never hears a passing `true`.
+  const onValidRef = useRef(onValid);
+  useEffect(() => {
+    onValidRef.current = onValid;
+  });
+  useEffect(() => () => onValidRef.current?.(true), []);
   const options: Option<Kind>[] = KINDS.map((k) => ({ value: k, label: t(`k.${k}`) }));
   const pv = expr ? nextRuns(expr, now, 0, 3) : null;
   const preview = pv === null ? null : pv.ok ? (pv.never ? t('never') : t('next', { runs: pv.runs.map(utcText).join(' · ') })) : pv.field === null ? t('noCalc') : t('fieldErr', { field: t(`f.${pv.field}`), min: pv.min, max: pv.max });
 
-  return { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime };
+  return { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom };
 }

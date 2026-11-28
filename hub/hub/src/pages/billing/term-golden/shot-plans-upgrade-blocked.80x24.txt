@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing                                                   + Add funds
+ Upgrade a server, rent a whole machine, and see what you pay.
+ ▸ Plans    Bare metal    Wallet & usage
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ✗ n12: On hold — will be deleted Nov 17, 2026 UTC                 [Pay now]
+ │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
+   Buy a new server  ▸ Upgrade a server 1    │ Server to upgrade ▾            █
+
+ │ i n12 can't be upgraded right now. Choose Buy a new server above, or
+ │   another of your servers.
+
+ ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
+ │ Free                               │  │ Small         ✓ 2 of your servers │
+ │ $0 / month                         │  │ $12 / month                       │
+ │ Your free server: ash-3            │  │ Paid monthly from your wallet     │
+ │ Free server details                │  │ Choose a server above             │
+ │ Computers                        3 │  │ Computers                       3 │
+ │ Hardware           Shared hardware │  │ CPU cores                       2 │
+ │ Free AI                 Free 1×    │  │ Memory                       4 GB │
+ │                         █░░░░░░░░░ │  │ Disk                        60 GB │
+ │ Locations                          │  │ Hardware          Shared hardware │
+ │ No choice of location              │  │ Free AI                Plus 4×    │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

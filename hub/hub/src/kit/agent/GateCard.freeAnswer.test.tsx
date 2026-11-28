@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GateCard, type CardProps, type GateView } from './GateCard';
 import strings from './Conversation.strings.en.json';
 
-const props = (gate: GateView): CardProps => ({ gate, pending: false, unknown: false, agentUrl: '', typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn() });
+const props = (gate: GateView): CardProps => ({ gate, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn() });
 const sendBtn = () => screen.getByRole('button', { name: strings['agent.sendAnswer'] }) as HTMLButtonElement;
 const field = () => screen.queryByRole('textbox', { name: strings['agent.somethingElseField'] }) as HTMLInputElement | null;
 const OWN = "Something else (I'll describe it)";

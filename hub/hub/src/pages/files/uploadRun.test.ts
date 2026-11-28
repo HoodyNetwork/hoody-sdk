@@ -305,21 +305,52 @@ describe('Continue and Check again', () => {
     expect(seen.map((s) => s.path)).toEqual(['/tmp/b']);
   });
 
+  it('Check again: a file not at its name settles nothing (the upload may still land): it stays held, and the hold is never freed on absence', async () => {
+    // every file absent from a whole listing: nothing written, said as absent (not as a failed read)
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [], whole: true });
+    expect(await up().check(C, ownHold('x', 2, false, 0))).toBe('absent');
+    expect(hold.update).not.toHaveBeenCalled();
+    expect(hold.free).not.toHaveBeenCalled();
+    // u0 absent, u1 uploaded: only u1 leaves the hold, u0 stays in it
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u1', dir: false } as never], whole: true });
+    vi.mocked(data.freshHash).mockResolvedValueOnce(SHA);
+    expect(await up().check(C, ownHold('x', 2, false, 0))).toBe(true);
+    expect(hold.update).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.objectContaining({ id: 'e0' })] }), 7);
+    expect(hold.free).not.toHaveBeenCalled();
+    expect(seen).toEqual([]);
+  });
+
+  it('Check again: a file at the name smaller than the one sent settles nothing (it may be this upload, still arriving or stopped part way)', async () => {
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u0', dir: false, size: 1 } as never], whole: true });
+    expect(await up().check(C, ownHold('x', 1, false, 0))).toBe('partial');
+    expect(data.freshHash).not.toHaveBeenCalled();
+    expect(hold.update).not.toHaveBeenCalled();
+    expect(hold.free).not.toHaveBeenCalled();
+  });
+
+  it('Check again: other bytes at the name settle nothing (the upload may have landed and been changed since): held, never freed', async () => {
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u0', dir: false, size: 3 } as never], whole: true });
+    vi.mocked(data.freshHash).mockResolvedValueOnce('b'.repeat(64));
+    expect(await up().check(C, ownHold('x', 1, false, 0))).toBe('other');
+    expect(hold.update).not.toHaveBeenCalled();
+    expect(hold.free).not.toHaveBeenCalled();
+  });
+
   it('Check again: reads only; settled files leave the hold, all settled frees it (proved); a failed read writes nothing', async () => {
     const h = ownHold('x', 2, false, 0);
     vi.mocked(data.freshListing).mockResolvedValueOnce('failed');
     expect(await up().check(C, h)).toBe(false);
     expect(hold.update).not.toHaveBeenCalled();
-    // u0 absent, u1 there with the same SHA-256
-    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u1', dir: false } as never], whole: true });
-    vi.mocked(data.freshHash).mockResolvedValueOnce(SHA);
+    // u0 and u1 there with the same SHA-256
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u0', dir: false } as never, { name: 'u1', dir: false } as never], whole: true });
+    vi.mocked(data.freshHash).mockResolvedValueOnce(SHA).mockResolvedValueOnce(SHA);
     expect(await up().check(C, h)).toBe(true);
     expect(hold.free).toHaveBeenCalledWith('proved', { metaVersion: 7 });
     expect(seen).toEqual([]);
     // only one settled: the other stays (update at the shown version)
     hold.free.mockClear();
-    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u1', dir: false } as never], whole: true });
-    vi.mocked(data.freshHash).mockResolvedValueOnce('failed');
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u0', dir: false } as never, { name: 'u1', dir: false } as never], whole: true });
+    vi.mocked(data.freshHash).mockResolvedValueOnce(SHA).mockResolvedValueOnce('failed');
     expect(await up().check(C, h)).toBe(true);
     expect(hold.update).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.objectContaining({ id: 'e1' })] }), 7);
     expect(hold.free).not.toHaveBeenCalled();
@@ -340,7 +371,8 @@ describe('Continue and Check again', () => {
   });
 
   it('Check again settling the last unknown file keeps a hold for files never sent (left): a reload still says pick them again', async () => {
-    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [], whole: true });
+    vi.mocked(data.freshListing).mockResolvedValueOnce({ entries: [{ name: 'u0', dir: false } as never], whole: true });
+    vi.mocked(data.freshHash).mockResolvedValueOnce(SHA);
     expect(await up().check(C, ownHold('x', 1, false, 3))).toBe(true);
     expect(hold.free).not.toHaveBeenCalled();
     expect(hold.update).toHaveBeenCalledWith(expect.objectContaining({ files: [], left: 3 }), 7);

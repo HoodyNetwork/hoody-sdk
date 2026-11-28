@@ -82,6 +82,46 @@
   background: var(--tone-dot);
 }
 
+/* A live dot (StatusPill `live`): a copy of the dot grows out of it and fades, slowly, again and again. The dot itself
+   never dims, so the still picture (reduced motion, performance mode) is the plain dot. */
+.dotLive {
+  position: relative;
+}
+
+.dotLive::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  background: var(--tone-dot);
+  opacity: 0;
+  content: '';
+  animation: pill-live calc(3 * var(--dur-pulse)) var(--ease-out) infinite;
+}
+
+@keyframes pill-live {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dotLive::after {
+    animation: none;
+  }
+}
+
+/* Performance mode (kit/perf.ts) stops it too: the copy stays hidden, the dot stays solid. */
+:root[data-hx-perf] .dotLive::after {
+  animation: none;
+}
+
 /* The tone map. Info ("Starting") and a plain Tag read neutral grey: blue is for links and focus only. */
 .neutral,
 .info,
@@ -334,7 +374,7 @@
   }
 
   .cells:not([data-rows]) .cell:nth-child(odd):last-child,
-  .cells:not([data-rows])[data-phone='one'] .cell {
+  .cells:not([data-rows])[data-phone=one] .cell {
     grid-column: span 12;
   }
 }
@@ -343,11 +383,11 @@
    (as wide as its longest label, at most 45%), the value beside it; a long value wraps under the value column.
    A one-column list is always rows; any other list becomes rows below the phone breakpoint when it holds a fact
    too long for half a row. */
-.cells[data-rows='always'] {
+.cells[data-rows=always] {
   grid-template-columns: fit-content(45%) minmax(0, 1fr);
 }
 
-.cells[data-rows='always'] .cell {
+.cells[data-rows=always] .cell {
   display: grid;
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
@@ -356,22 +396,22 @@
   padding-block: var(--sp-1);
 }
 
-.cells[data-rows='always'] .cellLabel {
+.cells[data-rows=always] .cellLabel {
   min-height: var(--btn-h-sm);
   padding-inline-end: var(--sp-4);
   align-content: center;
 }
 
-.cells[data-rows='always'] .cellValue {
+.cells[data-rows=always] .cellValue {
   font-size: var(--fs-md);
 }
 
 @container (width < 600px) {
-  .cells[data-rows='narrow'] {
+  .cells[data-rows=narrow] {
     grid-template-columns: fit-content(45%) minmax(0, 1fr);
   }
 
-  .cells[data-rows='narrow'] .cell {
+  .cells[data-rows=narrow] .cell {
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
@@ -380,13 +420,13 @@
     padding-block: var(--sp-1);
   }
 
-  .cells[data-rows='narrow'] .cellLabel {
+  .cells[data-rows=narrow] .cellLabel {
     min-height: var(--btn-h-sm);
     padding-inline-end: var(--sp-4);
     align-content: center;
   }
 
-  .cells[data-rows='narrow'] .cellValue {
+  .cells[data-rows=narrow] .cellValue {
     font-size: var(--fs-md);
   }
 }
@@ -406,6 +446,11 @@
 
 .spec .factValue {
   text-align: end;
+}
+
+/* layout="plain": a row of the list above it, at its air (the relaxed Ledger's step), no rule. */
+.plain .fact {
+  padding-block: var(--sp-2);
 }
 
 /* StatStrip: on the card fill, label over the number (--t-readout) over a muted note (--t-small), solid hairline dividers.
@@ -519,6 +564,87 @@
   white-space: normal;
 }
 
+/* appearance="balance": one amount that is yours, on a grey ticket plate (CutFrame ticket "plate" draws the frame and the
+   fill). Label, amount and caption one under the other at every width; the label after a 6 px accent pip (framed in
+   light, where accent on light grey needs an edge; the label's own dot gap before it); the amount large in ink, zero included, wrapping rather than cut. */
+.ss.balance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.balance .ssItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--sp-3) + var(--sp-half));
+  padding: calc(var(--sp-5) + var(--sp-half)) var(--sp-6) calc(var(--sp-6) + var(--sp-half));
+}
+
+.balance .ssLabel,
+.quietLedger .ssLabel {
+  overflow: visible;
+  font-size: var(--fs-tag);
+  letter-spacing: var(--tracking-faq);
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.balance .ssLabel::before {
+  flex: none;
+  inline-size: var(--ticket-pip);
+  block-size: var(--ticket-pip);
+  background: var(--hx-acc);
+  box-shadow: 0 0 0 var(--bw) var(--hx-ticket-pip-edge);
+  content: "";
+}
+
+.balance .ssValue,
+.quietLedger .ssValue {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+.balance .ssValue {
+  gap: var(--sp-2);
+}
+
+.balance .ssNumber,
+.quietLedger .ssNumber {
+  min-inline-size: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.balance .ssNumber {
+  color: var(--hx-ink);
+  font: var(--fw-semibold) clamp(40px, 15cqi, 52px) / var(--lh-tight) var(--font-head);
+  letter-spacing: var(--tracking-head);
+}
+
+.balance .ssDetail {
+  font: var(--t-body);
+}
+
+/* appearance="quiet-ledger": counts that inform rather than lead (Referrals' People): caps labels a step smaller, the
+   number quieter (19 px, medium, muted), roomier cells. */
+.quietLedger .ssItem {
+  gap: var(--sp-2);
+  padding: calc(var(--sp-4) + var(--sp-half)) calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.quietLedger .ssNumber {
+  color: var(--hx-muted);
+  font: var(--fw-medium) 19px / var(--lh-tight) var(--font-head);
+}
+
 @container (width < 600px) {
   .ss {
     display: grid;
@@ -555,6 +681,13 @@
   .ss[data-narrow=rows] .ssValue {
     align-items: end;
     text-align: end;
+  }
+
+  /* A quiet ledger's row: the label keeps a real track beside the number and its caption (a long caption or a long
+     translated label wraps in its own track; neither squeezes the other to nothing). */
+  .ss.quietLedger[data-narrow=rows] .ssItem {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+    padding-block: calc(var(--sp-4) + var(--sp-half));
   }
 }
 

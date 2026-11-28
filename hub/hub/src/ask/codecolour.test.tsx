@@ -9,7 +9,7 @@ import { gateOf } from './logic';
 
 const card = (tool: string, params: Record<string, unknown>) => {
   const gate = gateOf({ id: 'gate-1', generation: 1 }, 'confirm', { tool_name: tool, params });
-  const p: CardProps = { gate, pending: false, unknown: false, agentUrl: '', typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn() };
+  const p: CardProps = { gate, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn() };
   return render(<GateCard {...p} />).container;
 };
 const coloured = (el: Element, cls: string) => Array.from(el.querySelectorAll(`pre .${cls}`)).map((x) => x.textContent);

@@ -93,7 +93,7 @@ describe('ai pageFaq', () => {
     s('If no run is going when you confirm, nothing is sent.');
   });
 
-  it('the unknown answer says a lost change is never sent again and Check again only reads (C9)', () => {
+  it('the unknown answer says a lost change is never sent again and Check again only reads', () => {
     const s = (x: string) => expect(byId.autoUnsure.a).toContain(x);
     s("When the answer to a run, approval, cancel or loop change is lost, the Hub can't tell whether it went through, so it never sends it again.");
     s("Check again only reads the TODO or the chat's loops; it never starts another.");

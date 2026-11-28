@@ -305,7 +305,7 @@ describe('the run() guard, the replay key, read-backs and the mutation cache', (
     await act(async () => { rb = result.current.m.readBack(); await new Promise((r) => setTimeout(r, 20)); held.forEach((f) => f()); await rb; });
     expect(gets).toBe(2);
   });
-  it('C9: a generation bump clears the mutation cache (its variables may hold secrets)', async () => {
+  it('a generation bump clears the mutation cache (its variables may hold secrets)', async () => {
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }) });
     mode([reply(create, { body: {} })]);
     const { result } = renderHook(() => m.use(), { wrapper: wrap });
@@ -440,7 +440,7 @@ describe('guards survive a remount + discard', () => {
   const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/sessions', scope: 'agent', body: ['x'], idem: true });
   const sessions = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/sessions', scope: 'agent' }), { select: (r) => r.data });
 
-  it('Root A: a pending change stays refused after its hook unmounts and remounts; the read-back replays the same key', async () => {
+  it('a pending change stays refused after its hook unmounts and remounts; the read-back replays the same key', async () => {
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], proves: notApplied });
     let sends = 0;
     const keys: string[] = [];
@@ -461,7 +461,7 @@ describe('guards survive a remount + discard', () => {
     expect(sends).toBe(2);
     expect(keys[1]).toBe(keys[0]);
   });
-  it('Root A: the hook and run() share one lock for the same change', async () => {
+  it('the hook and run() share one lock for the same change', async () => {
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions] });
     mode([reply(sessions.route, { body: { data: [] } }), reply(create, { status: 502, body: {} })]);
     expect((await m.run({ x: 3 })).outcome).toBe('pending');
@@ -598,7 +598,7 @@ describe('realm rule (a realm switch keeps unresolved changes) + read-back fligh
   });
 });
 
-describe('flake 0758 (press order): the first press is the one sent, whatever order the digests finish in', () => {
+describe('(press order): the first press is the one sent, whatever order the digests finish in', () => {
   const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/sessions', scope: 'agent', body: ['x'], idem: true });
   it('a slow first digest does not let the second press jump ahead (the second is BUSY)', async () => {
     const subtle = globalThis.crypto.subtle;
@@ -757,7 +757,7 @@ describe('Check again reads the computer the change went to', () => {
   });
 });
 
-describe('CoreQueryProvider (bots request: page hook tests without TanStack imports)', () => {
+describe('CoreQueryProvider (page hook tests without TanStack imports)', () => {
   it('renders a core hook against core\'s one QueryClient', async () => {
     mode([reply(list, { body: { data: ['a'] } })]);
     const { result } = renderHook(() => containers.use(undefined), { wrapper: CoreQueryProvider });
@@ -871,7 +871,7 @@ describe('a change that names its own realm (All realms shown) is shown and sett
   });
 });
 
-describe('the public C9 probe (pages never write lock scopes by hand)', () => {
+describe('the public pending-change probe (pages never write lock scopes by hand)', () => {
   const batch = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/computers/batch', scope: 'realm', body: ['x'] });
   it('isPending(vars) follows the change\'s own scope (realm, shared lock); isPending() any of the shown realm; useChangesVersion moves', async () => {
     const m = defineMutation<{ x: number }>(batch, { input: (v) => ({ body: v }) });
@@ -897,8 +897,8 @@ describe('a change acts in the realm it was sent in (read-back and settle)', () 
   const REALM_X = 'cccccccccccccccccccccc03';
   const REALM_B = 'bbbbbbbbbbbbbbbbbbbbbbb2';
   it('an agent change that names its own realm is never released by a read-back in another realm', async () => {
-    const mk = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/r5-items', scope: 'agent', body: ['x'], idem: true });
-    const items = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/r5-items', scope: 'agent' }), { select: (r) => r.data });
+    const mk = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/realm-items', scope: 'agent', body: ['x'], idem: true });
+    const items = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/realm-items', scope: 'agent' }), { select: (r) => r.data });
     const m = defineMutation<{ x: number; realm: string }>(mk, { input: (v) => ({ body: { x: v.x }, realm: v.realm }), reads: [items] });
     let sends = 0;
     mode([reply(items.route, { body: { data: [] } }), reply(mk, () => { sends++; return { status: 502, body: {} }; })]);
@@ -920,7 +920,7 @@ describe('a change acts in the realm it was sent in (read-back and settle)', () 
     const sent = await m.run({ name: 'a' });
     expect(sent.outcome).toBe('pending');
     setRealm(REALM_B); bump('switch');
-    // case-c: hold is required; another realm's view finds no hold of these variables (holdOf), so nothing.
+    // A hold is required; another realm's view finds no hold of these variables (holdOf), so nothing.
     expect(await m.holdOf({ name: 'a' })).toBe(undefined);
     expect(await m.settle({ name: 'a' }, (await m.holdOf({ name: 'a' }))!)).toBe(false);
     setRealm(R1); bump('switch');
@@ -971,8 +971,8 @@ describe('a change proven applied drops its key; the next press gets a new one',
 });
 
 describe('a read-back frees a change only when the read proves it (proves)', () => {
-  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/r6-programs/:id/start', scope: 'agent', body: [], idem: true });
-  const progs = defineQuery(defineRoute<{ data: Array<{ id: string; state: string }> }>({ method: 'GET', path: '/r6-programs', scope: 'agent' }), { select: (r) => r.data });
+  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/proved-programs/:id/start', scope: 'agent', body: [], idem: true });
+  const progs = defineQuery(defineRoute<{ data: Array<{ id: string; state: string }> }>({ method: 'GET', path: '/proved-programs', scope: 'agent' }), { select: (r) => r.data });
   it('any 200 read without the effect keeps it pending; a read showing it frees it and drops the key', async () => {
     let state = 'stopped', status = 502;
     const m = defineMutation<{ id: string }>(startR, {
@@ -997,8 +997,8 @@ describe('a read-back frees a change only when the read proves it (proves)', () 
 });
 
 describe('proves() sees only the answers this read-back fetched', () => {
-  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/r5c-programs/:id/start', scope: 'agent', body: [], idem: true });
-  const progs = defineQuery(defineRoute<{ data: Array<{ id: string; state: string }> }>({ method: 'GET', path: '/r5c-programs', scope: 'agent', query: ['page'] }), {
+  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/fresh-programs/:id/start', scope: 'agent', body: [], idem: true });
+  const progs = defineQuery(defineRoute<{ data: Array<{ id: string; state: string }> }>({ method: 'GET', path: '/fresh-programs', scope: 'agent', query: ['page'] }), {
     input: (page: number) => ({ query: { page } }), select: (r) => r.data,
   });
   it('a disabled instance still caching the old answer cannot prove the change', async () => {
@@ -1155,12 +1155,12 @@ describe('changes with no proves under a shared lock', () => {
 });
 
 describe('senders, the current lock and what a read-back may answer', () => {
-  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-sessions', scope: 'agent', body: ['x'], idem: true });
-  const sessions = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-sessions', scope: 'agent' }), { select: (r) => r.data });
+  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/shared-sessions', scope: 'agent', body: ['x'], idem: true });
+  const sessions = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/shared-sessions', scope: 'agent' }), { select: (r) => r.data });
   const applied = () => 'applied' as const;
   it('a hook whose last change is done cannot dismiss the same change another sender has pending now', async () => {
-    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'core2.shared.last', lockKey: () => ({}) });
-    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'core2.shared.last', lockKey: () => ({}) });
+    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'test.sharedops.last', lockKey: () => ({}) });
+    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'test.sharedops.last', lockKey: () => ({}) });
     let status = 200;
     mode([reply(sessions.route, { body: { data: [] } }), reply(create, () => ({ status, body: {} }))]);
     const { result } = renderHook(() => mine.use(), { wrapper: wrap });
@@ -1171,8 +1171,8 @@ describe('senders, the current lock and what a read-back may answer', () => {
     expect(await other.isPending({ x: 1 })).toBe(true);
   });
   it('readBack() and readBack(vars) never prove another sender\'s change under a shared lock', async () => {
-    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'core2.shared.rb', lockKey: () => ({}), proves: applied });
-    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'core2.shared.rb', lockKey: () => ({}) });
+    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'test.sharedops.rb', lockKey: () => ({}), proves: applied });
+    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [sessions], lock: 'test.sharedops.rb', lockKey: () => ({}) });
     mode([reply(sessions.route, { body: { data: [] } }), reply(create, { status: 502, body: {} })]);
     const { result } = renderHook(() => sessions.use(undefined), { wrapper: wrap });
     await waitFor(() => expect(result.current.data).toEqual([]));
@@ -1222,7 +1222,7 @@ describe('senders, the current lock and what a read-back may answer', () => {
     expect(await m.isPending({ x: 1 })).toBe(true);
   });
   it('proves sees the answer the recovery request fetched, never a cache write made after it landed', async () => {
-    const pages = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-pages', scope: 'agent', query: ['page'] }), { input: (page: number) => ({ query: { page } }), select: (r) => r.data });
+    const pages = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/paged', scope: 'agent', query: ['page'] }), { input: (page: number) => ({ query: { page } }), select: (r) => r.data });
     const seen: unknown[][] = [];
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [pages], proves: (_id, a) => { seen.push([...a[0]!]); return (a[0]!).some((d) => (d as string[]).includes('done')) ? 'applied' : undefined; } });
     let hold: (() => void) | null = null, armed = false;
@@ -1246,11 +1246,11 @@ describe('senders, the current lock and what a read-back may answer', () => {
 });
 
 describe('await complete() and await discard() act only on this sender\'s changes; answers are judged in the realm they were read', () => {
-  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-sol', scope: 'agent', body: ['x'], idem: true });
-  const list = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-sol', scope: 'agent' }), { select: (r) => r.data });
+  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/sender-ops', scope: 'agent', body: ['x'], idem: true });
+  const list = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/sender-ops', scope: 'agent' }), { select: (r) => r.data });
   it('await complete() on a mount that sent nothing never frees another sender\'s pending change under a shared lock', async () => {
-    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.sol.c', lockKey: () => ({}) });
-    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.sol.c', lockKey: () => ({}) });
+    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.sender.c', lockKey: () => ({}) });
+    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.sender.c', lockKey: () => ({}) });
     mode([reply(create, { status: 502, body: {} })]);
     const { result } = renderHook(() => mine.use(), { wrapper: wrap });
     expect((await other.run({ x: 1 })).outcome).toBe('pending');
@@ -1258,8 +1258,8 @@ describe('await complete() and await discard() act only on this sender\'s change
     expect(await other.isPending({ x: 1 })).toBe(true);
   });
   it('await complete() after this mount\'s change is done never frees the same change another sender has pending now', async () => {
-    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.sol.d', lockKey: () => ({}) });
-    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.sol.d', lockKey: () => ({}) });
+    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.sender.d', lockKey: () => ({}) });
+    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.sender.d', lockKey: () => ({}) });
     let status = 200;
     mode([reply(create, () => ({ status, body: {} }))]);
     const { result } = renderHook(() => mine.use(), { wrapper: wrap });
@@ -1270,8 +1270,8 @@ describe('await complete() and await discard() act only on this sender\'s change
     expect(await other.isPending({ x: 1 })).toBe(true);
   });
   it('await discard() after this mount\'s change is done never frees the same change another sender has pending now', async () => {
-    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.sol.d2', lockKey: () => ({}) });
-    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.sol.d2', lockKey: () => ({}) });
+    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.sender.d2', lockKey: () => ({}) });
+    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.sender.d2', lockKey: () => ({}) });
     let status = 200;
     mode([reply(create, () => ({ status, body: {} }))]);
     const { result } = renderHook(() => mine.use(), { wrapper: wrap });
@@ -1294,7 +1294,7 @@ describe('await complete() and await discard() act only on this sender\'s change
   it('a read that asks another realm explicitly never proves a change of the shown realm', async () => {
     const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1', R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
     setRealm(R1); bump('switch');
-    const inR2 = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-sol-r2', scope: 'agent' }), { input: () => ({ realm: R2 }), select: (r) => r.data });
+    const inR2 = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/sender-ops-r2', scope: 'agent' }), { input: () => ({ realm: R2 }), select: (r) => r.data });
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [inR2], proves: (_id, a) => ((a[0] || []).length ? 'applied' : undefined) });
     mode([reply(inR2.route, { body: { data: ['done'] } }), reply(list.route, { body: { data: [] } }), reply(create, { status: 502, body: {} })]);
     const q = renderHook(() => inR2.use(), { wrapper: wrap });
@@ -1305,7 +1305,7 @@ describe('await complete() and await discard() act only on this sender\'s change
   });
   it('with All realms shown, a read that asks another realm never proves a change sent to one realm', async () => {
     const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1', R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
-    const inR2 = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-sol-all', scope: 'agent' }), { input: () => ({ realm: R2 }), select: (r) => r.data });
+    const inR2 = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/sender-ops-all', scope: 'agent' }), { input: () => ({ realm: R2 }), select: (r) => r.data });
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v, realm: R1 }), reads: [inR2], proves: (_id, a) => ((a[0] || []).length ? 'applied' : undefined) });
     mode([reply(inR2.route, { body: { data: ['done'] } }), reply(create, { status: 502, body: {} })]);
     // All is shown AFTER mode(), which resets the realm to R1.
@@ -1320,7 +1320,7 @@ describe('await complete() and await discard() act only on this sender\'s change
   it('control: a read of the change\'s own realm still proves it', async () => {
     const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
     setRealm(R1); bump('switch');
-    const inR1 = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-sol-r1', scope: 'agent' }), { input: () => ({ realm: R1 }), select: (r) => r.data });
+    const inR1 = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/sender-ops-r1', scope: 'agent' }), { input: () => ({ realm: R1 }), select: (r) => r.data });
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [inR1], proves: (_id, a) => ((a[0] || []).length ? 'applied' : undefined) });
     mode([reply(inR1.route, { body: { data: ['done'] } }), reply(create, { status: 502, body: {} })]);
     const q = renderHook(() => inR1.use(), { wrapper: wrap });
@@ -1332,13 +1332,13 @@ describe('await complete() and await discard() act only on this sender\'s change
 });
 
 describe('heldBy per definition: a page tells its own held change from another page\'s under a shared lock', () => {
-  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-heldby', scope: 'agent', body: ['x'], idem: true });
+  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/heldby', scope: 'agent', body: ['x'], idem: true });
   it('heldBy(h) is self for the definition that sent it and other for one sharing the lock', async () => {
-    const keys = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.heldby', lockKey: (v) => ({ x: v.x }) });
-    const computers = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.heldby', lockKey: (v) => ({ x: v.x }) });
+    const keys = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.heldby', lockKey: (v) => ({ x: v.x }) });
+    const computers = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.heldby', lockKey: (v) => ({ x: v.x }) });
     mode([reply(create, { status: 502, body: {} })]);
     expect((await computers.run({ x: 1 })).outcome).toBe('pending');
-    const [h] = heldChanges('core2.heldby');
+    const [h] = heldChanges('test.heldby');
     expect(h).toBeDefined();
     expect(computers.heldBy(h!)).toBe('self');
     expect(keys.heldBy(h!)).toBe('other');
@@ -1347,25 +1347,25 @@ describe('heldBy per definition: a page tells its own held change from another p
 });
 
 describe('another sender\'s hold is named, never judged; no-argument frees reach only this mount\'s sends; off-page reads', () => {
-  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-fix2', scope: 'agent', body: ['x'], idem: true });
-  const list = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-fix2', scope: 'agent' }), { select: (r) => r.data });
-  it('shared locks (b): a press under another sender\'s hold answers HELD_BY_OTHER with the sending page; heldChanges shows it as from that page', async () => {
-    const computers = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.fix2.held', lockKey: () => ({}), page: 'computers' });
-    const keys = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.fix2.held', lockKey: () => ({}), page: 'keys' });
+  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/held-ops', scope: 'agent', body: ['x'], idem: true });
+  const list = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/held-ops', scope: 'agent' }), { select: (r) => r.data });
+  it('shared locks: a press under another sender\'s hold answers HELD_BY_OTHER with the sending page; heldChanges shows it as from that page', async () => {
+    const computers = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.hold.held', lockKey: () => ({}), page: 'computers' });
+    const keys = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.hold.held', lockKey: () => ({}), page: 'keys' });
     mode([reply(create, { status: 502, body: {} })]);
     expect((await computers.run({ x: 1 })).outcome).toBe('pending');
     const r = await keys.run({ x: 1 });
     expect(r.error?.code).toBe('HELD_BY_OTHER');
     expect(r.heldFrom).toEqual({ page: 'computers', path: '/computers' });
     expect((await computers.run({ x: 1 })).error?.code).toBe('READ_BACK_FIRST');
-    const [h] = heldChanges('core2.fix2.held');
+    const [h] = heldChanges('test.hold.held');
     expect(h!.from).toEqual({ page: 'computers', path: '/computers' });
     expect(keys.heldBy(h!)).toBe('other');
   });
   it('an explicit-variable read-back never asks proves about another sender\'s change', async () => {
     let asked = 0;
-    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [list], lock: 'core2.fix2.rb', lockKey: () => ({}), proves: () => { asked++; return 'applied'; } });
-    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.fix2.rb', lockKey: () => ({}) });
+    const mine = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [list], lock: 'test.hold.rb', lockKey: () => ({}), proves: () => { asked++; return 'applied'; } });
+    const other = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.hold.rb', lockKey: () => ({}) });
     mode([reply(list.route, { body: { data: [] } }), reply(create, { status: 502, body: {} })]);
     const q = renderHook(() => list.use(), { wrapper: wrap });
     await waitFor(() => expect(q.result.current.data).toEqual([]));
@@ -1402,7 +1402,7 @@ describe('another sender\'s hold is named, never judged; no-argument frees reach
     expect(await m.isPending({ x: 1 })).toBe(false);
   });
   it('off-page: a declared read no page holds is read once for the read-back, so its proof can free the change', async () => {
-    const offRead = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/core2-fix2-off', scope: 'agent' }), { select: (r) => r.data });
+    const offRead = defineQuery(defineRoute<{ data: string[] }>({ method: 'GET', path: '/held-ops-off', scope: 'agent' }), { select: (r) => r.data });
     const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), reads: [offRead], proves: (_id, a) => ((a[0] || []).some((d) => (d as string[]).includes('done')) ? 'applied' : undefined) });
     let gets = 0;
     mode([reply(offRead.route, () => { gets++; return { body: { data: ['done'] } }; }), reply(create, { status: 502, body: {} })]);
@@ -1414,10 +1414,10 @@ describe('another sender\'s hold is named, never judged; no-argument frees reach
 });
 
 describe('explicit-variable frees and per-page senders', () => {
-  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-fix2b', scope: 'agent', body: ['x'], idem: true });
+  const create = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/held-vars', scope: 'agent', body: ['x'], idem: true });
   it('complete/discard/settle(vars) of another sender\'s hold free nothing, its key stays; heldByOther names its page', async () => {
-    const a = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.fix2.vars', lockKey: (v) => v, page: 'programs' });
-    const b = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.fix2.vars', lockKey: (v) => v, page: 'computers' });
+    const a = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.hold.vars', lockKey: (v) => v, page: 'programs' });
+    const b = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.hold.vars', lockKey: (v) => v, page: 'computers' });
     mode([reply(create, { status: 502, body: {} })]);
     const first = await a.run({ x: 1 });
     expect(first.outcome).toBe('pending');
@@ -1438,12 +1438,12 @@ describe('explicit-variable frees and per-page senders', () => {
     expect((await a.run({ x: 1 })).idem).not.toBe(first.idem);
   });
   it('one definition mounted by two pages is two senders: B sees A\'s hold as other, and B\'s settle/dismiss/complete free nothing of it', async () => {
-    const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'core2.fix2.pages', lockKey: () => ({}) });
+    const m = defineMutation<{ x: number }>(create, { input: (v) => ({ body: v }), lock: 'test.hold.pages', lockKey: () => ({}) });
     mode([reply(create, { status: 502, body: {} })]);
     const pa = renderHook(() => m.use({ page: 'computers' }), { wrapper: wrap });
     const pb = renderHook(() => m.use({ page: 'home' }), { wrapper: wrap });
     await act(async () => { await pa.result.current.run({ x: 1 }); });
-    const [h] = heldChanges('core2.fix2.pages');
+    const [h] = heldChanges('test.hold.pages');
     expect(h!.from).toEqual({ page: 'computers', path: '/computers' });
     expect(m.forPage('computers').heldBy(h!)).toBe('self');
     expect(m.forPage('home').heldBy(h!)).toBe('other');

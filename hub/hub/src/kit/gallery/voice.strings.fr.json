@@ -1,0 +1,18 @@
+{
+  "tab": "Voix",
+  "sec.mic": "Bouton « Parler »",
+  "sec.micDesc": "Lance le mode vocal dans une conversation avec un Bot. Si le mode vocal est indisponible, le bouton reste accessible au clavier et indique pourquoi.",
+  "sec.live": "Barre vocale en direct",
+  "sec.liveDesc": "Maintenir pour parler, mode, niveau, couper le micro, arrêter et périphériques. Maintenez le bouton enfoncé, ou la touche Space ou Enter quand le bouton a le focus, puis relâchez pour envoyer.",
+  "sec.phases": "Autres états de la barre vocale",
+  "sec.phasesDesc": "Chaque état occupe une barre et indique comment continuer.",
+  "sec.captions": "Sous-titres",
+  "sec.captionsDesc": "Les paroles entendues s’affichent aussitôt. Seules les lignes définitives sont annoncées.",
+  "sample.device": "Microphone de bureau",
+  "sample.speaker": "Casque",
+  "sample.stage": "fournisseur de services vocaux",
+  "sample.bot": "Juno",
+  "sample.you": "réservez le vol pour vendredi",
+  "sample.kitButton": "Bouton du Kit",
+  "sample.reply": "Je vais lancer une tâche pour ça"
+}

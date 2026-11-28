@@ -60,7 +60,7 @@ describe('display name', () => {
     await waitFor(() => expect(router.state.location.search).not.toMatchObject({ sheet: 'name' }));
   });
 
-  it('a change whose outcome is unknown locks the drawer to Check again (C9: never sent twice)', async () => {
+  it('a change whose outcome is unknown locks the drawer to Check again (never sent twice)', async () => {
     await renderPage(page, { state: 'rename-pending', path: '/account?sheet=name' });
     const dialog = await openDialog();
     const field = within(dialog).getByLabelText(strings['p.alias']);

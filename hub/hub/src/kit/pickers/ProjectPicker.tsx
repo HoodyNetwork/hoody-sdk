@@ -19,7 +19,8 @@ export interface ProjectChoice {
   /** The value that goes in and out (a project id). */
   id: string;
   name: string;
-  /** A CSS colour for the project's square (the caller resolves the API's colour), none for no square. */
+  /** The project's colour for its square: a hex colour or a kit realm colour variable (`var(--hx-r-teal)`). The square
+   *  draws only those (ColourSquare normalises it); anything else, or none, draws no square. */
   color?: string;
   /** A short facts line ("3 computers · default"), already in the page's language. */
   facts?: string;

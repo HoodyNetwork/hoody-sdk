@@ -7,34 +7,34 @@
  Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
  Vault                 │  │ Emails                                                                                │
                        │  │ What Hoody also sends to your email address.                                          │
-On atlas ▾             │  │                                                                                       │
- Programs              │  │ Support replies                 [□ off]                                               │
- Schedules             │  │ Email me when support replies                                                         │
- Scripts               │  │ to one of my tickets. The                                                             │
- Logs                  │  │ email names no ticket and                                                             │
- Tunnels               │  │ shows none of its text.                                                               │
- Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘
- AI                    │
- VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Elsewhere                                                                             │
-Account                │  │ Other places that act on your account.                                                │
- Plans & Billing       │  │                                                                                       │
- Referrals             │  │ API keys                        [Open]                                                │
- Keys and tokens       │  │ Make, rename and remove the                                                           │
- API                   │  │ keys your tools sign in with.                                                         │
- Notifications      26 │  │                                                                                       │
-▌Account               │  │ Billing                         [Open]                                                │
-                       │  │ Your plan, balance and                                                                │
- + Rent servers        │  │ payments.                                                                             │
- Guide                 │  │                                                                                       │█
- Support               │  │ Referrals                       [Open]                                                │█
-                       │  │ Your link, codes and Referral                                                         │█
-                       │  │ credit.                                                                               │█
-                       │  │                                                                                       │█
-                       │  │ Notifications                   [Open]                                                │▀
-                       │  │ Choose what the Hub tells you                                                         │
-                       │  │ and where.                                                                            │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+On atlas ▾             │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Programs              │  │ │                                                                                   │ │
+ Schedules             │  │ │ Support replies                 [□ off]                                           │ │
+ Scripts               │  │ │ Email me when support replies                                                     │ │
+ Logs                  │  │ │ to one of my tickets. The                                                         │ │
+ Tunnels               │  │ │ email names no ticket and                                                         │ │
+ Notes                 │  │ │ shows none of its text.                                                           │ │
+ AI                    │  │ │                                                                                   │ │
+ VMs                   │  │ │ Product updates                 [■ on ]                                           │ │
+                       │  │ │ Email me about new features                                                       │ │
+Account                │  │ │ and announcements from Hoody.                                                     │ │
+ Plans & Billing       │  │ │ Sign-in, security and service                                                     │ │
+ Referrals             │  │ │ emails always arrive, whatever                                                    │ │
+ Keys and tokens       │  │ │ you choose here.                                                                  │ │
+ API                   │  │ │                                                                                   │ │
+ Notifications      26 │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
+▌Account               │  └───────────────────────────────────────────────────────────────────────────────────────┘
                        │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Guide                 │  │ Elsewhere                                                                             │█
+ Support               │  │ Other places that act on your account.                                                │█
+                       │  │                                                                                       │█
+                       │  │ API keys                        [Open]                                                │█
+                       │  │ Make, rename and remove the                                                           │
+                       │  │ keys your tools sign in with.                                                         │
+                       │  │                                                                                       │
+                       │  │ Billing                         [Open]                                                │
+                       │  │ Your plan, balance and                                                                │
+                       │  │ payments.                                                                             │
+                       │  │                                                                                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

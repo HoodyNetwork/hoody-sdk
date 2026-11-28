@@ -1,0 +1,18 @@
+{
+  "tab": "Ses",
+  "sec.mic": "Konuşma düğmesi",
+  "sec.micDesc": "Bot sohbetinde sesli konuşmayı başlatır. Burada sesli konuşma başlatılamasa da düğmeye odaklanılabilir. Düğme bunun nedenini gösterir.",
+  "sec.live": "Canlı konuşma çubuğu",
+  "sec.liveDesc": "Basılı tutarak konuşma, mod, ses düzeyi, sesi kapatma, durdurma ve cihazlar. Düğmeyi basılı tutun veya düğme odaktayken Space ya da Enter tuşunu basılı tutun. Göndermek için bırakın.",
+  "sec.phases": "Konuşma çubuğunun diğer durumları",
+  "sec.phasesDesc": "Her durum, nasıl devam edileceğini gösteren ayrı bir şeritte yer alır.",
+  "sec.captions": "Altyazılar",
+  "sec.captionsDesc": "Duyulanlar hemen görünür. Yalnızca kesinleşen satırlar seslendirilir.",
+  "sample.device": "Masa mikrofonu",
+  "sample.speaker": "Kulaklık",
+  "sample.stage": "konuşma sağlayıcısı",
+  "sample.bot": "Juno",
+  "sample.you": "cuma gününe uçak bileti ayırtın",
+  "sample.kitButton": "Kit düğmesi",
+  "sample.reply": "Bunun için bir görev başlatacağım"
+}

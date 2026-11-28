@@ -7,6 +7,8 @@ import { buildTable, listModules, loadSources, type Sources } from './css-transl
 import { bandKey, mergeThresholds, type Thresholds } from './css-translate/breakpoints';
 import type { Table } from './css-translate/types';
 import { HUB, SRC } from './resolve';
+import type * as CssTableMod from '../../src/term/jsx/css-table';
+import type * as StyleMod from '../../src/term/jsx/style';
 
 /** One cell is this many px wide (css-translate/units.ts CELL_W_PX; a test holds the two equal). */
 const CELL_PX = 8;
@@ -130,8 +132,8 @@ export function everyBand(): { cellPx: number; all: Thresholds; edges: Record<st
 
 /** Call after installTermLoader: the modules are imported through it, so they are the ones the pages use. */
 export async function installStyleTable(cols: number): Promise<void> {
-  const style = await import(path.join(SRC, 'term/jsx/style.ts')) as typeof import('../../src/term/jsx/style');
-  const adapter = await import(path.join(SRC, 'term/jsx/css-table.ts')) as typeof import('../../src/term/jsx/css-table');
+  const style = await import(path.join(SRC, 'term/jsx/style.ts')) as typeof StyleMod;
+  const adapter = await import(path.join(SRC, 'term/jsx/css-table.ts')) as typeof CssTableMod;
   // One resolver per band, built on first use; setStyleWidth (render.ts resize, dev.ts on 'resize') and setStylePane
   // (the shell's pane box) re-select. A key is always asked for after keyFor named it, so its sizes are known.
   const made = new Map<string, ReturnType<typeof adapter.resolverFor>>();

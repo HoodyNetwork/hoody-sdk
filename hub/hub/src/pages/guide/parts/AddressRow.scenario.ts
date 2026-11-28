@@ -5,7 +5,7 @@ import { AddressRow } from './AddressRow';
 
 const PID = '6a1f00c0ffee00000000b0b1';
 const CID = '6a1f00c0ffee0000000c0a71';
-const URL_ = `https://${PID}-${CID}-terminal-1.atlas.hoody.example/`;
+const URL_ = `https://${PID}-${CID}-terminal-1.atlas.cloud.example/`;
 
 export default scenarios('AddressRow', AddressRow, {
   ignored: {},

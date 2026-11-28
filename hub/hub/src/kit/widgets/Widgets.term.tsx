@@ -103,18 +103,21 @@ export const WidgetProgress: typeof Web.WidgetProgress = ({ done, total, label }
 };
 
 /** Ten blocks lit as whole blocks (10% lights one, any use above 0 at least one); warn and danger add their mark, so
- *  the level reads in mono. `fill` stretches to its container's width, the same share lit. */
+ *  the level reads in mono. `fill` takes its container's width, the same share lit: nothing is drawn until that width
+ *  is known (a first frame of ten blocks overran a narrower box), and under four cells the mark is left out (it would
+ *  take two of them; the level's words still name warn and danger). */
 export const Meter: typeof Web.Meter = ({ value = 0, label, tone, indeterminate, size = 'sm' }) => {
   const t = useStrings(strings);
-  const [w, setW] = useState(BAR);
-  const cells = size === 'fill' ? Math.max(BAR, w) : BAR;
+  const [w, setW] = useState(0);
+  const cells = size === 'fill' ? w : BAR;
   const box = (node: ReactElement) => (size === 'fill' ? <Box dir="row" grow={1} onSize={(x) => setW(x)}>{node}</Box> : node);
   if (indeterminate) return box(<Text colour="muted" sem={{ role: 'progressbar', busy: true, ...(label !== undefined ? { name: label } : {}) }}>{'▒'.repeat(cells)}</Text>);
   const v = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
   const shown = tone ?? (v >= 90 ? 'danger' : v >= 75 ? 'warn' : 'neutral');
   const lit = Math.ceil((v / 100) * cells);
-  const markCells = shown === 'neutral' ? 0 : 2;
-  const barCells = Math.max(1, cells - markCells);
+  const marked = shown !== 'neutral' && cells >= 4;
+  const markCells = marked ? 2 : 0;
+  const barCells = Math.max(0, cells - markCells);
   const litBar = Math.min(barCells, Math.ceil((v / 100) * barCells));
   // As the web's role="meter": the level in words names warn and danger for a reader (they draw alike in mono).
   const pct = v > 0 && v < 0.1 ? '<0.1' : String(Math.round(v * 10) / 10);
@@ -123,7 +126,7 @@ export const Meter: typeof Web.Meter = ({ value = 0, label, tone, indeterminate,
     <Text sem={{ role: 'meter', value: valueText, ...(label !== undefined ? { name: label } : {}) }}>
       <Text colour={shown === 'neutral' ? 'ink' : TONE[shown]}>{'█'.repeat(size === 'fill' ? litBar : lit)}</Text>
       <Text colour="line">{'░'.repeat(size === 'fill' ? barCells - litBar : cells - lit)}</Text>
-      {shown !== 'neutral' ? <Text colour={TONE[shown]}> {MARK[shown]}</Text> : null}
+      {marked ? <Text colour={TONE[shown]}> {MARK[shown]}</Text> : null}
     </Text>,
   );
 };

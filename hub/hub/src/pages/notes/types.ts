@@ -56,8 +56,6 @@ export interface Computer {
   state: 'running' | 'stopped' | 'starting' | 'attention';
   /** The computer's colour as the API gives it (ComputerMark normalises it; anything else draws no mark). */
   color?: string;
-  /** The realms the computer is in (realm_ids): a note's Copy link under All realms takes the first along. */
-  realms?: readonly string[];
 }
 
 /** What one computer's Notes gave. */

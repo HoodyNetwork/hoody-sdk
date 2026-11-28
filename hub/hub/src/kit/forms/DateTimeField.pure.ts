@@ -24,12 +24,24 @@ export function dayOf(text: string): Date | null {
   return day.getFullYear() === y && day.getMonth() === mo - 1 && day.getDate() === d ? day : null;
 }
 
+/**
+ * The epoch ms of a typed local date and time, or null. A time the local clock skips (the hour a
+ * daylight-saving change jumps over) is null too: the browser would move it to another hour, and the
+ * field would send an instant that is not the one it shows.
+ */
 export function compose(dateText: string, timeText: string): number | null {
   const day = dayOf(dateText);
   const t = TIME_24.exec(timeText);
   if (!day || !t) return null;
-  day.setHours(Number(t[1]), Number(t[2]), 0, 0);
-  return day.getTime();
+  const [h, m] = [Number(t[1]), Number(t[2])];
+  const [y, mo, d] = [day.getFullYear(), day.getMonth(), day.getDate()];
+  day.setHours(h, m, 0, 0);
+  return day.getFullYear() === y && day.getMonth() === mo && day.getDate() === d && day.getHours() === h && day.getMinutes() === m ? day.getTime() : null;
+}
+
+/** True when both parts read but the local clock skips that time on that day (compose is null for it). */
+export function skippedTime(dateText: string, timeText: string): boolean {
+  return dayOf(dateText) !== null && TIME_24.test(timeText) && compose(dateText, timeText) === null;
 }
 
 export function partsOf(ms: number | null): [string, string] {

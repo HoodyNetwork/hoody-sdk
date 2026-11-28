@@ -5,7 +5,7 @@
 // how the host applies them: a block always wins over an allow, and anything no rule blocks is allowed (the API's
 // own rule, said under the lists, and the empty state says so too).
 //
-// Changes: add, edit, turn off/on, delete, presets and reset. Each change is sent once (C9): a lost answer is
+// Changes: add, edit, turn off/on, delete, presets and reset. Each change is sent once: a lost answer is
 // held by core (lock computer.firewall, firewall.data.ts) and shown as "may have gone through" with Check again
 // (reads only) and a warned Dismiss of that one hold, never as failed. While any firewall change of this computer is
 // held, or one is on its way, every other firewall change of it waits: rules have no id, so one change at a time
@@ -19,7 +19,7 @@
 // A block that touches SSH (22) or a Hoody kit port needs the computer's name typed: that traffic arrives from the
 // host, so blocking it can cut the computer off from the Hub.
 import { firewallSource, FW_LOCK, useAddRule, useFirewall, useRemoveRule, useResetFirewall, useToggleRule, type RuleVars, type ToggleVars } from '../firewall.data';
-import { heldChanges, sendingChanges, useChangesVersion, useRealms, type HeldChange } from '@core';
+import { alive, capture, heldChanges, onAuthPurge, sendingChanges, useChangesVersion, useCore, useRealms, type Ctx, type HeldChange } from '@core';
 import { readProblem, refusalOf, unreadableIn, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
 import type { T, Outcome } from './Firewall.pure';
 export { readProblem, shownOrder, refusalOf, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
@@ -135,7 +135,15 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   // rule, the Internet access group): losing it stops the rest, as another change starting does.
   const canWriteRef = useRef(canWrite);
   canWriteRef.current = canWrite;
-  const waitNow = () => !canWriteRef.current || busyRef.current || holdsOf(realm, c.id).length > 0 || sendingOf(realm, c.id) > 0;
+  // A change of several steps (an edit's remove, a preset's rules, the Internet access group) belongs to the view it
+  // started in: once this section is gone (another tab or computer shown) or the context it started in ended (account,
+  // realm or computer switched: core's alive), no later step is read or sent. `ctx` is the one captured at its start.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const waitNow = (ctx?: Ctx) => !mounted.current || (!!ctx && !alive(ctx)) || !canWriteRef.current || busyRef.current || holdsOf(realm, c.id).length > 0 || sendingOf(realm, c.id) > 0;
   const waitText = () => (canWriteRef.current ? t('fw.wait', { name: c.name }) : t('ni.reason.noWrite', { name: c.name }));
   const [editing, setEditing] = useState<Editing | null>(null);
   const [formOutcome, setFormOutcome] = useState<FormOutcome | undefined>(undefined);
@@ -160,8 +168,9 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   // The timer depends on the stable refetch only, so other renders (typing in a form) never restart its countdown.
   // Its deadline lives per realm and computer (agentPolls), so a late 'sent' reaches whichever Firewall shows the
   // computer then, and another computer never polls for it.
-  const pollUntil = useAgentPoll(agentKey(realm, c.id));
-  const agentAsk = useFirewallAsk(c, realm, l, q.isError, { run: () => void q.refetch(), busy: q.isFetching });
+  const account = useCore().account ?? '';
+  const pollUntil = useAgentPoll(agentKey(account, realm, c.id));
+  const agentAsk = useFirewallAsk(c, account, realm, l, q.isError, { run: () => void q.refetch(), busy: q.isFetching });
   const withAskIfRead = (a: SectionActions) => (l && !q.isPending ? withAskAgent(a, agentAsk.action) : a);
   const refetch = q.refetch;
   useEffect(() => {
@@ -216,14 +225,17 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   }, [left, l, q.isSuccess, holds.length, t]);
 
   const send = async (run: () => Promise<Outcome>): Promise<Outcome> => {
+    const ctx = capture();
     busyRef.current = true;
     setBusy(true);
-    // A new send replaces the last action's line: an old "nothing was changed" must not sit beside a hold (C9).
+    // A new send replaces the last action's line: an old "nothing was changed" must not sit beside a hold.
     setNotice(null);
     const r = await run().catch((): Outcome => ({ outcome: 'pending' }));
     busyRef.current = false;
     setBusy(false);
-    void q.refetch();
+    // The list reads again only for the section that sent, in the context it sent in; a section gone since (another
+    // tab or computer shown, the account ended) reads nothing (core's change still marks its reads stale).
+    if (mounted.current && alive(ctx)) void q.refetch();
     return r;
   };
   const refusalText = (r: Outcome) => t(`fw.refused.${refusalOf(r)}`, { name: c.name });
@@ -236,13 +248,14 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   /** The second step of an edit: remove the old rule once a fresh read shows the new one and names the old alone.
    *  While it reads and removes, the page says it is working; "the old rule is still there" (`left`, with Remove it)
    *  is set only once the old rule is known to stay or the remove's outcome is unknown or refused. */
-  const removeOld = async (lf: Left) => {
-    if (waitNow()) {
+  const removeOld = async (lf: Left, ctx: Ctx = capture()) => {
+    if (waitNow(ctx)) {
       setLeft(lf);
       return sayWait();
     }
     setNotice({ tone: 'neutral', text: t('fw.edit.working') });
     const res = await q.refetch();
+    if (!mounted.current || !alive(ctx)) return;
     // Only a successful fresh read counts: a failed refetch still carries the cached list.
     const fresh = res.isSuccess ? res.data : undefined;
     if (!fresh) {
@@ -273,7 +286,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       setNotice({ tone: 'warn', text: m.first ? t('fw.left.notAlone', { count: m.others }) : t('fw.left.notFirst') });
       return;
     }
-    if (waitNow()) {
+    if (waitNow(ctx)) {
       setLeft(lf);
       return sayWait();
     }
@@ -286,13 +299,14 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       setNotice({ tone: 'neutral', text: t('fw.edit.done') });
       return;
     }
-    // Unknown (C9: held, never resent; a read settles it) or refused: the old rule may still be there.
+    // Unknown (held, never resent; a read settles it) or refused: the old rule may still be there.
     setLeft(lf);
     if (isPending(r)) setNotice(null);
     else setNotice({ tone: 'danger', text: refusalText(r), error: r });
   };
 
   const submit = async (e: Editing) => {
+    const ctx = capture();
     const rule = ruleOfForm(e.form);
     setFormOutcome(undefined);
     if (waitNow()) {
@@ -329,7 +343,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
     const r = await send(() => muts[plan.add.direction].add.mutateAsync({ ...addVars(plan.add) }));
     if (r.outcome === 'done') {
       setEditing(null);
-      await removeOld(lf);
+      await removeOld(lf, ctx);
     } else if (isPending(r)) {
       // The add may have gone through: its hold says so; the old rule stays until it is checked.
       setEditing(null);
@@ -368,8 +382,9 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
     if (r.outcome !== 'done' && !isPending(r)) setNotice({ tone: 'danger', text: refusalText(r), error: r });
   };
   const runPreset = async (rules: FwRule[]) => {
+    const ctx = capture();
     setAsk(null);
-    if (waitNow()) return sayWait();
+    if (waitNow(ctx)) return sayWait();
     const have = new Set(l ? [...l.ingress, ...l.egress].map(exactKey) : []);
     let added = 0;
     for (const [i, rule] of rules.entries()) {
@@ -378,7 +393,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
         continue;
       }
       // Each send is judged at its own moment: a change of this computer that started meanwhile stops the rest.
-      if (i > 0 && waitNow()) {
+      if (i > 0 && waitNow(ctx)) {
         setNotice({ tone: 'warn', text: `${t('fw.preset.partial', { done: added, total: rules.length, count: rules.length })} ${canWriteRef.current ? t('fw.preset.stoppedWait', { name: c.name }) : t('ni.reason.noWrite', { name: c.name })}` });
         return;
       }
@@ -402,7 +417,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
     } else if (!isPending(r)) setNotice({ tone: 'danger', text: refusalText(r), error: r });
   };
 
-  // No internet: one rule change at a time, each sent once (C9). Before EVERY change the page reads the rules
+  // No internet: one rule change at a time, each sent once. Before EVERY change the page reads the rules
   // again (awaited), checks that no other firewall change of this computer started meanwhile (core's lock is per rule,
   // so it does not keep a Reset or another rule's change apart), and decides the next change from that read alone
   // (nextStep). The first change that does not go stops the run; a lost answer is held by core, never resent.
@@ -411,21 +426,22 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   const runGroup = async (mode: 'on' | 'off') => {
     setNiAsk(null);
     if (!canWrite) return;
+    const ctx = capture();
     setGroupRun(mode);
     try {
-      await runGroupSteps(mode);
+      await runGroupSteps(mode, ctx);
     } finally {
       setGroupRun(null);
     }
   };
-  const runGroupSteps = async (mode: 'on' | 'off') => {
+  const runGroupSteps = async (mode: 'on' | 'off', ctx: Ctx) => {
     const stoppedAt = (n: number) => (n > 0 ? `${t('ni.stopped', { count: n })} ` : '');
     let done = 0;
     for (;;) {
-      if (waitNow()) return done ? setNotice({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` }) : sayWait();
+      if (waitNow(ctx)) return done ? setNotice({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` }) : sayWait();
       const res = await q.refetch();
       const fresh = res.isSuccess ? res.data : undefined;
-      if (waitNow()) return done ? setNotice({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` }) : sayWait();
+      if (waitNow(ctx)) return done ? setNotice({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` }) : sayWait();
       const next = fresh ? nextStep(fresh, mode) : ({ kind: 'unknown' } as const);
       if (next.kind === 'unknown') return setNotice({ tone: 'warn', text: `${stoppedAt(done)}${t('ni.readFailed')}` });
       if (next.kind === 'blocked') return setNotice({ tone: 'warn', text: `${stoppedAt(done)}${t(next.why === 'twins' ? 'ni.blockedErr' : 'ni.blockedOther')}` });
@@ -888,13 +904,31 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
   );
 }
 
-// After a question reached the Agent its tools may change these rules: the list re-reads until this deadline, per realm
-// and computer (module state, so leaving a computer and coming back keeps it; a reload forgets it). The question and
-// its C9 hold are the kit's (useAskAgent).
-const agentKey = (realm: string | null | undefined, computer: string) => `${realm ?? ''}|${computer}`;
+// After a question reached the Agent its tools may change these rules: the list re-reads until this deadline, per
+// account, realm and computer (module state, so leaving a computer and coming back keeps it; a reload forgets it, and
+// so does the account's end: core's auth purge). The question and its unknown-outcome hold are the kit's (useAskAgent).
+const agentKey = (account: string, realm: string | null | undefined, computer: string) => `${account}|${realm ?? ''}|${computer}`;
 const agentPolls = new Map<string, number>();
 const pollListeners = new Set<() => void>();
+let pollPurgeHooked = false;
+// The session a question was asked in (moved by each auth purge): a "sent" answering an older session's question
+// writes no deadline, even once the same account signs in again.
+let pollEpoch = 0;
+function hookPollPurge(): void {
+  if (pollPurgeHooked) return;
+  pollPurgeHooked = true;
+  try {
+    onAuthPurge(() => {
+      pollEpoch++;
+      agentPolls.clear();
+      for (const fn of pollListeners) fn();
+    });
+  } catch {
+    /* a unit test's partial @core mock has no purge; the app's core always does */
+  }
+}
 function setAgentPoll(key: string, until: number) {
+  hookPollPurge();
   agentPolls.set(key, until);
   for (const fn of pollListeners) fn();
 }
@@ -903,6 +937,17 @@ const subscribeAgentPolls = (fn: () => void) => {
   return () => pollListeners.delete(fn);
 };
 const useAgentPoll = (key: string) => useSyncExternalStore(subscribeAgentPolls, () => agentPolls.get(key) ?? 0, () => agentPolls.get(key) ?? 0);
+/** The outcome handler of a question asked now (the render the press used): its "sent" starts the re-reads only while
+ *  the session it was asked in lasts and the asking account is still the one shown. */
+function pollOnSent(key: string, account: string): (o: string) => void {
+  hookPollPurge();
+  const epoch = pollEpoch;
+  return (o) => {
+    if (o === 'sent' && epoch === pollEpoch && (capture().account ?? '') === account) setAgentPoll(key, Date.now() + AGENT_POLL_MS);
+  };
+}
+/** Tests only: the re-read deadlines as a sent question writes them, their key and a question's outcome handler. */
+export const agentPollTesting = { key: agentKey, set: setAgentPoll, get: (key: string) => agentPolls.get(key), onSent: pollOnSent };
 /** Tests: forget every computer's Agent question and re-read deadline. */
 export function resetAgentStartsForTests(): void {
   agentPolls.clear();
@@ -917,9 +962,9 @@ export function resetAgentStartsForTests(): void {
  * change; the list re-reads like any other change. While the last read failed (stale), nothing is asked: a snapshot
  * would describe rules not read now.
  */
-function useFirewallAsk(c: Computer, realm: string | null | undefined, l: FwList | undefined, stale: boolean, reread: { run: () => void; busy: boolean }) {
+function useFirewallAsk(c: Computer, account: string, realm: string | null | undefined, l: FwList | undefined, stale: boolean, reread: { run: () => void; busy: boolean }) {
   const t = useStrings(strings);
-  const key = agentKey(realm, c.id);
+  const key = agentKey(account, realm, c.id);
   const explainStart = l ? agentStartOf({ kind: 'explain' }, c.name, l, t) : null;
   return useAskAgent({
     askKey: `firewall:${key}`,
@@ -941,7 +986,8 @@ function useFirewallAsk(c: Computer, realm: string | null | undefined, l: FwList
         return st.fits ? { q: { text: st.text, context: st.context } } : { problem: t('fw.agent.tooLong') };
       },
     },
-    onOutcome: (o) => { if (o === 'sent') setAgentPoll(key, Date.now() + AGENT_POLL_MS); },
+    // A late answer after the account changed or its session ended starts no re-read for the next one.
+    onOutcome: pollOnSent(key, account),
     after: (
       <>
         {/* A plain summary from the rules alone (no AI), so an Agent answer is never the only one. */}

@@ -1,4 +1,4 @@
-// C9: every Dismiss on this page frees the send the band showed when its question was opened,
+// Every Dismiss on this page frees the send the band showed when its question was opened,
 // through real core. A later send of the same change (H2, same sender) that takes H1's place while the question is
 // open stays held, and the legitimate Dismiss frees exactly its own hold. Run's band, the drawer/dialog bands
 // (runner.ts) and the Programs row menu all go through it.

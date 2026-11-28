@@ -8,8 +8,8 @@
   You Nov 2, 2026, 12:00 PM
   The invoice for October lists Germany, but my billing address is in Austria.
 
- We'll answer here. You'll get a notice when we reply.
  ──────────────────────────────────────────────────────────────────────────────
+ We'll answer here. You'll get a notice when we reply.
  │ ✗ This didn't go through
  │   Support is taking no new messages until 12:00 AM (midnight UTC).
  │   ▸ Details

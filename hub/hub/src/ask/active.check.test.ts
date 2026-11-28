@@ -1,4 +1,4 @@
-// Check status for a message / turn / create / stop request, over a SCRIPTED engine. The rule (C9):
+// Check status for a message / turn / create / stop request, over a SCRIPTED engine. The rule:
 // a Check names ONE request by its key AND its kind. A row answers it only when its request key and kind are the named ones
 // (never by row id, never "whichever row is unknown"); the wait keeps that identity and looks it up again on every snapshot, so a
 // row that is replaced, republished under another key or gone answers `unknown`, never the replacement's outcome; the journal
@@ -50,7 +50,7 @@ const entry = (over: Record<string, unknown> = {}) => ({ k: 'kA', kind: 'message
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
-/** One unknown follow-up row A (via command = kind message), the case two earlier bugs were found on. */
+/** One unknown follow-up row A (via command = kind message). */
 const rowA = () => user('u1', 'unknown', { key: 'kA', via: 'command' });
 
 describe('a Check never answers with another request\'s outcome', () => {

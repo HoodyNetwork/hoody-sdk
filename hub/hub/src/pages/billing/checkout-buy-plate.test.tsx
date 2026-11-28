@@ -1,6 +1,6 @@
-// Vitest: Buy a plan's top plate (the first two zones of the drawer). A calm Verdict named
-// "What you get" says what the purchase does, the quote's own co.newServer note, and, when the person has one, that
-// the free server stays; its facts are the plan's spec rows. Each of those facts is said once: co.newServer leaves the
+// Vitest: Buy a plan's top plate. A calm Verdict says what the purchase does, the quote's own co.newServer note, and,
+// when the person has one, that the free server stays; the term and the money follow it, and the plan's spec rows are
+// the What you get section under the money. Each of those facts is said once: co.newServer leaves the
 // notes list, the free-server line leaves the loose hint. Every other note still shows, under the money lines. The
 // other checkouts keep their "What you get" section. The money is two Ledgers: the order
 // (Plan, then Charged now as the total) and the wallet (its lines, then a "Short by" warn row with the gate's number and
@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { formatStorage } from '@kit/format';
-import { cents } from './logic';
+import { cents, day } from './logic';
 import { resetUnknownCheckouts } from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -25,18 +25,21 @@ const openBuy = (state?: string) => open('?checkout=buy&plan=fam-plus', strings[
 const valueOf = (facts: HTMLElement, label: string) => within(facts).getByText(label).parentElement?.querySelector('dd')?.textContent ?? null;
 const fill = (key: string, v: Record<string, string | number>) => Object.entries(v).reduce((s, [k, x]) => s.replace(`{{${k}}}`, String(x)), key);
 
-describe('Buy a plan: the What you get plate', () => {
-  it('a Verdict, not a section, says the purchase adds a server and holds the plan specs', async () => {
+describe('Buy a plan: the top plate and What you get', () => {
+  it('a calm Verdict says what the purchase does, the term and the money come next, What you get after the money', async () => {
     const dialog = await openBuy();
-    const plate = within(dialog).getByRole('group', { name: strings['co.whatYouGet'] });
-    expect(within(dialog).queryByRole('region', { name: strings['co.whatYouGet'] })).toBeNull();
+    const plate = within(dialog).getByRole('group', { name: strings['co.buyLabel'] });
     expect(plate.textContent).toContain(strings['co.newServer']);
-    expect(valueOf(plate, strings['buy.resCpu'])).toBe('2');
-    expect(valueOf(plate, strings['buy.resRam'])).toBe(formatStorage(4));
-    expect(valueOf(plate, strings['buy.resAi'])).toBe('×4');
-    // What you get, then what you pay.
+    // The plate is one sentence: no spec facts in it.
+    expect(plate.querySelector('dt')).toBeNull();
+    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    expect(valueOf(facts, strings['buy.resCpu'])).toBe('2');
+    expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(4));
+    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '4'));
+    // The plate, then what you pay, then what you get.
     const summary = within(dialog).getByLabelText(strings['co.summary']);
     expect(plate.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('says "adds a new server" once: the plate has it, the notes list does not', async () => {
@@ -48,14 +51,17 @@ describe('Buy a plan: the What you get plate', () => {
   it('every other note of the quote still shows, under the money lines', async () => {
     const dialog = await openBuy();
     const summary = within(dialog).getByLabelText(strings['co.summary']);
-    const renew = within(dialog).getByText(fill(strings['co.renewsFromWallet'], { date: '23 Nov 2026', price: '$12.00' }));
+    // The fixture's renewal is a calendar month from now, in the page's own date format.
+    const next = new Date();
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    const renew = within(dialog).getByText(fill(strings['co.renewsFromWallet'], { date: day(next.toISOString()) ?? '', price: '$12.00' }));
     const hold = within(dialog).getByText(fill(strings['buy.hold'], { days: 7 }));
     for (const n of [renew, hold]) expect(summary.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('the free server line sits in the plate, once', async () => {
     const dialog = await openBuy();
-    const plate = within(dialog).getByRole('group', { name: strings['co.whatYouGet'] });
+    const plate = within(dialog).getByRole('group', { name: strings['co.buyLabel'] });
     const head = strings.keepsFree.split('{{server}}')[0]!;
     expect(plate.textContent).toContain(head);
     expect((dialog.textContent ?? '').split(head)).toHaveLength(2);
@@ -67,14 +73,21 @@ describe('Buy a plan: the What you get plate', () => {
     const spoken = (within(dialog).getByRole('button', { name: strings['buy.confirm'] }).getAttribute('aria-describedby') ?? '').split(' ');
     const [band, ...more] = within(dialog).getAllByText(strings['buy.noRoom']).filter((el) => !spoken.includes(el.id));
     expect(more).toHaveLength(0);
-    const plate = within(dialog).getByRole('group', { name: strings['co.whatYouGet'] });
+    const plate = within(dialog).getByRole('group', { name: strings['co.buyLabel'] });
     expect(band!.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('short: the shortfall (Short by, Add funds) comes before What you get, so it is in view without scrolling', async () => {
+    const dialog = await openBuy('wallet-short');
+    const strip = dialog.querySelector<HTMLElement>('[data-ledger-strip]')!;
+    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    expect(strip.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('an upgrade keeps its What you get section and makes no plate', async () => {
     const dialog = await open('?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']);
     expect(within(dialog).getByRole('region', { name: strings['co.whatYouGet'] })).toBeTruthy();
-    expect(within(dialog).queryByRole('group', { name: strings['co.whatYouGet'] })).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: strings['co.buyLabel'] })).toBeNull();
   });
 });
 

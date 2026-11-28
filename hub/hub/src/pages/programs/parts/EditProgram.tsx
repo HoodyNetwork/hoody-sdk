@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Row } from '../logic';
 import { EMPTY_ADD, checkAdd } from '../sandbox/addform';
 import { editOut } from '../sandbox/busy';
-import { daemonText } from '../sandbox/data';
 import sbStrings from '../sandbox/strings.en.json';
 import strings from '../strings.en.json';
 import { checkEdit, dismissEditAttempt, editBusy, editHolds, editStore, readEditable, runEdit, useEditAttempts, type EditAttempt, type Editable } from './edit';
@@ -103,7 +102,7 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
     const holds = editHolds(target).filter((h) => h.own);
     for (const h of holds) {
       const k = opKey(part, `prog:${h.id}`);
-      if (!editBusy(editStore.get(k))) editStore.set(k, { id: h.id, name: h.name, mark: h.mark, target, status: 'unknown', ...(h.hold ? { hold: h.hold } : {}) });
+      if (!editBusy(editStore.get(k))) editStore.set(k, { id: h.id, name: h.name, fields: h.fields, mark: h.mark, target, status: 'unknown', ...(h.hold ? { hold: h.hold } : {}) });
     }
     const pre = `${part}|`;
     for (const [k, a] of editStore.snapshot()) {
@@ -157,12 +156,17 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
         }
         setAsked(null);
       },
-      taken: (rowKey) => (rows ?? []).filter((r) => r.key !== rowKey && r.key.startsWith('prog:')).map((r) => r.name),
+      // Names compare as stored (Row.fullName), never as the list shows them (cut to 80 characters): a cut name is
+      // the start of a longer one, not a taken name, while a whole name of any length is.
+      taken: (rowKey) => (rows ?? []).filter((r) => r.key !== rowKey && r.key.startsWith('prog:')).map((r) => r.fullName ?? r.name),
       save: (a, was, next) => {
         // The captured target, checked again at the press: nothing is sent for a drawer that no longer fits, or while
         // another change of the program is held or out.
         if (a !== asked || !fits || waiting) return;
         const k = opKey(a.part, a.key);
+        // A save of this drawer still being sent or read back: this press sends nothing and closes nothing (the
+        // drawer closes when that one settles).
+        if (editBusy(editStore.get(k))) return;
         const body = { ...(next.name !== was.name ? { name: next.name } : {}), ...(next.command !== was.command ? { command: next.command } : {}) };
         if (!('name' in body) && !('command' in body)) return;
         void runEdit(k, { id: a.id, name: next.name, command: next.command, body, target: a.target }).then((end) => {
@@ -209,7 +213,10 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
 
   const read = was === 'loading' ? null : was;
   const at = api.attempt(ask.key);
-  const busy = at?.status === 'working';
+  // Busy from the press until the save is known: being sent, and the read-back that follows it (unknown, checking).
+  // Nothing is typed, saved or closed meanwhile. An edit of the program not known yet (unknown) also refuses Save.
+  const busy = at?.status === 'working' || (at?.status === 'unknown' && !!at.checking);
+  const held = editBusy(at);
   const name = form.name.trim();
   const problems = checkAdd({ ...EMPTY_ADD, name: form.name, command: form.command }, api.taken(ask.key)).filter((p) => p.field === 'name' || p.field === 'command');
   const errOf = (f: 'name' | 'command') => {
@@ -230,14 +237,14 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
   };
   const onSave = () => {
     setShowErrors(true);
-    if (!read || !dirty || busy || waiting || problems.length) return;
+    if (!read || !dirty || held || waiting || problems.length) return;
     api.save(ask, read, { name, command: form.command });
   };
   const v = { name: ask.name || t('unnamed') };
-  const refusedText = at?.status === 'refused' ? daemonText(at.error) : '';
   const outcome =
     waiting ? <Outcome outcome="not_sent" title={t('ed.waits', v)} wrap /* noDetails: nothing was sent; Save waits for another change of the program to settle */ />
-    : at?.status === 'refused' ? <Outcome outcome="failed" title={refusedText ? t('ed.refusedText', { text: refusedText }) : t('ed.refused', v)} error={at.error} wrap />
+    // The headline is the Hub's own words; the computer's text stays under the kit's Details (error=).
+    : at?.status === 'refused' ? <Outcome outcome="failed" title={t('ed.refused', v)} error={at.error} wrap />
     : at?.status === 'notSent' ? <Outcome outcome="not_sent" title={t('op.refused')} wrap /* noDetails: core refused before the send, so there is no rejection */ />
     : showErrors && problems.length ? <Outcome outcome="not_sent" title={t('ed.fix')} wrap /* noDetails: the Hub's own checks of the form; nothing was sent */ />
     : undefined;
@@ -253,7 +260,7 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
       busy={busy}
       outcome={outcome}
       primary={
-        <Button variant="primary" onPress={onSave} isDisabled={!read || !dirty || busy || waiting} disabledReason={waiting ? t('ed.waits', v) : undefined}>
+        <Button variant="primary" onPress={onSave} isDisabled={!read || !dirty || held || waiting} disabledReason={waiting ? t('ed.waits', v) : undefined}>
           {busy ? t('ed.saving') : t('ed.save')}
         </Button>
       }
@@ -341,6 +348,6 @@ export function EditNote({ attempt: a, compact, onCheck, onDismiss }: EditNotePr
   const close = () => void onDismiss(a);
   if (a.status === 'notSent') return <OutcomeBanner kind="not_sent" body={t('op.refused')} onDismiss={close} /* noDetails: core refused before the send, so there is no rejection */ />;
   // The kit maps the rejection to its words and keeps the facts under Details.
-  if (a.error) return <OutcomeBanner kind="failed" title={t('ed.refused', v)} error={a.error} onDismiss={close} />;
+  if (a.error) return <OutcomeBanner kind="failed" title={t('ed.refused', v)} error={a.error} attempt={a} onDismiss={close} />;
   return <OutcomeBanner kind="failed" title={t('ed.refused', v)} body={t('rm.nothing')} onDismiss={close} /* noDetails: this refusal came with no rejection to show */ />;
 }

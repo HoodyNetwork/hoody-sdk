@@ -1,5 +1,5 @@
 // script-asks.ts: the stored copy of the scripts writer's unsettled asks (pages/scripts), so an ask whose outcome is
-// unknown survives a reload and is never sent twice (C9).
+// unknown survives a reload and is never sent twice.
 //
 // Contract, in plain words:
 //   - One registered key, hub.v3.script-asks (registry.ts: purge false, forget true: no auth purge removes it, a
@@ -24,7 +24,7 @@
 //     dropScriptAsks before signOutForgetting (writes refuse once the account is going): lifecycle.ts
 //     signOutForgettingAsks, which signs out whatever the drop answered. An ask the drop could not remove stays stored
 //     under that account id (secret-free, read only by that account at its next sign-in): no purge drops an ask whose
-//     outcome is unknown (C9), a sign-out included.
+//     outcome is unknown, a sign-out included.
 //   - Never call these from inside underChangeStore: the lock is not reentrant, so the write would wait forever.
 //   - New script drafts (pages/scripts/new) keep one DraftRecord per
 //     draft in the same value, under `drafts` (same account rule, same lock, same compare-and-set on the whole record): its

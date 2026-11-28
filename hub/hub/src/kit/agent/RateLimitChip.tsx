@@ -8,7 +8,8 @@
 // no frame yet) and mounts the chip only on a Claude Code chat.
 import { useEffect, useState } from 'react';
 import { StatusPill, type Tone } from '../data/Display';
-import { LOCALE, useStrings } from '../strings';
+import { hubLocale } from '../lang';
+import { useStrings } from '../strings';
 import { rateLimitBand, rateLimitBlocked, rateLimitNextChange, rateLimitPercent, rateLimitViewAt, type RateLimitBand, type RateLimitReading, type RateLimitView } from './rateLimit';
 import strings from './RateLimitChip.strings.en.json';
 
@@ -47,7 +48,7 @@ export function rateLimitResetText(resetsAt: number, nowMs: number): string {
   const at = new Date(resetsAt * 1000);
   // Built per call, not at load: kit modules do nothing at load (kitpure.conformance.test.ts).
   const today = at.toDateString() === new Date(nowMs).toDateString();
-  return new Intl.DateTimeFormat(LOCALE, { ...(today ? {} : { weekday: 'short' as const }), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+  return new Intl.DateTimeFormat(hubLocale(), { ...(today ? {} : { weekday: 'short' as const }), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 
 /** The chip's words for a view (after the TUI's chip): a refusal names the wait, not the

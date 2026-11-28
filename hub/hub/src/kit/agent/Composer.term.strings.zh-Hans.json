@@ -1,0 +1,11 @@
+{
+  "keys": "Enter 发送 · Alt+Enter 或 Ctrl+J 换行 · / 命令 · @ 文件 · PgUp 滚动",
+  "attach": "附加文件",
+  "pathLabel": "文件路径：",
+  "remove": "移除",
+  "file.not_found": "{{path}}：文件不存在。",
+  "file.not_file": "{{path}} 不是文件。",
+  "file.too_big": "{{path}} 太大，无法附加。",
+  "file.unreadable": "无法读取 {{path}}。",
+  "file.unsupported": "这里不支持按路径附加文件。"
+}

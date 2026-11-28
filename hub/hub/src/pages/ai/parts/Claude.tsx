@@ -5,16 +5,30 @@
 // A setup terminal that showed nothing ("nothing seems to appear"): the terminal shows inline at once (the Board's Frame: its sandbox lets a
 // link Claude prints open a new tab), addressed exactly as a Board tile (useInlineProgramUrls: the Hub's palette, no
 // terminal toolbar; Open in a new tab gets the plain address), resizable by its bottom edge (kit Splitter), and while it
-// waits the page reads Claude Code again on its own (useSetupWatch) until the step reads done.
+// waits the page reads Claude Code again on its own (useSetupWatch) until the step reads done. The terminal may read this
+// device's clipboard (paste into it) only when the platform says the computer's project is the signed-in account's own
+// (core useOwnProject, read once per project from the moment the section shows); another account's project, a failed
+// read or one still out: no clipboard-read, and the frame is drawn again when the answer changes the grant.
 // Layout: the state and use rows (SettingGroup), then the setup step as its own block (SubSection: one
-// sentence, the terminal, then one row of actions), then the copies to other computers.
-import { capture, hostEnv } from '@core';
-import { Button, CopyField, EmptyState, ErrorState, InlineActions, OutcomeBanner, SettingGroup, SettingRow, Skeleton, Splitter, SubSection, TextButton, useStrings, type AnyAction } from '@kit';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+// sentence, the sign-in link and the code field while a sign-in waits, the terminal, then one row of actions), then
+// the copies to other computers.
+// The terminal is drawn BEFORE its command is typed (typeSetup `ready`): the frame attaches and sizes the terminal first
+// (waitAttached, at most 10 s), so Claude prints at the width the person sees and the link in the terminal is not cut.
+// A sign-in's link is also shown by the page itself (SignInAssist): read from the terminal's own byte output, never its
+// screen, accepted only when it is one of Claude's own sign-in pages (claudeLink.ts), with Copy link and Open sign-in
+// page. The code Claude then gives is pasted in a field here and typed into the terminal for the person, once, with
+// Enter (sendCode), and only while the terminal's last line is Claude's prompt for it (else nothing is typed and the
+// page says so: a code typed at a shell prompt would run as a command). The field is emptied once the code was typed
+// and the code is kept nowhere. A write whose answer was lost is "may have gone through": Check again reads Claude
+// Code's sign-in, and no other code is sent meanwhile. The link watch goes on while the sign-in waits and reads
+// only what was printed since the command was last typed, so a command run again shows its new link, never the old.
+import { capture, hostEnv, useOwnProject } from '@core';
+import { Band, Button, CopyField, EmptyState, ErrorState, InlineActions, OutcomeBanner, SettingGroup, SettingRow, Skeleton, Splitter, StatusLine, SubSection, TextButton, TextField, useStrings, type AnyAction } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Frame, useInlineProgramUrls } from '../../board/links';
-import { isStale, type Api, type TermOwned } from '../api';
+import { isStale, type Api, type TermApi, type TermOwned } from '../api';
 import { checkClaude, sendClaude, stopClaude, useHeldClaude, type ClaudeChange } from '../claudeHold';
-import { closeSetup, setupDone, typeSetup, type SetupStep } from '../flows-claude';
+import { attachedCount, checkSetupCreate, closeSetup, readSignInLink, sendCode, setupDone, signInCodeOf, typeSetup, waitAttached, type SetupStep } from '../flows-claude';
 import { claudeCard, claudeOf, COMMANDS } from '../logic';
 import strings from '../strings.en.json';
 import type { ModelAt } from '../modelHold';
@@ -23,6 +37,7 @@ import type { ClaudeState } from '../types';
 import { ClaudeCopies, ClaudeTransfer } from '../models/claude/Transfer';
 import { useAi } from './ctx';
 import { failedUi, pendingUi, type Ui } from './outcome';
+import { setupCreates, setupKey, type SetupCreate } from './setupCreates';
 import s from './parts.module.css';
 
 /** The setup watch: one read of Claude Code every POLL_MS, never two at once, for at most POLL_MAX reads (10 min). */
@@ -65,6 +80,149 @@ function useSetupWatch(on: boolean, where: string, api: Api, realm: string | nul
 }
 
 const noop = () => undefined;
+
+/** The link watch: one read of the terminal's output every LINK_MS for LINK_READS reads (30 s), then one every
+ *  LINK_SLOW_MS for LINK_SLOW_READS more (15 min), for as long as the sign-in waits. It never stops at the first link:
+ *  the command run again in the terminal prints a new one, and the page shows the newest. */
+export const LINK_MS = 1_000;
+export const LINK_READS = 30;
+export const LINK_SLOW_MS = 5_000;
+export const LINK_SLOW_READS = 180;
+
+type Nap = (ms: number) => Promise<void>;
+/** Whether the Hub's page is hidden now (a background tab); a host that cannot say is taken as shown. */
+const pageHidden = (): boolean => {
+  try {
+    return hostEnv().visible() === false;
+  } catch {
+    return false;
+  }
+};
+type Drawn = 'frame' | 'none' | 'gone';
+type LinkState = { phase: 'looking' | 'none' } | { phase: 'found'; url: string };
+
+/** While a sign-in waits in the setup terminal: the sign-in link, read from the terminal's output (never its screen),
+ *  with Copy link and Open sign-in page; then the field for the code Claude gives back, typed into the terminal once
+ *  with Enter. Mounted only while that sign-in waits, so the link, the field and every note go with it. */
+function SignInAssist({ term, primary, nap, held, onUnknown }: { term: { owned: TermOwned; api: TermApi }; primary: boolean; nap: Nap; held: boolean; onUnknown: (owned: TermOwned) => void }) {
+  const t = useStrings(strings);
+  // The computer and realm this sign-in is on: a read made once core shows another one is not this sign-in's.
+  const at = useRef(shownAt());
+  // One send at a time, held from the press itself (a second press in the same tick finds it).
+  const out = useRef(false);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => { live.current = false; };
+  }, []);
+  const [round, setRound] = useState(0);
+  const [link, setLink] = useState<LinkState>({ phase: 'looking' });
+  useEffect(() => {
+    let on = true;
+    // The read on its way is aborted when the step goes (or Look again starts another round): none is left running.
+    const stop = new AbortController();
+    setLink({ phase: 'looking' });
+    void (async () => {
+      let shown = false;
+      for (let i = 0; i < LINK_READS + LINK_SLOW_READS; i += 1) {
+        await nap(i < LINK_READS ? LINK_MS : LINK_SLOW_MS);
+        if (!on) return;
+        // A page nobody is looking at reads nothing: the watch waits (this turn is not counted) until it shows again.
+        if (pageHidden()) {
+          i -= 1;
+          continue;
+        }
+        // A read that cannot be made changes nothing: a link already shown stays, and the terminal stays the way.
+        const r = await readSignInLink(term.api, term.owned, stop.signal).catch(() => ({ state: 'unread' as const }));
+        if (!on || r.state === 'stale') return;
+        if (r.state === 'link') {
+          const url = r.url;
+          shown = true;
+          setLink((was) => (was.phase === 'found' && was.url === url ? was : { phase: 'found', url }));
+        } else if (r.state === 'none' && shown) {
+          // The command was typed again and its link is not printed yet: the old link is spent. Looking starts over.
+          shown = false;
+          i = -1;
+          setLink({ phase: 'looking' });
+        } else if (!shown && i === LINK_READS - 1) setLink({ phase: 'none' });
+      }
+    })();
+    return () => {
+      on = false;
+      stop.abort();
+    };
+  }, [term.api, term.owned, round, nap]);
+
+  // The code lives in the field only: it is emptied once it was typed (or may have been), and nothing else holds it.
+  const [code, setCode] = useState('');
+  const [shape, setShape] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState<'sent' | 'typed' | 'failed' | 'noPrompt' | null>(null);
+  // A send whose answer was lost is the section's hold (`held`, kept by ClaudeBody beside the terminal it is for):
+  // this part goes when the section shows an error and comes back new, and the hold must not go with it.
+  const send = async () => {
+    if (out.current || sending || held) return;
+    const c = signInCodeOf(code);
+    if (c === null) return setShape(true);
+    out.current = true;
+    setSending(true);
+    setNote(null);
+    setShape(false);
+    const r = await sendCode(term.api, term.owned, c, nap, () => !live.current || shownAt() !== at.current).finally(() => { out.current = false; });
+    if (!live.current) return;
+    setSending(false);
+    if (r === 'stale') return;
+    // Nothing was typed: the code stays in the field for the person to send once Claude asks for it.
+    if (r !== 'noPrompt') setCode('');
+    if (r === 'unknown') onUnknown(term.owned);
+    else setNote(r);
+  };
+  const open: AnyAction | null = link.phase === 'found' ? { id: 'signin-page', label: t('claude.linkOpen'), href: link.url, icon: 'external' } : null;
+  const sendAction = { id: 'send-code', label: t('claude.codeSend'), onPress: () => void send(), busy: sending, ...(held ? { disabledReason: t('claude.codeHeld') } : {}) };
+  // The terminal Hub stacks the code field and Send code: beside a masked field its button can be pushed under the
+  // field after a mouse press and out of a short drawer's rows. A row of its own, right under the field, is always
+  // where the eye and Tab go next. The line that says "looking" takes a row there only while it has words.
+  const stacked = hostEnv().browserPage !== true;
+  return (
+    <>
+      {(!stacked || link.phase === 'looking') && <StatusLine>{link.phase === 'looking' ? t('claude.linkLooking') : null}</StatusLine>}
+      {link.phase === 'found' ? (
+        <>
+          <CopyField label={t('claude.link')} value={link.url} copyName={t('claude.linkCopy')} />
+          {open && (primary ? <InlineActions actions={[]} primary={open} /> : <InlineActions actions={[open]} />)}
+        </>
+      ) : link.phase === 'none' ? (
+        <Band size="table" actions={<TextButton onPress={() => setRound((n) => n + 1)}>{t('claude.linkAgain')}</TextButton>}>{t('claude.linkNone')}</Band>
+      ) : null}
+      <TextField
+        label={t('claude.code')}
+        value={code}
+        onChange={(v) => {
+          setCode(v);
+          setShape(false);
+        }}
+        mono
+        // A one-time code: the terminal Hub draws it masked, keeps it out of its screen reads and of Undo.
+        // Masked, and emptied when the Hub locks or its context ends (the kit's secret entry), on the web as well.
+        type="password"
+        autoComplete="one-time-code"
+        isDisabled={sending}
+        errorMessage={shape ? t('claude.codeShape') : undefined}
+        {...(stacked ? {} : { action: sendAction })}
+      />
+      {stacked && <InlineActions actions={[sendAction]} />}
+      {held ? null : note === 'sent' ? (
+        <Band size="table" tone="ok">{t('claude.codeSent')}</Band>
+      ) : note === 'typed' ? (
+        <Band size="table" tone="warn" /* noDetails: the write of Enter was refused with no reason a person can use; the sentence says what to do */>{t('claude.codeTyped')}</Band>
+      ) : note === 'noPrompt' ? (
+        <Band size="table" tone="warn" /* noDetails: nothing was refused; the terminal is not at Claude's prompt, and the sentence says what to do */>{t('claude.codeNoPrompt')}</Band>
+      ) : note === 'failed' ? (
+        <OutcomeBanner kind="failed" body={t('claude.codeFailed')} /* noDetails: the terminal answers only that the write was refused; the sentence says what to do */ />
+      ) : null}
+    </>
+  );
+}
 
 /** The setup terminal's height: dragged or stepped by its bottom edge between these, in CSS pixels. */
 export const TERM_H = { min: 160, max: 720, initial: 288 } as const;
@@ -118,15 +276,58 @@ const shownAt = (): string => `${shownComputer()}\n${capture().realm}`;
 
 function ClaudeBody({ copies = true }: { copies?: boolean }) {
   const t = useStrings(strings);
-  const { m, api, reload } = useAi();
+  const { m, api, reload, env } = useAi();
+  // The waits of the setup (the attach wait, the link watch): the page's own clock, which fixtures shorten.
+  const envNow = useRef(env);
+  envNow.current = env;
+  const nap = useCallback<Nap>((ms) => (typeof envNow.current?.sleep === 'function' ? envNow.current.sleep(ms) : new Promise<void>((r) => setTimeout(r, ms))), []);
   const [busy, setBusy] = useState<string | null>(null);
   const [ui, setUi] = useState<Ui | null>(null);
   // The setup step's own feedback, apart from the backend change's (ui), kept with the step it is for: a setup press never
   // touches a pending change's banner, and a fresh read that no longer asks for that step drops it.
   const [setupUi, setSetupUi] = useState<(Ui & { step: SetupStep }) | null>(null);
   const [typed, setTyped] = useState<SetupStep | null>(null);
+  // The terminal a press made (or reuses), drawn while its command is not typed yet: the frame attaches first.
+  const [opening, setOpening] = useState<{ step: SetupStep; owned: TermOwned } | null>(null);
+  // Told once the opening terminal is drawn: 'frame' when a frame shows it, 'none' where no frame can (the terminal
+  // Hub, a computer with no address for it: the command is typed at once), 'gone' when the section does not show that
+  // step now (it goes, loads again, or Claude Code's state moved on: nothing is typed).
+  const drawnTold = useRef<((frame: Drawn) => void) | null>(null);
+  // Whether THIS render draws the setup terminal's frame: set where the frame is rendered, false on every other path.
+  const frameShown = useRef(false);
+  frameShown.current = false;
+  // The setup step THIS render shows (its block, opening or waiting); null on every other path (an early return,
+  // another step due, the step done). A press types nothing once its step is no longer the one shown.
+  const stepShown = useRef<SetupStep | null>(null);
+  stepShown.current = null;
+  // The setup press on its way, held from the press itself: a second press in the same tick finds it.
+  const pressing = useRef<number | null>(null);
   const [manual, setManual] = useState(false);
-  const owned = useRef<TermOwned | null>(null);
+  // The setup terminal this section made, with the calls pinned to the computer it was made on (the press's own), so its
+  // cleanup closes THAT terminal there whatever the section shows by then.
+  const owned = useRef<{ owned: TermOwned; api: TermApi } | null>(null);
+  // A sign-in code whose write got no answer, kept here beside the terminal it was typed into, not in the part
+  // that draws the field: that part goes while the section shows an error, and the hold must outlive it. It holds every
+  // other code back until Check again proves the sign-in or the person stops tracking it, and it goes when its terminal
+  // is closed (another computer or realm, the section closed). The same object for as long as it lasts: the banner's
+  // Stop tracking question is bound to it. What the last Check again found is kept beside it, for that hold only.
+  const [codeHold, setCodeHold] = useState<{ owned: TermOwned; at: string } | null>(null);
+  const [codeStill, setCodeStill] = useState<{ owned: TermOwned } | null>(null);
+  const [checkingCode, setCheckingCode] = useState(false);
+  const readingCode = useRef(false);
+  // The section's press number when the hold was made: a Check again answered after the section moved on is dropped.
+  const codeAttempt = useRef(0);
+  // A create whose answer was lost is the computer's record (setupCreates), never this section's: a realm or computer switch
+  // and back still shows it, and only Check again (a read of that computer's terminal list) settles it.
+  useSyncExternalStore(setupCreates.subscribe, setupCreates.version, setupCreates.version);
+  // `drawn`: the computer this section draws; `drawnKey`: its record's key, with the account shown (setupKey).
+  const drawn = m.target ? `${m.target.project.id}\n${m.target.container.id}` : '';
+  const drawnKey = m.target ? setupKey(m.target.project.id, m.target.container.id) : '';
+  const lost = setupCreates.get(drawnKey);
+  const drawnNow = useRef(drawnKey);
+  drawnNow.current = drawnKey;
+  const [checkingSetup, setCheckingSetup] = useState(false);
+  const [stillSetup, setStillSetup] = useState<SetupCreate | null>(null);
   // The setup press now on its way. Leaving it (this section closes, or shows another computer or realm) raises the number:
   // that press then writes nothing more, closes a terminal it made, and its late answer is not taken. The press also
   // reads the computer and realm core shows itself (shownAt), so a change counts before this section has drawn it.
@@ -144,7 +345,10 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
   useEffect(
     () => () => {
       attempt.current += 1;
-      if (owned.current) void closeSetup(api, owned.current);
+      // A press waiting for its terminal to be drawn goes on (and closes the terminal it made: it has been left).
+      drawnTold.current?.('gone');
+      drawnTold.current = null;
+      if (owned.current) void closeSetup(owned.current.api, owned.current.owned);
     },
     [api],
   );
@@ -153,19 +357,37 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
   const was = useRef(where);
   useEffect(() => {
     if (was.current === where) return;
-    const sameComputer = was.current.split('|')[0] === where.split('|')[0];
     was.current = where;
     attempt.current += 1;
-    // A realm switch on the same computer: the terminal this section made there is closed (its sign-in step is not the new
-    // realm's to see or finish). On another computer the calls go to the new one, so the old terminal is left as it is.
-    if (sameComputer && owned.current) void closeSetup(api, owned.current);
+    // The terminal this section made is closed on the computer it was made on (its pinned calls): on a realm switch its sign-in
+    // step is not the new realm's to see or finish, and on another computer it is no longer this section's.
+    if (owned.current) void closeSetup(owned.current.api, owned.current.owned);
     owned.current = null;
+    // A press of the old computer still on its way is left (its number moved): it is told so now, and neither its
+    // spinner nor its lock is this computer's.
+    drawnTold.current?.('gone');
+    drawnTold.current = null;
+    pressing.current = null;
+    setBusy((b) => (b === 'setup' ? null : b));
+    // Its terminal is closed: the code's hold goes with it.
+    setCodeHold(null);
     setTyped(null);
+    setOpening(null);
     setUi(null);
     setSetupUi(null);
   }, [where, api]);
   // The setup terminal's addresses, as a Board tile of it (above the early returns: a hook).
-  const urls = useInlineProgramUrls('terminal', typed !== null && owned.current ? owned.current.n : null, m.target ?? null);
+  const urls = useInlineProgramUrls('terminal', typed !== null && owned.current ? owned.current.owned.n : opening ? opening.owned.n : null, m.target ?? null);
+  // Whether a frame can draw the terminal at all (a web page with an address for it); the opening press waits for the
+  // frame this render really draws (frameShown, set at the frame itself: an early return or another step draws none).
+  const canFrame = urls !== null && hostEnv().browserPage === true;
+  useEffect(() => {
+    if (!opening || !drawnTold.current) return;
+    drawnTold.current(stepShown.current !== opening.step ? 'gone' : frameShown.current ? 'frame' : canFrame ? 'gone' : 'none');
+    drawnTold.current = null;
+  });
+  // Its clipboard grant: only on the account's own project (above the early returns: a hook).
+  const own = useOwnProject(m.target?.project.id ?? '') === true;
   // The held change is shown once this tab's own send is done (busy); the change buttons stay off while it is held.
   const shown = busy !== null && busy !== 'setup' ? null : held;
 
@@ -187,7 +409,53 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
   // The banner is the hold's only reader here (Check again, Stop tracking), so it stays under the section's own words when
   // Claude Code's state cannot be read or the agent no longer lists Claude Code.
   const heldBanner = shown ? (
-    <OutcomeBanner kind="pending" body={pendingUi().message} onCheck={check} checking={checking} result={still === shown.id ? t('def.stillNot') : null} onDismiss={shown.inFlight ? undefined : () => void stopClaude(shown)} /* noDetails: a change whose answer never came has no rejection; Check again reads it back */ />
+    <OutcomeBanner kind="pending" body={pendingUi().message} onCheck={check} checking={checking} result={still === shown.id ? t('def.stillNot') : null} attempt={shown.id} onDismiss={shown.inFlight ? undefined : () => void stopClaude(shown)} /* noDetails: a change whose answer never came has no rejection; Check again reads it back */ />
+  ) : null;
+  // Check again for a lost create: one read of the terminal list on the computer the create went to (its pinned calls).
+  // Listed: a terminal with that number is there, its owner not proven, so nothing is typed into it and the next press opens
+  // another. Not listed: the next press asks for the same number again. Unreadable: still not known, the record stays.
+  const checkSetup = async () => {
+    const a = lost;
+    if (!a || a.phase !== 'unknown') return;
+    setCheckingSetup(true);
+    const r = await checkSetupCreate(a.calls, a.n).finally(() => setCheckingSetup(false));
+    if (setupCreates.get(a.key) !== a) return;
+    if (r === 'there') {
+      setupCreates.end(a, 'failed', 'there');
+      if (drawnNow.current === a.key) {
+        setManual(true);
+        setSetupUi({ kind: 'failed', message: t('claude.terminalThere'), step: a.step });
+      }
+    } else if (r === 'absent') setupCreates.set({ ...a, phase: 'retry' });
+    else if (r === 'unknown') setStillSetup(a);
+  };
+  // The lost create's band, built once: it is drawn in every return that can show this computer (an unreadable or unavailable
+  // Claude Code state too), since it is the record's only reader. Check again reads the terminal list; the warned Stop tracking
+  // (the kit's question, bound to this record) ends it while the page lives, and the next press then asks for a new terminal.
+  const lostBanner = lost?.phase === 'unknown' ? (
+    <OutcomeBanner kind="pending" body={t('claude.terminalUnknown')} onCheck={checkSetup} checking={checkingSetup} result={stillSetup === lost ? t('def.stillNot') : null} attempt={lost} onDismiss={() => { setupCreates.drop(lost); }} /* noDetails: a create whose answer never came has no rejection */ />
+  ) : null;
+  // The code's hold, for the terminal this section still has. Check again: one read of Claude Code on the computer the
+  // code was sent on, nothing sent, one at a time. Signed in ends the step; anything else keeps the hold. Drawn with
+  // the section's other holds, also when Claude Code's state cannot be read: it is this hold's only reader.
+  const codeHeld = codeHold !== null && owned.current?.owned === codeHold.owned ? codeHold : null;
+  const signedIn = () => {
+    setCodeHold(null);
+    setTyped(null);
+    reload();
+  };
+  const checkCode = async () => {
+    const h = codeHeld;
+    if (!h || !m.realm || readingCode.current || shownAt() !== h.at) return;
+    readingCode.current = true;
+    setCheckingCode(true);
+    const r = await api.acp(m.realm).finally(() => { readingCode.current = false; setCheckingCode(false); });
+    if (attempt.current !== codeAttempt.current || shownAt() !== h.at) return;
+    if (!isStale(r) && setupDone('login', claudeOf(r, null))) return signedIn();
+    setCodeStill(h);
+  };
+  const codeBanner = codeHeld ? (
+    <OutcomeBanner kind="pending" body={t('claude.codeUnknown')} onCheck={checkCode} checking={checkingCode} result={codeStill === codeHeld ? t('def.stillNot') : null} attempt={codeHeld} onDismiss={() => setCodeHold((x) => (x === codeHeld ? null : x))} /* noDetails: a write whose answer never came has no rejection; Check again reads the sign-in */ />
   ) : null;
   const cc = m.claude;
   // In the connect drawer (no copies): the rows are the plan step.
@@ -199,6 +467,8 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
       <>
         <ErrorState size="compact" title={t('claude.loadFailed')} onRetry={reload} />
         {heldBanner}
+        {lostBanner}
+        {codeBanner}
       </>
     );
   }
@@ -207,6 +477,8 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
       <>
         <SettingGroup><SettingRow label={t('claude.title')} help={t('cc.unavailable')} /></SettingGroup>
         {heldBanner}
+        {lostBanner}
+        {codeBanner}
       </>
     );
   }
@@ -219,11 +491,14 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
   if (setupUi && setupUi.step !== step) setSetupUi(null);
   // The typed panel belongs to the step it was typed for: an install done leaves the sign-in its own button again.
   const waiting = typed !== null && typed === step;
-  const term = waiting ? urls : null;
+  // The terminal is drawn first, its command typed once the frame is attached.
+  const starting = !waiting && opening !== null && opening.step === step;
+  stepShown.current = waiting || starting ? step : null;
+  const term = waiting || starting ? urls : null;
   const locked = busy !== null || held !== null;
 
   const run = async (id: string, change: ClaudeChange) => {
-    // C9: a change that may have gone through is never sent again; Check again (the banner) settles it first.
+    // A change that may have gone through is never sent again; Check again (the banner) settles it first.
     if (locked) return;
     setBusy(id);
     setUi(null);
@@ -246,19 +521,71 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
     // The press is for the computer this section draws (the one its title names). While core already shows another one,
     // not drawn here yet, nothing is sent: the button pressed is not that computer's. (An api without termOn has one
     // computer only.)
-    const drawn = m.target ? `${m.target.project.id}\n${m.target.container.id}` : '';
     if (api.termOn && drawn !== shownComputer()) return;
+    // A create whose answer was lost on this computer is settled by Check again first; one a read did not find is asked
+    // again under its own number.
+    const prior = setupCreates.get(drawnKey);
+    if (prior?.phase === 'unknown' || prior?.phase === 'sending') return;
+    // A press already on its way (not left since) is the one: this one sends nothing.
+    if (pressing.current !== null && pressing.current === attempt.current) return;
     setBusy('setup');
     attempt.current += 1;
     const mine = attempt.current;
+    pressing.current = mine;
     const at = shownAt();
-    const left = () => attempt.current !== mine || shownAt() !== at;
-    const r = await typeSetup(api.termOn ? api.termOn(m.target) : api, st, cc.setupUser ?? '', owned.current, left);
-    setBusy(null);
+    // `dropped`: the section stopped showing this step while its terminal opened; the press ends as one left.
+    let dropped = false;
+    // Once the terminal is drawn (`told`), the press is also left when the render no longer shows its step: also in
+    // the terminal Hub and on a computer with no frame, and while the frame's attach is waited for.
+    let told = false;
+    let mineOpen: TermOwned | null = null;
+    const left = () => dropped || attempt.current !== mine || shownAt() !== at || (told && stepShown.current !== st);
+    const pinned: TermApi = api.termOn ? api.termOn(m.target) : api;
+    // The create is filed under the computer before it leaves ('sending'): every section of that computer (this one, the
+    // connect drawer's) holds its button until it settles. Only this press's own record is settled below.
+    let mineRec: SetupCreate | null = null;
+    const sending = (n: number) => { mineRec = { key: drawnKey, n, step: st, calls: pinned, phase: 'sending' }; setupCreates.set(mineRec); };
+    // The terminal is drawn before its command is typed: the section shows it, and where a frame draws it the press
+    // waits until that frame is attached (reads of the terminal list, at most 10 s; then it types anyway).
+    const reused = owned.current?.owned ?? null;
+    const ready = async (o: TermOwned) => {
+      // A terminal that was already there may have a screen on it (another tab, or the frame of the step before, still
+      // closing): the frame drawn now is one screen more than those.
+      const over = reused !== null && o === reused ? await attachedCount(pinned, o.n).catch(() => 0) : 0;
+      if (left()) return;
+      const frame = await new Promise<Drawn>((told) => {
+        // One press waits at a time: an earlier one still waiting has been left, and is told so.
+        drawnTold.current?.('gone');
+        drawnTold.current = told;
+        mineOpen = o;
+        setOpening({ step: st, owned: o });
+      });
+      told = true;
+      if (frame === 'gone') dropped = true;
+      else if (frame === 'frame' && !left()) await waitAttached(pinned, o.n, nap, left, over).catch(() => false);
+    };
+    const r = await typeSetup(pinned, st, cc.setupUser ?? '', reused, left, prior?.phase === 'retry' ? prior.n : null, sending, ready);
+    // The spinner, the lock and the opening terminal are this press's own: a press left for another computer's (its
+    // number moved) leaves that one's alone.
+    if (pressing.current === mine) pressing.current = null;
+    if (attempt.current === mine) setBusy(null);
+    const opened = mineOpen as TermOwned | null;
+    setOpening((o) => (o && opened && o.owned === opened ? null : o));
+    // The computer's record is settled whatever the section shows now: a create lost after the person left is still that
+    // computer's to check. A press that made no create (it had its terminal, or stopped first) ends the retry it answered.
+    const rec = mineRec as SetupCreate | null;
+    if (rec) {
+      if (r.state === 'unknown') setupCreates.lost(rec);
+      else setupCreates.end(rec, r.state === 'typed' ? 'done' : 'failed');
+    } else if (prior && setupCreates.get(drawnKey) === prior && r.state !== 'stale') setupCreates.end(prior, r.state === 'typed' ? 'done' : 'failed');
     if (left()) return;
     if (r.state === 'typed') {
-      owned.current = r.owned;
+      owned.current = { owned: r.owned, api: owned.current?.owned === r.owned ? owned.current.api : pinned };
       setTyped(st);
+      setSetupUi(null);
+    } else if (r.state === 'unknown') {
+      // The terminal may have been made: the computer's record shows it, with Check again (a read).
+      setManual(true);
       setSetupUi(null);
     } else if (r.state !== 'stale') {
       setManual(true);
@@ -275,7 +602,7 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
   ];
   return (
     <div>
-      <SetupWatch on={waiting} where={where} api={api} realm={realm} step={step} done={() => { setTyped(null); reload(); }} />
+      <SetupWatch on={waiting} where={where} api={api} realm={realm} step={step} done={signedIn} />
       {/* This computer: Claude Code's state and whether chats use it. The typed setup and its commands follow the group.
           In the connect drawer the group is a section of its own, headed with the computer's name; its first row is the
           state in words, with the one action the state asks for as the step's primary. */}
@@ -292,7 +619,7 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
               </Button>
             ) : offered && step && !waiting ? (
               <>
-                <Button size="sm" variant={plan ? 'primary' : 'secondary'} busy={busy === 'setup'} onPress={() => void open(step)}>
+                <Button size="sm" variant={plan ? 'primary' : 'secondary'} busy={busy === 'setup'} isDisabled={lost?.phase === 'unknown' || lost?.phase === 'sending'} onPress={() => void open(step)}>
                   {t(card.act === 'login' ? 'claude.signIn' : card.act === 'update' ? 'claude.update' : 'claude.install')}
                 </Button>
                 <TextButton onPress={() => setManual((v) => !v)}>{t('claude.myself')}</TextButton>
@@ -354,23 +681,28 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
           />
         )}
       </SettingGroup>
-      {(waiting || (manual && step && offered)) && step && (
+      {(waiting || starting || (manual && step && offered)) && step && (
         // The setup step, its own block: one sentence, the terminal while its command runs, the command to copy when asked,
         // then one row of actions.
         <SubSection
-          title={waiting ? t('claude.typedTitle') : t('claude.myselfTitle')}
-          description={waiting ? (step === 'login' ? t('claude.typedLogin') : t('claude.typedInstall')) : t('claude.runIt')}
+          title={waiting || starting ? t('claude.typedTitle') : t('claude.myselfTitle')}
+          description={starting ? t('claude.opening') : waiting ? (step === 'login' ? t('claude.typedLogin') : t('claude.typedInstall')) : t('claude.runIt')}
         >
+          {/* A sign-in that waits: its link and the code field, above the terminal (the terminal stays the other way). */}
+          {waiting && step === 'login' && owned.current && (
+            <SignInAssist term={owned.current} primary={plan} nap={nap} held={codeHeld !== null} onUnknown={(o) => { codeAttempt.current = attempt.current; setCodeHold({ owned: o, at: shownAt() }); }} />
+          )}
           {/* The inline terminal only where the Hub is a web page: a terminal draws no frame (an empty box and a splitter that
               resized nothing); there its words say the command runs on the computer, and Open in a new tab shows it. */}
-          {waiting && term && hostEnv().browserPage === true && (
-            <div className={s.setupTermWrap} data-claude-typed>
+          {(waiting || starting) && term && hostEnv().browserPage === true && (
+            <div className={s.setupTermWrap} data-claude-typed ref={(el) => { if (el) frameShown.current = true; }}>
               <div
                 ref={termBox}
                 className={dragging ? `${s.setupTerm} ${s.setupTermDrag}` : s.setupTerm}
                 style={{ ['--setup-term-h' as string]: `${termH}px` } as CSSProperties}
               >
-                <Frame src={term.url} title={t('claude.termTitle', { name: m.computer?.name ?? '' })} inTabOrder onState={noop} register={noop} />
+                {/* Keyed on the grant: a frame's allow list counts only when it loads. */}
+                <Frame key={own ? 'own' : 'other'} src={term.url} title={t('claude.termTitle', { name: m.computer?.name ?? '' })} clipboardRead={own} inTabOrder onState={noop} register={noop} />
               </div>
               <Splitter
                 orientation="horizontal"
@@ -391,8 +723,17 @@ function ClaudeBody({ copies = true }: { copies?: boolean }) {
           <InlineActions label={t('claude.setupActions')} actions={setupActions} />
         </SubSection>
       )}
+      {lostBanner}
+      {codeBanner}
+      {/* The retry note is the setup step's, as setupUi is: once that step no longer applies (done by hand, or another step
+          due), the note goes, and the record stays only to ask for the same number if the step comes back. */}
+      {lost?.phase === 'retry' && step !== null && lost.step === step && <OutcomeBanner kind="failed" body={t('claude.terminalAbsent')} /* noDetails: a read found no terminal; the sentence says what to do */ />}
       {setupUi && setupUi.step === step && (
-        <OutcomeBanner kind={setupUi.kind} body={setupUi.message} /* noDetails: the terminal opener answers only a category (no terminal, or it did not open); the sentence says what to do */ />
+        <OutcomeBanner
+          kind={setupUi.kind}
+          body={setupUi.message}
+          /* noDetails: the terminal opener answers only a category (no terminal, or it did not open); the sentence says what to do */
+        />
       )}
       {heldBanner ?? (ui && <OutcomeBanner kind={ui.kind} body={ui.message} />)}
       {copies && <ClaudeTransfer />}

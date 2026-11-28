@@ -8,7 +8,7 @@
  Vault                 │  │ Security                                                                              │█
                        │  │ ✓ Your email address is verified.                                                     │█
 On atlas ▾             │  │ ✓ Two-step sign-in is on.                                                             │█
- Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │█
+ Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │▀
  Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Scripts               │
  Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐

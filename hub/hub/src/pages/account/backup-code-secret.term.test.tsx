@@ -1,5 +1,5 @@
 // Account > Turn off two-step sign-in, and Stop asking for a code, in the terminal: the "6-digit code or backup code"
-// field is secret entry, as the drawer's password field is (term/docs/forms.md, secrets rules 2 and 3): a typed code is
+// field is secret entry, as the drawer's password field is: a typed code is
 // masked (one bullet per character) and the semantics tree (agent export, snapshots, diagnostics) says only that
 // something is typed. A plain-text field (kit/forms/fields.term.tsx) would let the frame draw the code and
 // the tree carry it as the textbox's value (`="zq7x-41mv"`). Nothing is sent: the code is typed, never submitted.

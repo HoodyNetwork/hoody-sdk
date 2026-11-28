@@ -1,0 +1,15 @@
+{
+  "note.maySent": "可能已发送，查看对话",
+  "note.notConfirmed": "无法确认这条语音消息",
+  "note.someSpeech": "部分语音可能已发送",
+  "note.damaged": "部分音频已丢失",
+  "note.unsure": "无法确认你是否听到了全部内容",
+  "note.suspended": "浏览器暂停了音频播放。按下“按住说话”可恢复播放",
+  "note.announced": "已播报：{{task}} 等待你处理",
+  "note.announcedBare": "已播报：有一个任务等待你处理",
+  "stop.stopped": "回答已停止",
+  "stop.alreadyFinished": "回答已结束",
+  "stop.mayNotHaveStopped": "可能尚未停止，查看对话",
+  "stage.stt": "正在听",
+  "stage.tts": "正在说话"
+}

@@ -1,0 +1,15 @@
+{
+  "note.maySent": "전송됐을 수 있어요. 대화를 확인하세요.",
+  "note.notConfirmed": "이 음성 메시지를 확인하지 못했어요.",
+  "note.someSpeech": "말한 내용 중 일부가 전송됐을 수 있어요.",
+  "note.damaged": "음성 일부가 손실됐어요.",
+  "note.unsure": "음성을 모두 들었는지 확인할 수 없어요.",
+  "note.suspended": "브라우저가 소리 재생을 일시정지했어요. “눌러서 말하기”를 눌러 소리를 켜세요.",
+  "note.announced": "알렸어요. {{task}} 작업이 응답을 기다려요.",
+  "note.announcedBare": "알렸어요. 응답을 기다리는 작업이 있어요.",
+  "stop.stopped": "답변을 중지했어요.",
+  "stop.alreadyFinished": "이미 답변이 끝났어요.",
+  "stop.mayNotHaveStopped": "답변이 중지되지 않았을 수 있어요. 대화를 확인하세요.",
+  "stage.stt": "듣는 중",
+  "stage.tts": "말하는 중"
+}

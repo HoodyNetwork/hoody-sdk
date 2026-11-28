@@ -8,9 +8,9 @@
  │ Each browser or device signed in to your account. End one you do not      │
  │ recognise.                                                                │
  │                                                                           │
- │ This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)        │
+ │ This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)        │▄
  │ / Search              Filters                       0 sessions  ↻ Refresh │█
- │ No ended sessions.                                                        │▀
+ │ No ended sessions.                                                        │
  └───────────────────────────────────────────────────────────────────────────┘
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Agent sign-in                                                             │

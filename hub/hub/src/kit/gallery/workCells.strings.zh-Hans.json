@@ -1,0 +1,17 @@
+{
+  "title": "进行中的任务",
+  "label": "传输",
+  "col.item": "项目",
+  "col.progress": "进度",
+  "col.state": "状态",
+  "state.running": "下载中",
+  "state.done": "完成",
+  "row.photos": "photos-2026.zip",
+  "row.backup": "backup.tar",
+  "row.notes": "notes.md",
+  "row.report": "report-q3.pdf",
+  "row.video": "a-very-long-video-file-name-from-the-trip-to-the-mountains.mp4",
+  "sub.photos": "来自备份电脑",
+  "sub.video": "已保存到共享工作室电脑的 Downloads 文件夹，与同一趟旅行之前的副本放在一起",
+  "sub.notes": "已分享"
+}

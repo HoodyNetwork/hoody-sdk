@@ -185,45 +185,58 @@ export function useBuild(o: {
   return { build, run, stop, checkAgain, askReplace: askReplace !== null, confirmReplace, cancelReplace: () => setAskReplace(null), builtWith: o.builtWith, keep: (w) => latest.current.onBuiltWith(w) };
 }
 
-/** The progress of attempt n: its session's replay, then its stream from the replay's cursor. */
+/** The progress of attempt n: its session's replay, then its stream from the replay's cursor. The progress, its cursor and
+ *  its resync rounds belong to one stream: the binding's project, computer and realm, the session and the turn. Another of
+ *  any of them starts from nothing (never from the cursor another realm's or session's stream reached). */
 export function useBuildProgress(b: Binding | null, r: BuildRun | null, on: boolean): Progress {
-  const [p, setP] = useState<Progress>(() => start(r?.turnId));
   const sid = r?.sid ?? null;
   const turnId = r?.turnId ?? null;
+  const key = b && sid && turnId ? [b.target.project.id, b.target.container.id, b.realm, sid, turnId].join('\u0000') : null;
+  const [ps, setPs] = useState<{ key: string | null; p: Progress; round: number }>(() => ({ key, p: start(r?.turnId), round: 0 }));
+  // What this render shows: this stream's own progress, or a fresh one for a stream not opened yet.
+  const mine = ps.key === key ? ps : { key, p: start(turnId ?? undefined), round: 0 };
+  const p = mine.p;
+  const round = mine.round;
   const resync = p.resync;
-  const [round, setRound] = useState(0);
+  const setP = (f: (x: Progress) => Progress, k: string | null) => setPs((x) => (x.key === k ? { ...x, p: f(x.p) } : x));
   useEffect(() => {
     if (!on || !b || !sid || !turnId) return;
     let live = true;
     let close: (() => void) | null = null;
     const reads = storedBuildReads;
+    const k = key;
+    // Bound to this stream: a stored progress of another key is replaced, and its round counts from 0.
+    setPs((x) => (x.key === k ? x : { key: k, p: start(turnId), round: 0 }));
     void (async () => {
       const [state, rp] = await Promise.all([reads.state(b, sid), reads.replay(b, sid)]);
       if (!live) return;
-      let q = round === 0 ? start(turnId) : resynced(p);
+      let q = round === 0 || ps.key !== k ? start(turnId) : resynced(p);
       const since = state !== 'unreadable' && state && typeof state === 'object' ? (state as Record<string, unknown>).turn_since : undefined;
       if (rp !== 'unreadable') q = replay(q, { events: rp.events, incarnation: rp.incarnation, min_seq: rp.minSeq, max_seq: rp.maxSeq }, since, Date.now());
       if (state !== 'unreadable') q = snapshot(q, state);
-      setP(q);
+      const opened = q;
+      setP(() => opened, k);
       const from = cursor(q);
+      // The binding's realm, as its replay reads carry (storedBuildReads): never the context's, which is 'all' in All realms.
       const st = resumableStream(R.stream, {
         target: b.target,
+        realm: b.realm,
         params: { sid },
         keys: { since: 'since', incarnation: 'incarnation' },
         from: { since: from.since, ...(from.incarnation ? { incarnation: from.incarnation } : {}) },
         onEvent: (name, data) => {
           let json: unknown = null;
           try { json = JSON.parse(data); } catch { return; }
-          setP((x) => frame(x, name, json, Date.now()));
+          setP((x) => frame(x, name, json, Date.now()), k);
         },
-        onResync: () => { if (live) setRound((x) => x + 1); },
+        onResync: () => { if (live) setPs((x) => (x.key === k ? { ...x, round: x.round + 1 } : x)); },
       });
       close = st.close;
     })();
     return () => { live = false; close?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new attempt, session or resync round reopens it
-  }, [on, b?.target.container.id, sid, turnId, round]);
-  // A frame asked for the replay again (a gap or another incarnation).
-  useEffect(() => { if (resync) setRound((x) => x + 1); }, [resync]);
+  }, [on, key, round]);
+  // A frame asked for the replay again (a gap or another incarnation): a new round of this stream only.
+  useEffect(() => { if (resync) setPs((x) => (x.key === key ? { ...x, round: x.round + 1 } : x)); }, [resync, key]);
   return p;
 }

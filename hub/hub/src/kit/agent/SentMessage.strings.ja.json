@@ -1,0 +1,11 @@
+{
+  "sent.you": "自分",
+  "sent.agent": "エージェント",
+  "sent.atSent": "送信：{{when}}",
+  "sent.atAnswered": "回答：{{when}}",
+  "sent.agentOn": "{{computer}}上の{{agent}}",
+  "sent.context": "送信したコンテキスト：{{what}}",
+  "sent.contextPlain": "送信したコンテキスト",
+  "sent.exact": "Hoody Agentに送信した内容の原文",
+  "sent.contextExact": "このメッセージと一緒に送信したコンテキスト"
+}

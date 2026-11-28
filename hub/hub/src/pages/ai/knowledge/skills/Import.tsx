@@ -1,10 +1,10 @@
 // AI → Knowledge → Skills → Import: copy skills that Claude Code or Codex keep on this computer into
 // this realm's skills. Scan → read each one (its description, files, the commands it runs once trusted, files that look like
 // secrets) → Import it. One skill per request, each sent once: the agent answers each skill's own result, and a lost answer
-// is held until the list shows that folder with this import's record and a new install time, or Stop waiting (C9). An imported
+// is held until the list shows that folder with this import's record and a new install time, or Stop waiting. An imported
 // skill lands off and not trusted, said before and after. No path is sent: the agent finds the folder again itself.
 // Each skill is one kit ItemList row: its state as one pill (cannot be read > check first > built in), what it brings
-// as facts, Import, Replace or Open it as the row's action; its commands and files in one Disclosure under it, then the C9
+// as facts, Import, Replace or Open it as the row's action; its commands and files in one Disclosure under it, then the unknown-outcome
 // outcomes of its import.
 import { Band, CodeBlock, ConfirmDialog, Disclosure, Drawer, EmptyState, ErrorState, ItemList, Outcome, SegmentedControl, Skeleton, Stack, TextButton, useStrings, type Fact, type ItemProps } from '@kit';
 import { refusal } from '@core';

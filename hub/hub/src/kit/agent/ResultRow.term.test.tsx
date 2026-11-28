@@ -1,8 +1,8 @@
 // ResultRow in the terminal, by the web's rules (ResultRow.tsx, ResultRow.test.tsx): under a finished reply, what the turn
 // made. A site only from the reply's own link to a running web port of yours: "Site atlas · port 3000", Open (handed outside
 // the Hub: the host's browser) and ⋯ with Copy address and Put on Board; "N files changed" with Review only where the chat has
-// Details. Nothing is guessed. The address holds the computer's ids: it is never drawn. Before, the terminal conversation
-// drew only "✎ N files changed" (a wrong plural for one) and never the site.
+// Details. Nothing is guessed. The address holds the computer's ids: it is never drawn. The terminal conversation draws
+// the site too, and "N files changed" with the right plural for one.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -18,7 +18,7 @@ import { ResultRow } from './ResultRow';
 import { SessionView } from './SessionView';
 import type { ConvBlock, ConversationSource, ConvSnapshot } from './source';
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };

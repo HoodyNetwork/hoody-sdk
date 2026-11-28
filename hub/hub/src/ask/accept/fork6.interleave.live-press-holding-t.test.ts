@@ -147,7 +147,7 @@ function holdSendLockRequest(): { asked: Promise<void>; open: () => void } {
   return { asked: askedP, open: g.open };
 }
 
-describe('X1 a live press holding T against a Check from the other tab', () => {
+describe('a live press holding T against a Check from the other tab', () => {
   it('between its claim and its send lock, the other tab\'s Check answers at once, makes no retire call and keeps the record; the press then opens its chat', async () => {
     const { p, pB, sid, bounds } = await parentChat(2);
     const held = holdSendLockRequest();
@@ -183,7 +183,7 @@ describe('X1 a live press holding T against a Check from the other tab', () => {
   });
 });
 
-describe('X2 a stale read under T against a handoff from the other tab', () => {
+describe('a stale read under T against a handoff from the other tab', () => {
   it('a Check whose read says miss after the other tab moved the record to its chat makes no retire call and does not end the fork as none', async () => {
     const { p, pB, sid, bounds } = await parentChat(2);
     agent().o.createLost = true;
@@ -226,7 +226,7 @@ describe('X2 a stale read under T against a handoff from the other tab', () => {
   });
 });
 
-describe('X3 the late successful create', () => {
+describe('the late successful create', () => {
   it('a create in flight when its engine ends keeps T, the other tab retires nothing meanwhile, and its success moves the record before T is freed', async () => {
     const { p, pB, sid, bounds } = await parentChat(2);
     const real = agent().create.bind(agent());
@@ -263,7 +263,7 @@ describe('X3 the late successful create', () => {
   });
 });
 
-describe('X4 an account switch between opening a recovery and its Check', () => {
+describe('an account switch between opening a recovery and its Check', () => {
   const k1 = 'hx-a' + '7'.padStart(31, '0');
   const rec = { p: '6a0000000000000000000001', c: 'c0a7150000000000000000a1', r: REALM, s: null, t: null, rc: 'custom', n: null, i: null, q: 0, ph: 'completed', l: 'en', k1, k2: 'hx-b' + '7'.padStart(31, '0'), at: 1007, fk: { s: 'sess-p7', i: 1 } };
   const addr = `${HANDLE}|${REALM}|create:${k1}`;
@@ -295,7 +295,7 @@ describe('X4 an account switch between opening a recovery and its Check', () => 
   });
 });
 
-describe('X5 a claim that waits 61 s for the record lock', () => {
+describe('a claim that waits 61 s for the record lock', () => {
   it('the press holds T through the wait, so the other tab\'s Check, made once the claim lands and before the send, retires nothing, and the press then opens its chat', async () => {
     const { p, pB, sid, bounds } = await parentChat(2);
     const releaseRecs = await holdName(recsLockName(ACCOUNT));

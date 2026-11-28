@@ -5,7 +5,7 @@
  Bots     ┃ │ YOU GET                                                                                                 │
  Board    ┃ │ Not ready yet: you have no server.                                                                      │
  Demo     ┃ │ Get a new server from the Server list.                                                                  │
- Vault    ┃ │ Size      Known once a server is picked              Software  Hoody kit, Developer kit, Hoody AI       │
+ Vault    ┃ │ Size      Known once a server is picked              Software  Hoody Kit, Developer kit, Hoody AI       │
           ┃ │ System    Debian 13                                                                                     │
 On this co┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Programs ┃

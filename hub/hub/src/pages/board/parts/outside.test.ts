@@ -72,18 +72,18 @@ describe('outsideHost, hostOf, framedHere', () => {
   });
 
   it("frames only https on the default port under the proxy domain or its family twin, as the Hub page's CSP frame-src", () => {
-    setProxyDomain('computers.hoody.test');
+    setProxyDomain('computers.cloud.test');
     try {
-      expect(framedHere('https://p1-c1-http-3000.sv1.computers.hoody.test/')).toBe(true);
+      expect(framedHere('https://p1-c1-http-3000.sv1.computers.cloud.test/')).toBe(true);
       // The family twin is in the CSP too (the API lists both family labels): framed, not a card.
-      expect(framedHere('https://p1-c1-http-3000.sv1.containers.hoody.test/')).toBe(true);
-      expect(framedHere('https://containers.hoody.test/')).toBe(false);
-      expect(framedHere('https://a.containers.hoody.test./')).toBe(false);
-      expect(framedHere('https://a.containers.hoody.test.evil.org/')).toBe(false);
-      expect(framedHere('https://computers.hoody.test/')).toBe(false);
-      expect(framedHere('http://a.computers.hoody.test/')).toBe(false);
-      expect(framedHere('https://a.computers.hoody.test:8443/')).toBe(false);
-      expect(framedHere('https://evilcomputers.hoody.test/')).toBe(false);
+      expect(framedHere('https://p1-c1-http-3000.sv1.containers.cloud.test/')).toBe(true);
+      expect(framedHere('https://containers.cloud.test/')).toBe(false);
+      expect(framedHere('https://a.containers.cloud.test./')).toBe(false);
+      expect(framedHere('https://a.containers.cloud.test.evil.org/')).toBe(false);
+      expect(framedHere('https://computers.cloud.test/')).toBe(false);
+      expect(framedHere('http://a.computers.cloud.test/')).toBe(false);
+      expect(framedHere('https://a.computers.cloud.test:8443/')).toBe(false);
+      expect(framedHere('https://evilcomputers.cloud.test/')).toBe(false);
     } finally {
       setProxyDomain(null);
     }

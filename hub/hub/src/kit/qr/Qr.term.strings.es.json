@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "El código QR necesita {{cols}} × {{rows}} celdas. Este panel es más pequeño.",
+  "qr.term.noRoomReason": "Un código QR recortado no se puede escanear. Amplía la terminal o ábrelo en la web.",
+  "qr.term.noRoomSecret": "Este código contiene una clave que solo se muestra aquí, así que no se puede mostrar en la web. Amplía la terminal o copia la clave.",
+  "qr.term.what": "Código QR",
+  "qr.term.unreadable": "Este código QR no se puede dibujar aquí. Escribe en tu aplicación la clave de abajo."
+}

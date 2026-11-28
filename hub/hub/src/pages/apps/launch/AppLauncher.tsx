@@ -2,7 +2,7 @@
 // computer, then the launch handed to the host as a place to show it (a Placement), never sent twice.
 //
 // Contract, in plain words:
-//   - Open goes through useApps, so the C9 hold is the one Programs uses: an app still starting or unknown on that
+//   - Open goes through useApps, so the unknown-outcome hold is the one Programs uses: an app still starting or unknown on that
 //     computer holds a second Open, from here or from Programs.
 //   - Once the Open is answered (placement.ts): a terminal or screen app is placed as its terminal or display, a
 //     web app as its web port once a read gives it. An unknown outcome with a handle is placed too:
@@ -206,16 +206,24 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
       </p>
     ) : null;
 
+  // No handle came with an unknown outcome: nothing can be read back, so no Check; Stop tracking (warned) is offered.
+  const unread = row.code === 'start_unread';
+  const untrack = (
+    <Button size="sm" variant="ghost" onPress={() => a.askForget(row)}>
+      {t('act.dismiss')}
+    </Button>
+  );
   let body;
   if (following.held && heldOpen(row)) {
     body = (
       <>
-        <OutcomeBanner kind="pending" title={t('launcher.held', { name: row.name })} body={t('launcher.unknownBody')} onCheck={() => void a.check(row)} checking={busy === 'check'} />
+        <OutcomeBanner kind="pending" title={t('launcher.held', { name: row.name })} body={t(unread ? 'outcome.unread.body' : 'launcher.unknownBody')} {...(unread ? {} : { onCheck: () => void a.check(row), checking: busy === 'check' })} />
         {noTile(p.terminal)}
         <div className={l.actions}>
           {back}
           {addTerminal('launcher.addHeld', true)}
           {openTab(p.terminal)}
+          {unread ? untrack : null}
         </div>
       </>
     );
@@ -273,8 +281,11 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
   } else if (row.state === 'unknown') {
     body = (
       <>
-        <OutcomeBanner kind="pending" title={t('launcher.unknown', { name: row.name })} body={t('launcher.unknownBody')} onCheck={() => void a.check(row)} checking={busy === 'check'} />
-        <div className={l.actions}>{back}</div>
+        <OutcomeBanner kind="pending" title={t('launcher.unknown', { name: row.name })} body={t(unread ? 'outcome.unread.body' : 'launcher.unknownBody')} {...(unread ? {} : { onCheck: () => void a.check(row), checking: busy === 'check' })} />
+        <div className={l.actions}>
+          {back}
+          {unread ? untrack : null}
+        </div>
       </>
     );
   } else if (!run || isOpening(row.key)) {

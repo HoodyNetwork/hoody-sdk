@@ -13,13 +13,13 @@ On atlas ▾             │  │                                               
  Scripts               │  │                                                                                       │
  Logs                  │  │   Device             Signed in with    Last seen ↓ IP / country         Keys made     │
  Tunnels               │  │ ›•Chrome on macOS    Password          19 days ago 203.0.113.24 · SG            2     │
- Notes                 │  │    This device                                                                        │
+ Notes                 │  │    This device                                                                        │▄
  AI                    │  │   Firefox on Linux   Password and code 19 days ago 198.51.100.7 · DE            0   ⋯ │█
  VMs                   │  │   Safari on iPhone   Google            19 days ago 192.0.2.88 · US              0   ⋯ │█
                        │  │   build-server       Device sign-in    19 days ago 203.0.113.90 · SG           14   ⋯ │█
 Account                │  │    Hoody CLI                                                                          │█
- Plans & Billing       │  │   Edge on Windows    GitHub            19 days ago 198.51.100.130 ·…            1   ⋯ │█
- Referrals             │  │   Chrome on Android  Password          19 days ago 192.0.2.12 · IN              0   ⋯ │▀
+ Plans & Billing       │  │   Edge on Windows    GitHub            19 days ago 198.51.100.130 ·…            1   ⋯ │▀
+ Referrals             │  │   Chrome on Android  Password          19 days ago 192.0.2.12 · IN              0   ⋯ │
  Keys and tokens       │  │   Chrome on macOS    Password          19 days ago 203.0.113.24 · SG            2   ⋯ │
  API                   │  │   Firefox on Linux   Password and code 19 days ago 198.51.100.7 · DE            0   ⋯ │
  Notifications      26 │  │   Safari on iPhone   Google            19 days ago 192.0.2.88 · US              0   ⋯ │

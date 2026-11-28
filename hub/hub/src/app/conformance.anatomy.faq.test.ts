@@ -362,6 +362,7 @@ function faqKind(e: ts.Expression, c: Ctx, depth = 0): Kind {
       if (ts.isSpreadAssignment(p)) items = faqKind(p.expression, c, depth + 1);
       else if (ts.isShorthandPropertyAssignment(p) && p.name.text === 'items') items = itemsKind(p.name, c);
       else if (ts.isPropertyAssignment(p) && propName(p.name) === 'items') items = itemsKind(p.initializer, c);
+      else if (isLookProp(p)) continue;
       else return 'foreign';
     }
     return items;
@@ -369,6 +370,10 @@ function faqKind(e: ts.Expression, c: Ctx, depth = 0): Kind {
   if (holdsBuilder(e, c) === 'whole') return 'builder';
   if (isParamName(e, c.checker)) return 'forwarded';
   return 'foreign';
+}
+/** The FaqSpec's look (`appearance: 'quiet'`): a string literal that holds no question, so it never makes items foreign. */
+function isLookProp(p: ts.ObjectLiteralElementLike): boolean {
+  return ts.isPropertyAssignment(p) && propName(p.name) === 'appearance' && ts.isStringLiteral(unparen(p.initializer));
 }
 function itemsKind(e: ts.Expression, c: Ctx): Kind {
   e = unparen(e);
@@ -832,7 +837,8 @@ export function faqProblems(files: Record<string, string>): string[] {
                 const own = (e: ts.Expression) => isBuilderCall(unparen(e), c);
                 const isUndef = (e: ts.Expression) => { e = unparen(e); return ts.isIdentifier(e) && e.text === 'undefined' && nothing(e); };
                 const wizardOwn = (tag === 'WizardPage' || tag === 'ListDetailPage') && (own(ex) || (ts.isConditionalExpression(ex) && ((own(ex.whenTrue) && isUndef(ex.whenFalse)) || (isUndef(ex.whenTrue) && own(ex.whenFalse)))));
-                const only = ts.isObjectLiteralExpression(ex) && ex.properties.length === 1 ? ex.properties[0]! : undefined;
+                const listed = ts.isObjectLiteralExpression(ex) ? ex.properties.filter((p) => !isLookProp(p)) : [];
+                const only = listed.length === 1 ? listed[0]! : undefined;
                 const bind = only && ts.isShorthandPropertyAssignment(only) && only.name.text === 'items' ? checker.getShorthandAssignmentValueSymbol(only)
                   : only && ts.isPropertyAssignment(only) && ts.isIdentifier(only.name) && only.name.text === 'items' && ts.isIdentifier(unparen(only.initializer)) ? checker.getSymbolAtLocation(unparen(only.initializer))
                   : undefined;
@@ -918,7 +924,11 @@ describe('page FAQ conformance: fixtures', () => {
   it('a page with one pair, a question mark, the builder given to the archetype root and a FaqLink to byId.<id> is clean', () => {
     expect(faqProblems(GOOD)).toEqual([]);
   });
+  it('the builder\'s items with a literal look (appearance) beside them is clean', () => {
+    expect(faqProblems(with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', "faq={{ items, appearance: 'quiet' }}") }))).toEqual([]);
+  });
   const bad = (name: string, files: Record<string, string>, want: RegExp) => it(`mutant: ${name}`, () => expect(faqProblems(files).join('\n')).toMatch(want));
+  bad('a look that is not a literal', with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', 'faq={{ items, appearance: look }}') }), /does not come from pages\/x\/faq\.ts/);
 
   // the table
   bad('a question without an answer', with_({ 'pages/x/strings.en.json': T({ 'faq.rate.q': 'How?' }) }), /faq\.rate\.q has no faq\.rate\.a/);

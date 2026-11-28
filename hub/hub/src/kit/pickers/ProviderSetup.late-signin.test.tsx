@@ -1,6 +1,6 @@
 // The sign-in choice can arrive after the key step is up (the version read lands late, so
 // `device` or `signin` turns true). KeySetup keeps its place in the tree: the typed key stays, Key stays chosen, and a
-// save already sent still lands (C9: a remount would lose an answer whose save may have gone through).
+// save already sent still lands (a remount would lose an answer whose save may have gone through).
 import type { providers } from '@core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

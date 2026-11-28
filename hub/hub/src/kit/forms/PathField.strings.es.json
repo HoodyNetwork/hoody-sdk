@@ -1,0 +1,12 @@
+{
+  "path.browse": "Explorar",
+  "path.reading": "Leyendo…",
+  "path.failed": "No se pudo leer esta carpeta.",
+  "path.typeOnly": "Aquí no se muestran las carpetas. Escribe la ruta.",
+  "path.empty": "Esta carpeta está vacía.",
+  "path.noFolders": "No hay carpetas aquí.",
+  "path.noMatch": "Sin coincidencias.",
+  "path.hidden": "Escribe un punto para ver los nombres ocultos.",
+  "path.inside": "Las rutas están dentro de {{root}}.",
+  "path.outside": "Solo se muestran las rutas dentro de {{root}}."
+}

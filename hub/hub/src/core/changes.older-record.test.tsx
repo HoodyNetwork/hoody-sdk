@@ -51,7 +51,7 @@ describe('older records convert; their keys are never replayed', () => {
     return defineMutation<V>(route, { input: (v) => ({ body: v }), lock, lockKey: (v) => ({ n: v.n }), proves: () => 'applied', page: 'programs' });
   }
 
-  it('l1: an older record\'s kept key is never replayed, even after a refused admission; nothing older is ever stored marked', async () => {
+  it('an older record\'s kept key is never replayed, even after a refused admission; nothing older is ever stored marked', async () => {
     const S = 'lock:f3l.h1';
     put([older(S, 'Dsecret', { pending: false, key: 'K1' })]);
     C.reloadChangesForTests();
@@ -67,7 +67,7 @@ describe('older records convert; their keys are never replayed', () => {
     expect(raw().every((x) => x.key !== 'K1')).toBe(true);
     expect(raw().every((x) => x.fmt === 1)).toBe(true);
   });
-  it('l2: a press of an older pending record\'s own id converts it first and is refused; its key is never sent', async () => {
+  it('a press of an older pending record\'s own id converts it first and is refused; its key is never sent', async () => {
     const S = 'lock:f3l.h2';
     put([older(S, 'Dsecret', { key: 'K1' })]);
     C.reloadChangesForTests();
@@ -79,7 +79,7 @@ describe('older records convert; their keys are never replayed', () => {
     expect(rawStr()).not.toContain('Dsecret');
     expect(rawStr()).not.toContain('K1');
   });
-  it('l3: an older record whose metadata names another base converts by its own record, whatever its base', async () => {
+  it('an older record whose metadata names another base converts by its own record, whatever its base', async () => {
     const S = 'lock:f3l.h3';
     put([older(S, 'Dsecret', { meta: { base: 'lock:f3l.other', target: null, realm: null } })]);
     C.reloadChangesForTests();
@@ -106,7 +106,7 @@ describe('older records convert; their keys are never replayed', () => {
     expect(await m.run({ n: 1, password: SECRET })).toMatchObject({ outcome: 'not_sent', error: { code: 'STORE_UNAVAILABLE' } });
     expect(posts()).toBe(before);
   });
-  it('l5: with a corrupt store, memory never holds an older record\'s lock or identity', async () => {
+  it('with a corrupt store, memory never holds an older record\'s lock or identity', async () => {
     const S = 'lock:f3l.h5';
     put([older(S, 'Dsecret'), { ...older(S, 'Dbad'), inc: 5 }]);
     expect(readChangesState().state).toBe('corrupt');
@@ -115,7 +115,7 @@ describe('older records convert; their keys are never replayed', () => {
     expect(C.identityOfLock(S, 'Dsecret')).toBeUndefined();
     expect(C.pendingOf(S)).toEqual([]);
   });
-  it('l6: nothing older is shown before its conversion is stored; a refused conversion shows nothing and admits nothing; once stored, its Dismiss frees it', async () => {
+  it('nothing older is shown before its conversion is stored; a refused conversion shows nothing and admits nothing; once stored, its Dismiss frees it', async () => {
     const S = 'lock:f3l.m5';
     let failing = false;
     refusingStore(() => failing);
@@ -139,7 +139,7 @@ describe('older records convert; their keys are never replayed', () => {
     await spins();
     expect(raw()).toEqual([]);
   });
-  it('l7: two older records of one scope at one version, without tokens, stay two older changes under ids of neither', async () => {
+  it('two older records of one scope at one version, without tokens, stay two older changes under ids of neither', async () => {
     const S = 'lock:f3l.m6';
     const bare = (d: string) => { const { inc: _i, nonce: _n, ...r } = older(S, d); void _i; void _n; return r; };
     put([bare('Da'), bare('Db')]);
@@ -151,7 +151,7 @@ describe('older records convert; their keys are never replayed', () => {
     expect(new Set(raw().map((x) => x.inc)).size).toBe(2);
     expect(C.pendingOf(S).length).toBe(2);
   });
-  it('l8: a new hold admitted without metadata carries the format marker and is never converted', async () => {
+  it('a new hold admitted without metadata carries the format marker and is never converted', async () => {
     // A private lock: a shared lock's send must carry metadata (NOT_WIRED, changes.sending.test.ts).
     const sc = 'l:f3l.raw@' + R1 + '#x';
     expect((await C.guarded(sc, 'd3', async () => ({ outcome: 'pending' as const }))) as { outcome: string }).toMatchObject({ outcome: 'pending' });
@@ -161,7 +161,7 @@ describe('older records convert; their keys are never replayed', () => {
     await spins();
     expect(raw().map((x) => x.id)).toEqual([r!.id]);
   });
-  it('l8b: this build\'s record keeps its format marker through a reload and a release write', async () => {
+  it('this build\'s record keeps its format marker through a reload and a release write', async () => {
     const m = keyed('f3l.keep');
     expect((await m.run({ n: 1, password: SECRET })).outcome).toBe('pending');
     C.reloadChangesForTests();
@@ -170,7 +170,7 @@ describe('older records convert; their keys are never replayed', () => {
     await spins();
     expect(raw().map((x) => [x.pending, x.key !== null, x.fmt])).toEqual([[false, true, 1]]);
   });
-  it('l9: an older record carrying an identity converts too; the keyed press sends nothing', async () => {
+  it('an older record carrying an identity converts too; the keyed press sends nothing', async () => {
     const m = keyed('f3l.ident');
     expect((await m.run({ n: 1, password: SECRET })).outcome).toBe('pending');
     const { fmt: _f, ...rec } = raw()[0]!;
@@ -203,6 +203,41 @@ describe('older records convert; their keys are never replayed', () => {
     await act(async () => { freed = await result.current.dismissHeld(row!); });
     expect(freed).toBe(true);
     await act(async () => { await spins(); });
+    expect(raw()).toEqual([]);
+    expect(C.pendingOf('lock:' + lock)).toEqual([]);
+  });
+  it('a held record in this build\'s format with no incarnation (a damaged store) converts too: listed with a token, freed by the warned Dismiss only', async () => {
+    const lock = 'f3l.noinc';
+    const route = defineRoute({ method: 'POST', path: '/f3l/noinc/plain', scope: 'agent', body: ['n'], idem: true });
+    const plain = defineMutation<{ n: number }>(route, { input: (v) => ({ body: v }), lock, lockKey: (v) => ({ n: v.n }), page: 'programs' });
+    const { result } = renderHook(() => plain.use(), { wrapper: wrap });
+    await act(async () => { expect((await result.current.run({ n: 1 })).outcome).toBe('pending'); await spins(); });
+    const { inc: _inc, nonce: _nonce, ...bare } = raw()[0]!;
+    void _inc; void _nonce;
+    expect([bare.fmt !== undefined, bare.pending]).toEqual([true, true]);
+    put([bare]);
+    C.reloadChangesForTests();
+    await act(async () => { await spins(); });
+    // Stored again as an older change: a fresh id and incarnation, no key, no identity; never the tokenless record.
+    const [now] = raw();
+    expect(raw()).toHaveLength(1);
+    expect([now!.id === bare.id, now!.id.includes(Q), typeof now!.inc, now!.key, (now!.meta as { identity?: unknown }).identity]).toEqual([false, true, 'string', null, undefined]);
+    // Every list names it with a hold token.
+    const listed = C.heldChanges(lock);
+    expect(listed.map((h) => typeof h.hold === 'string' && h.hold !== '')).toEqual([true]);
+    const [row] = result.current.held();
+    expect(row?.hold).toBe(listed[0]!.hold);
+    // No proof frees it; another press of the scope sends nothing.
+    let freed = true;
+    await act(async () => { freed = await result.current.settleHeld(row!); await spins(); });
+    expect(freed).toBe(false);
+    const before = posts();
+    await act(async () => { expect((await result.current.run({ n: 1 })).outcome).not.toBe('done'); await spins(); });
+    expect(posts()).toBe(before);
+    expect(raw()).toHaveLength(1);
+    // The person's warned Dismiss frees it.
+    await act(async () => { freed = await result.current.dismissHeld(row!); await spins(); });
+    expect(freed).toBe(true);
     expect(raw()).toEqual([]);
     expect(C.pendingOf('lock:' + lock)).toEqual([]);
   });

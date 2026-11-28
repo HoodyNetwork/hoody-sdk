@@ -44,7 +44,8 @@ export function AdvancedSection() {
   const wire = checkerWireRealm(realm, realmSettings);
   const banner = chk && realm ? checkerBanner(chk, realm, realmSettings) : null;
   const choices = checkerChoices(m.checkerChoices);
-  const fusion = m.models.filter((x) => x.source === 'fusion');
+  // Ensembles are listed in the Bot catalogue (`named`, catalogue 'bot'); the worker list never holds them.
+  const fusion = m.named.filter((x) => x.source === 'fusion');
   const holdAt = useMemo((): ModelAt | null => (m.computer && m.target && realm ? { project: m.target.project.id, computer: m.computer.id, realm } : null), [m.computer, m.target, realm]);
   const held = useHeldChecker(holdAt);
   // Check again reads only from the computer this render shows (`on`), the one whose hold it draws.
@@ -54,7 +55,7 @@ export function AdvancedSection() {
   const locked = busy || held !== null;
 
   const apply = async (body: CheckerBody) => {
-    // C9: a change that may have gone through is never sent again; Check again (the banner) settles it first.
+    // A change that may have gone through is never sent again; Check again (the banner) settles it first.
     if (!guard || !holdAt || locked) return;
     setBusy(true);
     setUi(null);
@@ -149,9 +150,9 @@ export function AdvancedSection() {
         )}
         {shown ? (
           // Stop tracking is offered only once no request of the change may still be out (core refuses it before).
-          <OutcomeBanner kind="pending" body={pendingUi().message} onCheck={check} checking={checking} result={still === shown.id ? t('def.stillNot') : null} onDismiss={shown.inFlight ? undefined : () => void stopChecker(shown)} /* noDetails: a change whose answer never came has no rejection; Check again reads the checker back */ />
+          <OutcomeBanner kind="pending" body={pendingUi().message} onCheck={check} checking={checking} result={still === shown.id ? t('def.stillNot') : null} attempt={shown.id} onDismiss={shown.inFlight ? undefined : () => void stopChecker(shown)} /* noDetails: a change whose answer never came has no rejection; Check again reads the checker back */ />
         ) : (
-          ui && <OutcomeBanner kind={ui.kind} body={ui.message} onDismiss={ui.kind === 'done' ? () => setUi(null) : undefined} />
+          ui && <OutcomeBanner kind={ui.kind} body={ui.message} attempt={ui} onDismiss={ui.kind === 'done' ? () => setUi(null) : undefined} />
         )}
       </div>
     </Disclosure>

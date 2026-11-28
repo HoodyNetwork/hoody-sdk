@@ -39,7 +39,7 @@ export function HeldBanners({ t, join, create, release }: { t: T; join: Write<Re
 export function NoteBanner({ t, said, onClose }: { t: T; said: Said | null; onClose: () => void }) {
   const note = said?.note;
   if (!said || !note || note.kind === 'held') return null;
-  if (note.kind === 'kit') return <OutcomeBanner kind={note.outcome} error={said.error} onDismiss={onClose} />;
+  if (note.kind === 'kit') return <OutcomeBanner kind={note.outcome} error={said.error} attempt={said} onDismiss={onClose} />;
   // Another change of the code may have gone through: nothing was sent.
-  return <OutcomeBanner kind={note.k === 'change.checkFirst' ? 'not_sent' : 'failed'} body={note.v ? t(note.k, note.v) : t(note.k)} error={said.error} onDismiss={onClose} />;
+  return <OutcomeBanner kind={note.k === 'change.checkFirst' ? 'not_sent' : 'failed'} body={note.v ? t(note.k, note.v) : t(note.k)} error={said.error} attempt={said} onDismiss={onClose} />;
 }

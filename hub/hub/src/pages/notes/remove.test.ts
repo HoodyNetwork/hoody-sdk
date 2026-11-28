@@ -134,7 +134,7 @@ describe('the attempt record', () => {
     expect(f.sends).toHaveLength(1);
   });
 
-  it('Check again only reads: unsure leaves the record, gone and there end it', async () => {
+  it('Check again only reads: unsure and there leave the record, gone ends it', async () => {
     const f = fake();
     const attempts = createRemoveAttempts();
     const a = attempts.send(target, f.api, f.onEnd) as RemoveAttempt;
@@ -165,9 +165,41 @@ describe('the attempt record', () => {
     const third = attempts.check(b, g.onEnd);
     await tick();
     g.reads[0]?.answer({ ok: true, body: { id: ID, type: 'page' } });
-    expect(await third).toBe(true);
-    expect(g.ends).toEqual([[b, 'there']]);
+    // The note still there proves nothing (a delete still running may yet remove it): the attempt stays, locked.
+    expect(await third).toBe(false);
+    expect(g.ends).toEqual([]);
+    expect(attempts.get(target.key)).toBe(b);
+    expect(b.phase).toBe('unknown');
+    expect(b.seen).toBe('there');
+    expect(attempts.send(target, g.api, g.onEnd)).toBeNull();
     expect(g.sends).toHaveLength(1);
+    // A later read that finds it gone still proves the delete.
+    const fourth = attempts.check(b, g.onEnd);
+    await tick();
+    g.reads[1]?.answer(notes(404, 'not_found', 'not_found'));
+    expect(await fourth).toBe(true);
+    expect(g.ends).toEqual([[b, 'gone']]);
+  });
+
+  it('Stop tracking frees exactly the attempt shown: no end is told, nothing is sent, and Delete can be sent again', async () => {
+    const f = fake();
+    const attempts = createRemoveAttempts();
+    const a = attempts.send(target, f.api, f.onEnd) as RemoveAttempt;
+    f.sends[0]?.answer(lost);
+    await tick();
+    const read = attempts.check(a, f.onEnd);
+    await tick();
+    f.reads[0]?.answer({ ok: true, body: { id: ID, type: 'page' } });
+    expect(await read).toBe(false);
+    expect(attempts.drop(a)).toBe(true);
+    expect(attempts.get(target.key)).toBeUndefined();
+    expect(f.ends).toEqual([]);
+    expect(f.sends).toHaveLength(1);
+    // A drop of an attempt no longer on record (already dropped, or replaced) changes nothing.
+    const b = attempts.send(target, f.api, f.onEnd) as RemoveAttempt;
+    expect(f.sends).toHaveLength(2);
+    expect(attempts.drop(a)).toBe(false);
+    expect(attempts.get(target.key)).toBe(b);
   });
 
   it('a notebook Notes cannot find ends the record as its own end, on the delete and on the read', async () => {

@@ -1,5 +1,5 @@
 // Vitest: a Recent row shows the phase of the latest store read, not the one read when
-// Recent opened, and an unknown send stays "May have gone through" whatever the agent says (C9).
+// Recent opened, and an unknown send stays "May have gone through" whatever the agent says.
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { makeT } from '@kit/strings';

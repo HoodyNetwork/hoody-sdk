@@ -1,6 +1,6 @@
 // Vitest: approver edge cases, each as a scenario against the real manager over the fake daemon.
-// A: a grant names the session it belongs to. B: a removed capability steers nothing. C: only {status:"ok"} closes a decision.
-// D: a closed handle is not demand. E: a 410 retires the capability it names, whatever its role. F: the backed-off retry after a
+// Covered: a grant names the session it belongs to; a removed capability steers nothing; only {status:"ok"} closes a decision;
+// a closed handle is not demand; a 410 retires the capability it names, whatever its role; the backed-off retry after a
 // Take over. Also: reset leaves no capability for a reopened session, and the hidden gap reads both clocks.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKEW, TTL, type Custody } from './approver-custody';
@@ -39,7 +39,7 @@ function spendDecision(h: ApproverHandle, cap: string): { header: string; ticket
   return { header: cap, ticket: dec.ticket as never };
 }
 
-describe('A: a grant belongs to the session its answer names', () => {
+describe('a grant belongs to the session its answer names', () => {
   it('an attach for s1 whose answer names s2 is held and retired under s2; s1 and its own capability are untouched', async () => {
     const h = await open(false);
     d.net.mode = 'hold';                                             // s2's release is not answered yet: the grant stays in custody
@@ -66,7 +66,7 @@ describe('A: a grant belongs to the session its answer names', () => {
   });
 });
 
-describe('D: a closed handle is not demand', () => {
+describe('a closed handle is not demand', () => {
   it('a create answer that arrives after the sid-less handle closed is given back; nothing is armed', async () => {
     const h = m.open({ computer: 'c1', realm: 'r1', sid: null }, { strict: true });
     const t = h.mintTicket({ n: 'create' } as never, 'k1')!;
@@ -80,7 +80,7 @@ describe('D: a closed handle is not demand', () => {
   });
 });
 
-describe('B: a removed capability steers nothing', () => {
+describe('a removed capability steers nothing', () => {
   it('a decision that answers late for a removed capability does not rotate the replacement', async () => {
     const h = await open();
     const capA = d.leaseOf('s1')!.cap;
@@ -186,7 +186,7 @@ describe('a renew in flight when its capability is retired (one outstanding requ
   });
 });
 
-describe('E: a 410 retires the capability it names whatever its role', () => {
+describe('a 410 retires the capability it names whatever its role', () => {
   it('a decision answering expired after its capability became a probe sends that capability\'s release', async () => {
     const h = await open();
     const capA = d.leaseOf('s1')!.cap;
@@ -203,7 +203,7 @@ describe('E: a 410 retires the capability it names whatever its role', () => {
   });
 });
 
-describe('F: an unknown acquire after Take over is retried with the backoff', () => {
+describe('an unknown acquire after Take over is retried with the backoff', () => {
   it('from failing: no immediate second acquire; one after the backoff', async () => {
     d.net.mode = 'timeout';
     await open();

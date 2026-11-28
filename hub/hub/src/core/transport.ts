@@ -39,6 +39,8 @@ export interface CallMeta {
   readonly target?: Target | null;
   /** Hoody API legs on an ifMatch route: the If-Match value sent. */
   readonly ifMatch?: string;
+  /** Fixture legs: If-None-Match: * was sent (an etagMatch route's create-only write). */
+  readonly ifNoneMatch?: '*';
   /** The caller's `bind` (CallInput), handed to this one call only. */
   readonly bind?: object;
 }
@@ -139,6 +141,8 @@ export interface FixtureRequest {
   readonly target: Target | null;
   /** The If-Match value an ifMatch route sent (absent otherwise). */
   readonly ifMatch?: string;
+  /** '*' when the call sent If-None-Match: * (create only; absent otherwise). */
+  readonly ifNoneMatch?: '*';
   /** Which attempt of this rule this is, from 1. */
   readonly n: number;
   /** The request's abort signal, when its call has one (fixture fetch only), so a rule can see a cancelled request. */
@@ -252,7 +256,7 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
     for (const r of rules) {
       if (r.route !== meta.route || r.socket) continue;
       const n = (used.get(r) || 0) + 1;
-      const req: FixtureRequest = { route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), n, ...(signal ? { signal } : {}) };
+      const req: FixtureRequest = { route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), ...(meta.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), n, ...(signal ? { signal } : {}) };
       if (r.when && !r.when(req)) continue;
       if (r.times !== undefined && n > r.times) continue;
       used.set(r, n);
@@ -272,7 +276,7 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
       // apiCall's order: the cancel check, onSend, then the request.
       if (typeof opts.alive === 'function' && !opts.alive()) throw { status: 0, code: 'CANCELLED', cancelled: true } as HubErrorBase;
       // The body actually sent (a 2FA retry adds otp_code to it), not the one the call was built with.
-      const a = await answerFor({ ...meta, method, body: body === undefined ? meta.body : body });
+      const a = await answerFor({ ...meta, method, body: body === undefined ? meta.body : body, ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}) });
       if (typeof opts.onSend === 'function') opts.onSend();
       await settle(a);
       if (a.network) throw new TypeError('Failed to fetch');

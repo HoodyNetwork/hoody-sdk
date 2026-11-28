@@ -248,3 +248,53 @@ test('the pointer over the stack pauses the timer; moving off runs it again with
   expect(await t.settle()).not.toContain('Saved the schedule.');
   t.renderer.destroy();
 });
+
+// A toast that shows while the stack is held waits for the hold to end too.
+test('a toast that shows while the stack is held is paused with the rest, and runs once the hold ends', async () => {
+  const t = await draw();
+  showToast({ title: 'Saved the schedule.', tone: 'info' }, HELD);
+  await t.settle();
+  t.mockInput.pressKey(F6);
+  await t.settle();
+  expect(heldTimerCount()).toBe(0);
+  // A second timed toast arrives while the keyboard is in the stack.
+  showToast({ title: 'Saved the alias.', tone: 'info' }, HELD);
+  expect(await t.settle()).toContain('Saved the alias.');
+  expect(heldTimerCount()).toBe(0);
+  expect(releaseHeldTimers()).toBe(0);
+  expect(await t.settle()).toContain('Saved the alias.');
+  // Left: both run on, one timer each, and close when they run out.
+  t.mockInput.pressKey(F6);
+  await t.settle();
+  expect(heldTimerCount()).toBe(2);
+  expect(releaseHeldTimers()).toBe(2);
+  const f = await t.settle();
+  expect(f).not.toContain('Saved the alias.');
+  expect(f).not.toContain('Saved the schedule.');
+  t.renderer.destroy();
+});
+
+// Clearing the queue closes each toast, so the store's by-id count starts again.
+test('clearing the queue closes each toast: a repeated id counts from one again', async () => {
+  const t = await draw();
+  showToast({ title: 'Copied.', tone: 'info', id: 'copy' }, HELD);
+  await t.settle();
+  (toastQueue() as unknown as { clear(): void }).clear();
+  expect(heldTimerCount()).toBe(0);
+  showToast({ title: 'Copied.', tone: 'info', id: 'copy' }, HELD);
+  const f = await t.settle();
+  expect(f).toContain('Copied.');
+  expect(f).not.toContain('2 times');
+  t.renderer.destroy();
+});
+
+test('closing one timed toast stops its timer at once', async () => {
+  const t = await draw();
+  const key = showToast({ title: 'Saved the schedule.', tone: 'info' }, HELD);
+  await t.settle();
+  expect(heldTimerCount()).toBe(1);
+  toastQueue().close(key);
+  expect(heldTimerCount()).toBe(0);
+  expect(await t.settle()).not.toContain('Saved the schedule.');
+  t.renderer.destroy();
+});

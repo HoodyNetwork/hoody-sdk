@@ -24,7 +24,7 @@
 // person stops tracking it after the banner's warning. Its readiness caveat is kept with the hold.
 import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, Row, SettingGroup, SettingRow, Skeleton, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
 import { hostEnv, providers, type HandoffDest } from '@core';
-import { evidenceOfAi } from './model';
+import { claudePlanOf, evidenceOfAi } from './model';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chooserApi } from '../data';
 import { DECIDE, FREE, impactOf, modelLabel, names, tagOf } from '../logic';
@@ -160,7 +160,7 @@ export function DefaultSection() {
       reload();
       return;
     }
-    // The outcome belongs to the setting row (C9): the dialog closes, the row says what happened. A refusal is
+    // The outcome belongs to the setting row: the dialog closes, the row says what happened. A refusal is
     // the row's; an answer that may have applied is core's hold, which the row reads (its readiness kept with it).
     const out: Ui | null = r.state === 'failed'
       ? failedUi(r.err, { provider: m.named.find((x) => x.spec === change.spec)?.providerLabel })
@@ -273,6 +273,8 @@ export function DefaultSection() {
               rules={rules}
               purpose={pick === 'bots' ? 'bot' : 'default'}
               offer={{ endpoint: true, claude: false }}
+              // The page's own reading of Claude Code (the connect drawer's rule): Anthropic's setup offers the Claude plan too.
+              hasClaudePlan={claudePlanOf(m)}
               api={chooserApi(api)}
               away={(dest: HandoffDest, provider?: string) => {
                 setPick(null);
@@ -282,7 +284,7 @@ export function DefaultSection() {
                 else connect(provider);
               }}
               onCommit={(_d, c) => {
-                // Nothing is saved here: the pick opens the impact dialog, whose Save sends it (held, C9).
+                // Nothing is saved here: the pick opens the impact dialog, whose Save sends it (held).
                 if (!c || c.kind !== 'model') return { kind: 'done' };
                 const p = pick;
                 setPick(null);

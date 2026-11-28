@@ -223,6 +223,16 @@ function refOf(v: unknown): HubRef | null {
 }
 const isOld = (r: Record<string, unknown>): boolean => rec(r.envelope).stale === true || typeof r.degraded === 'string';
 
+const BODY_STEM_MAX = 80;
+/** The Download name of a listing's SKILL.md body: `<skill id>-body.md`. The listing names the id, so the stem is cut (path and
+ *  reserved characters out, no leading dot, at most 80 characters) before the suffix: however long the id, the file ends in
+ *  `-body.md`, never in an extension the listing chose (`<115 characters>.html`). */
+export function bodyFileName(skillId: string): string {
+  const stem = skillId.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+/, '')
+    .slice(0, BODY_STEM_MAX).replace(/[\s.]+$/, '');
+  return (stem || 'skill') + '-body.md';
+}
+
 export function hubSearchOf(raw: unknown): HubSearch {
   const r = rec(raw);
   const hits: HubHit[] = [];

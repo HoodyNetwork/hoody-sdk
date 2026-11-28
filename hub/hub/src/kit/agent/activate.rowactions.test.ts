@@ -27,7 +27,7 @@ function host(over: { facts?: Partial<CapFacts>; ready?: Partial<Readiness>; ops
   const ops = {
     send: vi.fn(async () => ({ k: 'done' as const })), stop: vi.fn(async () => ({ k: 'done' as const })),
     decide: vi.fn(async () => ({ k: 'done' as const })), answer: vi.fn(async () => ({ k: 'done' as const })),
-    check: vi.fn(async () => ({ k: 'done' as const })), dismissDecision: vi.fn(), canDismiss: vi.fn(() => true),
+    check: vi.fn(async () => ({ k: 'done' as const })), dismissDecision: vi.fn(), canDismiss: vi.fn((): number | false => 1),
     resend: vi.fn(async () => ({ k: 'done' as const })), retry: vi.fn(async () => ({ k: 'done' as const })),
     takeBack: vi.fn(() => ({ k: 'text' as const, text: 'hello', files: 2 })),
     ...over.ops,
@@ -95,7 +95,7 @@ describe('resend and retry at the door', () => {
     expect(await h.src[a]!(REQ)).toEqual({ k: 'refused', code: 'turn_running' });
     expect(mock(h.ops[a])).not.toHaveBeenCalled();
   });
-  it.each(['resend', 'retry'] as const)('%s whose operation throws, rejects or answers nonsense is unknown, never done or failed (C9)', async (a) => {
+  it.each(['resend', 'retry'] as const)('%s whose operation throws, rejects or answers nonsense is unknown, never done or failed', async (a) => {
     for (const bad of [async () => { throw new Error('boom'); }, () => Promise.reject(new Error('x')), async () => 'done', async () => ({ k: 'refused' }), async () => null]) {
       const h = host({ ops: { [a]: vi.fn(bad as never) } });
       expect(await h.src[a]!(REQ), String(bad)).toEqual({ k: 'unknown' });

@@ -327,10 +327,10 @@ export function reaches(code: string, name: string): 'yes' | 'nested' | 'absent'
 // - Everywhere: no namespace or default import, no `export *` or `export * as`, no `import()` or `require` of app/e2e or
 //   app/e2e-search, no import of S or R under another name, and no destructured name S, R, markProof or
 //   PROOF_ANNOTATION (by identifier or string key).
-// - The mark (the 'l064' text, the names PROOF_ANNOTATION and markProof, imports and exports included) appears in no file
+// - The mark (the annotation's type text, the names PROOF_ANNOTATION and markProof, imports and exports included) appears in no file
 //   but e2e-search.ts and the gate (search-proofs-run.ts, this file), unit tests (*.test.*) aside; and no module other
 //   than a unit test imports a unit test (its code would run under Playwright, outside the rule).
-// - A file is parsed when its text, with \u, \x and line-continuation escapes decoded, names a helper, 'e2e', 'l064',
+// - A file is parsed when its text, with \u, \x and line-continuation escapes decoded, names a helper, 'e2e', the annotation's type text,
 //   PROOF_ANNOTATION or markProof (escaped spellings no longer skip the scan).
 // Not covered (stated): a name or a mark assembled at run time (string concatenation, computed keys from variables), and
 // a module outside hub/src and hub/templates.

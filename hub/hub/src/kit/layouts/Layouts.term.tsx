@@ -285,7 +285,9 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
     [sections, faq, t],
   );
   const [active, setActive] = useState<string | undefined>(undefined);
-  const shown = active ?? (entries.some((x) => x.id === current) ? current : entries[0]?.id);
+  // Always one of the entries (as on the web): a link naming no section leaves the first one current.
+  const isEntry = (id: string | undefined): id is string => id !== undefined && entries.some((x) => x.id === id);
+  const shown = isEntry(active) ? active : isEntry(current) ? current : entries[0]?.id;
   const focusers = useRef(new Map<string, () => void>());
   // A jump's own scroll is not reading: the spy waits until it has settled.
   const quietUntil = useRef(0);

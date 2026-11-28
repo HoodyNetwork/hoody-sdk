@@ -1,6 +1,6 @@
 // Vitest: storage compatibility: a conversation tile IS a web tile whose address is
-// the conversation's own canonical Hub link. A tab of an earlier release still open keeps it (persist.v1-frozen.ts, a frozen copy of
-// persist.ts from before the conversation-link change, plays that tab), and the new reader finds the conversation in its address
+// the conversation's own canonical Hub link. A tab of an older Hub version still open keeps it (persist.v1-frozen.ts, a frozen older copy of
+// persist.ts without conversation links, plays that tab), and the new reader finds the conversation in its address
 // (tileConv). One tile has one value everywhere, so a link pasted through the picker and a tile convTile made are the
 // same tile, in memory, in storage and in a two-tab merge.
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ import { parseRealmBoards as oldParse, toStored as oldToStored } from './persist
 let n = 0;
 const rand = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
 const NOW = 1_800_000_000_000;
-const ORIGIN = 'https://hoody.example';
+const ORIGIN = 'https://cloud.example';
 const ref: ConvRef = { computer: 'atlas.4f2a', realm: '0123456789abcdef01234567', sid: 's_7Hq2.k:9' };
 function must<T extends object>(x: T | Refusal): Exclude<T, Refusal> {
   if (isRefusal(x)) throw new Error('refused ' + x.refused);
@@ -31,7 +31,7 @@ const firstTile = (s: RealmBoards): Tile | null => { const b = s.boards[0]!; ret
 const v1Out = <T>(x: unknown): T => JSON.parse(JSON.stringify(x).replace(/"container":/g, '"computer":')) as T;
 /** A tile as compared here: without its tile id (S-id gives every tile on a Board one; its rules are boards.tid.test.ts). */
 const noTid = (t: unknown): unknown => { if (!t || typeof t !== 'object') return t; const { tid: _tid, ...rest } = t as { tid?: string }; return rest; };
-/** A stored value without its tiles' ids: what a tab of an earlier release (persist.v1-frozen.ts) writes back. */
+/** A stored value without its tiles' ids: what a tab of an older Hub version (persist.v1-frozen.ts) writes back. */
 const dropTids = (x: unknown): unknown => { const v = x as { boards: { tiles: Record<string, unknown> }[] }; return { ...v, boards: v.boards.map((b) => ({ ...b, tiles: Object.fromEntries(Object.entries(b.tiles).map(([k, t]) => [k, t ? noTid(t) : t])) })) }; };
 /** What a tab writes to storage and the next tab reads: JSON text. */
 const wire = (x: unknown): unknown => JSON.parse(JSON.stringify(x));
@@ -58,7 +58,7 @@ describe('conv_tile_link_is_the_canonical_hub_link', () => {
     expect(convTileUrl('', ref)).toBe('');
     expect(convTileUrl('null', ref)).toBe('');
     // An origin is exactly an origin: no path, no trailing slash, as URL writes it.
-    for (const o of [ORIGIN + '/', ORIGIN + '/x', 'https://Hoody.Example', 'ftp://hoody.example']) expect(convTileUrl(o, ref), o).toBe('');
+    for (const o of [ORIGIN + '/', ORIGIN + '/x', 'https://Cloud.Example', 'ftp://cloud.example']) expect(convTileUrl(o, ref), o).toBe('');
     expect(convTile('', ref)).toBeNull();
   });
   it('only the exact canonical link on this Hub names a conversation; every other address is just a web tile', () => {
@@ -84,7 +84,7 @@ describe('conv_tile_link_is_the_canonical_hub_link', () => {
   });
   it('tileConv reads only web tiles', () => {
     expect(tileConv({ url: convTileUrl(ORIGIN, ref), name: 'Orders fix' }, ORIGIN)).toEqual(ref);
-    expect(tileConv({ project: 'p1', computer: 'c1', program: 'agent', session: 1 }, ORIGIN)).toBeNull();
+    expect(tileConv({ project: 'p1', computer: 'c1', program: 'terminal', session: 1 }, ORIGIN)).toBeNull();
     expect(tileConv({ project: 'p1', computer: 'c1', protocol: 'http', port: 8080 }, ORIGIN)).toBeNull();
     expect(tileConv(null, ORIGIN)).toBeNull();
   });
@@ -142,7 +142,7 @@ describe('conv_tile_old_reader_new_writer_keeps_the_tile', () => {
   it('new writer → old tab parses and saves → new reader: the conversation tile is intact', () => {
     const tile = convTile(ORIGIN, ref, 'Orders fix')!;
     const written = save(realmWith(tile));
-    // A tab of an earlier release still open: it reads the value and writes it back with every save of its own.
+    // A tab of an older Hub version still open: it reads the value and writes it back with every save of its own.
     const old = oldParse(written, rand, NOW);
     expect(old.notice).toBeNull();
     expect(firstTile(v1Out<RealmBoards>(old.state))).toEqual(tile);

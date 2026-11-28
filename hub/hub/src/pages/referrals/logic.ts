@@ -1,7 +1,8 @@
 // The Referrals page's rules without DOM or network. The page shows
 // totals and bands only; counts are words, never arithmetic. Money is the API's dollar string or a dash, never a
-// guess (C9). Words leave as { k, v } so the view owns the strings.
+// guess. Words leave as { k, v } so the view owns the strings.
 import { commerceRules, type ErrorInfo } from '@core';
+import { hubLocale } from '@kit/pure';
 
 /** The public program rules (docs): the one place every number of the program is written in full. */
 export const RULES_URL = 'https://docs.hoody.com/foundation/wallet/referral-program/';
@@ -167,16 +168,17 @@ export function codeArea(state: State, me: Me): { copy: boolean; release: boolea
   };
 }
 
-/** The release day in UTC ("3 Dec"): the API sends 00:00 UTC of the day, which a local format shows a day early west of UTC. */
-export function releaseDay(iso: string | null, locale = 'en-GB'): string | null {
+/** The release day in UTC ("Dec 3" in English), in the Hub's language: the API sends 00:00 UTC of the day, which a local
+ *  format shows a day early west of UTC. */
+export function releaseDay(iso: string | null, locale = hubLocale()): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
 }
 
-/** A YYYY-MM month as "Oct 2026", in UTC (the month key is a calendar month, never a local time). */
-export function monthLabel(month: string, locale = 'en-GB'): string {
+/** A YYYY-MM month as "Oct 2026", in UTC (the month key is a calendar month, never a local time), in the Hub's language. */
+export function monthLabel(month: string, locale = hubLocale()): string {
   const m = MONTH.exec(month);
   if (!m) return month;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1));
@@ -287,7 +289,7 @@ export type ChangeNote =
   /** The kit's banner for this outcome and refusal (banned, forbidden, a refusal no route lists, unsent, late). */
   | { kind: 'kit'; outcome: 'failed' | 'not_sent' | 'stale'; error: { status?: number; code?: string } };
 
-/** What the page says after a write (core's SourceResult). Pending is never words and never "failed" (C9). */
+/** What the page says after a write (core's SourceResult). Pending is never words and never "failed". */
 export function changeNote(kind: ChangeKind, r: { outcome: string; code?: string; status?: number; retryAfter?: number }): ChangeNote | null {
   if (r.outcome === 'done') return null;
   if (r.outcome === 'pending') return { kind: 'held' };

@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                     ▸ Use with your agent
  ‹ Bots  Esc
+   Understood. I will change the limit and ask before any
    restart.
    19 days ago
-   … Working on it
   ┌─ ! Needs you ───────────────────────────────────────────────────────────┐
   │  Allow this action?  Use a tool                                         │
   │                                                                         │

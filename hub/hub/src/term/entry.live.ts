@@ -130,6 +130,8 @@ export function mountTerminalHub(o: HubTermOptions & MountExtras): Promise<Recei
  */
 export function receiptView(v: TermHubEnd['lastView'], pages: readonly PageManifest[]): Receipt['lastView'] {
   const page = pages.find((p) => p.id === v.page) ?? pages.find((p) => p.id === 'home');
-  return { page: page?.id ?? 'home', screen: page?.path ?? '/', params: {} };
+  // The realm only as one of core's two shapes (a 24-hex id, or 'all'): nothing else leaves in it.
+  const realm = typeof v.realm === 'string' && (v.realm === 'all' || /^[0-9a-f]{24}$/.test(v.realm)) ? v.realm : undefined;
+  return { page: page?.id ?? 'home', screen: page?.path ?? '/', params: {}, ...(realm ? { realm } : {}) };
 }
 

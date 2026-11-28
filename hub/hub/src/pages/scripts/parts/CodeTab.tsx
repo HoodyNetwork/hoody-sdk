@@ -4,7 +4,7 @@
 // is the header's button, which shows on this tab too.
 import { useState } from 'react';
 import { hostEnv, save } from '@core';
-import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, Panel, Skeleton, SubSection, formatBytes, formatDateTime, useStrings } from '@kit';
+import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, Panel, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, useStrings } from '@kit';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, Version } from '../types';
 import { ChangeBanner } from './Bits';
@@ -75,18 +75,18 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
             actions={
               <>
                 {ed.dirty ? (
-                  <Button size="sm" onPress={() => void ed.keepMine()}>
+                  <Button size="sm" isDisabled={ed.locked} onPress={() => void ed.keepMine()}>
                     {t('code.keepMine')}
                   </Button>
                 ) : null}
-                <Button size="sm" onPress={() => void ed.loadTheirs()}>
+                <Button size="sm" isDisabled={ed.locked} onPress={() => void ed.loadTheirs()}>
                   {t('code.loadTheirs')}
                 </Button>
               </>
             }
           />
         ) : null}
-        {ed.note ? <OutcomeBanner kind={ed.note.kind} title={ed.note.text} onDismiss={ed.note.kind === 'pending' ? undefined : () => ed.setNote(null)} /> : null}
+        {ed.note ? <OutcomeBanner kind={ed.note.kind} title={ed.note.text} attempt={ed.note} onDismiss={ed.note.kind === 'pending' ? undefined : () => ed.setNote(null)} /> : null}
         <ChangeBanner out={ed.out?.kind === 'failed' ? ed.out : null} what="save" onDismiss={ed.dismiss} />
         {unsaved ? <OutcomeBanner kind="failed" title={t('code.downloadRefused')} onDismiss={() => setUnsaved(false)} /* noDetails: no request was made; the code is over the size the browser is given as one file */ /> : null}
         <CodeEditor value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} className={s.editor} />
@@ -103,7 +103,14 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
           <Panel title={t('versions.title')} description={t('versions.body')}>
             {ed.versions.isPending ? (
               <Skeleton rows={3} />
-            ) : ed.versions.data && ed.versions.data.length > 0 ? (
+            ) : (
+              <>
+                {/* A list that could not be read is never "no saved versions": it says so, with Try again (a read only), above
+                    the rows an earlier read kept too (they may be out of date). */}
+                {ed.versions.isError ? (
+                  <Band size="table" tone="warn" error={ed.versions.error} actions={<TextButton onPress={() => void ed.versions.refetch()}>{t('versions.retry')}</TextButton>}>{t('versions.readFailed')}</Band>
+                ) : null}
+                {ed.versions.data && ed.versions.data.length > 0 ? (
               <ItemList
                 label={t('versions.title')}
                 items={ed.versions.data.map((v) => {
@@ -123,8 +130,10 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
                   };
                 })}
               />
-            ) : (
-              <EmptyState size="sm" title={t('versions.empty')} />
+                ) : ed.versions.isError ? null : (
+                  <EmptyState size="sm" title={t('versions.empty')} />
+                )}
+              </>
             )}
           </Panel>
         </aside>

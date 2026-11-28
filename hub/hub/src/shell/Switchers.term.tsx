@@ -9,7 +9,7 @@ import { useStrings } from '@kit/strings';
 import { initials, switchTarget, useShellData } from './context';
 import { shownRealmName } from './realmName';
 import { useCan } from '@core';
-import { usePageLink } from './pageLinks';
+import { usePageLink, useServedPageLink } from './pageLinks';
 import strings from './strings.en.json';
 import { Pressable, Text } from '../term/prim';
 import { cellWidth } from '../term/prim/TableCells';
@@ -50,7 +50,10 @@ export const RealmSwitcher: typeof Web.RealmSwitcher = () => {
   const t = useStrings(strings);
   const data = useShellData();
   const open = useOpenMenu() === 'realm';
-  const canNew = useCan('account') && !!data.setRealm;
+  // New realm is the realms page (Menus.tsx RealmMenu, as the web's useNewRealmLink): without that page served the
+  // menu of an account with no realm would have no row at all, so the trigger is not drawn.
+  const realmsPage = useServedPageLink('realms');
+  const canNew = useCan('account') && !!data.setRealm && !!realmsPage;
   const shows = data.realms.length > 0 || canNew;
   useEffect(() => (shows ? registerSwitcher('realm') : undefined), [shows]);
   // An account with no realm yet still gets the menu when it can make one.

@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "Une autre fenêtre gère les approbations de ce chat.",
+  "approver.takeOver": "Prendre la main",
+  "approver.stillHeld": "Une autre fenêtre a encore la main. Réessayez après sa fermeture ou après quelques minutes d’inactivité.",
+  "approver.required": "Cette fenêtre doit d’abord prendre la main sur les approbations de ce chat.",
+  "approver.invalid": "Une autre fenêtre gère désormais les approbations de ce chat.",
+  "approver.expired": "Cette fenêtre n’a plus la main sur les approbations, car le délai a expiré. Reprenez la main."
+}

@@ -1,7 +1,8 @@
 // Settling never accepts the router's Suspense fallback ("Loading…", router.tsx Loading): viewsLoading() counts a
 // shown fallback as well as a view import, so whenIdle (render.ts, goldens, shots, dev) waits for the page's own view.
-// The slow page here imports at once but SUSPENDS after that (a `use()` of a 1.5 s promise inside the view): before the
-// fix the import count was 0 while the fallback was up, and a render reported "settled: yes" on "Loading…".
+// The slow page here imports at once but SUSPENDS after that (a `use()` of a 1.5 s promise inside the view): the
+// import count is 0 while the fallback is up, so settling must also count the shown fallback, or a render reports
+// "settled: yes" on "Loading…".
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { use } from 'react';
 import type { PageManifest } from '@kit/page';

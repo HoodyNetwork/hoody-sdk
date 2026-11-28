@@ -3,7 +3,7 @@
 import { bootFixtureCore, useLockedChange } from '@core';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LOCK_KEYS, changeId, shownOutcome } from './data';
+import { LOCK_KEYS, changeId, coreChangeId, shownOutcome } from './data';
 
 const unknown = () => Promise.reject({ kind: 'pending' });
 
@@ -27,6 +27,16 @@ describe('a pending change survives a remount', () => {
     r = await act(() => second.result.current.run({ patch: { name: 'x' } }));
     expect(r).toMatchObject({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
     expect(sent).toBe(1);
+  });
+
+  it('an operation shown on its own keeps its own outcome slot (changeId) over one core change; what each shows is in slot.prior.test.tsx', () => {
+    const bot = 'c-atlas~global~chief';
+    const settings = changeId('saveSettings', { botKey: bot });
+    const pill = changeId('saveSettings', { botKey: bot, slot: 'auto' });
+    expect(pill).not.toBe(settings);
+    expect(coreChangeId('saveSettings', { botKey: bot, slot: 'auto' })).toBe(settings);
+    expect(changeId('botAction', { botKey: bot, linkId: 'L1', slot: 'link.L1' })).not.toBe(changeId('botAction', { botKey: bot }));
+    expect(coreChangeId('botAction', { botKey: bot, linkId: 'L1', slot: 'link.L1' })).toBe(changeId('botAction', { botKey: bot }));
   });
 
   it('another Bot is not held by it', async () => {

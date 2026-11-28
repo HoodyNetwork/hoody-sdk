@@ -290,7 +290,7 @@ describe('the fresh read before a send', () => {
   });
 });
 
-describe('C9: a lost answer', () => {
+describe('a lost answer', () => {
   it('that did write is proved by the list read back: Saved, one PATCH, never failed', async () => {
     await show('helper', { set: 'lost' });
     await waitFor(() => expect(box('bash')).toBeChecked());

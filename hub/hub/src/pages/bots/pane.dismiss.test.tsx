@@ -1,7 +1,7 @@
 // Vitest: the Bot pane's pending banners (a Bot action or a stop whose answer was lost). Stop tracking is the warned
-// Dismiss (C9): it asks first, and the confirm frees exactly the sends the banner showed when it was pressed
+// Dismiss: it asks first, and the confirm frees exactly the sends the banner showed when it was pressed
 // (dismissShown), never "whatever is held now" (dismiss()), so a send held after the warning armed is not let go unseen.
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import page from './page';
 
@@ -48,6 +48,18 @@ describe.each(['botAction', 'stopTurn'] as const)('the pane\'s pending banner (%
     expect(spy.dismiss).not.toHaveBeenCalled();
     expect(spy.dismissShown).toHaveBeenCalledTimes(1);
     expect(spy.dismissShown).toHaveBeenCalledWith(shown);
+  });
+
+  it('other sends held in their place, once the pane draws them, close the warning: nothing is freed', async () => {
+    const r = await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
+    await userEvent.click(await stopTracking());
+    await warning();
+    spy.rows = [{ identity: { botKey: CHIEF }, hold: 'inc2#n1~o1' }];
+    // The pane draws again (its reads answered), now with the other sends held.
+    await act(async () => { await r.queryClient.invalidateQueries(); });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(spy.dismiss).not.toHaveBeenCalled();
+    expect(spy.dismissShown).not.toHaveBeenCalled();
   });
 
   it('closing the warning frees nothing', async () => {

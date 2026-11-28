@@ -1,0 +1,18 @@
+{
+  "handoff.open": "열기",
+  "handoff.opened": "열림",
+  "handoff.openFailed": "브라우저를 열지 못했어요. 주소를 복사하세요.",
+  "handoff.copy": "링크 복사",
+  "handoff.copied": "복사됨",
+  "handoff.copyFailed": "복사에 실패했어요. 주소를 선택하세요.",
+  "handoff.copyFailedQr": "복사에 실패했어요. QR 코드를 보려면 r을 누르세요.",
+  "handoff.copyFailedOpen": "복사에 실패했어요. 열려면 o를 누르세요.",
+  "handoff.copyFailedBare": "복사 실패",
+  "handoff.qr": "QR 코드",
+  "handoff.openThing": "웹에서 {{what}} 열기:",
+  "handoff.openIt": "웹에서 열기:",
+  "handoff.noOrigin": "(내 Hub 웹 주소)",
+  "handoff.qrName": "웹의 {{what}}",
+  "handoff.qrNameIt": "웹의 이 항목",
+  "handoff.actions": "웹에서 계속"
+}

@@ -27,6 +27,6 @@ describe('conversation spacing', () => {
     expect(rule(css, '.where')).toContain('min-block-size: var(--xs-press-h)');
   });
   it('Details sub-sections stand apart', () => {
-    expect(rule(read('DetailsPanel.module.css'), ".body [data-hub-section='sub'] + [data-hub-section='sub']")).toContain('margin-block-start: var(--sp-4)');
+    expect(rule(read('DetailsPanel.module.css'), ".body [data-hub-section=sub] + [data-hub-section=sub]")).toContain('margin-block-start: var(--sp-4)');
   });
 });

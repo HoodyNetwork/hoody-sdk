@@ -1,0 +1,9 @@
+{
+  "needs.label": "Sizi bekliyor",
+  "needs.more": "{{n}} tane daha",
+  "needs.show": "Göster",
+  "needs.approve": "İzin verilsin mi? {{what}}",
+  "needs.approveTool": "Bu işleme izin verilsin mi?",
+  "needs.askQuestion": "Yanıt bekleyen bir soru var.",
+  "needs.aria": "Sizi bekliyor"
+}

@@ -1,4 +1,4 @@
-// A change that may have gone through (C9), shown where it was sent: what was sent, Check again (reads, never
+// A change that may have gone through, shown where it was sent: what was sent, Check again (reads, never
 // resends) and a warned Dismiss. Used in place of a fresh form while core holds the change.
 import type { HeldFrom } from '@core';
 import { Band, Button, ConfirmDialog, PageLinkTo, usePageVisible, useStrings } from '@kit';

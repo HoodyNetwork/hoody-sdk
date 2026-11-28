@@ -535,7 +535,7 @@ describe('ActionMenu keyboard and choosing', () => {
     await waitFor(() => expect(document.activeElement).toBe(row('Bravo')));
   });
 
-  it('(l) a controlled open from a key (Board \'.\', Tabs Shift+F10) lands on the rule\'s item too', async () => {
+  it('a controlled open from a key (Board \'.\', Tabs Shift+F10) lands on the rule\'s item too', async () => {
     const items: MenuList = [
       { id: 'a', label: 'Alpha', isDisabled: true, disabledReason: STOP, onAction: noop },
       { id: 'b', label: 'Bravo', onAction: noop },

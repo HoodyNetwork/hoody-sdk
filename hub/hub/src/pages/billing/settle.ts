@@ -1,9 +1,9 @@
-// How a send's or a read-back's answer moves the Checkout drawer: one pure mapping from the change outcome (C9: done |
+// How a send's or a read-back's answer moves the Checkout drawer: one pure mapping from the change outcome (done |
 // pending | not_sent | stale | failed) to a reducer event, shared by the fixture path and core's live machines.
 import type { ErrorInfo } from '@core';
 import type { OutcomeKind } from '@kit/outcome';
 import { type CheckoutEvent, type CheckoutKind, type CheckoutResult, RETRY_AFTER_S } from './checkout-logic';
-import { attemptWords, marketWords, refusalFromCode } from './logic';
+import { attemptWords, marketWords, refusalFromCode, upgradeWords } from './logic';
 import type { Word } from './types';
 
 export interface Change<T = undefined> {
@@ -88,11 +88,15 @@ export function settleEvent(kind: CheckoutKind, r: Change<SendData>, phase: 'sen
         if (r.code === 'IDEMPOTENCY_INTENT_MISMATCH') return { type: 'checkUnknown' };
         return { type: 'failed', word: { k: 'mkt.failedGeneric' }, ref: d?.ref ?? null, ...(r.info ? { info: r.info } : {}) };
       }
-      const refusal = market
+      // An upgrade refused in its own words (upgradeWords: "pay for it first", "not an upgrade", ...), with the one
+      // recovery it needs carried to the failed view; every other purchase in the purchase words.
+      const refusal: NonNullable<ReturnType<typeof upgradeWords>> = market
         ? marketWords(r.code, undefined, d?.totalCents)
-        : (attemptWords(refusalFromCode(r.code), kind === 'pay') ?? { word: { k: 'buy.refused' } as Word });
-      // A refused location goes back to the review too: its picker is where the person chooses another.
-      if (refusal.requote || refusal.funds || refusal.gone || refusal.region) {
+        : kind === 'upgrade'
+          ? (upgradeWords(refusalFromCode(r.code)) ?? { word: { k: 'up.refused' } as Word })
+          : (attemptWords(refusalFromCode(r.code), kind === 'pay') ?? { word: { k: 'buy.refused' } as Word });
+      // A refused location or billing term goes back to the review too: its picker is where the person chooses another.
+      if (refusal.requote || refusal.funds || refusal.gone || refusal.region || refusal.term) {
         return {
           type: 'refused',
           word: refusal.word,
@@ -101,14 +105,15 @@ export function settleEvent(kind: CheckoutKind, r: Change<SendData>, phase: 'sen
           fresh: d?.balanceCents !== undefined ? { balanceCents: d.balanceCents } : undefined,
         };
       }
-      return { type: 'failed', word: refusal.word, ref: d?.ref ?? null, ...(r.info ? { info: r.info } : {}) };
+      const action = refusal.pay ? ('pay' as const) : refusal.reread ? ('reread' as const) : null;
+      return { type: 'failed', word: refusal.word, ref: d?.ref ?? null, ...(r.info ? { info: r.info } : {}), ...(action ? { action } : {}) };
     }
   }
 }
 
 /**
  * Which answer a purchase machine's change is: a read-back (checking, or reconciling that found nothing) or a send.
- * A not-found read-back is "not confirmed", never a failure: the purchase may still exist (C9).
+ * A not-found read-back is "not confirmed", never a failure: the purchase may still exist.
  */
 export function purchasePhase(phase: string, r: Change<SendData>): 'send' | 'check' {
   return phase === 'checking' || (phase === 'reconciling' && r.code === 'NOT_FOUND') ? 'check' : 'send';

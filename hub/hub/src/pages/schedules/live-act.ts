@@ -1,4 +1,4 @@
-// The live changes of the schedules page: one request per press, never resent (C9). A change that may have gone
+// The live changes of the schedules page: one request per press, never resent. A change that may have gone
 // through answers 'pending'; the page's Check again only reads (the schedules are loaded again). Core's lock refuses
 // a second send of the same entry until the lock is settled; settling is the caller's call and happens in two ways:
 // after a fresh read proved the outcome, or when the person explicitly dismisses or allows another try (no proof).
@@ -74,18 +74,21 @@ const loopDelete = defineMutation<{ sid: string; loop: string; at?: string }>(ro
 const done = (r: { outcome: Out['outcome']; error?: { code?: unknown } }): Out => ({ outcome: r.outcome, ...(typeof r.error?.code === 'string' ? { code: r.error.code } : {}) });
 const refuse = (code: string): Out => ({ outcome: 'not_sent', code });
 
-interface Plan { run: () => Promise<Out>; hold: () => Promise<string | undefined>; settle: (hold?: string) => Promise<void> }
+interface Plan { run: () => Promise<Out>; hold: () => Promise<string | undefined>; settle: (hold: string) => Promise<boolean>; dismiss: (hold: string | undefined) => Promise<boolean> }
 // The computer rides in the variables the lock is keyed on (the request ignores it): a held change on one
 // computer must not lock the same script path or entry on another.
 // Settle names the send it frees (core needs its hold). A proof passes the hold of the send it is about: the pending
-// answer's (Out.hold), or, when that is unknown, the one held just before the proving read (hold()). Only the
-// person's Dismiss or another try without a known hold frees the send of these variables held now (holdOf).
+// answer's (Out.hold), or, when that is unknown, the one held just before the proving read (hold()). The person's
+// Stop tracking (or another try) is core's warned dismiss of the hold recorded when the note appeared, and of no other:
+// without one it frees nothing (the send held now may be another tab's newer one).
 type Def<V> = {
   run(v: V): Promise<{ outcome: Out['outcome']; error?: { code?: unknown }; hold?: string }>;
   settle(v: V, hold: string): Promise<boolean>;
+  dismiss(v: V, hold: string): Promise<boolean>;
   holdOf(v: V): Promise<string | undefined>;
 };
-const plan = <V extends object>(m: Def<V>, v: V, at: string): Plan => {
+/** Exported for its test (live-act.hold.test.ts): which core call each release goes through. */
+export const plan = <V extends object>(m: Def<V>, v: V, at: string): Plan => {
   const vars = { ...v, at } as V;
   const holdNow = async (): Promise<string | undefined> => { try { return await m.holdOf(vars); } catch { return undefined; } };
   return {
@@ -101,10 +104,11 @@ const plan = <V extends object>(m: Def<V>, v: V, at: string): Plan => {
       return hold !== undefined ? { ...out, hold } : out;
     },
     hold: holdNow,
-    settle: async (hold) => { const h = hold ?? (await holdNow()); if (h !== undefined) await m.settle(vars, h); },
+    settle: async (hold) => { try { return await m.settle(vars, hold); } catch { return false; } },
+    dismiss: async (hold) => { if (hold === undefined) return false; try { return await m.dismiss(vars, hold); } catch { return false; } },
   };
 };
-const refused = (code: string): Plan => ({ run: async () => refuse(code), hold: async () => undefined, settle: async () => undefined });
+const refused = (code: string): Plan => ({ run: async () => refuse(code), hold: async () => undefined, settle: async () => false, dismiss: async () => false });
 
 /** The one mutation and variables an action on a row sends; send and settle share them. */
 function planFor(act: Act, row: SchedRow, enabled?: boolean): Plan {
@@ -137,7 +141,7 @@ function planFor(act: Act, row: SchedRow, enabled?: boolean): Plan {
   }
 }
 
-/** Sends one action on a row. Resolves with the C9 outcome; never throws. */
+/** Sends one action on a row. Resolves with the change outcome; never throws. */
 export function liveAct(act: Act, row: SchedRow, enabled?: boolean): Promise<Out> {
   return planFor(act, row, enabled).run();
 }
@@ -147,10 +151,16 @@ export function liveHold(act: Act, row: SchedRow, enabled?: boolean): Promise<st
   return planFor(act, row, enabled).hold();
 }
 
-/** Releases core's lock on a pending action: the send `hold` names (after a read proved that send), or, without a
- *  hold, the one held now (the person dismisses it, no proof). A hold that no longer holds frees nothing. */
-export function liveSettle(act: Act, row: SchedRow, enabled?: boolean, hold?: string): Promise<void> {
-  return planFor(act, row, enabled).settle(hold);
+/** Releases core's lock on a pending action after a read proved the send `hold` names. A hold that no longer holds frees
+ *  nothing (false). */
+export function liveSettle(act: Act, row: SchedRow, enabled?: boolean, hold?: string): Promise<boolean> {
+  return hold === undefined ? Promise.resolve(false) : planFor(act, row, enabled).settle(hold);
+}
+
+/** The person's warned Stop tracking of a pending action: core's dismiss of exactly `hold`, the send the note was shown
+ *  for. Without a hold nothing is freed (false); true only when that send was let go. */
+export function liveDismiss(act: Act, row: SchedRow, enabled?: boolean, hold?: string): Promise<boolean> {
+  return planFor(act, row, enabled).dismiss(hold);
 }
 
 export interface LiveSave {
@@ -184,8 +194,14 @@ export function liveHoldSave(a: LiveSave): Promise<string | undefined> {
   return savePlan(a).hold();
 }
 
-/** Releases core's lock on a pending save: the send `hold` names (after a read proved that send), or, without a hold,
- *  the one held now (the person allows another try, no proof). A hold that no longer holds frees nothing. */
-export function liveSettleSave(a: LiveSave, hold?: string): Promise<void> {
-  return savePlan(a).settle(hold);
+/** Releases core's lock on a pending save after a read proved the send `hold` names. A hold that no longer holds frees
+ *  nothing (false). */
+export function liveSettleSave(a: LiveSave, hold?: string): Promise<boolean> {
+  return hold === undefined ? Promise.resolve(false) : savePlan(a).settle(hold);
+}
+
+/** The person's warned allow-another-try on a pending save: core's dismiss of exactly `hold`. Without a hold nothing is
+ *  freed (false). */
+export function liveDismissSave(a: LiveSave, hold?: string): Promise<boolean> {
+  return savePlan(a).dismiss(hold);
 }

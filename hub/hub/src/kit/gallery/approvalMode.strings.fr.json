@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Mode d’approbation",
+  "chipDesc": "Le badge dans la zone de saisie d’un chat indique le mode renvoyé par la lecture des approbations, avec un badge par état. Son menu propose les trois états de l’agent. Les données sont fictives. Rien n’est envoyé.",
+  "liveTitle": "Mode d’approbation, exemple interactif",
+  "liveDesc": "Choisissez un état dans le menu. L’exemple répond aussitôt par une lecture qui affiche le changement. « Tout autoriser » ouvre d’abord une confirmation du risque qui indique l’ordinateur et la portée du changement. Le chat qui l’a ouverte en garde le contrôle.",
+  "openConfirm": "Afficher la confirmation",
+  "computer": "atlas"
+}

@@ -6,7 +6,7 @@
 // again re-reads the notice and settles nothing, Stop tracking (warned by the kit) frees only the hold shown, nothing is
 // sent again. The banner follows the requested notice id, so it shows while the notice is loading or cannot be read.
 // While this tab's own send waits for its answer the box is locked and Send reads busy, with no banner.
-import { AnatomySection, Band, Button, Drawer, Facts, Form, ItemList, OutcomeBanner, StatusPill, TextField, formatDateTime, formatNumber, useStrings, type Fact, type ItemProps, type SectionState } from '@kit';
+import { AnatomySection, Band, Button, Drawer, Facts, Form, ItemList, OutcomeBanner, StatusPill, TextField, formatDateTime, formatNumber, formatTime, useStrings, type Fact, type ItemProps, type SectionState } from '@kit';
 import { alive, capture, useCore, type HeldAttempt } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { checkReply, clearStopFailed, draftOf, sendReply, stopTracking, useAbuseNotice, useHeldReplies, useStopFailed, type ReplyResult } from '../abuse';
@@ -22,7 +22,8 @@ export function NoticeStatus({ status }: { status: AbuseStatus }) {
   return <StatusPill tone={status === 'open' ? 'warn' : 'ok'}>{t(status === 'open' ? 'an.status.open' : 'an.status.resolved')}</StatusPill>;
 }
 
-const clock = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+// The check's time in the Hub language (kit formatTime: "—" for a time that does not read).
+const clock = (ms: number): string => formatTime(ms);
 
 /** A name inside a sentence, isolated (FSI ... PDI) so a right-to-left name cannot reorder the words around it. */
 const isolate = (s: string): string => `\u2068${s}\u2069`;
@@ -107,7 +108,7 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
             ) : reply.notSent ? (
               <OutcomeBanner kind="not_sent" body={t('an.notSent')} onDismiss={reply.clear} /* noDetails: nothing left the browser */ />
             ) : reply.refusal ? (
-              <OutcomeBanner kind="failed" body={refusalWords} error={reply.refusal.error} onDismiss={reply.clear} />
+              <OutcomeBanner kind="failed" body={refusalWords} error={reply.refusal.error} attempt={reply.refusal} onDismiss={reply.clear} />
             ) : undefined
           }
         >
@@ -219,8 +220,8 @@ function useReply(id: string | null, d: AbuseNoticeDetail | undefined) {
   const textRefused = words === 'an.err.text';
   const offered = !!d && d.id === id && d.status === 'open' && (left > 0 || !!first);
   const canSend = offered && !first && !sending && left > 0 && replyFits(text);
-  // Why Send reply is off when the box is only empty (the other reasons show where they are).
-  const need = offered && !first && !sending && left > 0 && text.trim() === '' ? t('an.reply.need') : null;
+  // Why Send reply is off when the box is only empty, as the API stores it (the other reasons show where they are).
+  const need = offered && !first && !sending && left > 0 && size.chars === 0 ? t('an.reply.need') : null;
 
   const submit = async () => {
     if (!d || !canSend) return;

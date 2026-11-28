@@ -46,6 +46,7 @@
   --nt-bar: var(--hx-notice-calm-bar);
   --nt-edge: none;
 
+  flex-wrap: wrap;
   align-items: flex-start;
   padding: var(--sp-3);
   border: var(--bw) solid var(--nt-line);
@@ -59,10 +60,26 @@
   background-position-x: 100%;
 }
 
+/* The sentence keeps a readable measure: where the block is too narrow for it and the actions (a phone dialog), the
+   actions wrap under it, at the inline end, instead of squeezing it into a narrow column. */
 .block .text {
   display: flex;
+  flex: 1 1 13rem;
   flex-direction: column;
   gap: var(--sp-half);
+  min-width: 0;
+}
+
+.block .text + .action {
+  margin-inline-start: auto;
+}
+
+/* A page's own recovery actions on a pending outcome (Outcome `actions`): one row with Check again. */
+.extra {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 .block .icon {

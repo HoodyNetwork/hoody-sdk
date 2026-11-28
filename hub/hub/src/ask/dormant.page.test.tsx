@@ -210,7 +210,7 @@ describe('the AI page on a chat asleep on the computer', () => {
   });
 });
 
-describe('live-only changes on a chat asleep on the computer say to send a message first (Details > Session: kit/agent/SessionTab.test.tsx ST-asleep)', () => {
+describe('live-only changes on a chat asleep on the computer say to send a message first (Details > Session)', () => {
   it('Remove what follows: offered with the reason instead of failing at the computer', async () => {
     const { sid } = await chatWorld(true, 3);
     await open(sid);

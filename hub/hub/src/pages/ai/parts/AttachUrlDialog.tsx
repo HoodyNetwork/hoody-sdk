@@ -84,7 +84,7 @@ export function AttachUrlDialog({ target, onAdd, onClose }: AttachUrlProps) {
         : said.k === 'failed'
           ? <Band size="table" tone="danger" error={said.error}>{t(mode === 'markdown' ? 'conv.add.url.failedMd' : 'conv.add.url.failed')}</Band>
           : said.k === 'starting'
-            // C9: the reader's start may have gone through. Check again only reads (attachUrl.ts never starts it again while held).
+            // The reader's start may have gone through. Check again only reads (attachUrl.ts never starts it again while held).
             ? <Band size="table" tone="warn" /* noDetails: the start's answer was lost; there is no answer to show */ actions={<TextButton onPress={() => { void attach(); }} isDisabled={busy}>{t('conv.add.url.checkAgain')}</TextButton>}>{t('conv.add.url.starting')}</Band>
             : <Band size="table" tone="danger" /* noDetails: a fixed reason this dialog decided, no answer to show */>{t(`conv.add.url.${said.k}`, { max })}</Band>;
 
@@ -108,6 +108,8 @@ export function AttachUrlDialog({ target, onAdd, onClose }: AttachUrlProps) {
           placeholder={t('conv.add.url.placeholder')}
           value={address}
           onChange={edit(setAddress)}
+          // The address is the read's own while it runs: an edit then would attach the old page under the new address.
+          isDisabled={busy}
           isInvalid={bad !== null}
           errorMessage={bad ? t(`conv.add.url.bad.${bad}`) : undefined}
         />

@@ -1,5 +1,5 @@
 // The approver lease of a Strict chat: one record per (computer, session), driven by
-// the 27 rows of the event x control-state table. The capability itself is in approver-custody.ts and never leaves it except as
+// its event and control-state rules. The capability itself is in approver-custody.ts and never leaves it except as
 // a lease ticket's header; nothing here (state, subscribers, timers, logs) holds it. Removal needs a proof (custody); time,
 // order, epochs and reads only probe, renew, verify or look again. Shapes: approver-types.ts; record shapes: approver-rec.ts; the settle
 // rows: approver-settle.ts; timers: approver-timing.ts; words and the holder id: approver-words.ts; the page's one manager: approver-live.ts.
@@ -133,10 +133,20 @@ export function createApproverManager(deps: ApproverDeps): ApproverManager {
     if (c.del || !cus.held(c)) return;
     const a = cus.attempt('release', { container: r.ref.computer, key: r.key, cap: c });
     c.del = a;
+    if (hidden) c.kept = { del: a, dels: c.dels, sent: a };
     sendRelease(r, a, hidden);
   }
-  function KDEL(r: Rec): void {
-    for (const c of caps(r)) { if (c.role !== 'retire') continue; sendRelease(r, cus.attempt('release', { container: r.ref.computer, key: r.key, cap: c }), true); }
+  /** A keepalive release for each of `which` still held (Caps retired before a hide: an earlier, non-keepalive release of theirs may
+   *  not outlive the page). A Cap the hide itself retires is released once, by DEL, already as a keepalive; a Cap whose
+   *  release state a keepalive already covers (an earlier page-end event of the same hide) gets none again. */
+  function KDEL(r: Rec, which: readonly Cap[]): void {
+    for (const c of which) {
+      if (c.role !== 'retire' || !cus.held(c)) continue;
+      if (c.kept && c.kept.del === c.del && c.kept.dels === c.dels) continue;
+      const a = cus.attempt('release', { container: r.ref.computer, key: r.key, cap: c });
+      c.kept = { del: c.del, dels: c.dels, sent: a };
+      sendRelease(r, a, true);
+    }
   }
   function clearTimers(c: Cap, which: Array<keyof Tm>): void { const t = tm(c); for (const k of which) t[k] = stop(t[k]); }
   function RET(r: Rec, c: Cap): void {
@@ -367,12 +377,16 @@ export function createApproverManager(deps: ApproverDeps): ApproverManager {
     gap() { gapNow(); },
     hide() {
       hidden = true;
-      for (const r of [...recs.values()]) { r.retry = stop(r.retry); retireAll(r); KDEL(r); post(r); }
+      for (const r of [...recs.values()]) {
+        const before = caps(r).filter((c) => c.role === 'retire');
+        r.retry = stop(r.retry); retireAll(r); KDEL(r, before); post(r);
+      }
     },
     show() {
       gapNow();
       hidden = false;
-      for (const r of [...recs.values()]) { look(r); post(r); }
+      // The hide is over: the next one covers its Caps again, whatever keepalives this one sent.
+      for (const r of [...recs.values()]) { for (const c of caps(r)) c.kept = null; look(r); post(r); }
     },
     accountChanged() {
       const old = shown;

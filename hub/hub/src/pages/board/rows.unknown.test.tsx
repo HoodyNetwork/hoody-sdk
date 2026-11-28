@@ -39,7 +39,7 @@ const listQueries = (r: { queryClient: { getQueryCache(): { getAll(): Array<{ qu
 
 describe('tile state: rows that are not a proven whole list', () => {
   const pc = (id: string, name: string, status: string) => ({ id, name, status, project_id: 'p1', server_name: 'n12', realm_ids: [] }) as unknown as BoardComputer;
-  const ctx: InfoCtx = { computers: [pc('c1', 'atlas', 'running')], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+  const ctx: InfoCtx = { computers: [pc('c1', 'atlas', 'running')], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
   const tile = { project: 'p1', computer: 'c9', program: 'terminal' as const, session: 1 };
   const listed = { project: 'p1', computer: 'c1', program: 'terminal' as const, session: 1 };
   const one: RealmCtx = { selected: '0123456789abcdef01234567', rows: null };

@@ -13,7 +13,7 @@
 // Cancel, never on the action. The close × never takes the initial focus.
 //
 // Not here (no terminal meaning): returnFocus / closeFocus (focus goes back to the opener by itself: the page never saw a
-// key while the dialog was open), portalContainer, className, overlayId, describedBy, text selection (OP-F), the focus
+// key while the dialog was open), portalContainer, className, overlayId, describedBy, text selection, the focus
 // rescue onto the outcome when the focused control is disabled (Tab moves on from a disabled control).
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer goes full screen when it does not fit;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.

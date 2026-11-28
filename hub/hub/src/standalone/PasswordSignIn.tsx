@@ -13,21 +13,26 @@
 //   - `onBeforeSend` lets the page stop its other sign-in ways (the device flow) before a password goes out.
 //   - `onProvider` / `providerBusy` go to "Create your account" (Signup.tsx), whose provider buttons start the page's
 //     device flow.
-//   - Every refusal is one sentence from strings.en.json; nothing the server said is shown.
+//   - Every refusal is one sentence from strings.en.json; nothing the server said is shown. A wrong email/username or
+//     password is a danger band over the fields: Password is marked invalid, names the band and
+//     takes the focus. Other refusals are a warn band (too many tries: the stripe edge).
+//   - Sign up carries the address typed here: each move to Sign up hands it over (Signup.tsx `prefill`) when it is an
+//     email address (a username or a pasted key is not), so the person does not type it twice.
 //   - "Forgot password?" asks Hoody to email a reset link (core/signin.ts requestPasswordReset). The answer is the same
 //     whether or not the address has an account; the link opens Hoody's own reset page, and the person comes back here
 //     to sign in.
-//   - "Forgot password?" is a text action under Sign in; "New to Hoody? Create an account" is a line under the card
-//     (`below`), never a button beside Sign in. Create shows Signup.tsx in place of the sign-in form; back from it
-//     prefills the address it used.
-//   - `others`: the plain sign-in form is shown, so the card may offer its other ways under it.
+//   - "Forgot password?" is a text action under Sign in. Sign up is reached from the card's second tab (`tabs`) and
+//     from its last line (`foot`: "Don't have an account? Sign up"), never from a button beside Sign in. It shows
+//     Signup.tsx in place of the sign-in form; back from it prefills the address it used.
+//   - `others`: the plain sign-in form is shown, so the card may offer its other ways under it (its base).
 //   - `focusTitle`: the state has no field (the reset link's "Check your email", sign-up's own), so the card's title
 //     takes the focus when it appears.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Band, Button, Form, SecretInput, TextButton, TextField } from '@kit';
 import { useStrings } from '@kit/strings';
 import { cancelSignIn, passwordSignIn, requestPasswordReset, type ResetResult, type SignInProvider, type SignInRefusal, type SignInResult, type TwoFactorStep } from '@core/signin';
-import { useSignup } from './Signup';
+import type { CardTabs } from './Card';
+import { useSignup, type SignupConfig, type SignupPart } from './Signup';
 import { useFocusOnMount } from './focusOnMount';
 import s from './FirstRun.module.css';
 import { retryWords } from './retryWords';
@@ -57,6 +62,14 @@ const REFUSED: Record<Exclude<SignInRefusal, 'retry' | 'stale'>, Key> = {
   'no-api': 'signIn.err.noApi',
 };
 
+/** The address typed on Sign in, as Sign up's Email: a plain email address only (no username, nothing that looks like
+ *  an access key), at most 254 characters; anything else hands over nothing. */
+export function signupEmailDraft(value: string): string {
+  const email = value.trim();
+  const isMailbox = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(email);
+  return email.length <= 254 && isMailbox && !/hdy_[0-9a-f]{24}_[0-9a-f]{48}/i.test(email) ? email : '';
+}
+
 export interface PasswordSignInOptions {
   /** False while the page may not sign in. */
   enabled: boolean;
@@ -68,15 +81,27 @@ export interface PasswordSignInOptions {
   onProvider?: (provider: SignInProvider) => void;
   /** The provider whose device sign-in is starting (its button shows busy). */
   providerBusy?: SignInProvider | null;
+  /** The sign-up screen's own config read starts (Signup.tsx): answers the function its answer goes to, so the page
+   *  can order it against its other reads by when each started. */
+  onSignupConfig?: () => (config: SignupConfig | null) => void;
 }
 
-/** What the card shows: its title, its body, whether the plain sign-in form is up (`others`), and the line under the
- *  card (`below`); and `leavePassword`, for the screen to call when it leaves the password way for another one. */
+/** What the card shows: its title and lead, its body, whether the plain sign-in form is up (`others`), its tabs, its
+ *  base and its last line; and `leavePassword`, for the screen to call when it leaves the password way for another one. */
 export interface CardPart {
   title: string;
+  /** One muted sentence under the title. */
+  lead?: string;
   body: ReactNode;
   others: boolean;
-  below?: ReactNode;
+  /** Sign in / Sign up heading the card: on the sign-in form and on "Create your account". */
+  tabs?: CardTabs;
+  /** The other ways in of this state, on the card's grey ground (sign-up's provider buttons). */
+  base?: ReactNode;
+  /** The card's last line. */
+  foot?: ReactNode;
+  /** The base starts with provider buttons (sign-up's own): the card puts "or" on its line. */
+  baseHasProviders?: boolean;
   /** The state has no field: the card focuses its title (Card.tsx). */
   focusTitle?: boolean;
   /** Ends the password way: every sign-in in flight is cancelled (core/signin.ts cancelSignIn: its late answer is
@@ -85,7 +110,7 @@ export interface CardPart {
   leavePassword: () => void;
 }
 
-export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogin = true, onProvider, providerBusy = null }: PasswordSignInOptions): CardPart {
+export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogin = true, onProvider, providerBusy = null, onSignupConfig }: PasswordSignInOptions): CardPart {
   const t = useStrings(strings);
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
@@ -94,6 +119,12 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<'login' | 'password' | 'code' | 'email' | null>(null);
+  // The refusal was the credentials: its sentence is a danger band over the fields, which Password names.
+  const [credentials, setCredentials] = useState(false);
+  const credentialsId = useId();
+  // Each move to Sign up is one visit; it carries the address typed here (Signup.tsx prefill).
+  const signupVisit = useRef(0);
+  const [signupPrefill, setSignupPrefill] = useState<{ activation: number; email: string } | undefined>(undefined);
   const [mode, setMode] = useState<'sign-in' | 'forgot' | 'sent' | 'sign-up'>('sign-in');
   const [email, setEmail] = useState('');
   // While a request is out the kit Form locks its fields and its submit button (disabled), so the focused one loses the
@@ -120,11 +151,14 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
 
   const signup = useSignup({
     enabled,
-    active: mode === 'sign-up',
+    // Only while the card takes input: a card set aside (the maintenance card) stops a sign-up check in flight.
+    active: mode === 'sign-up' && enabled,
     onBack: (address) => { if (address) setLogin(address); setMode('sign-in'); },
     onProvider,
     providerBusy,
     onOtherWay: onBeforeSend,
+    onConfig: onSignupConfig,
+    prefill: signupPrefill,
   });
 
   // A wait, said the same way on every step of this card (retryWords.ts).
@@ -151,6 +185,7 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
     setCode('');
     setError(textOf(r));
     setFieldError(r.why === 'otp' ? 'code' : r.why === 'credentials' ? 'password' : null);
+    setCredentials(r.why === 'credentials' && !step);
     // A 2FA attempt that is over (it took too long, or it ended) is back on the password step; any other refusal stays on the step it was sent from.
     focusAgain(step && !over ? 'code' : 'password');
   };
@@ -163,6 +198,7 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
     setPassword('');
     setError(null);
     setFieldError(null);
+    setCredentials(false);
   };
 
   const openForgot = (): void => {
@@ -174,6 +210,8 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
   const openSignup = (): void => {
     onBeforeSend(); // one way at a time: a device sign-in in progress ends
     leavePassword();
+    signupVisit.current += 1;
+    setSignupPrefill({ activation: signupVisit.current, email: signupEmailDraft(login) });
     setMode('sign-up');
   };
   // Each reset request takes a number; Back moves it on, so an answer that comes back after the person left the reset
@@ -224,19 +262,21 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
     setBusy(true);
     setError(null);
     setFieldError(null);
+    setCredentials(false);
     settle(await passwordSignIn(login, password));
   };
 
   const startAgain = leavePassword;
   // The card's one primary. Inside a Form it is the form's submit button, so Enter in a field submits too.
   // While a password is out, Sign in reads "Signing in…" (the Form refuses another submit meanwhile).
+  // Sign in has the smooth chevron at its end, which the kit spinner takes while it is busy.
   const primary = (label: Key, inForm = true) => (
-    <Button variant="primary" fullWidth busy={busy} isDisabled={!enabled} {...(inForm ? { type: 'submit' as const } : { onPress: () => { void submit(); } })}>
+    <Button className={s.hit} variant="primary" fullWidth busy={busy} isDisabled={!enabled} {...(label === 'signIn.start' ? { chip: false, iconEnd: 'chevron-right' as const } : {})} {...(inForm ? { type: 'submit' as const } : { onPress: () => { void submit(); } })}>
       {t(busy && label === 'signIn.start' ? 'signIn.busy' : label)}
     </Button>
   );
 
-  if (mode === 'sign-up') return { ...signup, others: false, leavePassword };
+  if (mode === 'sign-up') return { ...(signup satisfies SignupPart), others: false, leavePassword };
 
   const errorBand = error && !fieldError ? <Band tone="warn" /* noDetails: a sign-in refusal mapped to one sentence */>{error}</Band> : null;
   if (mode === 'sent') {
@@ -258,9 +298,9 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
       title: t('forgot.title'),
       leavePassword,
       others: false,
+      lead: t('forgot.lead'),
       body: (
         <>
-          <p className={s.text}>{t('forgot.lead')}</p>
           {errorBand}
           <Form onSubmit={() => { void submit(); }} busy={busy}>
             <TextField
@@ -278,7 +318,7 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
             {primary('forgot.send')}
           </Form>
           <div className={s.links}>
-            <TextButton onPress={backToSignIn}>{t('forgot.back')}</TextButton>
+            <TextButton className={s.action} onPress={backToSignIn}>{t('forgot.back')}</TextButton>
           </div>
         </>
       ),
@@ -289,9 +329,9 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
       title: t('tfa.title'),
       leavePassword,
       others: false,
+      lead: t('tfa.lead'),
       body: (
         <>
-          <p className={s.text}>{t('tfa.lead')}</p>
           {errorBand}
           <Form onSubmit={() => { void submit(); }} busy={busy}>
             <TextField
@@ -308,22 +348,30 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
             {primary('tfa.verify')}
           </Form>
           <div className={s.links}>
-            <TextButton onPress={startAgain}>{t('tfa.again')}</TextButton>
+            <TextButton className={s.action} onPress={startAgain}>{t('tfa.again')}</TextButton>
           </div>
         </>
       ),
     };
   }
+  const credentialsBand = credentials && error ? (
+    <div id={credentialsId}>
+      <Band tone="danger" /* noDetails: pre-auth credential refusal, one mapped sentence; nothing the server said */>{error}</Band>
+    </div>
+  ) : null;
   return {
     title: t('signIn.title'),
+    lead: t('signIn.lead'),
     others: true,
+    tabs: { current: 'sign-in', onOther: openSignup },
     leavePassword,
     body: (
       <>
-        {errorBand}
+        {credentialsBand ?? errorBand}
         <Form onSubmit={() => { void submit(); }} busy={busy}>
           <TextField
             label={t('pw.login')}
+            placeholder={t('pw.loginHint')}
             value={login}
             onChange={(v) => { setLogin(v); if (fieldError === 'login') { setFieldError(null); setError(null); } }}
             autoComplete="username"
@@ -337,22 +385,25 @@ export function usePasswordSignIn({ enabled, onSignedIn, onBeforeSend, focusLogi
             <SecretInput
               kind="current-password"
               label={t('pw.password')}
+              placeholder={t('pw.passwordHint')}
               value={password}
-              onChange={(v) => { setPassword(v); if (fieldError === 'password') { setFieldError(null); setError(null); } }}
+              onChange={(v) => { setPassword(v); if (fieldError === 'password') { setFieldError(null); setError(null); setCredentials(false); } }}
               isDisabled={!enabled}
-              errorMessage={fieldError === 'password' ? error ?? undefined : undefined}
+              isInvalid={fieldError === 'password' ? true : undefined}
+              aria-describedby={credentialsBand ? credentialsId : undefined}
+              errorMessage={fieldError === 'password' && !credentials ? error ?? undefined : undefined}
             />
           </div>
           {primary('signIn.start')}
         </Form>
         <div className={s.end}>
-          <TextButton onPress={openForgot}>{t('forgot.open')}</TextButton>
+          <TextButton className={s.action} onPress={openForgot}>{t('forgot.open')}</TextButton>
         </div>
       </>
     ),
-    below: (
-      <p className={s.below}>
-        {t('up.prompt')} <TextButton onPress={openSignup}>{t('up.open')}</TextButton>
+    foot: (
+      <p className={s.text}>
+        {t('up.prompt')} <TextButton className={s.action} onPress={openSignup}>{t('up.open')}</TextButton>
       </p>
     ),
   };

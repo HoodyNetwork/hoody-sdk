@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "모두 복사",
+  "copy.value": "{{label}} 복사",
+  "code.copyLine": "{{caption}} 복사",
+  "code.copyLinePlain": "이 줄 복사",
+  "code.placeholderReason": "빠진 부분을 먼저 입력하세요.",
+  "code.placeholder": "누락: {{name}}",
+  "code.region": "코드",
+  "tag.remove": "{{label}} 제거"
+}

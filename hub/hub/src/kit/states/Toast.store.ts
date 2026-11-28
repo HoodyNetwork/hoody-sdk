@@ -50,7 +50,7 @@ let queue: ToastQueue<ToastContentData> | null = null;
 /** The app's one toast queue, made on first use (loading this module does nothing: kitpure). */
 export const toastQueue = (): ToastQueue<ToastContentData> => (queue ??= createToastQueue<ToastContentData>({ maxVisibleToasts: TOAST_MAX_VISIBLE }));
 
-// `unknown` is the C9 pending outcome: the same clock as every other pending surface (OUTCOME_ICON).
+// `unknown` is the pending outcome: the same clock as every other pending surface (OUTCOME_ICON).
 export const TOAST_ICON: Readonly<Record<ToastTone, IconName>> = { ok: 'check', info: 'info', warn: 'warn', error: 'error', unknown: OUTCOME_ICON.pending };
 
 /** Tones that stay until the person closes them (they need a decision). */
@@ -62,6 +62,27 @@ export const toastStays = (c: ToastContentData): boolean => STICKY.has(c.tone ??
 // The toast showing for each id, and how many times it was shown while up (showToast `id`).
 const byId = new Map<string, { key: string; count: number }>();
 
+// What runs when a toast leaves, by its key (whenToastCloses).
+const closeWatch = new Map<string, Set<() => void>>();
+const closed = (key: string): void => {
+  const fns = closeWatch.get(key);
+  closeWatch.delete(key);
+  for (const fn of fns ?? []) {
+    try { fn(); } catch { /* the watcher's own */ }
+  }
+};
+
+/**
+ * Run `fn` once when the toast `key` leaves, by any way: its timer, the person's ×, an action that closes it (a
+ * Check again that proved the outcome), closeToast, or a replacement by id. Returns the way to stop watching.
+ */
+export function whenToastCloses(key: string, fn: () => void): () => void {
+  let fns = closeWatch.get(key);
+  if (!fns) closeWatch.set(key, (fns = new Set()));
+  fns.add(fn);
+  return () => { fns.delete(fn); };
+}
+
 /**
  * Show a toast. ok/info/warn close after `timeout` ms (default 4 s, paused while hovered or
  * focused); error and unknown stay until closed whatever `timeout` says.
@@ -69,13 +90,16 @@ const byId = new Map<string, { key: string; count: number }>();
 export function showToast(content: ToastContentData, timeout = TOAST_TIMEOUT_MS): string {
   const id = content.id;
   const stays = toastStays(content);
-  if (id === undefined) return toastQueue().add(content, stays ? {} : { timeout });
+  if (id === undefined) {
+    const k: string = toastQueue().add(content, { ...(stays ? {} : { timeout }), onClose: () => closed(k) });
+    return k;
+  }
   const was = byId.get(id);
   const count = was ? was.count + 1 : 1;
   if (was) { byId.delete(id); toastQueue().close(was.key); }
   const more = count > 1 ? makeT(stateStrings)('toast.repeats', { count }) : '';
   const shown = more ? { ...content, body: content.body ? content.body + ' ' + more : more } : content;
-  const key = toastQueue().add(shown, { ...(stays ? {} : { timeout }), onClose: () => { if (byId.get(id)?.key === key) byId.delete(id); } });
+  const key = toastQueue().add(shown, { ...(stays ? {} : { timeout }), onClose: () => { if (byId.get(id)?.key === key) byId.delete(id); closed(key); } });
   byId.set(id, { key, count });
   return key;
 }
@@ -84,7 +108,7 @@ export function showToast(content: ToastContentData, timeout = TOAST_TIMEOUT_MS)
 const ERROR_TONE: Readonly<Record<ErrorInfo['outcome'], ToastTone>> = { failed: 'error', pending: 'unknown', not_sent: 'info', stale: 'info', cancelled: 'info' };
 
 export interface ErrorToastOptions {
-  /** Send again: shown only when the result is not pending (C9). */
+  /** Send again: shown only when the result is not pending. */
   retry?: ToastAction;
   /** Read the current state back (never a resend): shown only when the result is pending. */
   check?: ToastAction;
@@ -92,7 +116,7 @@ export interface ErrorToastOptions {
   /** The title when the result is pending (default "This may have gone through"): the page's `title` is written for
    *  a failure ("Couldn't delete the key") and is never shown over what may have gone through. */
   pendingTitle?: string;
-  /** Default true, the C9-safe side: the call was a change, so an answer that could not be read or a "still
+  /** Default true, the safe side: the call was a change, so an answer that could not be read or a "still
    *  running" 409 may have gone through. Pass false for a read. */
   change?: boolean;
 }
@@ -110,7 +134,7 @@ function tokenSaidOf(error: unknown): boolean {
 
 /**
  * A toast for a rejection (core): the page's title ("Couldn't delete the key"), the mapped sentence as its
- * line, and Details. A pending outcome becomes the C9 `unknown` toast, never an error: its title is the pending one
+ * line, and Details. A pending outcome becomes the `unknown` toast, never an error: its title is the pending one
  * and its only action is `check`.
  */
 export function showErrorToast(title: string, error: unknown, opts: ErrorToastOptions = {}): string {
@@ -145,7 +169,7 @@ export interface ToastRunHooks {
 
 /**
  * Run a toast's action by the rules above: a promise keeps it busy until it settles; `unknown` closes only on `true`
- * (C9), other tones on anything but `false`; `false`, a throw or a rejection shows the "couldn't check" line.
+ *, other tones on anything but `false`; `false`, a throw or a rejection shows the "couldn't check" line.
  */
 export function runToastAction(content: ToastContentData, busy: boolean, h: ToastRunHooks): void {
   const action = content.action;
@@ -158,7 +182,7 @@ export function runToastAction(content: ToastContentData, busy: boolean, h: Toas
     h.setNoAnswer(true);
     return;
   }
-  // C9: an unknown outcome stays on screen until a read proves it (`true`).
+  // An unknown outcome stays on screen until a read proves it (`true`).
   const settle = (v: unknown) => {
     if (tone === 'unknown' ? v === true : v !== false) {
       h.close();

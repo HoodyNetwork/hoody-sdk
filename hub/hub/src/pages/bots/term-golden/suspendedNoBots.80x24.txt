@@ -14,7 +14,7 @@
     │ What a Bot can do                                                    │  █
     │                                                                      │  █
     │ [+ New Bot]  How to connect                                          │  █
-    │                                                                      │  █
+    │                                                                      │  ▀
     │ Talk to it here, in Telegram, Slack or Discord, or from any app,     │
     │ agent or program that speaks HTTP, including OpenAI, Anthropic and   │
     │ MCP clients.                                                         │

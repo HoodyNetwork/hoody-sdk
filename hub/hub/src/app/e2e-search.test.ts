@@ -82,7 +82,7 @@ describe('stateLeak', () => {
   });
 });
 
-describe('keepProblem: the survival policy (M5a-c)', () => {
+describe('keepProblem: the survival policy', () => {
   it('empty keep, a missing sort or page, unprefixed keys on a prefixed view', () => {
     expect(keepProblem('list', '', {}, 'atlas')).toMatch(/keep is empty/);
     expect(keepProblem('list', '', { sort: 'name' }, 'atlas')).toBe('required keep key page missing for a list view');

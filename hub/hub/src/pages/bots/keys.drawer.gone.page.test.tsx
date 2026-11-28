@@ -40,7 +40,8 @@ describe('the Bot page opens the key drawer for the key in the address', () => {
     expect(within(dialog).queryByText(strings['keyForm.unread'])).toBeNull();
   }, 30000);
 
-  it.each(['linkReadPending', 'linkReadFailed'])('the keys are not read (%s): the drawer says not read yet, never gone, and offers no new key', async (state) => {
+  // keysUnknown: the link answered without a key list: unread, never gone.
+  it.each(['linkReadPending', 'linkReadFailed', 'keysUnknown'])('the keys are not read (%s): the drawer says not read yet, never gone, and offers no new key', async (state) => {
     await renderPage(page, { state, path: at('key:k1a2b3c4d5e6') });
     const dialog = await lostDrawer(strings['keyForm.unread']);
     expect(within(dialog).queryByText(strings['keyForm.gone'])).toBeNull();

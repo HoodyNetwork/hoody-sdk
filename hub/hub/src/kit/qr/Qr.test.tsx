@@ -6,7 +6,7 @@ import { canQr, qrMatrix, standInMatrix } from './qr';
 import { QrButton, QrCode, QrSecret } from './Qr';
 import strings from './strings.en.json';
 
-const SECRET = 'https://quiet-owl-01-terminal-1.n12.hoody.example/?k=7f3a9c';
+const SECRET = 'https://quiet-owl-01-terminal-1.n12.cloud.example/?k=7f3a9c';
 let written: string[] = [];
 
 beforeEach(() => {

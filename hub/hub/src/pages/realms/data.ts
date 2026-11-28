@@ -3,11 +3,11 @@
 // realm set, under the Computers page's lock ('computer.realms', same key and proof), so a hold on either page
 // holds the other. The name and the colour go through core (setRealmAlias, setRealmTint): a realm has no row.
 import {
-  alive, capture, computersPage, coreSource, defineQuery, loadRealms, readRealmAliases, setRealmAlias, setRealmTint,
+  alive, capture, computersPage, coreSource, defineQuery, loadRealms, readRealmAliases, realmSetProves, setRealmAlias, setRealmTint,
   type RealmColor, type SourceTable,
 } from '@core';
 import { useEffect, useMemo, useState } from 'react';
-import { MAX_PAGES, REALM_ID, rowsOf, type Io, type PickRow, type WriteResult } from './logic';
+import { MAX_PAGES, realmSetOf, rowsOf, type Io, type PickRow, type WriteResult } from './logic';
 import { routes } from './routes';
 
 export const PAGE_SIZE = 100;
@@ -16,16 +16,22 @@ const containersOf = (raw: unknown): unknown[] => {
   const d = (raw as { data?: { computers?: unknown } } | null)?.data;
   return Array.isArray(d?.computers) ? d.computers : [];
 };
-const realmsOf = (row: unknown): string[] => {
-  const r = (row as { realm_ids?: unknown } | null)?.realm_ids;
-  return Array.isArray(r) ? r.filter((x): x is string => typeof x === 'string' && REALM_ID.test(x)) : [];
-};
+/** A row's realm set (logic realmSetOf): null when missing or malformed, never a filtered list. */
+const realmsOf = (row: unknown): string[] | null => realmSetOf((row as { realm_ids?: unknown } | null)?.realm_ids);
 const sorted = (v: readonly string[]) => [...v].sort();
 
-type SetVars = { id: string; realmIds: string[]; still?: () => boolean };
+/** The held realm-set change's proof (core realmSetProves, the same as Computers): a fresh list row of that computer
+ *  whose realm set (strict) is exactly the sent one. A missing or malformed set proves nothing. */
+export function setRealmsProves(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
+  return realmSetProves(identity, answers.flat(2));
+}
+
+type SetVars = { id: string; realmIds: string[]; expected?: string[] | null; still?: () => boolean };
 /** The PUT's input. `still` (not part of the change: the lock key and digests leave it out) is the page's own
  *  liveness, checked by the transport right before the PUT goes out, after core's lock and any sign-in wait. */
-export const setRealmsInput = (v: SetVars) => ({ params: { id: v.id }, body: { realm_ids: v.realmIds }, ...(v.still ? { still: v.still } : {}) });
+/** `expected`: the computer's realms as read right before the send (the API's precondition: it saves only while the
+ *  stored set is still that one). Not part of the change either: the lock key and the proof are the sent set alone. */
+export const setRealmsInput = (v: SetVars) => ({ params: { id: v.id }, body: { realm_ids: v.realmIds, ...(v.expected ? { expected_realm_ids: v.expected } : {}) }, ...(v.still ? { still: v.still } : {}) });
 const table: SourceTable = {
   reads: {
     computers: { route: routes.computers, input: (p: { page: number }) => ({ query: { page: String(p.page), limit: PAGE_SIZE } }), select: containersOf },
@@ -36,11 +42,7 @@ const table: SourceTable = {
     // coreReads: the top bar's computer list reads it again once the change is proved.
     setRealms: { route: routes.setRealms, input: setRealmsInput, reads: ['computers'], coreReads: [computersPage],
       lock: 'computer.realms', lockKey: (v: { id: string; realmIds: string[] }) => ({ computer: v.id, realms: sorted(v.realmIds) }),
-      proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-        const i = (identity ?? {}) as { computer?: string; realms?: string[] };
-        const row = answers.flat(2).find((r) => (r as { id?: unknown } | null)?.id === i.computer);
-        return row && JSON.stringify(sorted(realmsOf(row))) === JSON.stringify(i.realms ?? null) ? 'applied' : undefined;
-      } },
+      proves: setRealmsProves },
   },
 };
 const source = coreSource('realms', table);
@@ -83,11 +85,12 @@ export function useAllComputers(): Picker {
 export const useSetRealms = () => source.useMutation<unknown, SetVars>('setRealms');
 
 const computerQ = defineQuery<unknown, unknown, { id: string }>(routes.computer, { input: (p) => ({ params: { id: p.id } }) });
-/** A computer's realms, read fresh; null when the read did not answer. */
-async function readComputerRealms(id: string): Promise<string[] | null> {
+/** A computer's realms, read fresh; null when the read did not answer, answered for another computer, or its
+ *  realm_ids is missing or malformed (realmSetOf): nothing is then sent over it. */
+export async function readComputerRealms(id: string): Promise<string[] | null> {
   try {
-    const raw = await computerQ.fetch({ id });
-    return realmsOf((raw as { data?: unknown } | null)?.data);
+    const row = (await computerQ.fetch({ id }) as { data?: unknown } | null)?.data;
+    return (row as { id?: unknown } | null)?.id === id ? realmsOf(row) : null;
   } catch {
     return null;
   }
@@ -134,26 +137,34 @@ export function liveIo(m: SetRealms, mounted: () => boolean): Io {
     readNames: () => readRealmAliases(),
     setTint: (id, color) => void setRealmTint(id, color as RealmColor),
     readRealms: readComputerRealms,
-    writeRealms: async (id, realmIds) => {
+    writeRealms: async (id, realmIds, expected) => {
       // The engine checks too; this is the boundary itself: no send once the page is left or the context moved.
       const still = () => mounted() && alive(ctx);
       if (!still()) return { outcome: 'failed', notSent: true };
-      const r = await m.mutateAsync({ id, realmIds, still });
+      const r = await m.mutateAsync({ id, realmIds, expected, still });
       if (r.outcome === 'done') return { outcome: 'done' };
       if (r.outcome === 'stale') return { outcome: 'stale' };
       // The refusal itself goes with it (as the name's does): the results show its Details beside Refused.
       if (r.outcome === 'failed') return { outcome: 'failed', ...(r.code ? { code: r.code } : {}), error: r };
       // An earlier send of the same change still unread (here or on Computers) is that send's unknown outcome.
       if (r.outcome === 'not_sent' && r.code !== 'READ_BACK_FIRST' && r.code !== 'HELD_BY_OTHER') return { outcome: 'failed', ...(r.code ? { code: r.code } : {}), notSent: true };
-      return { outcome: 'unknown', ...(r.hold ? { hold: r.hold } : {}) };
+      // The warning shown is bound to a token: core's own for this send, else the hold of this set held now (the
+      // earlier send whose outcome this one reports). None: no hold of it is left, and nothing can be freed later.
+      const hold = r.hold ?? (await m.holdOf({ id, realmIds }).catch(() => undefined));
+      return { outcome: 'unknown', ...(hold ? { hold } : {}) };
     },
-    // Only this page's own hold of exactly this set: one the Computers page holds stays for that page to check.
+    // Only this page's own hold of exactly this set: one the Computers page holds stays for that page to check. Only
+    // the token the item recorded is freed: without one nothing is (a hold found now may be a newer send of the same
+    // set, from another tab), and the answer says only whether a hold of the set is still there.
     settleRealms: async (id, realmIds, how, hold) => {
       const v = { id, realmIds };
       if (await m.heldByOther(v)) return 'other';
-      const h = hold ?? (await m.holdOf(v));
-      if (!h) return 'settled';
-      return (await (how === 'applied' ? m.complete(v, h) : m.dismiss(v, h))) ? 'settled' : 'kept';
+      if (hold === undefined) return (await m.holdOf(v)) ? 'kept' : 'settled';
+      if (await (how === 'applied' ? m.complete(v, hold) : m.dismiss(v, hold))) return 'settled';
+      // Not freed by this call: 'kept' only while a hold of this set is still there (core's own read-back may have
+      // completed it first); the engine keeps its record for a kept one, so the run is never called done over it.
+      if (await m.heldByOther(v)) return 'other';
+      return (await m.holdOf(v)) ? 'kept' : 'settled';
     },
     alive: () => mounted() && alive(ctx),
     refresh: async () => {

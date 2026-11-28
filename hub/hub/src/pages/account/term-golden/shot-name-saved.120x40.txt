@@ -10,7 +10,7 @@
 On atlas ▾             │  │ Security                                                                              │█
  Programs              │  │ ✓ Your email address is verified.                                                     │█
  Schedules             │  │ ✓ Two-step sign-in is on.                                                             │█
- Scripts               │  │ i 11 other browsers or devices are signed in.                                [Review] │█
+ Scripts               │  │ i 11 other browsers or devices are signed in.                                [Review] │▀
  Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Tunnels               │
  Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐

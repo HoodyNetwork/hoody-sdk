@@ -1,11 +1,11 @@
-// Playwright (OP-F, OP-G), in a real browser:
+// Playwright, in a real browser:
 // - dialog text can be selected with the mouse and copied: a drag over the title, a body line, a field's label and
 //   help, and an outcome selects that text (window.getSelection()), and Ctrl+C puts it on the clipboard (read back).
 //   A field that validates on blur does not end the drag. Buttons stay user-select: none;
 // - every dialog with Cancel has a close x in its header: it is labelled, 44 x 44 on a touch screen, never over a
 //   wrapped title, never focused when the dialog opens, and closes like Cancel with focus where Cancel sends it.
 // Not covered here: selecting with a long press on a touch screen (no Playwright gesture does it). That needs a
-// manual check, and it is still outstanding.
+// manual check.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 
@@ -52,7 +52,7 @@ async function dragAcross(page: Page, el: Locator): Promise<string> {
   return page.evaluate(() => String(window.getSelection()));
 }
 
-test.describe('dialog text selection (OP-F)', () => {
+test.describe('dialog text selection', () => {
   test.use({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 
   test('a mouse drag selects the title and a body line, and copy carries the selection', async ({ page }) => {
@@ -142,7 +142,7 @@ test.describe('dialog text selection (OP-F)', () => {
   });
 });
 
-test.describe('dialog close x (OP-G), fine pointer', () => {
+test.describe('dialog close x, fine pointer', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('the x closes the dialog like Cancel, and focus lands where Cancel sends it', async ({ page }) => {
@@ -166,7 +166,7 @@ test.describe('dialog close x (OP-G), fine pointer', () => {
   });
 });
 
-test.describe('dialog close x (OP-G), opening', () => {
+test.describe('dialog close x, opening', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('the x never takes focus while a dialog opens, not even for a moment', async ({ page }) => {
@@ -185,7 +185,7 @@ test.describe('dialog close x (OP-G), opening', () => {
   });
 });
 
-test.describe('dialog close x (OP-G), touch at 390', () => {
+test.describe('dialog close x, touch at 390', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('the x is 44 x 44 and stays clear of a title that wraps', async ({ page }) => {

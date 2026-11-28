@@ -16,4 +16,5 @@ export default definePage({
   strings,
   widgets: [{ id: 'your-computer', title: 'widget.title', size: 'm', order: 10, load: () => import('./widget') }],
   commands: [{ id: 'open', label: 'cmd.open' }],
+  guide: [{ id: 'agent-account', title: 'guide.agentAccount.title', body: 'guide.agentAccount.body' }],
 });

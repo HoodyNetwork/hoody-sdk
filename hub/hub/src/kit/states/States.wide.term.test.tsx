@@ -1,8 +1,8 @@
 // Full-size states on a wide screen, as the web draws them:
 // | # | Web | Terminal | Test |
 // |---|---|---|---|
-// | B | ErrorState md is the centred .empty block (same as EmptyState md) | centred in its area, at most 72 cells, no border; sm stays a plain column | 'ErrorState md centred' |
-// | C | Skeleton bars are percents of the skeleton's own box (title 40 %, rows 40-70 %, table cells across the width) | bars sized from the measured box, not min(72, terminal - 30) | 'Skeleton fills its box' |
+// | 1 | ErrorState md is the centred .empty block (same as EmptyState md) | centred in its area, at most 72 cells, no border; sm stays a plain column | 'ErrorState md centred' |
+// | 2 | Skeleton bars are percents of the skeleton's own box (title 40 %, rows 40-70 %, table cells across the width) | bars sized from the measured box, not min(72, terminal - 30) | 'Skeleton fills its box' |
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
@@ -43,7 +43,7 @@ test('Skeleton fills its box: rows up to 70 % of a 200-cell box, table cells acr
 
 // The web's skeleton is a block: beside a title in a row (a page header's meta, billing's balance while it loads) it is
 // only as wide as its contents and its percent bars come to nothing. The terminal keeps it to its words there, on the
-// title's line; it took the whole row before (100 % of the row), pushing the header onto four rows (PAGE-PROBLEMS 0113).
+// title's line; it took the whole row before (100 % of the row), pushing the header onto four rows.
 test('Skeleton beside a title in a row: the words on the title line, no bar, one row', async () => {
   const rows = await draw(<Box dir="row" width={78} gapX={2}><Box>Plans & Billing</Box><Skeleton variant="text" rows={1} immediate /></Box>, 80, 6);
   const used = rows.filter((r) => r.trim());

@@ -17,7 +17,7 @@ On atlas ▾             │  │ No passcode                                   
  AI                    │                                                                                           █
  VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
                        │  │ Sign-in sessions                                                                      │█
-Account                │  │ Each browser or device signed in to your account. End one you do not recognise.       │▀
+Account                │  │ Each browser or device signed in to your account. End one you do not recognise.       │
  Plans & Billing       │  │                                                                                       │
  Referrals             │  │ This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)                    │
  Keys and tokens       │  │ / Search                 Filters     12 sessions  [End all other sessions]  ↻ Refresh │

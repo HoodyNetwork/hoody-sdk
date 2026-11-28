@@ -42,7 +42,11 @@ for (const width of [1350, 760, 390])
           .locator('[data-kit="plan-card"]')
           .evaluateAll((els) =>
             els
-              .filter((el) => el.querySelector('[data-plan-part="marks"]')?.childNodes.length === 0)
+              .filter((el) => {
+                // An offer-first card with no marks draws no marks part at all.
+                const m = el.querySelector('[data-plan-part="marks"]');
+                return !m || m.childNodes.length === 0;
+              })
               .map((el) => {
                 const head = el.querySelector('[data-plan-part="head"]')!.getBoundingClientRect();
                 const price = el.querySelector('[data-plan-part="price-line"]')?.getBoundingClientRect();

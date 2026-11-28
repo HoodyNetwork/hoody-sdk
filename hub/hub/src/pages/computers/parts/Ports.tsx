@@ -177,8 +177,9 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
             onRowAction={false}
             countLabel={(n) => (system ? t('count.portsSystem', { ports: t('count.ports', { count: n }), system: t('ports.system', { count: system }) }) : t('count.ports', { count: n }))}
             empty={<EmptyState icon="globe" size="sm" title={t('ports.empty')} body={t('ports.emptyBody')} />}
-            // A Hoody kit program's port gets no alias (AliasDrawer refuses one too).
-            actions={(l): RowActionEntry[] => (l.kind === 'web' && !l.kit ? [{ id: 'alias', label: t('alias.make'), inline: true, opens: true, onAction: () => onOverlay('alias', { port: l.port }) }] : [])}
+            // A Hoody kit program's port gets no alias (AliasDrawer refuses one too), and a token without the alias
+            // right is offered none here, as the section's own button.
+            actions={(l): RowActionEntry[] => (canAccess && l.kind === 'web' && !l.kit ? [{ id: 'alias', label: t('alias.make'), inline: true, opens: true, onAction: () => onOverlay('alias', { port: l.port }) }] : [])}
           />
         ) : null}
       </AnatomySection>

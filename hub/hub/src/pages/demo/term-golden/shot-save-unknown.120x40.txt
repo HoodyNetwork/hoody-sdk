@@ -4,7 +4,7 @@
  Files                 │  ‹ Demo  Esc                       ┃ │ atlas-2
  Bots                  │  boreal-1  ● Active                ┃
  Board                 │  Ben Okafor                        ┃
-▌Demo                  │                                    ┃
+▌Demo                  │                                    ┃ [Stop tracking this save]
  Vault                 │  ▸Overview  Activity               ┃
                        │  ──────────────────────────────────┃
 On atlas ▾             │  Details                           ┃

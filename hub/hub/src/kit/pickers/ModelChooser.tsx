@@ -20,21 +20,33 @@
 //     history entry with the origin, shows the target computer in the shell when it is another, then goes.
 //   - On the AI page itself (`away`) the same buttons stay in the page: the step ends and `away` gets the destination; no
 //     trip is stored and nothing asks.
+//   - The Claude plan (`hasClaudePlan`: the caller's reading that the computer's agent lists Claude Code, claudePlan.ts):
+//     Anthropic's setup step then offers "Use your Claude plan" beside the key, and its words everywhere say "Claude plan
+//     or API key". The plan is set up on the AI page (the connect drawer at Anthropic's plan step), reached like "Set up
+//     on the AI page": the trip with its Go back, or `away`. What the way says is decided by the caller's own rules:
+//     where they take Claude Code's models (rules.eligible of the Claude Code spec on the evidence shown) the step opens
+//     on the plan and leads to its setup; where they do not (a Bot's model, the default model, Explain) it opens on the
+//     key, the way that works in that list, and the plan way says where a Claude plan works. Three modes (ProviderSetup
+//     PlanWay.use): 'here' (the rules take Claude Code's models); 'helpers' for purpose 'bot' (a Bot's own model takes a
+//     key, its helpers can run in Claude Code: the Bot's settings, Helpers); 'elsewhere' for every other purpose (the
+//     plan works for chats that Claude Code runs). A caller with no way to the
+//     AI page (no `leave`, no `away`) gets the place in words, never a button that cannot go.
 //   - `restore` (a trip the page read on load) is consumed once: the trip is removed; a New Bot draft's consent is kept
 //     only for an equal scope (gen and boot included) and only when the rules accept it on a read started after the
 //     return (that read failing drops it); a trip that set up a
 //     provider opens its drill-in and settles a browse attempt there; focus goes to the origin's control, else to the
 //     view's heading.
-import { alive, capture, chooseComputer, handoff, providers, useCore, type ComputerRow, type Ctx, type Handoff, type HandoffDest, type Target } from '@core';
+import { agent, alive, capture, chooseComputer, handoff, providers, useCore, type ComputerRow, type Ctx, type Handoff, type HandoffDest, type Target } from '@core';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
 import { useGo } from '../nav';
+import { allowNextNavigation } from '../overlays/shared';
 import { useStrings } from '../strings';
 import { ModelBrowser, type ModelBrowserProps, type OtherWayOrAi, type SetupRequest } from './ModelBrowser';
 import { ModelPickBody, type PickExtras } from './ModelPickBody';
 import { howOf, midSentence, modelLabel, providerLabel, startSentence, type FallbackRow } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
-import { ProviderSetup } from './ProviderSetup';
+import { ProviderSetup, type PlanWay } from './ProviderSetup';
 import { scopeKey, type Attempt, type AttemptResult, type ModelCatalogue } from './useModelCatalogue';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
@@ -76,6 +88,9 @@ export interface ModelChooserProps {
   fallback?: readonly FallbackRow[];
   facts?: (spec: string) => string | null;
   offer?: { endpoint?: boolean; claude?: boolean };
+  /** The computer's agent lists Claude Code, by the caller's own read of it (claudePlan.ts: `planOffered`, or the
+   *  `useClaudePlan` read): Anthropic's setup offers "Use your Claude plan" beside the API key. Absent or false: the key alone. */
+  hasClaudePlan?: boolean;
   leave?: ChooserLeave | null;
   /** On the AI page itself: "Set up on the AI page" and the Other ways stay in the page (no trip, no draft). Used
    *  instead of `leave` when given; the step ends first. */
@@ -126,6 +141,7 @@ export function ModelChooser(p: ModelChooserProps) {
   const key = scopeKey(scope);
   const word = t('mc.provider');
   const catv = ev && ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null;
+  const claudePlan = p.hasClaudePlan === true;
 
   const row = p.computer?.row ?? null;
   const rowKey = row ? `${row.project_id ?? ''}|${row.id}|${row.server_name ?? ''}` : '';
@@ -161,7 +177,7 @@ export function ModelChooser(p: ModelChooserProps) {
   }, [api]);
 
   // The key step's send is in flight or its outcome is unknown (ProviderSetup onLock), for step n: its Back waits, and
-  // the step keeps the kind of setup it had when that began, whatever the catalogue says meanwhile (C9).
+  // the step keeps the kind of setup it had when that began, whatever the catalogue says meanwhile.
   const [keyHold, setKeyHold] = useState<{ n: number; how: ReturnType<typeof howOf> } | null>(null);
   const holding = !!step && keyHold?.n === step.n;
 
@@ -290,7 +306,11 @@ export function ModelChooser(p: ModelChooserProps) {
     endStep();
     go(leave.origin.href, { replace: true });
     if (row && shell.target?.container.id !== row.id) chooseComputer(row);
-    go(leave.to(id, dest, provider));
+    const to = leave.to(id, dest, provider);
+    // The trip is a deliberate leave: the draft is stored and the sections it does not carry were asked about
+    // (leave.unsaved), so the open drawer's dirty guard does not ask again.
+    allowNextNavigation();
+    go(to);
   };
   const store = (dest: HandoffDest, provider: string | undefined): { ok: boolean; id: string } => {
     const id = handoff.newHandoffId();
@@ -341,7 +361,7 @@ export function ModelChooser(p: ModelChooserProps) {
   // `floor`: the first read seq taken after the trip was consumed (useModelCatalogue freshRead); null when the catalogue cannot say.
   const [pendingPick, setPendingPick] = useState<{ spec: string; thinking: PickThinking; scope: providers.Scope; floor: number | null } | null>(null);
   const restore = p.restore ?? null;
-  // The scope a trip waited in: a trip that arrives while the open step's key save is held waits for it (C9), then
+  // The scope a trip waited in: a trip that arrives while the open step's key save is held waits for it, then
   // opens in the held step's own scope only (its key, not this render's: a scope change in the same commit has not ended
   // the step yet). A scope change meanwhile ends the step, and the trip stays unconsumed and its handoff kept.
   const waitedIn = useRef<{ id: string; key: string } | null>(null);
@@ -442,8 +462,14 @@ export function ModelChooser(p: ModelChooserProps) {
     const pid = step.provider;
     const name = pLabel(pid);
     const held = keyHold?.n === step.n ? keyHold : null;
-    const how = held ? held.how : catv ? howOf(catv, pid) : 'ai';
+    const how = held ? held.how : catv ? howOf(catv, pid, claudePlan) : 'ai';
     const n = step.n;
+    // The Claude plan beside Anthropic's key. 'here' only where the caller's own rules take Claude Code's models on the
+    // evidence shown; its setup is the AI page's connect drawer at this provider (the plan step), or words without a way there.
+    const plan: PlanWay | undefined =
+      how === 'claude'
+        ? { use: ev && p.rules.eligible(agent.CLAUDE, ev) ? 'here' : p.purpose === 'bot' ? 'helpers' : 'elsewhere', go: leave || p.away ? () => startLeave('connect', pid) : null, locked: blocked || !!p.isDisabled }
+        : undefined;
     const title = step.spec ? t('setup.for', { provider: name, model: midSentence(t, mLabel(step.spec)) }) : t('setup.title', { provider: name });
     const showForm = step.round === 0 || result?.kind === 'still_needs';
     // A chosen result shows "chosen" only once the rules accepted it; until then it is still being checked.
@@ -482,6 +508,7 @@ export function ModelChooser(p: ModelChooserProps) {
               device={device}
               signin={how === 'openrouter'}
               endpoint={how === 'endpoint'}
+              plan={plan}
               onConnected={() => connected(step.n)}
               onBack={endStep}
               onLock={(l) => setKeyHold((h) => (l ? (h?.n === n ? h : { n, how }) : h?.n === n ? null : h))}
@@ -502,6 +529,7 @@ export function ModelChooser(p: ModelChooserProps) {
     purpose: p.purpose,
     defaultSpec: p.defaultSpec ?? null,
     offer: p.offer,
+    hasClaudePlan: claudePlan,
     fallback: p.fallback,
     locked: blocked || p.isDisabled || holding,
     onChoose: (c) => {

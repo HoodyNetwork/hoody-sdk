@@ -256,6 +256,8 @@ export interface WidthClass {
 
 export interface Table {
   version: 1;
+  /** When the translator built this table (ISO time), for its report. Never part of the ship bundle's packed tables
+   *  (build/style-pack.ts), where it is empty. */
   generated: string;
   widthClass: WidthClass;
   unitModel: Record<string, unknown>;

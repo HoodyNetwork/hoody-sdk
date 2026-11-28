@@ -1,24 +1,27 @@
 // The demo opens what a person opens first (boot.demo.ts, scripts/term/build/demo-client.ts, demo-answers.ts): the
-// first row of Bots, Support and Programs, and the first folder of Files, drawn whole. Before the fix the demo
-// answered only the reads of each page's default state: the opened Bot drew "Couldn't read this Bot", the ticket
-// "This ticket isn't yours or no longer exists", the folder `bin` "This folder isn't there any more" and the
-// program's sandbox "Could not read this program's sandbox"; the Keys SSH tab said "This computer is no longer
-// available.", and a script's Code and Settings tabs, the Logs Programs source and the Notices tab "This didn't load";
-// the chat waiting on a decision said "The agent on atlas can't take requests from the Hub yet." (no capability listed).
-// Computers in the realm the demo opens on listed the computers of every realm (the realm's host was not asked).
-// Every other listed chat said "This chat is gone or not reachable." (only the waiting one was answered).
-// Logs opened on "Nothing happened in the last hour" (the logs program's record was empty), a script's runs in Logs on
-// "Per-script logs need the next Scripts update", and a script's Overview on "Nobody has called it" while the list
-// counted its calls.
-// Tunnels said "No tunnel program" (the programs overview the demo answered named none).
-// Opening an unread notification marked it read, a change the demo refuses: "Couldn’t mark “…” as read." (the sample
-// notices are all read now).
-// Account showed the address "Not verified", no display name and no joining date (the recorded profile held none).
-// Every server for rent said "Not for sale" (its durations were not in the tier shape the page quotes from).
-// Renting a server and Add funds drew the web Hub's payment steps, whose Confirm and Continue the demo refuses: a rent's
-// Confirm drew "Purchase not completed". The live terminal draws no payment step: it hands payments to the web Hub.
+// first row of Bots, Support and Programs, and the first folder of Files, drawn whole. The demo answers every read
+// these open, not only the reads of each page's default state. Each test fails on the text a missing answer draws: the
+// opened Bot "Couldn't read this Bot", the ticket "This ticket isn't yours or no longer exists", the folder `bin` "This
+// folder isn't there any more" and the program's sandbox "Could not read this program's sandbox"; the Keys SSH tab
+// "This computer is no longer available.", and a script's Code and Settings tabs, the Logs Programs source and the
+// Notices tab "This didn't load"; the chat waiting on a decision "The agent on atlas can't take requests from the Hub
+// yet." (no capability listed).
+// Computers in the realm the demo opens on list that realm's computers only, never those of every realm (the realm's
+// host is asked).
+// Every other listed chat is answered too, not only the waiting one (else: "This chat is gone or not reachable.").
+// Logs open on the logs program's record (an empty one draws "Nothing happened in the last hour"), a script's runs in
+// Logs never on "Per-script logs need the next Scripts update", and a script's Overview counts the calls the list
+// counts (not "Nobody has called it").
+// Tunnels name the program the programs overview answers (none named draws "No tunnel program").
+// Opening an unread notification marks it read, a change the demo refuses ("Couldn’t mark “…” as read."), so the
+// sample notices are all read.
+// Account reads the recorded profile (a profile with none draws the address "Not verified", no display name and no
+// joining date).
+// Every server for rent has its durations in the tier shape the page quotes from (else: "Not for sale").
+// Renting a server and Add funds draw the web Hub's payment steps, whose Confirm and Continue the demo refuses: a rent's
+// Confirm draws "Purchase not completed". The live terminal draws no payment step: it hands payments to the web Hub.
 // Each test mounts the demo once, with no reads kept from an earlier mount and after that mount has ended: a second
-// mount in the same test drew "The scripts could not be read". It ends each mount by its signal, as a host does.
+// mount in the same test draws "The scripts could not be read". It ends each mount by its signal, as a host does.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
@@ -142,9 +145,9 @@ test('Programs: the first program\'s sandbox reads', async () => {
 const DIDNT_LOAD = "This didn't load";
 
 test('Keys: the SSH tab opens', async () => {
-  const s = await drawn('keys', '/keys/ssh', 'atlas.ssh.hoody.example', 'This computer is no longer available.');
+  const s = await drawn('keys', '/keys/ssh', 'atlas.ssh.cloud.example', 'This computer is no longer available.');
   expect(s).not.toContain('This computer is no longer available.');
-  expect(s).toContain('atlas.ssh.hoody.example');
+  expect(s).toContain('atlas.ssh.cloud.example');
 });
 
 const SCRIPT = encodeURIComponent('atlas.00a1~deploy-site.ts');

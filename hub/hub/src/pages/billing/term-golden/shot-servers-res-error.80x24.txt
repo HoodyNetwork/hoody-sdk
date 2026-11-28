@@ -7,8 +7,8 @@
    Listings  ▸ Reservations
  / Search reservatio…   Filters                                       ↻ Refresh
 
- ✗ Your reservations: This didn't load
- Try again
+ ✗ Your reservations: The server had a problem. Try again in a moment.
+ Try again  ▸ Details
 
 
 

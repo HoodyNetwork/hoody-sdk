@@ -83,7 +83,8 @@ describe('Buy a plan: a Confirm that cannot act says why and sends nothing', () 
 });
 
 describe("the drawer's reasoned Confirm has no action of its own", () => {
-  const footer = drawer.slice(drawer.indexOf('function renderFooter('));
+  // Buy a plan's review footer (reviewFooter, the kit Drawer's structured parts) and every other step's (renderFooter).
+  const footer = drawer.slice(drawer.indexOf('function reviewFooter('));
   it('the ReasonButton takes the words and the label only: no press handler, and co.confirm stays on the one real Confirm', () => {
     const reasoned = [...footer.matchAll(/<ReasonButton\b([^>]*)>/g)].map((m) => m[1] ?? '');
     expect(reasoned).toHaveLength(1);
@@ -93,7 +94,7 @@ describe("the drawer's reasoned Confirm has no action of its own", () => {
     expect(drawer.match(/co\.confirm\b/g)).toHaveLength(1);
   });
   it('it is drawn only on `why`, which the drawer takes from confirmFooter for every checkout kind', () => {
-    expect(footer).toMatch(/\{why \? \(\s*<ReasonButton\b/);
+    expect(footer).toMatch(/primary: why \? \(\s*<ReasonButton\b/);
     expect(drawer).toContain('why: cf.why,');
   });
 });

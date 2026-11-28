@@ -53,9 +53,9 @@ export interface RateLimitReading {
   epoch: number;
 }
 
-/** The statuses the agent sends (acp.IsRateLimitStatus). */
+/** The statuses the agent sends. */
 const STATUSES: readonly string[] = ['allowed', 'allowed_warning', 'rejected'];
-/** The most a window's utilization can read (acp maxRateLimitUtilization): the daemon clamps to it before it sends. */
+/** The most a window's utilization can read: the daemon clamps to it before it sends. */
 const RATE_LIMIT_MAX_UTILIZATION = 10;
 /** The latest reset JS Date can render (8.64e15 ms, in seconds); a later one would make Intl throw. */
 const MAX_RESETS_AT = 8_640_000_000_000;
@@ -67,9 +67,9 @@ const uint = (v: unknown): number | null => (typeof v === 'number' && Number.isS
 
 /** A RateLimitState as the daemon sends it (event.rate_limit's `state`, event.replay's `rate_limit`); null when it is
  *  not one, and then the held reading stays: a malformed frame never replaces a good one. The daemon validated the
- *  reading before it sent it (acp.ValidateRateLimit), so the frame is held to the same shape:
+ *  reading before it sent it, so the frame is held to the same shape:
  *  - status is one of the agent's three; rev and epoch are whole numbers and present (Go sends both, never omitted;
- *    the daemon mints epochs inside the safe-integer range, nextRateLimitEpoch);
+ *    the daemon mints epochs inside the safe-integer range);
  *  - windows is absent (Go omits an empty list) or a list; null is refused; every window carries a boolean
  *    `limiting` (Go never omits it) and is an object, else the frame is refused;
  *  - a reset time JS Date cannot render, or a utilization above the daemon's clamp, in ANY supplied window (past the
@@ -122,7 +122,7 @@ export function parseRateLimit(raw: unknown): RateLimitReading | null {
   return { status, windows, usingOverage: raw.is_using_overage === true, overageStatus: STATUSES.includes(overageStatus) ? overageStatus : '', rev, epoch };
 }
 
-/** Whether `next` replaces `held` (protocol.RateLimitSupersedes): a reading from another daemon lifetime always does;
+/** Whether `next` replaces `held`: a reading from another daemon lifetime always does;
  *  within one, only a greater rev (a replay can arrive after a newer frame that was already queued). */
 export function rateLimitSupersedes(held: RateLimitReading | null, next: RateLimitReading): boolean {
   if (!held) return true;

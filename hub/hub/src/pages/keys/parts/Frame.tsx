@@ -13,7 +13,9 @@ import {
 } from "@kit";
 import { useAgentScopeFacts } from "@core";
 import type { ReactNode } from "react";
+import { useKeyList, useUnshownHolds } from "../data";
 import { pageFaq } from "../faq";
+import { UnshownHolds } from "./UnshownHolds";
 import strings from "../strings.en.json";
 import s from "./keys.module.css";
 
@@ -54,6 +56,15 @@ export function Frame({
 }: FrameProps) {
   const t = useStrings(strings);
   const agentFacts = useAgentScopeFacts(null);
+  // Held key changes no row can show: on every tab, above the tab's own notice.
+  const list = useKeyList();
+  const unshown = useUnshownHolds(list.data?.rows);
+  const strip = unshown.holds.length > 0 ? (
+    <>
+      <UnshownHolds holds={unshown.holds} onCheck={() => list.refetch()} onDismiss={unshown.dismiss} />
+      {notice}
+    </>
+  ) : notice;
   const header: PageHeaderProps = {
     title: t("title"),
     subtitle: t("subtitle"),
@@ -98,14 +109,14 @@ export function Frame({
     <div className={fill ? `${s.frame} ${s.frameFill}` : s.frame}>
       <div className={s.frameHead}>
         <PageHeader {...header} tabsFollow />
-        <PageBlock gap={Boolean(fill && !notice)}>{tabs}</PageBlock>
+        <PageBlock gap={Boolean(fill && !strip)}>{tabs}</PageBlock>
       </div>
       {/* A tab whose body scrolls itself (fill) has no body padding: one gap closes the strip, or the notice under
           it when there is one (never a gap between the strip and its notice), as the kit's page layouts place theirs.
           A page-scrolling tab's body padding is its gap. */}
-      {notice && (
+      {strip && (
         <div className={s.notice}>
-          {fill ? <PageBlock>{notice}</PageBlock> : notice}
+          {fill ? <PageBlock>{strip}</PageBlock> : strip}
         </div>
       )}
       <div className={fill ? s.bodyFill : s.body}>

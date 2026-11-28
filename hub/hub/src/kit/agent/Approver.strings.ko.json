@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "다른 창에서 이 채팅의 승인 제어권을 갖고 있어요.",
+  "approver.takeOver": "제어권 가져오기",
+  "approver.stillHeld": "다른 창에 아직 제어권이 있어요. 해당 창을 닫거나 몇 분 동안 사용하지 않은 뒤 다시 시도하세요.",
+  "approver.required": "먼저 이 창에서 채팅의 승인 제어권을 가져와야 해요.",
+  "approver.invalid": "이제 다른 창에서 이 채팅의 승인 제어권을 갖고 있어요.",
+  "approver.expired": "이 창의 승인 제어권이 만료돼서 다시 가져와야 해요."
+}

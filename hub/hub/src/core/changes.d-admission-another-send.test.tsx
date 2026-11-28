@@ -95,7 +95,7 @@ describe('a source change forwards its hold, and its discard never frees a hold 
   }
   beforeEach(() => { boot({ realm: R1 }); queryClient.clear(); onFetch((c) => (c.method === 'POST' ? { status: 502, body: {} } : { status: 200, body: { data: [] } })); });
   afterEach(() => { cleanup(); });
-  it('(5) SourceResult.hold is the send\'s token: holdOf answers it, only it dismisses', async () => {
+  it('SourceResult.hold is the send\'s token: holdOf answers it, only it dismisses', async () => {
     const { m } = mount();
     let r!: SourceResult<unknown>;
     await act(async () => { r = await m().mutateAsync({ name: 'a' }); await flush(); });
@@ -109,7 +109,7 @@ describe('a source change forwards its hold, and its discard never frees a hold 
     expect(freed).toBe(true);
     expect(C.heldChanges('case-d.src')).toEqual([]);
   });
-  it('(6) a hold recording no sender: await discard(vars, hold) false, dismiss(vars, hold) true', async () => {
+  it('a hold recording no sender: await discard(vars, hold) false, dismiss(vars, hold) true', async () => {
     const { m } = mount();
     await act(async () => { await m().mutateAsync({ name: 'a' }); await flush(); });
     const list = JSON.parse(localStorage.getItem(CHANGE_STORE_KEY) || '[]') as Stored[];
@@ -199,7 +199,7 @@ describe('without cross-tab coordination no writer replaces the shared list; rec
     open({ outcome: 'pending', idem: 'K1' });
     expect((await going).outcome).toBe('pending');
   });
-  it('(18) the heartbeat writes only over a clean read: a record this build cannot read (another tab\'s hold) stays, byte for byte', async () => {
+  it('the heartbeat writes only over a clean read: a record this build cannot read (another tab\'s hold) stays, byte for byte', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     let open!: (v: { outcome: 'pending'; idem: string }) => void;
     const send = vi.fn(() => new Promise<{ outcome: 'pending'; idem: string }>((r) => { open = r; }));
@@ -291,9 +291,7 @@ describe('a failed forget forgets nothing, in storage or in memory', () => {
       expect(C.isPending('s', 'd')).toBe(true);
     });
   }
-  // An earlier version kept the records and
-  // wrote them back later, which could resurrect a freed hold. Now there is no verdict: 'unknown', this tab drops
-  // the account's holds, and nothing is ever written back.
+  // There is no verdict: 'unknown', this tab drops the account's holds, and nothing is ever written back.
   it('the removal lands, its read-back fails and the write-back is refused: unknown, memory drops the hold, nothing is written back', async () => {
     await C.guarded('s', 'd', pendingWith('K1'), META);
     let writes = 0, broken = true;
@@ -336,7 +334,7 @@ describe('forget names the leaving account; others\' holds stay', () => {
   });
 });
 
-describe('a lock with no token (a record stored before incarnations) is never taken by a missing hold', () => {
+describe('a record stored with no token (a damaged store) is never taken by a missing hold', () => {
   beforeEach(() => { boot({ realm: R1 }); onFetch(() => ({ status: 502, body: {} })); });
   afterEach(() => { cleanup(); });
   it('release, complete, discard and heldInstance refuse undefined and \'\'; the query layer too', async () => {
@@ -347,8 +345,12 @@ describe('a lock with no token (a record stored before incarnations) is never ta
     for (const r of list) { delete r.inc; delete r.nonce; }
     localStorage.setItem(CHANGE_STORE_KEY, JSON.stringify(list));
     reload();
+    // Never adopted as a tokenless hold: the next store-lock turn converts it to an older change (changes.ts olderRecord),
+    // held under a fresh id with a token, so no hold of the lock is ever missing its token.
+    await settle();
     const [h] = C.heldChanges('case-d.legacy');
-    expect(h!.hold).toBe(undefined);
+    expect(typeof h?.hold === 'string' && h.hold !== '', 'the converted hold carries a token').toBe(true);
+    expect(stored()).toHaveLength(1);
     const { scope, digest } = C.pendingOf('lock:case-d.legacy')[0]!;
     for (const bad of [undefined, ''] as unknown as string[]) {
       expect(await C.release(scope, digest, bad)).toBe(false);
@@ -358,6 +360,7 @@ describe('a lock with no token (a record stored before incarnations) is never ta
       for (const f of [m.settle, m.dismiss, m.complete, m.discard]) expect(await f({ n: 1 }, bad)).toBe(false);
     }
     expect(C.isPending(scope, digest)).toBe(true);
+    expect(stored()).toHaveLength(1);
   });
 });
 
@@ -367,7 +370,7 @@ describe('an account switch inside a call\'s await never reaches the other accou
   const route = defineRoute({ method: 'POST', path: '/case-d/acct', scope: 'agent', body: ['n', 'x'], idem: true });
   const m = defineMutation<{ n: number; x: string }>(route, { input: (v) => ({ body: { n: v.n, x: v.x } }), lock: 'case-d.acct', lockKey: (v) => ({ n: v.n }), page: 'programs' });
   const keyOf = (): Array<string | null | undefined> => (readChanges() ?? []).map((r) => r.key);
-  it('(14) a press made in A, the account switched to B while hashing: stale, nothing sent, B\'s kept key untouched', async () => {
+  it('a press made in A, the account switched to B while hashing: stale, nothing sent, B\'s kept key untouched', async () => {
     const a = String(snapshot().account);
     const b = await m.run({ n: 1, x: 'old' });
     expect(b.outcome).toBe('pending');
@@ -383,7 +386,7 @@ describe('an account switch inside a call\'s await never reaches the other accou
     expect(posts()).toBe(1);
     expect(JSON.stringify(readChanges())).toBe(kept);
   });
-  it('(15) heldByOther and isPending asked in A, answered after a switch to B: nothing of B\'s is named', async () => {
+  it('heldByOther and isPending asked in A, answered after a switch to B: nothing of B\'s is named', async () => {
     const a = String(snapshot().account);
     expect((await computerLifecycle.forPage('board').run({ id: 'c1', op: 'start' })).outcome).toBe('pending');
     moveRecordsTo(OTHER);
@@ -396,7 +399,7 @@ describe('an account switch inside a call\'s await never reaches the other accou
     expect(await computerLifecycle.forPage('computers').heldByOther({ id: 'c1', op: 'start' })).toMatchObject({ code: 'HELD_BY_OTHER' });
     expect(await computerLifecycle.forPage('computers').isPending({ id: 'c1', op: 'start' })).toBe(true);
   });
-  it('(17) a dismiss made in A, switched to B (holding a record with the very same token) while hashing: B\'s stays', async () => {
+  it('a dismiss made in A, switched to B (holding a record with the very same token) while hashing: B\'s stays', async () => {
     const a = String(snapshot().account);
     const sent = await m.run({ n: 2, x: 'a' });
     const aOwn = C.changeOwner();
@@ -535,7 +538,7 @@ describe('an account switch never reaches the other account\'s lock; acrossRealm
   const gets = (): number => calls.filter((c) => c.method === 'GET').length;
   beforeEach(() => { boot({ realm: R1 }); queryClient.clear(); onFetch((c) => (c.method === 'POST' ? { status: 502, body: {} } : { status: 502, body: {} })); });
   afterEach(() => { cleanup(); });
-  it('(14) a press made in A, switched to B (holding that change pending) while hashing: stale, nothing sent, B\'s not read back', async () => {
+  it('a press made in A, switched to B (holding that change pending) while hashing: stale, nothing sent, B\'s not read back', async () => {
     const { m } = mount();
     const a = String(snapshot().account);
     let r!: SourceResult<unknown>;
@@ -552,7 +555,7 @@ describe('an account switch never reaches the other account\'s lock; acrossRealm
     expect(gets()).toBe(read);
     expect(JSON.stringify(readChanges())).toBe(kept);
   });
-  it('(15) heldByOther asked in A, answered after a switch to B: nothing of B\'s is named', async () => {
+  it('heldByOther asked in A, answered after a switch to B: nothing of B\'s is named', async () => {
     const one = mount(), two = mount();
     const a = String(snapshot().account);
     await act(async () => { await two.m().mutateAsync({ name: 'b' }); await flush(); });
@@ -563,7 +566,7 @@ describe('an account switch never reaches the other account\'s lock; acrossRealm
     expect(got).toBe(undefined);
     expect(await one.m().heldByOther({ name: 'b' })).toMatchObject({ code: 'HELD_BY_OTHER' });
   });
-  it('(16) an across-realms change sent from the hook in R1 is settled by the same hook (no arguments) after a switch to R2', async () => {
+  it('an across-realms change sent from the hook in R1 is settled by the same hook (no arguments) after a switch to R2', async () => {
     const { m } = mount('across');
     await act(async () => { await m().mutateAsync({ name: 'c' }); await flush(); });
     expect(C.heldChanges('case-d.across-src')).toHaveLength(1);

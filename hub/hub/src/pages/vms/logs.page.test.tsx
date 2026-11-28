@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { VM_LOCK } from './changes';
 import { INPUT_LOCK } from './create';
 import { requestLog } from './fixtures';
-import { logReads, sentLines } from './fixtures.logs';
+import { lineGate, logReads, sentLines } from './fixtures.logs';
 import { LOG_LINE_MAX, LOG_TAIL } from './logs';
 import page from './page';
 import { isVmUnsure, useMarkVmUnsure } from './parts/unsure';
@@ -33,6 +33,7 @@ beforeEach(() => {
   requestLog.length = 0;
   sentLines.length = 0;
   logReads.length = 0;
+  lineGate.wait = null;
 });
 
 describe('the Logs tab: reading', () => {
@@ -143,6 +144,23 @@ describe('the Logs tab: a console line', () => {
     expect(sentLines).toEqual(['uname -a\n']);
     expect(await lineField()).toHaveValue('');
     await waitFor(() => expect(logReads.filter((r) => r === 'web-1/console').length).toBe(before + 1), WAIT);
+  });
+
+  it('a line typed while the last one was out stays in the field once that one is taken', async () => {
+    let open = (): void => undefined;
+    lineGate.wait = new Promise<void>((r) => { open = r; });
+    await renderPage(page, { state: 'logs-console', path: LOGS });
+    await screen.findByRole('figure', { name: logLabel('console') }, WAIT);
+    const f = await typeLine('uname -a');
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(sentLines).toEqual(['uname -a\n']), WAIT);
+    // The next line, typed while the first is still out.
+    await userEvent.clear(f);
+    await userEvent.type(f, 'whoami');
+    await act(async () => { open(); });
+    expect(await screen.findByText(strings['logs.send.done'], undefined, WAIT)).toBeInTheDocument();
+    expect(await lineField()).toHaveValue('whoami');
+    expect(sentLines).toEqual(['uname -a\n']);
   });
 
   it('a line longer than the console takes is never sent and says how long it is', async () => {

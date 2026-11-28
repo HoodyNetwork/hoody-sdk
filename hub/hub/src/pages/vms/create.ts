@@ -22,9 +22,8 @@ import { createVerdict, ownKeyHold, parseImages, parseTemplates, sentOf, type Cr
 import { vmsQ } from './data';
 import type { VmRow } from './logic';
 import { routes } from './routes';
+import { must } from './wire';
 
-const unreadable = (): never => { throw { kind: 'unavailable', status: 0, code: 'BAD_ANSWER' }; };
-const must = <T,>(v: T | null): T => (v === null ? unreadable() : v);
 
 const imagesQ = defineQuery<unknown, Image[]>(routes.isos, { select: (w) => must(parseImages(w)) });
 const templatesQ = defineQuery<unknown, Template[]>(routes.templates, { select: (w) => must(parseTemplates(w)) });

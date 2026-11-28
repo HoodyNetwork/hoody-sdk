@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Support                                                          + New ticket
  Ask us about anything in Hoody. We answer here, in writing.
- / Search               Filters                         ↻ Refresh  View options
+ / Search subjects      Filters                         ↻ Refresh  View options
 
- ✗ Support: This didn't load
- Try again
+ ✗ Support: The server had a problem. Try again in a moment.
+ Try again  ▸ Details
 
 
 

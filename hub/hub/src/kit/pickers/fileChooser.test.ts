@@ -1,8 +1,8 @@
 // FileChooser's pure part: the order and filter of a folder, what the box's text means, the name cut, what a pick reads
 // as in a message, and what this device keeps.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  RECENT_MAX, acceptExtensions, chooserFolderOf, chooserRows, entryIcon, fileOriginText, fileReferenceText, fullPathOf, memoryOf, mentionText, nameParts, pushRecent, typedPlace,
+  RECENT_MAX, acceptExtensions, chooserFolderOf, chooserRows, entryIcon, fileOriginText, fileReferenceText, fullPathOf, memoryOf, mentionText, nameParts, pushRecent, readChooserMemory, typedPlace, updateChooserMemory,
   type ChooserEntry,
 } from './fileChooser';
 
@@ -136,5 +136,27 @@ describe('what this device keeps', () => {
     expect(kept.places).toEqual([item('a/')]);
     expect(kept.files).toEqual([{ computer: null, path: 'a/b.txt' }]);
     expect(kept.view).toEqual({ sort: 'size', desc: true, hidden: true, preview: false });
+  });
+});
+
+describe('what this device keeps when storage refuses the write', () => {
+  it('each change builds on this page\'s memory, not on the older stored entry, until a write is taken again', () => {
+    const name = 'quota-full';
+    localStorage.setItem('hub.v3.pane.filechooser.' + name, JSON.stringify({ view: { sort: 'name', desc: false, hidden: false, preview: true } }));
+    const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    try {
+      updateChooserMemory(name, memoryOf(null), (m) => ({ ...m, view: { ...m.view, hidden: true } }));
+      const out = updateChooserMemory(name, memoryOf(null), (m) => ({ ...m, view: { ...m.view, sort: 'size' }, places: pushRecent(m.places, { computer: null, path: 'a/' }) }));
+      expect(out.view).toMatchObject({ hidden: true, sort: 'size' });
+      expect(readChooserMemory(name).view).toMatchObject({ hidden: true, sort: 'size' });
+      expect(readChooserMemory(name).places.map((p) => p.path)).toEqual(['a/']);
+    } finally {
+      refuse.mockRestore();
+    }
+    // Storage takes the next write: it holds the whole memory, and is the base again (another tab's write is read).
+    updateChooserMemory(name, memoryOf(null), (m) => ({ ...m, view: { ...m.view, desc: true } }));
+    expect(memoryOf(localStorage.getItem('hub.v3.pane.filechooser.' + name)).view).toMatchObject({ hidden: true, sort: 'size', desc: true });
+    localStorage.setItem('hub.v3.pane.filechooser.' + name, JSON.stringify({ view: { sort: 'modified' } }));
+    expect(readChooserMemory(name).view.sort).toBe('modified');
   });
 });

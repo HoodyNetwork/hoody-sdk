@@ -1,0 +1,12 @@
+{
+  "path.browse": "Durchsuchen",
+  "path.reading": "Wird gelesen …",
+  "path.failed": "Dieser Ordner konnte nicht gelesen werden.",
+  "path.typeOnly": "Hier werden keine Ordner aufgelistet. Gib den Pfad ein.",
+  "path.empty": "Dieser Ordner ist leer.",
+  "path.noFolders": "Hier gibt es keine Ordner.",
+  "path.noMatch": "Kein Treffer.",
+  "path.hidden": "Gib einen Punkt ein, um versteckte Einträge anzuzeigen.",
+  "path.inside": "Die Pfade liegen in {{root}}.",
+  "path.outside": "Es werden nur Pfade in {{root}} angezeigt."
+}

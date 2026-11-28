@@ -262,7 +262,7 @@ describe('sign-out', () => {
     expect(w.navAt[0]! - t0).toBeGreaterThanOrEqual(1400); // the notice's read time (1500 ms; timer clocks may round)
     expect(w.notices.length).toBe(1);
   });
-  it('A: another tab signs in while the revoke is pending: the new session stays, the page leaves', async () => {
+  it('another tab signs in while the revoke is pending: the new session stays, the page leaves', async () => {
     const w = tab();
     const rev = deferred();
     (window as { HubBootToken?: unknown }).HubBootToken = { revoke: () => rev.p };
@@ -479,7 +479,7 @@ describe('the purge reason and the warned sign-out, with real attempt records', 
   });
 });
 
-describe('attempts-f: the sign-out forgets only the holds the warning showed', () => {
+describe('the sign-out forgets only the holds the warning showed', () => {
   afterEach(async () => { setChangeStoreAdapter(null); removeTestLocks(); await drainSignOuts(50); });
   type Rec = { id: string; admitting?: number };
   const records = () => JSON.parse(localStorage.getItem(CHANGE_STORE_KEY) ?? '[]') as Rec[];
@@ -695,7 +695,7 @@ describe('attempts-f: the sign-out forgets only the holds the warning showed', (
     expect(localStorage.getItem(CHANGE_STORE_KEY)).toBe(after);
     expect(stored()).toEqual([]);
   });
-  it('attempts, \'unknown\' with the removal landed: a late answer of a removed hold writes nothing', async () => {
+  it('\'unknown\' with the removal landed: a late answer of a removed hold writes nothing', async () => {
     tab();
     const a = await hold();
     const shown = signOutHolds();

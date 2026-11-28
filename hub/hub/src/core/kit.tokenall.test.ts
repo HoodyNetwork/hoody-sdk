@@ -1,8 +1,7 @@
 // A token session's agent calls (kit.ts agentRealm). A key pinned to ONE realm acts there whatever the caller names.
 // A key that opens the whole account ("Everything": pinned to 'all') is the All realms view of an account session: a
 // call that names its realm (open a Bot, say something to it, a chat) goes to that realm, and a call that names none
-// lists every realm. In a live run, with the pin always winning, every one-realm call was planned with realm=all and
-// refused before it was sent.
+// lists every realm.
 import { afterEach, describe, expect, it } from 'vitest';
 import { initCore, resetCore, type Ctx } from './ctx';
 import { agentRealm } from './kit';

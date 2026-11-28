@@ -1,11 +1,11 @@
 // Servers: paid subscriptions first (read only here; Pay now goes to billing), then the servers
 // computers can live on with their capacity. A server with no room says so; full ones link to upgrade. The whole
 // row opens the server panel; its "N computers" link stays its own way to the computers list.
-import { Meter, formatStorage, statusPillMetrics, Button, DataTable, EmptyState, Link, Panel, StatusPill, UpgradeLink, useDataView, createColumnHelper, useSearchParam, useStrings, useContainerNarrow, type RowActionEntry, type TableGroup } from '@kit';
+import { hubLocale, Meter, formatStorage, statusPillMetrics, Button, DataTable, EmptyState, Link, Panel, StatusPill, UpgradeLink, useDataView, createColumnHelper, useSearchParam, useStrings, useContainerNarrow, type RowActionEntry, type TableGroup } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { useMachinesView } from './machinesView';
 import { useEffect, useMemo, useState } from 'react';
-import { serverFull, subView } from '../logic';
+import { renewsLine, serverFull, subView } from '../logic';
 import { useOut } from './useOut';
 import { useServersAi } from '../data';
 import { ServerAiFoot } from './ServerAi';
@@ -21,7 +21,7 @@ const subCol = createColumnHelper<Subscription>();
 
 const date = (iso: string | null | undefined): string | null => {
   const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  return d && !isNaN(d.getTime()) ? d.toLocaleDateString(hubLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 };
 
 const rowKey = (x: Server): string => x.rentalId ?? x.id;
@@ -189,14 +189,18 @@ export function ServersView({
           priority: 3,
           fitText: (r: Subscription) => {
             const d = date(r.paid_through);
-            return d ? t(r.auto_renew === false ? 'sub.stops' : 'sub.renews', { date: d }) : '—';
+            if (!d) return '—';
+            const w = renewsLine(r, d);
+            return t(w.k, w.v);
           },
           label: t('srv.sub.renews'),
         },
         cell: (x) => {
           const r = x.row.original;
           const d = date(r.paid_through);
-          return d ? <span>{t(r.auto_renew === false ? 'sub.stops' : 'sub.renews', { date: d })}</span> : <span className={s.faint}>—</span>;
+          if (!d) return <span className={s.faint}>—</span>;
+          const w = renewsLine(r, d);
+          return <span>{t(w.k, w.v)}</span>;
         },
       }),
     ],

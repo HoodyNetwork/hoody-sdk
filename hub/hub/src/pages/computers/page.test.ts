@@ -5,7 +5,7 @@ import { checkSshKey } from './ssh-logic';
 import { check as checkCommand, destructive, keepable, looksSecret, readHistory, addHistory, historyDoc } from './cmd-logic';
 import { parseEnv } from './create-logic';
 import { suggestName } from '@core';
-import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, programCan, subView, uptimeParts } from './logic';
+import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, subView, uptimeParts } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 import type { Computer } from './types';
@@ -67,13 +67,6 @@ describe('ids and handles', () => {
 });
 
 describe('programs and subscriptions', () => {
-  it('says what a program can do', () => {
-    expect(programCan('running')).toMatchObject({ stop: true, restart: true, start: false });
-    expect(programCan('stopped').start).toBe(true);
-    expect(programCan('stopped', true).start).toBe(false);
-    expect(programCan('failed', true).restart).toBe(false);
-    expect(programCan('running', true)).toMatchObject({ stop: true, restart: true });
-  });
   it('splits uptime', () => {
     expect(uptimeParts(266400)).toEqual({ d: 3, h: 2, m: 0, s: 0 });
   });
@@ -111,9 +104,9 @@ describe('quick command rules', () => {
 
 describe('ssh key and create form rules', () => {
   it('refuses a private key before anything else', () => {
-    expect(checkSshKey(['-----BEGIN', 'OPENSSH PRIVATE KEY-----\nabc'].join(' '))).toEqual({ ok: false, code: 'private' });
-    expect(checkSshKey('')).toEqual({ ok: false, code: 'empty' });
-    expect(checkSshKey('hello world')).toEqual({ ok: false, code: 'notkey' });
+    expect(checkSshKey(['-----BEGIN', 'OPENSSH PRIVATE KEY-----\nabc'].join(' '))).toEqual({ ok: false, why: 'private' });
+    expect(checkSshKey('')).toEqual({ ok: false, why: 'empty' });
+    expect(checkSshKey('hello world')).toEqual({ ok: false, why: 'notkey' });
   });
   it('accepts a public key', () => {
     const key = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl me@laptop';

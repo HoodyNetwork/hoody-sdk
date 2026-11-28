@@ -117,7 +117,7 @@ describe('the approval read is parsed at the boundary', () => {
     ['malformed YOLO: unknown', { ...real, yolo: 'yes' }, { mode: 'default', strict: false, revision: 4, yolo: null }],
     ['contradiction: YOLO armed under Strict (the agent disarms it there)', { ...real, mode: 'always', yolo: true }, null],
     ['not an object', [real], null],
-  ])('A8 %s', (_n, body, want) => {
+  ])('an approval read: %s', (_n, body, want) => {
     expect(approvalOf({ ok: true, body })).toEqual(want);
   });
 });
@@ -129,7 +129,7 @@ describe('the conversation settings read Auto-approve through the same parser', 
     ['malformed YOLO', { mode: 'default', locked: false, revision: 2, yolo: 'on' }, null],
     ['malformed lock', { mode: 'default', locked: 1, revision: 2, yolo: true }, null],
     ['contradiction: YOLO armed under Strict', { mode: 'always', locked: false, revision: 2, yolo: true }, null],
-  ])('A9 %s', (_n, body, yolo) => {
+  ])('a settings read of Auto-approve: %s', (_n, body, yolo) => {
     expect(settingsOf('s1', session, { ok: true, body })!.yolo).toBe(yolo);
   });
 });

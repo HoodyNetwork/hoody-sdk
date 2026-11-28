@@ -1,11 +1,11 @@
-// data.ts over core's fixture transport: the C9 contract of the vault's writes (held unless proven, per
+// data.ts over core's fixture transport: the hold contract of the vault's writes (held unless proven, per
 // partition), what core keeps of a held write, and the sends that must not happen.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootFixtureCore, heldChanges, queryClient } from '@core';
 import { resetChanges, reloadChangesForTests } from '@core/changes';
 import { setView } from '@core/ctx';
 import { readChanges } from '@core/change-store';
-import fixtures, { REALM_A, REALM_B, importScript, requestLog, resetFixtureVaults } from './fixtures';
+import fixtures, { REALM_A, REALM_B, fixtureAdd, importScript, requestLog, resetFixtureVaults } from './fixtures';
 import { LOCK, checkHold, readValue, defsForTests, clearPartition, currentEpoch, deleteEntry, dismissHold, freshList, moveEpoch, savePut, type Change, type VaultHold } from './data';
 import { heldIdentity, type Partition } from './logic';
 
@@ -56,6 +56,12 @@ describe('a read that ends before its answer is held', () => {
     const p = readValue(REALM_A, 'github-token', ac.signal);
     ac.abort();
     expect(await p).toEqual({ ok: false, problem: { kind: 'stale' } });
+  });
+
+  it("a read carries its own answer's version (the lock hint follows it, never the list row's)", async () => {
+    boot('default');
+    const r = await readValue(REALM_A, 'github-token');
+    expect(r.ok && r.version).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
   it('a truly empty value is still empty', async () => {
@@ -158,6 +164,36 @@ describe('sends that must not happen', () => {
     expect(await put('', 'hoody.anything')).toEqual<Change>({ outcome: 'not_sent', why: 'reserved' });
     expect(await put(REALM_A, 'nope', { mode: 'replace' })).toEqual<Change>({ outcome: 'not_sent', why: 'gone' });
     expect(puts()).toEqual([]);
+  });
+
+  it('New is create-only: an entry made after the duplicate check is refused, never overwritten', async () => {
+    boot('import');
+    // Another client creates the name after the fresh list read and before this PUT reaches the server.
+    importScript.put = (key) => {
+      fixtureAdd('import', REALM_A, key, 'fixture-other-client-value');
+      return undefined;
+    };
+    expect(await put(REALM_A, 'raced', { value: 'fixture-mine' })).toEqual<Change>({ outcome: 'not_sent', why: 'exists' });
+    expect(puts()).toHaveLength(1);
+    expect(holds()).toEqual([]);
+    importScript.put = null;
+    const r = await readValue(REALM_A, 'raced');
+    expect(r.ok && r.held.reveal(r.ctx)).toBe('fixture-other-client-value');
+  });
+
+  it('Replace sends no create-only precondition', async () => {
+    boot('default');
+    expect((await put(REALM_A, 'github-token', { mode: 'replace', value: 'fixture-v2' })).outcome).toBe('done');
+  });
+
+  it('a Stop while the PUT waits for its send sends nothing and reads as moved', async () => {
+    boot('default');
+    let live = true;
+    const p = savePut({ partition: REALM_A, key: 'late-row', mode: 'new', value: 'fixture-v', password: '', epoch: currentEpoch(), still: () => live });
+    live = false;
+    expect(await p).toEqual<Change>({ outcome: 'not_sent', why: 'moved' });
+    expect(puts()).toEqual([]);
+    expect(holds()).toEqual([]);
   });
 
   it('a moved epoch sends nothing', async () => {

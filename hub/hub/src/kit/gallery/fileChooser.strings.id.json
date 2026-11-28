@@ -1,0 +1,23 @@
+{
+  "title": "Pemilih file",
+  "about": "Satu pemilih untuk satu file, beberapa file, atau folder di komputer. Semua data di sini merupakan contoh yang disimpan di halaman ini.",
+  "open.file": "Pilih satu file",
+  "open.files": "Pilih beberapa file",
+  "open.folder": "Pilih folder",
+  "open.any": "Pilih file atau folder",
+  "open.one": "Satu lokasi, tanpa komputer",
+  "open.failed": "Folder yang tidak dapat dibaca",
+  "picked": "Pilihan terakhir: {{last}}",
+  "nothing": "Belum ada pilihan.",
+  "running": "Berjalan",
+  "stopped": "Mati",
+  "startFirst": "Komputer mati. Nyalakan untuk membaca file.",
+  "place.projects": "Proyek",
+  "place.logs": "Log",
+  "tooBig": "Terlalu besar untuk digunakan di sini (maksimal 1 MB)",
+  "limit": "Maksimal tiga file, masing-masing hingga 1 MB.",
+  "noPreview": "Jenis file ini tidak dapat dipratinjau.",
+  "onlyTs": "Hanya file .ts yang dapat dipilih di sini",
+  "pickedOne": "{{from}}, ditulis sebagai {{written}}",
+  "findOff": "Buka folder dulu untuk mencari isinya."
+}

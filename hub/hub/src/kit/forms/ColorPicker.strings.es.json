@@ -1,0 +1,21 @@
+{
+  "cp.hex": "Código hexadecimal",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "Cualquier color",
+  "cp.hexInvalid": "Usa un código hexadecimal como #4ECDC4 o #4CC.",
+  "cp.c.FF6B6B": "Coral",
+  "cp.c.4ECDC4": "Turquesa",
+  "cp.c.45B7D1": "Azul cielo",
+  "cp.c.96CEB4": "Verde salvia",
+  "cp.c.FFEAA7": "Crema",
+  "cp.c.DDA0DD": "Ciruela",
+  "cp.c.98D8C8": "Menta",
+  "cp.c.F7DC6F": "Girasol",
+  "cp.c.BB8FCE": "Lavanda",
+  "cp.c.85C1E9": "Azul claro",
+  "cp.c.82E0AA": "Verde claro",
+  "cp.c.F8C471": "Albaricoque",
+  "cp.c.F1948A": "Salmón",
+  "cp.c.AED6F1": "Azul pastel",
+  "cp.c.A9DFBF": "Verde pálido"
+}

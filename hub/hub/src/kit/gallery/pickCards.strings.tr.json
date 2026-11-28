@@ -1,0 +1,22 @@
+{
+  "title": "Seçim kartları",
+  "grid": "Örnek programlar",
+  "gridNote": "lg ve xl simgeler, sade ve renk vurgulu. Izgara tek bir Tab durağıdır. Ok tuşlarıyla gezinin, bir harfle ilgili ada atlayın. Enter seçim yapar ve geldiğiniz kartı işaretler. Tek başına duran kart bir düğmedir.",
+  "here": "Bu kartı açtınız",
+  "web": "Web sayfası",
+  "api": "API",
+  "terminal": "Terminal",
+  "kuma.line": "Durum sayfası olan çalışma süresi izleyicisi",
+  "kuma.why": "Bir siteniz erişilemez olduğunda uyarı alın. Durum sayfasını paylaşabilirsiniz.",
+  "gitea.line": "Sorun takibi ve incelemeyle kod barındırma",
+  "gitea.why": "Özel depolarınız için size ait hafif bir kod barındırma aracı.",
+  "ollama.line": "Bilgisayarda yapay zeka modelleri çalıştırır",
+  "ollama.why": "Open WebUI gibi sohbet uygulamalarının bağlandığı model sunucusu.",
+  "lazygit.line": "Terminalde çalışan panelli Git arayüzü",
+  "memos.line": "Zaman çizelgesinde kısa notlar",
+  "memos.why": "Herhangi bir cihazdan kısa notlar alın. Notlar, size ait küçük bir veritabanında saklanır.",
+  "own": "kendi lisansı",
+  "unknown": "Kitaplıkta yok",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

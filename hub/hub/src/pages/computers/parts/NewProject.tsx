@@ -9,7 +9,7 @@
 // is sent the drawer is busy too: it neither closes, switches to Copy, nor sends the computer.
 import { Band, Button, Outcome, randomPresetColor, Row, Stack, TextField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
-import { useCreateProject } from '../data';
+import { idsBefore, keptBefore, pressRealm, useCreateProject, useHostRealm } from '../data';
 import strings from '../strings.en.json';
 import type { Project } from '../types';
 import { Held } from './Held';
@@ -40,7 +40,9 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
   onHeld: (held: boolean) => void;
 }) {
   const t = useStrings(strings);
-  const create = useRunner(useCreateProject(), { lock: 'project.create', change: 'projectCreate', vars: (i) => ({ name: String(i.name ?? ''), color: '' }) });
+  const create = useRunner(useCreateProject(), { lock: 'project.create', change: 'projectCreate', vars: (i) => ({ name: String(i.name ?? ''), color: '', before: keptBefore(i.before), ...(typeof i.realm === 'string' ? { realm: i.realm } : {}) }) });
+  // The realm the create is sent under, kept with the hold (pressRealm): only a project of that realm proves it.
+  const hostRealm = useHostRealm();
   const setOpen = onOpenChange;
   const [name, setName] = useState('');
   const [taken, setTaken] = useState(false);
@@ -138,7 +140,7 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
   const send = () => {
     if (!valid || create.busy) return;
     const gen = pickGen();
-    void create.run({ name: clean, color: randomPresetColor() }).then((r) => {
+    void create.run({ name: clean, color: randomPresetColor(), before: idsBefore(projects), realm: pressRealm(hostRealm) }).then((r) => {
       if (!alive.current) return;
       if (r.outcome === 'done') {
         onWant(clean, gen);

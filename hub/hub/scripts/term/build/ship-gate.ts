@@ -25,7 +25,7 @@ import { FAKE_MODES, type FakeMode } from './measure';
 
 const argv = process.argv.slice(2);
 const arg = (n: string): string | undefined => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i + 1] : undefined; };
-// The pty driver (termshot, not a dependency of the repository yet): $TERMSHOT, no default. The gate runs inside the
+// The pty driver: $TERMSHOT, no default. The gate runs inside the
 // test boundary (netns.sh), which does not show paths beside the repository, so the path must lie inside it.
 const TERMSHOT = process.env.TERMSHOT ?? '';
 /** Why the driver cannot be loaded (unset, or not visible here), else undefined. */

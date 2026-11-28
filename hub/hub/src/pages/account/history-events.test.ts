@@ -1,23 +1,23 @@
 // @vitest-environment node
 // The security history names every event in the page's own words. The API serves the two sign-in events plus its list
 // of security events; a name the page does not know is shown as the raw event word, so this fails as soon as the API's
-// list gains one. The API file is read from the monorepo this Hub sits in (HUB_API_AUDITLOG names another file);
-// outside it that one check is skipped and the pinned list below still holds.
+// list gains one. The API's list is read from a local copy when one is available; without one that one check is
+// skipped and the pinned list below still holds.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { KNOWN_EVENTS, historyEventKey } from './logic';
 import strings from './strings.en.json';
 
 const words = strings as Record<string, string>;
-// The API's list, plus login and login_failed (ActionType.LOGIN, LOGIN_FAILED).
+// The API's list, plus login and login_failed.
 const PINNED = [
   'login', 'login_failed', 'logout', 'otp_setup_initiated', 'otp_enabled', 'otp_disabled', 'otp_verify_success', 'otp_verify_failed',
   'otp_backup_code_used', 'otp_backup_codes_regenerated', 'token_gate_enabled', 'token_gate_disabled', 'session_refreshed', 'session_revoked',
   'password_reset', 'password_changed', 'auth_token_created', 'auth_token_revoked', 'oauth_linked', 'email_change_requested',
-  'email_change_cancelled', 'email_changed', 'email_change_reverted', 'two_factor_undone',
+  'email_change_cancelled', 'email_changed', 'email_change_reverted', 'two_factor_undone', 'signup_disowned',
 ];
-const AUDIT_AT = monorepoPath(process.env.HUB_API_AUDITLOG, 'hoody-api', 'src', 'db', 'models', 'AuditLog.ts');
+const AUDIT_AT = siblingPath(process.env.HUB_API_AUDITLOG, 'api-audit-log');
 
 describe('security history events', () => {
   it('every pinned event has its own words', () => {

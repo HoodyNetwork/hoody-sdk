@@ -1,0 +1,11 @@
+{
+  "sent.you": "나",
+  "sent.agent": "에이전트",
+  "sent.atSent": "보낸 시각: {{when}}",
+  "sent.atAnswered": "답변 시각: {{when}}",
+  "sent.agentOn": "{{computer}}의 {{agent}}",
+  "sent.context": "보낸 컨텍스트: {{what}}",
+  "sent.contextPlain": "보낸 컨텍스트",
+  "sent.exact": "Hoody Agent에 보낸 원문",
+  "sent.contextExact": "이 메시지와 함께 보낸 컨텍스트"
+}

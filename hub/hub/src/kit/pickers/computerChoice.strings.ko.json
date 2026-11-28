@@ -1,0 +1,6 @@
+{
+  "state.running": "실행 중",
+  "state.stopped": "중지됨",
+  "state.starting": "시작 중",
+  "state.attention": "상태 알 수 없음"
+}

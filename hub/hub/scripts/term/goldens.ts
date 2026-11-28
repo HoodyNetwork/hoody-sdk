@@ -16,19 +16,25 @@
 // Frames are drawn on a frozen clock (clock.ts); every message is passed through safeDiagnostic (prim/safe.ts).
 import './netns-first'; // the OS boundary before anything else (netns.term.test.ts 'every entry')
 import { installGroupReaper, spawnGroup, stopGroup } from './child-group';
-import { globalChangeWhy, hashGlobalInputs } from './global-inputs';
+import { LOCKFILES, globalChangeWhy, hashGlobalInputs } from './global-inputs';
 import { frameRefusal, REVEAL_CASES, secretToolsFor, type SecretTools } from './golden-guard';
 import fs from 'node:fs';
 import path from 'node:path';
-import { HUB, SRC } from './resolve';
+import { HUB, SRC, existingSibling, stemOf } from './resolve';
 import { FIXTURE_WEB_ORIGIN } from './fixture-origin';
+import type * as SafeMod from '../../src/term/prim/safe';
+import type * as TableCheckMod from '../../src/term/prim/TableCheck';
+import type * as LayoutcheckMod from '../../src/term/prim/layoutcheck';
+import type * as DomMod from '../../src/term/jsx/dom';
+import type * as SemanticsMod from '../../src/term/prim/semantics';
+import type * as FixturesMod from '../../src/app/fixtures';
 
 const FIXTURE_HOST = new URL(FIXTURE_WEB_ORIGIN).host;
 import { ACT_WARNING, type PageSession } from './render';
 import { tableProblems, type TableHit } from './table-gate';
 import { holdFixtureClock } from './clock';
 import { actionNoop, awaitText, debtListed, waitShown, WAIT_SIZE, waitTextProblems, type WaitDebt, type WaitHit } from './wait-text';
-import { rendererHitAt, rendererOwns, replay, shotSteps, staticSkip, type Node as SemLike, type ReplayStep } from './shot-replay';
+import { replay, replayEnvOf, shotSteps, staticSkip, type ReplayStep } from './shot-replay';
 import { crashShown } from './crash-shown';
 import { closureOf as importClosure } from './static-imports';
 
@@ -65,9 +71,16 @@ export interface PageResult { page: string; states: string[]; cases: string[]; c
   tableSeen?: string[];
   /** Shot cases not drawn, with why: an action the terminal cannot replay (shot-replay.ts), found when the cases are
    *  read or when a replay finds no target. Never drawn without the action, never a golden. */
-  skipped?: Record<string, string> }
+  skipped?: Record<string, string>;
+  /** Every frame file this run had to judge (`<case>.<cols>x<rows>.txt`: each case at each stored size, skipped shots
+   *  left out): what an identity copy (--frames-out) must hold, less `unstored`. */
+  frameFiles: string[];
+  /** Frame files of `frameFiles` this run wrote no identity copy of, with why: `reveal` (a reveal case shows its
+   *  secret on purpose: never on disk), `secret` (a frame showing a fixture secret), `wait-text` (the shot's text
+   *  never came: the frame is some other screen). Only `reveal` is an omission a clean run has. */
+  unstored: Record<string, string> }
 
-const DOC = 'Terminal page acceptance debt (scripts/term/goldens.ts). Shrink-only: `bun scripts/term/check.ts --page <id> --update` drops what is gone and never adds. Fix the cause instead of listing it.';
+const DOC = 'The terminal page\'s known gaps, which may only shrink: `bun scripts/term/check.ts --page <id> --update` drops what is gone and never adds. Fix the cause instead of listing it.';
 
 export const goldenDir = (page: string): string => path.join(SRC, 'pages', page, GOLDEN_DIR);
 const rel = (f: string): string => path.relative(HUB, f);
@@ -80,13 +93,13 @@ const keyOf = (m: string): string => diag(m, 160).split('\n')[0]!.replace(/\b[0-
 async function boot(): Promise<void> {
   (await import('./loader')).installTermLoader({ flavour: 'dev', fixtures: true });
   await import(path.join(SRC, 'term/env/preinstall.ts'));
-  diag = ((await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof import('../../src/term/prim/safe')).safeDiagnostic;
+  diag = ((await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof SafeMod).safeDiagnostic;
 }
 
 /** The fixture states of a page: its default first, then the rest in declaration order. */
 export async function statesOf(page: string): Promise<string[]> {
   await boot();
-  const fx = await import(path.join(SRC, 'app/fixtures.ts')) as typeof import('../../src/app/fixtures');
+  const fx = await import(path.join(SRC, 'app/fixtures.ts')) as typeof FixturesMod;
   const f = (await fx.loadFixtures(page)) as unknown as { default: string; states: Record<string, unknown> } | null;
   if (!f) return ['default'];
   return [f.default, ...Object.keys(f.states).filter((s) => s !== f.default)];
@@ -155,8 +168,8 @@ export interface ShotLike { name: string; state?: string; path?: string; act?: r
  *   - no `path` and no action: a state-only shot is a state case already (an acting shot opens the page's own path).
  * `waitForText` alone is drawn (the gate's settle waits for the page) and its frame must show that text (wait-text.ts).
  * On an acting shot it is judged on the frame BEFORE the replayed action, as the web runner does (shots.spec.ts waits
- * for the text, then acts): the text names the screen the action starts from. It used to be judged after the
- * action, which failed correct frames whose action leaves that screen (account: "Save name" is the button pressed).
+ * for the text, then acts): the text names the screen the action starts from. Judged after the action, it would
+ * fail correct frames whose action leaves that screen (account: "Save name" is the button pressed).
  * The frame after the action must differ from the one before it (`shot-action-noop`), unless the shot says `noChange`.
  */
 export function shotCase(s: ShotLike, pagePath: string): Case | null {
@@ -232,11 +245,11 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
   const problems: Problem[] = [];
   const skipped: Record<string, string> = {};
   const cases = await casesOf(page, skipped);
-  const semMod = (await import(path.join(SRC, 'term/prim/semantics.ts'))) as typeof import('../../src/term/prim/semantics');
+  const semMod = (await import(path.join(SRC, 'term/prim/semantics.ts'))) as typeof SemanticsMod;
   if (o.loading) for (const c of cases) { if (o.loading.includes(c.name)) c.loading = true; else delete c.loading; }
-  const domMod = (await import(path.join(SRC, 'term/jsx/dom.ts'))) as typeof import('../../src/term/jsx/dom');
-  const lc = (await import(path.join(SRC, 'term/prim/layoutcheck.ts'))) as typeof import('../../src/term/prim/layoutcheck');
-  const tc = (await import(path.join(SRC, 'term/prim/TableCheck.ts'))) as typeof import('../../src/term/prim/TableCheck');
+  const domMod = (await import(path.join(SRC, 'term/jsx/dom.ts'))) as typeof DomMod;
+  const lc = (await import(path.join(SRC, 'term/prim/layoutcheck.ts'))) as typeof LayoutcheckMod;
+  const tc = (await import(path.join(SRC, 'term/prim/TableCheck.ts'))) as typeof TableCheckMod;
   const tableHits: TableHit[] = [];
   const waitHits: WaitHit[] = [];
   const waitJudged = new Set<string>();
@@ -262,6 +275,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
   let frames = 0;
   let changed = 0;
   const seen = new Set<string>();
+  const unstored: Record<string, string> = {};
   const record = (s: PageSession): void => {
     for (const r of s.placeholders.rendered) sets.placeholders.add(r.name);
     for (const r of s.placeholders.touched) sets.holes.add(r.name);
@@ -299,14 +313,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
       if (c.steps) {
         let why: string | null;
         try {
-          const r0 = s.renderer as unknown as { root: unknown; stdin?: { emit(e: 'data', b: Buffer): unknown } };
-          const wheel = async (x: number, y: number, dir: 'up' | 'down') => {
-            r0.stdin?.emit('data', Buffer.from(`\x1b[<${dir === 'up' ? 64 : 65};${x + 1};${y + 1}M`));
-            await s.settle();
-          };
-          const hitAt = rendererHitAt(s.renderer);
-          const owns = rendererOwns(s.renderer, (n) => semMod.renderableOf(n as never));
-          why = await replay(s, c.steps, { tree: () => semMod.semanticsOf({ root: r0.root, stdin: r0.stdin }) as unknown as SemLike[], cols, rows, wheel, ...(hitAt ? { hitAt } : {}), ...(owns ? { owns } : {}) });
+          why = await replay(s, c.steps, replayEnvOf(s, cols, rows, semMod as never));
         } catch (e) { why = `replay threw: ${String((e as Error)?.message ?? e)}`; }
         if (why) {
           // A trap or page failure during the replay is still a hard fail (it is often WHY the step found nothing): the
@@ -380,11 +387,13 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
         if (s.timing) { timing.boot += s.timing.boot; timing.mount += s.timing.mount + s.timing.app; timing.settle += s.timing.settle; timing.settleFrames += s.timing.settleFrames; }
         // The text never came: the frame is some other screen under the shot's name, never stored or compared (a
         // listed debt row keeps its frame, as before).
-        if (waitMiss && !debtListed(waitDebt, c.name, c.waitForText!)) continue;
+        if (waitMiss && !debtListed(waitDebt, c.name, c.waitForText!)) { unstored[path.basename(file)] = 'wait-text'; continue; }
         // Never a golden (golden-guard.ts): an error screen or stopped frame is judged by the crash allowance, never
         // stored; a frame with a fixture secret fails. A stored golden that is one fails until refreshed.
         const refuse = refusal(got);
-        // An identity copy is a frame on disk too: never one holding a secret.
+        // An identity copy is a frame on disk too: never one holding a secret (named in `unstored`, so the identity
+        // checker tells a reveal's intended omission from a frame that is simply missing).
+        if (refuse?.kind === 'secret') unstored[path.basename(file)] = reveal.has(c.name) ? 'reveal' : 'secret';
         if (o.framesOut && refuse?.kind !== 'secret') { const d = path.join(o.framesOut, page); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, path.basename(file)), got); }
         const want = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
         checked.add(path.basename(file));
@@ -500,7 +509,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
   // Problem text never carries a fixture secret (a diff line, an error message): the secrets gate's redaction.
   if (sec) for (const p of problems) { p.message = sec.redact(p.message, sec.needles); p.fix = sec.redact(p.fix, sec.needles); }
   return { page, states: cases.filter((c) => !c.path && c.webOrigin !== null).map((c) => c.name), cases: cases.map((c) => c.name), crashes: Object.fromEntries(crashes), frames, changed, problems, zeroPlaceholders: sets.placeholders.size === 0, placeholders: [...sets.placeholders].sort(), ms: Math.round(performance.now() - t0), layout, timing,
-    closure: await closureOf(), tableSeen: table.seen, skipped };
+    closure: await closureOf(), tableSeen: table.seen, skipped, frameFiles: [...seen].sort(), unstored };
 }
 
 // ── Many pages ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -514,7 +523,7 @@ export const allPageIds = (): string[] => fs.readdirSync(path.join(SRC, 'pages')
 const STATE = path.join(HUB, '.term-cache', 'goldens-runs.json');
 interface RunRecord { at: string; green: boolean; files: Record<string, string> }
 interface RunState { global: string; globalFiles?: Record<string, string>; pages: Record<string, RunRecord> }
-const hashFile = (f: string): string => { try { return Bun.hash(fs.readFileSync(path.join(HUB, f))).toString(36); } catch { return 'missing'; } };
+const hashFile = (f: string, root: string = HUB): string => { try { return Bun.hash(fs.readFileSync(path.join(root, f))).toString(36); } catch { return 'missing'; } };
 function walkFiles(dir: string, keep: (f: string) => boolean, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === 'node_modules' || e.name.startsWith('.') || e.name === GOLDEN_DIR) continue;
@@ -556,8 +565,9 @@ export function pageRunJson(): string[] {
 /** Inputs every page depends on that its closure does not name: the global stylesheets, the JSON tables of
  *  scripts/term a page run reads (pageRunJson), the lockfile. */
 export function globalInputFiles(): Record<string, string> {
-  const files = [...pageRunJson(), ...walkFiles(SRC, (f) => /\.(css|scss)$/.test(f) && isGlobalStylesheet(path.join(HUB, f)))].sort();
-  for (const lock of ['../../bun.lock', '../bun.lock', 'bun.lock']) if (fs.existsSync(path.join(HUB, lock))) files.push(lock);
+  // walkFiles hands `keep` the absolute path.
+  const files = [...pageRunJson(), ...walkFiles(SRC, (f) => /\.(css|scss)$/.test(f) && isGlobalStylesheet(f))].sort();
+  for (const lock of LOCKFILES) if (fs.existsSync(path.join(HUB, lock))) files.push(lock);
   return Object.fromEntries(files.map((f) => [f, hashFile(f)]));
 }
 export const globalInputsHash = (): string => hashGlobalInputs(globalInputFiles());
@@ -571,7 +581,20 @@ const readState = (): RunState => {
 /** The files (hub-relative) the page's last golden run loaded, its closure; null when it never ran. */
 export function pageClosure(page: string): string[] | null {
   const r = readState().pages[page];
-  return r ? Object.keys(r.files).sort() : null;
+  return r ? recordedClosure(r.files) : null;
+}
+
+/** A recorded run's closure (check --page): its files plus the siblings the resolver would load now in their place
+ *  (siblingsAdded), so a newly preferred sibling is in scope. `root` is the hub folder (tests). */
+export function recordedClosure(files: Readonly<Record<string, string>>, root: string = HUB): string[] {
+  const loaded = Object.keys(files);
+  return [...new Set([...loaded, ...siblingsAdded(loaded, root)])].sort();
+}
+
+/** What changed for a recorded run (goldens/check --affected): recorded files whose hash differs, then siblings the
+ *  resolver would now load in their place (named "(added)"). Empty when the page need not re-run. */
+export function runChanges(files: Readonly<Record<string, string>>, root: string = HUB): string[] {
+  return [...Object.entries(files).filter(([f, h]) => hashFile(f, root) !== h).map(([f]) => f), ...siblingsAdded(Object.keys(files), root).map((f) => `${f} (added)`)];
 }
 
 /** Pages not selected by affectedPages whose last run was red (still red: nothing they loaded changed). */
@@ -579,6 +602,27 @@ export function unchangedRedPages(ids: readonly string[], selected: readonly str
   const st = readState();
   const sel = new Set(selected);
   return ids.filter((id) => !sel.has(id) && st.pages[id] && !st.pages[id]!.green);
+}
+
+/**
+ * The `.term` siblings the resolver would load now in place of a file a page's run loaded, but which that run did not
+ * load: a sibling that appeared beside a loaded base file, a `.term.tsx` that appeared beside a loaded `.term.ts`
+ * (the resolver prefers `.term.tsx`), or the `.term.ts` left when a loaded `.term.tsx` was deleted. The choice is the
+ * resolver's own (resolve.ts existingSibling: its order, FILES only, so a directory named `X.term.tsx` hides nothing).
+ * The page's closure changed although no recorded file may have. `files` are hub-relative; `root` is the hub folder
+ * (tests).
+ */
+export function siblingsAdded(files: readonly string[], root: string = HUB): string[] {
+  const have = new Set(files);
+  const out = new Set<string>();
+  for (const f of files) {
+    if (!f.startsWith('src/') || f.endsWith('.d.ts') || !/\.(tsx?|mts)$/.test(f)) continue;
+    const now = existingSibling(path.join(root, stemOf(f)));
+    if (!now) continue;
+    const s = path.relative(root, now).split(path.sep).join('/');
+    if (!have.has(s)) out.add(s);
+  }
+  return [...out];
 }
 
 /** The pages to run and why each was selected (empty when nothing they loaded changed since their last run). */
@@ -590,7 +634,7 @@ export function affectedPages(ids: readonly string[]): { id: string; why: string
   for (const id of ids) {
     const rec = st.pages[id];
     if (!rec) { out.push({ id, why: 'never run (no record)' }); continue; }
-    const changed = Object.entries(rec.files).filter(([f, h]) => hashFile(f) !== h).map(([f]) => f);
+    const changed = runChanges(rec.files);
     if (changed.length) out.push({ id, why: `changed: ${changed.slice(0, 4).join(', ')}${changed.length > 4 ? ` (+${changed.length - 4})` : ''}` });
   }
   return out;
@@ -616,16 +660,21 @@ export async function readWatching(stream: ReadableStream<Uint8Array>, onMark: (
   }
   return text + dec.decode();
 }
-export async function runGoldenPages(ids: readonly string[], o: { jobs?: number; update?: boolean; strict?: boolean; framesOut?: string; quiet?: boolean; env?: Record<string, string> }): Promise<PagesRun> {
+/** The command line of one page's child run. Every frame is drawn strict: there is no option to ask otherwise (the child
+ *  refuses --no-strict, exit 2). */
+export function pageRunCommand(id: string, o: { update?: boolean; framesOut?: string }): string[] {
+  return ['nice', '-n', '10', 'bun', path.join(HUB, 'scripts/term/goldens.ts'), '--page', id, ...(o.update ? ['--update'] : []), ...(o.framesOut ? ['--frames-out', o.framesOut] : [])];
+}
+export async function runGoldenPages(ids: readonly string[], o: { jobs?: number; update?: boolean; framesOut?: string; quiet?: boolean; env?: Record<string, string> }): Promise<PagesRun> {
   const t0 = performance.now();
-  const sd = ((await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof import('../../src/term/prim/safe')).safeDiagnostic;
+  const sd = ((await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof SafeMod).safeDiagnostic;
   const queue = [...ids];
   const results: PageResult[] = [];
   const died: Problem[] = [];
   const env = { ...process.env, NODE_ENV: 'test', FORCE_COLOR: '0', ...(o.env ?? {}) };
   const worker = async (): Promise<void> => {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-      const cmd = ['nice', '-n', '10', 'bun', path.join(HUB, 'scripts/term/goldens.ts'), '--page', id, ...(o.update ? ['--update'] : []), ...(o.strict === false ? ['--no-strict'] : []), ...(o.framesOut ? ['--frames-out', o.framesOut] : [])];
+      const cmd = pageRunCommand(id, o);
       // Its own process group (child-group.ts): a signal to the runner (check.ts, or this file's CLI) stops it too.
       const p = spawnGroup(cmd, { cwd: HUB, env });
       let killed = false;
@@ -688,9 +737,9 @@ export function summaryRow(r: PageResult): string {
 }
 
 // CLI
-//   bun scripts/term/goldens.ts --page <id> [--update] [--no-strict] [--frames-out <dir>]
+//   bun scripts/term/goldens.ts --page <id> [--update] [--frames-out <dir>]   (--no-strict is refused, exit 2)
 //       one page in this process; last stdout line `GOLDEN_RESULT <json>`
-//   bun scripts/term/goldens.ts [--pages a,b | --affected] [--jobs N] [--update] [--no-strict] [--frames-out <dir>] [--json f]
+//   bun scripts/term/goldens.ts [--pages a,b | --affected] [--jobs N] [--update] [--frames-out <dir>] [--json f]
 //       many pages, one process each (default jobs 1); prints the selection and a per-page summary
 if (import.meta.main) {
   installGroupReaper();
@@ -719,7 +768,7 @@ if (import.meta.main) {
     ids = sel.map((x) => x.id);
   }
   const jobs = Math.max(1, Number(arg('jobs') ?? 1) || 1);
-  const r = await runGoldenPages(ids, { jobs, update, strict, ...(framesOut ? { framesOut } : {}) });
+  const r = await runGoldenPages(ids, { jobs, update, ...(framesOut ? { framesOut } : {}) });
   const frames = r.results.reduce((a, x) => a + x.frames, 0);
   const problems = [...r.died, ...r.results.flatMap((x) => x.problems)];
   process.stdout.write(`\n${r.results.length} pages, ${frames} frames in ${(r.ms / 1000).toFixed(0)} s (jobs ${jobs}); ${problems.length} problems; zero placeholders: ${r.results.filter((x) => x.zeroPlaceholders).length}/${r.results.length}\n`);

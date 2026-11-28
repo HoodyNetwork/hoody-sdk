@@ -1,0 +1,8 @@
+{
+  "ipf.add": "Aggiungi il mio IP",
+  "ipf.failed": "Impossibile leggere il tuo indirizzo. Digitalo.",
+  "ipf.private": "Il tuo indirizzo sembra privato, quindi qui non puoi usarlo. Digita quello che vedono i tuoi server.",
+  "ipf.added": "Aggiunto",
+  "ipf.have": "Già nell'elenco:",
+  "ipf.v6": "L'elenco accetta solo indirizzi IPv4. Il tuo è IPv6:"
+}

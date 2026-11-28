@@ -50,20 +50,24 @@ test('SecretField: masked until s, prefix shown, s hides again', async () => {
   t.renderer.destroy();
 });
 
-test('SecretField: c copies without Show; onCopy has no argument', async () => {
-  const calls: unknown[][] = [];
-  const t = await drawTest(<FocusRoot><SecretField label="Key" value={KEY} onCopy={(...a: unknown[]) => calls.push(a)} /></FocusRoot>, W);
-  const copied = copiesOf(t.renderer);
-  t.mockInput.pressTab();
-  await t.mockInput.typeText('c');
-  const f = await t.settle();
-  expect(copied.at(-1)).toBe(KEY);
-  expect(calls).toEqual([[]]);
-  expect(f).not.toContain('SUPERSECRET');
-  // No terminal took the OSC 52 write in the test renderer, or it did: either answer is drawn.
-  expect(/Copied|Couldn't copy/.test(f)).toBe(true);
-  t.renderer.destroy();
-});
+// onCopy is "called after a successful Copy": only when the terminal took the OSC 52 write.
+for (const took of [true, false])
+  test(`SecretField: c copies without Show; onCopy has no argument, and runs only when the terminal took it (${took})`, async () => {
+    const calls: unknown[][] = [];
+    const t = await drawTest(<FocusRoot><SecretField label="Key" value={KEY} onCopy={(...a: unknown[]) => calls.push(a)} /></FocusRoot>, W);
+    // The terminal's answer to the OSC 52 write, fixed here (the test renderer has no terminal to take it).
+    const copied: string[] = [];
+    const r = t.renderer as unknown as { copyToClipboardOSC52(text: string): boolean };
+    r.copyToClipboardOSC52 = (text: string) => { copied.push(text); return took; };
+    t.mockInput.pressTab();
+    await t.mockInput.typeText('c');
+    const f = await t.settle();
+    expect(copied.at(-1)).toBe(KEY);
+    expect(calls).toEqual(took ? [[]] : []);
+    expect(f).not.toContain('SUPERSECRET');
+    expect(f).toContain(took ? 'Copied' : "Couldn't copy");
+    t.renderer.destroy();
+  });
 
 test('SecretField lines: masked items, Show codes, Copy codes joins by LF, count, confirm tick', async () => {
   const got: boolean[] = [];

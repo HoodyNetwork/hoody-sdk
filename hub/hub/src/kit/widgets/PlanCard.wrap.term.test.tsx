@@ -1,4 +1,4 @@
-// PlanCard lines wrap as the web's do (census cluster 3). The price (.price, flex-wrap): Referrals' "Where you stand"
+// PlanCard lines wrap as the web's do. The price (.price, flex-wrap): Referrals' "Where you stand"
 // card showed "Fewer than 3 of 11 neede", its "per" cut at the border. A label | value row (.row flex-wrap, the value
 // margin-inline-start: auto and text-align: end): a value that does not fit beside its label takes the next line at the
 // right edge, and its own wrapped lines end at the right edge too; before, the value wrapped left-aligned beside the

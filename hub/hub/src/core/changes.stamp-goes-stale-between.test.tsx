@@ -49,7 +49,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     return id.slice(C.changeOwner().length, id.lastIndexOf('\u0000'));
   }
 
-  it('m1: a stamp that goes stale between two clock reads of one admission still bars the press (one time per turn)', async () => {
+  it('a stamp that goes stale between two clock reads of one admission still bars the press (one time per turn)', async () => {
     const m = keyed('f3m.h1');
     const S = await scopeOf(m);
     const base = Date.now();
@@ -68,7 +68,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(raw().filter((x) => x.fmt === 1)).toEqual([]); // nothing of this press was stored
   });
 
-  it('m2: an older record that took a send\'s id before its answer is never adopted; it converts', async () => {
+  it('an older record that took a send\'s id before its answer is never adopted; it converts', async () => {
     const m = keyed('f3m.h2');
     const S = await scopeOf(m);
     const gate = deferred<void>();
@@ -89,7 +89,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(raw().some((x) => x.id.startsWith(C.changeOwner() + S + Q))).toBe(true);
   });
 
-  it('m3a: an own outcome write converts an unrelated older record stored meanwhile', async () => {
+  it('an own outcome write converts an unrelated older record stored meanwhile', async () => {
     const m = keyed('f3m.h3a');
     const gate = deferred<void>();
     onFetch(async (c) => { if (c.method === 'GET') return { status: 200, body: { data: [] } }; await gate.p; return { status: 502, body: {} }; });
@@ -103,7 +103,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(C.pendingOf('lock:f3m.other').length).toBe(1); // shown once stored
   });
 
-  it('m3b: a heartbeat converts an unrelated older record that went stale meanwhile', async () => {
+  it('a heartbeat converts an unrelated older record that went stale meanwhile', async () => {
     vi.useFakeTimers({ now: 3_000_000, toFake: ['Date', 'setInterval', 'clearInterval'] });
     const m = keyed('f3m.h3b');
     const gate = deferred<void>();
@@ -119,7 +119,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     await going;
   });
 
-  it('m3c: the sign-out forget converts another account\'s older record instead of copying it', async () => {
+  it('the sign-out forget converts another account\'s older record instead of copying it', async () => {
     const m = keyed('f3m.h3c');
     expect((await m.run({ n: 1, password: 'pw' })).outcome).toBe('pending');
     addQuietly(older('lock:f3m.other', 'Dsecret', { id: 'acct-other\u0001lock:f3m.other\u0000Dsecret' }));
@@ -130,7 +130,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(raw().map((x) => x.id.startsWith('acct-other\u0001lock:f3m.other' + Q))).toEqual([true]);
   });
 
-  it('m3d: an attempt\'s admission converts an older record it would carry', async () => {
+  it('an attempt\'s admission converts an older record it would carry', async () => {
     addQuietly(older('lock:f3m.other', 'Dsecret'));
     const r = await holdAttempt('f3m.att', { by: 'f3m:att' });
     expect(r.ok).toBe(true);
@@ -138,7 +138,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(raw().filter((x) => x.id.includes(Q)).length).toBe(1); // the older hold survives, as an older change
   });
 
-  it('m4: a live older record carrying keyBytes never keeps the others from converting', async () => {
+  it('a live older record carrying keyBytes never keeps the others from converting', async () => {
     const live = older('lock:f3m.live', 'Dlive', { pending: false, sending: { tab: 'otherTab', at: Date.now() }, keyBytes: 'kb-older', meta: { base: 'lock:f3m.live', target: null, realm: null } });
     put([live, older('lock:f3m.idle', 'Dsecret')]);
     C.reloadChangesForTests();
@@ -149,7 +149,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(C.pendingOf('lock:f3m.idle').length).toBe(1);
   });
 
-  it('m6: a write stores what it is given; a store-lock turn converts at its start, and a write of what the turn reads keeps the same id', async () => {
+  it('a write stores what it is given; a store-lock turn converts at its start, and a write of what the turn reads keeps the same id', async () => {
     const rec = older('lock:f3m.lock', 'Dsecret') as unknown as StoredChange;
     expect(writeChanges([rec])).toBe(true);
     expect(rawStr()).toContain(SECRET); // written as given, nothing converted
@@ -159,7 +159,7 @@ describe('one time per admission turn; older records convert, never adopted', ()
     expect(seen.includes(Q)).toBe(true);
     expect(raw().map((x) => x.id)).toEqual([seen]);
   });
-  it('m5: a live stamp\'s re-read converts the record once it goes stale, with no reload', async () => {
+  it('a live stamp\'s re-read converts the record once it goes stale, with no reload', async () => {
     const S = 'lock:f3m.reread';
     // The stamp goes stale 1.5 s on (a wide margin: a loaded run once took past 150 ms to get here, :1076).
     const staleAt = Date.now() + 1500;

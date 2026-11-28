@@ -1,0 +1,15 @@
+{
+  "title": "¿Confiar en estos hooks?",
+  "body": "Si los marcas como de confianza, estos hooks se ejecutarán en {{computer}} con tu usuario cada vez que ocurra el evento que los activa.",
+  "off": "{{when}} · desactivado",
+  "none": "El agente no indica ningún comando de hook para este conjunto.",
+  "risk": "El agente no puede revisar estos archivos o direcciones. También se ejecutará el contenido que tengan cuando se ejecute el hook.",
+  "agree": "También confío en ellos",
+  "hidden": "Un comando o una dirección contiene caracteres que la pantalla ocultaría o cambiaría. Cada carácter aparece marcado, por ejemplo, ⟨ESC⟩ o ⟨U+200B⟩. Revisa el texto exacto de arriba antes de confiar en estos hooks, porque ese es el texto que se ejecutará.",
+  "hiddenSeen": "Leí el texto exacto, incluidas las marcas",
+  "toolong": "Un comando o una dirección es demasiado largo para mostrarse por completo. Por eso, desde esta página no puedes marcar el conjunto como de confianza.",
+  "hash": "Conjunto revisado",
+  "confirm": "Confiar en estos hooks",
+  "confirmRisk": "Confiar incluso en archivos sin revisar",
+  "target": "Archivo o dirección"
+}

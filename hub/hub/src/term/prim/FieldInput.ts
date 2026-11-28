@@ -7,6 +7,12 @@
 //    they take (one at least, `lines` at most, then they scroll: ReadArea; `keepRows`: always `lines`); it takes the
 //    focus and refuses every edit.
 // The value is controlled: what the caller holds is what shows (a caller that refuses or rewrites a keystroke wins).
+// Text safety: the engine editors are written to directly (a value the caller sets after mount, a paste), past the React
+// host's text filter, so every string written into them passes editorText here (safe.ts) and a paste is inserted
+// filtered, never as raw bytes. A value holding a character that could steer the terminal (steersTerminal: a control
+// other than TAB, LF and CR, DEL, C1, a format or bidi character; on one line a LF or CR too) is never put in an editor:
+// the field shows it read-only, drawn through safeText, so a save never writes the marks back over the stored bytes.
+// TAB, LF and CR are kept as they are (a script's indentation, Windows line ends): such a value stays editable.
 import { createElement, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import { usePaste } from '@opentui/react';
 import type { InputRenderable, TextareaRenderable } from '@opentui/core';
@@ -18,7 +24,8 @@ import { Text } from './Text';
 import { useFocusable, type Key, type KeyHandler } from './focus';
 import { colour, type Colour } from './tokens';
 import { mergeRefs, useSem, type Sem } from './semantics';
-import { History, actionOf, apply, cellWidth, edit, graphemes, insert, MUTATES, printable, scrollStart, selection, shownOf, type LineEdit } from './Caret';
+import { History, actionOf, apply, cellWidth, clampEdit, edit, engineOffsetOf, graphemes, insert, MUTATES, printable, scrollStart, selection, shownOf, unitsOf, type LineEdit, type MeasureText } from './Caret';
+import { editorText, safeText, steersTerminal } from './safe';
 
 export interface FieldHandle {
   /** Move the focus into the field. */
@@ -73,8 +80,10 @@ export interface FieldInputProps {
 const NO_LIMIT = 1_000_000;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-_]/g;
 
-export function FieldInput(p: FieldInputProps): ReactElement {
-  const multi = (p.lines ?? 1) > 1;
+export function FieldInput(props: FieldInputProps): ReactElement {
+  const multi = (props.lines ?? 1) > 1;
+  // A value that could steer the terminal (see the header) is read-only here: drawn, never edited.
+  const p = !props.readOnly && !props.mask && steersTerminal(props.value, { line: !multi }) ? { ...props, readOnly: true } : props;
   // Read-only over several rows before the one-line drawn field: a `<textarea readOnly rows={10}>` (what Logs Explain
   // sends to the AI helper) drew as one cut line. A masked field never takes it: a secret is only ever bullets.
   if (p.readOnly && multi && !p.mask) return createElement(ReadArea, p);
@@ -83,14 +92,16 @@ export function FieldInput(p: FieldInputProps): ReactElement {
   return createElement(LineField, p);
 }
 
-/** The engine editor's caret put at `at` UTF-16 units of `value` (its offsets count characters, not units: an
- *  astral character is one), clamped; the end is the buffer's end. */
-function engineCaret(n: { cursorOffset: number; gotoBufferEnd(): void } | null, value: string, at: number): void {
+/** The engine editor's caret put at `at` UTF-16 units of `value` (its offsets count display cells, not units:
+ *  Caret.ts engineOffsetOf), clamped; the end is the buffer's end. */
+function engineCaret(n: { cursorOffset: number; gotoBufferEnd(): void; editBuffer?: { measureText(s: string): number } } | null, value: string, at: number): void {
   if (!n) return;
   const units = Math.max(0, Math.floor(Number.isFinite(at) ? at : value.length));
   if (units >= value.length) { n.gotoBufferEnd(); return; }
-  n.cursorOffset = [...value.slice(0, units)].length;
+  n.cursorOffset = engineOffsetOf(value, units, measureOf(n));
 }
+/** The editor's own offset rule (its width method and tab width; Caret.ts), the cell count where it has none. */
+const measureOf = (n: { editBuffer?: { measureText(s: string): number } }): MeasureText | undefined => (n.editBuffer ? (s) => n.editBuffer!.measureText(s) : undefined);
 
 /** A faint run of `fill` across the room it is given, cut by its box (never an ellipsis); hidden from the semantics. */
 function fillRun(fill: string): ReactElement {
@@ -182,6 +193,19 @@ function useEngineWipe(wipe: unknown, node: { current: { editBuffer: { clearHist
   };
 }
 
+/** A bracketed paste as the engine hands it to an editor. */
+type PasteEvent = { bytes: Uint8Array; preventDefault(): void };
+
+/** A paste into an engine editor, inserted as editorText makes it, never the raw bytes (the engine's own insert would
+ *  keep C1 controls, bidi overrides and any ESC its stripper leaves). TABs stay. The one-line input drops line ends
+ *  itself, as it always did; its maxLength holds. */
+function enginePaste(n: { insertText(text: string): void; isDestroyed: boolean } | null, e: PasteEvent): void {
+  e.preventDefault();
+  if (!n || n.isDestroyed) return;
+  const text = editorText(new TextDecoder().decode(e.bytes).replace(ANSI, ''));
+  if (text !== '') n.insertText(text);
+}
+
 /** The engine's editor of a field, when it has one. */
 type Engine = { focused: boolean; focus(): void; handleKeyPress(k: Key): boolean; isDestroyed: boolean };
 
@@ -249,9 +273,11 @@ function size(p: FieldInputProps, props: Record<string, unknown>): void {
  * Keeps an engine editor holding exactly the caller's value. A value the editor reported (`emitted`) that the caller's
  * prop does not show yet may only be a render that has not seen it (a focus change commits first): it is given one
  * task to arrive before the editor is put back to the prop (a caller that refused or rewrote the keystroke). Any other
- * difference (the caller set a new value) is applied at once.
+ * difference (the caller set a new value) is applied at once. The value is compared and written as editorText makes it,
+ * so a write never puts a character that could steer the terminal into the editor and never undoes the filter.
  */
-function useControlled(read: () => string | null, write: (v: string) => void, value: string, emitted: { current: string | null }): void {
+function useControlled(read: () => string | null, write: (v: string) => void, raw: string, emitted: { current: string | null }): void {
+  const value = editorText(raw);
   const prop = useRef(value);
   prop.current = value;
   useLayoutEffect(() => {
@@ -295,6 +321,7 @@ function LineField(p: FieldInputProps): ReactElement {
     scrollMargin: 0,
     onInput: (v: string) => { if (!syncing.current) { emitted.current = v; p.onChange(v); } },
     onSubmit: (v: string) => p.onSubmit?.(v),
+    onPaste: (e: PasteEvent) => enginePaste(node.current, e),
     onKeyDown: f.strayGuard,
     onMouseDown: () => { if (!p.disabled) f.focus(); },
     ...colours(p),
@@ -346,11 +373,14 @@ function AreaField(p: FieldInputProps): ReactElement {
   const setRef = useCallback((n: TextareaRenderable | null) => { node.current = n; f.ref.current = n as unknown as BoxRenderable; semRef(n); }, [f.ref, semRef]);
   const wiped = useEngineWipe(p.wipe, node);
   const emitted = useRef<string | null>(null);
+  // The text before an edit (clampEdit keeps what was there): what the editor last held, by our hand or the user's.
+  const before = useRef(p.value);
   useControlled(() => node.current?.plainText ?? null, (v) => {
     const n = node.current;
     if (!n) return;
     syncing.current = true;
     try { n.replaceText(v); } finally { syncing.current = false; }
+    before.current = v;
     wiped(v);
   }, p.value, emitted);
   const props: Record<string, unknown> = {
@@ -359,9 +389,23 @@ function AreaField(p: FieldInputProps): ReactElement {
       const n = node.current;
       if (!n || syncing.current) return;
       let v = n.plainText;
-      if (p.maxLength !== undefined && v.length > p.maxLength) v = v.slice(0, p.maxLength);
+      if (p.maxLength !== undefined && v.length > p.maxLength) {
+        // The engine holds more than the field allows: only the inserted part is cut (whole graphemes), the text around
+        // it kept, and the result goes back into the engine at once (emitting alone left the extra on screen whenever
+        // it equalled the controlled value). The caret goes to the end of what was kept of the insert.
+        const c = clampEdit(before.current, v, p.maxLength, unitsOf(v, n.cursorOffset, measureOf(n)));
+        v = c.text;
+        syncing.current = true;
+        try {
+          n.replaceText(v);
+          if (c.caret >= v.length) n.gotoBufferEnd();
+          else n.cursorOffset = engineOffsetOf(v, c.caret, measureOf(n));
+        } finally { syncing.current = false; }
+      }
+      before.current = v;
       if (v !== p.value) { emitted.current = v; latest.current(v); }
     },
+    onPaste: (e: PasteEvent) => enginePaste(node.current, e),
     onMouseDown: () => { if (!p.disabled) f.focus(); },
     onKeyDown: f.strayGuard,
     ...colours(p),
@@ -404,7 +448,8 @@ function ReadArea(p: FieldInputProps): ReactElement {
   const [w, setW] = useState(0);
   const [top, setTop] = useState(0);
   // Before the first measure the lines are not wrapped (each row cuts at the box); the measured width wraps them.
-  const all = useMemo(() => wrapCells(p.value, w > 1 ? w - 1 : NO_LIMIT), [p.value, w]);
+  // Wrapped as safeText draws it: a removed control shows as its mark (why the field is read-only), not as nothing.
+  const all = useMemo(() => wrapCells(safeText(p.value), w > 1 ? w - 1 : NO_LIMIT), [p.value, w]);
   // As tall as the wrapped value, between one row and `lines`: the height follows the width, never the other way.
   // Read-only for a moment (`keepRows`): all `lines` rows, as the editable field it was and will be again.
   const rows = p.keepRows ? most : Math.max(1, Math.min(most, p.value === '' ? 1 : all.length));
@@ -571,9 +616,12 @@ function DrawnField(p: FieldInputProps): ReactElement {
   }
   flush();
   const empty = state.value === '';
-  if (empty && !p.placeholder && !f.focused && p.emptyFill && w > 0) {
-    spans.push(createElement(Text, { key: 'fill', colour: 'faint', sem: { hidden: true } }, p.emptyFill.repeat(w)));
-  } else if (empty && p.placeholder) {
+  // Empty, unfocused, no placeholder: the fill run as LineField draws it (basis 0, grows into the room). Text of the
+  // last measured width claimed that width as the field's own: a row that narrowed after it was measured (a drawer's
+  // scrollbar arriving) wrapped the field's action under it, and on that row the field measured, and filled, the whole row.
+  // (No span below draws then: the placeholder and caret branches need a placeholder or the focus.)
+  const fill = empty && !p.placeholder && !f.focused && p.emptyFill ? p.emptyFill : '';
+  if (empty && p.placeholder) {
     const ph = p.placeholder;
     // The caret cell comes BEFORE the dim placeholder: no letter of it is ever inverted (it would read as typed).
     const room = w > 0 ? Math.max(0, w - used - (f.focused ? 1 : 0)) : 0;
@@ -596,5 +644,5 @@ function DrawnField(p: FieldInputProps): ReactElement {
   if (p.width !== undefined) boxProps.width = p.width;
   if (p.grow !== undefined) boxProps.grow = p.grow;
   else if (p.width === undefined) boxProps.grow = 1;
-  return createElement(Box, boxProps as never, createElement(Text, { truncate: true, colour: p.disabled ? 'faint' : (p.colour ?? 'ink') }, ...spans));
+  return createElement(Box, boxProps as never, createElement(Text, { key: 'text', truncate: true, colour: p.disabled ? 'faint' : (p.colour ?? 'ink') }, ...spans), fill ? fillRun(fill) : null);
 }

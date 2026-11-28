@@ -1,0 +1,23 @@
+{
+  "network.tab": "Rede",
+  "glance.title": "Resumo",
+  "glance.access": "Acesso à internet",
+  "glance.access.tip": "Indica se {{name}} pode abrir novas conexões com a internet. Altere em Acesso à internet, abaixo.",
+  "glance.exit": "Saída do tráfego",
+  "glance.exit.tip": "É o endereço que os sites veem quando {{name}} faz conexões de saída. Para alterá-lo, vá até Por onde seu tráfego sai, abaixo.",
+  "glance.exit.direct": "Endereço do próprio {{name}}",
+  "glance.exit.down": "{{proxy}}, inacessível agora",
+  "glance.exit.unsure": "{{proxy}}, sem informação sobre seu funcionamento",
+  "glance.exit.unnamed": "Saída ilegível",
+  "glance.exit.stopped": "Sem leitura enquanto {{name}} está parado",
+  "glance.exit.noAddress": "Ainda desconhecido",
+  "glance.fw": "Firewall",
+  "glance.fw.tip": "Regras para o tráfego de entrada e saída de {{name}}. Veja a lista em Firewall, abaixo.",
+  "glance.fw.count_one": "{{count}} regra",
+  "glance.fw.count_many": "{{count}} regras",
+  "glance.fw.count_other": "{{count}} regras",
+  "glance.fw.max": "{{count}} de {{max}}",
+  "glance.fw.meter": "{{count}} de {{max}} regras de firewall em uso",
+  "glance.cantTell": "Indeterminado",
+  "glance.reading": "Lendo…"
+}

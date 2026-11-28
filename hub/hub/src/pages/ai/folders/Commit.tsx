@@ -15,7 +15,7 @@
 //     status. A plain remove git refused says where Remove anyway is (its own, second confirm).
 import { FREE } from '../logic';
 import { refusal, useChangesVersion, type SourceResult } from '@core';
-import { ActionMenu, Band, Button, ConfirmDialog, Facts, OutcomeBanner, Row, Stack, TextButton, TextField, useStrings, type Fact } from '@kit';
+import { formatTime, ActionMenu, Band, Button, ConfirmDialog, Facts, OutcomeBanner, Row, Stack, TextButton, TextField, useStrings, type Fact } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { matchingCommit, wordsOf, type CommitPushAnswer, type CommitStep, type PushStep, type SyncDirection, type SyncStep } from './commit';
 import { useRepoBranches, useRepoIdentity, useRepoLog, useRepoStatus, type FolderAt } from './data';
@@ -200,7 +200,7 @@ export function SyncActions({ flow }: { flow: FolderWrites }) {
 
 // ── the band ─────────────────────────────────────────────────────────────────────────────
 
-const timeOf = (ms: number) => new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+const timeOf = (ms: number) => formatTime(ms);
 const opName = (t: T, v: WriteNames) =>
   isBranchOp(v.op) ? t(`write.op.${v.op}` as const, { branch: v.branch ?? '' })
   : v.op === 'worktreeAdd' ? t('write.op.worktreeAdd', { path: v.path ?? '' })
@@ -422,7 +422,7 @@ export function WriteBand({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
   const checks = useChecks(at, shown && !shown.refused ? answer : null, shown?.vars.message, checkedAt, fresh);
   useEffect(() => { setCheckedAt(0); setFresh(null); lastPress.current = 0; }, [shown?.hold, shown?.vars.sentAt]);
   if (!shown) return null;
-  if (shown.refused) return <OutcomeBanner kind={shown.refused.outcome === 'stale' ? 'stale' : 'not_sent'} error={shown.refused} onDismiss={flow.clear} />;
+  if (shown.refused) return <OutcomeBanner kind={shown.refused.outcome === 'stale' ? 'stale' : 'not_sent'} error={shown.refused} attempt={shown.refused} onDismiss={flow.clear} />;
   if (!answer) return null;
   const kind = kindOf(answer);
   const steps = stepFacts(t, answer, shown.mine);
@@ -461,6 +461,7 @@ export function WriteBand({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
           stopLine={t('write.stopLine')}
           onCheck={() => void check()}
           checking={checking}
+          attempt={shown.hold ?? shown.vars.sentAt}
           onDismiss={() => void flow.stopTracking()}
         />
       ) : (
@@ -469,6 +470,7 @@ export function WriteBand({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
           kind={kind}
           title={titleOf(t, shown.vars, answer)}
           known={known}
+          attempt={shown.hold ?? shown.vars.sentAt}
           onDismiss={flow.clear}
         />
       )}

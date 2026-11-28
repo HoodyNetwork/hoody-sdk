@@ -1,8 +1,8 @@
 // ClipRow's reported need (`onNatural`, a table column's want) is the same in a narrow box and a wide one: a part with a
 // width of its own needs THAT width even while the row squeezes it (market RAM: "128 GB DDR4 ECC" in a 15-cell part
-// squeezed to 10 reported 10), and the blank that holds a hidden tag's place counts (kit cells GiveWay: schedules Name
-// reported 31 with the tag hidden and 36 with it shown). Before, the number depended on the width at the first read,
-// and the table keeps the largest it heard: fresh renders of one page drew two column sets (scripts 160x45: 3 of 6).
+// squeezed to 10 still needs 15), and the blank that holds a hidden tag's place counts (kit cells GiveWay: schedules Name
+// reports one need with the tag hidden or shown). The number never depends on the width at the first read: the table keeps the
+// largest it heard, so fresh renders of one page draw one column set.
 import { expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest } from './testing';

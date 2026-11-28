@@ -1,5 +1,5 @@
 // A key step that goes (the drawer closed on an unknown outcome, a scope change, a parent
-// reset, an unmount) never takes its save's outcome with it (C9). In flight, the step leaves the unknown toast, which
+// reset, an unmount) never takes its save's outcome with it. In flight, the step leaves the unknown toast, which
 // follows the send: a proved save closes it, a refusal replaces it, and its Check again reads the answer, then the
 // fingerprint. Unknown (not confirmed), the footer's leave toast keeps a Check again that still reads after the step went.
 import type { providers } from '@core';

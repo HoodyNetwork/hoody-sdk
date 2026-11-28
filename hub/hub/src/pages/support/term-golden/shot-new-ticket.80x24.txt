@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY       ┃ New ticket                                          Esc ×
  Support            ┃ ─────────────────────────────────────────────────────────
  Ask us about anythi┃ Category * (required)
- / Search           ┃ ┃ Choose… ▾
+ / Search subjects  ┃ ┃ Choose… ▾
    Subject          ┃ Subject * (required)
  › • Computer will n┃ │ _______________________________________________________
      Invoice shows t┃

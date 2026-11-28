@@ -1,7 +1,9 @@
 // The options of the page's pickers: sorted, each saying what it is. Pure.
 import type { ComputerChoice, Option, ProgramChoice, RealmColor } from '@kit';
+import { hubLocale } from '@kit/pure';
 
-const byName = (a: string, b: string): number => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+/** Names in the Hub's language order (never the browser's locale). */
+const byName = (a: string, b: string): number => a.localeCompare(b, hubLocale(), { sensitivity: 'base', numeric: true });
 
 export interface PickComputer { id: string; name: string; running?: boolean; location?: string; flag?: string; color?: string }
 

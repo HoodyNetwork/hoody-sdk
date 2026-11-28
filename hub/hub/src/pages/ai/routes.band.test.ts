@@ -11,7 +11,7 @@ describe('setup terminal numbers', () => {
     for (const n of [0, 8000, 10000, 15001, 19999]) expect(idx(routes.termCreate)(n)).toBe(false);
   });
   it('follow-ups in the band, the old band, or terminal-0', () => {
-    for (const r of [routes.termWait, routes.termWrite, routes.termDelete]) {
+    for (const r of [routes.termWait, routes.termWrite, routes.termRaw, routes.termDelete]) {
       for (const n of [0, 8001, 9999, 15001, 19999]) expect(idx(r)(n)).toBe(true);
       for (const n of [1, 8000, 10000, 20000]) expect(idx(r)(n)).toBe(false);
     }

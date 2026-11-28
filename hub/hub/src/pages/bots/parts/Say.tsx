@@ -118,6 +118,7 @@ export function Say({ bot, botKey, rows, viewAt, onOpenVoiceSettings }: Props) {
           stopLine={t('say.maybeStop')}
           onCheck={() => void check()}
           checking={say.checking}
+          attempt={say.hold}
           onDismiss={() => void say.stopTracking().then((ok) => ok && setShown(null))}
         />
       )}

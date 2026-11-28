@@ -1,5 +1,5 @@
-// Vitest: on fixture pages the Checkout drawer prices the item it was opened for. The vault walk caught "Frankfurt L"
-// being rented as "Singapore M" because the fixture listing ignored the item id; the id and kind now round trip, and an
+// Vitest: on fixture pages the Checkout drawer prices the item it was opened for. The fixture listing keeps the item id and kind (so "Frankfurt L"
+// is rented as "Frankfurt L", never "Singapore M"), and an
 // id the market does not offer is not found (never another item's price).
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';

@@ -111,13 +111,6 @@ export function savePending(w: VoiceWhere, ids: readonly PendingIdentity[], prev
   return write(b, w.computer, (cur) => [...cur.filter((r) => !(mine(w)(r) && gone.has(keyOf(r)))), ...add], now);
 }
 
-/** A log row named this exact (conn, utt) for this Bot: its stored row goes. Nothing else settles one. */
-export function settlePending(w: VoiceWhere, conn: string, utt: number, now: number): StoreUpdate | 'nostore' {
-  const b = box();
-  if (!b || !whereOk(w)) return 'nostore';
-  return write(b, w.computer, (cur) => cur.filter((r) => !(mine(w)(r) && r.conn === conn && r.utt === utt)), now);
-}
-
 function write(b: Partitioned, part: string, fn: (cur: Row[]) => Row[], now: number): StoreUpdate {
   try {
     return b.update(
@@ -141,11 +134,8 @@ export interface PendingSaver {
   /** loadPending, and what it returned becomes what this saver holds. */
   load(now: number): PendingRead;
   /** savePending with what this saver holds; then it holds `ids` (a failed write keeps both, so a later save still
-   * removes what it held). An identity this saver settled is left out of `ids`, written or owed: never written back. */
+   * removes what it held). An identity the machine settled is one it no longer lists: its save removes the row. */
   save(ids: readonly PendingIdentity[], now: number): StoreUpdate | 'nostore';
-  /** settlePending; the identity is no longer held. A settle that could not be written is owed: the next save that works
-   * removes its row, held or not, and a later load does not show it again. */
-  settle(conn: string, utt: number, now: number): StoreUpdate | 'nostore';
 }
 
 /**
@@ -156,39 +146,21 @@ export interface PendingSaver {
 export function createPendingSaver(w: VoiceWhere): PendingSaver {
   const at: VoiceWhere = { computer: w.computer, realm: w.realm, bot: w.bot };
   let held: PendingIdentity[] = [];
-  let owed: PendingIdentity[] = [];
-  /** Every identity this saver was told to settle: a log row named it, so no save of it is right any more. */
-  const settled = new Set<string>();
-  const isOwed = (k: { conn: string; utt: number }): boolean => owed.some((i) => i.conn === k.conn && i.utt === k.utt);
   const copy = (ids: readonly PendingIdentity[]): PendingIdentity[] => ids.map((i) => ({ conn: i.conn, utt: i.utt, at: i.at }));
   return {
     load(now) {
       const r = loadPending(at, now);
       if (r.s !== 'ok') return r;
-      const notes = r.notes.filter((n) => !isOwed(n));
-      held = notes.map((n) => ({ conn: n.conn, utt: n.utt, at: n.at }));
-      return { s: 'ok', notes };
-    },
-    save(ids, now) {
-      // A settled identity (its settle written or owed) is never written back, or its note would show again at a load.
-      const keep = ids.filter((i) => !settled.has(keyOf(i)));
-      const r = savePending(at, keep, [...held, ...owed], now);
-      if (r === 'ok' || r === 'same') {
-        held = copy(keep);
-        owed = [];
-      } else {
-        const keys = new Set(held.map(keyOf));
-        held = [...held, ...copy(keep).filter((i) => !keys.has(keyOf(i)))];
-      }
+      held = r.notes.map((n) => ({ conn: n.conn, utt: n.utt, at: n.at }));
       return r;
     },
-    settle(conn, utt, now) {
-      settled.add(keyOf({ conn, utt }));
-      const r = settlePending(at, conn, utt, now);
-      if (r === 'ok' || r === 'same') {
-        held = held.filter((i) => !(i.conn === conn && i.utt === utt));
-        owed = owed.filter((i) => !(i.conn === conn && i.utt === utt));
-      } else if (!isOwed({ conn, utt })) owed = [...owed, { conn, utt, at: now }];
+    save(ids, now) {
+      const r = savePending(at, ids, held, now);
+      if (r === 'ok' || r === 'same') held = copy(ids);
+      else {
+        const keys = new Set(held.map(keyOf));
+        held = [...held, ...copy(ids).filter((i) => !keys.has(keyOf(i)))];
+      }
       return r;
     },
   };

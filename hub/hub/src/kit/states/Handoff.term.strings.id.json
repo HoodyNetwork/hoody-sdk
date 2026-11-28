@@ -1,0 +1,18 @@
+{
+  "handoff.open": "Buka",
+  "handoff.opened": "Dibuka",
+  "handoff.openFailed": "Gagal membuka browser: salin alamat",
+  "handoff.copy": "Salin link",
+  "handoff.copied": "Tersalin",
+  "handoff.copyFailed": "Gagal menyalin: pilih alamat",
+  "handoff.copyFailedQr": "Gagal menyalin: tekan r untuk kode QR",
+  "handoff.copyFailedOpen": "Gagal menyalin: tekan o untuk membuka",
+  "handoff.copyFailedBare": "Gagal menyalin",
+  "handoff.qr": "Kode QR",
+  "handoff.openThing": "Buka {{what}} di web:",
+  "handoff.openIt": "Buka di web:",
+  "handoff.noOrigin": "(di alamat web Hub Anda)",
+  "handoff.qrName": "{{what}} di web",
+  "handoff.qrNameIt": "item ini di web",
+  "handoff.actions": "Lanjutkan di web"
+}

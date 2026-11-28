@@ -1,4 +1,4 @@
-// A change whose outcome is unknown (C9 pending), told by the terminal shell: the web's CoreNotices toast (shell/notices.tsx)
+// A change whose outcome is unknown (pending), told by the terminal shell: the web's CoreNotices toast (shell/notices.tsx)
 // with its words, one per context, an `unknown` toast that stays until closed, never a retry.
 // The web stays quiet while a page shows that outcome itself, read from a DOM mark (data-outcome="pending") the
 // terminal has no equivalent of. Here the page the change was sent from is the one that shows it: the toast waits until the

@@ -1,6 +1,7 @@
 // The program sandbox block as the daemon stores it (its own types), and the pure rules the Hub
 // mirrors from it: canonical form, fingerprint, "does it restrict anything" and "does it owe inbound rules".
 // No React, no I/O. Every rule here copies the daemon's own rule; a rule the daemon does not have is not here.
+import { hash53 } from '@core/pure';
 
 /** A port on the wire: 8000 or "8000-8003" (the daemon's port type). The spelling is kept: the daemon stores the
  *  block as sent. */
@@ -51,20 +52,17 @@ export function canonical(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
+/** cyrb53 of `s` (core hash53, seed 0) as 14 hex digits: the page's one short mark of a text (a block here, an edit's fields in
+ *  parts/edit.ts mark). Tells sends apart in a hold's identity without carrying what was sent. Not a security
+ *  property. */
+export function cyrb53(s: string): string {
+  return hash53(s).toString(16).padStart(14, '0');
+}
+
 /** A short fingerprint of a block's canonical text (cyrb53): tells sends apart in a hold's identity without
- *  carrying the block. Not a security property. null (no block) has its own fingerprint. */
+ *  carrying the block. null (no block) has its own fingerprint. */
 export function fingerprint(block: SandboxBlock | null): string {
-  const s = block === null ? 'null' : canonical(block);
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+  return cyrb53(block === null ? 'null' : canonical(block));
 }
 
 /** The block as a SandboxBlock when the wire value has the right outer shape (an object, or null for none);

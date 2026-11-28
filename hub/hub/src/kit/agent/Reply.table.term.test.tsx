@@ -1,7 +1,7 @@
 // Reply.term's tables draw each cell from its inline nodes, as the web's table does (Reply.tsx: <td><Inlines/></td>) and as a
 // terminal paragraph does: a link keeps its checked address (OSC 8) and its host, an address the reader will not link keeps
-// its warning, a computer's address reads as its mark, and words holding an id are never drawn. Before, every cell was
-// flattened to plain text: the link went, the warning went, and a bare computer address was drawn with its ids.
+// its warning, a computer's address reads as its mark, and words holding an id are never drawn. No cell is
+// flattened to plain text: the link, the warning and a bare computer address's mark all stay.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
@@ -10,7 +10,7 @@ import { LinkHost, type HostComputer, type LinkHostValue } from './linkHost';
 import { Prose } from './Reply';
 import { queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };

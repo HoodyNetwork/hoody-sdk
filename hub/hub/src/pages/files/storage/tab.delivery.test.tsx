@@ -1,6 +1,6 @@
 // Delivery to storage as the user meets it: an open storage folder says whether what was written
 // there has reached the storage (synced, syncing, waiting, unknown; never a guess), and what waits on the computer
-// (pending uploads) is listed with where it stands. Deliver, stop and discard are each sent once (C9): a lost answer is
+// (pending uploads) is listed with where it stands. Deliver, stop and discard are each sent once: a lost answer is
 // held until a fresh list proves it, and an item gone from the list is never called delivered: it was delivered or
 // discarded and the page says it cannot tell which. Held files can be downloaded.
 import { bootFixtureCore, queryClient, type FixtureRequest } from '@core';

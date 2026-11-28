@@ -16,6 +16,7 @@
   "temperature.label": "Temperature",
   "temperature.help": "How much replies vary, from 0 (steady) to 2 (varied). Empty uses the model's own.",
   "temperature.default": "The model's own",
+  "temperature.value": "{{n}}",
   "temperature.field": "Temperature, 0 to 2",
   "response_format.label": "Reply format",
   "response_format.help": "Whether every reply must be a JSON object.",

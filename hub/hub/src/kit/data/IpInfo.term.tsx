@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Box, Pressable, Text } from '../../term/prim';
 import { Layer, useAnchor } from '../../term/prim/Overlay';
 import { cellWidth } from '../../term/prim/TableCells';
-import { LOCALE, useStrings } from '../strings';
+import { hubLocale } from '../lang';
+import { useStrings } from '../strings';
 import { CopyButton } from './Ids';
 import type * as Web from './IpInfo';
 import strings from './IpInfo.strings.en.json';
@@ -16,7 +17,7 @@ export type { IpInfoProps } from './IpInfo';
 
 function countryName(cc: string): string {
   try {
-    return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(cc) ?? cc;
+    return new Intl.DisplayNames([hubLocale()], { type: 'region' }).of(cc) ?? cc;
   } catch {
     return cc;
   }

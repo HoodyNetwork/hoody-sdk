@@ -59,12 +59,12 @@ export interface NavBadge {
   dot?: boolean;
 }
 
-/** The rent entry: a real link, tinted, icon + tooltip on the rail. */
+/** The rent entry: a real link, tinted, the Host icon (a machine) + tooltip on the rail. */
 function RentItem({ href, label, rail, onNavigate }: { href: string; label: string; rail: boolean; onNavigate: () => void }) {
   const link = (
     <AriaLink href={href} className={cx(s.item, s.rent)} aria-label={rail ? label : undefined} onPress={onNavigate}>
       <span className={s.itemIconWrap}>
-        <Icon name="server" />
+        <Icon name="host" />
       </span>
       <span className={s.itemLabel}>{label}</span>
     </AriaLink>
@@ -224,13 +224,22 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, drawe
       {/* First, so the foot stays the nav's last block (the lines and fluid fit read it there). */}
       {!drawer && handle}
       <div className={s.brand}>
-        {/* The kit's brand. The rail keeps the mark alone; `.logo` is the hook a touch screen's rail hides it by. */}
+        {/* The kit's brand: the Hoody Hub lockup. The rail keeps the 24 px mark alone (on a touch
+            screen too: Expand takes its own band under this row) and the name, hidden, as the open sidebar has it. */}
         <BrandMark words={!rail} className={s.logo} />
+        {rail && (
+          <span className={SR_ONLY}>
+            {t('brand')}
+            {' '}
+            {t('hub')}
+          </span>
+        )}
         {!drawer && (
           // The wrapper places the button on the edge and shows it on hover or focus; the button itself is the kit's. The
-          // chevron points toward the edge the sidebar folds to: the start edge, which is the right in a right-to-left page.
+          // chevron points toward the edge the sidebar folds to: the start edge. The icon itself mirrors in a right-to-left
+          // page (kit Icon), so nothing here reads the direction.
           <span className={s.collapse}>
-            <IconButton ref={collapseKeys} icon={rail === (document.documentElement.dir === 'rtl') ? 'chevron-left' : 'chevron-right'} label={rail ? t('nav.expand') : t('nav.collapse')} size="xs" variant="secondary" tooltipPlacement="end" onPress={onToggleCollapsed} />
+            <IconButton ref={collapseKeys} icon={rail ? 'chevron-right' : 'chevron-left'} label={rail ? t('nav.expand') : t('nav.collapse')} size="xs" variant="secondary" tooltipPlacement="end" onPress={onToggleCollapsed} />
           </span>
         )}
       </div>

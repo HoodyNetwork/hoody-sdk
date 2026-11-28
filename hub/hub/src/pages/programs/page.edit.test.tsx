@@ -25,6 +25,10 @@ const world = vi.hoisted(() => ({
   answer: 'ok' as 'ok' | 'lost' | 'refused',
   /** The computer stores what an edit sends (off: a lost answer whose edit a read does not show). */
   apply: true,
+  /** More programs in the list (a test's own). */
+  extra: [] as Record<string, unknown>[],
+  /** While set, program reads wait for it. */
+  gate: null as null | Promise<void>,
 }));
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
@@ -32,10 +36,13 @@ vi.mock('@core', async (orig) => {
     ...real,
     bootFixtureCore: (o: Parameters<typeof real.bootFixtureCore>[0] = {}) => {
       // Program 1 (web) under the world's name and command; every other program as the page's fixtures have it.
-      const overview = real.reply(routes.overview, () => real.answers.ok({ ...many, programs: (many.programs ?? []).map((p) => (String(p.id) === '1' ? { ...p, name: world.name } : p)) }));
+      const overview = real.reply(routes.overview, () => real.answers.ok({ ...many, programs: [...(many.programs ?? []).map((p) => (String(p.id) === '1' ? { ...p, name: world.name } : p)), ...world.extra] }));
       const program = real.reply(
         sandboxRoutes.program,
-        () => real.answers.ok({ success: true, program: { id: 1, name: world.name, command: world.command, user: 'user', enabled: true, boot: true, hoody_kit: false, environment: { API_TOKEN: 'FAKE-never-shown' } } }),
+        async () => {
+          if (world.gate) await world.gate;
+          return real.answers.ok({ success: true, program: { id: 1, name: world.name, command: world.command, user: 'user', enabled: true, boot: true, hoody_kit: false, environment: { API_TOKEN: 'FAKE-never-shown' } } });
+        },
         { when: (req) => /\/programs\/1(?:\?.*)?$/.test(req.path) },
       );
       const edit = real.reply(
@@ -104,6 +111,8 @@ beforeEach(() => {
   world.sends = [];
   world.answer = 'ok';
   world.apply = true;
+  world.extra = [];
+  world.gate = null;
   vi.mocked(showToast).mockClear();
 });
 
@@ -177,7 +186,10 @@ describe('programs: Edit a program you added', () => {
     const { drawer, command } = await openEdit();
     await retype(command, 'node app.js');
     await save(drawer);
-    await within(drawer).findByText(strings['ed.refusedText'].replace('{{text}}', 'command: refused by the test'));
+    // The headline is the Hub's own words, never the computer's text; that stays under Details.
+    await within(drawer).findByText(of('ed.refused'));
+    expect(within(drawer).queryByText(/refused by the test/)).toBeNull();
+    expect(within(drawer).getByRole('button', { name: /Details/ })).toBeTruthy();
     expect(command.value).toBe('node app.js');
     expect(world.sends).toHaveLength(1);
     expect(toasts()).toEqual([]);
@@ -210,5 +222,52 @@ describe('programs: Edit a program you added', () => {
     await userEvent.click(within(pane()).getByRole('button', { name: /Check again/ }));
     await waitFor(() => expect(toasts()).toEqual([of('ed.done')]));
     expect(world.sends).toHaveLength(1);
+  }, SLOW);
+
+  it('the save stays busy through its read-back: no second Save, no typing, no close until it settles', async () => {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer, command } = await openEdit();
+    let open!: () => void;
+    world.gate = new Promise<void>((r) => (open = r));
+    await retype(command, 'node app.js');
+    await save(drawer);
+    // The edit answered 2xx; the read-back waits.
+    await waitFor(() => expect(world.sends).toHaveLength(1));
+    await waitFor(() => expect(command).toBeDisabled());
+    expect(within(drawer).getByRole('button', { name: strings['ed.saving'] })).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByDisplayValue('node app.js')).toBeTruthy();
+    expect(toasts()).toEqual([]);
+    open();
+    await waitFor(() => expect(toasts()).toEqual([of('ed.done')]));
+    await waitFor(() => expect(screen.queryByDisplayValue('node app.js')).toBeNull());
+    expect(world.sends).toHaveLength(1);
+  }, SLOW);
+
+  it('a name the list cuts at 80 characters is not taken by its 80-character start', async () => {
+    const long = 'a'.repeat(81);
+    world.extra = [{ id: 31, name: long, status: 'stopped', states_known: true, hoody_kit: false, instances: [] }];
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer } = await openEdit();
+    const name = within(drawer).getByDisplayValue('web');
+    await retype(name, long.slice(0, 80));
+    await save(drawer);
+    await waitFor(() => expect(toasts()).toEqual([of('ed.done', long.slice(0, 80))]));
+    expect(world.sends.map((x) => x.body)).toEqual([{ name: long.slice(0, 80) }]);
+    expect(within(drawer).queryByText(sbStrings['np.err.nameTaken'])).toBeNull();
+  }, SLOW);
+
+  it.each([
+    ['exactly 80 characters', 80],
+    ['longer than the list shows', 81],
+  ])('a whole name of %s that another program has is caught in the drawer: nothing is sent', async (_n, n) => {
+    const taken = 'b'.repeat(n);
+    world.extra = [{ id: 32, name: taken, status: 'stopped', states_known: true, hoody_kit: false, instances: [] }];
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer } = await openEdit();
+    await retype(within(drawer).getByDisplayValue('web'), taken);
+    await save(drawer);
+    await within(drawer).findByText(sbStrings['np.err.nameTaken']);
+    expect(world.sends).toEqual([]);
   }, SLOW);
 });

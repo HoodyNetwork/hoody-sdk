@@ -37,9 +37,11 @@ export function Logs({ vm }: { vm: VmReady }) {
     if (block || held || problem || line.running || !host.target || !vm.vmId) return;
     setChecked(false);
     if (isVmUnsure(vm.name)) return;
-    const r = await line.run({ target: host.target, name: vm.name, vmId: vm.vmId, text });
+    const sent = text;
+    const r = await line.run({ target: host.target, name: vm.name, vmId: vm.vmId, text: sent });
     if (r.outcome === 'done') {
-      setText('');
+      // Only the line that went: text typed while it was out is the next line, and stays.
+      setText((now) => (now === sent ? '' : now));
       if (source === 'console') log.refresh();
     }
   };
@@ -72,6 +74,7 @@ export function Logs({ vm }: { vm: VmReady }) {
             note={checked ? t('logs.held.checked') : undefined}
             dismissBody={t('logs.held.dismissBody')}
             onCheck={async () => { setChecked(false); setChecked(await readConsole({ name: vm.name, vmId: vm.vmId })); }}
+            attempt={held.change.hold}
             onDismiss={() => dismissLine(held)}
           />
         ) : line.outcome === 'done' ? (

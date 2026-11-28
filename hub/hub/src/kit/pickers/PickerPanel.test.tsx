@@ -314,7 +314,7 @@ describe('disabled', () => {
   });
 });
 
-describe('review fixes', () => {
+describe('focus, order and the create slot', () => {
   const GROUPED: PickerItem[] = [
     { id: 'a', label: 'Alpha', group: 'X' },
     { id: 'b', label: 'Beta', group: 'Y' },
@@ -421,7 +421,7 @@ describe('review fixes', () => {
   });
 });
 
-describe('review fixes', () => {
+describe('focus after rows go and the create hand-off', () => {
   const create = (label = 'Create') => () => <button type="button">{label}</button>;
   const six: PickerItem[] = ['A', 'B', 'C', 'D', 'E', 'F'].map((l) => ({ id: l.toLowerCase(), label: `Row ${l}` }));
 
@@ -535,7 +535,7 @@ describe('review fixes', () => {
   });
 });
 
-describe('review fixes', () => {
+describe('focus holds, the create control and single mode', () => {
   const abc: PickerItem[] = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }, { id: 'c', label: 'Gamma' }];
 
   function Away({ items, away, summary }: { items: PickerItem[]; away: boolean; summary?: (n: number) => string }) {

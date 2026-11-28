@@ -96,9 +96,10 @@ describe("All permissions: the drawer", () => {
     expect(does).toContain("anything on them, secrets included, is reachable this way");
     expect(does).toContain("Program addresses, storage shares and Bot links it sets up can let other people in, and keep working after you stop the share.");
     expect(does).not.toContain("Some other things");
-    for (const part of ["billing and wallet", "your vault", "email and account history", "sign-in history", "staff tools"])
+    for (const part of ["billing and wallet", "your vault", "email and account history", "sign-in history"])
       expect(leavesOut, part).toContain(part);
-    // projects.read (the base) still shows project members and invitations until the API update ships: never listed as left out.
+    expect(leavesOut).not.toMatch(/staff/i);
+    // projects.read (the base) shows project members and invitations: never listed as left out.
     expect(leavesOut).not.toMatch(/who is in your projects/);
     expect(leavesOut).toContain("project invitations and the people in your projects");
   });

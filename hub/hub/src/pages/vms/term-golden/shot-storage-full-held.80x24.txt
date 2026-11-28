@@ -2,6 +2,8 @@
  Virtual machines › win11
  win11  ● Stopped                                                   Start   [⋯]
  A VM inside atlas.
+ │ ! Another change to this VM may have gone through. Check it where it was
+ │   made.
   Overview  Screen  Ports ▸Storage  Snapshots  Settings  Logs
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────────────────────────────────────────────┐
@@ -16,8 +18,6 @@
  │  Drive 2          /usr/share/virtio-win/virtio-win.iso      [Change disc] ⋯│
  │  Drive 3          Empty                                     [Insert a disc]│
  └────────────────────────────────────────────────────────────────────────────┘
-
-
 
 
 

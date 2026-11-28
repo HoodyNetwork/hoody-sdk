@@ -14,7 +14,8 @@
 // - A gate page that left gates out (`meta.omitted`) or a total beyond what is loaded says "and more" (the group pages).
 
 import { gatesOf, noteMark, sessionAnswerOf, sessionOf, sessionsOf, stringOrEmpty as str, type ChatGate, type ChatGatePage, type ChatOrigin, type ChatSession, type ChatSessionPage } from '@core';
-import { LOCALE, formatRelative } from '@kit';
+import { byLocale, formatRelative } from '@kit';
+import { chatTitle } from '@kit/pure';
 
 // The list reads' parse is core's (core/chat-lists.ts: the shell's chat-attention observer reads the same queries).
 export { gatesOf, sessionAnswerOf, sessionOf, sessionsOf };
@@ -99,11 +100,9 @@ export function delegatesOf(raw: unknown): string[] {
     .filter(Boolean);
 }
 
-/** A chat's title: its name, else the first line of its first message. */
+/** A chat's title by the one rule every chat list uses (kit chatTitle: the Board's picker and the dock's Recent title it the same). */
 export function titleOf(s: Pick<Session, 'name' | 'firstMessage'>): string {
-  if (s.name?.trim()) return s.name.trim();
-  const line = (s.firstMessage ?? '').split('\n').find((l) => l.trim()) ?? '';
-  return line.trim();
+  return chatTitle(s.name, s.firstMessage);
 }
 
 /** Listed: not the Bot's own session, and the chat has a first message (drafts and settings sessions have none). */
@@ -114,8 +113,10 @@ export function listed(s: Session, botSessions: ReadonlySet<string>): boolean {
 }
 
 const DAY = 86_400_000;
-const midnight = (t: number): number => {
+/** Local midnight `back` calendar days before the day of `t` (a day across a clock change is 23 or 25 hours). */
+const midnight = (t: number, back = 0): number => {
   const d = new Date(t);
+  d.setDate(d.getDate() - back);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 };
@@ -125,12 +126,12 @@ export function dayGroup(at: number | null, now: number): Exclude<ChatGroup, 'ne
   if (at === null) return 'older';
   const today = midnight(now);
   if (at >= today) return 'today';
-  if (at >= midnight(today - 1)) return 'yesterday';
-  if (at >= today - 6 * DAY) return 'week';
+  if (at >= midnight(today, 1)) return 'yesterday';
+  if (at >= midnight(today, 6)) return 'week';
   return 'older';
 }
 
-const relFmt = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+const relFmt = byLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'auto' }));
 
 /** The row's time in words, by the SAME calendar days as dayGroup, so a row in Yesterday reads "yesterday" and one in
  *  Last 7 days reads "N days ago" (kit formatRelative counts elapsed hours: 26 h before 01:35 is "yesterday" there while
@@ -140,11 +141,11 @@ export function whenLabel(at: number | null, now: number): string {
   const g = dayGroup(at, now);
   if (g === 'today') {
     const diff = (at - now) / 1000, abs = Math.abs(diff);
-    if (abs < 45) return relFmt.format(Math.round(diff), 'second');
-    if (abs < 2700) return relFmt.format(Math.round(diff / 60), 'minute');
-    return relFmt.format(Math.round(diff / 3600), 'hour');
+    if (abs < 45) return relFmt().format(Math.round(diff), 'second');
+    if (abs < 2700) return relFmt().format(Math.round(diff / 60), 'minute');
+    return relFmt().format(Math.round(diff / 3600), 'hour');
   }
-  if (g === 'yesterday' || g === 'week') return relFmt.format(-Math.round((midnight(now) - midnight(at)) / DAY), 'day');
+  if (g === 'yesterday' || g === 'week') return relFmt().format(-Math.round((midnight(now) - midnight(at)) / DAY), 'day');
   return formatRelative(at, now);
 }
 

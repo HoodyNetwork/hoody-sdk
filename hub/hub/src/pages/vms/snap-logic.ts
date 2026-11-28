@@ -13,17 +13,8 @@
 //     list, only when a list read right before the send lacked it; deleting by the label gone from it. A list that shows neither proves nothing
 //     (the request may still be at work). Restoring has no proof at all: no read shows it.
 import { isVmName, type Vm, type VmCode } from './logic';
+import { BAD, count, flag, opt, rec, text } from './wire';
 
-const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
-const count = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null);
-const text = (v: unknown, max = 4096): string | null => (typeof v === 'string' && v.length <= max ? v : null);
-const flag = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
-const BAD = Symbol('bad');
-function opt<T>(o: Record<string, unknown>, key: string, read: (v: unknown) => T | null): T | null | typeof BAD {
-  if (!Object.hasOwn(o, key) || o[key] === undefined) return null;
-  const v = read(o[key]);
-  return v === null ? BAD : v;
-}
 
 // ── snapshots ────────────────────────────────────────────────────────────────────────
 

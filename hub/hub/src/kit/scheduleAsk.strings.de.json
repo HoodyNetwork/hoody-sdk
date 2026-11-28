@@ -1,0 +1,6 @@
+{
+  "prompt": "Plane: ",
+  "ex.backups": "prüfe jeden Morgen um 8 Uhr meine Backups und sag mir, wenn eines fehlgeschlagen ist",
+  "ex.disk": "prüfe jede Stunde, ob der Datenträger zu mehr als 90 % belegt ist, und sag mir Bescheid, wenn das der Fall ist",
+  "ex.logs": "fasse jeden Montag um 9 Uhr die Fehler der letzten Woche aus den Logs zusammen"
+}

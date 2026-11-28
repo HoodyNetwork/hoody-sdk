@@ -1,5 +1,5 @@
 // The Referrals page: one program read decides the state. An enrolled account
-// sees one 12-column grid: Row A holds Your links (8) beside Referral credit (4), then Levels, People you invited and
+// sees Row A, Your links (the wallet) beside Referral credit (a 280 to 340 px column), then Levels, People you invited and
 // Monthly, in the order layout.ts gives. Earning paused and Removed keep credit and history under their band, with no
 // invitation or earning promise anywhere on the page. The writes (Set C):
 // Join… where the account can join, Release… on an active custom code and the custom-code form while earning; what
@@ -30,6 +30,7 @@ import { Counts } from './parts/Counts';
 import { CreditCard } from './parts/CreditCard';
 import { FirstUse } from './parts/FirstUse';
 import { HeldBanners, NoteBanner } from './parts/Held';
+import { Outcomes } from './parts/Outcomes';
 import { JoinAction } from './parts/JoinCard';
 import { LevelTile, Levels } from './parts/LevelLadder';
 import { LinkCard } from './parts/LinkCard';
@@ -61,6 +62,7 @@ export default function ReferralsView() {
       header={{
         title: t('title'),
         subtitle: t(invites(state) ? 'subtitle' : 'subtitle.plain'),
+        appearance: 'display',
         actions: (
           <LinkButton href={RULES_URL} variant="ghost" iconEnd="external">
             {t('rules')}
@@ -68,7 +70,7 @@ export default function ReferralsView() {
         ),
       }}
       notice={notice}
-      faq={invites(state) ? { items } : undefined}
+      faq={invites(state) ? { items, appearance: 'quiet' } : undefined}
     >
       {state === 'token' ? <Body t={t} state={state} read={read} /> : <Writing t={t} state={state} read={read} />}
     </DetailPage>
@@ -82,10 +84,18 @@ function Writing({ t, state, read }: { t: T; state: ReturnType<typeof readState>
   const release = useReleaseCode();
   const [said, say] = useNote();
   const writes: Writes = { join, create, release, say };
+  // The outcomes sit at the top of the page and a write is pressed far below them: a new note or a new hold scrolls
+  // them into view (Outcomes). Each note is a new object, so a repeated note with the same words is brought in again.
+  const holds = [...join.held, ...create.held, ...release.held].map((r) => r.hold);
+  const note = said?.note && said.note.kind !== 'held' ? said : null;
   return (
     <Stack gap={6}>
-      <HeldBanners t={t} join={join} create={create} release={release} />
-      <NoteBanner t={t} said={said} onClose={() => say(null)} />
+      {(note || holds.length > 0) && (
+        <Outcomes note={note} holds={holds}>
+          <HeldBanners t={t} join={join} create={create} release={release} />
+          <NoteBanner t={t} said={said} onClose={() => say(null)} />
+        </Outcomes>
+      )}
       <Body t={t} state={state} read={read} writes={writes} />
     </Stack>
   );
@@ -138,7 +148,7 @@ function Enrolled({ t, me, state, onRefresh, writes }: { t: T; me: Me; state: Re
   const area = codeArea(state, me);
   const w = writes;
   // The sections join the page's stack (Writing): the spacing between them is the kit's, never page CSS. Row A is
-  // the 12-column grid; under 900 px its cards join the stack too.
+  // the wallet pair; under 1060 px of content its cards join the stack too.
   const cards: Record<(typeof ROW_A)[number], ReactNode> = {
     links: (
       <LinkCard
@@ -160,7 +170,7 @@ function Enrolled({ t, me, state, onRefresh, writes }: { t: T; me: Me; state: Re
   };
   return (
     <>
-      <div className={s.cols}>
+      <div className={`${s.cols} ${s.walletCols}`}>
         {ROW_A.map((k) => (
           <div key={k} className={k === 'links' ? s.span8 : s.span4}>
             {cards[k]}

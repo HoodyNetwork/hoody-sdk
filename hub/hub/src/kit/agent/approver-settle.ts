@@ -78,6 +78,8 @@ export function createSettlers(k: SettleKit): Settlers {
   }
   function settleRelease(r: Rec, a: Attempt, c: Cap, cls: Class, removed: Cap | null): void {
     if (removed === c) { tm(c).delRetry = stop(tm(c).delRetry); return; }
+    // A keepalive that covered this Cap and failed covers nothing: the next page-end event sends one again.
+    if (c.kept?.sent === a && cls !== 'ok') c.kept = null;
     if (c.del !== a) return;
     c.del = null; c.dels += 1;
     if (cls === 'ok' || !cus.held(c)) return;
@@ -85,9 +87,11 @@ export function createSettlers(k: SettleKit): Settlers {
   }
   function settleDecide(r: Rec, _a: Attempt, c: Cap, cls: Class, removed: Cap | null): void {
     void removed;
-    if (cls === 'expired') RET(r, c);   // retirement evidence applies to the Cap it names, whatever its role now
-    if (c.role !== 'cur') return;   // a demoted Cap's late decision never steers the record
+    // What the Cap was when the answer came, read before an expiry retires it: the record update below is the current Cap's.
+    const wasCur = c.role === 'cur';
     const lapsedNow = c.lapsed;
+    if (cls === 'expired') RET(r, c);   // retirement evidence applies to the Cap it names, whatever its role now
+    if (!wasCur) return;   // a demoted Cap's late decision never steers the record
     if (cls === 'invalid' || cls === 'expired') {
       r.why = lapsedNow ? 'failing' : 'none';
       return;

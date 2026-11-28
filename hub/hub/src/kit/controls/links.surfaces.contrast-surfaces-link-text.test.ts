@@ -1,7 +1,7 @@
 // links.go-blue-do-dark.spec.ts holds every go link and text button to 4.5:1 on each surface a link can sit on. It leaves out the
 // backgrounds only a control paints, under its own label: the secondary fill (--hx-sec-bg), the pressed layer
 // (--hx-press) and a button's plate (--hx-btn-plate, its hover and pressed steps, the danger and the pager hover
-// plates). A link or text button inside a control is interactive content inside interactive content, which HTML does
+// plates, a disabled primary's plate). A link or text button inside a control is interactive content inside interactive content, which HTML does
 // not allow (the HTML content model). This file is the declaration-level inventory beside that
 // rule, a source scan with bounded claims:
 //  1. every CSS declaration that names one of these tokens is listed, one row per rule and property: any var() form (a
@@ -30,8 +30,9 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const SRC = join(import.meta.dirname, '..', '..');
-// The control-only surfaces: the secondary fill, the pressed layer, and every step of a button's plate.
-const BASE = ['--hx-sec-bg', '--hx-press', '--hx-btn-plate', '--hx-btn-plate-hover', '--hx-btn-plate-press', '--hx-btn-danger-hover', '--hx-btn-pager-hover'];
+// The control-only surfaces: the secondary fill, the pressed layer, and every step of a button's plate (a disabled
+// primary's included).
+const BASE = ['--hx-sec-bg', '--hx-press', '--hx-btn-plate', '--hx-btn-plate-hover', '--hx-btn-plate-press', '--hx-btn-danger-hover', '--hx-btn-pager-hover', '--hx-btn-off-plate'];
 const TINTS = /var\(\s*--hx-(warn-t|danger-t)(?![\w-])/;
 const LINKS = new Set(['Link', 'TextButton', 'ExtLink', 'PageLinkTo', 'ComputerLink']);
 // A button of any kind: the kit Button family (Button, LinkButton, IconButton, CopyButton, ...), react-aria's
@@ -404,7 +405,7 @@ const PAINTERS: readonly string[] = [
   "kit/controls/Button.module.css | .button[data-hovered] | --plate: var(--hx-btn-plate-hover)",
   "kit/controls/Button.module.css | .button[data-pressed] | --plate: var(--hx-btn-plate-press)",
   "kit/controls/Button.module.css | .danger:is([data-hovered], [data-pressed]), .dangerSolid:is([data-hovered], [data-pressed]) | --plate: var(--hx-btn-danger-hover)",
-  "kit/controls/Button.module.css | .primary:is([data-disabled], [aria-disabled='true']):not([data-pending]) | --plate: var(--hx-btn-plate)",
+  "kit/controls/Button.module.css | .primary:is([data-disabled], [aria-disabled='true']):not([data-pending]) | --plate: var(--hx-btn-off-plate)",
   "kit/controls/Button.module.css | .button.bubble | background: linear-gradient(var(--plate-angle), transparent var(--plate-cut-at), var(--plate) var(--plate-cut-at))", // the bubble paints the same --plate without a frame layer (its fill is --hx-bubble-plate or the accent)
   "kit/controls/Button.module.css | .iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-hovered] | --plate: var(--hx-btn-plate)",
   "kit/controls/Button.module.css | .iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-pressed] | --plate: var(--hx-btn-plate-hover)",
@@ -425,10 +426,19 @@ const PAINTERS: readonly string[] = [
   "kit/data/Ids.module.css | .stepLine > button.copyCell.lineCopy[data-hovered], .codeInline > button.copyCell.codeInlineCopy[data-hovered] | --plate: var(--hx-btn-plate-hover)", // the step line's and the inline code line's copy cell, an icon button; no link sits on it
   "kit/data/Ids.module.css | .stepLine > button.copyCell.lineCopy[data-pressed], .codeInline > button.copyCell.codeInlineCopy[data-pressed] | --plate: var(--hx-btn-plate-press)",
   "kit/overlays/Menu.module.css | .item[data-pressed] | background: var(--hx-press)",
+  "kit/states/LoadTour.module.css | .nextItem > .nextRow[data-hovered] | --plate: var(--hx-btn-plate-hover)", // a What next row of the setup tour is one kit LinkButton (a control, its own label on its own plate): the row's grey rest plate outweighs the kit's hover and press steps, so these two give them back; no link inside it
+  "kit/states/LoadTour.module.css | .nextItem > .nextRow[data-pressed] | --plate: var(--hx-btn-plate-press)",
   "pages/computers/parts/parts.module.css | .tiles | --strip-band: var(--hx-sec-bg)",
   "pages/computers/parts/parts.module.css | .tiles | background: var(--strip-band)",
   "pages/computers/parts/parts.module.css | .stripCell > .stripActions | background-color: var(--strip-band)",
   "shell/BottomNav.module.css | .tab[data-pressed] | background: var(--hx-press)",
   "shell/Sidebar.module.css | .item[data-pressed] | background: var(--hx-press)",
   "shell/Switchers.module.css | .sheetItem[data-pressed] | background: var(--hx-press)",
+  "standalone/FirstRun.module.css | .tabOther | background: var(--hx-btn-plate)", // the sign-in card's other tab (Sign in / Sign up) is a button (react-aria's), its own label on its own plate with the hover and press steps; no link inside it
+  "standalone/FirstRun.module.css | .tabOther[data-hovered] | background: var(--hx-btn-plate-hover)",
+  "standalone/FirstRun.module.css | .tabOther[data-pressed] | background: var(--hx-btn-plate-press)",
+  "standalone/FirstRun.module.css | .top .languageButton[data-hovered] | --plate: var(--hx-btn-plate)", // the card's language button is a kit ghost Button with no plate at rest: the plate under the pointer and when open is the button's own, under its own flag and code
+  "standalone/FirstRun.module.css | .top .languageButton:is([data-pressed], [aria-expanded='true']) | --plate: var(--hx-btn-plate-hover)",
+  "standalone/FirstRun.module.css | .base | background: var(--hx-btn-plate)", // the sign-in card's grey base and last line (AGENTS.md "The card"): a ground, not a control, and the one place text actions stand on this token ("Sign in on <site>", "Use an access key", "Sign up"). The plate at rest only (no hover or press step); on it the link blue is 5.1:1 in light (#0741ff on #e3e3e3) and 6.8:1 in dark (#8da6ff on #222225), the text-button ink more. Their nodes reach the card as props (Card.tsx base / foot), which scan 2 does not follow
+  "standalone/FirstRun.module.css | .foot | background: var(--hx-btn-plate)",
 ];

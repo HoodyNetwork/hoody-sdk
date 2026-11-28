@@ -46,7 +46,7 @@ export default [
   { name: 'ov-picker', path: '?tab=overlays', click: 'Pick a computer' },
   // The States tab opens on its loading demos on purpose (skeletons stay): a *loading* shot.
   { name: 'states-loading', path: '?tab=states' },
-  // C9 outcome banners alone; at 390 the pending one's Check again and close sit under its text.
+  // The outcome banners alone; at 390 the pending one's Check again and close sit under its text.
   { name: 'states-outcomes', path: '?tab=states&part=outcomes', extra: ['1350-light', '1350-dark', '390-dark'] },
   // Bands, held bands and notices in every tone (the warning ones carry the hazard-stripe edge); the tab also holds the
   // skeleton demos, so a *loading* shot.

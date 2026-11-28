@@ -19,22 +19,22 @@ On atlas ▾             │                                                    
                        │  │                                                                                          │
 Account                │  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗            ⧉ Copy link │
  Plans & Billing       │  │                                                                                          │
-▌Referrals             │  │                                                                                          │
- Keys and tokens       │  │ Your own codes                                                                           │
- API                   │  │ 1 of 3 active · 2 more can be made now                                                   │
- Notifications      26 │  │                                                                                          │
- Account               │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy      │
-                       │  │ [Retire…]ⓘ                                                                               │
+▌Referrals             │  │ Your own codes                                                                           │
+ Keys and tokens       │  │ 1 of 3 active · 2 more can be made now                                                   │
+ API                   │  │                                                                                          │
+ Notifications      26 │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy      │
+ Account               │  │ [Retire…]ⓘ                                                                               │
+                       │  │                                                                                          │
  + Rent servers        │  │ New code                                                                                 │
- Guide                 │  │ │ fresh-one                                                                              │
- Support               │  │                                                                                          │
+ Guide                 │  │ ┃ fresh-one                                                                              │
+ Support               │  │ ✗ That code is taken or was used before.                                                 │
                        │  │ [Create] ⓘ                                                                               │
                        │  │ Up to 3 of your own codes active at a time, and 10 over the life of your account. A      │
                        │  │ retired code still counts toward the 10. Codes that could be mistaken for Hoody or its   │
                        │  │ offers, or are offensive, are refused.                                                   │
                        │  │ Code rules ⇗                                                                             │
                        │  │                                                                                          │
-                       │  │                                                                                          │
                        │  │ Share material                                                                           │
                        │  │ Logos, banners and text you can use when you share Hoody.                                │
+                       │  │                                                                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

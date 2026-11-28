@@ -1,0 +1,14 @@
+{
+  "fp.title": "Ramificação da resposta {{n}}",
+  "fp.titleWhole": "Ramificação deste chat",
+  "fp.titleBad": "Ramificação (detalhes ilegíveis)",
+  "fp.making": "Ramificando…",
+  "fp.unconfirmed": "Ainda sem confirmação.",
+  "fp.checking": "Verificando…",
+  "fp.result": "{{title}}: verificação concluída",
+  "fp.check": "Verificar de novo",
+  "fp.hide": "Ocultar",
+  "fp.hidden": "Oculto",
+  "fp.more": "Sobre ramificações sem confirmação",
+  "fp.elsewhere": "{{computer}} · {{realm}}: {{n}} sem confirmação"
+}

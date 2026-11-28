@@ -6,12 +6,12 @@
  ───────────────────────────────────────────────────────────────────────────── █
                                                                                █
      ┌───────────────────────────────────────────────────────────────────┐     █
-     │ Pick a computer in the top bar                                    │     █
+     │ No computers in this realm                                        │     █
      │                                                                   │     █
-     │ An SSH key belongs to one computer. Pick it in the top bar, then  │     █
-     │ come back.                                                        │     █
+     │ Show all realms to see every computer on this account, or to get  │     █
+     │ one.                                                              │     █
      │                                                                   │     █
-     │ Open Computers                                                    │     █
+     │  Show all realms                                                  │     █
      └───────────────────────────────────────────────────────────────────┘     █
                                                                                █
                                                                                █

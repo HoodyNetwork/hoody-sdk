@@ -11,7 +11,7 @@ import strings from './Conversation.strings.en.json';
 
 const GATE = { kind: 'confirm' as const, risk: 'restarts a service', tool: 'bash', params: { command: 'systemctl --user restart web' }, offerSession: true };
 const base = (s: { fn(n: string): (...a: unknown[]) => void }): CardProps => ({
-  gate: GATE, pending: false, unknown: false, agentUrl: '', typing: false,
+  gate: GATE, pending: false, unknown: false, typing: false,
   onDecide: s.fn('onDecide'), onAnswer: s.fn('onAnswer'), onCheck: s.fn('onCheck'),
 });
 /** Arming off: shared cases press at once (a scenario cannot wait). The arming window has its own term case. */
@@ -19,7 +19,6 @@ const armed = (ms: number) => (C: (p: CardProps) => ReturnType<typeof GateCard>,
 
 const card = scenarios('GateCard', GateCard, {
   ignored: {
-    agentUrl: 'a link to the agent page; the terminal names it in text',
     gone: 'look only: the lost-answer words (terminal tests pin them)',
     sent: 'look only: which choice is on its way (terminal tests pin them)',
     checkUnavailable: 'look only: why Check again is off',

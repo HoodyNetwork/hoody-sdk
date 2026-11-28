@@ -2,12 +2,12 @@
 // Live: each key goes through core (coreSource) over the routes in routes.ts, for the computer the shell has
 // selected. Under the fixture transport (hub:dev, hub:shots, tests) the same keys answer from fixtures.ts.
 // The pure rules are in logic.ts.
-import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, coreSource, execOfParam, execRoot, heldChanges, mergeStoredChanges, useChangesVersion, useLockedChange, containersRoute, fixtureModeActive, refreshFresh, run as kitRun, versionRoute, sourceReads, useCore, useCurrentComputer, useRealms, stringOrEmpty as str, type HeldRow, type Target, pageFixtures } from '@core';
+import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, coreSource, execOfParam, execRoot, heldChanges, mergeStoredChanges, useChangesVersion, useLockedChange, containersRoute, fixtureModeActive, refreshFresh, run as kitRun, versionRoute, sourceReads, useCore, useCurrentComputer, useRealms, stringOrEmpty as str, type HeldRow, type Target, pageFixtures, wholeFirstPage } from '@core';
 
 type ReadVerdict = 'applied' | 'not_applied' | undefined;
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useSearchParam } from '@kit';
-import { agentRealmFor, aliasesOf, caps, execOf, extract, instanceOf, parseItemId, settleView, toItems, type SettleView } from './logic';
+import { ALIASES_FOR, agentRealmFor, aliasListOf, aliasesOf, tagAliasesRead, typedBodyKind, type BodyKind, caps, execOf, extract, instanceOf, parseItemId, settleView, toItems, type SettleView } from './logic';
 import { readDraftRecord } from './new/records';
 import { routes as R } from './routes';
 import { advance, agentCapsOf, asksVersion, attemptOf, attemptPath, cancelRun, cancelTurn, claimAnswer, closeAsk, joinedOf, markJoined, openRun, placeFits, projectOk, replyOf, restoreRun, resume, runOf, receiptOf, startRun, userPromptOf, storedAsk, subscribeAsks, valuesOf, type AiAnswer, type AiVars, type Place, type Receipt, type WriterRun } from './writer';
@@ -23,6 +23,22 @@ const arr = (x: unknown, ...keys: string[]): unknown[] => {
   for (const k of keys) if (Array.isArray(o[k])) return o[k] as unknown[];
   return [];
 };
+/** A version id the panel can show and ask for again: plain id characters (hoody-exec's are `h-`/`d-`, a base-36 time and 8
+ *  hex), or a whole non-negative number; never empty. */
+const VERSION_ID = /^[A-Za-z0-9._~-]{1,64}$/;
+/** The history answer's list: hoody-exec always sends `versions`, each row naming its version and when it was kept (a date
+ *  this browser reads). Any other answer, or one row without a usable version or time, is a failed read (the select's
+ *  throw), never an empty or partly blank history. */
+function versionsOf(raw: unknown): Version[] {
+  const v = rec(raw).versions;
+  const row = (x: unknown): boolean => {
+    const o = rec(x);
+    const id = typeof o.version === 'string' ? VERSION_ID.test(o.version) : typeof o.version === 'number' && Number.isSafeInteger(o.version) && o.version >= 0;
+    return id && typeof o.savedAt === 'string' && Number.isFinite(Date.parse(o.savedAt));
+  };
+  if (!Array.isArray(v) || !v.every(row)) throw new Error('versions unreadable');
+  return v as Version[];
+}
 /** The kit's path of a script: root-relative (`default/<exec>/api/weather.ts`). */
 const pathOfId = (id: string | undefined, exec: number): string | null => {
   const p = parseItemId(id, exec);
@@ -46,10 +62,18 @@ const ExecFolder = createContext<number>(EXEC_DEFAULT);
 export const ExecFolderProvider = ExecFolder.Provider;
 export const useFolder = (): number => useContext(ExecFolder);
 type InFolder = { exec: number };
-type Listed = { exec: number; rows: ScriptRow[] };
-const listedRows = (x: unknown, exec?: number): ScriptRow[] | null => {
+// `whole`: the answer held a list (an array under one of the kit's list keys) and every row of it names a path. Only such a
+// list can say a script is not there: a body without a list, or with a row the page cannot read, proves nothing.
+type Listed = { exec: number; rows: ScriptRow[]; whole?: boolean };
+const listedRows = (x: unknown, exec?: number, whole = false): ScriptRow[] | null => {
   const l = x as Partial<Listed> | null | undefined;
-  return l && typeof l.exec === 'number' && Array.isArray(l.rows) && (exec === undefined || l.exec === exec) ? l.rows : null;
+  return l && typeof l.exec === 'number' && Array.isArray(l.rows) && (exec === undefined || l.exec === exec) && (!whole || l.whole === true) ? l.rows : null;
+};
+const LIST_KEYS = ['scripts', 'entries', 'files', 'items'] as const;
+const listWhole = (raw: unknown): boolean => {
+  const o = rec(raw);
+  const list = Array.isArray(raw) ? raw : LIST_KEYS.map((k) => o[k]).find(Array.isArray);
+  return Array.isArray(list) && list.every((r) => !!str(rec(r).path));
 };
 const one = <T,>(id: string | undefined, v: T) => (id ? { [id]: v } : {});
 
@@ -59,20 +83,25 @@ const reads = {
   health: { route: R.health, input: (p?: InFolder) => ({ index: p?.exec ?? EXEC_DEFAULT }) },
   // The folder read and its rows with root-relative paths (a change's read-back compares them with its own path,
   // only when the folder is the change's own).
-  list: { route: R.list, input: (p?: InFolder) => ({ query: { recursive: true, metadata: true, include_comments: true }, index: p?.exec ?? EXEC_DEFAULT }), select: (raw: unknown, p?: InFolder): Listed => { const exec = p?.exec ?? EXEC_DEFAULT; return { exec, rows: rowsOf(raw, exec) }; } },
+  list: { route: R.list, input: (p?: InFolder) => ({ query: { recursive: true, metadata: true, include_comments: true }, index: p?.exec ?? EXEC_DEFAULT }), select: (raw: unknown, p?: InFolder): Listed => { const exec = p?.exec ?? EXEC_DEFAULT; return { exec, rows: rowsOf(raw, exec), whole: listWhole(raw) }; } },
   summary: { route: R.summary, input: (p?: InFolder) => ({ index: p?.exec ?? EXEC_DEFAULT }) },
   instances: { route: R.instances, input: (p: { compId: string; realm?: string }) => ({ query: { computer_id: p.compId }, ...(p.realm ? { realm: p.realm } : {}) }) },
   // What the agent lists and whose it is: these two replace the old per-refresh read of the template list.
   version: { route: versionRoute },
   authStatus: { route: R.authStatus },
-  aliases: { route: R.aliases, input: (p: { compId: string }) => ({ query: { computer_id: p.compId } }) },
+  // Tagged with the computer it asked, so a removal's proof reads only its own computer's list (aliasListOf).
+  aliases: { route: R.aliases, input: (p: { compId: string }) => ({ query: { computer_id: p.compId } }), select: (raw: unknown, p: { compId: string }) => tagAliasesRead(raw, p.compId) },
   deleted: { route: R.deleted, input: (p?: InFolder) => ({ index: p?.exec ?? EXEC_DEFAULT }) },
   // The folder's `.exclusive` marker (hoody-exec serves only that folder's own scripts while it exists): read, never written here.
   exclusive: { route: R.read, input: (p: InFolder) => ({ query: { path: `${execRoot(p.exec)}.exclusive` }, index: p.exec }), select: () => true },
   files: {
     route: R.read,
     input: (p: { id: string; path: string }) => ({ query: { path: p.path }, ...at(p.path) }),
-    select: (raw: unknown, p: { id: string }) => one<ScriptFile>(p.id, { revision: str(rec(raw).revision) || null, content: str(rec(raw).content), magicComments: rec(raw).magicComments as ScriptFile['magicComments'] }),
+    // A read whose answer carries no text is no file (BAD_ANSWER, a failed read), never an empty one: the editor would install it.
+    select: (raw: unknown, p: { id: string }) => {
+      if (typeof rec(raw).content !== 'string') throw { kind: 'unavailable', status: 0, code: 'BAD_ANSWER' };
+      return one<ScriptFile>(p.id, { revision: str(rec(raw).revision) || null, content: str(rec(raw).content), magicComments: rec(raw).magicComments as ScriptFile['magicComments'] });
+    },
   },
   // The field list comes from the computer, never from this page: a new directive on the kit shows up here without a release.
   commentsSchema: { route: R.commentsSchema, input: (p: InFolder) => ({ index: p.exec }), staleTime: 5 * 60_000 },
@@ -90,7 +119,7 @@ const reads = {
   versions: {
     route: R.history,
     input: (p: { id: string; path: string }) => ({ query: { path: p.path, limit: 30 }, ...at(p.path) }),
-    select: (raw: unknown, p: { id: string }) => one<Version[]>(p.id, arr(rec(raw).versions) as Version[]),
+    select: (raw: unknown, p: { id: string }) => one<Version[]>(p.id, versionsOf(raw)),
   },
   env: { route: R.envKeys, input: (p: { id: string; path: string }) => ({ query: { scriptPath: p.path }, ...at(p.path) }), select: (raw: unknown, p: { id: string }) => one(p.id, raw as EnvKeys) },
   tests: { route: R.tests, input: (p: { id: string; path: string }) => ({ query: { scriptPath: p.path }, ...at(p.path) }), select: (raw: unknown, p: { id: string }) => one(p.id, raw as TestsDoc) },
@@ -109,17 +138,31 @@ const reads = {
 // must never read as a remove that happened.
 const isCreateId = (id: unknown): id is { compId: string; target: string; name?: string; exec?: number } => !!id && typeof id === 'object' && typeof (id as Record<string, unknown>).compId === 'string' && typeof (id as Record<string, unknown>).target === 'string';
 const isStateId = (id: unknown): id is { alias: string; enabled: boolean } => !!id && typeof id === 'object' && typeof (id as Record<string, unknown>).alias === 'string' && typeof (id as Record<string, unknown>).enabled === 'boolean';
-const isRemoveId = (id: unknown): id is { alias: string } => !!id && typeof id === 'object' && typeof (id as Record<string, unknown>).alias === 'string' && !('enabled' in (id as object));
+// A removal names its alias and the computer whose list can prove it gone; a record without the computer proves nothing.
+const isRemoveId = (id: unknown): id is { alias: string; compId: string } => !!id && typeof id === 'object' && typeof (id as Record<string, unknown>).alias === 'string' && typeof (id as Record<string, unknown>).compId === 'string' && !('enabled' in (id as object));
 const NOTHING_CHANGED = (): ReadVerdict => 'not_applied';
 // A New script send's condition (useBoundSends): core's api() asks it as the request goes out (`still`). Absent for every other caller.
 const stillOf = (v: { still?: () => boolean }): { still?: () => boolean } => (typeof v.still === 'function' ? { still: v.still } : {});
 const folderOfRel = (p: string): number => execOf(p) ?? EXEC_DEFAULT;
 const underRoot = (p: string): string => (execOf(p) !== null ? p : execRoot(EXEC_DEFAULT) + p.replace(/^\/+/, ''));
-const aliasRows = (answers: readonly (readonly unknown[])[]): Array<{ id?: string; target_path?: string; enabled?: boolean; computer_id?: string; alias?: string; index?: number }> => (answers[0] ?? []).flatMap((a) => aliasesOf(a) as Array<{ id?: string; target_path?: string; enabled?: boolean; computer_id?: string; alias?: string; index?: number }>);
-// Only list answers of the change's own folder count: another folder's list (an off-page read-back reads folder 1) proves nothing.
+const aliasRows = (answers: readonly (readonly unknown[])[]): Array<{ id?: string; target_path?: string; enabled?: boolean; computer_id?: string; alias?: string; index?: number }> => (answers[0] ?? []).flatMap((a) => {
+  // Only a whole list of the computer the read asked (its tag) is evidence: the rule of a removal's proof (aliasListOf),
+  // so a create or an on/off change is never proved by a list a removal would refuse.
+  const comp = a && typeof a === 'object' ? (a as Record<string, unknown>)[ALIASES_FOR] : undefined;
+  return ((typeof comp === 'string' ? aliasListOf(a, comp) : null) ?? []) as Array<{ id?: string; target_path?: string; enabled?: boolean; computer_id?: string; alias?: string; index?: number }>;
+});
+// Gone: at least one fresh list of the removal's own computer, every one of them readable, none holding it. Another
+// computer's list (an empty one too) says nothing about this one.
+const aliasGone = (answers: readonly (readonly unknown[])[], alias: string, compId: string): boolean => {
+  const lists = (answers[0] ?? []).filter((a) => !!a && typeof a === 'object' && (a as Record<string, unknown>)[ALIASES_FOR] === compId).map((a) => aliasListOf(a, compId));
+  return lists.length > 0 && lists.every((l) => l !== null && !l.some((x) => x.id === alias));
+};
+// Only whole list answers of the change's own folder count: another folder's list (an off-page read-back reads folder 1), a
+// body without a list or a list with an unreadable row proves nothing; one such answer among them makes the read prove nothing.
 const listPaths = (answers: readonly (readonly unknown[])[], exec: number): string[] | null => {
-  const ls = (answers[0] ?? []).map((a) => listedRows(a, exec)).filter((x): x is ScriptRow[] => x !== null);
-  return ls.length > 0 ? ls.flatMap((rows) => rows.map((x) => x.path)) : null;
+  const own = (answers[0] ?? []).filter((a) => listedRows(a, exec) !== null);
+  const ls = own.map((a) => listedRows(a, exec, true));
+  return ls.length > 0 && ls.every((x) => x !== null) ? (ls as ScriptRow[][]).flatMap((rows) => rows.map((x) => x.path)) : null;
 };
 const inList = (id: unknown, answers: readonly (readonly unknown[])[]): boolean => { const p = underRoot((id as { path: string }).path); const ps = listPaths(answers, folderOfRel(p)); return !!ps && ps.includes(p); };
 const goneFromList = (id: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => { const p = underRoot((id as { path: string }).path); const ps = listPaths(answers, folderOfRel(p)); return ps && !ps.includes(p) ? 'applied' : undefined; };
@@ -132,7 +175,7 @@ const changes = {
     // The held write names its op id beside its path (shown, never hashed: the lock stays {path}), so a New script deploy's
     // Check frees only its own send (deploy.ts confirmDeployed, BoundSends.heldOf).
     identity: (v: { path: string; opId: string }) => ({ path: v.path, opId: v.opId }), reads: ['files', 'list', 'versions'] },
-  restore: { route: R.restore, input: (v: { path: string; version: string | number; ifRevision: string | null; opId: string }) => ({ body: { path: v.path, version: v.version, ifRevision: v.ifRevision, opId: v.opId }, ...at(v.path) }), lockKey: (v: { path: string }) => ({ path: v.path }),
+  restore: { route: R.restore, input: (v: { path: string; version: string | number; ifRevision: string | null; opId: string; target?: Target; still?: () => boolean }) => ({ body: { path: v.path, version: v.version, ifRevision: v.ifRevision, opId: v.opId }, ...at(v.path), ...(v.target ? { target: v.target } : {}), ...stillOf(v) }), lockKey: (v: { path: string }) => ({ path: v.path }),
     // Like write: the held restore names its op id beside its path (shown, never hashed), so Check again after a remount asks that op.
     identity: (v: { path: string; opId: string }) => ({ path: v.path, opId: v.opId }), reads: ['files', 'list', 'versions', 'deleted'] },
   comments: { route: R.comments, input: (v: { path: string; ifRevision: string; opId: string; comments: Record<string, unknown> }) => ({ body: { path: v.path, ifRevision: v.ifRevision, opId: v.opId, comments: v.comments }, ...at(v.path) }), lockKey: (v: { path: string }) => ({ path: v.path }), reads: ['files', 'list', 'commentsRead'] },
@@ -174,8 +217,10 @@ const changes = {
     // the lock and the proof (`exec`); folder 1 keeps the shape every page shares, so a create sent before folders still holds its lock.
     lockKey: (v: { compId: string; target: string; alias?: string; exec: number }) => ({ compId: v.compId, target: v.target, ...(v.exec !== EXEC_DEFAULT ? { exec: v.exec } : {}) }),
     identity: (v: { compId: string; target: string; alias?: string; exec: number }) => ({ compId: v.compId, target: v.target, ...(v.exec !== EXEC_DEFAULT ? { exec: v.exec } : {}), ...(v.alias ? { name: v.alias } : {}) }), reads: ['aliases'], proves: (id: unknown, a: readonly (readonly unknown[])[]): ReadVerdict => (isCreateId(id) && aliasRows(a).some((x) => x.target_path === id.target && x.computer_id === id.compId && (x.index ?? EXEC_DEFAULT) === (id.exec ?? EXEC_DEFAULT) && (id.name === undefined || x.alias === id.name)) ? 'applied' : undefined) },
-  aliasState: { route: R.aliasState, lock: aliasLock.lock, input: (v: { id: string; enabled: boolean }) => ({ params: { id: v.id }, body: { enabled: v.enabled } }), lockKey: (v: { id: string; enabled: boolean }) => aliasLock.key(v.id), identity: (v: { id: string; enabled: boolean }) => ({ alias: v.id, enabled: v.enabled }), reads: ['aliases'], proves: (id: unknown, a: readonly (readonly unknown[])[]): ReadVerdict => { if (!isStateId(id)) return undefined; const k = id; return aliasRows(a).some((x) => x.id === k.alias && (x.enabled !== false) === k.enabled) ? 'applied' : undefined; } },
-  aliasRemove: { route: R.aliasRemove, lock: aliasLock.lock, input: (v: { id: string }) => ({ params: { id: v.id } }), lockKey: (v: { id: string }) => aliasLock.key(v.id), reads: ['aliases'], proves: (id: unknown, a: readonly (readonly unknown[])[]): ReadVerdict => (isRemoveId(id) && aliasRows(a).length > 0 && !aliasRows(a).some((x) => x.id === id.alias) ? 'applied' : undefined) },
+  aliasState: { route: R.aliasState, lock: aliasLock.lock, input: (v: { id: string; enabled: boolean }) => ({ params: { id: v.id }, body: { enabled: v.enabled } }), lockKey: (v: { id: string; enabled: boolean }) => aliasLock.key(v.id), identity: (v: { id: string; enabled: boolean }) => ({ alias: v.id, enabled: v.enabled }), reads: ['aliases'], proves: (id: unknown, a: readonly (readonly unknown[])[]): ReadVerdict => { if (!isStateId(id)) return undefined; const k = id; return aliasRows(a).some((x) => x.id === k.alias && typeof x.enabled === 'boolean' && x.enabled === k.enabled) ? 'applied' : undefined; } },
+  // A removal is proved by fresh lists that are all readable and none holds the id; a valid empty list counts (the last link
+  // removed), a missing or malformed list proves nothing.
+  aliasRemove: { route: R.aliasRemove, lock: aliasLock.lock, input: (v: { id: string; compId: string }) => ({ params: { id: v.id } }), lockKey: (v: { id: string; compId: string }) => aliasLock.key(v.id), identity: (v: { id: string; compId: string }) => ({ ...aliasLock.key(v.id), compId: v.compId }), reads: ['aliases'], proves: (id: unknown, a: readonly (readonly unknown[])[]): ReadVerdict => (isRemoveId(id) && aliasGone(a, id.alias, id.compId) ? 'applied' : undefined) },
   settle: { route: R.settle, input: (v: { opId: string; sentAfter: number; target?: Target; exec: number; still?: () => boolean }) => ({ body: { opId: v.opId, sentAfter: v.sentAfter }, index: v.exec, ...(v.target ? { target: v.target } : {}), ...stillOf(v) }), reads: ['health'], proves: NOTHING_CHANGED },
 } as const;
 
@@ -264,8 +309,7 @@ function useLiveOverview(exec: number) {
   const row = arr(body, 'computers').map(rec).find((c) => str(c.id) === cid);
   // A computer missing from this page proves nothing unless the page is the whole list: a body without a list, or a first page
   // of a longer list, is a read error (the page offers Try again), never "no computer selected".
-  const pages = rec(rec(body).pagination).totalPages;
-  const whole = Array.isArray(rec(body).computers) && (typeof pages === 'number' ? pages <= 1 : (rec(body).computers as unknown[]).length < 100);
+  const whole = wholeFirstPage(body);
   const running = !!row && String(row.status).toLowerCase() === 'running';
   const on = { enabled: running };
   const folder = useMemo(() => ({ exec }), [exec]);
@@ -390,7 +434,8 @@ export function useFailures(id: string | undefined, enabled: boolean) {
 
 export function useVersions(id: string | undefined, enabled: boolean) {
   const q = source.useQuery<Record<string, Version[]>, { id: string; path: string } | undefined>('versions', useParams(id), { enabled: enabled && !!id });
-  return { ...q, data: enabled && id ? (q.data?.[id] ?? []) : undefined };
+  // No answer yet (or a failed first read) is no list, never an empty one: the Code tab tells the two apart.
+  return { ...q, data: enabled && id && q.data ? (q.data[id] ?? []) : undefined };
 }
 
 export function useEnv(id: string | undefined, enabled: boolean) {
@@ -434,7 +479,7 @@ export function useTests(id: string | undefined, enabled: boolean) {
   return { ...q, data: enabled && id ? q.data?.[id] : undefined };
 }
 
-// ── changes: each resolves with a C9 outcome, never retries, never resends ──────────────
+// ── changes: each resolves with a change outcome, never retries, never resends ──────────────
 
 // `target` (New script): the request goes to the draft's bound computer, never to whichever one the shell shows by then.
 export const useValidate = () => source.useMutation<Validation, { code: string; exec: number; target?: Target; still?: () => boolean }>('validate');
@@ -443,7 +488,7 @@ export const useWrite = () => source.useMutation<WriteResult, { compId: string; 
 export const useCommentsCheck = () => source.useMutation<CommentsDry, { path: string; ifRevision: string | null; comments: Record<string, unknown> }>('commentsCheck');
 export const useCommentsParse = () => source.useMutation<unknown, { text: string; exec: number }>('commentsParse');
 export const useCommentsPrint = () => source.useMutation<unknown, { text: string; set: Record<string, unknown>; exec: number }>('commentsPrint');
-export const useRestore = () => source.useMutation<WriteResult, { compId: string; path: string; version: string | number; ifRevision: string | null; opId: string }>('restore');
+export const useRestore = () => source.useMutation<WriteResult, { compId: string; path: string; version: string | number; ifRevision: string | null; opId: string; target?: Target; still?: () => boolean }>('restore');
 export const useSetComments = () => source.useMutation<WriteResult, { compId: string; path: string; ifRevision: string; opId: string; comments: Record<string, unknown> }>('comments');
 export const useRemoveManaged = () => source.useMutation<unknown, { compId: string; realm?: string; path: string; ifRevision: string; opId: string; keepCopy: boolean }>('removeManaged');
 export const useRemove = () => source.useMutation<unknown, { compId: string; path: string; ifRevision: string; opId: string; keepCopy: boolean }>('remove');
@@ -451,50 +496,93 @@ export const useInstantiate = () => source.useMutation<{ path: string }, { compI
 export const useEnvUpdate = () => source.useMutation<unknown, { compId: string; path: string; scope: string; set?: Record<string, string>; unset?: string[]; ifRevision: string | null; opId: string }>('envUpdate');
 export const useTestsDelete = () => source.useMutation<unknown, { compId: string; path: string; ifRevision: string; opId: string }>('testsDelete');
 export const useTestsPut = () => source.useMutation<{ revision: string }, { compId: string; path: string; ifRevision: string | null; opId: string; cases: unknown[] }>('testsPut');
-type RunVars = { compId: string; exec: number; method: string; route: string; body?: string };
+/** `path`: the script whose Test tab sent it (root-relative), recorded on the hold so another script never shows it.
+ *  `bodyAs`: how the body is sent, JSON (the JSON value null too) or its text as it is; omitted, as a typed body is
+ *  (typedBodyKind). */
+type RunVars = { compId: string; exec: number; method: string; route: string; body?: string; bodyAs?: BodyKind; path: string };
 /** `headers` and `size` come from core's run answer (RunAnswer); the Answer panel leaves out what an answer lacks. */
 type RunData = { status: number; ms: number; body: string; headers?: ReadonlyArray<readonly [string, string]>; size?: number };
-type RunResult = { outcome: 'done' | 'pending' | 'failed' | 'not_sent' | 'stale'; data?: RunData; code?: string };
+/** `hold`: on a pending answer, the token of the hold this send left (a refused press carries none). */
+type RunResult = { outcome: 'done' | 'pending' | 'failed' | 'not_sent' | 'stale'; data?: RunData; code?: string; hold?: string };
 
 /** The lock a test send holds. No read frees it: a health read proves nothing about a request. Only the person's Dismiss does. */
 export const RUN_LOCK = 'scripts.runTest';
 /** Reads that could free a held test send: none. */
 export const runReads: readonly never[] = [];
-// Dismiss moves a request to a new generation: the held one stays in core (it is dropped on an account change), but a new press is a new change.
-const runGen = new Map<string, number>();
-const runId = (v: { compId: string; exec: number; method: string; route: string }): string => `${v.compId}\n${v.exec}\n${v.method}\n${v.route}`;
 /** The address without its query or fragment: a lock key never carries a typed token. */
 const bareRoute = (r: string): string => r.split(/[?#]/)[0] ?? r;
-export const dismissRun = (v: RunHeld): void => { const k = runId({ ...v, route: bareRoute(v.route) }); runGen.set(k, (runGen.get(k) ?? 0) + 1); };
 /**
- * One lock per request (computer, folder, method, address without query, generation); never the body, which may hold a secret. Folder 1
- * records no folder, so a request held before folders existed still holds the same lock.
+ * One lock per request (computer, folder, method, address without query); never the body, which may hold a secret. Folder 1
+ * records no folder, so a request held before folders existed still holds the same lock. The held identity adds the script
+ * that sent it (`path`), so only that script's Test tab shows the hold. Only the person's warned Dismiss of the shown hold
+ * (RunTestApi.dismiss: core's dismissOne of that hold) frees it, in core, so a reload does not bring it back.
+ * `gen: 0` keeps the key an older build recorded for the same request (its in-memory count, 0 after every load): core admits
+ * a send by the key's digest, so a request that build left held keeps refusing the same request here until its warned Dismiss.
  */
-export const runLockOptions = { lockKey: (v: RunVars): Omit<RunHeld, 'exec'> & { exec?: number; gen: number } => { const route = bareRoute(v.route); return { compId: v.compId, ...(v.exec !== EXEC_DEFAULT ? { exec: v.exec } : {}), method: v.method, route, gen: runGen.get(runId({ compId: v.compId, exec: v.exec, method: v.method, route })) ?? 0 }; }, lock: RUN_LOCK };
-export interface RunHeld { compId: string; exec: number; method: string; route: string }
+type RunKey = { compId: string; exec?: number; method: string; route: string; gen: 0 };
+const runKey = (v: RunVars): RunKey => ({ compId: v.compId, ...(v.exec !== EXEC_DEFAULT ? { exec: v.exec } : {}), method: v.method, route: bareRoute(v.route), gen: 0 });
+export const runLockOptions = { lockKey: runKey, identity: (v: RunVars): RunKey & { path: string } => ({ ...runKey(v), path: v.path }), lock: RUN_LOCK };
+/** A held request as core records it: `hold` names that one send, `identity` is its recorded identity (for dismissOne). */
+export interface RunHeld { compId: string; exec: number; method: string; route: string; hold: string; identity: unknown }
+/** The script a Test tab shows: its root-relative path and its own address (a hold recorded without a script matches by it). */
+export interface RunScript { path: string; route: string }
 export interface RunTestApi {
   mutateAsync: (v: RunVars) => Promise<RunResult>;
-  /** The request that may have gone through, from core's lock (survives the tab and the component), or null. */
+  /** This script's request that may have gone through, from core's lock (survives the tab and the component), or null. */
   held: RunHeld | null;
+  /** The person's warned Dismiss of the shown hold: frees that one send only; false when it is no longer held as shown. */
+  dismiss: (h: RunHeld) => Promise<boolean>;
+}
+/** The held request a script's Test tab shows: its computer and folder, sent by it. One recorded with no script (an older
+ *  build's) shows at the script's own address. Any hold of the request the form is about to send (`asking`, method and
+ *  address), another script's included, shows too: core admits a send by the key, which has no script, so that hold refuses
+ *  this form's send until its Dismiss, and the tab is where it can be dismissed. The script's own hold comes first. */
+export function runHeldFor(rows: ReadonlyArray<{ readonly identity: unknown; readonly hold: string }>, compId: string, exec: number, script: RunScript, asking?: { method: string; route: string }): RunHeld | null {
+  let blocking: RunHeld | null = null;
+  for (const r of rows) {
+    const i = r.identity as Partial<Omit<RunKey, 'gen'> & { path: unknown }> | null;
+    if (!i || typeof i !== 'object' || i.compId !== compId || (i.exec ?? EXEC_DEFAULT) !== exec || typeof i.method !== 'string' || typeof i.route !== 'string') continue;
+    const h: RunHeld = { compId, exec, method: i.method, route: i.route, hold: r.hold, identity: r.identity };
+    if (typeof i.path === 'string' ? i.path === script.path : i.route === bareRoute(script.route)) return h;
+    if (!blocking && asking && i.method === asking.method && i.route === bareRoute(asking.route)) blocking = h;
+  }
+  return blocking;
+}
+
+/**
+ * Whether an older build still holds this request under a later generation of its key (`gen` 1 or more: its count went up
+ * on each Dismiss, so a send after one was recorded under another digest, which core's digest admission does not match).
+ * Such a hold refuses the same request (computer, folder, method, address without query) as gen 0 does, until its Dismiss.
+ */
+export function legacyRunHeld(rows: ReadonlyArray<{ readonly identity: unknown }>, v: Pick<RunVars, 'compId' | 'exec' | 'method' | 'route'>): boolean {
+  return rows.some((r) => {
+    const i = r.identity as Partial<RunKey & { gen: unknown }> | null;
+    return !!i && typeof i === 'object' && typeof i.gen === 'number' && i.gen !== 0 && i.compId === v.compId && (i.exec ?? EXEC_DEFAULT) === v.exec && i.method === v.method && i.route === bareRoute(v.route);
+  });
 }
 
 /** Live: one request to the script's own address through core's locked change (never retried; a lost answer stays held in core, and the page does not resend). */
-function useLiveRunTest(compId: string, exec: number): RunTestApi {
+function useLiveRunTest(compId: string, exec: number, script: RunScript, asking?: { method: string; route: string }): RunTestApi {
   const target = useCurrentComputer();
   const shown = useRef<RunData | undefined>(undefined);
   const change = useLockedChange<RunVars, RunData>(
     async (v) => {
       if (!target || target.container.id !== v.compId || v.exec !== exec || (v.method !== 'GET' && v.method !== 'POST')) throw { kind: 'not_sent', notSent: true, code: 'NOT_WIRED' };
-      let body: unknown;
-      if (v.method === 'POST' && v.body) {
-        try { body = JSON.parse(v.body); } catch { body = v.body; }
+      // The body goes as the bytes it is: a JSON body as JSON (null included), a text body as its text (never quoted as a JSON
+      // string). A body that should be JSON and does not read as JSON is not sent. An empty typed body is no body.
+      let sendBody: { body: unknown } | { text: string } | Record<string, never> = {};
+      if (v.method === 'POST' && typeof v.body === 'string' && (v.body !== '' || v.bodyAs !== undefined)) {
+        const as = v.bodyAs ?? typedBodyKind(v.body);
+        if (as === 'json') {
+          try { sendBody = { body: JSON.parse(v.body) as unknown }; } catch { throw { kind: 'not_sent', notSent: true, code: 'BODY_INVALID' }; }
+        } else sendBody = { text: v.body };
       }
       const t0 = Date.now();
       let a: Awaited<ReturnType<typeof kitRun>>;
       try {
-        a = await kitRun(v.method === 'GET' ? R.runGet : R.runPost, target, v.route, { method: v.method, index: v.exec, ...(body === undefined ? {} : { body }) });
+        a = await kitRun(v.method === 'GET' ? R.runGet : R.runPost, target, v.route, { method: v.method, index: v.exec, ...sendBody });
       } catch (e) {
-        // A request that went out and did not come back as a usable answer is an unknown outcome (C9): no answer (dropped, timed out, aborted or
+        // A request that went out and did not come back as a usable answer is an unknown outcome: no answer (dropped, timed out, aborted or
         // stale after the send), the kit's preflight guess, a redirect, and an answer it could not use (too large) with a 2xx, 3xx or 5xx status.
         // Only a refusal before any send (notSent) and a 4xx are definite; the script may have run in every other case, so it locks as pending.
         const x = e as { kind?: unknown; status?: unknown; code?: unknown; notSent?: unknown } | null;
@@ -517,28 +605,31 @@ function useLiveRunTest(compId: string, exec: number): RunTestApi {
     runLockOptions,
   );
   useChangesVersion();
-  // A held request without a folder is folder 1's.
-  const h = heldChanges(RUN_LOCK).map((x) => x.identity as Omit<RunHeld, 'exec'> & { exec?: number; gen?: number }).find((i) => i && i.compId === compId && (i.exec ?? EXEC_DEFAULT) === exec && (i.gen ?? 0) === (runGen.get(runId({ ...i, exec: i.exec ?? EXEC_DEFAULT })) ?? 0));
-  const held: RunHeld | null = h ? { ...h, exec: h.exec ?? EXEC_DEFAULT } : null;
+  // A held request without a folder is folder 1's. Only the holds this change can dismiss are shown (its own sends).
+  const held = runHeldFor(change.held(), compId, exec, script, asking);
+  const dismiss = useCallback((h: RunHeld) => change.dismissOne(h.identity, { hold: h.hold }), [change]);
   const mutateAsync = useCallback(
     async (v: RunVars): Promise<RunResult> => {
       shown.current = undefined;
+      // Held by an older build under a later generation: refused as core refuses its own hold (nothing sent).
+      if (legacyRunHeld(change.held(), v)) return { outcome: 'not_sent', code: 'READ_BACK_FIRST' };
       const r = await change.run(v);
       const data = r.outcome === 'pending' ? shown.current : r.data;
-      return { outcome: r.outcome, ...(data ? { data } : {}), ...(r.code ? { code: r.code } : {}) };
+      return { outcome: r.outcome, ...(data ? { data } : {}), ...(r.code ? { code: r.code } : {}), ...(r.outcome === 'pending' && r.hold ? { hold: r.hold } : {}) };
     },
     [change],
   );
-  return { mutateAsync, held };
+  return { mutateAsync, held, dismiss };
 }
-const useFixtureRunTest = (_compId: string, _exec: number): RunTestApi => {
+const useFixtureRunTest = (_compId: string, _exec: number, _script: RunScript, _asking?: { method: string; route: string }): RunTestApi => {
   const m = source.useMutation<RunData, RunVars>('runTest');
-  return { mutateAsync: m.mutateAsync as unknown as (v: RunVars) => Promise<RunResult>, held: null };
+  return { mutateAsync: m.mutateAsync as unknown as (v: RunVars) => Promise<RunResult>, held: null, dismiss: async () => true };
 };
-export function useRunTest(compId: string, exec: number): RunTestApi {
+/** `asking`: the request the Test tab's form shows (an older build's hold recorded with no script shows for it, runHeldFor). */
+export function useRunTest(compId: string, exec: number, script: RunScript, asking?: { method: string; route: string }): RunTestApi {
   // The mode is fixed at boot, so every render runs the same hook.
   const use = fixtureModeActive() ? useFixtureRunTest : useLiveRunTest;
-  return use(compId, exec);
+  return use(compId, exec, script, asking);
 }
 export const useTrigger = () => source.useMutation<unknown, { compId: string; path: string; target?: Target }>('trigger');
 /** One ask of the writing assistant. `stop` ends a wait (the view went away); `check` continues an ask that stopped pending. */
@@ -701,7 +792,7 @@ export function useBoundShown(b: Binding | null): boolean {
 }
 
 /** Core refusing a send because an earlier send of the change is held (pending, or being sent): that send may have gone
- *  through. A switch of the shown computer never hides this code (it is what keeps a reservation, C9). */
+ *  through. A switch of the shown computer never hides this code (it is what keeps a reservation). */
 export const HELD_CODES: readonly string[] = ['READ_BACK_FIRST', 'BUSY', 'HELD_BY_OTHER'];
 
 /** Why a fresh read of a computer said nothing: no answer in time, no connection, or an error answer (5xx). */
@@ -773,8 +864,9 @@ export interface BoundSends {
   clock: () => Promise<number | null>;
   /** hoody-exec's journal for a write's op id on the bound computer and folder (ops/settle: answers from the journal, never from the
    *  file; an op it never saw is fenced: refused if it comes while the journal keeps it, 8 days). null when not shown, no answer,
-   *  or an answer that does not name this op with a state hoody-exec answers. */
-  settle: (opId: string, sentAfter: number) => Promise<SettleView | null>;
+   *  or an answer that does not name this op with a state hoody-exec answers. `path`: the path the deploy reserved (a committed
+   *  answer must name it). */
+  settle: (opId: string, sentAfter: number, path: string) => Promise<SettleView | null>;
 }
 /** A script save core holds (a write sent whose answer was lost, its outcome not known), as the Scripts page shows it: the
  *  write source's held row, the path it saved, its op id (null: a save sent before saves named one) and the computer it went
@@ -806,6 +898,49 @@ const heldWriteOf = (row: HeldRow): HeldWrite | null => {
     : null;
 };
 
+/** A script delete core holds (its answer was lost): the script's path and the computer it was sent to (null when the
+ *  record names none). */
+export interface HeldDelete {
+  readonly row: HeldRow;
+  readonly path: string;
+  readonly computer: string | null;
+  readonly managed: boolean;
+}
+/**
+ * The held deletes no script on the page stands for: the script is not listed (the delete went through, the list could
+ * not be read, or another computer or folder is shown), so its Settings tab, the only other place with their Check and
+ * Stop tracking, cannot be opened. A held delete of a listed script stays with that script. A record that names no path
+ * is kept (path ''): only Stop tracking frees it.
+ */
+export function unlistedDeletes(held: readonly { row: HeldRow; managed: boolean }[], listed: readonly { compId: string; path: string }[]): HeldDelete[] {
+  const out: HeldDelete[] = [];
+  for (const { row, managed } of held) {
+    const id = (row.identity && typeof row.identity === 'object' ? row.identity : {}) as Record<string, unknown>;
+    const path = typeof id.path === 'string' && id.path !== '' ? underRoot(id.path) : '';
+    const computer = (row.target as Target | null)?.container?.id ?? null;
+    if (path !== '' && listed.some((i) => i.path === path && (computer === null || i.compId === computer))) continue;
+    out.push({ row, path, computer, managed });
+  }
+  return out;
+}
+/** The held deletes the page itself shows (unlistedDeletes), with their Check (a read-back of exactly that send: true only
+ *  when a whole list of its folder proved the script gone) and the person's warned Stop tracking of exactly that hold. */
+export function useHeldDeletes(listed: readonly { compId: string; path: string }[] | undefined): { rows: HeldDelete[]; check: (h: HeldDelete) => Promise<boolean>; dismiss: (h: HeldDelete) => Promise<boolean> } {
+  useChangesVersion();
+  const remove = useRemove();
+  const removeManaged = useRemoveManaged();
+  const heldOf = (m: { held: () => readonly HeldRow[] }, managed: boolean): { row: HeldRow; managed: boolean }[] => {
+    try { return m.held().map((row) => ({ row, managed })); } catch { return []; }
+  };
+  const rows = unlistedDeletes([...heldOf(remove, false), ...heldOf(removeManaged, true)], listed ?? []).sort((a, b) => a.row.at - b.row.at);
+  const of = (h: HeldDelete) => (h.managed ? removeManaged : remove);
+  return {
+    rows,
+    check: async (h) => { try { return await (of(h).readBack as ReadBackOne)({ hold: h.row.hold }); } catch { return false; } },
+    dismiss: async (h) => { try { return await of(h).dismissHeld(h.row); } catch { return false; } },
+  };
+}
+
 /**
  * The person's Check of one held save: the kit's own answer for the save's op, on the save's own computer (ops/settle,
  * sentAfter 0, as the editor's Check asks it). It answers from the op journal, never from the file, so it proves this op
@@ -831,22 +966,25 @@ export async function checkHeldWrite(
   return { outcome: 'kept', code: v.state === 'unknown' && v.forgotten ? 'NOT_RECORDED' : 'NOT_KNOWN' };
 }
 
-/** One ops/settle answer for exactly the op asked: the kit's reply names its opId, one state
- *  (`state`, or `outcome` naming the same one: conflicting fields prove nothing) and, per state, what it must carry: a
+/** One ops/settle answer for exactly the op asked: hoody-exec's reply names its opId and its `state` (the wire
+ *  discriminator, always sent; an `outcome` beside it must name the same one) and, per state, what it must carry: a
  *  freeing answer its time (`at`), committed a revision (string or null), refused its code. Only the checked fields are
- *  passed on (settleView reads `outcome` first). Anything else, a mismatched or truncated reply included, proves nothing
- *  (unknown, not forgotten), so it frees nothing and reads no file. */
-export function settleAnswerFor(raw: unknown, opId: string): SettleView {
+ *  passed on (settleView reads `outcome` first). Anything else, a mismatched, outcome-only or truncated reply included,
+ *  proves nothing (unknown, not forgotten), so it frees nothing and reads no file.
+ *  `path`: a caller that proves a script was made (the New script deploy) names the root-relative path it reserved; a
+ *  committed answer must name that same path (hoody-exec answers the journal's `target.rel`, root-relative). */
+export function settleAnswerFor(raw: unknown, opId: string, o: { path?: string } = {}): SettleView {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
   const nothing: SettleView = { state: 'unknown', forgotten: false };
-  if (!r || r.opId !== opId) return nothing;
-  if (r.state !== undefined && r.outcome !== undefined && r.state !== r.outcome) return nothing;
-  const state = r.state ?? r.outcome;
+  if (!r || typeof opId !== 'string' || !opId || r.opId !== opId) return nothing;
+  if (r.outcome !== undefined && r.state !== r.outcome) return nothing;
+  const state = r.state;
   if (typeof state !== 'string' || !['committed', 'refused', 'in_progress', 'fenced', 'forgotten', 'unknown'].includes(state)) return nothing;
   const frees = state === 'committed' || state === 'refused' || state === 'fenced';
   if (frees && !(typeof r.at === 'string' && r.at)) return nothing;
   if (state === 'committed' && !(typeof r.revision === 'string' || r.revision === null)) return nothing;
   if (state === 'refused' && !(typeof r.code === 'string' && r.code)) return nothing;
+  if (o.path !== undefined && state === 'committed' && !(o.path && r.path === o.path)) return nothing;
   return settleView({ state, ...(state === 'committed' ? { revision: r.revision as string } : {}), ...(state === 'refused' ? { code: r.code as string } : {}) });
 }
 
@@ -892,8 +1030,6 @@ export function useHeldWrites(): { rows: HeldWrite[]; unnamed: HeldRow[]; check:
   return { rows, unnamed, check, dismiss };
 }
 const NO_BINDING = { outcome: 'not_sent', code: 'NOT_SHOWN' } as const;
-/** The ops/settle states hoody-exec answers. */
-const SETTLED: readonly string[] = ['committed', 'refused', 'in_progress', 'unknown', 'fenced', 'forgotten'];
 export function useBoundSends(b: Binding | null): BoundSends {
   const shown = useCurrentComputer();
   const shownRef = useRef(shown);
@@ -947,7 +1083,7 @@ export function useBoundSends(b: Binding | null): BoundSends {
       if (!b || !sameComputer(shownRef.current, b.target)) return null;
       try { return caps(await api(R.health, { ctx: capture(b.target), target: b.target, index: b.exec, still: () => sameComputer(shownRef.current, b.target) } as never)).now; } catch { return null; }
     },
-    settle: async (opId, sentAfter) => {
+    settle: async (opId, sentAfter, path) => {
       if (!b || !sameComputer(shownRef.current, b.target)) return null;
       try {
         // A settle is itself a guarded send: one whose own answer was lost stays held, and core refuses the next (READ_BACK_FIRST)
@@ -958,12 +1094,10 @@ export function useBoundSends(b: Binding | null): BoundSends {
         const own = await settleM.holdOf(vars).catch(() => undefined);
         if (own) await (settleM.readBack as ReadBackOne)({ hold: own }).catch(() => false);
         const r = await settleM.mutateAsync(vars);
-        // Only an answer about this op proves anything: its own opId and a known state, a committed one naming
-        // its path; a truncated, wrong-op or malformed answer is no answer.
-        const a = r?.data as { opId?: unknown; state?: unknown; path?: unknown; revision?: unknown; code?: unknown } | null | undefined;
-        if (!a || a.opId !== opId || typeof a.state !== 'string' || !SETTLED.includes(a.state) || (a.state === 'committed' && typeof a.path !== 'string')) return null;
-        // Only the checked state is mapped (settleView reads `outcome` first, which ops/settle never sends).
-        return settleView({ state: a.state, ...(typeof a.revision === 'string' ? { revision: a.revision } : {}), ...(typeof a.code === 'string' ? { code: a.code } : {}) });
+        // Only an answer about this op proves anything: the one settle parser (settleAnswerFor), which every Check of the page
+        // shares, plus the committed op's path; a truncated, wrong-op or malformed answer is no answer.
+        const v = settleAnswerFor(r?.data ?? null, opId, { path: execOf(path) !== null ? path : execRoot(b.exec) + path.replace(/^\/+/, '') });
+        return v.state === 'unknown' && !v.forgotten ? null : v;
       } catch { return null; }
     },
   };
@@ -979,7 +1113,7 @@ export interface BuildApi {
   start: (b: Binding, draftId: string, n: number, text: string, values?: unknown) => Promise<AiAnswer>;
   /** Read the attempt again (its turn is never sent again); null when no ask of it is stored. */
   check: (b: Binding, draftId: string, n: number) => Promise<AiAnswer | null>;
-  /** Stop the attempt's running turn. false: nothing to stop or refused; 'unknown': the stop may have been taken (C9). */
+  /** Stop the attempt's running turn. false: nothing to stop or refused; 'unknown': the stop may have been taken. */
   cancel: (b: Binding, draftId: string, n: number) => Promise<boolean | 'unknown'>;
   /** The knowing close of the attempt: 'unknown' when the store could not show it removed. */
   discard: (b: Binding, draftId: string, n: number) => Promise<'ok' | 'unknown'>;
@@ -1117,7 +1251,7 @@ export const storedBuildReads: StoredBuildReads = {
 
 /**
  * Where one attempt stands, read from its stored record and its session on the record's computer (read-only: nothing is sent,
- * claimed or closed). 'unknown' (C9) whenever a read cannot say: the store unreadable, no turn yet (it may be out), a receipt
+ * claimed or closed). 'unknown' whenever a read cannot say: the store unreadable, no turn yet (it may be out), a receipt
  * or a transcript that cannot be read. A completed turn whose answer holds no usable script is 'no_script', never ready. There is
  * no time limit: a long build stays running for as long as its receipt says so (the caller keeps reading).
  */
@@ -1136,7 +1270,7 @@ export async function buildStatus(b: Binding, draftId: string, n: number): Promi
   if (!stored.sessionId || !stored.turnId) return { kind: 'unknown', why: 'not_started' };
   const r = await storedBuildReads.receipt(b, stored.sessionId, stored.turnId);
   if (r === 'unreadable' || r === null) return { kind: 'unknown', why: 'receipt' };
-  // Only the ledger's own open states are running; a state this page does not know is not taken for running (C9).
+  // Only the ledger's own open states are running; a state this page does not know is not taken for running.
   if (!r.ended) return RUNNING.includes(r.state) ? { kind: 'running' } : { kind: 'unknown', why: 'receipt' };
   if (r.state !== 'completed') return { kind: 'failed', code: r.code };
   const tr = await storedBuildReads.transcript(b, stored.sessionId);
@@ -1150,7 +1284,7 @@ export async function buildStatus(b: Binding, draftId: string, n: number): Promi
 /**
  * The stored user prompt of one attempt, whatever its turn's state (running, failed or completed): a reload restores the draft's
  * inputs from it (recover.ts) without waiting for the turn to end. 'none': no stored ask names that attempt; 'unreadable'
- * (C9) when the store, the session or its transcript cannot say yet, or the turn has not been sent (its prompt may be out).
+ * when the store, the session or its transcript cannot say yet, or the turn has not been sent (its prompt may be out).
  */
 export async function attemptPrompt(b: Binding, draftId: string, n: number): Promise<{ text: string } | 'none' | 'unreadable'> {
   const stored = storedAsk(placeOfAttempt(b, draftId, n));
@@ -1185,9 +1319,7 @@ export function bindingOfRecord(r: { compId: string; path?: string | null; realm
   if (!att && rows.filter((c) => str(c.id) === r.compId).length > 1) return 'unknown';
   const row = rows.find((c) => str(c.id) === r.compId && (!att || str(c.project_id) === att.project));
   if (!row) {
-    const pages = rec(body.pagination).totalPages;
-    const whole = typeof pages === 'number' ? pages <= 1 : (body.computers as unknown[]).length < 100;
-    return whole ? null : 'unknown';
+    return wholeFirstPage(body) ? null : 'unknown';
   }
   const project = str(row.project_id);
   if (!project) return 'unknown';
@@ -1196,5 +1328,5 @@ export function bindingOfRecord(r: { compId: string; path?: string | null; realm
 
 export const useAliasCreate = () => source.useMutation<unknown, { compId: string; target: string; alias?: string; exec: number }>('aliasCreate');
 export const useAliasState = () => source.useMutation<unknown, { id: string; enabled: boolean }>('aliasState');
-export const useAliasRemove = () => source.useMutation<unknown, { id: string }>('aliasRemove');
+export const useAliasRemove = () => source.useMutation<unknown, { id: string; compId: string }>('aliasRemove');
 export const useSettle = () => source.useMutation<{ outcome: string; revision?: string }, { compId: string; opId: string; sentAfter: number; target?: Target; exec: number; still?: () => boolean }>('settle');

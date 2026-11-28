@@ -17,7 +17,7 @@ import { RunIt } from './RunIt';
 import { useRunScript } from './runScript';
 import { SettingsTab } from './SettingsTab';
 import { TestTab } from './TestTab';
-import { useEditor } from './useEditor';
+import { useEditor, type DraftStore } from './useEditor';
 import s from './parts.module.css';
 
 const TABS = ['overview', 'code', 'test', 'settings'] as const;
@@ -27,9 +27,11 @@ export interface DetailProps {
   comp: CompScripts;
   onChanged: () => unknown;
   onDeleted: () => void;
+  /** The page's kept drafts: a changed script keeps its text while another one is open. */
+  drafts?: DraftStore;
 }
 
-export function Detail({ item, comp, onChanged, onDeleted }: DetailProps) {
+export function Detail({ item, comp, onChanged, onDeleted, drafts }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const [tabParam, setTab] = useSearchParam('tab');
@@ -68,7 +70,7 @@ export function Detail({ item, comp, onChanged, onDeleted }: DetailProps) {
       setDelParam(undefined, { replace: true });
     }
   }, [delParam, setDelParam, setTab]);
-  const ed = useEditor(item, comp, onChanged, t as never);
+  const ed = useEditor(item, comp, onChanged, t as never, drafts);
   const failures = useFailures(item.id, !!comp.caps?.executions && item.status === 'failing');
   const w = writable(item, comp.caps);
   const failing = item.status === 'failing';
@@ -93,7 +95,7 @@ export function Detail({ item, comp, onChanged, onDeleted }: DetailProps) {
         <InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} />
         {ed.out?.kind !== 'pending' ? (
           <>
-            <Button variant="ghost" size="sm" onPress={ed.discard} isDisabled={!ed.dirty}>
+            <Button variant="ghost" size="sm" onPress={ed.discard} isDisabled={!ed.dirty || ed.locked}>
               {t('code.discard')}
             </Button>
             {/* Mod+S saves from the editor (CodeTab onSave), not from this button: the badge shows it, nothing announces it here. */}
@@ -135,11 +137,11 @@ export function Detail({ item, comp, onChanged, onDeleted }: DetailProps) {
           { id: 'overview', label: t('tab.overview'), content: <Stack gap={4}><OverviewTab item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt item={item} comp={comp} /></Stack> },
           { id: 'code', label: t('tab.code'), content: <CodeTab item={item} comp={comp} ed={ed} /> },
           { id: 'test', label: t('tab.test'), content: <TestTab key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={() => setTryIt(0)} /> },
-          { id: 'settings', label: t('tab.settings'), content: <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={onDeleted} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} /> },
+          { id: 'settings', label: t('tab.settings'), content: <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} /> },
         ]}
         footer={saveBar ?? undefined}
       />
-      <AiDrawer isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} onUse={(code) => { ed.setText(code); setTab('code', { replace: true }); }} />
+      <AiDrawer isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} canUse={!ed.locked} onUse={(code) => { if (ed.setText(code)) setTab('code', { replace: true }); }} />
     </>
   );
 }

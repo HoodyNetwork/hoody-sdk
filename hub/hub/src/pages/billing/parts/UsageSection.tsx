@@ -106,9 +106,12 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
           disabledReason={t('mkt.suspended')}
           onPress={() =>
             go(
+              // upPlan is a version id: an exact link opens that version or says it is gone, never another entry
+              // whose family id happens to match (as the Plans columns' links).
               links.checkout('upgrade', {
                 sub: r.sub,
                 plan: r.upPlan,
+                exact: true,
                 view: 'wallet',
               }),
             )

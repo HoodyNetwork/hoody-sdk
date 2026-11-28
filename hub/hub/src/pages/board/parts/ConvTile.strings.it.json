@@ -1,0 +1,15 @@
+{
+  "conv.needs": "Serve il tuo aiuto",
+  "conv.running": "In esecuzione",
+  "conv.opening": "Apertura della conversazione",
+  "conv.placeholder": "Scrivi al tuo agente",
+  "conv.send.notSent": "Non inviato. Non è stato eseguito nulla.",
+  "conv.send.again": "Invia ora",
+  "conv.send.unknown": "Il messaggio potrebbe già essere stato inviato. Controlla la chat prima di inviarlo di nuovo.",
+  "conv.send.dismiss": "Smetti di seguire",
+  "conv.send.dismissed": "Se è stato inviato, comparirà nella chat.",
+  "conv.send.held": "Controlla prima la chat. Il tuo ultimo messaggio potrebbe già essere stato inviato",
+  "conv.send.unresolved": "L'esito dell'invio di un messaggio precedente in questa chat è ancora incerto. Verificalo prima.",
+  "conv.stop.unknown": "La richiesta di fermare il turno potrebbe essere andata a buon fine. La chat mostra quando il turno termina.",
+  "conv.stop.refused": "Il turno non è stato fermato."
+}

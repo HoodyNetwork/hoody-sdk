@@ -1,7 +1,7 @@
 // The open chat on /ai/c/<sid>, through the tab's routes on real core
 // (fixture transport). The ACTIVE source comes from the chat's own reference and the computer the top bar shows (a provider
 // registered as Ask registers its own); the transcript and its gate show; Send, Stop and the gate's buttons act only when the
-// source's capability allows and otherwise say why; an outcome without proof stays "may have gone through" (C9). Details holds
+// source's capability allows and otherwise say why; an outcome without proof stays "may have gone through". Details holds
 // Usage, read for this chat's id and realm; leaving the chat lets the source go; with no source the chat's header says why.
 import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply, type FixtureRequest } from '@core';
 import { setRealm } from '@core/ctx';
@@ -162,7 +162,7 @@ afterEach(() => {
 });
 
 describe('the open chat', () => {
-  it('a chat that cannot be read shows its reason first and "Can\'t reach", never an empty Idle chat (C9)', async () => {
+  it('a chat that cannot be read shows its reason first and "Can\'t reach", never an empty Idle chat', async () => {
     const why = "Can't reach the agent on atlas.";
     const down: ConvSnapshot = { facts: { ...FACTS, reach: 'unreachable', state: 'loading', turn: false, gate: 'none' }, title: null, blocks: [{ k: 'line', key: 'reach', text: why, tone: 'bad' }], gates: [], meta: { computer: HANDLE, realm: PERSONAL, status: 'unreachable' } };
     provideActiveConversations(provider(down).p);
@@ -173,7 +173,7 @@ describe('the open chat', () => {
     expect(screen.queryByText(head['head.status.running'])).toBeNull();
   });
 
-  // Triage 9a: a chat whose history is still being read says so; it is never drawn as an empty chat or as one that can't be read.
+  // A chat whose history is still being read says so; it is never drawn as an empty chat or as one that can't be read.
   it('a chat still being read shows "Reading this chat…" and a skeleton, never an empty chat or "can\'t be read"', async () => {
     const reading: ConvSnapshot = { facts: { ...FACTS, state: 'loading', turn: false, gate: 'none' }, title: null, blocks: [], gates: [], meta: { computer: HANDLE, realm: PERSONAL, status: 'loading' } };
     provideActiveConversations(provider(reading).p);
@@ -441,7 +441,7 @@ describe('the open chat', () => {
   });
 });
 
-// The chat sends, stops and decides through its active source, and only once per press (C9).
+// The chat sends, stops and decides through its active source, and only once per press.
 const LIVE: CapFacts = { ...FACTS, mode: 'active', approval: 'default', prereq: { journal: true, recovery: true, attachment: true, approver: 'notNeeded' } };
 const IDLE: ConvSnapshot = { ...SNAP, facts: { ...LIVE, state: 'idle', turn: false, gate: 'none' }, gates: [], meta: { computer: HANDLE, realm: PERSONAL, status: 'idle' } };
 const RUNNING: ConvSnapshot = { ...IDLE, turnId: 'T1', facts: { ...IDLE.facts, state: 'running', turn: true }, meta: { computer: HANDLE, realm: PERSONAL, status: 'running' } };
@@ -457,7 +457,7 @@ const box = () => screen.getByRole('textbox', { name: kc['agent.composer'] }) as
 const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
 const sendButton = () => screen.getByRole('button', { name: kc['agent.send'] });
 
-describe('sending, stopping and deciding on /ai/c (C9)', () => {
+describe('sending, stopping and deciding on /ai/c', () => {
   it('Send sends the draft once and clears it when the agent took it', async () => {
     const h = provider(IDLE);
     provideActiveConversations(h.p);
@@ -1341,10 +1341,10 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
   });
 });
 
-// AI-5b-2 Part B: "Auto-approve this reply" in the composer's Send menu. One pick is one send carrying it; Send stays plain;
+// "Auto-approve this reply" in the composer's Send menu. One pick is one send carrying it; Send stays plain;
 // Strict hides it; a running turn shows it disabled with the reason; a refused auto send's Send it now asks for it again,
 // only while the draft is still the refused text.
-describe('AI-5b-2 Auto-approve this reply in the Send menu', () => {
+describe('Auto-approve this reply in the Send menu', () => {
   const sendMenu = () => screen.queryByRole('button', { name: kc['agent.sendMenu'] });
   const pick = async () => {
     await act(async () => { fireEvent.click(sendMenu()!); });
@@ -1434,7 +1434,7 @@ describe('AI-5b-2 Auto-approve this reply in the Send menu', () => {
     expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.' });
     expect(h.ops.send.mock.calls[1]![1], 'text written while pending goes plain').toBeUndefined();
   });
-  it('an unknown auto send holds Send like any other (C9): nothing offers it again', async () => {
+  it('an unknown auto send holds Send like any other: nothing offers it again', async () => {
     const h = provider(IDLE, { ops: { send: vi.fn<Ops['send']>(async () => ({ k: 'unknown' })) } });
     provideActiveConversations(h.p);
     await open(chat());
@@ -1451,7 +1451,7 @@ describe('AI-5b-2 Auto-approve this reply in the Send menu', () => {
   });
 });
 
-describe('AI-11b-2 Remove what follows on a finished reply (the turn menu in the open chat)', () => {
+describe('Remove what follows on a finished reply (the turn menu in the open chat)', () => {
   const THREE: ConvSnapshot = {
     ...SNAP,
     facts: { ...FACTS, mode: 'active', state: 'idle', turn: false, gate: 'none', completedTurns: 3 },
@@ -1465,7 +1465,9 @@ describe('AI-11b-2 Remove what follows on a finished reply (the turn menu in the
       { k: 'reply', key: 'r3', text: 'All green.', streaming: false, final: true, cost: null, at: 6000, turn: 2 },
     ],
   };
-  const KEY = attemptKey({ computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id });
+  // Built when each test starts: the key names the account shown then (closeAttempts.ts attemptKey).
+  let KEY = '';
+  beforeEach(() => { KEY = attemptKey({ computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id }); });
   // The tab's trim records outlive a page (by design): a record one test leaves must not lock the next.
   afterEach(() => { const a = trimAttempts.get(KEY); if (a) trimAttempts.end(a, 'failed'); });
   const trims = () => sent.filter((r) => r.method === 'POST' && /\/sessions\/[^/]+\/trim$/.test(r.path));
@@ -1550,7 +1552,7 @@ describe('AI-11b-2 Remove what follows on a finished reply (the turn menu in the
     expect(trimAttempts.get(KEY)).toBeUndefined();
   });
 
-  it('a lost answer is unknown (C9): the chat is not reloaded, the item stays for Check again, and nothing is sent twice', async () => {
+  it('a lost answer is unknown: the chat is not reloaded, the item stays for Check again, and nothing is sent twice', async () => {
     const h = await boot(THREE, [trimRule(() => answers.lost(50)), transcriptRule(3)]);
     await pressItem(1);
     await confirm();
@@ -1683,7 +1685,7 @@ describe('AI-11b-2 Remove what follows on a finished reply (the turn menu in the
   });
 });
 
-describe('AI-11a-2 Fork from here on a finished reply (the turn menu in the open chat)', () => {
+describe('Fork from here on a finished reply (the turn menu in the open chat)', () => {
   const FOUR: ConvSnapshot = {
     ...SNAP,
     facts: { ...FACTS, mode: 'active', state: 'idle', turn: false, gate: 'none', completedTurns: 2 },
@@ -2008,7 +2010,7 @@ describe('AI-11a-2 Fork from here on a finished reply (the turn menu in the open
   });
 });
 
-describe('a Stop without an answer on /ai/c is said once (C9)', () => {
+describe('a Stop without an answer on /ai/c is said once', () => {
   it('while the transcript says it (a stop line with Check again) the composer adds no note; once the line is gone the note is back', async () => {
     const h = provider(RUNNING, { ops: { stop: vi.fn<Ops['stop']>(async () => ({ k: 'unknown' })) } });
     provideActiveConversations(h.p);

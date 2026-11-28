@@ -1,6 +1,6 @@
 // A row's "⋯" is the web's button "Row actions" (IconButton label table.rowActions): a reader (and a replayed shot, e.g.
 // `role=row[name=/OpenAI/] >> role=button[name="Row actions"]`) finds it under its row, and pressing it opens the row's
-// menu. Before, the terminal drew the ⋯ as plain text with no node.
+// menu. The ⋯ is never plain text with no node.
 import { expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

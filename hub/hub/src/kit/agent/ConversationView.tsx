@@ -37,7 +37,6 @@ export interface ConversationViewProps {
   top?: ReactNode;
   /** The header's own buttons (Add to Board, the ⋯ menu). */
   actions?: ReactNode;
-  agentUrl?: string;
   /** The person is typing in a field the host owns (the composer): a gate arriving does not take focus. */
   typing?: boolean;
   empty?: ReactNode;
@@ -151,7 +150,7 @@ export function ConversationView(p: ConversationViewProps) {
         main={(
           <>
             <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
-            <SessionView source={source} size={size} agentUrl={p.agentUrl} typing={p.typing || editing} empty={p.empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} />
+            <SessionView source={source} size={size} typing={p.typing || editing} empty={p.empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} />
             {/* As wide as the thread above it, centred: a wide screen does not stretch the composer past the transcript. */}
             {p.composer != null && p.composer !== false && (
               <div className={s.composerLane} data-composer-lane="">

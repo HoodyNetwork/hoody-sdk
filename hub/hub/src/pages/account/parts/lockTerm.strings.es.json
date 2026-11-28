@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "El Hub de la terminal no se puede bloquear con un código.",
+  "term.lock.reason": "El código bloquea el Hub web en el navegador donde lo configuras.",
+  "term.lock.what": "bloqueo con código"
+}

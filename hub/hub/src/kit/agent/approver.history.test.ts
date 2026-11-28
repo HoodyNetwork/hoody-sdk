@@ -1,4 +1,4 @@
-// Vitest: the historical failures of the lease design as named regressions, each
+// Vitest: the lease timing cases as named tests, each
 // against the real manager over the fake daemon, which samples the time at a request's ENTRY and may process the request much later.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKEW, TTL, type Custody } from './approver-custody';

@@ -151,15 +151,15 @@ const withEndpoint = (rev: string | null, readDelayMs?: number) => ({
 // The gateway at the computer-binding contract (session protocol 3 + the four ask capabilities): the settings chat opens only on it.
 const versionBase = { session_protocol_version: 3, capabilities: [...['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding'].map((name) => ({ name, supported: true, available: true })), { name: 'provider_oauth_device', supported: true, available: true }, { name: 'jev_realm_settings', supported: true, available: true }, { name: 'acp_default', supported: true, available: true }] };
 
-const claudeRow = (over: Record<string, unknown> = {}) => ({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ready', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true, ...over }] } });
+const claudeRow = (over: Record<string, unknown> = {}) => ({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true, ...over }] } });
 
 const spendRows = {
   rollup: [
-    { Model: 'hoody-ai/hoody-free', Provider: 'hoody-ai', Calls: 412, SuccessRate: 0.99, TotalCostUSD: 0 },
-    { Model: 'openai/gpt-5', Provider: 'openai', Calls: 63, SuccessRate: 0.97, TotalCostUSD: 4.82 },
-    { Model: 'openai/gpt-5-mini', Provider: 'openai', Calls: 130, SuccessRate: 1, TotalCostUSD: 0.004 },
-    { Model: 'openai/gpt-4-turbo', Provider: 'openai', Calls: 3, SuccessRate: 0.66, TotalCostUSD: 0.11 },
-    { Model: 'openai/gpt-3.5-turbo', Provider: 'openai', Calls: 9, SuccessRate: 1, TotalCostUSD: 0 },
+    { Model: 'hoody-ai/hoody-free', Provider: 'hoody-ai', Calls: 412, Successes: 408, SuccessRate: 0.99, TotalCostUSD: 0, AvgLatencyMs: 820, CostPerSuccessUSD: 0 },
+    { Model: 'openai/gpt-5', Provider: 'openai', Calls: 63, Successes: 61, SuccessRate: 0.97, TotalCostUSD: 4.82, AvgLatencyMs: 1900, CostPerSuccessUSD: 0.079 },
+    { Model: 'openai/gpt-5-mini', Provider: 'openai', Calls: 130, Successes: 130, SuccessRate: 1, TotalCostUSD: 0.004, AvgLatencyMs: 640, CostPerSuccessUSD: 0.00003 },
+    { Model: 'openai/gpt-4-turbo', Provider: 'openai', Calls: 3, Successes: 2, SuccessRate: 0.66, TotalCostUSD: 0.11, AvgLatencyMs: 2400, CostPerSuccessUSD: 0.055 },
+    { Model: 'openai/gpt-3.5-turbo', Provider: 'openai', Calls: 9, Successes: 9, SuccessRate: 1, TotalCostUSD: 0, AvgLatencyMs: 700, CostPerSuccessUSD: 0 },
   ],
 };
 // 30 days shows fewer models than 7 days here, so a period change (and a reload that keeps it) is observable.
@@ -171,8 +171,12 @@ const computer = { id: atlas.id, name: atlas.name, realmIds: [...atlas.realm_ids
 const chk = { effective: { enabled: true, usable: true, key_ready: true, model: 'hoody-ai/hoody-decide' } };
 const jevModels = { models: [{ spec: 'hoody-ai/hoody-decide', display_name: 'Hoody safety checker', key_set: true }, { spec: 'openai/gpt-5-mini', display_name: 'GPT-5 mini', key_set: true }] };
 
+// What a setup terminal printed for a sign-in, as its byte output reads (colour codes included): the page shows the link.
+const SIGN_IN_OUTPUT = 'ada@atlas:~$ claude auth login\r\nOpening browser to sign in…\r\nIf the browser didn\'t open, visit: \u001b[34mhttps://claude.com/cai/oauth/authorize?code=true&client_id=00000000-0000-4000-8000-000000000000&response_type=code&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&scope=user%3Aprofile+user%3Ainference&code_challenge=FixtureChallengeGhIjKlMnOpQrStUvWxYz012345_-&code_challenge_method=S256&state=FixtureStateZyXwVuTsRqPoNmLkJiHgFeDcBa9876_-\u001b[39m\r\nPaste code here if prompted > ';
+
 const terminal = {
   termCaps: done({ ok: true }),
+  termRaw: done(SIGN_IN_OUTPUT),
   termSessions: done({ items: [] }),
   termCreate: done({ status: 'ok', terminal_id: '15001', incarnation: 'inc-1' }),
   termWait: done({}),
@@ -478,7 +482,12 @@ export default defineFixtures({
       acp: ok(claudeRow()),
       acpDefault: ok({ delegated_agent: 'claude' }),
     },
+    // Claude Code's read answers late, and says the agent has no Claude Code: a connect drawer opened at Anthropic before
+    // it lands opens on the plan, then falls back to the key step.
+    claudeLate: { ...base, acp: { data: { status: 'ok', report: { agents: [] } }, delayMs: 2500 } },
     claudeSignedOut: { ...base, acp: ok(claudeRow({ logged_in: 'logged_out', login_verified: false, startable: false, login_hint: 'claude auth login' })) },
+    // The same, on a terminal whose output shows no sign-in link (the page says so and keeps the terminal as the way).
+    claudeNoLink: { ...base, acp: ok(claudeRow({ logged_in: 'logged_out', login_verified: false, startable: false, login_hint: 'claude auth login' })), termRaw: done('ada@atlas:~$ claude auth login\r\n') },
     // The agent already shows what the read-back looks for: a model pick, a stored key, a signed-out account.
     echo: {
       ...base,

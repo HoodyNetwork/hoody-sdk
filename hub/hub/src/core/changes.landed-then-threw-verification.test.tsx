@@ -58,7 +58,7 @@ describe('a refused turn re-reads at the deadline it saw', () => {
   });
   afterEach(() => { setChangeStoreAdapter(null); C.resetChanges(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  it('p1 (a): the arm\'s own read fails once after a refused write: the re-read stays at the deadline the turn saw, and both older holds convert and show', async () => {
+  it('the arm\'s own read fails once after a refused write: the re-read stays at the deadline the turn saw, and both older holds convert and show', async () => {
     liveAndIdle(3000);
     const a = adapter((n) => (n === 1 ? 'refuse' : 'ok'), (n, fail) => { if (n === 1) fail(1); });
     await expect(underChangeStore(() => 0)).rejects.toThrow();
@@ -69,21 +69,21 @@ describe('a refused turn re-reads at the deadline it saw', () => {
     await vi.advanceTimersByTimeAsync(800);
     shownBoth();
   });
-  it('p1b (a, landed-then-threw): the verification read and the arm\'s read both fail: the re-read still comes at the deadline and shows both', async () => {
+  it('the verification read and the arm\'s read both fail: the re-read still comes at the deadline and shows both', async () => {
     liveAndIdle(3000);
     adapter((n) => (n === 1 ? 'land-throw' : 'ok'), (n, fail) => { if (n === 1) fail(2); });
     await expect(underChangeStore(() => 0)).rejects.toThrow();
     await vi.advanceTimersByTimeAsync(3300);
     shownBoth();
   });
-  it('p2 (b): the live stamp goes stale before the arm runs (a slow refused write): one re-read now converts and shows both', async () => {
+  it('the live stamp goes stale before the arm runs (a slow refused write): one re-read now converts and shows both', async () => {
     liveAndIdle(3000);
     adapter((n) => (n === 1 ? 'refuse' : 'ok'), (n) => { if (n === 1) vi.setSystemTime(Date.now() + 4000); });
     await expect(underChangeStore(() => 0)).rejects.toThrow();
     await vi.advanceTimersByTimeAsync(200);
     shownBoth();
   });
-  it('p3 (bound): a lasting refusal whose stamp goes stale before the arm makes one more attempt, writes nothing and leaves no timer', async () => {
+  it('a lasting refusal whose stamp goes stale before the arm makes one more attempt, writes nothing and leaves no timer', async () => {
     liveAndIdle(3000);
     const before = rawStr();
     const a = adapter(() => 'refuse', (n) => { if (n === 1) vi.setSystemTime(Date.now() + 4000); });
@@ -94,7 +94,7 @@ describe('a refused turn re-reads at the deadline it saw', () => {
     expect(rawStr()).toBe(before);
     expect(vi.getTimerCount()).toBe(0);
   });
-  it('p3b (bound): a lasting refusal with storage that stays unreadable after the turn: one timer at the deadline, then nothing, no write', async () => {
+  it('a lasting refusal with storage that stays unreadable after the turn: one timer at the deadline, then nothing, no write', async () => {
     liveAndIdle(3000);
     const before = rawStr();
     let broken = false;
@@ -106,7 +106,7 @@ describe('a refused turn re-reads at the deadline it saw', () => {
     expect(rawStr()).toBe(before);
     expect(vi.getTimerCount()).toBe(0);
   });
-  it('p4: a refused turn that saw no live stamp still arms nothing, even when its arm cannot read', async () => {
+  it('a refused turn that saw no live stamp still arms nothing, even when its arm cannot read', async () => {
     put([older('lock:f3p.idle', 'Didle')]);
     const a = adapter(() => 'refuse', (n, fail) => { if (n === 1) fail(1); });
     await expect(underChangeStore(() => 0)).rejects.toThrow();
@@ -114,7 +114,7 @@ describe('a refused turn re-reads at the deadline it saw', () => {
     expect(a.writes()).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
   });
-  it('p5: the live record is gone before the arm runs and nothing older is left: no re-read', async () => {
+  it('the live record is gone before the arm runs and nothing older is left: no re-read', async () => {
     put([older('lock:f3p.live', 'Dlive', { pending: false, keyBytes: 'kb-old', sending: { tab: 'otherTab', at: Date.now() - SENDING_STALE_MS + 3000 } })]);
     // The other tab finishes its send and removes the record while this turn's write is refused.
     const a = adapter(() => 'refuse', (n) => { if (n === 1) localStorage.setItem(CHANGE_STORE_KEY, '[]'); });

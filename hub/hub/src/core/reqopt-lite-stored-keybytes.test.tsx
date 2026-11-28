@@ -33,7 +33,7 @@ function plantKeyBytes(bytes: string, extra: Array<Record<string, unknown>> = []
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-describe('reqopt-lite-stored-keybytes X1-lite: stored keyBytes are stripped in place', () => {
+describe('reqopt-lite-stored-keybytes: stored keyBytes are stripped in place', () => {
   const route = defineRoute({ method: 'POST', path: '/rsec1/idem', scope: 'agent', body: ['n', 'password'], idem: true, secret: ['password'] });
   const m = defineMutation<{ n: number; password: string }>(route, { input: (v) => ({ body: v }), lock: 'rsec1.idem', lockKey: (v) => ({ n: v.n }), page: 'programs' });
 
@@ -87,8 +87,9 @@ describe('reqopt-lite-stored-keybytes X1-lite: stored keyBytes are stripped in p
     boot({ realm: R1 });
     onFetch(() => ({ status: 502, body: {} }));
     await m.run({ n: 2, password: 'pw-two' });
-    // A current-format record (fmt): the c3 chain converts a record with no fmt (an older build's) at the turn's start.
-    const foreign = { id: 'other-account\u0001s:x\u0000d', pending: true, key: 'k-foreign', t: 7, fmt: CHANGE_FMT };
+    // A current-format record (fmt, and held with its incarnation and nonce): the c3 chain converts a record with no fmt
+    // (an older build's) at the turn's start, and so a held one with no incarnation (changes.ts olderRecord).
+    const foreign = { id: 'other-account\u0001s:x\u0000d', pending: true, key: 'k-foreign', t: 7, fmt: CHANGE_FMT, inc: 'i-foreign', nonce: 'n-foreign' };
     plantKeyBytes('b'.repeat(64), [{ ...foreign, keyBytes: 'c'.repeat(64) }]);
     const mine = stored().find((r) => r.id !== foreign.id)!;
     C.reloadChangesForTests();
@@ -110,7 +111,7 @@ describe('reqopt-lite-stored-keybytes X1-lite: stored keyBytes are stripped in p
   });
 });
 
-describe('reqopt-lite-stored-keybytes B: no digest of secret variables is stored', () => {
+describe('reqopt-lite-stored-keybytes: no digest of secret variables is stored', () => {
   it('a password change under a lockKey: two passwords give the same id and record, and no keyBytes is stored', async () => {
     const route = defineRoute({ method: 'POST', path: '/rsec1/pw', scope: 'agent', body: ['user', 'password'], secret: true, idem: true });
     const m = defineMutation<{ user: string; password: string }>(route, { input: (v) => ({ body: v }), lock: 'rsec1.pw', lockKey: (v) => ({ user: v.user }), page: 'programs' });

@@ -3,16 +3,20 @@
 import { render, renderPage, screen, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
+import { utcMoment } from './logic';
 import { LISTINGS_OPEN_NOTICE } from './open-notice';
 import { OpenNotice } from './parts/OpenNotice';
 import strings from './strings.en.json';
 
-const t = ((k: keyof typeof strings) => strings[k]) as never;
-const SENTENCE = 'Server plans and bare-metal servers open for orders on Wednesday 18 November at 20:00 UTC.';
+const t = ((k: keyof typeof strings, v?: Record<string, string>) => strings[k].replace(/\{\{(\w+)\}\}/g, (_, n: string) => v?.[n] ?? '')) as never;
+const SENTENCE = 'Demand is very high and server stock is running low. New servers are added as fast as we can.';
 
 describe('the listings announcement', () => {
-  it('says the one sentence', () => {
-    expect(strings['band.listingsOpen']).toBe(SENTENCE);
+  it('says the one sentence, with no date in it', () => {
+    expect(strings['band.lowStock']).toBe(SENTENCE);
+    expect(strings['band.lowStock']).not.toMatch(/\{\{|\d{4}|UTC/);
+    // The hold banner's deadline uses the same date style (no weekday, no day-month order of its own).
+    expect(utcMoment('2026-12-01T00:00:00Z')).toBe('Dec 1, 2026 UTC');
   });
 
   it('on: the sentence in a status band, no alert, no button', () => {

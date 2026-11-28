@@ -5,12 +5,12 @@
  Bots                  │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
  Board                 │  atlas · Changed 12 minutes ago
  Demo                  │
- Vault                 │                           ┌─────────────────────────────────────────┐
-                       │                           │ This note has no web address right now. │
-On atlas ▾             │                           └─────────────────────────────────────────┘
- Programs              │
- Schedules             │
- Scripts               │
+ Vault                 │             ┌─────────────────────────────────────────────────────────────────────┐
+                       │             │ This note has no web address right now.                             │
+On atlas ▾             │             │                                                                     │
+ Programs              │             │ Its computer has no web address yet, so its Notes cannot be opened  │
+ Schedules             │             │ from here. Refresh in a moment, or check the computer in Computers. │
+ Scripts               │             └─────────────────────────────────────────────────────────────────────┘
  Logs                  │
  Tunnels               │
 ▌Notes                 │

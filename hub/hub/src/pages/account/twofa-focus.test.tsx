@@ -98,7 +98,7 @@ describe('what a refusal blames: backup-capable drawer (Turn off / gate off)', (
     await act(async () => { fireEvent.change(s.pw(), { target: { value: 'a' } }); fireEvent.change(s.pw(), { target: { value: 'ab' } }); await flush(); });
     expect(document.activeElement).toBe(s.pw());
   });
-  it('SEQ both empty, then the password typed and sent with the code still missing: the focus goes to the code', async () => {
+  it('both empty, then the password typed and sent with the code still missing: the focus goes to the code', async () => {
     const s = await open({ outcome: 'failed', status: 401 });
     await go();
     fireEvent.change(s.pw(), { target: { value: PW } });
@@ -108,7 +108,7 @@ describe('what a refusal blames: backup-capable drawer (Turn off / gate off)', (
     expect(s.code()).toHaveAttribute('aria-invalid', 'true');
     expect(document.activeElement).toBe(s.code());
   });
-  it('SEQ wrong password twice: the focus goes to the password both times', async () => {
+  it('wrong password twice: the focus goes to the password both times', async () => {
     const s = await open([{ outcome: 'failed', status: 401 }, { outcome: 'failed', status: 401 }]);
     s.fill(PW, CODE); await go();
     expect(document.activeElement).toBe(s.pw());
@@ -116,7 +116,7 @@ describe('what a refusal blames: backup-capable drawer (Turn off / gate off)', (
     expect(s.send).toHaveBeenCalledTimes(2);
     expect(document.activeElement).toBe(s.pw());
   });
-  it('SEQ wrong password, then wrong code: the focus follows to the code', async () => {
+  it('wrong password, then wrong code: the focus follows to the code', async () => {
     const s = await open([{ outcome: 'failed', status: 401 }, { outcome: 'failed', status: 401, code: 'INVALID_OTP_CODE' }]);
     s.fill(PW, CODE); await go();
     s.fill(PW, CODE); await go();

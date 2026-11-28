@@ -17,6 +17,8 @@ export function ExportDialog({ t, snap, logs, isOpen, onClose }: { t: T; snap: S
   const src = snap.v.source;
   const x: ExportState = snap.exporting;
   const kit = isKit(src);
+  // "Everything" is a choice only where the dialog offers it: a choice kept from another source never applies here.
+  const offersAll = kit || src === 'changes';
   const working = x.status === 'working';
   const done = x.status === 'done';
   const close = () => { if (working) logs.cancelExport(); else logs.resetExport(); onClose(); };
@@ -27,12 +29,12 @@ export function ExportDialog({ t, snap, logs, isOpen, onClose }: { t: T; snap: S
       title={t('ex.title')}
       primaryLabel={done ? t('act.close') : t('ex.go')}
       busy={working}
-      onPrimary={() => { if (done) close(); else logs.startExport({ format, all: what === 'all', ips }); }}
+      onPrimary={() => { if (done) close(); else logs.startExport({ format, all: offersAll && what === 'all', ips }); }}
     >
       <div className={s.dialogBody}>
         {x.status === 'idle' || x.status === 'error' ? (
           <>
-            {(kit || src === 'changes') && (
+            {offersAll && (
               <RadioGroup label={t('ex.what')} value={what} onChange={setWhat} options={[{ value: 'view', label: t('ex.view') }, { value: 'all', label: t('ex.all') }]} />
             )}
             <RadioGroup label={t('ex.format')} value={format} onChange={setFormat} options={[{ value: 'txt', label: t('ex.txt') }, { value: 'jsonl', label: t('ex.jsonl') }]} />

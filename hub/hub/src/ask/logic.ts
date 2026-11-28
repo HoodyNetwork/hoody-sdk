@@ -13,8 +13,8 @@
 //   realmFor(input)  the session realm. 'all' becomes the pin, Global (unpinned, unrestricted) or the one realm
 //       the login and the computer share. Several shared realms are offered, never picked; 'all' is never a
 //       session realm, and nothing here switches the agent's realm.
-//   prompt(recipe, opts) / checkText(text)  the exact message sent. Recipes are fixed English with one
-//       `Reply in <language>.` line; a custom message is sent unchanged.
+//   checkText(text)  the message sent: a custom message, unchanged. The recipe ids (RECIPES) remain only to read
+//       older stored records (validRec); no recipe text is built or sent.
 //   createBody / checkStarted / turnBody / confirmBody / answerBody / cancelBody  the exact request bodies, and
 //       the binding a created session must report before anything is sent to it.
 //   reduce(state, action)  folds stream frames, replay, /state snapshots, receipts and decision answers into
@@ -25,7 +25,8 @@
 //       exactly https://<the captured computer's exec-1 host><recipe path>.
 //   store helpers  hub_ask_v1, bounded per account, holding operation references only: no prompt, reply,
 //       token, gate detail or result URL.
-import type { SignInResult } from '@core';
+import { parseAgentStatus, type SignInResult } from '@core';
+import { hash53 } from '@core/pure';
 import { addEdit, editOf, settleEdit, withoutContent, type Edit } from './edits';
 import * as A from './attach';
 import { clean, scrubSecrets } from './code';
@@ -83,6 +84,16 @@ function hex(bytes: ArrayLike<number>): string {
 export function newKey(bytes: ArrayLike<number> | null | undefined): string | null {
   return bytes && bytes.length === 16 ? 'hx-' + hex(bytes) : null;
 }
+/** The create key of a pinned chat this browser holds no record of (made on another device, or its record evicted). It is derived
+ *  from the chat's own address, so every tab and every reload that opens the chat names the same record and reaches the same journal
+ *  entries: a send whose reply was lost is found again after a reload, and two tabs that opened it before either stored a record save
+ *  one record. Never sent as a create's key (the session exists); 128 bits of a keyed hash, never one a mint gives in practice. */
+export function pinKey(account: string, computer: string, realm: string, sid: string): string {
+  const s = JSON.stringify(['pin', account, computer, realm, sid]);
+  let out = 'hx-';
+  for (const seed of [0x9e37, 0x7f4a, 0x3c6e, 0xb5a1]) out += (hash53(s, seed) >>> 0).toString(16).padStart(8, '0');
+  return out;
+}
 export function newRequestId(bytes: ArrayLike<number> | null | undefined): string | null {
   return bytes && bytes.length === 12 ? 'hx-' + hex(bytes) : null;
 }
@@ -95,17 +106,13 @@ export function newNonce(bytes: ArrayLike<number> | null | undefined): string | 
   return s;
 }
 
-// ── recipes and the prompt ──────────────────────────────────────────────────
-// The language line is the only locale-derived text in a recipe, from this allowlist.
+// ── recipes (older stored records) ───────────────────────────────────────────
+// The languages an older stored record may name (validRec reads its `l`).
 export const LANGS: Readonly<Record<string, string>> = {
   en: 'English', ar: 'Arabic', br: 'Brazilian Portuguese', bs: 'Bosnian', da: 'Danish', de: 'German',
   es: 'Spanish', fr: 'French', ja: 'Japanese', ko: 'Korean', no: 'Norwegian', pl: 'Polish',
   ru: 'Russian', th: 'Thai', zh: 'Simplified Chinese', zht: 'Traditional Chinese',
 };
-export function language(lang: unknown): string {
-  return typeof lang === 'string' && own(LANGS, lang) ? (LANGS[lang] as string) : 'English';
-}
-
 export type RecipeId = 'dashboard' | 'hello';
 export interface Recipe { readonly id: RecipeId; readonly file: string; readonly ack: boolean; readonly name: string }
 // The default recipe publishes a snapshot of the user's real computers (display name, state,
@@ -118,64 +125,6 @@ export const RECIPES: Readonly<Record<RecipeId, Recipe>> = {
 function recipe(id: unknown): Recipe | null {
   return typeof id === 'string' && own(RECIPES, id) ? RECIPES[id as RecipeId] : null;
 }
-export function recipePath(id: unknown, nonce: unknown): string | null {
-  const r = recipe(id);
-  return r && is(NONCE, nonce) ? '/api/hoody-start-' + nonce + '/' + r.file : null;
-}
-function publishLines(r: Recipe, nonce: string): string[] {
-  const f = r.file;
-  return [
-    'Publish it with Hoody Exec instance 1 on this computer as a new script at',
-    'api/hoody-start-' + nonce + '/' + f + '.js, answering at',
-    '/api/hoody-start-' + nonce + '/' + f + '. Use the default serverless mode.',
-    // Exec's return contract (hoody-exec's response types: it serves a returned object as
-    // JSON and a string that starts as HTML as text/html).
-    'The script must return the finished page as one string that starts with',
-    '<!DOCTYPE html>; Exec serves that as text/html. Do not return an object such as',
-    '{status, headers, body}: Exec sends any returned object as JSON.',
-    'Do not replace existing files or services, and do not change link permissions.',
-  ];
-}
-const CLOSE = [
-  'Check that the link answers with Content-Type text/html and shows the page itself, not JSON.',
-  'If you cannot finish, explain what remains.',
-  'End your final reply with the full HTTPS link on its own line.',
-];
-/** The exact text a recipe sends, or null. */
-export function prompt(id: unknown, o: { nonce?: unknown; lang?: unknown; realm?: unknown } = {}): string | null {
-  const r = recipe(id);
-  if (!r || !is(NONCE, o.nonce)) return null;
-  if (o.realm !== 'global' && !is(REALM, o.realm)) return null;
-  let lines: string[];
-  if (r.id === 'dashboard') {
-    lines = [
-      // No realm id in any prompt (the page must not carry one): the session is already bound to it.
-      'Build a one-page HTML dashboard of my Hoody computers ' + (o.realm === 'global' ? 'in my account.' : "in this session's realm."),
-      'Title it "My computers".',
-      '',
-      'Read my computer list once, now. Embed only these four fields per computer: its',
-      'display name, its current state, its size and its server region. No other field',
-      "goes into the script's data or the page: no server or host names, computer, project",
-      'or realm IDs, addresses, links to my computers or their programs, tokens, keys,',
-      'passwords or email addresses. Show the time of this snapshot.',
-      '',
-      'The page must be static HTML: it must not call the Hoody API, read credentials or',
-      'load anything from the network when it is opened.',
-      '',
-    ].concat(publishLines(r, o.nonce));
-  } else {
-    lines = [
-      'Make a small greeting endpoint on this computer.',
-      'It answers with a short HTML page that says "Hello from Hoody" and shows the',
-      'time the request was answered.',
-      'Do not include tokens, keys, passwords, account details, server or host names,',
-      'computer, project or realm IDs, addresses or links to my computers in the page.',
-      '',
-    ].concat(publishLines(r, o.nonce));
-  }
-  return lines.concat([''], CLOSE, ['Reply in ' + language(o.lang) + '.']).join('\n');
-}
-
 // A custom message is sent byte for byte as typed. The bound counts code points, the same unit the composer's
 // counter shows.
 export function textLength(s: string): number {
@@ -196,7 +145,10 @@ export function checkText(s: unknown): 'EMPTY' | 'TOO_LONG' | null {
 export type Readiness =
   | { state: 'unsupported' }
   | { state: 'identity' }
-  | { state: 'otherAccount' }
+  /** The agent names another account. `replace`: this agent can replace that sign-in from the Hub when Hoody no longer accepts it
+   *  (/version lists replace_dead_login, and the sign-in is one stored on the computer). `rejected`: the agent's status says
+   *  Hoody refused it. Both only choose what the dock offers and says: the agent asks Hoody itself before it replaces anything. */
+  | { state: 'otherAccount'; replace: boolean; rejected: boolean }
   | { state: 'login'; renew: boolean; pinned: string | null }
   | { state: 'ready'; owner: string; restricted: boolean; loginRealms: string[] | null; pinned: string | null };
 
@@ -229,20 +181,16 @@ function pinOf(version: unknown, status: unknown): string | null {
 }
 export function readiness(version: unknown, status: unknown, account: unknown): Readiness {
   if (!capsOk(version)) return { state: 'unsupported' };
-  if (!isObj(status) || typeof account !== 'string' || !account) return { state: 'identity' };
-  const acct = status.account_id == null ? '' : String(status.account_id);
-  const rejected = isObj(status.last_error) && status.last_error.credential_rejected === true;
-  // Another account first: a signed-out agent that still names another account is refused here, not offered
-  // a sign-in the agent would refuse (agent_login_conflict).
-  if (acct && acct !== account) return { state: 'otherAccount' };
-  if (status.auth_active !== true) return { state: 'login', renew: false, pinned: pinOf(version, status) };
-  if (rejected) return acct === account ? { state: 'login', renew: true, pinned: pinOf(version, status) } : { state: 'identity' };
-  if (!acct || status.identity_unavailable === true || typeof status.owner_fingerprint !== 'string' || !status.owner_fingerprint) return { state: 'identity' };
-  if (status.restriction !== 'none' && status.restriction !== 'realms') return { state: 'identity' };
-  const restricted = status.restriction === 'realms';
-  const ids = Array.isArray(status.realm_ids) ? (status.realm_ids as unknown[]).filter((r): r is string => is(REALM, r)) : [];
-  if (restricted && !ids.length) return { state: 'identity' };
-  return { state: 'ready', owner: status.owner_fingerprint, restricted, loginRealms: restricted ? ids : null, pinned: pinOf(version, status) };
+  // Core's one status parser (core/agent-status.ts): a status it cannot read (an array, auth_active not a boolean,
+  // account_id not a string) is 'identity', never a sign-in offer.
+  const p = parseAgentStatus(status, account);
+  switch (p.login) {
+    case 'identity': return { state: 'identity' };
+    // An agent with replace_dead_login can be asked to replace another account's stored login.
+    case 'account': return { state: 'otherAccount', replace: capOn(version, 'replace_dead_login') && (status as Rec).source === 'stored', rejected: p.rejected };
+    case 'login': return { state: 'login', renew: p.renew, pinned: pinOf(version, status) };
+    case 'ready': return { state: 'ready', owner: p.owner, restricted: p.restricted, loginRealms: p.restricted ? [...p.realmIds] : null, pinned: pinOf(version, status) };
+  }
 }
 
 /** A read's settle result: {ok, b} or {ok:false, e}. */
@@ -412,7 +360,7 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
 // "this computer"; Global is 'global' only. owner is readiness().owner.
 //   'MISSING'  the reply does not carry the evidence (no `started`, a realm_selector that is not a non-empty string, a
 //              computer_id that is present and not a string, a retired container_id of any kind, an owner_fingerprint that is not a string): nothing is
-//              proven either way, so the create stays unknown (C9).
+//              proven either way, so the create stays unknown.
 //   'MISMATCH' well-formed evidence that names another binding.
 function sameRealm(want: string, got: string): boolean {
   const g = got.trim().toLowerCase();
@@ -751,12 +699,15 @@ export interface AskState {
    *  `responsesSkipped` instead (a count is never guessed). Frames are deduplicated by (incarnation, seq) before they get here. */
   responses: ResponseCounts[];
   responsesSkipped: number;
+  /** Foreground event.stream_done frames this turn reported, whatever their counts (none, unreadable, a usage_only total): each is a
+   *  finished request, which Details > Usage reads again for (C.usageRev), even when it adds no row of `responses`. */
+  streamDone: number;
   done: { outcome: string; code: string } | null;
   discarded: boolean;
   terminal: Terminal | null;
   stopping: boolean;
   /** A Stop whose cancellation got no answer, and whose turn never showed it ended in the reads after it: whether the Stop took is
-   *  not known (C9). Stop stays held for the turn (never sent again), the turn is no longer said to be stopping, and the chat offers
+   *  not known. Stop stays held for the turn (never sent again), the turn is no longer said to be stopping, and the chat offers
    *  Check again, a read of the turn's receipt. */
   stopUnsure?: true;
   resync: boolean;
@@ -795,7 +746,7 @@ export function initial(o: { turnId?: unknown; inc?: unknown; seq?: unknown; loo
     buffer: [], segs: [''], replyLen: 0, cut: false,
     steps: [], stepsTotal: 0, edits: [], editsLost: 0, editsSeen: new Set(), editsFailed: new Set(),
     gate: null, gateSrc: null, gateAt: null, decision: null, onceOnly: false, resolved: null,
-    error: null, cost: null, responses: [], responsesSkipped: 0,
+    error: null, cost: null, responses: [], responsesSkipped: 0, streamDone: 0,
     done: null, discarded: false, terminal: null,
     stopping: false, resync: false, gap: false, cleared: false, compacting: false, ended: false,
     epoch: 0, retired: [], gateRev: 0, replyDropped: false, stateLeftOut: false,
@@ -913,6 +864,7 @@ function onEvent(s: AskState, env: Envelope, now?: number): void {
       return;
     case 'event.stream_done':
       if (d.background !== true && !d.helper_id && typeof d.cost_usd === 'number' && isFinite(d.cost_usd) && d.cost_usd >= 0) s.cost = (s.cost || 0) + d.cost_usd;
+      if (d.background !== true && !d.helper_id) s.streamDone++;
       // usage_only is a turn total beyond the requests (a delegated agent's foreground subagents and auxiliary calls): no model request of the session's own.
       if (d.background !== true && !d.helper_id && d.usage_only !== true) {
         const c = responseCounts(d);
@@ -1326,7 +1278,7 @@ export function resultLink(text: unknown, expect: { host?: string; path?: string
 }
 
 /** The words the person's own "New conversation" asks first, or null when it goes at once: a running task keeps running; a first message that
- *  may have gone through (its Check lives only in this conversation, C9) goes out of view. A running task's words win. */
+ *  may have gone through (its Check lives only in this conversation) goes out of view. A running task's words win. */
 export function newAsk(running: boolean, unsure: boolean): 'ask.newConfirm' | 'ask.newConfirmUnsure' | null {
   return running ? 'ask.newConfirm' : unsure ? 'ask.newConfirmUnsure' : null;
 }
@@ -1375,7 +1327,7 @@ export function readView(e: unknown): ErrorView {
 }
 // What core's sign-in (signInAgent: one sign-in path for every place) means for a message that waits on it.
 // 'hold': it may have gone through (signed in, unknown, or dropped when the Hub moved away), so no second sign-in for that
-// computer (C9). 'prove': the agent's own status decides, and a not-ready read after it says "may have been signed in", never
+// computer. 'prove': the agent's own status decides, and a not-ready read after it says "may have been signed in", never
 // "could not". 'stale' (core dropped the call: the Hub showed another computer, or the context died) goes no further: no read,
 // no session; the message reads not sent, with "may have been signed in". Anything else is a refusal made before or instead of a
 // change: the message was not sent, with the same words as the shared box.
@@ -1383,13 +1335,70 @@ export type SignInView = { prove: true; hold: true } | { prove: false; hold: boo
 export function signInView(r: SignInResult): SignInView {
   if (r.kind === 'signedIn' || r.kind === 'unknown') return { prove: true, hold: true };
   if (r.kind === 'stale') return { prove: false, hold: true, key: 'ask.signUnknown' };
-  if (r.kind === 'notAllowed') return { prove: false, hold: false, key: r.reason === 'otherAccount' ? 'ask.otherAccount' : r.reason === 'admin' ? 'ask.signAdmin' : 'ask.signShared' };
+  if (r.kind === 'notAllowed') return { prove: false, hold: false, key: r.reason === 'otherAccount' ? 'ask.otherAccount' : r.reason === 'admin' ? 'ask.signAdmin' : r.reason === 'notOwner' ? 'ask.signNotOwner' : 'ask.signShared' };
   switch (r.reason) {
     case 'key': return { prove: false, hold: false, key: 'ask.signInInAgent' };
     case 'disabled': return { prove: false, hold: false, key: 'ask.signNotOffered' };
     case 'cancelled': return { prove: false, hold: false, key: 'ask.signCancelled' };
     case 'busy': return { prove: false, hold: false, key: 'ask.signBusy' };
+    case 'ownerUnread': return { prove: false, hold: false, key: 'ask.signOwnerUnread' };
     default: return { prove: false, hold: false, key: 'ask.signFail' };
+  }
+}
+
+// ── the agent is signed in to another account ──────────────────────────────
+// What the dock shows while the agent names another account (readiness 'otherAccount'). No view shows that account's
+// name or address: the status carries them and they are never read here.
+//   old            the agent cannot replace a sign-in from the Hub (no replace_dead_login, or the sign-in is not a stored
+//                  one): today's refusal, saying where to sign out;
+//   token          a shared-access session: only the owner can change it;
+//   shared         the computer's project belongs to another account;
+//   ownerUnread    Hoody did not say whose computer this is: no action, Check again (a read);
+//   dead / maybe   the replace is offered: Hoody refused the other sign-in / not known to be refused;
+//   unsure         a sign-in from this Hub may have landed and no status read proved it (Check again, nothing is resent);
+//   live, workRunning, notYours, computerLogin, notChecked, failed   what a press found (replaceView). workRunning: chats of the
+//                  other account are still open on the agent; after a restart of the computer the replace can be tried again.
+export type OtherView = 'old' | 'token' | 'shared' | 'ownerUnread' | 'dead' | 'maybe' | 'unsure' | 'live' | 'workRunning' | 'notYours' | 'computerLogin' | 'notChecked' | 'failed';
+/** Whose computer the dock's target is, by the platform (core agentComputerOwner): `mine`, `other` (another account's, or
+ *  another project's), `unknown` (no answer). Only `mine` offers the replace. */
+export type OwnerOf = 'mine' | 'other' | 'unknown';
+export interface OtherFacts { replace: boolean; rejected: boolean; shared: boolean; offered: boolean; unsure: boolean; owner: OwnerOf }
+export function otherLoginView(f: OtherFacts): OtherView {
+  if (f.unsure) return 'unsure';
+  if (!f.replace) return 'old';
+  if (f.shared) return 'token';
+  if (!f.offered) return 'old';
+  if (f.owner === 'other') return 'shared';
+  if (f.owner !== 'mine') return 'ownerUnread';
+  return f.rejected ? 'dead' : 'maybe';
+}
+/** The views that offer the replace. */
+export const offersReplace = (v: OtherView): boolean => v === 'dead' || v === 'maybe' || v === 'notChecked' || v === 'workRunning';
+/** What a press found. `reopen`: the agent's status proved the sign-in, open the dock again. `drop`: core dropped the call
+ *  (another computer shown, or the context ended): show nothing new. Else the view, and for `failed` the words (a strings key)
+ *  and whether trying again can help. `unsure` for an unknown outcome, never "could not". */
+export type ReplaceView = { reopen: true } | { drop: true } | { view: OtherView; why?: string; again?: boolean };
+export function replaceView(r: SignInResult): ReplaceView {
+  if (r.kind === 'signedIn') return { reopen: true };
+  if (r.kind === 'stale') return { drop: true };
+  if (r.kind === 'unknown') return { view: 'unsure' };
+  if (r.kind === 'notAllowed') {
+    if (r.reason === 'notOwner') return { view: 'shared' };
+    if (r.reason === 'shared') return { view: 'token' };
+    return { view: 'failed', why: r.reason === 'admin' ? 'ask.other.why.admin' : 'ask.other.why.refused' };
+  }
+  switch (r.reason) {
+    case 'liveLogin': return { view: 'live' };
+    case 'workRunning': return { view: 'workRunning' };
+    case 'notChecked': return { view: 'notChecked' };
+    case 'ownerUnread': return { view: 'ownerUnread' };
+    case 'notThisBox': return { view: 'notYours' };
+    case 'computerLogin': return { view: 'computerLogin' };
+    case 'disabled': return { view: 'failed', why: 'ask.other.why.disabled' };
+    case 'cancelled': return { view: 'failed', why: 'ask.other.why.cancelled', again: true };
+    case 'busy': return { view: 'failed', why: 'ask.other.why.busy', again: true };
+    case 'key': return { view: 'failed', why: 'ask.other.why.key', again: true };
+    default: return { view: 'failed', why: 'ask.other.why.refused', again: true };
   }
 }
 

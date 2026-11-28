@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "Le code QR nécessite {{cols}} × {{rows}} cellules. Ce volet est trop petit.",
+  "qr.term.noRoomReason": "Un code QR tronqué ne peut pas être scanné. Élargissez le terminal ou ouvrez le code sur le web.",
+  "qr.term.noRoomSecret": "Ce code contient une clé qui ne s’affiche qu’ici. La version web ne peut donc pas afficher ce code. Élargissez le terminal ou copiez la clé.",
+  "qr.term.what": "Code QR",
+  "qr.term.unreadable": "Impossible d’afficher ce code QR ici. Saisissez la clé ci-dessous dans votre application."
+}

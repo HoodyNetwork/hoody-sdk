@@ -31,7 +31,7 @@ Account                │  │ here.                                           
                        │
                        │  Questions
                        │  ▸ What does the passcode lock protect, and what doesn't it?
-                       │  ▸ Where does the passcode apply, and what removes it?                                    ▄
+                       │  ▸ Where does the passcode apply, and what removes it?
                        │  ▸ What does Remove all local data do?                                                    █
                        │  ▸ What happens when I change my email address?                                           █
                        │  ▸ What happens when I end a sign-in session?                                             █

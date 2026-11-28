@@ -225,6 +225,13 @@
           "hint": "The encoding for the backend."
         },
         {
+          "key": "hns",
+          "kind": "text",
+          "label": "Hierarchical namespace",
+          "default": "unset",
+          "hint": "Set if the storage account has a hierarchical namespace."
+        },
+        {
           "key": "list_chunk",
           "kind": "int",
           "label": "List chunk",
@@ -1504,6 +1511,20 @@
           "hint": "Don't use HEAD requests."
         },
         {
+          "key": "no_head_size",
+          "kind": "text",
+          "label": "No head size",
+          "default": "-1",
+          "hint": "Set the reported file size for --http-no-head."
+        },
+        {
+          "key": "no_head_time",
+          "kind": "text",
+          "label": "No head time",
+          "default": "0001-01-01T00:00:00Z",
+          "hint": "Set a default modification time for --http-no-head."
+        },
+        {
           "key": "no_slash",
           "kind": "boolean",
           "label": "No slash",
@@ -1710,7 +1731,7 @@
           "key": "item_metadata",
           "kind": "text",
           "label": "Item metadata",
-          "hint": "Metadata to be set on the IA item, this is different from file-level metadata that can be set using --metadata-set. Format is key=value and the 'x-archive-meta-' prefix is automatically added."
+          "hint": "Metadata to be set on the IA item. Format is key=value and the 'x-archive-meta-' prefix is automatically added."
         },
         {
           "key": "wait_archive",
@@ -2258,7 +2279,7 @@
           "key": "encoding",
           "kind": "text",
           "label": "Encoding",
-          "default": "50331650",
+          "default": "50348034",
           "hint": "The encoding for the backend."
         },
         {
@@ -2438,7 +2459,7 @@
           "kind": "text",
           "label": "User agent",
           "default": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:129.0) Gecko/20100101 Firefox/129.0",
-          "hint": "HTTP user agent for pikpak."
+          "hint": "HTTP user agent for pikpak. Defaults to \"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:129.0) Gecko/20100101 Firefox/129.0\"; send user_agent to override it."
         }
       ]
     },
@@ -3216,7 +3237,11 @@
             "https://auth.storage.memset.com/v1.0",
             "https://auth.storage.memset.com/v2.0",
             "https://auth.cloud.ovh.net/v3",
-            "https://authenticate.ain.net"
+            "https://authenticate.ain.net",
+            "https://swiss-backup01.infomaniak.com/identity/v3",
+            "https://swiss-backup02.infomaniak.com/identity/v3",
+            "https://swiss-backup03.infomaniak.com/identity/v3",
+            "https://swiss-backup04.infomaniak.com/identity/v3"
           ],
           "hint": "Authentication URL for server (OS_AUTH_URL).",
           "address": true,
@@ -3468,6 +3493,13 @@
           "needs": "client_id"
         },
         {
+          "key": "app_folder",
+          "kind": "boolean",
+          "label": "App folder",
+          "default": false,
+          "hint": "Use the application folder as the root."
+        },
+        {
           "key": "auth_url",
           "kind": "text",
           "label": "Auth URL",
@@ -3667,8 +3699,16 @@
       "label": "ArvanCloud"
     },
     {
+      "provider": "Autonomys",
+      "label": "Autonomys Auto Drive"
+    },
+    {
       "provider": "BizflyCloud",
       "label": "Bizfly Cloud"
+    },
+    {
+      "provider": "Cellar",
+      "label": "Clever Cloud Cellar"
     },
     {
       "provider": "Ceph",
@@ -3739,6 +3779,10 @@
       "label": "Impossible Cloud"
     },
     {
+      "provider": "Infomaniak",
+      "label": "Infomaniak Swiss Backup"
+    },
+    {
       "provider": "Intercolo",
       "label": "Intercolo"
     },
@@ -3775,6 +3819,10 @@
       "label": "MinIO"
     },
     {
+      "provider": "Neon",
+      "label": "Neon Object Storage"
+    },
+    {
       "provider": "Netease",
       "label": "Netease NOS"
     },
@@ -3801,6 +3849,10 @@
     {
       "provider": "RackCorp",
       "label": "RackCorp"
+    },
+    {
+      "provider": "RelAix",
+      "label": "RelAix.Storage"
     },
     {
       "provider": "Scaleway",

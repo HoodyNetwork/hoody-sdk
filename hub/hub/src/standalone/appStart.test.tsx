@@ -9,7 +9,7 @@ import { startApp } from './appStart';
 import { HUB_FILE_BUILD } from './build';
 import { mountOldFile } from './OldFile';
 
-const API = { origin: 'https://api.hoody.test', realmApiDomain: '', proxyDomain: '' };
+const API = { origin: 'https://api.cloud.test', realmApiDomain: '', proxyDomain: '' };
 const ok = (fileMin: number | null): HubConfigRead => ({ ok: true, realmApiDomain: '', proxyDomain: '', fileMin });
 
 describe('startApp', () => {
@@ -56,7 +56,7 @@ describe('startApp', () => {
   it('reads only the chosen Hoody', async () => {
     const read = vi.fn(() => Promise.resolve(ok(null)));
     await startApp(API, { read, loadHub: () => Promise.resolve(), showOld: () => {} });
-    expect(read).toHaveBeenCalledWith('https://api.hoody.test');
+    expect(read).toHaveBeenCalledWith('https://api.cloud.test');
     expect(read).toHaveBeenCalledTimes(1);
   });
 });
@@ -71,12 +71,12 @@ describe('mountOldFile', () => {
     document.body.append(root);
     localStorage.setItem('access_token', 'kept');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    await act(async () => { mountOldFile(HUB_FILE_BUILD + 4, 'https://api.hoody.test'); });
+    await act(async () => { mountOldFile(HUB_FILE_BUILD + 4, 'https://api.cloud.test'); });
     expect(root.hidden).toBe(true);
     expect(root.inert).toBe(true);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This Hub is out of date');
     expect(document.body.textContent).toContain(`Build ${HUB_FILE_BUILD + 4} or later`);
-    expect(screen.getByRole('link', { name: /^Download the current Hub$/ })).toHaveAttribute('href', 'https://api.hoody.test/auth/hoody-hub.html');
+    expect(screen.getByRole('link', { name: /^Download the current Hub$/ })).toHaveAttribute('href', 'https://api.cloud.test/auth/hoody-hub.html');
     expect(screen.getByText(/still signed in/)).toBeInTheDocument();
     expect(localStorage.getItem('access_token')).toBe('kept');
     expect(fetchSpy).not.toHaveBeenCalled();

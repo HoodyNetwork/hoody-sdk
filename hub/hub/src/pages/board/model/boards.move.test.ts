@@ -1,4 +1,4 @@
-// Vitest, S-move: moving one tile to another Board keeps the tile object and
+// Vitest: moving one tile to another Board keeps the tile object and
 // its id, refuses a capture that no longer holds (the tile closed, replaced or moved off its Board, the target gone),
 // refuses a full target or a tenth Board before anything changes, and the two-tab merge keeps a tile found on two Boards
 // on one only (dedupeTids: the newer stamp, then the move's target).

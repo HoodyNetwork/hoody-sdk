@@ -227,13 +227,12 @@
   box-shadow: var(--focus-ring);
 }
 
-/* The page's recovery actions on a pending outcome (outcomeActions): one action row under the outcome. */
+/* The page's recovery actions on a pending outcome (outcomeActions): on the outcome, in Check again's row. */
 .outcomeActions {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-actions);
-  margin-block-start: var(--sp-2);
 }
 
 /* What an outcome action did, announced politely. Always drawn (an empty paragraph takes no height), so a screen reader
@@ -271,6 +270,11 @@
   background: var(--bar-bg); /* the footer is a bar, opaque (popsurfaces.test.ts) */
   --ring-gap: var(--bar-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+}
+
+/* More of the body is below the fold: the footer's top line darkens, so a total under the fold reads as there. */
+.buttons[data-more-below] {
+  border-block-start-color: var(--hx-faint);
 }
 
 .consequences {

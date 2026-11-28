@@ -5,19 +5,19 @@
  ──────────────────────────────────────────────────────────────────────────────
  ▸ Your script so far                                                         █
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Building your script                                                      │█
- │ The assistant on atlas is writing it. It keeps going if you leave this    │█
- │ page.                                                                     │█
+ │ Build it                                                                  │█
  │ ┌───────────────────────────────────────────────────────────────────────┐ │█
  │ │ THE BUILD                                                             │ │█
  │ │ Your script is written.                                               │ │█
  │ └───────────────────────────────────────────────────────────────────────┘ │█
- │ Adds a 404 for unknown cities.                                            │
- │ ▸ See the code                                                            │
- │ [Build again]                                                             │
+ │ Adds a 404 for unknown cities.                                            │█
+ │ ▸ See the code                                                            │█
+ │ [Build again]                                                             │▀
  └───────────────────────────────────────────────────────────────────────────┘
 
  Questions
+ ▸ What is a script?
+ ▸ Do I need to know how to code?
  ──────────────────────────────────────────────────────────────────────────────
  Next: the computer checks the code.
  [Back]                                                    [Cancel]   Check it

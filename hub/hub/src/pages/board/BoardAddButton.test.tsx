@@ -35,7 +35,6 @@ beforeEach(() => {
 
 describe('BoardAddButton', () => {
   it.each([
-    ['agent', 'agent-1'],
     ['files', 'files-1'],
     ['browser', 'browser-1'],
     ['terminal', 'terminal-1'],
@@ -58,9 +57,9 @@ describe('BoardAddButton', () => {
     expect(S.went).toEqual([`/board?add=port-8080&cid=${CID}`]);
   });
   it("core's Target works as the computer", async () => {
-    render(<BoardAddButton computer={{ project: { id: box.project }, container: { id: CID, server_name: 'n1' } }} program="agent" what="Agent" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Put Agent on Board' }));
-    expect(S.went).toEqual([`/board?add=agent-1&cid=${CID}`]);
+    render(<BoardAddButton computer={{ project: { id: box.project }, container: { id: CID, server_name: 'n1' } }} program="files" what="Files" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Put Files on Board' }));
+    expect(S.went).toEqual([`/board?add=files-1&cid=${CID}`]);
   });
   it('the labelled form says Put on Board', async () => {
     render(<BoardAddButton computer={box} program="terminal" what="Terminal" labelled />);
@@ -75,14 +74,16 @@ describe('BoardAddButton', () => {
     expect(S.went).toEqual([`/board?add=code-1&cid=${CID}`]);
   });
   it('isDisabled keeps it shown and unpressable', () => {
-    render(<BoardAddButton computer={box} program="agent" what="Agent" isDisabled />);
-    expect(screen.getByRole('button', { name: 'Put Agent on Board' })).toBeDisabled();
+    render(<BoardAddButton computer={box} program="files" what="Files" isDisabled />);
+    expect(screen.getByRole('button', { name: 'Put Files on Board' })).toBeDisabled();
   });
   it.each([
-    ['no Board in this Hub (a classic link cannot add a tile)', () => { S.boardLink = { kind: 'classic', href: 'https://x.invalid/board' }; }, box, 'agent', 1],
-    ['no Board link at all', () => { S.boardLink = null; }, box, 'agent', 1],
-    ['no computer', () => {}, null, 'agent', 1],
+    ['no Board in this Hub (a classic link cannot add a tile)', () => { S.boardLink = { kind: 'classic', href: 'https://x.invalid/board' }; }, box, 'files', 1],
+    ['no Board link at all', () => { S.boardLink = null; }, box, 'files', 1],
+    ['no computer', () => {}, null, 'files', 1],
     ['a program the Board has no tile for', () => {}, box, 'ssh', 1],
+    // The agent is a conversation, never a Board program: its own page is never put on the Board.
+    ['the agent', () => {}, box, 'agent', 1],
     ['a one-instance program past session 1', () => {}, box, 'files', 2],
     ['a terminal whose host the Board cannot address', () => { S.fits = false; }, box, 'terminal', 1],
     ['no program and no port', () => {}, box, undefined, 1],
@@ -94,7 +95,7 @@ describe('BoardAddButton', () => {
   });
   it.each([
     ['a port the Board would not keep', { port: 70000 }],
-    ['a port and a program at once', { port: 8080, program: 'agent' }],
+    ['a port and a program at once', { port: 8080, program: 'files' }],
   ])('nothing for %s', (_n, at) => {
     const { container } = render(<BoardAddButton computer={box} {...at} what="It" />);
     expect(container).toBeEmptyDOMElement();
@@ -107,7 +108,7 @@ describe('BoardAddButton', () => {
   });
   it.each([
     ['its host cannot take the highest number', () => { S.fits = false; }, { program: 'terminal' }],
-    ['a program other than terminal', () => {}, { program: 'agent' }],
+    ['a program other than terminal', () => {}, { program: 'files' }],
     ['the screen (display)', () => {}, { program: 'screen' }],
     ['a web port', () => {}, { port: 8080 }],
   ] as const)('a new terminal shows nothing when %s', (_n, arrange, at) => {
@@ -153,9 +154,10 @@ describe('useBoardAddEntry', () => {
     expect(S.went).toEqual([`/board?add=port-8080&cid=${CID}`, `/board?add=terminal-2&cid=${CID}`, `/board?add=terminal-new&cid=${CID}`]);
   });
   it.each([
-    ['no Board in this Hub', () => { S.boardLink = { kind: 'classic', href: 'https://x.invalid/board' }; }, box, { program: 'agent' }],
-    ['no computer', () => {}, undefined, { program: 'agent' }],
+    ['no Board in this Hub', () => { S.boardLink = { kind: 'classic', href: 'https://x.invalid/board' }; }, box, { program: 'files' }],
+    ['no computer', () => {}, undefined, { program: 'files' }],
     ['a program the Board has no tile for', () => {}, box, { program: 'ssh' }],
+    ['the agent', () => {}, box, { program: 'agent' }],
     ['a terminal whose host the Board cannot address', () => { S.fits = false; }, box, { program: 'terminal' }],
   ] as const)('no entry when %s', (_n, arrange, computer, at) => {
     arrange();

@@ -5,12 +5,12 @@
 //     user changed, by catalogue param id. cleanParams keeps an option only when the view has it, it is not refused
 //     (by the catalogue or the Board), not Board-owned, and its value passes the catalogue checks (checkOption); anything else is dropped, never fixed.
 //   - BOARD_OWNED options are set by the Board on every URL and never shown or kept: parent_keys / parent_origin
-//     (Ctrl+Alt+B leaves a terminal, agent or display tile) and embedderOrigin (files).
+//     (Ctrl+Alt+B leaves a terminal or display tile) and embedderOrigin (files).
 //   - BOARD_REFUSED options are ones the catalogue allows but the Board does not offer (
 //     recording and the viewer's retry / give-up knobs). Like a catalogue refusal they are never shown, placed or kept;
 //     options.test.ts fails when one leaves the catalogue, so the list cannot go stale.
 //   - tileUrl builds the URL with buildEmbedUrl: typed options as params, passthrough ones as query in the view's
-//     param order. It adds no credential: an agent tile's sign-in token is the live frame's business, never kept.
+//     param order. It adds no credential.
 //     ctx.defaults are the Board's own defaults for options the tile did not set (the Hub-matched terminal
 //     palette, the hidden terminal toolbar); a kept value always wins. The share form (Copy link) leaves the
 //     Board-owned options and the Board's defaults out.

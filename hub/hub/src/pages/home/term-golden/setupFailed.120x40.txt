@@ -4,12 +4,12 @@
  Files                 │
  Bots                  │
  Board                 │
- Demo                  │               ! Could not load your computers
+ Demo                  │             ! Could not check your account's setup
  Vault                 │
-                       │               Nothing on this page can be shown until the list loads. Nothing was
-On this computer       │               changed.
+                       │             Home could not read whether your first computer is being set up. Nothing
+On this computer       │             was changed.
  Programs              │
- Schedules             │               [Try again]
+ Schedules             │             [Try again]
  Scripts               │
  Logs                  │
  Tunnels               │

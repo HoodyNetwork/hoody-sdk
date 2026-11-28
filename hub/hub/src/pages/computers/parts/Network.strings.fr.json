@@ -1,0 +1,23 @@
+{
+  "network.tab": "Réseau",
+  "glance.title": "En bref",
+  "glance.access": "Accès à Internet",
+  "glance.access.tip": "Indique si {{name}} peut ouvrir de nouvelles connexions à Internet. Modifiez ce réglage dans « Accès à Internet » ci-dessous.",
+  "glance.exit": "Sortie du trafic",
+  "glance.exit.tip": "Adresse que les sites voient lorsque {{name}} se connecte à l’extérieur. Modifiez-la dans « Où sort votre trafic » ci-dessous.",
+  "glance.exit.direct": "Adresse de {{name}}",
+  "glance.exit.down": "{{proxy}}, inaccessible actuellement",
+  "glance.exit.unsure": "{{proxy}}, fonctionnement inconnu",
+  "glance.exit.unnamed": "Sortie illisible",
+  "glance.exit.stopped": "Pas de lecture tant que {{name}} est à l’arrêt",
+  "glance.exit.noAddress": "Pas encore connue",
+  "glance.fw": "Pare-feu",
+  "glance.fw.tip": "Règles du trafic entrant et sortant de {{name}}. Elles figurent dans « Pare-feu » ci-dessous.",
+  "glance.fw.count_one": "{{count}} règle",
+  "glance.fw.count_many": "{{count}} de règles",
+  "glance.fw.count_other": "{{count}} règles",
+  "glance.fw.max": "{{count}} sur {{max}}",
+  "glance.fw.meter": "{{count}} règles de pare-feu utilisées sur {{max}}",
+  "glance.cantTell": "Impossible à déterminer",
+  "glance.reading": "Lecture…"
+}

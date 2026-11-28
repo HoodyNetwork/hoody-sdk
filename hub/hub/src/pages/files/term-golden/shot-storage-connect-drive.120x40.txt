@@ -8,18 +8,18 @@
  Vault                 │  │ At a glance ┃ │ Hub never keeps them.                                                    │█
                        │  │ Connected st┃ │ Nothing is sent until you press Connect.                                 │█
 On atlas ▾             │  │ Open as fold┃ └──────────────────────────────────────────────────────────────────────────┘█
- Programs              │  └─────────────┃                                                                             █
- Schedules             │                ┃ Storage                                                                     █
- Scripts               │  ┌─────────────┃ ┃ Google Drive                                                             ▾█
- Logs                  │  │ Connected st┃                                                                             █
- Tunnels               │  │ Connect clou┃  !  ┌──────────────────────────────────────────────────────────────────────┐█
- Notes                 │  │ Keys, passwo┃     │ Get a token with rclone                                              │█
- AI                    │  │ are kept the┃     │ rclone's shared Google sign-in app is being retired and may stop     │█
- VMs                   │  │No storage co┃     │ working.                                                             │█
-                       │  │Add cloud or ┃     │                                                                      │█
-Account                │  │folder on thi┃     │ ON YOUR OWN COMPUTER ─────────────────────────────────────────────── │█
- Plans & Billing       │  └─────────────┃     │ 01  Install rclone                                                   │█
- Referrals             │                ┃     │ 02  Run the command below and sign in on the page it opens           │█
+ Programs              │  │             ┃                                                                             █
+ Schedules             │  └─────────────┃ Storage                                                                     █
+ Scripts               │                ┃ ┃ Google Drive                                                             ▾█
+ Logs                  │  ┌─────────────┃                                                                             █
+ Tunnels               │  │ Connected st┃  !  ┌──────────────────────────────────────────────────────────────────────┐█
+ Notes                 │  │ Connect stor┃     │ Get a token with rclone                                              │█
+ AI                    │  │ Keys, passwo┃     │ rclone's shared Google sign-in app is being retired and may stop     │█
+ VMs                   │  │ are kept the┃     │ working.                                                             │█
+                       │  │No storage co┃     │                                                                      │█
+Account                │  │Works with Am┃     │ ON YOUR OWN COMPUTER ─────────────────────────────────────────────── │█
+ Plans & Billing       │  │Microsoft One┃     │ 01  Install rclone                                                   │█
+ Referrals             │  └─────────────┃     │ 02  Run the command below and sign in on the page it opens           │█
  Keys and tokens       │                ┃     │ 03  Paste everything it prints into Token                            │█
  API                   │                ┃     │                                                              ⧉ copy  │█
  Notifications      26 │                ┃     │  rclone authorize "drive"                                            │█

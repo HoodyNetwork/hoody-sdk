@@ -9,6 +9,8 @@ import { useAi } from './ctx';
 import s from './parts.module.css';
 
 const col = createColumnHelper<SpendRow>();
+// An answer that is not the rollup (a malformed row included): the table says it could not read it, never a shorter list or a $0 total.
+const UNREADABLE = { kind: 'failed', code: 'unreadable', status: 200, retryAfter: null, details: {} } as const;
 const PERIODS: Array<{ id: '7d' | '30d' | 'all'; key: Period }> = [
   { id: '7d', key: 'd7' },
   { id: '30d', key: 'd30' },
@@ -23,18 +25,22 @@ export function SpendingSection() {
   const period: Period = PERIODS.find((p) => p.id === param)?.key ?? 'd7';
   const spend = useSpend(period);
   const credit = useCredit();
-  const table = useMemo(() => (spend.data ? spendTable(spend.data, m.models) : undefined), [spend.data, m.models]);
+  // Every answered read is parsed, a null, false or 0 body included (unreadable, never "No cost recorded"); undefined
+  // only while nothing has answered.
+  const answered = spend.isSuccess || spend.data !== undefined;
+  const table = useMemo(() => (answered ? spendTable(spend.data, m.models) : undefined), [answered, spend.data, m.models]);
   const columns = useMemo(
     () => [
       col.accessor('label', { header: t('spend.model'), meta: { pinned: true }, cell: (c) => <span className={s.truncate}>{c.getValue()}</span> }),
       col.accessor('provider', { header: t('spend.provider'), meta: { priority: 3 }, cell: (c) => <span className={s.truncate}>{c.getValue()}</span> }),
       col.accessor('calls', { header: t('spend.calls'), meta: { priority: 2 }, cell: (c) => <span className={s.num}>{c.getValue()}</span> }),
       col.accessor('rate', { header: t('spend.success'), meta: { priority: 4 }, cell: (c) => <span className={s.num}>{c.getValue() || t('spend.dash')}</span> }),
-      col.accessor('cost', { header: t('spend.cost'), meta: { priority: 1 }, cell: (c) => <span className={s.num}>{c.getValue()}</span> }),
+      // Sorted by the number (a dollar charge above sub-cent ones), shown as its money() text.
+      col.accessor('costUsd', { id: 'cost', header: t('spend.cost'), meta: { priority: 1 }, cell: (c) => <span className={s.num}>{c.row.original.cost}</span> }),
     ],
     [t],
   );
-  const view = useDataView({ rows: table?.rows, columns, getRowId: (r: SpendRow) => r.id, search: ['label', 'provider'], param: 'spend', isLoading: spend.isPending, error: spend.error ?? undefined });
+  const view = useDataView({ rows: table?.rows, columns, getRowId: (r: SpendRow) => r.id, search: ['label', 'provider'], param: 'spend', isLoading: spend.isPending, error: spend.error ?? (table === null ? UNREADABLE : undefined) });
   return (
     <div className={s.stack}>
       {/* The period on the controls line; the credit note has its own line under it, so loading or an unknown
@@ -56,7 +62,7 @@ export function SpendingSection() {
         groupBy={(r) => (r.other ? 'other' : undefined)}
         groups={[{ id: 'other', label: t('spend.other') }]}
       />
-      <p className={`${s.muted} ${s.small}`}>{t('spend.note', { total: money(table?.total) })}</p>
+      {table && <p className={`${s.muted} ${s.small}`}>{t('spend.note', { total: money(table.total) })}</p>}
     </div>
   );
 }

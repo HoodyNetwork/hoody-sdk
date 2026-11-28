@@ -1,0 +1,12 @@
+{
+  "path.browse": "Parcourir",
+  "path.reading": "Lecture…",
+  "path.failed": "Impossible de lire ce dossier.",
+  "path.typeOnly": "Les dossiers ne sont pas listés ici. Saisissez le chemin.",
+  "path.empty": "Ce dossier est vide.",
+  "path.noFolders": "Aucun dossier ici.",
+  "path.noMatch": "Aucun résultat.",
+  "path.hidden": "Saisissez un point pour afficher les noms masqués.",
+  "path.inside": "Les chemins se trouvent dans {{root}}.",
+  "path.outside": "Seuls les chemins dans {{root}} sont listés."
+}

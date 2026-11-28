@@ -10,12 +10,13 @@
 // | 5 | A call answered 401 whose renewal fails: onAuthEnded 'expired' for the session, the 401 stands, and a later call is refused unsent (superseded) | 'renewal fails ends the session' |
 // | 6 | The token lapses during the mount: the next call renews first, and only the new bearer goes out | 'renew before a call' |
 // | 7 | An access key: its own introspection (GET /auth/tokens/me, base host), then its owner (GET /users/auth/me with the key, on its realm's host; the base host for a key with no realm) make a token session whose uid is the OWNER and whose sid is the key; a 401 there is 'expired', no answer, 429 or 5xx 'unanswered' (try again), any other refusal or no usable owner 'unreadable' | 'access key' |
-// | 8 | The Hub's places come from GET /hub/config on the CLI's transport (no redirect); a refusal or an answer without the realm domain is null | 'hub places' |
+// | 8 | The Hub's places come from GET /hub/config on the CLI's transport (no redirect), checked by hub-config.ts (the one parser); a refusal, a missing field or a malformed or nested domain is null | 'hub places' |
 // | 10 | A key limited to several realms starts in one of them, bound into its identity: the last run's while listed, else its first; a typed listed realm; another realm or All realms refused before any read of /realms. A key on no realm without allow_no_realm: All realms refused before the mount, a typed realm bound | 'key with several realms' |
 // | 11 | Through core's own token boot (the live entry): a session opened over the CLI client, for a one-realm key and for a two-realm key with --realm, boots and stays mounted (not ended 'invalid' or 'realm') | 'token boot' |
 // | 12 | Reading the saved sign-in fails: a second factor it cannot give is 'needs-2fa'; no answer (a transport code, a timeout, 429, 5xx) is 'unanswered'; anything else 'signed-out'; read from code and status, never the text | 'sign-in read fails' |
 // | 13 | An expired saved token whose renewal renewed nothing: 'unanswered' when the CLI recorded that the platform did not answer (or the renewal threw a transport failure), 'needs-2fa' for a second factor, else 'expired' | 'expired at start, not answered' |
-// | 14 | Mid-session, a renewal the platform did not answer: the 401 stands for that call, the session is NOT ended, the next call renews again (one renewal per call) and goes out with the new token | 'renewal not answered keeps the session' |
+// | 14 | Mid-session, a renewal the platform did not answer: that call fails REFRESH_UNAVAILABLE (transient, status 0, never the 401 the seam reads as expiry), the session is NOT ended, the next call renews again (one renewal per call) and goes out with the new token | 'renewal not answered keeps the session' |
+// | 20 | Mid-session, a renewal into ANOTHER session of the same account (a new sign-in): the session ends 'expired', the call's 401 stands, and that token is never sent | 'a renewal into another session ends the mount' |
 // | 15 | A 401 that refuses what was typed (INVALID_OTP_CODE) is the call's answer: sent once, nothing renewed, the session kept, however often | 'a wrong code is the answer' |
 // | 16 | A 401 with a session code for a request carrying a password or a code: one read of the account says whether the session still works; it does: the 401 stands, sent once, nothing renewed | 'a wrong password is sent once' |
 // | 17 | The same 401 with a session the API now refuses: renewed and sent again (the route never saw the first send); a refused renewal ends the session; a read that got no answer decides nothing | 'a typed request under a dead session' |
@@ -27,6 +28,7 @@ import type { ClientCallControls, HubTermOptions, Receipt, WireAttempt } from '.
 import { mountTerminalHub } from '../entry';
 import { currentTermSession } from '../env/session';
 import { cliStartRealm, openCliHub, readHubPlaces, type CliHttp } from './cli-http';
+import { unknownOutcome } from '../../core/api';
 import { UNSTYLED_FOR_TESTS } from './styles';
 
 setDefaultTimeout(60_000);
@@ -319,6 +321,11 @@ test('access key', async () => {
     { url: ORIGIN + '/api/v1/auth/tokens/me', method: 'GET', auth: `Bearer ${KEY}`, redirect: 'manual' },
     { url: `https://${REALM}.example.invalid/api/v1/users/auth/me`, method: 'GET', auth: `Bearer ${KEY}`, redirect: 'manual' },
   ]);
+  // With no realm hosts (realm_api_domain null) a realm key asks on the base host.
+  const flat = keyCli([REALM]);
+  const q = await openCliHub(flat.http, { apiOrigin: ORIGIN, realmApiDomain: '' }, { now: () => NOW });
+  expect(q.ok && q.client.realmApiDomain).toBe('');
+  expect(flat.sent[1]!.url).toBe(ORIGIN + '/api/v1/users/auth/me');
   // A key on no realm asks on the base host.
   const free = keyCli([]);
   const p = await openCliHub(free.http, PLACES, { now: () => NOW });
@@ -415,10 +422,21 @@ test('two calls out with the old token: the first renews, the second is sent aga
 test('hub places', async () => {
   const seen: Array<{ url: string; redirect: string | undefined }> = [];
   const answer = (r: Response) => ({ getFetch: () => async (url: string, init?: RequestInit) => { seen.push({ url, redirect: init?.redirect }); return r; } });
-  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid', proxy_domain: 'c.example.invalid' } })), ORIGIN)).toEqual({ apiOrigin: ORIGIN, realmApiDomain: 'example.invalid', proxyDomain: 'c.example.invalid' });
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid', proxy_domain: 'c.example.net' } })), ORIGIN)).toEqual({ apiOrigin: ORIGIN, realmApiDomain: 'example.invalid', proxyDomain: 'c.example.net' });
   expect(seen).toEqual([{ url: ORIGIN + '/api/v1/hub/config', redirect: 'manual' }]);
-  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid' } })), ORIGIN)).toEqual({ apiOrigin: ORIGIN, realmApiDomain: 'example.invalid' });
-  expect(await readHubPlaces(answer(json(200, { data: { proxy_domain: 'c.example.invalid' } })), ORIGIN)).toBeNull();
+  // The one parser (hub-config.ts): both fields present, each a bare host or null; a proxy domain nested with the API
+  // or realm hosts, or a value of another shape, is no usable answer (so no key is ever sent to an unchecked host).
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid' } })), ORIGIN)).toBeNull();
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid', proxy_domain: null } })), ORIGIN)).toEqual({ apiOrigin: ORIGIN, realmApiDomain: 'example.invalid' });
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'evil.example/x', proxy_domain: null } })), ORIGIN)).toBeNull();
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid', proxy_domain: 'api.example.invalid' } })), ORIGIN)).toBeNull();
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 'example.invalid', proxy_domain: 'c.example.invalid' } })), ORIGIN)).toBeNull();
+  expect(await readHubPlaces(answer(json(302, {})), ORIGIN)).toBeNull();
+  expect(await readHubPlaces(answer(json(200, { data: { proxy_domain: 'c.example.net' } })), ORIGIN)).toBeNull();
+  // The platform has no realm hosts (realm subdomain scoping off): usable, every call on the API origin.
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: null, proxy_domain: 'c.example.net' } })), ORIGIN)).toEqual({ apiOrigin: ORIGIN, realmApiDomain: '', proxyDomain: 'c.example.net' });
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: '' } })), ORIGIN)).toBeNull();
+  expect(await readHubPlaces(answer(json(200, { data: { realm_api_domain: 7 } })), ORIGIN)).toBeNull();
   expect(await readHubPlaces(answer(json(503, {})), ORIGIN)).toBeNull();
   expect(await readHubPlaces({ getFetch: () => async () => { throw new Error('offline'); } }, ORIGIN)).toBeNull();
 });
@@ -446,6 +464,13 @@ test('start realm', async () => {
   expect(await cliStartRealm(p, rules)).toMatchObject({ ok: true, realm: OTHER_REALM, source: 'most-computers' });
   expect(await cliStartRealm(p, { ...rules, saved: REALM })).toMatchObject({ ok: true, realm: REALM, source: 'saved' });
   expect(none.sent.map((s) => s.url)).toEqual([ORIGIN + '/api/v1/vault/keys/hoody.realm-aliases', ORIGIN + '/api/v1/realms?include_usage=true', ORIGIN + '/api/v1/realms?include_usage=true']);
+  // A list of another shape is unreadable (said so), never "no default realm set"; a real empty list is the first run.
+  for (const [data, line] of [[{}, 'All realms, the realm list could not be read'], [{ realm_ids: 'x' }, 'All realms, the realm list could not be read'], [{ realm_ids: ['nope', 7] }, 'All realms, the realm list could not be read'], [{ realm_ids: [REALM, 'nope'] }, 'All realms, the realm list could not be read'], [{ realm_ids: [] }, 'All realms, no default realm set']] as const) {
+    const f = fakeCli({ token: tok, answer: (s) => (s.url.includes('/realms?') ? json(200, { data }) : json(404, {})) });
+    const o2 = await openCliHub(f.http, PLACES, { now: () => NOW });
+    if (!o2.ok) throw new Error('not opened');
+    expect(await cliStartRealm(o2, rules)).toMatchObject({ ok: true, realm: 'all', source: 'first-run', line });
+  }
 });
 
 test('token boot', async () => {
@@ -523,13 +548,12 @@ test('renewal not answered keeps the session', async () => {
   const tok = jwt(UID, NOW + 3_600_000);
   const fresh = jwt(UID, NOW + 7_200_000, 1);
   for (const first of [{ reason: 'unanswered' }, { throws: ECONN }] as Renewal[]) {
-    let n = 0;
-    const f = fakeCli({ token: tok, renewed: [first, fresh], answer: (s) => (s.auth === `Bearer ${fresh}` ? json(200, { data: { ok: true } }) : (n++, json(401, { error: 'UNAUTHORIZED' }))) });
+    const f = fakeCli({ token: tok, renewed: [first, fresh], answer: (s) => (s.auth === `Bearer ${fresh}` ? json(200, { data: { ok: true } }) : json(401, { error: 'UNAUTHORIZED' })) });
     const o = await openCliHub(f.http, PLACES, { now: () => NOW });
     if (!o.ok) throw new Error('not opened');
     const ends: unknown[] = [];
     o.client.onAuthEnded!((e) => ends.push(e));
-    await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ status: 401 });
+    await expect(o.client.request('GET', '/notes', null, controls())).rejects.toEqual({ status: 0, code: 'REFRESH_UNAVAILABLE', transient: true, notApplied: true });
     expect(ends).toEqual([]);
     expect(f.renewals()).toBe(1);
     expect(await o.client.request('GET', '/notes', null, controls())).toEqual({ data: { ok: true } });
@@ -572,4 +596,83 @@ test('a renewal out during an adoption is dropped', async () => {
     expect(f.renewals()).toBe(1);
     expect(ends).toEqual([]);
   }
+});
+
+test('a renewal into another session ends the mount', async () => {
+  const tok = jwt(UID, NOW + 3_600_000);
+  // The same account, renewed into a different session (sid 'sess-2').
+  const other = `${b64({ alg: 'HS256' })}.${b64({ id: UID, sid: 'sess-2', exp: Math.floor((NOW + 7_200_000) / 1000) })}.sig9`;
+  const f = fakeCli({ token: tok, renewed: [other], answer: (s) => (s.auth === `Bearer ${other}` ? json(200, { data: { ok: true } }) : json(401, { error: 'UNAUTHORIZED' })) });
+  const o = await openCliHub(f.http, PLACES, { now: () => NOW });
+  if (!o.ok) throw new Error('not opened');
+  const ends: unknown[] = [];
+  o.client.onAuthEnded!((e) => ends.push(e));
+  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ status: 401 });
+  expect(ends).toEqual([{ sid: 'sess-1', reason: 'expired' }]);
+  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ status: 401, superseded: true, notSent: true });
+  expect(f.sent.map((s) => s.auth)).not.toContain(`Bearer ${other}`);
+});
+
+test('a refresh that got no answer is a definite refusal of the call, never an outcome to check', async () => {
+  const tok = jwt(UID, NOW + 3_600_000);
+  const f = fakeCli({ token: tok, renewed: [{ reason: 'unanswered' }], answer: () => json(401, { error: 'UNAUTHORIZED' }) });
+  const o = await openCliHub(f.http, PLACES, { now: () => NOW });
+  if (!o.ok) throw new Error('not opened');
+  const e = await o.client.request('POST', '/notes', { title: 'x' }, controls()).catch((x: unknown) => x);
+  expect(e).toMatchObject({ code: 'REFRESH_UNAVAILABLE', notApplied: true });
+  // core: a change that failed this way holds no pending check (it was refused, not lost).
+  expect(unknownOutcome(e)).toBe(false);
+});
+
+test('one renewal per call: an early renewal with no answer is the call\'s renewal, a 401 then asks for none', async () => {
+  let now = NOW;
+  const tok = jwt(UID, NOW + 60_000);
+  const fresh = jwt(UID, NOW + 3_600_000, 1);
+  const f = fakeCli({ token: tok, renewed: [{ reason: 'unanswered' }, fresh], answer: (s) => (s.auth === `Bearer ${fresh}` ? json(200, { data: { ok: true } }) : json(401, { error: 'UNAUTHORIZED' })) });
+  const o = await openCliHub(f.http, PLACES, { now: () => now });
+  if (!o.ok) throw new Error('not opened');
+  now = NOW + 45_000;
+  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ code: 'REFRESH_UNAVAILABLE' });
+  expect(f.renewals()).toBe(1);
+  // The session stays: the next call renews (once) and works.
+  expect(await o.client.request('GET', '/notes', null, controls())).toEqual({ data: { ok: true } });
+  expect(f.renewals()).toBe(2);
+});
+
+test('a lapsed bearer whose renewal got no answer is never sent: the call is refused unsent, the next one renews', async () => {
+  let now = NOW;
+  const tok = jwt(UID, NOW + 60_000);
+  const fresh = jwt(UID, NOW + 3_600_000, 1);
+  const f = fakeCli({ token: tok, renewed: [{ reason: 'unanswered' }, fresh], answer: (s) => (s.auth === `Bearer ${fresh}` ? json(200, { data: { ok: true } }) : json(401, { error: 'UNAUTHORIZED' })) });
+  const o = await openCliHub(f.http, PLACES, { now: () => now });
+  if (!o.ok) throw new Error('not opened');
+  const before = f.sent.length;
+  now = NOW + 61_000;
+  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ code: 'REFRESH_UNAVAILABLE', notSent: true, notApplied: true });
+  expect(f.renewals()).toBe(1);
+  expect(f.sent.length).toBe(before);
+  expect(f.sent.some((x) => x.auth === `Bearer ${tok}` && x.url.includes('/notes'))).toBe(false);
+  expect(await o.client.request('GET', '/notes', null, controls())).toEqual({ data: { ok: true } });
+  expect(f.renewals()).toBe(2);
+});
+
+test('continuity needs a named session: a token with no sid never opens a mount, a renewal must keep the sid', async () => {
+  const bare = (uid: string, expMs: number, n = 0): string => `${b64({ alg: 'HS256' })}.${b64({ id: uid, exp: Math.floor(expMs / 1000), n })}.sig${n}`;
+  const other = (uid: string, expMs: number, n = 0): string => `${b64({ alg: 'HS256' })}.${b64({ id: uid, sid: 'sess-2', exp: Math.floor(expMs / 1000), n })}.sig${n}`;
+  // No sid at all.
+  let f = fakeCli({ token: bare(UID, NOW + 3_600_000), answer: () => json(200, {}) });
+  expect(await openCliHub(f.http, PLACES, { now: () => NOW })).toEqual({ ok: false, why: 'expired' });
+  // Expired at start: the renewed token is the same account's but another session (or names none): not this one.
+  for (const renewed of [other(UID, NOW + 3_600_000, 1), bare(UID, NOW + 3_600_000, 1)]) {
+    f = fakeCli({ token: jwt(UID, NOW - 1000), renewed: [renewed], answer: () => json(200, {}) });
+    expect(await openCliHub(f.http, PLACES, { now: () => NOW })).toEqual({ ok: false, why: 'expired' });
+  }
+  // Mounted: a renewal into a sidless token ends the mount and is never the bearer.
+  f = fakeCli({ token: jwt(UID, NOW + 3_600_000), renewed: [bare(UID, NOW + 7_200_000, 1)], answer: () => json(401, { error: 'UNAUTHORIZED' }) });
+  const o = await openCliHub(f.http, PLACES, { now: () => NOW });
+  if (!o.ok) throw new Error('not opened');
+  const ends: unknown[] = [];
+  o.client.onAuthEnded!((e) => ends.push(e));
+  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ status: 401 });
+  expect(ends).toEqual([{ sid: 'sess-1', reason: 'expired' }]);
 });

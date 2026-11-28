@@ -115,6 +115,24 @@
   font-size: var(--fs-sm);
 }
 
+/* A ticket's fine print (CopyField appearance="ticket"): no box, one hairline above, the value whole in the muted
+   mono small type; a link keeps its own colour and wraps. */
+.fieldTicket .fieldBox {
+  min-height: 0;
+  padding: var(--sp-3) 0 0;
+  border: 0;
+  border-block-start: var(--bw) solid var(--hx-ticket-quiet-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.fieldTicket .fieldValue {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 /* CodeBlock */
 .code {
   position: relative;

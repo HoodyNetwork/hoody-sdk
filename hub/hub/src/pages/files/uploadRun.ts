@@ -19,7 +19,11 @@
 //   - The batch ends: nothing unknown and nothing left → the hold is freed. Files only left → the hold stays and
 //     holds nothing back (a reload says "pick them again"). Unknown left → the hold stays (every Files change on
 //     the computer waits) until Check again (reads only: the folder, then the SHA-256) settles each, or the person's
-//     warned Stop tracking frees it.
+//     warned Stop tracking frees it. Only the file found at the name with the held SHA-256 settles one (uploaded).
+//     A name not there proves nothing: the files program publishes an upload only once its whole body has arrived,
+//     so one whose answer was lost may still land; it stays held. So does a file there that is shorter than the one
+//     sent (upload.ts checkOf `partial`), and one with other bytes or a folder (`other`: the upload may have landed
+//     and been changed since). The page never says "not uploaded" from a read.
 //   - Cancel cuts every send: a file not sent yet is not sent; one whose request had left is unknown (fetch cannot
 //     tell whether its body was complete, so it is never shown as not uploaded).
 import { attemptFor, holdAttempt, mergeStoredChanges, PER_COMPUTER, sendFile, type AttemptHold } from '@core';
@@ -35,7 +39,7 @@ export interface Item {
   readonly as: string;
   readonly size: number;
   readonly state: ItemState;
-  /** notSent/refused: why (STOPPED, CANCELLED, HELD_OVERLAP, NOT_THERE, a kit code...). */
+  /** notSent/refused: why (STOPPED, CANCELLED, HELD_OVERLAP, a kit code...). */
   readonly code?: string;
 }
 export type BatchPhase = 'running' | 'paused' | 'ended' | 'notSent';
@@ -50,7 +54,7 @@ export interface Batch {
   readonly code?: string;
 }
 /** What a Check again found for one file, kept for the page until dismissed (this tab only). */
-export interface CheckNote { readonly key: string; readonly computer: string; readonly path: string; readonly found: 'absent' | 'uploaded' | 'other' }
+export interface CheckNote { readonly key: string; readonly computer: string; readonly path: string; readonly found: 'uploaded' }
 
 // ---- this tab's batches (the page's view) ----
 const batches = new Map<string, Batch>();
@@ -325,32 +329,40 @@ export function useUpload() {
     },
     /** Check again for a held batch's files whose outcome is unknown: reads only (the folder, then each SHA-256).
      *  Each file a read settles leaves the hold; the hold goes when none is left and no file is left unsent. False: nothing could be decided
-     *  (a read failed, or another tab moved the hold). */
-    async check(c: FilesComputer, held: HeldUpload): Promise<boolean> {
+     *  (a read failed, or another tab moved the hold). 'absent': the folder was read whole and settles none, because
+     *  every file it could judge is not there now; that proves nothing (the upload may still land), so all stay held.
+     *  'partial': none settled and a file is there but shorter than the one sent (or its bytes differ and the listing
+     *  gives no size): it may be this upload still arriving, or one that stopped part way; held too. 'other': none
+     *  settled and a name holds other bytes or a folder: the upload may have landed and been changed since; held too. */
+    async check(c: FilesComputer, held: HeldUpload): Promise<boolean | 'absent' | 'partial' | 'other'> {
       const m = held.meta;
       const h = attemptFor(held.hold.id, UPLOAD_BY);
       if (!m || !h || m.computer !== c.id || held.hold.inFlight) return false;
       const listing = await freshListing(c, m.folder);
-      const settled: { e: UploadEntry; found: 'absent' | 'uploaded' | 'other' }[] = [];
+      const settled: UploadEntry[] = [];
+      let absent = 0, partial = 0, other = 0, undecided = 0;
       for (const e of m.files) {
         let k = checkOf(e, listing, undefined);
         if (k.at === 'reading' && k.hash) k = checkOf(e, listing, await freshHash(c, e.path));
-        if (k.at === 'absent' || k.at === 'uploaded' || k.at === 'other') settled.push({ e, found: k.at });
+        if (k.at === 'uploaded') settled.push(e);
+        else if (k.at === 'other') other += 1;
+        else if (k.at === 'absent') absent += 1;
+        else if (k.at === 'partial') partial += 1;
+        else undecided += 1;
       }
-      if (!settled.length) return false;
-      const rest = m.files.filter((f) => !settled.some((s) => s.e.id === f.id));
+      if (!settled.length) return undecided ? false : other ? 'other' : partial ? 'partial' : absent ? 'absent' : false;
+      const rest = m.files.filter((f) => !settled.some((s) => s.id === f.id));
       // Files never sent (left) keep a hold that holds nothing back, so a reload still says "pick them again".
       const ok = rest.length || m.left > 0
         ? await h.update({ ...m, files: rest }, held.hold.metaVersion)
         : (await h.free('proved', { metaVersion: held.hold.metaVersion })) === 'freed';
       if (!ok) return false;
       for (const s of settled) {
-        notes.push({ key: `${s.e.id}:check`, computer: c.id, path: s.e.path, found: s.found });
-        // This tab still has the file: one proved not there can be sent again (Continue).
+        notes.push({ key: `${s.id}:check`, computer: c.id, path: s.path, found: 'uploaded' });
         const b = batches.get(m.batch);
-        const name = partsOf(s.e.path).at(-1);
+        const name = partsOf(s.path).at(-1);
         const it = b?.items.find((x) => x.as === name && x.state === 'unknown');
-        if (b && it) setItem(b.id, it.i, s.found === 'uploaded' ? { state: 'done' } : s.found === 'absent' ? { state: 'notSent', code: 'NOT_THERE' } : { state: 'taken' });
+        if (b && it) setItem(b.id, it.i, { state: 'done' });
       }
       bump();
       refreshFolders(c.id);

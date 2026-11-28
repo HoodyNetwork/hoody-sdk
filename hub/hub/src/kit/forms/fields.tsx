@@ -67,6 +67,9 @@ interface TextFieldBase extends Omit<AriaTextFieldProps, 'className' | 'style' |
    * `rows`: nothing changes here.
    */
   keepRows?: boolean;
+  /** `line`: an entry written on a ticket (a blank code slot): the label in quiet mono capitals, the input on one line
+   *  over a single rule, no box. Single-line fields without prefix or suffix only; focus keeps the kit ring. */
+  appearance?: 'line';
 }
 
 export type TextFieldProps = TextFieldBase &
@@ -88,7 +91,7 @@ export type TextFieldProps = TextFieldBase &
       }
   );
 
-export function TextField({ label, description, errorMessage, className, placeholder, multiline, rows = 4, mono, prefix, suffix, focusOnError, reserveError, width, inputRef, action, keepRows: _keepRows, ...rest }: TextFieldProps) {
+export function TextField({ label, description, errorMessage, className, placeholder, multiline, rows = 4, mono, prefix, suffix, focusOnError, reserveError, width, inputRef, action, keepRows: _keepRows, appearance, ...rest }: TextFieldProps) {
   const isDisabled = useFieldLock(rest.isDisabled);
   const invalid = rest.isInvalid ?? (errorMessage ? true : undefined);
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -109,7 +112,8 @@ export function TextField({ label, description, errorMessage, className, placeho
     rest.type === 'password',
   );
   const boxed = Boolean(prefix || suffix);
-  const inputClass = cx(boxed ? s.boxInput : cx(b.box, s.input), multiline && s.textarea, mono && s.mono);
+  const line = appearance === 'line' && !multiline && !boxed;
+  const inputClass = cx(boxed ? s.boxInput : cx(b.box, s.input), multiline && s.textarea, mono && s.mono, line && b.line);
   const control = (
     <div className={boxed ? cx(b.box, s.slotBox) : s.control}>
       {prefix && <div className={s.prefix}>{prefix}</div>}
@@ -118,7 +122,7 @@ export function TextField({ label, description, errorMessage, className, placeho
     </div>
   );
   return (
-    <AriaTextField {...pageErrorProps(invalid)} {...rest} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, className)}>
+    <AriaTextField {...pageErrorProps(invalid)} {...rest} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
       <FieldLabel>{label}</FieldLabel>
       {control}
       {/* A sibling of the box, not a wrapper around it: an action that comes or goes never remounts the input (focus,

@@ -39,6 +39,9 @@ const RELOAD_LEFT = new Set([
   // terminal's shell has its own pending notice (term/shell/pendingNotice.tsx)
   'shell/strings.en.json notice.hubUpdated',
   'shell/strings.en.json notice.chunkFailed',
+  // the file Hub's language dialog (LanguageMenu.tsx, only while `signsOut`): a terminal's languageChangeSignsOut is
+  // always false (kit/chooseLanguage.term.ts), so it never opens there
+  'kit/pickers/LanguageMenu.strings.en.json language.fileConfirm',
   // "reload" is the word typed after /hooks, not a page reload
   'pages/ai/parts/Conversation.strings.en.json slash.hint.hooks',
   'pages/ai/parts/Conversation.strings.en.json slash.desc.hooks',

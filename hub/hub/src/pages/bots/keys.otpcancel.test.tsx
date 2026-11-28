@@ -24,7 +24,7 @@ describe('a cancelled 2FA prompt', () => {
     const mint = { run, outcome: afterCancel(before).state.outcome, data: undefined, code: undefined, details: undefined, idem: undefined, running: false, readBack: async () => true, dismiss: () => undefined, reset: () => undefined } as unknown as Change<never, never>;
     const onClose = vi.fn();
     bootFixtureCore({ rules: [] });
-    render(<KeyDrawer open onClose={onClose} editing={null} mint={mint as never} edit={mint as never} />, { wrapper: CoreQueryProvider });
+    render(<KeyDrawer open linkId="L1" onClose={onClose} editing={null} mint={mint as never} edit={mint as never} />, { wrapper: CoreQueryProvider });
     const name = screen.getByLabelText(strings['keyForm.name']) as HTMLInputElement;
     await userEvent.clear(name);
     await userEvent.type(name, 'ci');

@@ -49,7 +49,7 @@ for (const [w, h] of [[1350, 900], [390, 844]] as const) {
   test(`frame at ${w}: a fade on the body's bottom edge, in view, while cards are below; gone at the end`, async ({ page }) => {
     const d = await openFrame(page, w, h);
     const body = d.getByRole('region', { name: strings['browse.tab.programs'] });
-    await expect(body.getByRole('row').first()).toBeVisible();
+    await expect(body.getByRole('row').first()).toBeVisible(); // reason: any row proves the Programs list drew; which one is first does not matter
     const fade = body.locator('[data-more-below]');
     await expect(fade).toHaveCount(1);
     expect(await fade.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');

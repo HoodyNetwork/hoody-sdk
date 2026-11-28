@@ -1,8 +1,7 @@
 // Account > Turn on two-step sign-in, step 2, in the terminal: while Turn on is off (the backup codes not ticked as
 // saved, or the code short), Enter in the code field sends nothing and keeps the typed code, as the web page swallows
-// it. Before, the terminal submitted the step's form (with Turn on off it has no submit button, so Enter submits it)
-// and the code field wiped itself: a code typed before the tick was lost, and a short code got a format error and was
-// lost too. Once the gate is open, Enter in the same field turns two-step sign-in on (the positive control: the drawer
+// it: the step's form is not submitted (with Turn on off it has no submit button), so a code typed before the tick
+// stays, and a short code gets no format error. Once the gate is open, Enter in the same field turns two-step sign-in on (the positive control: the drawer
 // closes on the fixture's done answer). The third test is the positive control of the "no format error" checks: an
 // error under this field (the fixture's wrong-code answer) is seen by the same reads (tree, frame, invalid state).
 import { afterEach, expect, test } from 'bun:test';

@@ -99,6 +99,10 @@ export interface PageHeaderProps {
   /** One accent per screen: set by the page (ListDetailPage forwards `header.primaryQuiet`) when the
    * detail's own primary is the accent, so the page's turns secondary. It styles the header button only; the Fab ignores it. */
   primaryQuiet?: boolean;
+  /** `display`: a feature page's calmer, larger title (Oxanium, scaling with the header between 34 and 46 px), a 15 px
+   *  subtitle a step further down and never clamped, and on one line the actions level with the end of the title block.
+   *  Look only. */
+  appearance?: 'display';
   className?: string;
 }
 
@@ -156,6 +160,7 @@ export function PageHeader({
   primaryAsFab = true,
   primaryQuiet = false,
   tabsFollow = false,
+  appearance,
   className,
 }: PageHeaderProps) {
   const [ref, narrow] = useNarrow<HTMLElement>();
@@ -173,7 +178,7 @@ export function PageHeader({
     </div>
   ) : null;
   return (
-    <header ref={ref} className={cx(s.header, s[size], tabsFollow && s.tabsFollow, className)}>
+    <header ref={ref} className={cx(s.header, s[size], tabsFollow && s.tabsFollow, appearance === 'display' && s.display, className)}>
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
       <div ref={rowRef} className={cx(s.row, stacked && s.stacked)}>
         {leading && <div className={s.leading}>{leading}</div>}
@@ -186,7 +191,7 @@ export function PageHeader({
           </div>
           {subtitle && (
             <p className={s.subtitle}>
-              <InClampedSubtitle.Provider value>{subtitle}</InClampedSubtitle.Provider>
+              <InClampedSubtitle.Provider value={appearance !== 'display'}>{subtitle}</InClampedSubtitle.Provider>
             </p>
           )}
           {context && <div className={s.context}>{context}</div>}

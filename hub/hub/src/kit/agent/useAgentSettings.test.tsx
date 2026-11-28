@@ -6,7 +6,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
 import type { Target } from '@core';
-import { useAgentSettings } from './useAgentSettings';
+import { forgetFieldAttempts, useAgentSettings } from './useAgentSettings';
 
 const W = vi.hoisted(() => ({
   row: {} as Record<string, unknown>,
@@ -72,6 +72,7 @@ const release = async (xs: Array<{ go: () => void }>) => {
 };
 
 beforeEach(() => {
+  forgetFieldAttempts();
   W.row = { id: 's1', model: 'hoody-ai/hoody-free', verbosity: 'normal' };
   W.yolo = false;
   W.hold = false;

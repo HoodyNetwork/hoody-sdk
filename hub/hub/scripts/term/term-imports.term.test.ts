@@ -84,7 +84,7 @@ test('term-import debt: a recorded refusal passes eslint\'s judgement, an unreco
   const r = debt.ROWS[0]!;
   expect(ti.termImportJudged(at(r.file), r.spec)?.ok).toBe(true);
   expect(ti.termImportJudged(at(r.file), '../../term/prim/not-a-debt-row')).toEqual({ ok: false, messageId: 'termRelative' });
-  expect(ti.termImportJudged(at('kit/agent/AgentSettings.tsx'), '@term/prim')).toEqual({ ok: false, messageId: 'termAliasWeb' });
+  expect(ti.termImportJudged(at('kit/agent/ApprovalSection.tsx'), '@term/prim')).toEqual({ ok: false, messageId: 'termAliasWeb' });
 });
 
 test('eslint applies hub/term-imports to every kit file (error) through the same judgement as pages', () => {

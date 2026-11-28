@@ -43,7 +43,7 @@ function drawer(editing: LinkKey, outcome = 'idle') {
   const mint = vi.fn(async () => ({ outcome: 'done' as const }));
   const edit = vi.fn(async () => ({ outcome: 'done' as const }));
   bootFixtureCore({ rules: [] });
-  render(<KeyDrawer open onClose={() => undefined} editing={editing} mint={change(mint)} edit={change(edit, outcome)} />, { wrapper: CoreQueryProvider });
+  render(<KeyDrawer open linkId="L1" onClose={() => undefined} editing={editing} mint={change(mint)} edit={change(edit, outcome)} />, { wrapper: CoreQueryProvider });
   return { edit };
 }
 const sent = (edit: ReturnType<typeof vi.fn>): Record<string, unknown> => (edit.mock.calls[0] as unknown as [{ fields: Record<string, unknown> }])[0].fields;

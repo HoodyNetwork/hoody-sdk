@@ -15,7 +15,7 @@ On this computer       │  │ The model your AI helper and your Bots use unles
  Tunnels               │                                                                                           █
  Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
 ▌AI                    │  │ Accounts                                                                              │█
- VMs                   │  │ The AI providers this computer can use, and how each one connects.                    │▀
+ VMs                   │  │ The AI providers this computer can use, and how each one connects.                    │█
                        │  │ / Search                                                                    ↻ Refresh │
 Account                │  │                                                                                       │
  Plans & Billing       │  │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                      │

@@ -191,10 +191,24 @@ export function envReason(name: string, value: string): EnvReason | null {
   return null;
 }
 
-/** The scrub of GET /programs/{id}: reduces the program (whose environment values and webhook headers may hold
+/** The program record of a GET /programs/{id} answer ({success: true, program} or the program itself), only when it
+ *  names program `id` (the daemon's integer id, or its decimal text): an answer for another program is no answer for
+ *  this one, so neither editor shows it and no read-back takes it as evidence. The wrapped shape counts only with
+ *  `success: true` (a wrapper without it, or with anything else, carries no record); an answer that says it did not
+ *  succeed carries none either, whatever fields it holds. null otherwise. */
+export function programRecordOf(w: unknown, id: string): Record<string, unknown> | null {
+  if (!isObj(w) || ('success' in w && w.success !== true)) return null;
+  const prog = isObj(w.program) ? (w.success === true ? w.program : null) : 'id' in w ? w : null;
+  if (!prog) return null;
+  const got = prog.id;
+  const same = (typeof got === 'number' && Number.isInteger(got) && String(got) === id) || (typeof got === 'string' && got !== '' && got === id);
+  return same ? prog : null;
+}
+
+/** The scrub of GET /programs/{id}: reduces program `id` (whose environment values and webhook headers may hold
  *  secrets) to ProgramFacts. Values never leave this function. */
-export function factsOf(w: unknown): ProgramFacts | null {
-  const prog = isObj(w) && isObj(w.program) ? w.program : isObj(w) && 'id' in w ? w : null;
+export function factsOf(w: unknown, id: string): ProgramFacts | null {
+  const prog = programRecordOf(w, id);
   if (!prog) return null;
   const env: ProgramFacts['env'] = [];
   if (isObj(prog.environment)) {

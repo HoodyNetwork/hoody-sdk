@@ -12,12 +12,20 @@ import { MAX_BINDINGS, MAX_SESSIONS, parseBindings, parseTunnels, type Snapshot 
 import { routes } from './routes';
 
 const target = { project: { id: 'p1' }, container: { id: 'c-now', server_name: 'sv1' } };
+// A complete snapshot that lists S-1: a send goes out only while the snapshot shown lists its session.
+const LISTED: Snapshot = {
+  tunnels: parseTunnels({ sessions: [{ sessionId: 'S-1', exposeBindings: [], pullBindings: [] }], orphanedSessions: 0 }),
+  sessions: {},
+  bindings: parseBindings({ bindings: [] }),
+  at: 0,
+};
+const GONE: Snapshot = { ...LISTED, tunnels: parseTunnels({ sessions: [], orphanedSessions: 0 }) };
 
 describe('useDisconnect: the computer asked on', () => {
   it('a press asked on another computer sends nothing, for Disconnect and for Disconnect again', async () => {
     resetDisconnectForTests();
     const fetch = vi.spyOn(transport(), 'fetch');
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     let a: unknown = 'unset';
     let b: unknown = 'unset';
     await act(async () => {
@@ -55,7 +63,7 @@ describe('useDisconnect: Disconnect again and the follow-up reads', () => {
   it('a hold token that is no longer the hold shown frees nothing and sends nothing', async () => {
     freshChanges();
     const sent = lostDeletes();
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     await act(async () => {
       await result.current.disconnect('S-1', 'c-now');
     });
@@ -74,7 +82,7 @@ describe('useDisconnect: Disconnect again and the follow-up reads', () => {
   it('Disconnect again is busy from the press, while the hold is freed, so its confirm cannot be cancelled before the send', async () => {
     freshChanges();
     const sent = lostDeletes();
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     await act(async () => {
       await result.current.disconnect('S-1', 'c-now');
     });
@@ -92,6 +100,35 @@ describe('useDisconnect: Disconnect again and the follow-up reads', () => {
     vi.restoreAllMocks();
   });
 
+  // The session closes (or the program stops) while Disconnect again frees its hold.
+  for (const [name, after] of [['no longer listed', GONE], ['the program stopped', null]] as const) {
+    it(`Disconnect again whose session is ${name} once its hold is freed sends nothing`, async () => {
+      freshChanges();
+      const sent = lostDeletes();
+      let snap: Snapshot | null = LISTED;
+      const { result, rerender } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap, refresh: () => Promise.resolve() }));
+      await act(async () => {
+        await result.current.disconnect('S-1', 'c-now');
+      });
+      const hold = holdOf('S-1');
+      expect(hold).toBeTruthy();
+      let p: Promise<unknown> = Promise.resolve();
+      act(() => {
+        p = result.current.again('S-1', hold as string, 'c-now');
+      });
+      snap = after;
+      rerender();
+      let r: unknown = 'unset';
+      await act(async () => {
+        r = await p;
+      });
+      expect(r).toBeNull();
+      expect(sent.n).toBe(1);
+      expect(result.current.of('S-1').state).not.toBe('sending');
+      vi.restoreAllMocks();
+    });
+  }
+
   it('a second press while the first is out sends nothing and shows nothing of its own (never Not sent)', async () => {
     freshChanges();
     let answer: (r: Response) => void = () => undefined;
@@ -105,7 +142,7 @@ describe('useDisconnect: Disconnect again and the follow-up reads', () => {
         answer = res;
       });
     });
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     let first: Promise<unknown> = Promise.resolve();
     let second: unknown = 'unset';
     act(() => {
@@ -137,7 +174,7 @@ describe('useDisconnect: Disconnect again and the follow-up reads', () => {
       });
     });
     const refresh = vi.fn(() => Promise.resolve());
-    const { result, unmount } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh }));
+    const { result, unmount } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh }));
     let p: Promise<unknown> = Promise.resolve();
     act(() => {
       p = result.current.disconnect('S-1', 'c-now');
@@ -189,7 +226,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
   it('another account shown drops this tab\'s marks: no "Could not disconnect" carried over', async () => {
     freshChanges();
     answering(403);
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     await act(async () => {
       await result.current.disconnect('S-1', 'c-now');
     });
@@ -212,7 +249,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
         answer = res;
       });
     });
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     let p: Promise<unknown> = Promise.resolve();
     act(() => {
       p = result.current.disconnect('S-1', 'c-now');
@@ -233,7 +270,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
   it('an account change before the press is admitted (core: stale) leaves no "Not sent" mark', async () => {
     freshChanges();
     const c = answering(403);
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     let p: Promise<unknown> = Promise.resolve();
     await act(async () => {
       p = result.current.disconnect('S-1', 'c-now');
@@ -249,7 +286,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
   it('a realm switch (same account) keeps the marks, as core keeps its holds', async () => {
     freshChanges();
     answering(403);
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     await act(async () => {
       await result.current.disconnect('S-1', 'c-now');
     });
@@ -262,7 +299,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
   it('an account round trip while Tunnels is closed drops the marks it had', async () => {
     freshChanges();
     answering(403);
-    const first = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const first = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     await act(async () => {
       await first.result.current.disconnect('S-1', 'c-now');
     });
@@ -273,7 +310,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
       setIdentity(before);
       bump('account');
     });
-    const again = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const again = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     expect(again.result.current.of('S-1').state).toBe('idle');
     expect(again.result.current.failed).toEqual([]);
   });
@@ -290,7 +327,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
       if (deletes === 1) return Promise.reject(new TypeError('Failed to fetch'));
       return Promise.resolve(new Response(JSON.stringify({ code: 'FORBIDDEN', error: 'no' }), { status: 403, headers: { 'content-type': 'application/json' } }));
     });
-    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: null, refresh: () => Promise.resolve() }));
+    const { result } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap: LISTED, refresh: () => Promise.resolve() }));
     await act(async () => {
       await result.current.disconnect('S-1', 'c-now');
     });
@@ -337,7 +374,7 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
       bindings: parseBindings({ bindings: Array.from({ length: MAX_BINDINGS + 1 }, (_, i) => ({ port: 1000 + (i % 60000), mode: 'expose', sessionId: `S-x${i}`, bindId: i })) }),
       at: 0,
     };
-    let snap: Snapshot | null = null;
+    let snap: Snapshot | null = LISTED;
     const { result, rerender } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap, refresh: () => Promise.resolve() }));
     await act(async () => {
       await result.current.disconnect('S-1', 'c-now');

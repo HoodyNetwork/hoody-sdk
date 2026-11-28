@@ -1,4 +1,4 @@
-// engine.ts against the scripted agent (fake.ts) on a manual clock: the whole conversation flow, the C9 outcomes
+// engine.ts against the scripted agent (fake.ts) on a manual clock: the whole conversation flow, the change outcomes
 // (create, turn, follow-up and decision answers lost and read back with the same key), gates, Stop, the stream
 // lost and found again, the blocking states, and the reference-only store.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -91,7 +91,7 @@ describe('a conversation', () => {
   });
 });
 
-describe('C9: an unknown outcome keeps its key and text', () => {
+describe('an unknown outcome keeps its key and text', () => {
   it('a lost create answer: "may have gone through"; Check status repeats the create with the same key and goes on', async () => {
     const t = await setup({ createLost: true });
     t.eng.send('Build me a small dashboard');
@@ -607,7 +607,7 @@ describe('before anything is sent', () => {
     expect(calls(t.agent, 'authStatus')).toHaveLength(reads);
     expect(calls(t.agent, 'create')).toHaveLength(0);
   });
-  it.each(['unknown', 'signedIn'])('core says %s and the agent still reads signed out: "may have been signed in", never "could not" (C9)', async (kind) => {
+  it.each(['unknown', 'signedIn'])('core says %s and the agent still reads signed out: "may have been signed in", never "could not"', async (kind) => {
     const t = await setup({ auth: 'login' });
     (t.agent as any).signIn = () => Promise.resolve({ kind });
     t.eng.send('hi');
@@ -615,7 +615,7 @@ describe('before anything is sent', () => {
     expect(users(t.snap())[0]).toMatchObject({ state: 'notSent', reason: 'ask.signUnknown' });
     expect(calls(t.agent, 'create')).toHaveLength(0);
   });
-  it.each(['unknown', 'signedIn', 'stale'])('after core says %s, Send again and a new message never sign in again: they only read the status (C9)', async (kind) => {
+  it.each(['unknown', 'signedIn', 'stale'])('after core says %s, Send again and a new message never sign in again: they only read the status', async (kind) => {
     const t = await setup({ auth: 'login' });
     let n = 0;
     (t.agent as any).signIn = () => { n++; return Promise.resolve({ kind }); };
@@ -863,7 +863,7 @@ describe('the sign-in hold ends on a ready read', () => {
     expect(open.snap().blocked).toBeNull();
     expect((await laterSend()).n).toBe(0);
   });
-  it('a signed-out open keeps it: the next send only reads the status (C9)', async () => {
+  it('a signed-out open keeps it: the next send only reads the status', async () => {
     await held();
     await setup({ auth: 'login' });
     const later = await laterSend();
@@ -1596,7 +1596,7 @@ describe('Off per session, early commit frames, first-message resend', () => {
   });
 });
 
-// C9: after a reload, unsettled follow-ups never take newly typed text by order. Each keeps its
+// After a reload, unsettled follow-ups never take newly typed text by order. Each keeps its
 // key and its row; a row with a command id is checked by that id; new text always goes under a fresh key.
 describe('unsettled follow-ups never bind to new typing', () => {
   it('two unsettled follow-ups, a reload, texts typed in swapped order: no key is reused, each row is checked by its own id', async () => {
@@ -1643,7 +1643,7 @@ describe('unsettled follow-ups never bind to new typing', () => {
   });
 });
 
-// C9: a 422 on a key proves only that the key's own text reached the agent, never the newly typed
+// A 422 on a key proves only that the key's own text reached the agent, never the newly typed
 // text. Nothing is read to decide it; the row stays "may have gone through" (never Not sent, never sent).
 describe('a reused key', () => {
   const reuse = (agent: any) => {
@@ -2564,7 +2564,7 @@ describe('a Stop answer belongs to the turn it named', () => {
 // receipt()'s scheduled retry (the rpolls later() callback) is bound to the
 // turn it asked about: once the next turn is current, the old turn's retry reads nothing (a retry not bound to its turn reads the
 // new turn's receipt early).
-describe("receipt()'s retry belongs to its own turn [:2273]", () => {
+describe("receipt()'s retry belongs to its own turn", () => {
   it("a done turn whose receipt stays non-terminal: its retry, due after the next turn began, reads nothing", async () => {
     const t = await setup({ script: [[{ k: 'text', text: 'A.' }], [{ k: 'hold' }]] });
     const real = (t.agent as any).receipt.bind(t.agent);
@@ -2610,5 +2610,137 @@ describe('answeredLine: what an answered question\'s line keeps', () => {
     const g = gate({ questions: [{ id: 'a', category: '', question: 'Port?', options: ['8080'] }, { id: 'b', category: '', question: 'Name?', options: [] }] });
     expect(answeredLine(g, { a: '8080', b: 'mine' })).toEqual({ text: 'Port?', said: { answer: '8080', more: 1 } });
     expect(answeredLine(g, { a: 'typed', b: 'mine' })).toEqual({ text: 'Port?', said: { typed: true, more: 1 } });
+  });
+});
+
+// The agent names another account. The dock says what is stored and offers the one action; only an agent that lists
+// replace_dead_login is asked to replace, and only by a press.
+describe('the agent is signed in to another account', () => {
+  const CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'replace_dead_login'];
+  const other = (t: { snap: () => any }) => t.snap().blocked?.other;
+  it('an agent without the capability keeps today\'s refusal: no project read, no action, and a press sends nothing', async () => {
+    const t = await setup({ auth: 'otherDead' });
+    expect(t.snap().blocked).toMatchObject({ key: 'ask.otherAccount', act: 'agent', other: { view: 'old', busy: false } });
+    expect(calls(t.agent, 'owner')).toHaveLength(0);
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+    expect(other(t).view).toBe('old');
+  });
+  it('a capable agent, the owner, a sign-in Hoody refused: offered; the press replaces once and the dock opens', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, replace: { kind: 'signedIn' } });
+    expect(other(t)).toEqual({ view: 'dead', mine: true, busy: false });
+    expect(calls(t.agent, 'owner')).toHaveLength(1);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+    t.eng.replaceLogin();
+    t.eng.replaceLogin();
+    await t.flush(200);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(1);
+    expect(t.snap().phase).toBe('ready');
+    expect(t.snap().blocked).toBeNull();
+  });
+  it('while the replace runs the action is busy and a second press sends nothing', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, replaceHeld: true, replace: { kind: 'refused', reason: 'liveLogin' } });
+    t.eng.replaceLogin();
+    await t.flush(50);
+    expect(other(t)).toMatchObject({ view: 'dead', busy: true });
+    t.eng.replaceLogin();
+    await t.flush(50);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(1);
+    t.agent.releaseReplace();
+    await t.flush(50);
+    expect(other(t)).toMatchObject({ view: 'live', busy: false });
+  });
+  it('a sign-in not known to be refused is offered too; a working one is left alone and no second press is taken', async () => {
+    const t = await setup({ auth: 'otherStored', caps: CAPS, replace: { kind: 'refused', reason: 'liveLogin' } });
+    expect(other(t)).toMatchObject({ view: 'maybe', mine: true });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(other(t)).toMatchObject({ view: 'live' });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(1);
+  });
+  it.each([
+    [{ kind: 'refused', reason: 'notThisBox' }, 'notYours'],
+    [{ kind: 'refused', reason: 'computerLogin' }, 'computerLogin'],
+    [{ kind: 'unknown' }, 'unsure'],
+  ] as const)('what the agent answered (%j) is shown as %s, and nothing more is sent', async (r, view) => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, replace: r as any });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(other(t)).toMatchObject({ view });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(1);
+  });
+  it('the agent could not check the stored sign-in: offered again; a refusal that may pass later too', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, replace: [{ kind: 'refused', reason: 'notChecked' }, { kind: 'refused', reason: 'key' }, { kind: 'signedIn' }] });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(other(t)).toMatchObject({ view: 'notChecked' });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(other(t)).toMatchObject({ view: 'failed', why: 'ask.other.why.key', again: true });
+    t.eng.replaceLogin();
+    await t.flush(200);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(3);
+    expect(t.snap().phase).toBe('ready');
+  });
+  it('a computer shared with this account: no action, a press sends nothing', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, projectOwner: 'other' });
+    expect(other(t)).toEqual({ view: 'shared', mine: false, busy: false });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+  });
+  it('the platform does not say whose computer it is: no action, a press sends nothing, Check again reads it again', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, projectOwner: 'unread' });
+    expect(t.snap().blocked).toMatchObject({ act: 'retry', other: { view: 'ownerUnread', mine: false, busy: false } });
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+    t.eng.open();
+    await t.flush(100);
+    expect(calls(t.agent, 'owner')).toHaveLength(2);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+  });
+  it('core found at the press that the computer is not this account\'s, or could not read it: said so, nothing more sent', async () => {
+    const a = await setup({ auth: 'otherDead', caps: CAPS, replace: { kind: 'notAllowed', reason: 'notOwner' } });
+    a.eng.replaceLogin();
+    await a.flush(100);
+    expect(other(a)).toMatchObject({ view: 'shared', mine: false });
+    a.eng.replaceLogin();
+    await a.flush(100);
+    expect(calls(a.agent, 'replaceLogin')).toHaveLength(1);
+    const b = await setup({ auth: 'otherDead', caps: CAPS, replace: { kind: 'refused', reason: 'ownerUnread' } });
+    b.eng.replaceLogin();
+    await b.flush(100);
+    expect(other(b)).toMatchObject({ view: 'ownerUnread', mine: false });
+  });
+  it('shared access: no project read, no action', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, sharedAccess: true });
+    expect(other(t)).toMatchObject({ view: 'token' });
+    expect(calls(t.agent, 'owner')).toHaveLength(0);
+    t.eng.replaceLogin();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+  });
+  it('an unknown sign-in held by core: Check again only reads the status', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, signUnsure: true });
+    expect(t.snap().blocked).toMatchObject({ act: 'retry', other: { view: 'unsure' } });
+    t.eng.replaceLogin();
+    t.eng.open();
+    await t.flush(100);
+    expect(calls(t.agent, 'replaceLogin')).toHaveLength(0);
+    expect(other(t)).toMatchObject({ view: 'unsure' });
+  });
+  it('no snapshot ever carries the other account\'s name or address', async () => {
+    const t = await setup({ auth: 'otherDead', caps: CAPS, replace: { kind: 'refused', reason: 'liveLogin' } });
+    const seen = [JSON.stringify(t.snap())];
+    t.eng.replaceLogin();
+    await t.flush(100);
+    seen.push(JSON.stringify(t.snap()));
+    for (const s of seen) { expect(s).not.toContain('other-person'); expect(s).not.toContain('someoneelse'); }
   });
 });

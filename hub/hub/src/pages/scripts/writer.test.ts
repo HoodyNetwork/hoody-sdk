@@ -25,7 +25,8 @@ describe('whether the agent may take a writing turn for this account', () => {
   const v0 = () => version(cap('script_writer'));
   it('is ready only when it lists the capability, is signed in as this account and knows its identity', () => {
     expect(writerState(v, READY, 'u1')).toEqual({ state: 'ready', owner: 'fp1' });
-    expect(writerState(v, { ...READY, restriction: 'realms' }, 'u1')).toEqual({ state: 'ready', owner: 'fp1' });
+    expect(writerState(v, { ...READY, restriction: 'realms', realm_ids: ['a'.repeat(24)] }, 'u1')).toEqual({ state: 'ready', owner: 'fp1' });
+    expect(writerState(v, { ...READY, restriction: 'realms' }, 'u1')).toEqual({ state: 'identity' });
   });
   it('an agent without the capability is old, whatever its login says', () => {
     expect(writerState(version(), READY, 'u1')).toEqual({ state: 'old' });

@@ -15,7 +15,9 @@ import { useLocalWipe } from '../data';
 import strings from '../strings.en.json';
 import s from './Wipe.module.css';
 
-const PAGES = ['account', 'ai', 'apps', 'billing', 'board', 'bots', 'computers', 'guide', 'home', 'keys', 'logs', 'market', 'notes', 'notifications', 'programs', 'schedules', 'scripts', 'vault'] as const;
+// Every page that sends a change core holds under its own page id (coreSource / useLockedChange `page`): a page left out
+// here is grouped under "other pages", without its name or its link.
+const PAGES = ['account', 'ai', 'apps', 'billing', 'board', 'bots', 'computers', 'files', 'guide', 'home', 'keys', 'logs', 'market', 'notes', 'notifications', 'programs', 'realms', 'referrals', 'schedules', 'scripts', 'tunnels', 'vault', 'vms'] as const;
 type KnownPage = (typeof PAGES)[number];
 const known = (p: string | null): p is KnownPage => p !== null && (PAGES as readonly string[]).includes(p);
 

@@ -8,7 +8,7 @@
 // keeps it, for this tab, until a status read shows the sent block or the person lets it go) both block every
 // further send for the program until settled.
 import { useChangesVersion, useCurrentComputer } from '@core';
-import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, OutcomeBanner, Stack, TextButton, Verdict, VerdictMark, useStrings, type StringKey } from '@kit';
+import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, OutcomeBanner, Stack, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { stateTest, type Row as ProgramRow } from '../logic';
 import { opsStore, useOps } from '../parts/ops';
@@ -19,7 +19,7 @@ import { lifecycleBusy, opKey } from './busy';
 import { Line } from './Line';
 import { checkHold, dismissHold, proofOf, readStatusFresh, refreshStatus, sandboxHold, save, useHost, usePart, useStatus, type SaveOutcome } from './data';
 import { isUnconfinedLine, missingFor, type SandboxStatus } from './model';
-import { getNote, putNote, swapNote, useNotesVersion, type Shown } from './notes';
+import { getNote, noteSession, putNote, swapNote, useNotesVersion, type Shown } from './notes';
 import { SandboxEditor, type SentOutcome } from './SandboxEditor';
 import css from './SandboxPanel.module.css';
 import strings from './strings.en.json';
@@ -49,14 +49,12 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   const [open, setOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [asked, setAsked] = useState<Asked | null>(null);
   const [askRestart, setAskRestart] = useState(false);
   const at = `${part}|${row.key}`;
   const shown = getNote(at);
   // A switch of account, realm, computer or program closes the editor and any warning (opened for another one).
   useEffect(() => {
     setOpen(false);
-    setAsked(null);
     setAskRestart(false);
   }, [at]);
   // The program runs now (never a system program: view only). A save that settles while it runs says so once, in
@@ -77,10 +75,14 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   live.current = { at, running: settleRunning };
   const runningAt = (forAt: string, started: boolean) => (live.current.at === forAt ? live.current.running : started);
 
+  const hold = saved ? sandboxHold(row.id, target) : undefined;
+  const unclear = shown?.outcome.kind === 'unclear' ? shown : null;
+  // The Stop tracking warning belongs to what it was opened for (the kit's one rule, useStopQuestion): this program's
+  // hold by its token, else this tab's unclear note by its number. Another one in its place, or none, closes it.
+  const stopFor = hold?.hold !== undefined ? `hold:${hold.hold}` : unclear ? `seq:${unclear.seq}` : undefined;
+  const stop = useStopQuestion(stopFor === undefined ? undefined : `${at}\n${stopFor}`, saved && stopFor !== undefined);
   if (!saved) return null;
   const name = row.name || t('sb.title');
-  const hold = sandboxHold(row.id, target);
-  const unclear = shown?.outcome.kind === 'unclear' ? shown : null;
   // A start, stop, restart or boot change of this program still waiting: no sandbox change is sent meanwhile.
   // A removal of this program being sent or not yet known holds the sandbox the same way (parts/remove.ts; `removes`, read above).
   const lifeBusy = lifecycleBusy(target, ops.get(opKey(part, row.key)), row.key, row.id) || removeBusy(removes.get(opKey(part, row.key))) ||
@@ -93,8 +95,9 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
     removeBusy(removeStore.get(opKey(part, row.key))) || editBusy(editStore.get(opKey(part, row.key)));
 
   // Every write names the partition and program it was made for (`at` when the action started).
-  const take = (s: SentOutcome, reapply = false) => {
-    putNote(at, { ...s, ...(reapply ? { reapply } : {}), ...(s.outcome.kind === 'saved' && runningAt(at, settleRunning) ? { wasRunning: true } : {}) });
+  // `sess`: the session the save began in (noteSession() before its read); a save of an ended session writes nothing.
+  const take = (s: SentOutcome, sess: number, reapply = false) => {
+    if (!putNote(at, { ...s, ...(reapply ? { reapply } : {}), ...(s.outcome.kind === 'saved' && runningAt(at, settleRunning) ? { wasRunning: true } : {}) }, sess)) return;
     setOpen(false);
     if (s.outcome.kind === 'saved' || s.outcome.kind === 'savedNotApplied') void refreshStatus();
   };
@@ -113,6 +116,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   const reapply = async () => {
     if (!target || !again || blocked || busy) return;
     const from = again.seq;
+    const sess = noteSession();
     setBusy(true);
     const got = await readStatusFresh(row.id, target);
     const stored = got?.status?.configured ?? null;
@@ -120,16 +124,16 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
       setBusy(false);
       const changed = !!got?.status && fingerprint(got.status.configured) !== again.sentFp;
       // Nothing readable (a failed or malformed read): the failed save stays, with Re-apply, and says not sent.
-      if (!got?.status) swapNote(at, from, { ...again, reapplyReadFailed: true });
+      if (!got?.status) swapNote(at, from, { ...again, reapplyReadFailed: true }, sess);
       if (changed) {
-        swapNote(at, from, { outcome: { kind: 'refused', text: '', tooLarge: false }, sentFp: again.sentFp, sentBlock: again.sentBlock, beforeFp: again.beforeFp, reapplyChanged: true });
+        swapNote(at, from, { outcome: { kind: 'refused', text: '', tooLarge: false }, sentFp: again.sentFp, sentBlock: again.sentBlock, beforeFp: again.beforeFp, reapplyChanged: true }, sess);
         void refreshStatus();
       }
       return;
     }
     const out = await save({ id: row.id, block: stored, beforeFp: again.sentFp, target });
     setBusy(false);
-    take({ outcome: out, sentFp: again.sentFp, sentBlock: stored, beforeFp: again.sentFp }, true);
+    take({ outcome: out, sentFp: again.sentFp, sentBlock: stored, beforeFp: again.sentFp }, sess, true);
   };
 
   const onCheck = async () => {
@@ -137,8 +141,9 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
     setChecking(true);
     // The note this Check started from: a newer outcome that came meanwhile is never replaced.
     const from = shown?.seq;
+    const sess = noteSession();
     const carried = (o: SaveOutcome, base: Pick<SentOutcome, 'sentFp' | 'beforeFp' | 'sentBlock'>, note?: Shown['note']) =>
-      swapNote(at, from, { outcome: o, ...base, ...(shown?.reapply ? { reapply: true } : {}), ...(note ? { note } : {}), ...(o.kind === 'saved' && runningAt(at, settleRunning) ? { wasRunning: true } : {}) });
+      swapNote(at, from, { outcome: o, ...base, ...(shown?.reapply ? { reapply: true } : {}), ...(note ? { note } : {}), ...(o.kind === 'saved' && runningAt(at, settleRunning) ? { wasRunning: true } : {}) }, sess);
     try {
       if (hold) {
         // The block is this tab's only when its note names the same send (another tab's hold reads as own too).
@@ -168,18 +173,18 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   // The warned Dismiss frees exactly what the warning was opened for: a hold that replaced it since, or a newer
   // note, stays.
   const onDismissConfirmed = async (a: Asked) => {
-    setAsked(null);
     if ('hold' in a) {
       const now = sandboxHold(row.id, target);
       if (!target || !now || now.hold !== a.hold) return;
       const note = getNote(at);
+      const sess = noteSession();
       // The tab's note goes only when it is about this send (an unrelated unclear note stays).
-      if ((await dismissHold({ id: row.id, target }, now)) && note && note.sentFp === (now.identity?.sentFp ?? '')) swapNote(at, note.seq, null);
-    } else swapNote(at, a.seq, null);
+      if ((await dismissHold({ id: row.id, target }, now)) && note && note.sentFp === (now.identity?.sentFp ?? '')) swapNote(at, note.seq, null, sess);
+    } else swapNote(at, a.seq, null, noteSession());
   };
   const onDismiss = () => {
-    if (hold?.hold !== undefined) setAsked({ hold: hold.hold });
-    else if (unclear) setAsked({ seq: unclear.seq });
+    const a: Asked | null = hold?.hold !== undefined ? { hold: hold.hold } : unclear ? { seq: unclear.seq } : null;
+    if (a) stop.ask(() => onDismissConfirmed(a));
   };
 
   const system = row.scope === 'system';
@@ -202,7 +207,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
           busy={busy}
           onCheck={() => void onCheck()}
           onDismiss={onDismiss}
-          onClear={() => swapNote(at, shown?.seq, null)}
+          onClear={() => swapNote(at, shown?.seq, null, noteSession())}
           onReapply={again && !blocked ? () => void reapply() : undefined}
           name={name}
           onRestart={canRestartNow ? () => setAskRestart(true) : undefined}
@@ -225,15 +230,13 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
           </>
         )}
         <ConfirmDialog overlayId="programs-sandbox-dismiss"
-          isOpen={asked !== null}
-          onOpenChange={(o) => !o && setAsked(null)}
+          isOpen={stop.open}
+          onOpenChange={(o) => !o && stop.close()}
           title={t('sb.out.dismissT')}
           body={t('sb.out.dismissBody')}
           confirmLabel={t('sb.out.dismissOk')}
           tone="danger"
-          onConfirm={() => {
-            if (asked) void onDismissConfirmed(asked);
-          }}
+          onConfirm={stop.confirm}
         />
         {/* Restart now always asks first (a restart interrupts what the program is doing), and sends only while its
             actions are free, as the header's Restart. */}
@@ -249,8 +252,9 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
             // The note this restart was asked from closes on the press's known success only; an unknown or failed
             // outcome keeps it (the action's own note says which), and a newer note is never touched.
             const from = getNote(at)?.seq;
+            const sess = noteSession();
             void Promise.resolve(onRestart()).then((outcome) => {
-              if (outcome === 'done') swapNote(at, from, null);
+              if (outcome === 'done') swapNote(at, from, null, sess);
             });
           }}
         />
@@ -267,7 +271,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
           host={host.data ?? null}
           blocked={blocked}
           blockedNow={blockedNow}
-          onSent={(s) => take(s)}
+          onSent={(s, sess) => take(s, sess)}
         />
       )}
     </AnatomySection>
@@ -381,7 +385,7 @@ interface SaveNoteProps {
   restartHeld: boolean;
 }
 
-/** The outcome of the last save, where the person sees the policy (C9 words for "may have gone through"). */
+/** The outcome of the last save, where the person sees the policy (unknown-outcome words for "may have gone through"). */
 function SaveNote({ shown, hold, checking, busy, onCheck, onDismiss, onClear, onReapply, name, onRestart, restartHeld }: SaveNoteProps) {
   const t = useStrings(strings);
   if (hold && !hold.own) return <OutcomeBanner kind="pending" title={t('sb.out.unknownT')} body={t('sb.out.elsewhere')} />;

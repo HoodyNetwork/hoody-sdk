@@ -1,10 +1,11 @@
-// Typed string lookup. Every user-visible string is a key in a
-// strings.<lang>.json beside the code that shows it; `t('key', vars)` is typed from that JSON,
+// Typed string lookup. Every user-visible string is a key in the
+// strings.en.json beside the code that shows it (its translations are the strings.<tag>.json files next to it); `t('key', vars)` is typed from that JSON,
 // so an unknown key is a compile error.
 //
 //   {{name}} placeholders; plurals are `key_one` / `key_other`, picked by vars.count through
 //   Intl.PluralRules and looked up as t('key', { count }).
 import { Fragment, createElement, useMemo, type ReactElement, type ReactNode } from 'react';
+import { byLocale, pluralReadsInEnglish } from './lang';
 
 export type StringTable = Readonly<Record<string, string>>;
 export type StringVars = Readonly<Record<string, string | number>>;
@@ -22,10 +23,10 @@ export type StringKey<S extends StringTable> = PluralBase<keyof S & string>;
 
 export type Translate<S extends StringTable> = (key: StringKey<S>, vars?: StringVars) => string;
 
-/** The UI locale. English only for now; another locale adds its strings.<lang>.json file. */
-export const LOCALE = 'en';
-
-const plural = new Intl.PluralRules(LOCALE);
+// The table a component imports is already in the language in use (kit/lang.ts `localized`): English with every
+// translated key over it, plus the plural forms that language needs (`key_few`, `key_many`).
+const plural = byLocale((locale) => new Intl.PluralRules(locale));
+const englishPlural = new Intl.PluralRules('en');
 
 /** Replace {{name}} placeholders; an unknown placeholder stays visible so it is noticed. */
 export function interpolate(text: string, vars?: StringVars): string {
@@ -41,7 +42,9 @@ export function interpolate(text: string, vars?: StringVars): string {
 function templateOf(table: StringTable, key: string, vars?: StringVars | PartVars): { text: string; fill: boolean } {
   const count = vars?.count;
   if (typeof count === 'number') {
-    const form = table[`${key}_${plural.select(count)}`] ?? table[`${key}_other`];
+    // A family the translation lacks reads in English: English decides its form (kit/lang.ts `localized`).
+    const rules = pluralReadsInEnglish(table, key) ? englishPlural : plural();
+    const form = table[`${key}_${rules.select(count)}`] ?? table[`${key}_other`];
     if (form !== undefined) return { text: form, fill: true };
   }
   const text = table[key];

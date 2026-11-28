@@ -8,9 +8,9 @@ export { api, outcomeOf, onPending, type HubError, type Outcome, type PendingNot
 // Error details: the facts a surface may show and copy for support about one failed call.
 export { errorInfo, errorPage, isErrorInfo, setPageResolver, type ErrorInfo, type ErrorOutcome, type PageResolver } from './errors';
 export { defineQuery, defineMutation, queryClient, CoreQueryProvider, refreshFresh, useCore, type FreshAnswer, type FreshRead, type QueryDef, type MutationDef, type MutationHook, type MutationResult, type RunOutcome } from './query';
-export { capture, alive, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
+export { capture, alive, identityEpoch, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
 export { isIdemKey, newKey, type Validators } from './kit';
-export { agentBaseFor, buildPortUrl, familyDomains, hostSegment, hostUnderFamily, maskAddress, portAddress, proxyDomain, routingNode } from './hosts';
+export { agentBaseFor, buildPortUrl, computerOfPortUrl, familyDomains, hostSegment, hostUnderFamily, maskAddress, portAddress, proxyDomain, routingNode } from './hosts';
 // An embedded display viewer's frame (a computer's desktop, a VM's screen): one sandbox, feature list and slow line.
 export { DISPLAY_FRAME_FEATURES, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow } from './display-frame';
 export { labelNamesOtherHost, readLink, type LinkEnv, type LinkFamily, type LinkRead } from './linkRead';
@@ -28,7 +28,10 @@ export { can, capsOf, minimumHeld, useCan } from './token';
 export { suggestName, suggestedNameValid, NAME_MAX, type Rand } from './names';
 // The object guards and record fallbacks (shape.ts): one helper per behaviour, a table test each.
 export { isRecord, isRecordOrArray, isPlainRecord, recordOrEmpty, recordOrNull, recordOrUndefined, stringOrEmpty, type Rec } from './shape';
-export { chooseComputer, chooseNoComputer, dropComputer, computerHandle, computerHref, pickComputer, rememberedComputerId, computerState, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { hash53 } from './hash53';
+// The strict realm-set and SSH key readers behind the shared computer.realms / computer.ssh_key proofs.
+export { realmSetOf, realmSetProves, sshKeyBody, sshKeyIdentity, sshKeyPrint, sshKeyProves } from './computer-proofs';
+export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerHref, pickComputer, rememberedComputerId, computerState, computerDisplayState, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
 export { useRealms, realmsView, realmLabel, type RealmsView, type RealmRow, type RealmName } from './realms';
 export { useRealmCap, realmCapShown } from './realms';
 export { REALM_LIMIT_CODE, PLAN_REALMS, isRealmLimit, realmCapMore, realmLimitNumbers, type RealmCap, type RealmCapView } from './realmLimit';
@@ -36,7 +39,7 @@ export { REALM_LIMIT_CODE, PLAN_REALMS, isRealmLimit, realmCapMore, realmLimitNu
 export { agentScopeFacts, filterComputer, useAgentScopeFacts } from './agentScope';
 // The one realm id check (24 lowercase hex) and realm scope check ('global' or one id): realm-id.ts.
 export { isRealmId, isRealmOrGlobal } from './realm-id';
-export { readSetupState, reinstalledOffers, useSetupState, redeemInvite, retrySetup, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type SetupRoom, type SetupResult } from './setup';
+export { readSetupState, reinstalledOffers, useSetupState, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
 // The one field core checks before a guarded agent call leaves: core-minted tickets (journal and approver lease), ticket.ts.
 export { claimTickets, resetTickets, type Need, type Ticket, type TicketBind, type TicketCall, type TicketIssuer, type TicketKind, type TicketSettled } from './ticket';
 export { run, download, postBytes, speechRoute, save, stream, upload, version, store, partitioned, stage, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
@@ -105,9 +108,14 @@ export { agentBootToken, FIXTURE_BOOT_TOKEN, TOKEN_MINT_CODES, tokenMintRoute } 
 // New script's agent sign-in: sign in, prove it by the status, and the status projection.
 // The two mails an account asks Hoody to send to its own address (the Account page): the routes the sign-in screens call.
 export { requestPasswordReset, resendVerification, type AccountMailResult } from './account-mail';
-export { agentLoginOf, agentSignInRoutes, checkAgentLogin, noteAgentStatus, signInAgent, signInOffered, signInUnsure, subscribeSignInUnsure, watchComputer, type AgentLogin, type SignInResult } from './agent-signin';
+// The one agent-status parser (core's sign-in and Ask's readiness read it alike).
+export { parseAgentStatus, type AgentStatusLogin } from './agent-status';
+export { agentComputerOwner, computerReadRoute, projectReadRoute, agentLoginOf, agentReplaceOffer, agentSignInRoutes, checkAgentLogin, noteAgentStatus, replaceAgentLogin, REPLACE_DEAD_LOGIN_CAP, signInAgent, signInShared, signInOffered, signInUnsure, subscribeSignInUnsure, watchComputer, type AgentLogin, type SignInResult } from './agent-signin';
+// Whether a project is the signed-in account's own (a frame's clipboard-read grant): one shared read per project.
+export { projectOwnerOf, useOwnProject } from './project-owner';
 // Setup routes, so page fixtures can answer them (rules match by route object), and the account read.
 export { redeemRoute, retrySetupRoute, freeTierRoute, serversRoute, setupLocks } from './setup';
+export { startClaimCheck, openClaimCheck, reportNoPhone, useClaimCheck, claimCheckView, resetClaimCheck, claimCheckFixtures, claimStartRoute, claimPollRoute, claimNoPhoneRoute, type ClaimCheckPhase, type ClaimCheckView } from './claim-check';
 // One route object per endpoint (fixture rules match by route object): pages use these, never their own copy.
 export { versionRoute } from './kit-io';
 export { onAuthPurge, onTeardown, probeRoute, vaultKeyRoute, vaultKeyPutRoute, type VaultKeyAnswer } from './realm';
@@ -127,7 +135,7 @@ export { forgetHere, meRoute, noteShownAlias } from './lifecycle';
 export { localWipeWarning } from './local-wipe.pure';
 export type { LocalWipe, LocalWipeWarning, WipeCheck, WipeHold } from './local-wipe.pure';
 export { removeLocalData } from './local-wipe';
-// The C9 lock for a page's own change call.
+// The unknown-outcome lock for a page's own change call.
 export { useLockedChange, readBackAll, type LockedChange, type LockedOptions, type LockedRead, type LockedResult, type LockState } from './locked';
 // 2FA on/off: session-rotating changes (api() adopts the reissued pair).
 export { verifySetupRoute, turnOffRoute, type ReissuedSession } from './twofa';
@@ -152,12 +160,12 @@ export {
 } from './program-model';
 // Computer power: the one lifecycle change (start, stop, pause, resume...) every page sends, and the list that proves it.
 // Core's page reading of a containers answer (its rows and whether they are the whole list), for pages that read their own containers list.
-export { pageOf as computersPageOf } from './power';
+export { pageOf as computersPageOf, isComputerRow, wholeFirstPage } from './power';
 export { ALL_PAGES_MAX, useComputersAll, type ComputersAll } from './power';
 export { computerLifecycle, computerLifecycleRoute, computersList, computersPage, lifecycleLock, lifecycleProves, lifecycleVerdict, LIFECYCLE_OPS, type LifecycleOp, type LifecycleVars, type ComputerWire, type ComputerPage } from './power';
 export { ALLOWLIST_MAX, IP_LOOKUP_MAX, appendIp, geoLookupIp, ipLookupRoute, ipv4Problem, myIpRoute, parseAllowlist, privateV4, type IpProblemCode, type ParsedAllowlist } from './ipv4';
 export { ipGeo, createIpGeo, parseLookup, type GeoDeps, type GeoState, type IpGeo } from './ipgeo';
-export { aliasRoutes, aliasLock, aliasList, aliasRowsOf, aliasAtPort, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow } from './aliases';
+export { aliasRoutes, aliasLock, aliasList, aliasListRows, aliasListWhole, aliasRowsOf, aliasAtPort, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow } from './aliases';
 export { pipeRoutes } from './pipe';
 // Uploads: one picked file through a declared file route, hashed and sent by the transfer worker.
 export { sendFile, PER_COMPUTER, type FileUploadInput, type FileUploadOutcome, type UploadPhase } from './upload';

@@ -26,8 +26,8 @@ export interface AttachSourcesInput {
   imageRoom?: number;
   /** Writes text at the end of the draft (Mention a file…). Without it the menu has no such item. */
   onInsert?: (text: string) => void;
-  /** The composer's own add path. */
-  onAddFiles: (files: readonly File[]) => void;
+  /** The composer's own add path; its promise answers the files it kept. */
+  onAddFiles: (files: readonly File[]) => void | Promise<readonly File[]>;
   /** Draws a dialog beside the conversation (`AttachDialogs`), or takes it away (null). Stable, as a state setter is. */
   show: (dialog: AttachDialogsShown | null) => void;
 }
@@ -40,7 +40,8 @@ export interface AttachDialogsShown {
   room: number;
   /** From a computer…: how many more files (images and text files together) the message takes. */
   fileRoom: number;
-  onAdd: (files: readonly File[]) => void;
+  /** Hands the files to the composer; answers the ones it kept (none when the dialog belongs to another chat). */
+  onAdd: (files: readonly File[]) => Promise<readonly File[]>;
   onInsert?: (text: string) => void;
   onClose: () => void;
 }
@@ -55,6 +56,10 @@ export function AttachDialogs({ show }: { show: AttachDialogsShown | null }) {
     ? <AttachComputerDialog key={`m:${show.chat}`} at={show.at} onAdd={show.onAdd} onMention={show.onInsert} onClose={show.onClose} />
     : <AttachComputerDialog key={show.chat} at={show.at} room={show.fileRoom} onAdd={show.onAdd} onClose={show.onClose} />;
 }
+
+/** The newest dialog opening, over every composer: a dialog closes the shown dialog only while it is still the newest
+ *  (a late answer of a dialog that was replaced never closes the one in its place). */
+let newestOpening = 0;
 
 /** The add menu's host items, in order. One of them asks the page (`show`) to draw its dialog. */
 export function useAttachSources({ chat, refused, at, textRoom, imageRoom = A.IMG_MAX, onAddFiles, onInsert, show }: AttachSourcesInput): { menu: MenuAction[] } {
@@ -72,12 +77,15 @@ export function useAttachSources({ chat, refused, at, textRoom, imageRoom = A.IM
   const mentions = onInsert !== undefined;
   const menu = useMemo<MenuAction[]>(() => {
     const off = (why: string) => (why ? { isDisabled: true, disabledReason: why } : {});
-    const open = (what: AttachDialogsShown['what']) => show({
-      what, chat, at, room, fileRoom,
-      onAdd: (files) => { if (live.current.chat === chat) live.current.onAddFiles(files); },
-      ...(mentions ? { onInsert: (text: string) => { if (live.current.chat === chat) live.current.onInsert?.(text); } } : {}),
-      onClose: () => show(null),
-    });
+    const open = (what: AttachDialogsShown['what']) => {
+      const opening = ++newestOpening;
+      show({
+        what, chat, at, room, fileRoom,
+        onAdd: async (files) => (live.current.chat === chat ? (await live.current.onAddFiles(files)) ?? files : []),
+        ...(mentions ? { onInsert: (text: string) => { if (live.current.chat === chat) live.current.onInsert?.(text); } } : {}),
+        onClose: () => { if (opening === newestOpening) show(null); },
+      });
+    };
     return [
       { id: 'computer', label: t('conv.add.computer'), icon: 'computer', opens: true, description: t('conv.add.computer.desc'), ...off(refused), onAction: () => open('computer') },
       { id: 'notes', label: t('conv.add.notes'), icon: 'notes', opens: true, description: t('conv.add.notes.desc'), ...off(refused || full), onAction: () => open('notes') },

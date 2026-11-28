@@ -1,7 +1,7 @@
 // AI → Knowledge → Skills, installed: the computer's skills in this realm as a list, and one skill's
 // detail with its on/off switch. On and trust are shown apart and the switch never changes trust (enable ≠ trust): an untrusted
 // skill that is on says its instructions are withheld. On/off is sent once; a lost answer is "may have gone through" with Check
-// again (a read) until a fresh list shows the value, never sent again on its own (C9). Search, filters, sort, page and the open
+// again (a read) until a fresh list shows the value, never sent again on its own. Search, filters, sort, page and the open
 // skill live in the URL (useDataView). Mounted by the /ai routes; it reads the top bar's computer and realm, and the
 // tab passes the shown computer's record (name, handle, running) for the skill's files (Files.tsx).
 import {

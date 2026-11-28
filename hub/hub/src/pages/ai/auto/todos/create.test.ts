@@ -1,4 +1,4 @@
-// New TODO's pure parts and its one store. The limits are the agent's (create.ts head, with file:line): the form
+// New TODO's pure parts and its one store. The limits are the agent's: the form
 // refuses what the agent would cut. The store sends once; a lost answer is never sent again and is settled only by the
 // person's pick among look-alikes (same title, details and folder, made since the send).
 import { bump, setRealm } from '@core/ctx';

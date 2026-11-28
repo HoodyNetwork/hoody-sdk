@@ -1,6 +1,6 @@
 // Computers, reached by a press: browser globals read in a handler.
 //
-// | # | Press | Web code | In a terminal before the fix |
+// | # | Press | Web code | What a terminal must not hit |
 // |---|---|---|---|
 // | 1 | An open computer, Ctrl+K, "Back to the list" (the page's Esc key, run from the palette) | view.tsx: requestAnimationFrame, then document.querySelector for the row | TERM_GLOBAL in the palette's run |
 // | 2 | Network → Use it in your browser → Firefox → Download proxy.pac | ConnectProxy.tsx DownloadPac: document.createElement('a') | TERM_GLOBAL in the key handler: nothing saved, nothing said |

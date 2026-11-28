@@ -9,7 +9,7 @@
 // HeldBand, as in Browse), in the table's notices under their computer. Computers listed: the panes' computers, then
 // any computer something is on its way, held or followed on, in any realm (transfers stay listed under their
 // computer after a realm switch).
-import { AnatomySection, Band, createColumnHelper, DataTable, Facts, Meter, Stack, StatusPill, TextButton, useSearch, useStrings, type Fact, type SectionState } from '@kit';
+import { AnatomySection, Band, createColumnHelper, DataTable, Facts, Meter, Stack, StatusPill, TextButton, hubLocale, useSearch, useStrings, type Fact, type SectionState } from '@kit';
 import { sendingChanges, useAttemptsVersion, useChangesVersion } from '@core';
 import { useState } from 'react';
 import { HeldBand } from '../changes';
@@ -46,7 +46,7 @@ export function useTransferComputers(computers: FilesComputers, single: boolean)
   const first = rows.filter((c) => shown.has(c.id));
   const rest = [...busy].filter(([id]) => !shown.has(id))
     .map(([id, name]): FilesComputer => rows.find((c) => c.id === id) ?? routed(id) ?? { id, name: name || id.slice(-4), project_id: '', server_name: '', status: '', rules: 'unknown' });
-  return { list: [...first, ...rest.sort((a, b) => a.name.localeCompare(b.name))], shown };
+  return { list: [...first, ...rest.sort((a, b) => a.name.localeCompare(b.name, hubLocale()))], shown };
 }
 
 /** One computer's read of its running downloads, and what its held changes and uploads add to the glance. */

@@ -7,7 +7,7 @@
 // | 2 | With no status, only a known transport code (its own or its cause's), a timeout or an abort is 'unanswered'; a TypeError whose cause is something else, or has no code, is not | 'no answer needs evidence' |
 // | 3 | A certificate the transport refused is 'untrusted', from the error's own code or its cause's, before a wrapping NETWORK_ERROR | 'a refused certificate' |
 // | 4 | openCliHub: reading the sign-in, renewing an expired token and the access key's two reads each report 'untrusted' for a refused certificate, with nothing sent after it | 'untrusted on every way in' |
-// | 5 | Mid-session, a renewal that met a refused certificate does not end the session: the 401 stands for that call and the next call renews again | 'a refused certificate mid-session keeps the session' |
+// | 5 | Mid-session, a renewal that met a refused certificate does not end the session: that call fails as REFRESH_UNAVAILABLE (nothing applied) and the next call renews again | 'a refused certificate mid-session keeps the session' |
 import { expect, test } from 'bun:test';
 import type { ClientCallControls, WireAttempt } from '../host-types';
 import { openCliHub, signInFailure, type CliHttp } from './cli-http';
@@ -116,7 +116,9 @@ test('a refused certificate mid-session keeps the session', async () => {
   if (!o.ok) throw new Error('not opened');
   const ends: unknown[] = [];
   o.client.onAuthEnded!((e) => ends.push(e));
-  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ status: 401 });
+  // The renewal sent nothing (the certificate was refused): the call fails as one whose refresh is unavailable
+  // (transient, nothing applied), never as a 401 the seam would read as the session's end.
+  await expect(o.client.request('GET', '/notes', null, controls())).rejects.toMatchObject({ status: 0, code: 'REFRESH_UNAVAILABLE', notApplied: true });
   expect(ends).toEqual([]);
   expect(await o.client.request('GET', '/notes', null, controls())).toEqual({ data: { ok: true } });
   expect(f.renewals()).toBe(2);

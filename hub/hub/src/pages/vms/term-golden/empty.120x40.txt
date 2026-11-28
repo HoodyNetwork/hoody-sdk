@@ -9,32 +9,32 @@
                        │  │ This computer                                                                            │█
 On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
  Programs              │  │                                                                                          │█
- Schedules             │  │ What this computer can run                                                               │█
+ Schedules             │  │ KVM                                                                                      │█
  Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
  Logs                  │  │ │                                                                                      │ │█
- Tunnels               │  │ │ Run VMs on this computer (KVM)  [■ on ]                                              │ │█
+ Tunnels               │  │ │ Run VMs on this computer        [■ on ]                                              │ │█
  Notes                 │  │ │ KVM is on for this computer.                                                         │ │█
  AI                    │  │ │                                                                                      │ │█
 ▌VMs                   │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
-                       │  │ Server  Bare metal                                                                       │█
-Account                │  │                                                                                          │█
- Plans & Billing       │  │ Room for VMs                                                                             │█
- Referrals             │  │ Memory for VMs          ░░░░░░░░░░            Free disk               410 GB             │█
- Keys and tokens       │  │                         0 B of 16 GB in                                                  │█
- API                   │  │                         use                                                              │█
- Notifications         │  │ Largest VM that can     16 GB                                                            │█
- Account               │  │ start                                                                                    │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- + Rent servers        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Guide                 │  │ VMs                                                                                      │█
- Support               │  │         ┌──────────────────────────────────────────────────────────────────────┐         │█
+                       │  │                                                                                          │█
+Account                │  │ Room for VMs                                                                             │█
+ Plans & Billing       │  │ Server               Bare metal               Largest VM to start  16 GB                 │█
+ Referrals             │  │ Memory for VMs       0 B of 16 GB in use      Free disk            410 GB                │█
+ Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ API                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Notifications         │  │ VMs                                                                                      │█
+ Account               │  │         ┌──────────────────────────────────────────────────────────────────────┐         │█
                        │  │         │ No VMs inside atlas yet                                              │         │█
+ + Rent servers        │  │         │                                                                      │         │█
+ Guide                 │  │         │ A VM is a full machine that runs inside this computer, with its own  │         │█
+ Support               │  │         │ system, memory and disk. Press New VM to make one.                   │         │█
                        │  │         │                                                                      │         │█
-                       │  │         │ A VM is a full machine that runs inside this computer, with its own  │         │█
-                       │  │         │ system, memory and disk. Press New VM to make one.                   │         │▀
-                       │  │         └──────────────────────────────────────────────────────────────────────┘         │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
+                       │  │         │ [+ New VM]                                                           │         │█
+                       │  │         └──────────────────────────────────────────────────────────────────────┘         │█
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+                       │                                                                                              █
                        │  Questions
                        │  ▸ What is a VM?
+                       │  ▸ Why can't my computer run VMs?
+                       │  ▸ How do I see a VM's screen?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

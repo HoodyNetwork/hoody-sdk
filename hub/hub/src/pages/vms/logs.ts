@@ -19,6 +19,7 @@ import { INPUT_LOCK } from './create';
 import { isVmName, vmCode, type VmCode, type VmSpec } from './logic';
 import { CONSOLE_WRITE_MAX_BYTES, routes } from './routes';
 import type strings from './strings.en.json';
+import { badAnswer, rec } from './wire';
 
 /** A key of the page's strings (the words a refusal or a held line maps to; logs.test.ts checks each exists). */
 type StringKey = KitStringKey<typeof strings>;
@@ -72,7 +73,6 @@ export interface VmLog {
   readonly cut: boolean;
 }
 
-const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 
 /** The log answer, or null when it is not one, or is about another VM or another log than the one asked for. */
 export function parseLog(wire: unknown, asked: { name: string; source: LogSource }): VmLog | null {
@@ -90,7 +90,7 @@ export interface LogVars {
 }
 
 /** An answer the page cannot read: the read shows as failed with this, so nothing downstream takes it for "no log". */
-const BAD_ANSWER = Object.freeze({ kind: 'unavailable', status: 0, code: 'BAD_ANSWER' });
+const BAD_ANSWER = Object.freeze(badAnswer());
 
 // The select needs the asked log to check the answer against it; the answer names both, so it is checked here and the
 // read keys on the variables.

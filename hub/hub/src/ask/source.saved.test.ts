@@ -7,8 +7,8 @@ import * as C from './conv';
 import type { AskEngine, CardView, Snapshot } from './engine';
 import { engineSource, type Host } from './source';
 
-const cache = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn(), account: vi.fn(() => 'uid-a') }));
-vi.mock('./transcriptCache', () => ({ readCached: cache.read, writeCached: cache.write, cacheAccount: cache.account }));
+const cache = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn(), account: vi.fn(() => 'uid-a'), gen: { n: 0 } }));
+vi.mock('./transcriptCache', () => ({ readCached: cache.read, writeCached: cache.write, cacheAccount: cache.account, cacheStamp: () => ({ pg: cache.gen.n, fg: 0 }) }));
 
 const HOST: Host = { computer: 'atlas', realm: 'Personal' };
 const REF = { computer: 'atlas.a1b2', realm: 'global', sid: 's1' };
@@ -104,6 +104,24 @@ describe('what is kept', () => {
     src.snapshot();
     await vi.advanceTimersByTimeAsync(1000);
     expect(cache.write).toHaveBeenCalledTimes(1);
+  });
+  it('the write carries the time the view was seen and the generations of that moment, never those of the end of the wait', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    cache.read.mockResolvedValue(null);
+    cache.gen.n = 1;
+    const eng = engineOf(snap({ dormant: true }));
+    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
+    src.snapshot();
+    // A purge or the chat's delete during the wait moves the generations; the write is still bound to the accepted view's.
+    cache.gen.n = 2;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(cache.write).toHaveBeenCalledTimes(1);
+    const [, , at, uid, stamp] = cache.write.mock.calls[0]!;
+    expect(at, 'stamped when the timer fired, not when the view was seen').toBe(10_000);
+    expect(uid).toBe('uid-a');
+    expect(stamp, 'the generations of the end of the wait').toEqual({ pg: 1, fg: 0 });
+    cache.gen.n = 0;
   });
   it('a view written while another is still being written is written again when the chat returns to it', async () => {
     vi.useFakeTimers();

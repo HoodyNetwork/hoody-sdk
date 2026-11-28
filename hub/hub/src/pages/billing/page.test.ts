@@ -1,4 +1,4 @@
-// Vitest: the billing page in its fixture states, and the Checkout drawer's C9 rules end to end.
+// Vitest: the billing page in its fixture states, and the Checkout drawer's unknown-outcome rules end to end.
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';

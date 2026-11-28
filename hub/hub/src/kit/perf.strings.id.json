@@ -1,0 +1,8 @@
+{
+  "perf.label": "Mode performa",
+  "perf.help": "Menonaktifkan bayangan, animasi, dan transisi di browser ini. Halaman tampil lebih cepat dan tidak ada yang bergerak sendiri.",
+  "perf.on": "Mode performa aktif",
+  "perf.off": "Mode performa nonaktif",
+  "perf.undo": "Urungkan",
+  "perf.notKept": "Browser ini tidak dapat menyimpan setelan. Setelan hanya berlaku hingga tab ini dimuat ulang."
+}

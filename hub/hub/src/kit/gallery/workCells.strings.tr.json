@@ -1,0 +1,17 @@
+{
+  "title": "Yoldaki işler",
+  "label": "Aktarımlar",
+  "col.item": "Öğe",
+  "col.progress": "İlerleme",
+  "col.state": "Durum",
+  "state.running": "İndiriliyor",
+  "state.done": "Tamamlandı",
+  "row.photos": "photos-2026.zip",
+  "row.backup": "backup.tar",
+  "row.notes": "notes.md",
+  "row.report": "report-q3.pdf",
+  "row.video": "a-very-long-video-file-name-from-the-trip-to-the-mountains.mp4",
+  "sub.photos": "Yedekleme bilgisayarından",
+  "sub.video": "Paylaşılan stüdyo bilgisayarındaki Downloads klasörüne, aynı geziden kalan önceki kopyaların yanına kaydedildi",
+  "sub.notes": "Paylaşılan"
+}

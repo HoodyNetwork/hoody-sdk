@@ -2,7 +2,7 @@
 // (IpAllowlistField.pure.ts): a read lands only in the lock generation it was asked in and never while locked; an IPv6,
 // private or already listed address is shown and never added; one typed into goes in front of what is being typed.
 // The address shows as plain text after the note (the web's IpInfo chip adds a flag and place).
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type * as Web from './IpAllowlistField';
 import type { IpDetails } from '../data/IpInfo';
 import { Box, Text } from '../../term/prim';
@@ -34,12 +34,21 @@ export const IpAllowlistField: typeof Web.IpAllowlistField = ({ label, descripti
     lockedRef.current = isLocked;
   });
   const focused = useRef(false);
+  // Mounted, for a read that answers after the field went (set in the effect body, so StrictMode's simulated
+  // unmount and remount leaves it true).
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const addMyIp = async () => {
     setBusy(true);
     setNote('');
     setShown(null);
     const asked = gen.current;
     const me = await readIp().catch(() => null);
+    // Gone meanwhile (the drawer closed, its draft reset or reused): nothing of this read lands anywhere.
+    if (!mounted.current) return;
     setBusy(false);
     if (lockedRef.current || gen.current !== asked) return;
     const out = myIpOutcome(me, valueRef.current);

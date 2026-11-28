@@ -5,14 +5,14 @@
  docs-preview  ● Stopped                                          [▷ Start] [⋯]
 
  │ ✗ This didn't go through                                                   █
- │   docs-preview was stopped but did not start again.                        █
+ │   docs-preview was stopped but did not start again. Its log may say why.   █
  │   [Hide this note]                                                         █
                                                                               █
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ At a glance                                                               │█
  │ Kind       Your program                                                   │█
  │ State      Stopped                                                        │█
- │ Restarts   Runs once and stays stopped                                    │█
+ │ Restarts   Stays stopped when it ends                                     │█
  │ Startup    [□ off] Start with the computer                                │█
  │ Last stop  Stopped yesterday · exit 0                                     │█
  └───────────────────────────────────────────────────────────────────────────┘▀

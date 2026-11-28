@@ -1,0 +1,17 @@
+{
+  "kept": "Saklanan yedekler",
+  "kept.value": "10'da 3",
+  "kept.meter": "10 yedekten 3'ü saklanıyor",
+  "newest": "En yeni",
+  "space": "Kapladıkları alan",
+  "space.value": "40 GB",
+  "access": "İnternet erişimi",
+  "access.value": "İzin verildi",
+  "access.tip": "Bu bilgisayardaki programların internete çıkıp çıkamadığını gösterir. Erişimi aşağıdaki güvenlik duvarı kuralları belirler.",
+  "used": "Son kullanım",
+  "rules": "Güvenlik duvarı kuralları",
+  "rules.value": "4",
+  "rules.max": "10'da 4",
+  "rules.meter": "10 güvenlik duvarı kuralından 4'ü",
+  "rules.tip": "Bu bilgisayarda kullanılan güvenlik duvarı kurallarının sayısı ve üst sınırı."
+}

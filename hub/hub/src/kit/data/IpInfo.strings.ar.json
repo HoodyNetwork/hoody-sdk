@@ -1,0 +1,21 @@
+{
+  "ip.copy": "انسخ {{ip}}",
+  "ip.details": "تفاصيل {{ip}}",
+  "ip.city": "المدينة",
+  "ip.region": "المنطقة",
+  "ip.country": "البلد",
+  "ip.postal": "الرمز البريدي",
+  "ip.timezone": "المنطقة الزمنية",
+  "ip.loc": "الإحداثيات",
+  "ip.hostname": "اسم المضيف",
+  "ip.network": "الشبكة",
+  "ip.networkDomain": "نطاق الشبكة",
+  "ip.networkType": "نوع الشبكة",
+  "ip.v4": "عنوان IPv4",
+  "ip.v6": "عنوان IPv6",
+  "ip.hosting": "استضافة أو مركز بيانات",
+  "ip.mobile": "شبكة جوال",
+  "ip.anonymous": "مجهول الهوية (شبكة VPN أو بروكسي أو Tor)",
+  "ip.satellite": "اتصال عبر قمر صناعي",
+  "ip.anycast": "عنوان Anycast"
+}

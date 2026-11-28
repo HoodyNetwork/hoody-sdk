@@ -21,6 +21,7 @@ import { ledgerFor, resetLedgers } from "./share-logic";
 import { appendIp, parseAllowlist, privateV4 } from "@core";
 import { useMintFlow } from "./parts/mint-flow";
 import {
+  attemptFor,
   heldAttempts,
   holdAttempt,
   MAX_ATTEMPTS,
@@ -72,10 +73,12 @@ import {
   nonce,
   shareBodyV3,
   settle,
+  shareAlias,
   take,
   TOKEN_RE,
   unknownAliases,
 } from "./share-logic";
+import type { RawToken } from "./types";
 import { applied, checkSshKey, keyPrint, sshKeyDisplay } from "./ssh-logic";
 import {
   REALM_A,
@@ -269,10 +272,10 @@ describe("ssh key", () => {
   it("refuses a private key first and anything that is not a public key", () => {
     expect(checkSshKey(["-----BEGIN", "OPENSSH PRIVATE KEY-----\nAAAA"].join(" "))).toEqual({
       ok: false,
-      code: "private",
+      why: "private",
     });
-    expect(checkSshKey("")).toEqual({ ok: false, code: "empty" });
-    expect(checkSshKey("hello world")).toEqual({ ok: false, code: "notkey" });
+    expect(checkSshKey("")).toEqual({ ok: false, why: "empty" });
+    expect(checkSshKey("hello world")).toEqual({ ok: false, why: "notkey" });
     expect(checkSshKey(pub)).toEqual({ ok: true, key: pub });
   });
   it("shows the comment first and the tail of the key, never the head", () => {
@@ -312,7 +315,18 @@ describe("shared access", () => {
     expect(take({ data: { id: tok, token: tok } }).id).toBeNull();
     expect(take({ data: { id: "abc", token: tok } }).token).toBe(tok);
   });
-  it("blocks a second create while one is unresolved, and settles only what a read can prove", () => {
+  it("keeps only a key id as the API writes it: a malformed one is none, so a lost share is never 'gone' by it", () => {
+    const tok = `hdy_${"a1".repeat(12)}_${"0f".repeat(24)}`;
+    const ID = "0123456789abcdef01234567";
+    expect(take({ data: { id: ID, token: tok } }).id).toBe(ID);
+    for (const bad of ["abc", " ", "0123456789ABCDEF01234567", `${ID} `, "k1"]) expect(take({ data: { id: bad, token: tok } }).id).toBeNull();
+    // A lost share known only by its alias: a complete list without that alias proves nothing, one with it names it.
+    const alias = shareAlias(freshAlias([]), "");
+    const led = [{ alias, state: "lost" as const, id: take({ data: { id: "abc" } }).id }];
+    settle(led, ["lost"], [{ id: "fedcba9876543210fedcba98", alias: "other" } as RawToken], false, Date.now());
+    expect(led[0]!.state).toBe("lost");
+  });
+  it("blocks a second create while one is unresolved, and settles only what a read can prove", async () => {
     const led = [
       { alias: freshAlias([]), state: "unknown" as const, id: null },
     ];
@@ -325,7 +339,7 @@ describe("shared access", () => {
     expect(led[0]?.state).toBe("unknown");
     expect(blocked(led, false)).toBe(true);
     // Only the person's warned Dismiss ends it.
-    dismissUnknown(led, unknownAliases(led));
+    await dismissUnknown(led, unknownAliases(led));
     expect(led[0]?.state).toBe("none");
     expect(blocked(led, false)).toBe(false);
   });
@@ -471,7 +485,7 @@ describe("keys page", () => {
       screen.getByRole("button", { name: strings["action.checkAgain"] }),
     ).toBeInTheDocument();
   });
-  it("C9: a held create offers the warned Dismiss even while a namesake is listed", async () => {
+  it("a held create offers the warned Dismiss even while a namesake is listed", async () => {
     sent.appeared = 0;
     forgetUnresolved();
     await renderPage(page, { state: "pendingAppeared" });
@@ -544,9 +558,11 @@ describe("keys page", () => {
     const row = within(listed).getByRole("listitem");
     expect(row).toHaveTextContent("ci");
     expect(row).toHaveTextContent(strings["prefixShort"].replace("{{prefix}}", "hdy_3f9a"));
-    // The prefix is a mono fact of the row, and so is the day it was made.
+    // The prefix is a mono fact of the row (the kit's Facts marks its value cellMono), and the day it was made is a
+    // plain one.
     const fact = (label: string) => within(row).getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement;
-    expect(fact(strings["insp.prefix"]).className).toMatch(/mono/);
+    expect(fact(strings["insp.prefix"]).className).toMatch(/cellMono/);
+    expect(fact(strings["insp.created"]).className).not.toMatch(/cellMono/);
     expect(fact(strings["insp.created"])).toHaveTextContent(/^\w{3} \d{1,2}, \d{4}$/);
     // The two cases are alternatives, not numbered steps: one fact per case (the case, then what to do), in the
     // section that names what to do now.
@@ -1657,7 +1673,7 @@ describe("keys page", () => {
     });
     expect(sent.create).toBe(1);
     // The person dismisses it: the form comes back and a new send goes out.
-    act(() => again.result.current.dismiss(again.result.current.phase));
+    await act(async () => { await again.result.current.dismiss(again.result.current.phase); });
     await waitFor(() => {
       expect(heldAttempts().filter((h) => h.by === "keys")).toHaveLength(0);
       expect(again.result.current.phase.kind).toBe("form");
@@ -1755,7 +1771,7 @@ describe("keys page", () => {
       await screen.findByRole("button", { name: strings["share.create"] }),
     ).toBeInTheDocument();
   }, 40000);
-  it("C9: an unresolved share is held in core, so after a reload Create stays off until a warned Dismiss", async () => {
+  it("an unresolved share is held in core, so after a reload Create stays off until a warned Dismiss", async () => {
     forgetUnresolved();
     await renderPage(page, { state: "pendingOps", path: "/keys/shared" });
     act(() => setRealm(REALM_A));
@@ -1775,14 +1791,14 @@ describe("keys page", () => {
     const led = ledgerFor(capture().account, REALM_A);
     expect(led.map((e) => e.state)).toEqual(["unknown"]);
     expect(blocked(led, false)).toBe(true);
-    dismissUnknown(led, unknownAliases(led));
+    await dismissUnknown(led, unknownAliases(led));
     await waitFor(() =>
       expect(heldAttempts(`keys.share.${REALM_A}`)).toHaveLength(0),
     );
     resetLedgers();
     expect(blocked(ledgerFor(capture().account, REALM_A), false)).toBe(false);
   }, 40000);
-  it("C9: Dismiss of an unconfirmed SSH change is off while its Check is out, so a late Check never meets a newer save", async () => {
+  it("Dismiss of an unconfirmed SSH change is off while its Check is out, so a late Check never meets a newer save", async () => {
     sent.setSsh = 0;
     await renderPage(page, { state: "sshSlowCheck" });
     await userEvent.click(
@@ -1903,7 +1919,7 @@ describe("keys page", () => {
     expect(ledger[0]?.id).toBe(shares[0]?.id);
     expect(ledger[1]?.state).toBe("unknown");
   });
-  it("C9: an unnamed copy is never freed by a read, even by a new key with its source's scope; only Dismiss ends it", async () => {
+  it("an unnamed copy is never freed by a read, even by a new key with its source's scope; only Dismiss ends it", async () => {
     sent.twin = 0;
     forgetUnresolved();
     await renderPage(page, { state: "copyUnnamedPending" });
@@ -1940,7 +1956,7 @@ describe("keys page", () => {
       renderHook(() => useMintFlow(null, () => {}, op)).result.current.phase
         .kind,
     ).toBe("pending");
-    act(() => flow.result.current.dismiss(flow.result.current.phase));
+    await act(async () => { await flow.result.current.dismiss(flow.result.current.phase); });
     await waitFor(() =>
       expect(
         renderHook(() => useMintFlow(null, () => {}, op)).result.current.phase
@@ -1948,7 +1964,7 @@ describe("keys page", () => {
       ).toBe("form"),
     );
   });
-  it("C9: an unnamed copy that set its own Ends still lists the key with its source's other scope", async () => {
+  it("an unnamed copy that set its own Ends still lists the key with its source's other scope", async () => {
     sent.twin = 0;
     forgetUnresolved();
     await renderPage(page, { state: "copyUnnamedNewEnds" });
@@ -1977,7 +1993,7 @@ describe("keys page", () => {
       renderHook(() => useMintFlow(null, () => {}, op)).result.current.phase
         .kind,
     ).toBe("pending");
-    act(() => flow.result.current.dismiss(flow.result.current.phase));
+    await act(async () => { await flow.result.current.dismiss(flow.result.current.phase); });
   });
   it("an SSH hold checked from another realm names the computer in its toast", async () => {
     vi.mocked(showToast).mockClear();
@@ -2011,7 +2027,7 @@ describe("keys page", () => {
     expect(heldChanges("computer.ssh_key").length).toBe(1);
     act(() => setRealm(REALM_A));
   }, 40000);
-  it("C9: an SSH hold dismissed from another realm stays held and says where to dismiss it", async () => {
+  it("an SSH hold dismissed from another realm stays held and says where to dismiss it", async () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "sshNonePending" });
     act(() => setRealm(REALM_A));
@@ -2054,7 +2070,7 @@ describe("keys page", () => {
     expect(screen.getByText(strings["ssh.pendingTitle"])).toBeInTheDocument();
     act(() => setRealm(REALM_A));
   }, 40000);
-  it("C9: a hold Computers sends after this page's failed save shows as held, not as the old failure", async () => {
+  it("a hold Computers sends after this page's failed save shows as held, not as the old failure", async () => {
     sent.setSsh = 0;
     await renderPage(page, { state: "sshFailsThenHeld" });
     await userEvent.click(
@@ -2088,7 +2104,7 @@ describe("keys page", () => {
     expect(screen.queryByText(failed)).toBeNull();
   }, 40000);
   for (const state of ["namesakeCutBefore", "namesakeFailBefore"] as const)
-    it(`C9C-3 (${state}): without a whole list from before the send, an old namesake does not free a named create`, async () => {
+    it(`${state}: without a whole list from before the send, an old namesake does not free a named create`, async () => {
       sent.twin = 0;
       sent.create = 0;
       forgetUnresolved();
@@ -2117,9 +2133,9 @@ describe("keys page", () => {
       expect(
         renderHook(() => useMintFlow(null, () => {})).result.current.phase.kind,
       ).toBe("pending");
-      act(() => flow.result.current.dismiss(flow.result.current.phase));
+      await act(async () => { await flow.result.current.dismiss(flow.result.current.phase); });
     }, 40000);
-  it("C9: after a cut list, a namesake made after its newest key is shown but never frees a named create; only Dismiss does", async () => {
+  it("after a cut list, a namesake made after its newest key is shown but never frees a named create; only Dismiss does", async () => {
     sent.twin = 0;
     sent.create = 0;
     forgetUnresolved();
@@ -2143,14 +2159,14 @@ describe("keys page", () => {
     expect(
       renderHook(() => useMintFlow(null, () => {})).result.current.phase.kind,
     ).toBe("pending");
-    act(() => flow.result.current.dismiss(flow.result.current.phase));
+    await act(async () => { await flow.result.current.dismiss(flow.result.current.phase); });
     await waitFor(() =>
       expect(
         renderHook(() => useMintFlow(null, () => {})).result.current.phase.kind,
       ).toBe("form"),
     );
   }, 40000);
-  it("C9: an unknown create is held in core, so a reload or another tab sees it and sends nothing again; only Dismiss frees it", async () => {
+  it("an unknown create is held in core, so a reload or another tab sees it and sends nothing again; only Dismiss frees it", async () => {
     sent.twin = 0;
     sent.create = 0;
     forgetUnresolved();
@@ -2178,7 +2194,7 @@ describe("keys page", () => {
       });
     });
     expect(sent.create).toBe(1);
-    act(() => again.result.current.dismiss(again.result.current.phase));
+    await act(async () => { await again.result.current.dismiss(again.result.current.phase); });
     await waitFor(() =>
       expect(heldAttempts().filter((h) => h.by === "keys")).toHaveLength(0),
     );
@@ -2640,8 +2656,8 @@ describe("keys page", () => {
     const [first] = mine();
     // Tab B dismisses that create and sends another one, whose outcome is unknown too.
     const b = renderHook(() => useMintFlow(null, () => {}));
-    act(() => {
-      b.result.current.dismiss(b.result.current.phase);
+    await act(async () => {
+      await b.result.current.dismiss(b.result.current.phase);
     });
     await waitFor(() => expect(b.result.current.phase.kind).toBe("form"));
     await act(async () => {
@@ -2663,14 +2679,69 @@ describe("keys page", () => {
     );
     expect(a.result.current.phase.kind).toBe("pending");
     vi.mocked(showToast).mockClear();
-    act(() => {
-      a.result.current.dismiss(shown);
+    await act(async () => {
+      await a.result.current.dismiss(shown);
     });
     // Core lets a hold go asynchronously: give it the time a Dismiss takes.
     await new Promise((r) => setTimeout(r, 300));
     expect(mine()).toEqual([second]);
     // A create may have no name yet; the toast says it is the key being made.
     expect(toastTitles()).toContain(strings["mint.notSettled"]);
+  }, 40000);
+  it("a create's warned Dismiss is judged by core: a hold that moved since the warning opened stays held and shown", async () => {
+    sent.twin = 0;
+    sent.create = 0;
+    forgetUnresolved();
+    await renderPage(page, { state: "namesakeFailBefore" });
+    const a = renderHook(() => useMintFlow(null, () => {}));
+    await act(async () => {
+      await a.result.current.start({ kind: "create", body: { alias: "ci" }, alias: "ci" });
+    });
+    // What the warning was opened for.
+    const shown = a.result.current.phase;
+    expect(shown.kind).toBe("pending");
+    const held = heldAttempts().filter((h) => h.by === "keys");
+    expect(held).toHaveLength(1);
+    // The stored record moves on after the warning opened (its meta version is no longer the one shown).
+    await act(async () => {
+      expect(await attemptFor(held[0]!.id, "keys")!.update(held[0]!.meta, held[0]!.metaVersion)).toBe(true);
+    });
+    vi.mocked(showToast).mockClear();
+    let freed: boolean | undefined;
+    await act(async () => {
+      freed = await a.result.current.dismiss(shown);
+    });
+    expect(freed).toBe(false);
+    expect(heldAttempts().filter((h) => h.by === "keys").map((h) => h.id)).toEqual([held[0]!.id]);
+    expect(a.result.current.phase.kind).toBe("pending");
+    expect(toastTitles()).toContain(strings["mint.notSettled"]);
+  }, 40000);
+  it("a share's warned Dismiss is judged by core: a hold that moved since the ledger showed it stays unresolved", async () => {
+    forgetUnresolved();
+    await renderPage(page, { state: "pendingOps", path: "/keys/shared" });
+    act(() => setRealm(REALM_A));
+    await openShare();
+    await userEvent.click(await toReviewed());
+    await within(await screen.findByRole("dialog")).findByRole("button", { name: strings["action.checkAgain"] });
+    const lock = `keys.share.${REALM_A}`;
+    const held = heldAttempts(lock).filter((h) => h.by === "keys");
+    expect(held).toHaveLength(1);
+    // The ledger as a fresh page reads it: the one stored hold, at the version it shows.
+    resetLedgers();
+    const led = ledgerFor(capture().account, REALM_A);
+    const shown = unknownAliases(led);
+    expect(shown).toHaveLength(1);
+    await act(async () => {
+      expect(await attemptFor(held[0]!.id, "keys")!.update(held[0]!.meta, held[0]!.metaVersion)).toBe(true);
+    });
+    let all: boolean | undefined;
+    await act(async () => {
+      all = await dismissUnknown(led, shown);
+    });
+    expect(all).toBe(false);
+    expect(heldAttempts(lock).map((h) => h.id)).toEqual([held[0]!.id]);
+    expect(led.map((e) => e.state)).toEqual(["unknown"]);
+    expect(blocked(led, false)).toBe(true);
   }, 40000);
   it("the warned Dismiss of a key's delete (made without its secret) never frees a newer delete of it", async () => {
     forgetUnresolved();
@@ -3141,6 +3212,8 @@ describe("keys page", () => {
           return Promise.resolve(true);
         },
         holdOf: () => Promise.resolve(undefined),
+        // A proof never takes the warned path.
+        dismiss: () => Promise.reject(new Error("a proof never dismisses")),
       },
       { id: "k" },
       "h1",
@@ -3193,6 +3266,8 @@ describe("keys page", () => {
             return Promise.resolve(true);
           },
           holdOf: () => Promise.resolve(undefined),
+          // A proof never takes the warned path.
+          dismiss: () => Promise.reject(new Error("a proof never dismisses")),
         },
         { id: "k" },
         "h1",
@@ -3209,6 +3284,8 @@ describe("keys page", () => {
             return Promise.resolve(true);
           },
           holdOf: () => Promise.resolve(undefined),
+          // A proof never takes the warned path.
+          dismiss: () => Promise.reject(new Error("a proof never dismisses")),
         },
         { id: "k" },
         "h1",
@@ -3239,6 +3316,8 @@ describe("keys page", () => {
             return Promise.resolve(true);
           },
           holdOf: () => Promise.resolve(undefined),
+          // A proof never takes the warned path.
+          dismiss: () => Promise.reject(new Error("a proof never dismisses")),
         },
         { id: "k" },
         "h1",
@@ -3258,6 +3337,8 @@ describe("keys page", () => {
             return Promise.resolve(true);
           },
           holdOf: () => Promise.resolve(undefined),
+          // A proof never takes the warned path.
+          dismiss: () => Promise.reject(new Error("a proof never dismisses")),
         },
         { id: "k" },
         "h1",
@@ -3279,6 +3360,8 @@ describe("keys page", () => {
           return Promise.resolve(false);
         },
         holdOf: () => Promise.resolve("h2"),
+        // A proof never takes the warned path.
+        dismiss: () => Promise.reject(new Error("a proof never dismisses")),
       },
       { id: "k" },
       "h1",
@@ -3295,6 +3378,8 @@ describe("keys page", () => {
           return Promise.resolve(true);
         },
         holdOf: () => Promise.resolve("h3"),
+        // A proof never takes the warned path.
+        dismiss: () => Promise.reject(new Error("a proof never dismisses")),
       },
       { id: "k" },
       undefined,
@@ -3302,7 +3387,7 @@ describe("keys page", () => {
     expect(calls).toEqual([]);
     expect(late).toBe("notSettled");
   });
-  it("C9EB-1: when storage can't keep a create's hold, nothing is sent and the form says so", async () => {
+  it("when storage can't keep a create's hold, nothing is sent and the form says so", async () => {
     sent.create = 0;
     await renderPage(page, { state: "pendingCreate" });
     unreadableStore();
@@ -3324,7 +3409,7 @@ describe("keys page", () => {
       setChangeStoreAdapter(null);
     }
   }, 40000);
-  it("C9EB-4: at core's hold cap, a create is refused as another hold's, never shown as this one, and nothing is sent", async () => {
+  it("at core's hold cap, a create is refused as another hold's, never shown as this one, and nothing is sent", async () => {
     sent.create = 0;
     await renderPage(page, { state: "pendingCreate" });
     const others: AttemptHold[] = [];
@@ -3402,7 +3487,7 @@ describe("keys page", () => {
     expect(sent.create).toBe(0);
     expect(heldAttempts()).toHaveLength(0);
   }, 40000);
-  it("C9EB-2: when storage can't keep a share's hold, nothing is sent and the drawer says so", async () => {
+  it("when storage can't keep a share's hold, nothing is sent and the drawer says so", async () => {
     sent.create = 0;
     await renderPage(page, { state: "pendingCreate", path: "/keys/shared" });
     act(() => setRealm(REALM_A));
@@ -3422,7 +3507,7 @@ describe("keys page", () => {
       setChangeStoreAdapter(null);
     }
   }, 40000);
-  it("C9EB-3: a share whose account or realm changes while its hold is taken sends nothing and lets the hold go", async () => {
+  it("a share whose account or realm changes while its hold is taken sends nothing and lets the hold go", async () => {
     sent.create = 0;
     await renderPage(page, { state: "pendingCreate", path: "/keys/shared" });
     act(() => setRealm(REALM_A));
@@ -3445,7 +3530,7 @@ describe("keys page", () => {
       Reflect.deleteProperty(globalThis.navigator, "locks");
     }
   }, 40000);
-  it("C9: a pause read back unchanged stays unconfirmed, with Check again and Dismiss, never failed", async () => {
+  it("a pause read back unchanged stays unconfirmed, with Check again and Dismiss, never failed", async () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pendingOps" });
     await pauseFirstKey();
@@ -3477,7 +3562,7 @@ describe("keys page", () => {
       .mock.calls.map((c) => String(c[0].title));
     expect(titles.some((x) => /did not change/.test(x))).toBe(false);
   }, 40000);
-  it("C9: a delete read back with the key still listed stays unconfirmed, never 'nothing was deleted'", async () => {
+  it("a delete read back with the key still listed stays unconfirmed, never 'nothing was deleted'", async () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pendingOps" });
     await openRow(/ci-deploy/);
@@ -3504,7 +3589,7 @@ describe("keys page", () => {
     await within(row).findByRole("button", { name: "Check again" });
     expect(within(row).getByText(strings["said.notYet"])).toBeInTheDocument();
   }, 40000);
-  it("C9: a stop read back with the share still live stays unconfirmed, never failed", async () => {
+  it("a stop read back with the share still live stays unconfirmed, never failed", async () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, {
       state: "sharedStopPending",
@@ -3538,7 +3623,7 @@ describe("keys page", () => {
     expect(vi.mocked(showToast).mock.calls.map((c) => String(c[0].title))).not.toContain(strings["share.stopNotYet"]);
     expect(screen.queryByText(strings["share.stopFailed"])).toBeNull();
   }, 40000);
-  it("C9: a computer read answered after a realm switch proves nothing, not even a 404", async () => {
+  it("a computer read answered after a realm switch proves nothing, not even a 404", async () => {
     await renderPage(page, { state: "sshGone" });
     sent.setSsh = 1;
     const id =
@@ -3555,7 +3640,7 @@ describe("keys page", () => {
     expect(res.error).toBe(true);
     expect(res.gone).toBeUndefined();
   });
-  it("C9: an SSH change Computers sent is shown with a way to Computers, and Keys neither checks nor dismisses it", async () => {
+  it("an SSH change Computers sent is shown with a way to Computers, and Keys neither checks nor dismisses it", async () => {
     await renderPage(page, { state: "sshNonePending" });
     await userEvent.click(
       await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
@@ -3599,7 +3684,7 @@ describe("keys page", () => {
     ).not.toContain(id);
     expect(heldChanges("computer.ssh_key").length).toBe(1);
   }, 40000);
-  it("C9: another sender's SSH hold is read-only even when its identity looks like this page's", async () => {
+  it("another sender's SSH hold is read-only even when its identity looks like this page's", async () => {
     await renderPage(page, { state: "sshNonePending" });
     await userEvent.click(
       await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
@@ -3628,7 +3713,7 @@ describe("keys page", () => {
       screen.queryByRole("button", { name: strings["dismiss.act"] }),
     ).toBeNull();
   }, 40000);
-  it("C9: Add my IP keeps an address typed while the read was out", async () => {
+  it("Add my IP keeps an address typed while the read was out", async () => {
     await renderPage(page, { state: "slowMyIp" });
     await screen.findByText("ci-deploy");
     await userEvent.click(
@@ -3671,7 +3756,7 @@ describe("keys page", () => {
     });
     await screen.findByText(note);
   };
-  it("C9: Add my IP landing in the middle of typing an address leaves the rest of that address whole", async () => {
+  it("Add my IP landing in the middle of typing an address leaves the rest of that address whole", async () => {
     const field = await openHeldMyIp();
     await userEvent.type(field, "198.51.100");
     expect(field.value).toBe("198.51.100");
@@ -3680,13 +3765,13 @@ describe("keys page", () => {
     await userEvent.keyboard(".1");
     expect(field.value).toBe("203.0.113.7, 198.51.100.1");
   }, 40000);
-  it("C9: Add my IP adds nothing when the address was typed while the read was out", async () => {
+  it("Add my IP adds nothing when the address was typed while the read was out", async () => {
     const field = await openHeldMyIp();
     await userEvent.type(field, "198.51.100.1, 203.0.113.7");
     await landMyIp(ipStrings["ipf.have"]);
     expect(field.value).toBe("198.51.100.1, 203.0.113.7");
   }, 40000);
-  it("C9: Add my IP landing after the person left the list adds to the end of what they typed meanwhile", async () => {
+  it("Add my IP landing after the person left the list adds to the end of what they typed meanwhile", async () => {
     const field = await openHeldMyIp();
     await userEvent.type(field, "198.51.100.1");
     await userEvent.tab();
@@ -3694,7 +3779,7 @@ describe("keys page", () => {
     await landMyIp(ipStrings["ipf.added"]);
     expect(field.value).toBe("198.51.100.1, 203.0.113.7");
   }, 40000);
-  it("C9: Add my IP landing in an empty list the person is about to type in keeps their first address apart", async () => {
+  it("Add my IP landing in an empty list the person is about to type in keeps their first address apart", async () => {
     const field = await openHeldMyIp();
     await userEvent.click(field);
     await landMyIp(ipStrings["ipf.added"]);
@@ -3702,7 +3787,7 @@ describe("keys page", () => {
     expect(field.value).toBe("203.0.113.7, 198.51.100.1");
     expect(parseAllowlist(field.value).entries).toEqual(["203.0.113.7", "198.51.100.1"]);
   }, 40000);
-  it("C9: an unconfirmed pause can be dismissed from the key's own panel (a narrow screen shows no list)", async () => {
+  it("an unconfirmed pause can be dismissed from the key's own panel (a narrow screen shows no list)", async () => {
     sent.setEnabled = 0;
     await renderPage(page, { state: "pauseOnce" });
     await pauseFirstKey();
@@ -3727,7 +3812,7 @@ describe("keys page", () => {
       ).toBeNull(),
     );
   }, 40000);
-  it("C9: a delete of a key made without its secret that may have gone through offers a warned Dismiss", async () => {
+  it("a delete of a key made without its secret that may have gone through offers a warned Dismiss", async () => {
     forgetUnresolved();
     await renderPage(page, { state: "deleteUnknown" });
     await startNewKey();

@@ -1,5 +1,5 @@
 import { attemptQuote } from './checkout-live';
-// Vitest: the Checkout drawer's state machine. C9: a send whose outcome is unknown is never resent, only read back.
+// Vitest: the Checkout drawer's state machine. a send whose outcome is unknown is never resent, only read back.
 import { describe, expect, it } from 'vitest';
 import {
   backToReview,
@@ -122,7 +122,7 @@ describe('a charge in flight', () => {
   });
 });
 
-describe('an unknown outcome (C9)', () => {
+describe('an unknown outcome', () => {
   it('may have gone through: the key is kept and Confirm is not offered again', () => {
     const s = unknown();
     expect(s.phase).toBe('unknown');
@@ -208,7 +208,7 @@ describe('definitive answers', () => {
   });
 });
 
-describe('security fixes', () => {
+describe('the drawer lock and read-back', () => {
   const base = {
     ...initialCheckout,
     quote: { chargeCents: 100, lines: [], balanceCents: 500, notes: [], blocked: null, warnings: [] },

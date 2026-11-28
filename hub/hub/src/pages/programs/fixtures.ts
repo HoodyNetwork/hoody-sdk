@@ -205,7 +205,7 @@ export default defineFixtures({
     // The Apps tab's own states (pages/apps/fixtures.ts, by the same names): this page's list answers as usual under them.
     'no-open': list(many),
     'open-error': list(many),
-    held: list(many),
+    'open-held': list(many),
     'stop-pending': list(many),
     board: list(many),
   },

@@ -202,7 +202,7 @@ describe('computers: projects', () => {
     expect(projectSends).toHaveLength(1);
   });
 
-  // A lost delete answer (C9): held, never resent; Check again reads the project itself on the base host.
+  // A lost delete answer: held, never resent; Check again reads the project itself on the base host.
   const sendLostDelete = async (state: string) => {
     await renderPage(page, { path: '/computers/projects', state });
     await userEvent.click(within(await menuOf(LAB.name)).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) }));

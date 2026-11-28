@@ -1,4 +1,4 @@
-// The one lock table of account changes, shared by every drawer and section of the page (C9: a change whose
+// The one lock table of account changes, shared by every drawer and section of the page (a change whose
 // outcome is unknown stays locked until the status is read back).
 import { keepsChanges, onBump } from '@core';
 import { useSyncExternalStore } from 'react';

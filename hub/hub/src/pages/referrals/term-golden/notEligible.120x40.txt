@@ -17,7 +17,7 @@ On atlas ▾             │  │                                               
  AI                    │  │ ✓ You earn 5% of what they pay for servers                                               │█
  VMs                   │  │ ✓ 10% as a Creator, from 11 customers who count                                          │█
                        │  │ ✓ Credit pays for servers; Creators may ask to withdraw it                               │█
-Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Plans & Billing       │
 ▌Referrals             │
  Keys and tokens       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐

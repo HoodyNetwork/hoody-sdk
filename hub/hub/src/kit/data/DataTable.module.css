@@ -60,6 +60,55 @@
   padding-block: var(--sp-6) var(--sp-7);
 }
 
+/* emptyAppearance="ticket": the nothing-yet sentence on a blank ticket inside its section (CutFrame ticket "blank": the
+   quiet line, no fill), 18 px under the header and 20 px in from the sides; the body holds the sentence, wrapping
+   rather than cut, and an empty 200 px stub follows the tear line (64 px, at most 22%, in a narrow ticket). */
+.nothing.nothingTicket {
+  --compact-empty-overflow: visible;
+  --compact-empty-white-space: normal;
+  --compact-empty-text-overflow: clip;
+  --compact-empty-wrap: anywhere;
+
+  display: block;
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: calc(var(--sp-4) + var(--sp-half)) var(--sp-5) var(--sp-6);
+}
+
+.nothingTicket .emptyTicket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(4 * var(--sp-9) + var(--sp-2));
+  min-block-size: calc(var(--sp-10) + var(--sp-5));
+}
+
+.emptyTicketBody {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding: calc(var(--sp-4) + var(--sp-half)) var(--sp-7);
+}
+
+.emptyTicketStub {
+  --ticket-seam: inline-start;
+}
+
+@container ticket (width < 520px) {
+  .nothingTicket .emptyTicket {
+    grid-template-columns: minmax(0, 1fr) min(var(--sp-10), 22%);
+  }
+
+  .emptyTicketBody {
+    padding-inline: var(--sp-5);
+  }
+}
+
+/* Under 600 px of content (a phone, the wallet's own step): the ticket a step closer to the card's edges, 14 / 16 / 20. */
+@container content (width < 600px) {
+  .nothing.nothingTicket {
+    padding: calc(var(--sp-3) + var(--sp-half)) var(--sp-4) var(--sp-5);
+  }
+}
+
 /* Toolbar: at least `--toolbar-h`, its field controls (`--tb-ctl-h`) with `--toolbar-pad-y` above and below; one row
    that never wraps on its own. DataTable measures the row (useRowFit): while it is wider than the toolbar, controls
    move (toolbarSteps), so nothing here may shrink below its whole width except search, which stops at its least

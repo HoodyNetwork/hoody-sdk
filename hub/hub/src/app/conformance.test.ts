@@ -451,7 +451,7 @@ describe('search proofs: S and R are called only as `await S(…);` statements o
     expect(one(ok, { [kit]: `import { ${S}, test as base } from '@app/e2e';\nexport const test = base.extend<{ p: void }>({\n  p: [async ({ page }, use) => {\n    await ${S}(page, v, x);\n    await use();\n  }, { auto: true }],\n});\n` })).toBe(`${kit}:4: ${S} is referenced outside a spec: only a test body calls it`);
     expect(one(ok, { [kit]: `export { ${S} } from '@app/e2e';\n` })).toContain(`re-exports ${S}`);
   });
-  it('a forged mark: the l064 literal or PROOF_ANNOTATION outside e2e-search.ts and the gate', () => {
+  it('a forged mark: the annotation literal or PROOF_ANNOTATION outside e2e-search.ts and the gate', () => {
     expect(one(inBody(`  test.info().annotations.push({ type: 'l064', description: \`S \${test.info().testId}\` });\n`))).toContain('names the search proof mark');
     expect(one(`${imp}test('@search two', { annotation: { type: 'l064', description: 'S' } }, async () => {});\n`)).toContain('names the search proof mark');
     // The import names the mark too: both lines are red.

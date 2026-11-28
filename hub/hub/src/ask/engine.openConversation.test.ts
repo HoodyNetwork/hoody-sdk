@@ -141,11 +141,14 @@ describe('a pick made while the engine is loading', () => {
     const eng = engine();
     eng.open();
     await flush(100);
-    eng.held = (sid) => sid === X!.s;
+    eng.held = (_realm, sid) => sid === X!.s;
     expect(eng.openConversation(X!.k1), 'held at the pick').toBe(false);
     eng.held = null;
     expect(eng.openConversation(X!.k1)).toBe(true);
-    eng.held = (sid) => sid === X!.s;                          // pinned meanwhile
+    // A pin of the same session id in another realm is another chat: it never holds this one.
+    eng.held = (realm, sid) => !(realm === X!.r && sid === X!.s);
+    expect(eng.openConversation(X!.k1), 'held by a chat of the same id in another realm').toBe(true);
+    eng.held = (_realm, sid) => sid === X!.s;                          // pinned meanwhile
     go();
     await flush();
     expect(eng.record?.k1, 'the held conversation was opened a second time').not.toBe(X!.k1);

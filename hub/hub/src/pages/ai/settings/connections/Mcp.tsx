@@ -10,7 +10,7 @@
 import { useCurrentComputer, type Target } from '@core';
 import {
   Band, Button, ButtonStrip, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, Facts, OutcomeBanner,
-  RadioGroup, Row, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStrings, useWipeOn, Widget, type RowActionEntry,
+  RadioGroup, Row, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Widget, type RowActionEntry,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettingsHold } from '../rules/data';
@@ -20,7 +20,7 @@ import { useGitHubAt } from './data';
 import { listSessionLost, reconnect, useMcpList, useMcpSession, useMcpWrite, type McpWrite, type ReconnectResult, type WriteInput, type WriteVars, type Written } from './mcp.data';
 import {
   clearedBy, clearsAny, credsOf, draftArgs, draftProblem, effectOf, toolModeOf, toolsBody, toolsLocked, toolsProblem, type ToolMode, importStillReviewed, layersOf, looksLikeCredential, nameProblem, seenOf, serverBody,
-  setsValues, shapeAfter, shapeOf, stillReviewed, type Cleared, type Seen, type CredRow, type Draft, type Effect, type Layers, type McpList, type McpOp, type McpScope, type McpServer, type Transport,
+  holdsValues, setsValues, shapeAfter, shapeOf, stillReviewed, withoutValues, type Cleared, type Seen, type CredRow, type Draft, type Effect, type Layers, type McpList, type McpOp, type McpScope, type McpServer, type Transport,
 } from './mcp.logic';
 import { ImportDialog, importEffects, type ImportReview, type ImportStart } from './McpImport';
 import strings from './Mcp.strings.en.json';
@@ -168,10 +168,12 @@ function openFailText(kind: string | null, computer: string, t: T): string {
   return k in strings ? word(t, k, { computer }) : t('open.failed.other');
 }
 
-function HeldNotice({ write, t }: { write: McpWrite; t: T }) {
+export function HeldNotice({ write, t }: { write: McpWrite; t: T }) {
   const [checking, setChecking] = useState(false);
-  const [asked, setAsked] = useState(false);
   const held = write.held;
+  // The Stop tracking warning belongs to the hold it was opened for (the kit's one rule, useStopQuestion): a hold that
+  // went or was replaced takes the warning with it, and its confirm frees that hold only.
+  const stop = useStopQuestion(held?.hold, !!held);
   if (!held) return null;
   const scope = String((held.identity as { scope?: unknown; cwd?: unknown } | undefined)?.scope ?? 'user') as McpScope;
   const realmPlace = (held.identity as { cwd?: unknown } | undefined)?.cwd === '';
@@ -182,16 +184,16 @@ function HeldNotice({ write, t }: { write: McpWrite; t: T }) {
         body={t('held', { scope: scopeText(scope, t, realmPlace) })}
         onCheck={() => { setChecking(true); void write.check().finally(() => setChecking(false)); }}
         checking={checking}
-        onDismiss={() => setAsked(true)}
+        onDismiss={() => stop.ask(() => write.stopWaiting(held))}
         dismissWarned
       />
       <ConfirmEffect
-        isOpen={asked}
-        onOpenChange={setAsked}
+        isOpen={stop.open}
+        onOpenChange={(o) => { if (!o) stop.close(); }}
         title={t('held.stopTitle')}
         effects={[t('held.stopEffect')]}
         confirmLabel={t('held.stopConfirm')}
-        onConfirm={() => { setAsked(false); void write.stopWaiting(); }}
+        onConfirm={stop.confirm}
       />
     </>
   );
@@ -232,6 +234,12 @@ function stateText(s: McpServer, t: T): string {
 /** A change the agent refused because the file moved under it: what the person reviewed, for Compare (an import: its paste,
  *  to preview again). */
 interface Kept { op: McpOp; scope: McpScope; name: string; row: McpServer | null; draft: Draft | null; imp?: ImportStart }
+
+/** What a wipe leaves of a kept change: an import's paste goes whole (null); a draft keeps everything but its credential values. */
+export function keptAfterWipe(k: Kept): Kept | null {
+  if (k.imp) return null;
+  return k.draft && holdsValues(k.draft) ? { ...k, draft: withoutValues(k.draft) } : k;
+}
 
 // Every dialog keeps the layer hashes as the person saw them when it opened (what its change is checked against).
 type Dlg =
@@ -278,12 +286,20 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
   const [kept, setKept] = useState<Kept | null>(null);
   // An import's confirm and a refused import kept for Review again both hold the pasted text: a page hide (or the context
   // ending) drops them, as the paste box drops its own.
+  // A typed credential value goes the same way: a save's confirm holding one closes (nothing is sent), and a reopened
+  // or conflict-kept draft keeps everything but its values.
+  // Every wipe counts: a save on its way when one happens keeps for Compare only what a wipe leaves (keptAfterWipe).
+  const wipes = useRef(0);
   useWipeOn(() => {
+    wipes.current += 1;
     if (dlg?.kind === 'importConfirm') setDlg(null);
+    if (dlg?.kind === 'confirm' && holdsValues(dlg.draft)) setDlg(null);
+    if ((dlg?.kind === 'add' || dlg?.kind === 'edit') && dlg.start?.draft && holdsValues(dlg.start.draft)) setDlg({ ...dlg, start: { ...dlg.start, draft: withoutValues(dlg.start.draft) } });
+    if (dlg?.kind === 'compare' && dlg.kept.draft && holdsValues(dlg.kept.draft)) setDlg({ kind: 'compare', kept: { ...dlg.kept, draft: withoutValues(dlg.kept.draft) } });
     if (kept?.imp) {
       setKept(null);
       setRes(null);
-    }
+    } else if (kept?.draft && holdsValues(kept.draft)) setKept({ ...kept, draft: withoutValues(kept.draft) });
   });
   const hashOf = (scope: McpScope | null): string | null => (scope && list ? list.files[scope]?.hash ?? null : null);
   const [busyReconnect, setBusyReconnect] = useState(false);
@@ -324,6 +340,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
     if (!hold || !v.layers[v.scope]) { setRes({ outcome: 'not_sent', code: 'NO_FILE' }); return 'NO_FILE'; }
     // Never sent before the replaced session's list is read (its confirms are not shown then either).
     if (!list) return 'not_sent';
+    const gen = wipes.current;
     const r = await write.run({ ...at, hold, ...v } as WriteVars);
     if (r.outcome === 'done') { after?.(r.data); reload(); return 'done'; }
     // A change that may have gone through is the section's hold banner (Check again, Stop tracking).
@@ -334,7 +351,8 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       ...(r.traceId ? { traceId: r.traceId } : {}), ...(r.route ? { route: r.route } : {}), name: v.name, op: v.op,
     });
     // The settings file moved under this change: keep what was reviewed (Compare) and read the file again.
-    if (r.code === 'mcp_conflict' || r.code === 'changed') setKept(kept);
+    // A wipe while it was on its way (page hidden, lock) already dropped what this send captured: keep only what a wipe leaves.
+    if (r.code === 'mcp_conflict' || r.code === 'changed') setKept(wipes.current === gen ? kept : keptAfterWipe(kept));
     if (r.code === 'mcp_conflict' || r.code === 'changed' || r.code === 'mcp_not_in_layer') reload();
     return r.code ?? r.outcome;
   }, [at, hold, list, reload, write]);
@@ -461,7 +479,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
           // Compare and Reload wait for that list.
           <ConflictBanner computer={computer} t={t} res={res} kept={kept} gone={list !== null && !!kept?.row && !nowOf(kept.name)} paused={list === null} onReload={reload} onCompare={() => { if (kept) compare(kept); }} onDismiss={() => { setRes(null); setKept(null); }} />
         ) : (
-          <OutcomeBanner kind={res.outcome} error={res} body={resText(res, t)} onDismiss={() => setRes(null)} />
+          <OutcomeBanner kind={res.outcome} error={res} attempt={res} body={resText(res, t)} onDismiss={() => setRes(null)} />
         )
       )}
       {list === null ? (
@@ -639,7 +657,7 @@ function ReconnectBanner({ r, t, onDismiss }: { r: ReconnectResult; t: T; onDism
   if (r.outcome === 'partial') return <Band tone="warn" size="table" /* noDetails: the agent's own count of layers it could not read, not a rejection */>{t('reconnect.partial')}</Band>;
   if (r.outcome === 'pending') return <Band tone="neutral" size="table">{t('reconnect.pending')}</Band>;
   if (r.code === 'rate_limited') return <Band tone="neutral" size="table">{t('reconnect.rate_limited')}</Band>;
-  return <OutcomeBanner kind={r.outcome} error={r} onDismiss={onDismiss} />;
+  return <OutcomeBanner kind={r.outcome} error={r} attempt={r} onDismiss={onDismiss} />;
 }
 
 function ConflictBanner({ computer, t, res, kept, gone, paused, onReload, onCompare, onDismiss }: {
@@ -650,7 +668,7 @@ function ConflictBanner({ computer, t, res, kept, gone, paused, onReload, onComp
     <Stack gap={2}>
       {res.code === 'changed'
         ? <OutcomeBanner kind="not_sent" /* noDetails: the page closed the confirm before sending; nothing was rejected */ body={t('conflict.before', { computer })} onDismiss={onDismiss} />
-        : <OutcomeBanner kind="failed" error={res} body={t('conflict', { computer })} onDismiss={onDismiss} />}
+        : <OutcomeBanner kind="failed" error={res} attempt={res} body={t('conflict', { computer })} onDismiss={onDismiss} />}
       <Row gap={2}>
         {kept && <Button size="sm" variant="secondary" isDisabled={paused} onPress={onCompare}>{kept.imp ? t('imp.reviewAgain') : t('conflict.compare')}</Button>}
         <Button size="sm" variant="ghost" isDisabled={paused} onPress={onReload}>{t('conflict.reload')}</Button>
@@ -695,6 +713,11 @@ function ServerDialog({ computer, t, orig, start, startScope, now, taken, paused
   const [touched, setTouched] = useState(false);
   const [newName, setNewName] = useState('');
   const [newValue, setNewValue] = useState('');
+  // A wipe (page hide, lock, the context ending) drops every typed value: the one being typed and those already staged.
+  useWipeOn(() => {
+    setNewValue('');
+    setD((x) => (holdsValues(x) ? withoutValues(x) : x));
+  });
   const set = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setTouched(true); };
   const stdio = d.transport === 'stdio';
   const creds = credsOf(d);

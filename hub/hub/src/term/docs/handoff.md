@@ -232,8 +232,9 @@ handoff: { reason: 'term.handoffReason', what: 'term.handoffWhat' },
 - In the terminal the page's view is never loaded. The shell draws the page title and the `Handoff` block for the
   current route, with the same keys (`src/term/app/pageHandoff.tsx`).
 
-No page sets the field yet, so this path is built and tested by its gate test, and not yet proven on a
-real page. The page still appears in the terminal's navigation; nothing there marks it as handed off.
+The onboarding page sets the field (`src/pages/onboarding/page.ts`); the path is tested by
+`src/term/app/pageHandoff.term.test.tsx`. The page still appears in the terminal's navigation; nothing there marks
+it as handed off.
 
 **Something to show: a sibling of the view part.** `src/pages/board/parts/BoardView.term.tsx` is the model. The
 page's `page.ts` and `view.tsx` stay shared. The sibling replaces the part that needs browser frames. It lists the
@@ -305,12 +306,12 @@ frame, so it is in the page's goldens like anything else.
 - **A soft-disabled control with a reason** (`useMicAction` returns `disabledReason`) tells the person why a
   control does nothing. It gives no address. Use it only beside a real `Handoff` for the same feature.
 
-## Gaps
+## Limits
 
-| Gap | Effect | Smallest fix |
-|---|---|---|
-| The web Hub does not read `?realm=` and `?computer=` from the address. | The browser opens the right route in its own last realm and computer. | Read both once at load on the web side. |
-| `[o Open]` opens the plain address. | A hand-off does not arrive signed in: the person signs in on the web if the browser has no session. | None planned. |
-| No fixture host gives a browser opener. | No golden shows the `[o Open]` key. Only `src/kit/states/Handoff.term.test.tsx` covers it. | Give the fixture mount an opener that records. |
-| A reason computed at run time is not checked. | Graph R6 reads only literals and strings keys, so a computed reason could be empty. | Pass a strings key. A run-time check in the component would close it. |
-| Nothing in the navigation marks a page handed off whole, and no page uses the field yet. | The person learns it only after opening the page. | None for now: the mark waits until a page sets the field. Board stays a section hand-off. |
+| Limit | Effect |
+|---|---|
+| The web Hub does not read `?realm=` and `?computer=` from the address. | The browser opens the right route in its own last realm and computer. |
+| `[o Open]` opens the plain address. | A hand-off does not arrive signed in: the person signs in on the web if the browser has no session. |
+| No fixture host gives a browser opener. | No golden shows the `[o Open]` key. Only `src/kit/states/Handoff.term.test.tsx` covers it. |
+| A reason computed at run time is not checked. | Graph R6 reads only literals and strings keys, so a computed reason could be empty. Pass a strings key. |
+| Nothing in the navigation marks a page handed off whole. | The person learns it only after opening the page. |

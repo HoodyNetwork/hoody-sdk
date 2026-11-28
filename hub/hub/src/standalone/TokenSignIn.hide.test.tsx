@@ -23,7 +23,7 @@ function installGlobals(realmIds: string[] = [R1]) {
   g.installTokenSession = (rec: unknown) => { installs.push(rec); return { ok: true }; };
   g.readAuthRev = () => 'r0';
   g.classifyStoredAuth = () => 'none';
-  g.realmApiDomain = () => 'api.hoody.test';
+  g.realmApiDomain = () => 'api.cloud.test';
   g.standaloneApiHeld = () => true;
   g.isFramedPage = () => false;
   /** Answers every request sent so far, then lets the awaiting code run. */

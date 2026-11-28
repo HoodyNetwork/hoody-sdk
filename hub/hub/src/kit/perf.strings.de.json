@@ -1,0 +1,8 @@
+{
+  "perf.label": "Leistungsmodus",
+  "perf.help": "Deaktiviert Schatten, Animationen und Übergänge in diesem Browser. Seiten erscheinen schneller und nichts bewegt sich von selbst.",
+  "perf.on": "Leistungsmodus an",
+  "perf.off": "Leistungsmodus aus",
+  "perf.undo": "Rückgängig machen",
+  "perf.notKept": "Dieser Browser kann die Einstellung nicht speichern. Sie gilt bis zum Neuladen dieses Tabs."
+}

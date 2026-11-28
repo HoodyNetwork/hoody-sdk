@@ -1,5 +1,5 @@
 // core/run-open leftover terminals: a terminal the machine made and could
-// not prove closed is never dropped silently (C9). Every refusal that created a terminal keeps its code and notSent (the
+// not prove closed is never dropped silently. Every refusal that created a terminal keeps its code and notSent (the
 // app never ran) and adds `leftover` when the DELETE was not proven (2xx, 404 gone, 409 already replaced); close() does
 // the same after a proven end. discard(leftover) sends only that DELETE and says removed only on the same proof.
 import { describe, expect, it } from 'vitest';

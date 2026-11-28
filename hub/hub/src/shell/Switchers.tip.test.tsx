@@ -71,7 +71,7 @@ describe('computer trigger tooltip', () => {
     expect(tip()).toBeNull();
   });
 
-  it('screen readers get the same facts as the trigger description, less the name it already says, tooltip open or not (:912)', async () => {
+  it('screen readers get the same facts as the trigger description, less the name it already says, tooltip open or not', async () => {
     mount();
     const button = screen.getByRole('button', { name: 'box-one Computer' });
     expect(button).toHaveAccessibleDescription('Lab, 🇸🇬 Singapore · sg-2, Running');
@@ -80,7 +80,7 @@ describe('computer trigger tooltip', () => {
     expect(button).toHaveAccessibleDescription('Lab, 🇸🇬 Singapore · sg-2, Running');
   });
 
-  it('no listed computer shown: the trigger text is in its name, so nothing describes it (:912)', () => {
+  it('no listed computer shown: the trigger text is in its name, so nothing describes it', () => {
     mount({ computerId: undefined });
     const button = screen.getByRole('button', { name: 'All computers Computer' });
     expect(button).not.toHaveAttribute('aria-describedby');

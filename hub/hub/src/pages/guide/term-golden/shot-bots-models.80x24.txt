@@ -10,8 +10,8 @@
  │               AI apps                     ⧉ Copy all (Make a Bot first)   │
  │               1. OpenAI-compatible base                                   │
  │                https://‹bot›.hoody.bot/v1    ⧉ copy (Make a Bot first)    │
- │               2. Anthropic-compatible base                                │
- │                https://‹bot›.hoody.bot       ⧉ copy (Make a Bot first)    │ █
+ │               2. Anthropic-compatible base                                │ ▄
+ │                https://‹bot›.hoody.bot       ⧉ copy (Make a Bot first)    │ ▀
  │               3. Use it with Claude Code                                  │
  │                ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot                 │
  │                ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude                  │

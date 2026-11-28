@@ -19,7 +19,7 @@ export { useOutcome, useCheck, usePendingToast, useOutcomeFacts, useDoneFlash } 
 const OUTCOME_MARK: Readonly<Record<OutcomeKind, string>> = { done: '✓', pending: '◷', failed: '✗', not_sent: 'i', stale: 'i' };
 const OUTCOME_COLOUR: Readonly<Record<OutcomeKind, Colour>> = { done: 'ok', pending: 'warn', failed: 'danger', not_sent: 'muted', stale: 'muted' };
 
-export const Outcome: typeof Web.Outcome = ({ outcome, onCheck, checking, onRetry, onDismiss, onStop, title, detail, doneText, variant = 'line', wrap, alert, error, errorWords }) => {
+export const Outcome: typeof Web.Outcome = ({ outcome, onCheck, checking, onRetry, onDismiss, onStop, actions, title, detail, doneText, variant = 'line', wrap, alert, error, errorWords }) => {
   const t = useStrings(strings);
   const ts = useStrings(stateStrings);
   const o = useOutcome(outcome);
@@ -61,6 +61,7 @@ export const Outcome: typeof Web.Outcome = ({ outcome, onCheck, checking, onRetr
         {/* Stop tracking ends a pending outcome the page itself tracks; a line promoted to pending by its facts is not
             one the page tracks, so stopping it would end nothing (Check again still reads it back). The web's rule. */}
         {k === 'pending' && !promoted && onStop && <Button size="sm" variant="ghost" onPress={onStop}>{ts('err.stopTracking')}</Button>}
+        {k === 'pending' && actions ? actions : null}
         {retryable && onRetry && <Button size="sm" onPress={onRetry}>{t('outcome.retry')}</Button>}
         {onDismiss && k !== 'pending' && <IconButton size="sm" icon="x" label={t('outcome.dismiss')} onPress={onDismiss} />}
       </Box>

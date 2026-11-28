@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals -- these tests play another browser tab whose store lands first (its sealed
    bytes put in place before this tab's write); the page reaches storage only through core */
 // Vitest, a locked commit's second store: a locked commit (data.ts applyLocked) whose store is still on its way. It never
-// touches another realm's Boards after a switch, never says "stored" or "not stored" when it does not know (C9), keeps
+// touches another realm's Boards after a switch, never says "stored" or "not stored" when it does not know, keeps
 // this tab's edits made meanwhile through a lost race, gives a Board it made one undo step, and leaves the merge base
 // on its own stored value (the next edit is kept).
 import { bootFixtureCore, fixtureWorld, FIXTURE_REALM } from '@core';
@@ -26,7 +26,7 @@ const settle = async () => { for (let i = 0; i < 6; i++) await act(() => cryptId
 const stored = async (realm = FIXTURE_REALM) => (await storedForTests(BOARDS_KEY, realm)) as RealmBoards;
 const reloaded = async () => parseRealmBoards(JSON.parse(JSON.stringify(await stored()))).state;
 const names = (s: RealmBoards | null) => (s?.boards ?? []).map((b) => b.name);
-// Tiles as compared here: without their tile ids (S-id; the id rules are model/boards.tid.test.ts).
+// Tiles as compared here: without their tile ids (the id rules are model/boards.tid.test.ts).
 const tilesOf = (b: Board | undefined) => Object.values(b?.tiles ?? {}).filter(Boolean).map((t) => { const { tid: _tid, ...rest } = t as TileRef; return rest; });
 async function sealedBytes(value: RealmBoards): Promise<string> {
   const before = localStorage.getItem(BOARDS_KEY);
@@ -91,7 +91,7 @@ describe('a realm switch while the locked store is on its way', () => {
   });
 });
 
-describe('a locked store whose outcome is not seen (C9)', () => {
+describe('a locked store whose outcome is not seen', () => {
   it('still on its way after STORE_WAIT_MS: NOT_KNOWN, never success or "not added"; the Board stays shown and is stored once it lands', async () => {
     const { result } = await tabWith(2);
     held = holdSeal();
@@ -110,7 +110,7 @@ describe('a locked store whose outcome is not seen (C9)', () => {
 });
 
 describe('this tab\'s edits made while a locked commit runs', () => {
-  it('an edit queued through a lost race is made again with every tile id seen this session (S-id)', async () => {
+  it('an edit queued through a lost race is made again with every tile id seen this session', async () => {
     const { result } = await tabWith(2);
     act(() => { result.current.apply((s) => must(onActive(s, (b, taken) => { const x = addTile(b, term(5), rand, taken); return isRefusal(x) ? x : x.board; })), { record: 'add' }); });
     const st0 = result.current.state;
@@ -135,7 +135,7 @@ describe('this tab\'s edits made while a locked commit runs', () => {
     for (const h of seen) expect(h.has(gone)).toBe(true);
   });
   for (const how of ['duplicate', 'import'] as const) {
-    it(`a ${how}d Board renamed while its store is on its way keeps its id and the rename through the lost race (S-id: held tile ids take no draw from the Board id)`, async () => {
+    it(`a ${how}d Board renamed while its store is on its way keeps its id and the rename through the lost race (held tile ids take no draw from the Board id)`, async () => {
       const { result } = await tabWith(2);
       act(() => { result.current.apply((s) => ({ ...s, boards: s.boards.map((b, i) => (i === 0 ? must(addTile(b, term(5), rand, allTids(s))).board : b)) })); });
       await settle();

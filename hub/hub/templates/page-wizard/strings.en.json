@@ -28,5 +28,12 @@
   "creating": "Creating…",
   "created": "Created",
   "error.title": "Couldn't read the plans",
-  "error.body": "Check your connection, then try again."
+  "error.body": "Check your connection, then try again.",
+  "error.namesTitle": "The names in use could not be read",
+  "error.namesBody": "A new name cannot be checked against them yet. Try again.",
+  "check.known": "The answer to Create never came, so the item may have been made.",
+  "check.line": "Check again reads the list of items. It never creates again.",
+  "check.resultUnknown": "The list does not show this item yet.",
+  "check.resultUnread": "The list could not be read, so nothing is decided yet.",
+  "stop.line": "Stop tracking brings Create back. If the item was made, pressing it makes a second one."
 }

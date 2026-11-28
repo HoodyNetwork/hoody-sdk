@@ -1,5 +1,5 @@
 // More form controls in the terminal: NumberField, Select, Combobox, EntityPicker, RadioGroup, TimeField, Form and
-// FormFooter. The rules (what a list shows for a query, time parsing, the C9 lock, the footer's states) are the web's:
+// FormFooter. The rules (what a list shows for a query, time parsing, the unknown-outcome lock, the footer's states) are the web's:
 // more.pure.ts, lock.tsx, Outcome.pure.ts. Lists open in an anchored popover layer (prim/Overlay): keys stay in it,
 // Esc clears the search first and closes next, the focus comes back to the trigger.
 import { Item } from 'react-stately/Item';
@@ -620,7 +620,7 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
 
   let state: ReactNode = null;
   if (o && o.kind !== 'done') {
-    // A page's refusal words show only on a definite refusal: a refusal whose facts say pending keeps the C9 words.
+    // A page's refusal words show only on a definite refusal: a refusal whose facts say pending keeps the unknown-outcome words.
     const detail = o.kind === 'pending' ? pendingDetail : pending ? undefined : failedDetail;
     state = <Outcome outcome={o} detail={detail} error={info} errorWords={errorWords} wrap />;
   } else if (doneShown && !dirty) {

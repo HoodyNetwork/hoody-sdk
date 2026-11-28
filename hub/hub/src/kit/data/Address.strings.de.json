@@ -1,0 +1,5 @@
+{
+  "address.copy": "{{what}} kopieren",
+  "address.open": "{{what}} in neuem Tab öffnen",
+  "address.openIdle": "{{what}} in neuem Tab öffnen (antwortet erst nach dem Start)"
+}

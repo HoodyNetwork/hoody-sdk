@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Anteprima",
+  "viewer.raw": "Sorgente",
+  "viewer.view": "Visualizzazione di {{label}}",
+  "viewer.copy": "Copia {{label}}",
+  "viewer.copyShort": "Copia",
+  "viewer.download": "Scarica {{file}}",
+  "viewer.downloadShort": "Scarica",
+  "viewer.more": "Azioni per {{label}}",
+  "viewer.empty": "Questo file è vuoto",
+  "viewer.failed": "Impossibile leggere il file",
+  "viewer.withheld": "Il testo è nascosto per intero perché potrebbe contenere un segreto. “Copia” e “Scarica” restituiscono questo segnaposto al posto del testo.",
+  "viewer.tooLong": "Mostrato come testo perché è troppo lungo per l'anteprima",
+  "viewer.saveRefused": "Questo file è troppo grande per scaricarlo da qui"
+}

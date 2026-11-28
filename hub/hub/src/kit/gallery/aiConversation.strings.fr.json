@@ -1,0 +1,14 @@
+{
+  "pane": "Chats",
+  "paneItem": "Corriger les tests de paiement en échec",
+  "addGate": "Autre approbation",
+  "placeholder": "Écrire à votre agent",
+  "headerAction": "Plus",
+  "title": "Corriger les tests de paiement en échec",
+  "turn1": "Échange 1",
+  "turn2": "Échange 2",
+  "askTitle": "Vérifier qui peut accéder à ces ordinateurs",
+  "askReply": "- **atlas** : toute personne qui a l’adresse peut ouvrir ses programmes.\n- **borealis** : uniquement votre adresse IP, avec les règles du projet en plus.\n\n**Risques**\n\n- **atlas** est accessible à toute personne qui a son adresse.",
+  "picsSummary": "Une bannière de paiement bleue et blanche",
+  "picsMessage": "Remplacez l’ancienne bannière de paiement par une version conforme à cette maquette."
+}

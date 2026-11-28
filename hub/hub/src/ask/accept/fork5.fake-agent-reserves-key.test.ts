@@ -60,7 +60,7 @@ async function holdName(name: string): Promise<() => void> {
   return release;
 }
 
-describe('A the fake agent reserves the key of a refused fork', () => {
+describe('the fake agent reserves the key of a refused fork', () => {
   it('a keyed fork of a parent the agent does not have (404) leaves the key allocated, not in flight, with no session; a retire says unknown and fences nothing', async () => {
     w = world();
     const body = F.forkBody(REALM, slot.computer, 'sess-nope', 1)!;
@@ -85,7 +85,7 @@ describe('A the fake agent reserves the key of a refused fork', () => {
   });
 });
 
-describe('B the target lock T', () => {
+describe('the target lock T', () => {
   const fk = { s: 'sess-p1', i: 1 };
   it('a name is hub-ai-fork: + 32 hex (44 characters), lockable, and deterministic', () => {
     const n = forkLockName(ACCOUNT, HANDLE, REALM, fk);
@@ -151,7 +151,7 @@ describe('B the target lock T', () => {
   });
 });
 
-describe('C records: lookupK1, the account on the fork facades, dismissFork', () => {
+describe('records: lookupK1, the account on the fork facades, dismissFork', () => {
   it('lookupK1 finds the record at create:<k1> and at its session, says missing for none, and never mistakes another computer or realm', async () => {
     w = world();
     plant(fork(1));
@@ -220,7 +220,7 @@ describe('C records: lookupK1, the account on the fork facades, dismissFork', ()
   });
 });
 
-describe('D endedAsUnavailable converts exactly one verdict', () => {
+describe('endedAsUnavailable converts exactly one verdict', () => {
   const id = { acct: ACCOUNT, h: HANDLE, k: key(1), route: 'create' as const };
   const retire = (b: unknown) => classifyKeyRetire(id, { ok: true, b });
   it('allocated, not in flight, no session -> ended; every other retire answer -> null', () => {
@@ -244,7 +244,7 @@ describe('D endedAsUnavailable converts exactly one verdict', () => {
   });
 });
 
-describe('E the door outcome', () => {
+describe('the door outcome', () => {
   const createOp = (k: string): Op => ({ acct: ACCOUNT, container: slot.computer, h: HANDLE, r: REALM, route: 'create', key: k });
   const io = () => guardIO(w!.agent as any, { acct: ACCOUNT, container: slot.computer }) as any;
   it('a settled post carries what its settlement returned, and no late', async () => {
@@ -324,7 +324,7 @@ describe('E the door outcome', () => {
   });
 });
 
-describe('G readFork, retireFork, and the generic by-key path', () => {
+describe('readFork, retireFork, and the generic by-key path', () => {
   const started = (sid?: string) => ({ state: 'started', ...(sid ? { session_id: sid } : {}) });
   it('readFork: settled+sid moves the record WITHOUT T (the handoff); settled without a sid settles only for a holder of T', async () => {
     w = world();
@@ -521,8 +521,8 @@ async function parent2(turns = 2) {
 }
 const spec2 = (bounds: readonly number[], turn: number): Fk.ForkSpec => ({ turn, pin: bounds[turn] as number });
 
-describe('H the engine: press, Check, Hide', () => {
-  it('N-made: a lost answer for a fork the agent made is recovered by Check (opened), with one create and no retire', async () => {
+describe('the engine: press, Check, Hide', () => {
+  it('a lost answer for a fork the agent made is recovered by Check (opened), with one create and no retire', async () => {
     const { p, bounds } = await parent2(2);
     agent().o.createLost = true;
     const out = await p.fork(spec2(bounds, 1));
@@ -535,7 +535,7 @@ describe('H the engine: press, Check, Hide', () => {
     expect(forkCreates2(), 'Check never sends the create').toHaveLength(1);
     expect(retires(), 'a made fork needs no retire').toHaveLength(0);
   });
-  it('N-never: a fork the agent never admitted is fenced by a retire and says none; the target is free again and a new press is a new key', async () => {
+  it('a fork the agent never admitted is fenced by a retire and says none; the target is free again and a new press is a new key', async () => {
     const { p, bounds } = await parent2(2);
     agent().o.createLostBefore = true;
     const out = await p.fork(spec2(bounds, 1));
@@ -564,7 +564,7 @@ describe('H the engine: press, Check, Hide', () => {
     expect(retires(), 'the Check fenced the key: no fork can be made with it later').toHaveLength(1);
     expect(forkRecs2(), 'the Check settled the pending record').toHaveLength(0);
   });
-  it('N-block: a pending fork blocks its target on this page and a new engine, and another turn is free', async () => {
+  it('a pending fork blocks its target on this page and a new engine, and another turn is free', async () => {
     const { p, bounds } = await parent2(2);
     agent().o.createLost = true;
     const out = await p.fork(spec2(bounds, 1));
@@ -574,7 +574,7 @@ describe('H the engine: press, Check, Hide', () => {
     expect(forkCreates2()).toHaveLength(1);
     expect((await p.fork(spec2(bounds, 0))).k).toBe('opened');
   });
-  it('N-hide: Hide writes only dk; the row is hidden but the record still blocks and still counts; Check still works from the menu', async () => {
+  it('Hide writes only dk; the row is hidden but the record still blocks and still counts; Check still works from the menu', async () => {
     const { p, bounds } = await parent2(2);
     agent().o.createLost = true;
     const out = (await p.fork(spec2(bounds, 1))) as any;
@@ -588,7 +588,7 @@ describe('H the engine: press, Check, Hide', () => {
     expect(await p.fork(spec2(bounds, 1))).toMatchObject({ k: 'unknown', reason: 'pending' });
     expect((await p.checkFork(out.k1)).k).toBe('opened');
   });
-  it('N-concurrent: two Checks of one key on one page are one (one read of the key)', async () => {
+  it('two Checks of one key on one page are one (one read of the key)', async () => {
     const { p, bounds } = await parent2(2);
     agent().o.createLost = true;
     const out = (await p.fork(spec2(bounds, 1))) as any;
@@ -665,7 +665,7 @@ function delayGrant(): { release: () => void; requested: Promise<void> } {
   return { release, requested };
 }
 
-describe('I: the press, the late tail, the Check', () => {
+describe('the press, the late tail, the Check', () => {
   it('a press whose target lock is held elsewhere makes no claim and no create', async () => {
     const { p, sid, bounds } = await parent2(2);
     const release = await holdName(tName(sid, 1));
@@ -938,7 +938,7 @@ describe('I: the press, the late tail, the Check', () => {
   });
 });
 
-describe('J a recovery is bound to the account its io was made for', () => {
+describe('a recovery is bound to the account its io was made for', () => {
   // Both accounts hold the same create key and target. A recovery built for ACCOUNT (its io is ACCOUNT's agent connection) must never read or
   // retire through that io while OTHER is the shown account: it would fence a key of OTHER's journal with ACCOUNT's connection.
   const planted = (): Record<string, unknown> => {
@@ -949,7 +949,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
   };
   const otherDoc = (): Record<string, any> => { try { return JSON.parse(w!.fs.peek(JOURNAL) ?? 'null')?.a?.[OTHER] ?? {}; } catch { return {}; } };
   const built = (io: any, acct = ACCOUNT) => new ForkRecovery({ io, j: w!.j, handle: HANDLE, realm: REALM, acct, alive: () => true });
-  it('J1 after the account switched, check reads nothing, retires nothing and leaves the other account\'s record intact', async () => {
+  it('after the account switched, check reads nothing, retires nothing and leaves the other account\'s record intact', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const before = planted();
@@ -963,7 +963,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(io.calls.createKeyRetire ?? 0, 'no retire through it').toBe(0);
     expect(otherDoc(), 'the other account\'s record is intact').toEqual(before);
   });
-  it('J2 hide, pending and pendingElsewhere refuse for an account that is no longer the shown one; they work for the one it was built for', async () => {
+  it('hide, pending and pendingElsewhere refuse for an account that is no longer the shown one; they work for the one it was built for', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const before = planted();
@@ -977,7 +977,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     showAccount(ACCOUNT);
     expect(await fr.hide(key(1)), 'hide for the bound account hides it').toBe(true);
   });
-  it('J3 an account that moves while the key is being read stops the Check before the retire', async () => {
+  it('an account that moves while the key is being read stops the Check before the retire', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const io = stubIO({ createKeyGet: () => { showAccount(OTHER); return Promise.reject({ status: 404, code: 'create_not_found' }); }, createKeyRetire: () => ({ retired: true, admitted: 'false' }) });
@@ -988,7 +988,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(io.calls.createKeyRetire ?? 0, 'the retire is never sent for an account that is not shown').toBe(0);
     expect(open(), 'the record stays').toHaveLength(1);
   });
-  it('J4 a recovery built with no account refuses everything', async () => {
+  it('a recovery built with no account refuses everything', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const io = stubIO({ createKeyGet: () => Promise.reject({ status: 404, code: 'create_not_found' }) });
@@ -998,7 +998,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(fr.pending()).toBeNull();
     expect(io.calls.createKeyGet ?? 0).toBe(0);
   });
-  it('J5 an account that moves between the journal guard and the deferred io call: the call is never made (readFork and retireFork)', async () => {
+  it('an account that moves between the journal guard and the deferred io call: the call is never made (readFork and retireFork)', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     // readFork: the guard passes in the synchronous part, the io call runs in a later microtask; the page moves in between.
@@ -1022,7 +1022,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(io2.calls.createKeyRetire ?? 0, 'retireFork: no retire for an account that is not shown').toBe(0);
     expect(open(), 'the record stays').toHaveLength(1);
   });
-  it('J6 a Check of a missing record whose read ends after the account moved is unknown (account), never a definite untracked', async () => {
+  it('a Check of a missing record whose read ends after the account moved is unknown (account), never a definite untracked', async () => {
     w = world();
     const io = stubIO({ createKeyGet: () => { showAccount(OTHER); return Promise.reject({ status: 404, code: 'create_not_found' }); } });
     const out = await built(io).check(key(1));
@@ -1030,7 +1030,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(out).toMatchObject({ k: 'unknown', reason: 'account', k1: key(1) });
     expect(io.calls.createKeyGet).toBe(1);
   });
-  it('J7 a Check whose settlement continuation ends after the account moved says unknown (account), not the definite none', async () => {
+  it('a Check whose settlement continuation ends after the account moved says unknown (account), not the definite none', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const io = stubIO({ createKeyGet: () => Promise.reject({ status: 404, code: 'create_not_found' }), createKeyRetire: () => ({ retired: true, admitted: 'false' }) });
@@ -1041,7 +1041,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(io.calls.createKeyRetire).toBe(1);
     expect(out, 'the fork was fenced and dropped, but the page that asked is no longer shown').toMatchObject({ k: 'unknown', reason: 'account' });
   });
-  it('J8 a Check\'s answer carries the account it was decided for: read after the account moved it is unknown (account), whatever it was', async () => {
+  it('a Check\'s answer carries the account it was decided for: read after the account moved it is unknown (account), whatever it was', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const io = stubIO({ createKeyGet: () => Promise.reject({ status: 404, code: 'create_not_found' }), createKeyRetire: () => ({ retired: true, admitted: 'false' }) });
@@ -1053,7 +1053,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     showAccount(ACCOUNT);
     expect(now).toMatchObject({ k: 'unknown', reason: 'account', k1: key(1) });
   });
-  it('J9 a Check of a missing record whose account goes A -> B -> A during the read is still unknown (account), not untracked', async () => {
+  it('a Check of a missing record whose account goes A -> B -> A during the read is still unknown (account), not untracked', async () => {
     w = world();
     const fr = built(stubIO({ createKeyGet: () => { showAccount(OTHER); return Promise.reject({ status: 404, code: 'create_not_found' }); } }));
     // The page comes back before the final seal looks (the definite ending is the moment it returns).
@@ -1063,7 +1063,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     showAccount(ACCOUNT);
     expect(out).toMatchObject({ k: 'unknown', reason: 'account', k1: key(1) });
   });
-  it('J10 an unknown outcome keeps its own reason when the account moved (the seal rewrites only definite endings)', async () => {
+  it('an unknown outcome keeps its own reason when the account moved (the seal rewrites only definite endings)', async () => {
     w = world();
     plant(fork(1)); entry(key(1));
     const io = stubIO({ createKeyGet: () => Promise.reject({ status: 404, code: 'create_not_found' }), createKeyRetire: () => ({ retired: true, admitted: 'false' }) });
@@ -1074,7 +1074,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     expect(io.calls.createKeyRetire).toBe(1);
     expect(out).toMatchObject({ k: 'unknown', reason: 'notRemembered', k1: key(1) });
   });
-  it('J11 every Check answer is stamped with its account, the engine\'s not-journaled refusal and the unbound early return included', async () => {
+  it('every Check answer is stamped with its account, the engine\'s not-journaled refusal and the unbound early return included', async () => {
     w = world();
     const a = await w.dock();
     const raw = await a.checkFork(key(1));
@@ -1113,7 +1113,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
     }],
     ['the engine\'s chat is not journaled', ACCOUNT, async () => (await w!.dock()).checkFork(key(1))],
   ];
-  it.each(WALK)('J12 walk: %s -> the answer is stamped with its account and the checked key', async (_name, acct, go) => {
+  it.each(WALK)('walk: %s -> the answer is stamped with its account and the checked key', async (_name, acct, go) => {
     w = world();
     const out = await go();
     expect(out.acct, JSON.stringify(out)).toBe(acct);
@@ -1122,7 +1122,7 @@ describe('J a recovery is bound to the account its io was made for', () => {
   });
 });
 
-describe('K the queue of the record lock', () => {
+describe('the queue of the record lock', () => {
   it('a drop, a replacement claim and a dismissal queued on the record lock are served in that order: the document is written with 7 and then 8 unresolved forks, and the dismissal of the dropped key writes nothing', async () => {
     w = world();
     for (let n = 1; n <= 8; n++) { plant(fork(n)); entry(key(n)); }

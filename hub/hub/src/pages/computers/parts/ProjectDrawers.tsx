@@ -1,14 +1,15 @@
 // Make, rename and delete a project. Only an empty project can be deleted: the API refuses one that still holds
 // computers, and the dialog reads the API's own count first (again just before sending) so it can say why.
-// Each change is sent once and shows its C9 outcome; one whose answer was lost is read back, never sent again.
+// Each change is sent once and shows its change outcome; one whose answer was lost is read back, never sent again.
 // Delete also names the people the project is shared with: they lose what its membership gave them.
 import { useCan, useCore } from '@core';
 import { Button, ColorPicker, ConfirmDialog, Drawer, FormFooter, normalizeHexColor, randomPresetColor, Stack, TextField, useStrings } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { countProjectComputers, PROJECT_READ_MS, projectGone, readRosterAll, useCreateProject, useMembers, useRemoveProject, useUpdateProject } from '../data';
+import { countProjectComputers, idsBefore, keptBefore, pressRealm, PROJECT_READ_MS, projectGone, readRosterAll, useCreateProject, useHostRealm, useMembers, useRemoveProject, useUpdateProject } from '../data';
 import strings from '../strings.en.json';
 import type { Project } from '../types';
 import { Held } from './Held';
+import { holdWatch, type ShownHold } from './holdWatch';
 import { myLevel, peopleOf, rosterWhole } from './projectPerms.logic';
 import { refusal, useRunner } from './runner';
 import s from './parts.module.css';
@@ -23,7 +24,9 @@ const NAMES_SHOWN = 5;
 export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { isOpen: boolean; project: Project | null; projects: Project[] | undefined; onClose: () => void; onDone: () => void }) {
   const t = useStrings(strings);
   const id = project?.id ?? '';
-  const create = useRunner(useCreateProject(), { lock: 'project.create', change: 'projectCreate', vars: (i) => ({ name: String(i.name ?? ''), color: '' }) });
+  const create = useRunner(useCreateProject(), { lock: 'project.create', change: 'projectCreate', vars: (i) => ({ name: String(i.name ?? ''), color: '', before: keptBefore(i.before), ...(typeof i.realm === 'string' ? { realm: i.realm } : {}) }) });
+  // The realm the create is sent under, kept with the hold (pressRealm): only a project of that realm proves it.
+  const hostRealm = useHostRealm();
   const update = useRunner(useUpdateProject(), {
     lock: 'project.update',
     change: 'projectUpdate',
@@ -49,6 +52,23 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
   const unchanged = project !== null && clean === project.name && hex === normalizeHexColor(project.color ?? '');
   const valid = clean !== '' && !tooLong && !dupe && hex !== null && !unchanged;
   const held = run.held;
+  // A shown hold that ends other than by the person's own Dismiss (a read-back or Check again proved it, or another
+  // page settled it) closes the drawer: its fields were set from the project before the change, which the proved
+  // change's fresh row would turn into a live change back (or, for a new project, a second one). After the person's
+  // own Dismiss the form stays. The subject is the project edited (a new project: one fixed subject while open).
+  const cbs = useRef({ onDone, onClose });
+  useEffect(() => { cbs.current = { onDone, onClose }; });
+  const [watch] = useState(() => holdWatch({ release: () => undefined, judge: () => { cbs.current.onDone(); cbs.current.onClose(); } }));
+  useEffect(() => () => watch.drop(), [watch]);
+  const NEW = '\u0000new';
+  const subject = isOpen ? (project ? id : NEW) : undefined;
+  const heldSubject = held ? (project ? String(held.project ?? '') : NEW) : '';
+  const heldKey = held ? JSON.stringify([heldSubject, run.hold ?? null, held.name ?? null, held.color ?? null]) : '';
+  useEffect(() => {
+    const shown: ShownHold | null = held ? { computer: heldSubject, realms: [String(held.name ?? '')], hold: run.hold } : null;
+    watch.seen(shown, subject);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heldKey, subject]);
   const nameRefused = run.outcome?.kind === 'failed' && run.outcome.code === TAKEN;
   // Make project / Save is off while the name is empty or the colour is no hex code: the footer says which (a taken or
   // too long name shows at the Name field).
@@ -56,7 +76,7 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
   /** Save / Create, from the footer button and from Enter in the Name field: the same send, under the same refusals. */
   const submit = () => {
     if (!valid || held || run.busy || !hex) return;
-    const sent = project ? update.run({ id: project.id, name: clean, color: hex }) : create.run({ name: clean, color: hex });
+    const sent = project ? update.run({ id: project.id, name: clean, color: hex }) : create.run({ name: clean, color: hex, before: idsBefore(projects), realm: pressRealm(hostRealm) });
     void sent.then((r) => {
       if (r.outcome === 'done') {
         onDone();
@@ -94,7 +114,7 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
           name={String(held.name ?? '')}
           elsewhere={run.elsewhere}
           onCheck={async () => { await run.check(); onDone(); }}
-          onDismiss={run.dismiss}
+          onDismiss={() => watch.dismiss(run.dismiss)}
         />
       ) : (
         <Stack gap={3}>

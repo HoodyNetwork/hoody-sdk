@@ -16,7 +16,7 @@ export const rootRoute = defineRoute({ method: 'GET', path: '/', ...kit, query: 
 export const folderRoute = defineRoute({ method: 'GET', path: '/api/v1/files/*parts', ...kit, maxBytes: LIST_BYTES });
 
 // ── The changes on one computer, and the reads that check them ────────────────────────────────
-// A change is never at `/`, so these take at least one part. The files program takes no idempotency key: core's C9
+// A change is never at `/`, so these take at least one part. The files program takes no idempotency key: core's unknown-outcome
 // lock (held changes + read-back) keeps a change from being sent twice.
 const AT = '/api/v1/files/*parts';
 /** mkdirRoute: POST ?mkdir makes the folder (201 also when one is already there). */

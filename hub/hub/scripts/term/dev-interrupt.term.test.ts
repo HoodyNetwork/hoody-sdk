@@ -1,5 +1,5 @@
-// dev.ts used to end the run on the first Ctrl+C byte, before the Hub saw it: unsaved text was dropped without the
-// Hub's "Discard changes?" question. Now the Hub gets every Ctrl+C; only three fast ones end the run.
+// dev.ts passes every Ctrl+C to the Hub, so unsaved text gets the Hub's "Discard changes?" question; only three fast
+// ones end the run.
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

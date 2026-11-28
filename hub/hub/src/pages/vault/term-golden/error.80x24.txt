@@ -8,8 +8,8 @@
  3               327 B        3% of 50 MB
  / Search               Filters                         ↻ Refresh  View options
 
- ✗ Vault: This didn't load
- Try again
+ ✗ Vault: The server had a problem. Try again in a moment.
+ Try again  ▸ Details
 
 
 

@@ -33,7 +33,7 @@ import { ENV_RULES, envKept, netGuardHome, netGuardInstalled, netGuardListeners,
 
 test('outbound refused', async () => {
   const before = netGuardRefusals().length;
-  await expect(fetch('https://api.hoody.invalid/api/v1/me')).rejects.toThrow('TERM_NET_DENIED');
+  await expect(fetch('https://api.cloud.invalid/api/v1/me')).rejects.toThrow('TERM_NET_DENIED');
   await expect(fetch('http://127.0.0.1:9/')).rejects.toThrow('TERM_NET_DENIED');
   await expect(fetch(new Request('http://localhost:1/x'))).rejects.toThrow('TERM_NET_DENIED');
   expect(() => new WebSocket('wss://example.invalid/socket')).toThrow('TERM_NET_DENIED');
@@ -82,7 +82,7 @@ test('tooling knobs kept: named keys only, each value checked (no prefix retenti
   const env: Record<string, string | undefined> = { UPDATE_GOLDEN: '1', TERM_HOLD_LONG: '0', TERM_SETTLE_STILL: '5', HUB_PAGE: 'keys',
     GRAPH_FIXTURES_DIR: '/g', SECRETS_PAGE_TIMEOUT_MS: '9', BUN_X: '1', HOODY_TOKEN: 'hdy_x', DB_STORAGE: '/real.sqlite', AWS_SECRET_ACCESS_KEY: 's', OPENAI_API_KEY: 'k',
     // Keys a prefix rule would keep, and named keys carrying a bad or credential-looking value:
-    HUB_TOKEN: 'SENTINEL-env', BUN_CONFIG_TOKEN: 'SENTINEL-env', TERM_SECRET: 'SENTINEL-env', HUB_BASE_URL: 'https://api.hoody.invalid',
+    HUB_TOKEN: 'SENTINEL-env', BUN_CONFIG_TOKEN: 'SENTINEL-env', TERM_SECRET: 'SENTINEL-env', HUB_BASE_URL: 'https://api.cloud.invalid',
     HUB_CHECK_PAGE: 'hdy_abcdefghijklmnop', TERM_SETTLE_STILL_X: '1', HUB_CACHE_DIR: 'relative/dir', HUB_SCENARIO: 'a;curl x', BUN_OPTIONS: '--preload=/x/evil.ts', NODE_OPTIONS: '--require /x/evil.cjs' };
   scrubEnv(env);
   expect(Object.keys(env).sort()).toEqual(['GRAPH_FIXTURES_DIR', 'HUB_PAGE', 'SECRETS_PAGE_TIMEOUT_MS', 'TERM_HOLD_LONG', 'TERM_SETTLE_STILL', 'UPDATE_GOLDEN']);
@@ -95,7 +95,9 @@ test('tooling knobs kept: named keys only, each value checked (no prefix retenti
   expect(named.has('UPDATE_GOLDEN')).toBe(true);
   // NODE_OPTIONS is the fence's
   // own option, named in gates.md as what a gate child is GIVEN (child-env.ts guardEnv); a caller's value is dropped.
-  expect([...named].filter((k) => !Object.hasOwn(ENV_RULES, k) && !['HOME', 'XDG_CONFIG_HOME', 'HOODY_CONFIG_DIR', 'NAME', 'NODE_OPTIONS'].includes(k))).toEqual([]);
+  // BUN_RUNTIME_TRANSPILER_CACHE_PATH is no knob of a gate or a test: architecture.md names it as a required setting of
+  // the bundle command (scripts/term-bundle.ts refuses to start without `=0`), which is run by hand, never under this fence.
+  expect([...named].filter((k) => !Object.hasOwn(ENV_RULES, k) && !['HOME', 'XDG_CONFIG_HOME', 'HOODY_CONFIG_DIR', 'NAME', 'NODE_OPTIONS', 'BUN_RUNTIME_TRANSPILER_CACHE_PATH'].includes(k))).toEqual([]);
 });
 
 test('preload installed it', () => {
@@ -194,7 +196,7 @@ test('worker fenced', async () => {
 test('redirects checked', async () => {
   const s = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: (r) => {
     const p = new URL(r.url).pathname;
-    if (p === '/out') return new Response(null, { status: 302, headers: { location: 'https://api.hoody.invalid/api/v1/me' } });
+    if (p === '/out') return new Response(null, { status: 302, headers: { location: 'https://api.cloud.invalid/api/v1/me' } });
     if (p === '/in') return new Response(null, { status: 307, headers: { location: '/end' } });
     if (p === '/end') return new Response(r.method + ' end');
     return new Response('?');
@@ -262,7 +264,7 @@ test('Bun.$ refused (named import too); new ChildProcess().spawn refused; fetch.
   expect(() => $`/bin/true`).toThrow('TERM_SPAWN_DENIED');
   const { ChildProcess } = await import('node:child_process');
   expect(() => (new ChildProcess() as unknown as { spawn: (o: object) => unknown }).spawn({ file: '/bin/true', args: ['/bin/true'], stdio: 'ignore' })).toThrow('TERM_SPAWN_DENIED: ChildProcess.spawn [UNJUDGED]');
-  expect(() => (fetch as unknown as { preconnect: (u: string) => void }).preconnect('https://api.hoody.invalid')).toThrow('TERM_NET_DENIED: fetch.preconnect');
+  expect(() => (fetch as unknown as { preconnect: (u: string) => void }).preconnect('https://api.cloud.invalid')).toThrow('TERM_NET_DENIED: fetch.preconnect');
   expect(netGuardRefusals().length - before).toBe(4);
 });
 

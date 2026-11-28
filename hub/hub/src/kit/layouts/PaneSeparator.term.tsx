@@ -1,23 +1,19 @@
 // The handle between two panes in the terminal: a one-column rule. Tab reaches it; ←/→ move it by 16 px (2 columns),
 // Home/End to the range's ends, Enter back to the default; a mouse drag moves it a column per cell. The width is the
 // web's (px), remembered in the same store under the same key (paneWidth.ts).
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type * as Web from './PaneSeparator';
 import { Box, useFocusable, usePaneSize } from '../../term/prim';
 import { TableMark } from '../../term/prim/TableMark';
 import { useFocusSem } from './termParts';
-import { clampPane, readPaneWidth, writePaneWidth } from './paneWidth';
+import { clampPane, useStoredPaneWidth } from './paneWidth';
 
 export type { PaneRange, PaneSeparatorProps } from './PaneSeparator';
 
 const STEP = 16;
 const CELL_PX = 8;
 
-export const usePaneWidth: typeof Web.usePaneWidth = (key, kind, range) => {
-  const [w, setW] = useState(() => readPaneWidth(key, kind, range));
-  useEffect(() => writePaneWidth(key, kind, w), [key, kind, w]);
-  return [w, setW];
-};
+export const usePaneWidth: typeof Web.usePaneWidth = useStoredPaneWidth;
 
 /** A ref reaches no element in a terminal: the element's width is the room of the nearest measured pane (prim PaneSize),
  * in px, while `on`. It follows terminal resizes and pane changes. */

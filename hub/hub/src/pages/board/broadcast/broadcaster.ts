@@ -16,14 +16,14 @@
 //     a new Start is a new name and a new key.
 //   - The link is made with a short expiry (link.ts LINK_TTL_MS) and extended every RENEW_EVERY_MS while the sender
 //     runs, so a tab that closes without stopping leaves a link that dies within minutes. One extension at a time,
-//     each its own C9 change (a new expiry, never a resend). An unknown one is read back before the next, and before
+//     each its own unknown-outcome change (a new expiry, never a resend). An unknown one is read back before the next, and before
 //     the remove (it holds the alias's lock); until it is proved, the shown expiry is the last proved one.
 //   - Every Start is a new pipe name and a new link. Start is refused ('busy') while an earlier link may still exist:
 //     its create or remove is in flight, unknown (read it back first) or refused (try the remove again).
 //   - stop() ends the stream (the board leaves viewers' screens at once); revoke() is the same stop, also usable
 //     while the picker is open. The phase stays 'stopping' (the Live chip stays) until the sender has really ended.
 //     waitEnded() resolves then.
-//   - Link create and remove go through the page's C9 changes (createLink/removeLink: core's outcome). done → the
+//   - Link create and remove go through the page's unknown-outcome changes (createLink/removeLink: core's outcome). done → the
 //     link is ready / gone. pending (or an earlier send still unread) → 'unknown': shown as unknown, never as
 //     failed or gone, never resent; checkLink()/checkRemoval() read back. failed / not_sent → 'failed' (a definite
 //     refusal: nothing was made / removed). A create that answered without a usable link url is 'unknown' too.

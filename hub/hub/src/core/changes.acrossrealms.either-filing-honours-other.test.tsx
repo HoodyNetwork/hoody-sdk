@@ -6,7 +6,7 @@
 //  - the hooks count a hold filed the other way as pending (a remount, before any press);
 //  - holdOf names the pending hold that refuses a press, never a released record keeping its key;
 //  - a hold of another lock base whose name looks like a realm-scoped id never refuses;
-//  - a11/a12: a definition that is not across realms, and a released across hold, told apart.
+//  - a definition that is not across realms, and a released across hold, told apart.
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -383,7 +383,7 @@ describe('a lock name that reads like a realm-scoped id of another base', () => 
 });
 
 describe('two near cases told apart', () => {
-  it('a11: a definition with an unscoped id that is not across realms is not refused by a realm-scoped hold of another route', async () => {
+  it('a definition with an unscoped id that is not across realms is not refused by a realm-scoped hold of another route', async () => {
     const g1 = await graph(); fail502(g1);
     await removeOf(g1, 'ar2.l1', false).run({ id: 'c9' });
     const g2 = await graph(); fail502(g2);
@@ -392,7 +392,7 @@ describe('two near cases told apart', () => {
     expect((await acct.run({ id: 'c9' })).outcome).toBe('pending');
     expect(deletes(g2)).toBe(1);
   });
-  it('a12: an across hold released keeping its key is not pending, and nothing is held', async () => {
+  it('an across hold released keeping its key is not pending, and nothing is held', async () => {
     const g = await graph(); fail502(g);
     const a = keyedOf(g, 'ar2.l2', true);
     const r = await a.run({ id: 'c9' });

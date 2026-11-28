@@ -17,7 +17,7 @@ function setup() {
   const edit = vi.fn(async () => ({ outcome: 'done' as const }));
   bootFixtureCore({ rules: [] });
   const ui = (p: { editing: LinkKey | null; editId?: string; known?: boolean }) => (
-    <KeyDrawer open onClose={() => undefined} mint={change(mint as never)} edit={change(edit as never)} {...p} />
+    <KeyDrawer open linkId="L1" onClose={() => undefined} mint={change(mint as never)} edit={change(edit as never)} {...p} />
   );
   return { mint, edit, ui };
 }
@@ -58,6 +58,8 @@ describe('the key drawer opened for a key', () => {
     expect(screen.queryByText(strings['keyForm.gone'])).toBeNull();
     view.rerender(ui({ editing: key, editId: 'k1', known: true }));
     await waitFor(() => expect((screen.getByLabelText(strings['keyForm.name']) as HTMLInputElement).value).toBe('ci'));
+    // An edit sends only what changed: change the notes so there is something to save.
+    await userEvent.type(screen.getByLabelText(strings['keyForm.notes']), 'x');
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
     expect(edit).toHaveBeenCalledWith(expect.objectContaining({ keyId: 'k1', action: 'edit' }));

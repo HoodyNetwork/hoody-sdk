@@ -58,7 +58,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState<Shown>(null);
   const [checking, setChecking] = useState(false);
-  const [checked, setChecked] = useState<{ hold: string; r: CheckResult['kind']; name: string } | null>(null);
+  const [checked, setChecked] = useState<{ hold: string; r: CheckResult['kind'] | 'notStopped'; name: string } | null>(null);
   const mounted = useRef(true);
   // Set in setup too: StrictMode runs cleanup then setup again on a live mount.
   useEffect(() => {
@@ -182,11 +182,15 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
     if (!mounted.current) return;
     if (partRef.current === from) setBusy(false);
     if (out.kind === 'done') {
-      showToast({ title: t(out.key.startsWith('temp:') ? 'np.done.once' : 'np.done.keep', { name: out.name }), tone: 'ok' });
+      // The words follow what was asked (add or run once), never the row key: a 2xx whose row could not be found has
+      // none, and says so (nothing opens).
+      const found = out.key !== '';
+      const once = out.mode === 'once';
+      showToast({ title: found ? t(once ? 'np.done.once' : 'np.done.keep', { name: out.name }) : t(once ? 'np.done.onceUnlisted' : 'np.done.keepUnlisted', { name: out.name }), tone: 'ok' });
       await opened(out.key, from);
     } else if (out.kind === 'doneProblem') {
       const body = out.withheld ? t('np.out.withheld') : out.text;
-      showToast({ title: t(out.key.startsWith('temp:') ? 'np.problem.once' : 'np.problem.keep', { name: out.name }), ...(body ? { body } : {}), tone: 'warn' /* noDetails: the row exists; add.ts keeps the daemon's cleaned text (body), never the rejection, and withholds one that holds an environment value */ });
+      showToast({ title: t(out.mode === 'once' ? 'np.problem.once' : 'np.problem.keep', { name: out.name }), ...(body ? { body } : {}), tone: 'warn' /* noDetails: the row exists; add.ts keeps the daemon's cleaned text (body), never the rejection, and withholds one that holds an environment value */ });
       await opened(out.key, from);
     } else if (partRef.current !== from) {
       // A pending send is the old part's band (core holds it); a refusal is the old form's.
@@ -234,7 +238,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
   const name = pend?.meta.name ?? '';
   // What the last Check of the shown hold said while it stays held: the band's one line, until the next check.
   const checkLine =
-    pend && checked && checked.hold === pend.hold.id && (checked.r === 'notYet' || checked.r === 'readFailed' || checked.r === 'inFlight' || checked.r === 'listed')
+    pend && checked && checked.hold === pend.hold.id && (checked.r === 'notYet' || checked.r === 'readFailed' || checked.r === 'inFlight' || checked.r === 'listed' || checked.r === 'notStopped')
       ? t(`np.check.${checked.r}` as Key, { name: checked.name })
       : undefined;
   const footer = shown ? <NoteLine t={t} out={shown} mode={form.mode} name={form.name.trim()} /> : showErrors && problems.length > 0 ? <Outcome outcome="not_sent" title={t('np.fixFirst')} wrap /* noDetails: the Hub's own field checks; nothing was sent */ /> : undefined;
@@ -274,9 +278,13 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
                 inFlight={!!pend.hold.inFlight}
                 note={checkLine ?? t(pend.hold.inFlight ? 'np.check.inFlight' : 'np.held.body')}
                 onCheck={() => check(pend.hold.id, name)}
-                onDismiss={() => {
-                  dismissAdd(pend.hold.id);
-                  setChecked(null);
+                onDismiss={async () => {
+                  // The hold as it was shown when the question opened. Only core's own answer ends it: a removal it
+                  // refused or could not store leaves the band, with a line saying so.
+                  const shown = pend.hold;
+                  const freed = await dismissAdd(shown);
+                  if (!mounted.current) return;
+                  setChecked(freed ? null : { hold: shown.id, r: 'notStopped', name });
                 }}
                 overlayId="programs-new-program-dismiss"
                 dismissTitle={t('np.dismissT')}

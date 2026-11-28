@@ -152,6 +152,10 @@
   min-width: 0;
   max-inline-size: 100%;
   margin-block-start: var(--sp-1);
+
+  /* Its words never size the tracks: a long sentence would widen the auto action track to its whole length and squeeze
+     the label column; contained, it fills the area the tracks already give it and wraps there. */
+  contain: inline-size;
 }
 
 /* Without subgrid each row takes the group's template and aligns on its own. */

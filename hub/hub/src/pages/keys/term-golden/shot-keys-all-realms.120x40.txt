@@ -8,12 +8,12 @@
  Vault                 │  / Search                   Access ▾  State: Active ×  Ends ▾
                        │  5 keys · 1 expired  ↻ Refresh  View options
 On atlas ▾             │
- Programs              │    Name ↑                        Key          Works in        Ends (UTC)      State
- Schedules             │  › ci-deploy                     hdy_9e37…    Personal        Jan 20, 2027    ● Active       ⋯
- Scripts               │    finance-export                hdy_e52b…    Acme client     No end date     ● Active       ⋯
- Logs                  │    hoody-agent auto 7f3a         hdy_77c1…    All realms      No end date     ● Active       ⋯
- Tunnels               │    hoody-agent realm Acme client hdy_a901…    Acme client     No end date     ● Active       ⋯
- Notes                 │    sdk-readonly                  hdy_b2e4…    All realms      Nov 20, 2026    ● Active       ⋯
+ Programs              │    Name ↑                         Works in             Ends (UTC)       State
+ Schedules             │  › ci-deploy                      Personal             Jan 20, 2027     ● Active             ⋯
+ Scripts               │    finance-export                 Acme client          No end date      ● Active             ⋯
+ Logs                  │    hoody-agent auto 7f3a          All realms           No end date      ● Active             ⋯
+ Tunnels               │    hoody-agent realm Acme client  Acme client          No end date      ● Active             ⋯
+ Notes                 │    sdk-readonly                   All realms           Nov 20, 2026     ● Active             ⋯
  AI                    │
  VMs                   │
                        │

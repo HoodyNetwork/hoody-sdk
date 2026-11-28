@@ -12,7 +12,7 @@
 //
 // Only positive evidence settles anything:
 //   - applied: a 200 to our confirm, or a gate_already_resolved record for our gate and generation, answered, with a decision and
-//     OUR request_id (the gateway keeps the winning caller's own request_id in the record, recordConfirmLocked).
+//     OUR request_id (the gateway keeps the winning caller's own request_id in the record).
 //   - elsewhere: the same record naming ANOTHER request_id.
 //   - ended: the gate ended without any decision, said positively by a parsed gate_cancelled refusal, a parsed record whose outcome
 //     is cancelled, yolo or timeout, or a parsed frame for the captured target whose outcome and provenance agree on that.

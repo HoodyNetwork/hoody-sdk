@@ -1,0 +1,15 @@
+{
+  "conv.needs": "需要你处理",
+  "conv.running": "运行中",
+  "conv.opening": "正在打开对话",
+  "conv.placeholder": "给智能体发消息",
+  "conv.send.notSent": "未发送，未运行任何操作。",
+  "conv.send.again": "立即发送",
+  "conv.send.unknown": "这条消息可能已发送。重新发送前先检查聊天。",
+  "conv.send.dismiss": "停止跟踪",
+  "conv.send.dismissed": "如果发送成功，消息会出现在聊天中。",
+  "conv.send.held": "先检查聊天：上一条消息可能已发送",
+  "conv.send.unresolved": "发往此聊天的先前消息仍未确认结果。先检查该消息。",
+  "conv.stop.unknown": "停止操作可能已生效。本轮结束时会在聊天中显示。",
+  "conv.stop.refused": "本轮未停止。"
+}

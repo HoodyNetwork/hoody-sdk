@@ -2,7 +2,7 @@
 // its id (`gh=uptime-kuma`), or any other repository by its address after github.com (`gh=octo/demo`, with
 // `/tree/<ref>[/<path>]` when the address had one). The key is read back through parseRepo, never a looser reading, so a
 // key that does not parse names nothing; an id is only an id while the library holds it.
-import { parseRepo, type Repo } from '../github';
+import { parseRepo, type Repo } from '../github-repo';
 import type { LibraryState } from './Library';
 import { findById, findByRepo, type Library, type LibraryProgram } from './library';
 

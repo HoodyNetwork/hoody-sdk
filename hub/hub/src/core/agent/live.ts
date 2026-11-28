@@ -1,6 +1,6 @@
 // A conversation's live model and agent, and what it fixed when it started (Details → Session). One read of
 // the conversation gives all of it; a change is one PATCH, sent once and decided only by reading the conversation
-// back (C9). The change's own answer adds only what a read cannot show:
+// back. The change's own answer adds only what a read cannot show:
 //   - the model's `persisted` (whether the chat's own record holds the switch) and `defaultChanged` (whether the agent
 //     also rewrote the chat agent's default model);
 //   - the agent's `deferred` (a parked gate made the agent discard the switch).
@@ -38,9 +38,10 @@ export interface LiveApi {
   setAgent(id: string, agent: string): Promise<Settled<unknown>>;
 }
 
-/** `target`: the computer every call goes to (default: the context's at each call). */
-export function liveApi(target?: Target): LiveApi {
-  const on = (input: CallInput): CallInput => (target ? { ...input, target } : input);
+/** `target`: the computer every call goes to (default: the context's at each call). `realm`: the conversation's realm
+ *  ('global' or its id) every call carries (default: the context's, which is refused while it is All realms). */
+export function liveApi(target?: Target, realm?: string): LiveApi {
+  const on = (input: CallInput): CallInput => ({ ...input, ...(target ? { target } : {}), ...(realm ? { realm } : {}) });
   const read = (route: Route, input: CallInput = {}) => call(route, on(input), false);
   const write = (route: Route, input: CallInput = {}) => call(route, on(input), true);
   return {

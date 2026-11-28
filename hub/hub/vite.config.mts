@@ -20,6 +20,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { coreBarrelFor, hubFixturesFor } from './vite.modes';
 import { configDefaults } from 'vitest/config';
 import { bootStrings } from './scripts/page-boot-strings.ts';
+import { languageTables, languageTags, translated } from './scripts/lang-tables.ts';
 import { checkHosts, pageFiles, readSrc, searchIndex, searchIndexModule, SRC_DIR } from './scripts/search-index-gen.ts';
 import { NODE_ISOLATED, NODE_SHARED } from './vitest.lists.mts';
 
@@ -100,7 +101,6 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/controls/Link.tsx',
   'kit/controls/Tabs.tsx',
   'kit/data/DataTable.tsx',
-  'kit/data/DataTableViewLogic.ts',
   'kit/data/FilterChips.tsx',
   'kit/data/Ids.tsx',
   'kit/data/IpInfo.tsx',
@@ -128,8 +128,8 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/overlays/Menu.tsx',
   'kit/overlays/Popover.tsx',
   'kit/perf.ts',
+  'kit/pickers/LanguageFlag.tsx',
   'kit/pickers/modelPaging.ts',
-  'kit/pickers/modelViews.ts',
   'kit/states/Toast.tsx',
   'kit/states/errorWords.ts',
   'kit/strings.ts',
@@ -347,6 +347,74 @@ function pageBootStrings(): Plugin {
   };
 }
 
+const LANGUAGES = 'virtual:hub-languages';
+const LANGUAGE = 'virtual:hub-language/';
+const STRINGS_DEFAULT = 'export default';
+
+/**
+ * The Hub's languages (src/kit/lang.ts, src/app/lang-boot.ts).
+ * - `virtual:hub-languages` is one lazy loader per translation on disk, and `virtual:hub-language/<tag>` is that
+ *   translation: every strings.<tag>.json under src as one module, so a language is one chunk that only its readers
+ *   fetch. English stays in the modules that import it. `translations: false` builds English only: no strings module
+ *   is changed and app/lang-boot.ts is not part of the build.
+ * - Every strings.en.json module's default export goes through `localized(<path under src>, table)`, imported from
+ *   app/lang-boot.ts. That module settles the language (and awaits its chunk) at top level, so no strings table is
+ *   read before the language is known. A page.ts's boot table (pageBootStrings) is wrapped the same way.
+ * A language chunk must import nothing: lang-boot awaits it while the chunk that holds lang-boot is still loading, so
+ * a chunk that imported that one back would wait on it for ever. The build fails if one does.
+ * Same in dev, build and vitest.
+ * - `translations: 'page'` (the one-file Hub): the translations are data blocks in the page, not chunks
+ *   (scripts/build-single-assemble.ts languageBlocks), and its entry settles the language before it loads anything that
+ *   reads a table (src/standalone/language.ts). So `localized` comes straight from kit/lang.ts and no module waits: in
+ *   one chunk, a module every strings file waits on stops the bundle's lazy module inits for ever.
+ */
+export function hubLanguages(opts: { translations: boolean | 'page' } = { translations: true }): Plugin {
+  const src = path.join(HUB, 'src');
+  const boot = opts.translations === 'page' ? path.join(src, 'kit', 'lang.ts') : path.join(src, 'app', 'lang-boot.ts');
+  return {
+    name: 'hub-languages',
+    resolveId(source) {
+      return source === LANGUAGES || source.startsWith(LANGUAGE) ? '\0' + source : null;
+    },
+    load(id) {
+      if (id === '\0' + LANGUAGES) {
+        const tags = opts.translations === true ? languageTags(src) : [];
+        return `export default {${tags.map((t) => `${JSON.stringify(t)}: () => import(${JSON.stringify(LANGUAGE + t)})`).join(', ')}};\n`;
+      }
+      if (id.startsWith('\0' + LANGUAGE)) {
+        const tag = id.slice(1 + LANGUAGE.length);
+        if (!languageTags(src).includes(tag)) this.error(`hub-languages: no translation "${tag}"`);
+        return `export default JSON.parse(${JSON.stringify(JSON.stringify(languageTables(src, tag)))});\n`;
+      }
+      return null;
+    },
+    transform(code, id) {
+      // English only: the tables stay as they are, and nothing waits on a language.
+      if (!opts.translations || id.includes('?')) return null;
+      const file = id.startsWith(PAGE_BOOT) ? id.slice(PAGE_BOOT.length) : id;
+      if (!file.endsWith('strings.en.json') || !file.startsWith(src + path.sep)) return null;
+      const rel = path.relative(src, file).split(path.sep).join('/');
+      if (!translated(rel)) return null;
+      const at = code.indexOf(STRINGS_DEFAULT);
+      if (at < 0 || code.indexOf(STRINGS_DEFAULT, at + 1) >= 0) this.error(`hub-languages: ${rel} is not a JSON module with one default export`);
+      return {
+        code:
+          `import { localized as __hubLocalized } from ${JSON.stringify(boot)};\n` +
+          code.slice(0, at) + 'const __hubEnglish =' + code.slice(at + STRINGS_DEFAULT.length) +
+          `\nexport default /*#__PURE__*/ __hubLocalized(${JSON.stringify(rel)}, __hubEnglish);\n`,
+        map: null,
+      };
+    },
+    generateBundle(_options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk' || !chunk.moduleIds.some((m) => m.startsWith('\0' + LANGUAGE))) continue;
+        if (chunk.imports.length > 0 || chunk.moduleIds.some((m) => !m.startsWith('\0' + LANGUAGE)))
+          this.error(`hub-languages: the language chunk ${chunk.fileName} is not self-contained (imports ${chunk.imports.join(', ') || 'nothing'}; holds ${chunk.moduleIds.length} modules)`);
+      }
+    },
+  };
+}
+
 const SEARCH_INDEX = 'virtual:hub-search-index';
 
 /**
@@ -428,7 +496,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? '/auth/hub/' : '/',
     cacheDir,
     publicDir: false,
-    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devOnly(), kitPure(), pageBootStrings(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig)],
+    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig)],
     define,
     resolve: {
       alias: [
@@ -468,7 +536,7 @@ export default defineConfig(({ command, mode }) => {
         output: {
           comments: false,
           // Everything the entry imports statically goes in one `boot` chunk: 3 JS + 1 CSS requests at first load instead
-          // of about 15 + 8, which paints #hub-main 0.4-0.6 s sooner on a slow link (chore-perf boot-chunk-1). The entry
+          // of about 15 + 8, which paints #hub-main 0.4-0.6 s sooner on a slow link. The entry
           // itself (index.html and main.tsx) stays its own chunk: main.tsx awaits bootCore() at top level (in the fixtures
           // build that imports each page's fixtures chunk), and those lazy chunks import boot, so with the entry inside boot each
           // would wait on the other and the Hub would never draw.

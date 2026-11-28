@@ -16,7 +16,7 @@
  │                                 ssh-ed25519 …00000000                     │
  │                                                                           │
  │ Connect                         Connect with                              │
- │                                 ssh atlas.ssh.hoody.example  ⧉ copy       │
+ │                                 ssh atlas.ssh.cloud.example  ⧉ copy       │
  │                                                                           │
  └───────────────────────────────────────────────────────────────────────────┘
 

@@ -15,26 +15,26 @@ On atlas ▾             │  │ En│ ! Delete deploy.notes?                  
  Tunnels               │  │ │ │                                       [Cancel]  [Delete] │                          │ │
  Notes                 │  │ │ └──────────────────────────────────────────────────────────┘                          │ │
  AI                    │  │ │ this entry. To protect this                                                           │ │
- VMs                   │  │ │ value with a password, use                                                            │ │
-                       │  │ │ Replace value and tick Encrypt                                                        │ │
-Account                │  │ │ with a password.                                                                      │ │
- Plans & Billing       │  │ │                                                                                       │ │
- Referrals             │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- API                   │
- Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Account               │  │ Metadata                                                                                  │
-                       │  │ owner  ops                                                                                │
- + Rent servers        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Guide                 │
- Support               │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Value                                                                                     │
+ VMs                   │  │ │ value with a password, press                                                          │ │
+                       │  │ │ Encrypt.                                                                              │ │
+Account                │  │ │                                                                                       │ │
+ Plans & Billing       │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
+ Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Keys and tokens       │
+ API                   │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Notifications      26 │  │ Metadata                                                                                  │
+ Account               │  │ owner  ops                                                                                │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ + Rent servers        │
+ Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Support               │  │ Value                                                                                     │
                        │  │ Value                                                                                     │
                        │  │ │ •••••••••••• (Not read yet) [Show value] [Copy value]                                   │
                        │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                   │
                        │  │                                                                                           │
                        │  │ ▸ How is the value read, and what about encrypted values?                                 │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
                        │
                        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

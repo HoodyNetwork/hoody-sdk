@@ -6,7 +6,7 @@
 //   only among the listed ones; token-session routing and the framed lock are unchanged; leaving for sign-in loads this
 //   page again (there is no /auth/login beside a file).
 import sharedSource from '../../../public/auth/shared.js?raw';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, hoodyRoute, type HubError } from './api';
 import { setIdentity } from './ctx';
 import { agentBaseFor, proxyDomain, setProxyDomain } from './hosts';
@@ -17,7 +17,7 @@ import { API_BASE, hubApiBase, installShared, realmDomain, SHARED_NAMES, SHARED_
 import { boot, calls, DOMAIN, env, onFetch, PROXY, R1, settle, TARGET, UID } from './test/env';
 import { resetToken } from './token';
 
-const ORIGIN = 'https://hoody.test';
+const ORIGIN = 'https://cloud.test';
 const CFG = { origin: ORIGIN, realmApiDomain: DOMAIN, proxyDomain: PROXY };
 const RECORD = JSON.stringify({ v: 1, origin: ORIGIN, realm: DOMAIN, proxy: PROXY });
 const TOKEN = 'hdy_' + 'a'.repeat(24) + '_' + 'b'.repeat(48);
@@ -173,11 +173,11 @@ describe('standalone mode', () => {
 
   it('refuses a bad origin: not https (except this machine), credentials, a path, a query', () => {
     tab({ standalone: '' });
-    for (const origin of ['http://hoody.test', 'https://hoody.test/api/v1', 'https://a:b@hoody.test', 'https://hoody.test?x=1', 'javascript:alert(1)', 'hoody.test', '']) {
+    for (const origin of ['http://cloud.test', 'https://cloud.test/api/v1', 'https://a:b@cloud.test', 'https://cloud.test?x=1', 'javascript:alert(1)', 'cloud.test', '']) {
       expect([origin, checkApiOrigin(origin)]).toEqual([origin, '']);
       expect([origin, setStandaloneApi({ origin, realmApiDomain: DOMAIN, proxyDomain: PROXY })]).toEqual([origin, 'invalid']);
     }
-    expect(checkApiOrigin('https://hoody.test/')).toBe(ORIGIN);
+    expect(checkApiOrigin('https://cloud.test/')).toBe(ORIGIN);
     expect(checkApiOrigin('http://localhost:3000')).toBe('http://localhost:3000');
     expect(checkApiOrigin('http://127.0.0.1:3000')).toBe('http://127.0.0.1:3000');
     expect(standaloneApi()).toBeNull();
@@ -186,7 +186,7 @@ describe('standalone mode', () => {
 
   it('only the origins this file lists: never a free https origin, a look-alike or a third loopback spelling', () => {
     tab({ standalone: '' });
-    for (const origin of ['https://evil.test', 'https://hoody.test.evil.test', 'https://api-hoody.test', 'https://xn--hoody-9za.test', 'https://other.test:8443',
+    for (const origin of ['https://evil.test', 'https://cloud.test.evil.test', 'https://api-cloud.test', 'https://xn--hoody-9za.test', 'https://other.test:8443',
       'http://other.test', 'https://localhost', 'http://[::1]:3000', 'http://192.168.1.4:3000', 'http://localhost.evil.test:3000']) {
       expect([origin, checkApiOrigin(origin)]).toEqual([origin, '']);
       expect([origin, setStandaloneApi({ origin, realmApiDomain: DOMAIN, proxyDomain: PROXY })]).toEqual([origin, 'invalid']);
@@ -206,7 +206,7 @@ describe('standalone mode', () => {
     expect(setStandaloneApi({ origin: 'https://other.test', realmApiDomain: '', proxyDomain: '' })).toBe('locked');
     expect(clearStandaloneApi()).toBe('signed_in');
     expect(standaloneApi()).toEqual(CFG);
-    // A fresh page load of the same browser, signed in under hoody.test: another API is refused.
+    // A fresh page load of the same browser, signed in under cloud.test: another API is refused.
     installShared(loadFullShared());
     expect(setStandaloneApi({ origin: 'https://other.test', realmApiDomain: '', proxyDomain: '' })).toBe('signed_in');
     expect(apiOrigin()).toBeNull();
@@ -287,7 +287,7 @@ describe('standaloneChoice: the Hoody the link chose', () => {
   });
 
   it('anything else is refused: the default is used, and the choice says so; the value is read raw, never decoded', () => {
-    for (const v of ['https://evil.test', 'evil.test', 'other.test', 'https://other.test', 'hoody.test.evil.test', 'DEV', 'Dev', 'dev%20', '%64ev', 'dev/', 'prod',
+    for (const v of ['https://evil.test', 'evil.test', 'other.test', 'https://other.test', 'cloud.test.evil.test', 'DEV', 'Dev', 'dev%20', '%64ev', 'dev/', 'prod',
       'http://192.168.1.4:3000', 'localhost', 'localhost:0', 'localhost:65536', 'localhost:080', 'localhost:03000', '127.0.0.1', '[::1]:3000', 'localhost:3000/x',
       'user@localhost:3000', '10.0.0.2:3000', 'localhost%3A8080']) {
       tab({ standalone: '', search: '?hoody=' + v });
@@ -371,10 +371,41 @@ describe('readHubConfig: the two domains a chosen Hoody names', () => {
     expect(await readHubConfig(ORIGIN)).toEqual({ ok: true, realmApiDomain: DOMAIN, proxyDomain: PROXY, fileMin: null });
   });
 
+  it('headers came but the body never did: the read\'s own timeout aborts it, and that is no answer, never "not this answer"', async () => {
+    tab({ standalone: '' });
+    const real = globalThis.fetch;
+    let signal: AbortSignal | null = null;
+    // The body stalls until the request's own signal aborts, as a browser's fetch body does (nothing is injected).
+    globalThis.fetch = (async (_u: unknown, init?: RequestInit) => {
+      signal = init?.signal ?? null;
+      return new Response(new ReadableStream({
+        start(c) { signal?.addEventListener('abort', () => { c.error(new DOMException('The operation was aborted.', 'AbortError')); }); },
+      }), { status: 200 });
+    }) as typeof fetch;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let done: unknown = 'out';
+      const p = readHubConfig(ORIGIN).then((r) => { done = r; });
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(done).toBe('out');
+      expect(signal!.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await p;
+      expect(signal!.aborted).toBe(true);
+      expect(done).toEqual({ ok: false, why: 'network' });
+    } finally {
+      vi.useRealTimers();
+      globalThis.fetch = real;
+    }
+    // A body that arrived and is not JSON stays 'shape'.
+    onFetch(() => ({ status: 200, text: 'not json' }));
+    expect(await readHubConfig(ORIGIN)).toEqual({ ok: false, why: 'shape' });
+  });
+
   it('never asks a refused origin', async () => {
     tab({ standalone: '' });
-    expect(await readHubConfig('http://hoody.test')).toEqual({ ok: false, why: 'invalid' });
-    expect(await readHubConfig('https://hoody.test/x')).toEqual({ ok: false, why: 'invalid' });
+    expect(await readHubConfig('http://cloud.test')).toEqual({ ok: false, why: 'invalid' });
+    expect(await readHubConfig('https://cloud.test/x')).toEqual({ ok: false, why: 'invalid' });
     expect(calls).toEqual([]);
   });
 });

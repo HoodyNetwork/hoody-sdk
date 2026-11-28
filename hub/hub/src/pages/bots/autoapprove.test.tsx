@@ -13,7 +13,7 @@ function change(o: { outcome?: string; running?: boolean; code?: string } = {}) 
   const run = vi.fn(async (_v: Sent) => ({ outcome: 'done' as const }));
   const readBack = vi.fn(async () => true);
   const dismiss = vi.fn();
-  const c = { run, outcome: o.outcome ?? 'idle', running: o.running ?? false, code: o.code, data: undefined, details: undefined, idem: undefined, readBack, dismiss, reset: () => undefined } as unknown as Change<SavedSettings, Sent>;
+  const c = { run, outcome: o.outcome ?? 'idle', running: o.running ?? false, code: o.code, data: undefined, details: undefined, idem: undefined, readBack, dismiss, reset: () => undefined, held: () => (o.outcome === 'pending' ? [{ identity: {}, hold: 'h1' }] : []) } as unknown as Change<SavedSettings, Sent>;
   return { c, run, readBack, dismiss };
 }
 const pill = (name: RegExp) => screen.getByRole('button', { name });

@@ -2,7 +2,7 @@
  Bots                                        ▸ Use with your agent   + New Bot
  Every Bot on your running computers, and the page of each one.
  Bots              Working now    ! Need you    In chat apps
- 23                1              4             3
+ 25                1              4             3
  on 2 computers    Show           Show          Show
  / Search               Filters               23 Bots  ↻ Refresh  View options█
  ‖ atlas: 2 Bots are paused after a sign-in change.                   [Resume]█
@@ -15,7 +15,7 @@
    L Ledger                                               ● Paused  [Write] ⋯░█
      Stopped at its limit until you write to it                              ░█
       · Keeps the monthly numbers tidy · cinder · Personal · Model Hoody Free░█
-     Only here in the Hub                                                    ░█
+     Only here in the Hub                                                    ░▀
  1–20 of 23 ‹ ›
 
  Questions

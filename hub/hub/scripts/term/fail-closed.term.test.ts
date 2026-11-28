@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HUB } from './resolve';
-import { declaredTests, gateNames, judgeTestRun, noInputs, noTestFiles } from './fail-closed';
+import { ICONS_TEST, declaredTests, gateNames, generalTests, iconsVerdict, judgeTestRun, noInputs, noTestFiles, recordRefusal } from './fail-closed';
 
 const NONE = { src: "import { expect } from 'bun:test';\nexpect(1).toBe(1);\n", out: 'none.test.ts:\n\n 0 pass\n 0 fail\n 1 expect() calls\nRan 0 tests across 1 file. [67.00ms]\n' };
 const SKIPPED = { src: "import { test } from 'bun:test';\ntest.skip('a', () => {});\ntest.skip('b', () => {});\n", out: 'skipped.test.ts:\n(skip) a\n(skip) b\n\n 0 pass\n 2 skip\n 0 fail\nRan 2 tests across 1 file. [124.00ms]\n' };
@@ -71,4 +71,28 @@ describe('fail closed', () => {
     expect(noInputs('secrets.ts', 'drawn case', 0)).toContain('drawn case');
     expect(fs.readFileSync(path.join(HUB, 'scripts/term/secrets.ts'), 'utf8')).toContain("noInputs('secrets.ts'");
   });
+});
+
+test('an icons-only test scope skips the tests gate (the icons gate runs it); the icons gate fails a run that checked nothing', () => {
+  expect(generalTests([ICONS_TEST])).toEqual([]);
+  expect(generalTests(['src/kit/states/Band.toneName.term.test.tsx', ICONS_TEST])).toEqual(['src/kit/states/Band.toneName.term.test.tsx']);
+  expect(fs.existsSync(path.join(HUB, ICONS_TEST))).toBe(true);
+  expect(iconsVerdict(0, NONE.src, NONE.out)).toContain('no tests');
+  expect(iconsVerdict(0, SKIPPED.src, SKIPPED.out)).toContain('skipped');
+  expect(iconsVerdict(0, EARLY.src, EARLY.out)).toContain('exited before');
+  expect(iconsVerdict(1, GOOD.src, GOOD.out)).toBe('exited 1');
+  expect(iconsVerdict(0, GOOD.src, GOOD.out)).toBeNull();
+});
+
+test('--record is refused with --changed whatever the changed files are (a lockfile widens the run, not the rule)', () => {
+  expect(recordRefusal(['--record'])).toBeNull();
+  expect(recordRefusal(['--only', 'tests'])).toBeNull();
+  for (const a of [['--record', '--changed', 'bun.lock'], ['--record', '--changed', 'src/a.ts'], ['--record', '--changed'], ['--record', '--page', 'notes'], ['--record', '--affected'], ['--record', '--only', 'tests'], ['--record', '--skip', 'kit'], ['--record', '--scenario', 'x']]) {
+    expect(recordRefusal(a), a.join(' ')).toMatch(/^check --record: a record is a whole run/);
+  }
+  // check.ts asks before the lockfile widening, and never writes a record from a --changed run.
+  const src = fs.readFileSync(path.join(import.meta.dir, 'check.ts'), 'utf8');
+  expect(src.indexOf('recordRefusal(argv)')).toBeGreaterThan(0);
+  expect(src.indexOf('recordRefusal(argv)')).toBeLessThan(src.indexOf('scope = null;'));
+  expect(src).toMatch(/if \(!limited && changedAt < 0 && /);
 });

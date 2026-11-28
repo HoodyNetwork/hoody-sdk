@@ -10,7 +10,7 @@ import { runLines, type RunNote } from './runit';
 import strings from './RunIt.strings.en.json';
 
 const NOTE: Record<RunNote, string> = {
-  folder: 'run.note.folder', typed: 'run.note.typed', typedKeyed: 'run.note.typedKeyed', unknownKeyed: 'run.note.unknownKeyed', noName: 'run.note.noName', clash: 'run.note.clash', unroutable: 'run.note.unroutable',
+  folder: 'run.note.folder', typed: 'run.note.typed', typedKeyed: 'run.note.typedKeyed', unknownKeyed: 'run.note.unknownKeyed', noName: 'run.note.noName', clash: 'run.note.clash', unroutable: 'run.note.unroutable', unserved: 'run.note.unserved',
 };
 
 /** A new, empty temporary terminal (terminal-0, `ephemeral`, like Computers' Open terminal): no `cmd`, nothing typed in. */

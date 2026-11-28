@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "Un'altra finestra gestisce le approvazioni per questa chat.",
+  "approver.takeOver": "Prendi il controllo",
+  "approver.stillHeld": "Un'altra finestra gestisce ancora le approvazioni. Riprova quando si chiude o dopo che è rimasta inattiva per qualche minuto.",
+  "approver.required": "Questa finestra deve prima assumere la gestione delle approvazioni della chat.",
+  "approver.invalid": "Ora un'altra finestra gestisce le approvazioni per questa chat.",
+  "approver.expired": "Il controllo delle approvazioni in questa finestra è scaduto. Devi riprenderlo."
+}

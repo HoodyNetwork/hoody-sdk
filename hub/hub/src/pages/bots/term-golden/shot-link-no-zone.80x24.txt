@@ -4,7 +4,7 @@
  Chief  ● Idle                                              [Bot settings] [⋯]█
    SG atlas    Hoody Free  · Allow everything is off +2                       █
                                                                               █
-   Activity  ▸ Link and keys    Chat apps 2    Work 2                         █
+   Activity  ▸ Link and keys    Chat apps 2 waiting    Work 2 open            █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
   ┌─────────────────────────────────────────────────────────────────────────┐ █
@@ -12,7 +12,7 @@
   │ Link                   ● Active                                         │ █
   │ Keys                   3 of 20 ██░░░░░░░░                               │ █
   │ Limits                 60 / min per key, 120 / min in all               │ █
-  │ Other websites (CORS)  Allowed                                          │ ▀
+  │ Other websites (CORS)  Allowed                                          │
   └─────────────────────────────────────────────────────────────────────────┘
 
 

@@ -18,19 +18,19 @@ On atlas ▾┃              │ Add a person to Support chat                   
  VMs      ┃              │                                                                    │                       █
           ┃              │ Name (optional)                                                    │                       █
 Account   ┃              │ │ ________________________________________________________________ │──────────────────────┐█
- Plans & B┃              │                                                                    │                      │█
- Referrals┃              │ [□ off] Owner                                                      │      [Open Settings] │█
+ Plans & B┃              │ ────────────────────────────────────────────────────────────────── │                      │█
+ Referrals┃              │ Rights                                                             │      [Open Settings] │█
  Keys and ┃              │                                                                    │                      │█
- API      ┃              │ Rights                                                             │                      │█
- Notificat┃              │ [x] Talk to the Bot                                                │───────────────────── │█
- Account  ┃              │ [ ] Stop and steer work                                            │                      │█
-          ┃              │ [ ] Decide approvals                                               │                      │█
- + Rent se┃              │                                                                    │                      │█
- Guide    ┃              │                                             [Cancel]   Add person  │───────────────────── │█
- Support  ┃              └────────────────────────────────────────────────────────────────────┘ram chat.             │█
-          ┃                         │ The code                                            Works once, for 15 minutes │█
-          ┃                         │ ────────────────────────────────────────────────────────────────────────────── │█
-          ┃                         │ How you send it                                               Any way you like │█
+ API      ┃              │ [□ off] Owner                                                      │                      │█
+ Notificat┃              │                                                                    │───────────────────── │█
+ Account  ┃              │ [x] Talk to the Bot                                                │                      │█
+          ┃              │                                                                    │                      │█
+ + Rent se┃              │ [ ] Stop and steer work                                            │                      │█
+ Guide    ┃              │                                                                    │───────────────────── │█
+ Support  ┃              │ [ ] Decide approvals                                               │ram chat.             │█
+          ┃              │                                                                    │ once, for 15 minutes │█
+          ┃              │                                             [Cancel]   Add person  │───────────────────── │█
+          ┃              └────────────────────────────────────────────────────────────────────┘     Any way you like │█
           ┃                         │ ────────────────────────────────────────────────────────────────────────────── │█
           ┃                         │ Once it is used                                      They show up in this list │█
           ┃                         │ ────────────────────────────────────────────────────────────────────────────── │▀

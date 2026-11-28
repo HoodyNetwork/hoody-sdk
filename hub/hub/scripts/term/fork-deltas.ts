@@ -6,10 +6,6 @@
 // Each throws TERM_FORK_DELTA when the package changed shape (never a silent no-op).
 import ts from 'typescript';
 
-const fail = (id: string, file: string, what: string): never => {
-  throw new Error(`TERM_FORK_DELTA ${id}: ${what} not found in ${file}; the package changed shape: update scripts/term/fork-deltas.ts`);
-};
-
 /** TanStack Router's isServer switch, forced to the client build (Bun's export conditions pick the server one, which
  *  renders nothing after the first pass). Not an OpenTUI delta: no patch, it stays in the loader. */
 export const TANSTACK_IS_SERVER = /@tanstack\/router-core\/dist\/esm\/isServer\/(server|development)\.js$/;

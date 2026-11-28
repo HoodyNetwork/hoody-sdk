@@ -1,0 +1,19 @@
+{
+  "tab": "모델 설정",
+  "title": "설정이 포함된 모델 선택기",
+  "desc": "페이지마다 상태 하나가 표시돼요. 상태를 선택하거나 ?tab=chooser&ch=<state>로 여세요. 예시 컴퓨터는 가상의 응답을 표시하며 어디에도 데이터를 보내지 않아요.",
+  "states": "상태",
+  "frame": "설정이 포함된 예시 모델 선택기",
+  "chosen": "선택: {{what}}",
+  "chosen.none": "아직 선택한 항목 없음",
+  "chosen.inherit": "에이전트 기본값",
+  "ch.key": "API 키",
+  "ch.chatgpt": "ChatGPT 로그인",
+  "ch.openrouter": "OpenRouter 로그인",
+  "ch.endpoint": "엔드포인트 키",
+  "ch.confirming": "확인 중",
+  "ch.unconfirmed": "확인하지 못함",
+  "ch.still": "설정 필요",
+  "computer": "atlas",
+  "origin": "예시 페이지"
+}

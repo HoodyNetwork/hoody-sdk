@@ -1,5 +1,5 @@
 // The Backups tab as the user meets it, on real core (fixture transport): the glance, the list, Take (its drawer from the
-// card head), New computer from a snapshot (the row's ⋯ menu), and C9 for both changes (one send, an unknown outcome held until a fresh read proves it or a warned
+// card head), New computer from a snapshot (the row's ⋯ menu), and the unknown-outcome rule for both changes (one send, an unknown outcome held until a fresh read proves it or a warned
 // Dismiss of the shown hold; never shown as failed; a remount or a realm switch shows the hold, never a fresh form).
 import { answers, bootFixtureCore, containersRoute, FIXTURE_REALM, fixtureSession, heldChanges, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { bump, setRealm } from '@core/ctx';
@@ -27,9 +27,9 @@ const P = 'p'.repeat(24);
 const S1 = 's'.repeat(24);
 const C: Computer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: S1, server_name: 'n12' } as Computer;
 
-interface World { malformed?: boolean; snaps: Array<Record<string, unknown>>; rows: Array<Record<string, unknown>>; takes: unknown[]; copies: unknown[]; drops: string[]; lists: number; max: number; rowReads?: number }
+interface World { servers?: Array<Record<string, unknown>>; malformed?: boolean; snaps: Array<Record<string, unknown>>; rows: Array<Record<string, unknown>>; takes: unknown[]; copies: unknown[]; drops: string[]; lists: number; max: number; rowReads?: number }
 
-function rules(w: World, o: { take?: 'ok' | 'pending' | string; copy?: 'ok' | 'pending'; drop?: 'ok' | 'pending' } = {}): FixtureRule[] {
+function rules(w: World, o: { take?: 'ok' | 'pending' | string; copy?: 'ok' | 'pending' | 'SNAPSHOT_REPLACED'; drop?: 'ok' | 'pending'; servers?: Array<Record<string, unknown>> } = {}): FixtureRule[] {
   const unknown = answers.pending5xx(502);
   return [
     reply(snapshotRoutes.list, () => {
@@ -55,6 +55,7 @@ function rules(w: World, o: { take?: 'ok' | 'pending' | string; copy?: 'ok' | 'p
     }),
     reply(snapshotRoutes.copyFrom, (r: FixtureRequest) => {
       w.copies.push(r.body);
+      if (o.copy === 'SNAPSHOT_REPLACED') return answers.refused(412, o.copy);
       return (o.copy ?? 'ok') === 'pending' ? unknown : answers.ok({ statusCode: 201, data: { id: 'f'.repeat(24), status: 'copying' } });
     }),
     reply(containersRoute, () => {
@@ -62,7 +63,7 @@ function rules(w: World, o: { take?: 'ok' | 'pending' | string; copy?: 'ok' | 'p
       return answers.ok({ data: { computers: w.rows } });
     }),
     reply(routes.projects, answers.ok({ data: { projects: [{ id: P, alias: 'Personal' }] } })),
-    reply(routes.servers, answers.ok({ data: [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {} }, status: 'active' }] })),
+    reply(routes.servers, () => answers.ok({ data: w.servers ?? o.servers ?? [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {} }, status: 'active' }] })),
   ];
 }
 
@@ -267,7 +268,7 @@ describe('snapshots tab: Take reads the list first', () => {
   });
 });
 
-describe('snapshots tab: an unknown take (C9)', () => {
+describe('snapshots tab: an unknown take', () => {
   it('is held across a remount, never sent again, and freed only by a list showing the sent name', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { take: 'pending' }) });
@@ -329,8 +330,85 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     expect(await within(dlg()).findByRole('textbox', { name: strings['field.name'] })).toHaveValue('atlas-before-upgrade');
     await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
     await waitFor(() => expect(w.copies).toHaveLength(1));
-    expect(w.copies[0]).toEqual({ name: 'atlas-before-upgrade', target_project_id: P, target_server_id: S1, source_snapshot: 'before-upgrade' });
+    // The snapshot's created time exactly as the list gave it.
+    expect(w.copies[0]).toEqual({ name: 'atlas-before-upgrade', target_project_id: P, target_server_id: S1, source_snapshot: 'before-upgrade', source_snapshot_created_at: snapshotRows[0]!.created_at });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('offers only the computer\'s own server: another listed server is never offered or sent', async () => {
+    const S2 = 't'.repeat(24);
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { servers: [{ server: { id: S2, name: 'other-9', city: 'Paris', specs: {} }, status: 'active' }, { server: { id: S1, name: 'n12', city: 'Singapore', specs: {} }, status: 'active' }] }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent('n12'));
+    await user().click(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) }));
+    const opts = await screen.findAllByRole('option');
+    expect(opts.map((o) => o.textContent ?? '').some((x) => /other-9/.test(x))).toBe(false);
+    expect(opts).toHaveLength(1);
+    await user().keyboard('{Escape}');
+    await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
+    await waitFor(() => expect(w.copies).toHaveLength(1));
+    expect((w.copies[0] as { target_server_id?: string }).target_server_id).toBe(S1);
+  });
+
+  it('the computer\'s own server not listed: it is offered as the computer names it, never another', async () => {
+    const S2 = 't'.repeat(24);
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { servers: [{ server: { id: S2, name: 'other-9', city: 'Paris', specs: {} }, status: 'active' }] }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent('n12'));
+    await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
+    await waitFor(() => expect(w.copies).toHaveLength(1));
+    expect((w.copies[0] as { target_server_id?: string }).target_server_id).toBe(S1);
+  });
+
+  it('the computer\'s own server listed without room: no other server is offered and nothing is sent', async () => {
+    const S2 = 't'.repeat(24);
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { servers: [{ server: { id: S2, name: 'other-9', city: 'Paris', specs: {} }, status: 'active' }, { server: { id: S1, name: 'n12', city: 'Singapore', specs: {}, computer_capacity: { used: 2, max: 2 } }, status: 'active' }] }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    await within(dlg()).findByText(strings['field.noRoom']);
+    const go = within(dlg()).getByRole('button', { name: strings['from.go'] });
+    if (!go.hasAttribute('disabled') && go.getAttribute('aria-disabled') !== 'true') await user().click(go);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(w.copies).toHaveLength(0);
+  });
+
+  it('the own server filling up while the drawer is open: the field empties and nothing is sent', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent('n12'));
+    w.servers = [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {}, computer_capacity: { used: 2, max: 2 } }, status: 'active' }];
+    await act(async () => { await queryClient.invalidateQueries(); });
+    await within(dlg()).findByText(strings['field.noRoom']);
+    const go = within(dlg()).getByRole('button', { name: strings['from.go'] });
+    if (!go.hasAttribute('disabled') && go.getAttribute('aria-disabled') !== 'true') await user().click(go);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(w.copies).toHaveLength(0);
+  });
+
+  it('SNAPSHOT_REPLACED (412): its own sentence, nothing held, and the list is read again', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { copy: 'SNAPSHOT_REPLACED' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    const lists = w.lists;
+    await user().click(await within(dlg()).findByRole('button', { name: strings['from.go'] }));
+    expect((await screen.findAllByText(strings['err.SNAPSHOT_REPLACED'])).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/may already have been made/)).toBeNull();
+    await waitFor(() => expect(w.lists).toBeGreaterThan(lists + 1));
+    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(0);
+    expect(w.copies).toHaveLength(1);
   });
 
   it('closing the copy form after an edit asks before the edit is lost', async () => {
@@ -348,7 +426,7 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     expect(w.copies).toEqual([]);
   });
 
-  it('an unknown copy is held, shown in the tab after a remount, and proved only by a new computer of the name in the project', async () => {
+  it('an unknown copy is held, shown in the tab after a remount, and only a new row of exactly that origin, handed to the host, frees it', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { copy: 'pending' }) });
     const first = mount();
@@ -365,113 +443,31 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     expect(await within(tab()).findByText(/A computer named atlas-before-upgrade may already have been made/)).toBeInTheDocument();
     await within(tab()).findByText('before-upgrade');
     await allOff(strings['snap.row.new']);
-    w.rows = [...w.rows, { id: 'f'.repeat(24), name: 'atlas-before-upgrade', project_id: 'q'.repeat(24), server_id: S1 }];
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
-    expect(within(tab()).getByText(/may already have been made/)).toBeInTheDocument();
-    // The computer it made carries the realm it was sent in (the API puts a realm's copy in that realm only).
-    w.rows = [...w.rows, { id: 'e'.repeat(24), name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
+    const at = snapshotRows[0]!.created_at;
+    const made = (more: Record<string, unknown>) => ({ id: 'f'.repeat(24), name: 'atlas-before-upgrade', project_id: P, server_id: S1, realm_ids: [FIXTURE_REALM], status: 'copying', source_computer_id: C.id, source_snapshot: 'before-upgrade', source_snapshot_created_at: at, copy_dispatched_at: '2026-10-25T08:00:00.000Z', ...more });
+    const check = async () => {
+      const reads = w.rowReads ?? 0;
+      await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+      await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(reads));
+      await act(async () => new Promise((r) => setTimeout(r, 50)));
+    };
+    const base = [...w.rows];
+    // The hold records the realm it was sent under: the realm shown.
+    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })[0]?.identity).toMatchObject({ realm: FIXTURE_REALM });
+    // None of these is this copy: not handed to the host yet (it may still be refused and removed), another origin
+    // (a live copy, another snapshot, another snapshot of that name), a failed copy, another project, a row the list
+    // already showed at the press, or an identical row that lives only in another realm.
+    for (const r of [made({ realm_ids: ['b'.repeat(24)] }), made({ copy_dispatched_at: null }), made({ source_snapshot: null }), made({ source_snapshot: 'snap-20261018-2140' }), made({ source_snapshot_created_at: '2026-10-25T07:00:00.000Z' }), made({ source_computer_id: 'd'.repeat(24) }), made({ status: 'failed' }), made({ project_id: 'q'.repeat(24) }), made({ id: C.id })]) {
+      w.rows = [...base, r];
+      await check();
+      expect(within(tab()).getByText(/may already have been made/)).toBeInTheDocument();
+    }
+    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(1);
+    // A new row naming exactly the origin sent, handed to the host: Check again proves it, and the band goes.
+    w.rows = [...base, made({})];
+    await check();
     await waitFor(() => expect(within(tab()).queryByText(/may already have been made/)).toBeNull());
-    expect(w.copies).toHaveLength(1);
-  });
-
-  it('a copy to a name its project already holds is never read as made by that computer (the API answers it 409)', async () => {
-    const w = world();
-    const D = 'd'.repeat(24);
-    // The suggested name is taken in the project: the API refuses the copy, and here its answer is lost.
-    w.rows = [...w.rows, { id: D, name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
-    bootFixtureCore({ rules: rules(w, { copy: 'pending' }) });
-    mount();
-    await within(tab()).findByText('before-upgrade');
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(0));
-    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
-    await user().click(await within(dlg()).findByRole('button', { name: strings['from.go'] }));
-    expect(await within(dlg()).findByText(/A computer named atlas-before-upgrade may already have been made/)).toBeInTheDocument();
-    // The hold names every computer the list showed at the press (the one under that name among them), and the realm
-    // it was sent in.
-    const held = heldChanges(COPY_FROM_LOCK, { realm: 'all' });
-    expect(held).toHaveLength(1);
-    expect(held[0]?.identity).toMatchObject({ name: 'atlas-before-upgrade', project: P, before: [C.id, D], realm: FIXTURE_REALM, server: S1 });
-    // Check again reads the list again, which still shows that computer: nothing is proved, the copy stays held.
-    const reads = w.rowReads ?? 0;
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(reads));
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
-    expect(within(tab()).getAllByText(/may already have been made/).length).toBeGreaterThan(0);
-    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(1);
-    // A new computer of that name in that project and realm, but on another server, proves nothing: the copy was sent
-    // to S1, where the API puts it (data.ts listMadeNew `server`).
-    w.rows = [...w.rows, { id: '9'.repeat(24), name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: 't'.repeat(24) }];
-    const elsewhere = w.rowReads ?? 0;
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(elsewhere));
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
-    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(1);
-    // The control: a new computer of that name in that project and realm, on S1, proves it.
-    w.rows = [...w.rows, { id: 'e'.repeat(24), name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await waitFor(() => expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(0));
-    expect(w.copies).toHaveLength(1);
-  });
-
-  it('a computer the list showed under another name, renamed into the sent name after the press, never proves the copy', async () => {
-    const w = world();
-    const O = '8'.repeat(24);
-    // At the press the list shows `atlas-old` (same project, realm and server) and nothing of the suggested name.
-    w.rows = [...w.rows, { id: O, name: 'atlas-old', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
-    bootFixtureCore({ rules: rules(w, { copy: 'pending' }) });
-    mount();
-    await within(tab()).findByText('before-upgrade');
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(0));
-    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
-    await user().click(await within(dlg()).findByRole('button', { name: strings['from.go'] }));
-    expect(await within(dlg()).findByText(/A computer named atlas-before-upgrade may already have been made/)).toBeInTheDocument();
-    const held = heldChanges(COPY_FROM_LOCK, { realm: 'all' });
-    expect(held).toHaveLength(1);
-    expect(held[0]?.identity).toMatchObject({ name: 'atlas-before-upgrade', project: P, before: [C.id, O], realm: FIXTURE_REALM, server: S1 });
-    // Another tab renames atlas-old to the sent name: Check again's read shows it, which must not read as made.
-    w.rows = w.rows.map((x) => (x.id === O ? { ...x, name: 'atlas-before-upgrade' } : x));
-    const reads = w.rowReads ?? 0;
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(reads));
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
-    expect(within(tab()).getAllByText(/may already have been made/).length).toBeGreaterThan(0);
-    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(1);
-    // The control: a new computer of that name in that project and realm, on S1, proves it.
-    w.rows = [...w.rows, { id: 'e'.repeat(24), name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await waitFor(() => expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(0));
-    expect(w.copies).toHaveLength(1);
-  });
-
-  it('a list that may not be the whole list (a full page) records no before: a computer of the name beyond it never proves the copy', async () => {
-    const w = world();
-    const D = 'd'.repeat(24);
-    // The page's list is a full page (100 rows, its limit). A computer of the suggested name sits beyond it in the
-    // project, so the API refuses the copy, and here its answer is lost.
-    const others = Array.from({ length: 99 }, (_, i) => ({ id: (0x7d0000 + i).toString(16).padStart(24, '0'), name: `other-${i}`, project_id: P }));
-    w.rows = [...w.rows, ...others];
-    bootFixtureCore({ rules: rules(w, { copy: 'pending' }) });
-    mount();
-    await within(tab()).findByText('before-upgrade');
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(0));
-    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
-    await user().click(await within(dlg()).findByRole('button', { name: strings['from.go'] }));
-    expect(await within(dlg()).findByText(/A computer named atlas-before-upgrade may already have been made/)).toBeInTheDocument();
-    // The hold names the sent copy and its realm, and no `before`: the list could not tell what the project held.
-    const held = heldChanges(COPY_FROM_LOCK, { realm: 'all' });
-    expect(held).toHaveLength(1);
-    expect(held[0]?.identity).toMatchObject({ name: 'atlas-before-upgrade', project: P, realm: FIXTURE_REALM, server: S1 });
-    expect(held[0]?.identity).not.toHaveProperty('before');
-    // A computer gone moves the one beyond the page up: Check again's read shows it, which must not read as made.
-    w.rows = [...w.rows.slice(0, 99), { id: D, name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
-    const reads = w.rowReads ?? 0;
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await waitFor(() => expect(w.rowReads ?? 0).toBeGreaterThan(reads));
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
-    expect(within(tab()).getAllByText(/may already have been made/).length).toBeGreaterThan(0);
-    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(1);
+    expect(heldChanges(COPY_FROM_LOCK, { realm: 'all' })).toHaveLength(0);
     expect(w.copies).toHaveLength(1);
   });
 });
@@ -604,7 +600,7 @@ describe('snapshots tab: delete', () => {
   });
 });
 
-describe('snapshots tab: a realm switch never offers a second send (C9)', () => {
+describe('snapshots tab: a realm switch never offers a second send', () => {
   const R1 = 'a'.repeat(24);
   const R2 = 'b'.repeat(24);
   afterEach(() => { setRealm('all'); bump('switch'); });

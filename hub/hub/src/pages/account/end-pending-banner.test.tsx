@@ -107,7 +107,7 @@ describe('the pending revoke banner', () => {
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     let d = await dialogIn();
     await userEvent.click(within(d).getByRole('button', { name: strings['s.end'] }));
-    await within(d).findByRole('button', { name: strings['check.startOver'] });
+    await within(d).findByText(strings['s.endWarn']);
     core.next = ['done'];
     router.history.push(`/account?end=${B}`);
     d = await dialogIn();
@@ -121,7 +121,7 @@ describe('the pending revoke banner', () => {
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     const d = await dialogIn();
     await userEvent.click(within(d).getByRole('button', { name: strings['s.end'] }));
-    await within(d).findByRole('button', { name: strings['check.startOver'] });
+    await within(d).findByText(strings['s.endWarn']);
     router.history.push('/account?section=sessions');
     await waitFor(() => expect(core.checks.banner).toBeTypeOf('function'), { timeout: 8000 });
     expect(await core.checks.banner!()).toBe(false);

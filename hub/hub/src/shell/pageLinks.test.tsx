@@ -1,5 +1,5 @@
 // Links to pages: a page this load serves links inside the Hub; a hidden page has no link (the control hides).
-// There is no classic Hub to fall back to: nothing here ever points at /auth/home.
+// There is no fallback page: nothing here ever points at /auth/home.
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';

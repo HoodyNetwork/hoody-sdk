@@ -1,6 +1,6 @@
 // One record of a project's memory: read with getMemoryItem in the realm shown, with Edit (memories: content,
 // type, strength; lessons and slots: content; observations are not editable) and Delete behind a question.
-// Both are sent once (C9). An edit of a memory's content or type makes a new record (a new id, the old one kept as
+// Both are sent once. An edit of a memory's content or type makes a new record (a new id, the old one kept as
 // history): a saved edit opens the id the agent answered. A lost edit answer is held until a fresh record read shows
 // every value sent, the edited record's or its successor's (parent = the edited id, same realm and project); a lost delete
 // answer until the record read answers not found while a status read of the same realm answers (a realm this login no

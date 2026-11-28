@@ -21,10 +21,10 @@ describe('Board conversation links: the Hub site origin', () => {
   });
 
   it('one-file Hub with a Hoody chosen: that Hoody origin, read back as a conversation', () => {
-    site.origin = 'https://hoody.test';
-    expect(hubOrigin()).toBe('https://hoody.test');
+    site.origin = 'https://cloud.test';
+    expect(hubOrigin()).toBe('https://cloud.test');
     const url = convTileUrl(hubOrigin(), REF);
-    expect(url.startsWith('https://hoody.test/auth/home#/ai/c/s-1?')).toBe(true);
+    expect(url.startsWith('https://cloud.test/auth/home#/ai/c/s-1?')).toBe(true);
     expect(parseConvTileUrl(url, hubOrigin())).toEqual(REF);
   });
 

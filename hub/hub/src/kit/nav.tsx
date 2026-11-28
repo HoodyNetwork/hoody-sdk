@@ -146,11 +146,23 @@ export function useLiveLocation(): () => LiveLocation {
 
 /** The part of the path below a page's own path: '/computers/abc/ports' under '/computers' → ['abc', 'ports']. */
 export function useSubPath(base: string): string[] {
-  const path = usePathname();
-  if (!path.startsWith(base)) return [];
+  return subPathOf(usePathname(), base);
+}
+
+/** useSubPath's rule: only a path at or below `base` by whole segments ('/ai' never takes '/airports'); each segment
+ *  decoded, and one that does not decode (a malformed escape such as '%E0%A4%A') kept as written, never thrown. */
+export function subPathOf(path: string, base: string): string[] {
+  const stem = base.endsWith('/') ? base.slice(0, -1) : base;
+  if (path !== stem && !path.startsWith(`${stem}/`)) return [];
   return path
-    .slice(base.length)
+    .slice(stem.length)
     .split('/')
     .filter((p) => p.length > 0)
-    .map((p) => decodeURIComponent(p));
+    .map((p) => {
+      try {
+        return decodeURIComponent(p);
+      } catch {
+        return p;
+      }
+    });
 }

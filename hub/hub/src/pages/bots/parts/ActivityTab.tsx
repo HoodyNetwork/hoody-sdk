@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { useBotModelLabel, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
 import { isTaskUpdate, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
 import strings from '../strings.en.json';
-import { atEnd, bringTopIntoView, isScrollOf, noteSeen, observeLogResize, onAnyScroll, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf } from './activityScroll';
+import { atEnd, bringTopIntoView, isScrollOf, keepRowInPlace, noteSeen, observeLogResize, onAnyScroll, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf } from './activityScroll';
 import { ChatBoxProvider, type ChatBoxHandle } from './chatBox';
 import s from './pane.module.css';
 
@@ -250,6 +250,8 @@ interface LogProps {
   page: LogPage | undefined;
   loading: boolean;
   error: boolean;
+  /** The failed read behind `error`, for the error state's Details ("Copy details for support"). */
+  errorDetail?: unknown;
   onRetry: () => void;
   onLoadOlder: () => void;
   loadingOlder: boolean;
@@ -278,10 +280,10 @@ interface Props extends RailProps, LogProps {
   placeOf?: (row: LogRow) => RowPlaceView | null;
 }
 
-export function ActivityTab({ page, loading, error, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, placeOf, card, waiting, working, details = false, onDetails, revealRef, ...rail }: Props) {
+export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, placeOf, card, waiting, working, details = false, onDetails, revealRef, ...rail }: Props) {
   const t = useStrings(strings);
   const [tasks, setTasks] = useSearchParam('tasks');
-  const log = { page, loading, error, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive };
+  const log = { page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive };
   // The log follows the newest row only while the reader is at the end (ActivityLog); scrolled up, the dock offers the way
   // back, and while the card is not wholly on screen it names what waits (kit NeedsBar: Show brings the card, it decides nothing).
   const [behind, setBehind] = useState(false);
@@ -355,7 +357,7 @@ interface FollowProps {
   revealRef?: MutableRefObject<((el: HTMLElement | null) => void) | null>;
 }
 
-export function ActivityLog({ page, loading, error, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null }) {
+export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null }) {
   const t = useStrings(strings);
   const colRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -400,26 +402,41 @@ export function ActivityLog({ page, loading, error, onRetry, onLoadOlder, loadin
   // rows drawn above, never a move of the reader's. A failed load drops it, and so does a change of the task filter (rows it
   // brings back above that row are not older rows, and the place was read before them); one that brought
   // nothing keeps it, following the reader's scrolls, and the row's leaving the log drops it.
+  // The terminal lays out after these effects, so there the row is held by its scroll box instead (keepRowInPlace), from
+  // the press until the older rows are drawn, under the same rules; `held` is its release.
   const anchor = useRef<{ seq: number; top: number } | null>(null);
+  const held = useRef<(() => void) | null>(null);
+  const letGo = () => {
+    held.current?.();
+    held.current = null;
+  };
+  useEffect(() => letGo, []);
   const firstSeqRef = useRef(firstSeq);
   useLayoutEffect(() => {
     firstSeqRef.current = firstSeq;
   }, [firstSeq]);
   useLayoutEffect(() => {
-    if (olderFailed) anchor.current = null;
+    if (!olderFailed) return;
+    anchor.current = null;
+    letGo();
   }, [olderFailed]);
   useLayoutEffect(() => {
     anchor.current = null;
+    letGo();
   }, [hideTasks]);
   const rowTop = (seq: number) => rowTopIn(colRef.current, seq);
   const loadOlder = () => {
     if (firstSeq !== null) {
       const top = rowTop(firstSeq);
       if (top !== undefined) anchor.current = { seq: firstSeq, top };
+      letGo();
+      held.current = keepRowInPlace(colRef.current, firstSeq);
     }
     onLoadOlder();
   };
   useLayoutEffect(() => {
+    // The log's first row changed (the older rows are in): the held row lets go once they are laid out.
+    letGo();
     const a = anchor.current;
     const sc = scrollerOf(colRef.current);
     if (!a || !sc || firstSeq === a.seq) return;
@@ -566,7 +583,7 @@ export function ActivityLog({ page, loading, error, onRetry, onLoadOlder, loadin
           </Band>
         )}
         {loading && <Skeleton rows={6} />}
-        {error && !page && <ErrorState size="sm" title={t('activity.error')} onRetry={onRetry} />}
+        {error && !page && <ErrorState size="sm" title={t('activity.error')} error={errorDetail} onRetry={onRetry} />}
         {page && page.rows.length === 0 && <EmptyState size="sm" icon="logs" title={t('activity.empty')} body={t('activity.emptyBody')} />}
         {page && page.rows.length > 0 && (
           <>

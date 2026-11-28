@@ -96,7 +96,7 @@ export interface Model {
 /** A settled call: its answer, or a normalised outcome. Never rejects. */
 export type Settled<T> = { ok: true; body: T } | { ok: false; err: Outcome };
 
-/** A normalised outcome (the core's C9 kinds plus the few details a flow may read). */
+/** A normalised outcome (the core's unknown-outcome kinds plus the few details a flow may read). */
 export interface Outcome {
   kind: 'done' | 'pending' | 'failed' | 'not_sent' | 'stale';
   code: string;

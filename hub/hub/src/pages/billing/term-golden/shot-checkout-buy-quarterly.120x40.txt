@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
+ Home                  │  Plans & Billin┃ Medium
+ Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
+ Files                 │                ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ Bots                  │  ▸ Plans    Bar┃ │ YOUR PURCHASE                                                            │█
+ Board                 │  ──────────────┃ │ This adds a new server to your account. Your free server ash-3           │█
+ Demo                  │  │ ✗ fra-7: On ┃ │ stays as it is.                                                          │█
+ Vault                 │                ┃ └──────────────────────────────────────────────────────────────────────────┘█
+                       │  ▸ Buy a new se┃                                                                             █
+On atlas ▾             │                ┃ Billing term                                                                █
+ Programs              │                ┃ │ Quarterly ▾                                                               █
+ Schedules             │  ┌─────────────┃                                                                             █
+ Scripts               │  │ Free        ┃ Plan (3 months)                                                       $87.00█
+ Logs                  │  │ $0 / month  ┃ Savings                                                               −$4.35█
+ Tunnels               │  │ Your free se┃   5% off                                                                    █
+ Notes                 │  │ ✓ You keep i┃ ────────────────────────────────────────────────────────────────────────────█
+ AI                    │  │ Free server ┃ Charged now                                                           $82.65█
+ VMs                   │  │ Computers   ┃                                                                             █
+                       │  │ Hardware    ┃ Wallet balance                                                        $42.50█
+Account                │  │ Free AI     ┃ ! Short by                                                            $40.15█
+▌Plans & Billing       │  │             ┃  ! Your wallet is $40.15 short for this purchase.               [Add funds] █
+ Referrals             │  │ Locations   ┃                                                                             █
+ Keys and tokens       │  │ No choice of┃ What you get                                                                █
+ API                   │  │ Next: Small.┃ Computers                                                                  8█
+ Notifications      26 │  │ computers.  ┃ ────────────────────────────────────────────────────────────────────────────█
+ Account               │  │             ┃ CPU cores                                                                  4█
+                       │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
+ + Rent servers        │  │             ┃ Memory                                                                  8 GB▀
+ Guide                 │  └─────────────┃ ────────────────────────────────────────────────────────────────────────────
+ Support               │                ┃ Disk                                                                  160 GB
+                       │  ┌─────────────┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ Medium      ┃ Disk speed                                   800 MiB/s read, 400 MiB/s write
+                       │  │ $27.55 / mon┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ $82.65 bille┃ Network                                                            1000 Mbps
+                       │  │ 5% off      ┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ [Choose Medi┃ Snapshots per computer                                                     3
+                       │  │ Computers   ┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ CPU cores   ┃ Custom computer URLs                                                      16
+                       │  │ Memory      ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                  [Cancel]   Confirm purchase

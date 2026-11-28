@@ -1,7 +1,7 @@
 // Percent heights: a percentage of an indefinite height computes to auto.
 import { expect, test } from "bun:test";
 
-test('a percent height inside a parent of auto height computes to auto (Home realmRow ran 57200 rows)', async () => {
+test('a percent height inside a parent of auto height computes to auto', async () => {
   const { drawTest } = await import('../prim/testing');
   const { FocusRoot } = await import('../prim');
   const { layoutFaults } = await import('../prim/layoutcheck');

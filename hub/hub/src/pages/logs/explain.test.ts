@@ -7,7 +7,7 @@
  *   - The request: exactly one body shape, and the completion route's guard admits nothing else.
  *   - The model chain: saved pick if listed, the configured default's own model, else Hoody
  *     Free; never another agent's; realm routing.
- *   - Outcomes (C9): answer, cut short, declined, choose another (400/422), lost (5xx, no
+ *   - Outcomes: answer, cut short, declined, choose another (400/422), lost (5xx, no
  *     answer, an unusable 2xx: never resent), closed (an abort after the send renders nothing).
  * The network is a scripted `call`; core's admission of the routes is covered by routes.test.ts.
  */
@@ -313,7 +313,7 @@ describe('model choice', () => {
 });
 
 // ── outcomes ───────────────────────────────────────────────────────────────
-describe('outcomes (C9)', () => {
+describe('outcomes', () => {
   async function outcome(post: Reply, spec = FREE) {
     const { s, f } = session({ script: { post } });
     return { s, f, r: await s.run(spec) };

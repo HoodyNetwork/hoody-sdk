@@ -1,0 +1,24 @@
+┃ n12                                                                     Esc ×
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ │ computer can have its own disk limit.                                    │
+┃ │ ████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ CPU 37% │
+┃ │       ┌──────────────────────────────────────────────────────────┐       │
+┃ │ ██████│ ! Force reboot n12?                                Esc × │ry 61% │
+┃ │       │ ──────────────────────────────────────────────────────── │       │
+┃ │ ██████│ n12 restarts immediately. Running computers are not      │sk 48% │
+┃ └───────│ stopped first, so unsaved work in them is lost.          │───────┘
+┃         │ Computers set to start automatically (the default) start │        █
+┃ ┌───────│ again after the reboot; computers with automatic start   │───────┐█
+┃ │ Comput│ turned off stay stopped. Nothing is sent until you       │       │█
+┃ │ atlas │ confirm.                                                 │       │█
+┃ │ cedar │                                                          │       │█
+┃ │ granit│ i 3 of your computers are on this server.                │       │█
+┃ └───────│                                                          │───────┘█
+┃         │                                 [Cancel]  [Force reboot] │        █
+┃ ┌───────└──────────────────────────────────────────────────────────┘───────┐▀
+┃ │ Server control ⓘ                                                         │
+┃ │ Uptime                                                             [Run] │
+┃ │   How long the server has been running.                                  │
+┃ │ Graceful reboot · Asks before running                          [Reboot…] │
+┃ │   Stops your running computers cleanly, then restarts the server. · Aft… │
+┃ │ Forced reboot · Asks before running                      [Force reboot…] │

@@ -8,18 +8,18 @@
  Vault                 │  │ At a glance ┃ │ Hub never keeps them.                                                    │█
                        │  │ Connected st┃ │ Nothing is sent until you press Connect.                                 │█
 On atlas ▾             │  │ Open as fold┃ └──────────────────────────────────────────────────────────────────────────┘█
- Programs              │  └─────────────┃                                                                             █
- Schedules             │                ┃ Storage                                                                     █
- Scripts               │  ┌─────────────┃ ┃ Microsoft OneDrive                                                       ▾█
- Logs                  │  │ Connected st┃ This storage can be opened as a plain folder only.                          █
- Tunnels               │  │ Connect clou┃                                                                             █
- Notes                 │  │ Keys, passwo┃  1  ┌──────────────────────────────────────────────────────────────────────┐█
- AI                    │  │ are kept the┃     │ Get a token with rclone                                              │█
- VMs                   │  │No storage co┃     │ OneDrive also needs its drive, so its token comes from an rclone     │█
-                       │  │Add cloud or ┃     │ config.                                                              │█
-Account                │  │folder on thi┃     │                                                                      │█
- Plans & Billing       │  └─────────────┃     │ ON YOUR OWN COMPUTER ─────────────────────────────────────────────── │█
- Referrals             │                ┃     │ 01  Install rclone                                                   │█
+ Programs              │  │             ┃                                                                             █
+ Schedules             │  └─────────────┃ Storage                                                                     █
+ Scripts               │                ┃ ┃ Microsoft OneDrive                                                       ▾█
+ Logs                  │  ┌─────────────┃ This storage can be opened as a plain folder only.                          █
+ Tunnels               │  │ Connected st┃                                                                             █
+ Notes                 │  │ Connect stor┃  1  ┌──────────────────────────────────────────────────────────────────────┐█
+ AI                    │  │ Keys, passwo┃     │ Get a token with rclone                                              │█
+ VMs                   │  │ are kept the┃     │ OneDrive also needs its drive, so its token comes from an rclone     │█
+                       │  │No storage co┃     │ config.                                                              │█
+Account                │  │Works with Am┃     │                                                                      │█
+ Plans & Billing       │  │Microsoft One┃     │ ON YOUR OWN COMPUTER ─────────────────────────────────────────────── │█
+ Referrals             │  └─────────────┃     │ 01  Install rclone                                                   │█
  Keys and tokens       │                ┃     │ 02  Run rclone config ⧉ copy and add a OneDrive remote               │█
  API                   │                ┃     │ 03  Show the remote with rclone config show ⧉ copy                   │█
  Notifications      26 │                ┃     │     Copy its token, drive_id and drive_type into the fields below.   │█

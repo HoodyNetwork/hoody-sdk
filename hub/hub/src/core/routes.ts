@@ -76,9 +76,14 @@
 //     that refusal (notApplied, status 200); with any other code it is a rejection that may have applied (pending).
 //     A route of the `vm` kit may list refuses too (never envelope): a code enters a route's list only when the VM
 //     program's source shows it answers that code on that route before any effect. Any other kit refuses the key.
+//     A Hoody API change route (base or realm) may list refuses too: a code enters its list only when the API's source
+//     shows it answers that code on that route before any change (api.ts marks it notApplied, a 5xx included).
 //     keepDetails: a change whose answer's details object says what it did (a commit that landed before its push
 //     failed or timed out, the steps a sync ran): the pending error and the change's result keep that details object
 //     (api.ts keptDetails: at most DETAILS_MAX bytes of JSON, else none and detailsDropped). Agent scope, never secret.
+//     jobIdOn: a `secret: true` agent route whose body carries no credential names the 409 codes (each in `codes`)
+//     whose refusal keeps details.job_id (a short id, nothing else; api.ts bareRejection). Opted in route by route:
+//     no other secret route keeps any detail.
 //     cwd: the route takes X-Hoody-Cwd (input.cwd, an absolute path sent as its UTF-8 bytes); X-Hoody-Config-Dir and
 //     every other X-Hoody-* header are never sent. tickets: an agent route may declare {journal?, lease?} (each 'required',
 //     'optional' or a function of the checked body that says when it is required): the call must then carry core-minted
@@ -169,12 +174,15 @@ export interface RouteSpec {
   readsStatus?: true;
   /** Agent DELETE only: the route declares body keys. */
   deleteBody?: true;
-  /** Agent routes and routes of the `vm` kit: codes that mean it refused before applying (see the contract). */
+  /** Agent routes, routes of the `vm` kit and Hoody API change routes: codes that mean it refused before applying (see the contract). */
   refuses?: readonly string[];
   /** Agent routes: a 200 tool envelope; is_error is a failure (see the contract). */
   envelope?: true;
   /** Agent changes only: the answer's details object reaches the result (see the contract). */
   keepDetails?: true;
+  /** Secret agent routes whose body carries no credential, opted in one by one: a 409 refusal with one of these codes
+   *  (each also in `codes`) keeps `details.job_id`, a short id and nothing else (api.ts bareRejection). */
+  jobIdOn?: readonly string[];
   /** Agent routes: the route takes X-Hoody-Cwd. */
   cwd?: true;
   /** Agent routes: the tickets the call must carry (ticket.ts): per kind 'required', 'optional' or a function of the body. */
@@ -186,7 +194,7 @@ export interface RouteSpec {
 }
 
 /** A declared route. `R` is the answer's JSON type, `B` the body's. */
-export interface Route<R = unknown, B = unknown> extends Readonly<Omit<RouteSpec, 'query' | 'body' | 'secret' | 'codes' | 'unknownCodes' | 'idem' | 'ifMatch' | 'etagMatch' | 'bodyText' | 'cas' | 'readsEtag' | 'readsStatus' | 'deleteBody' | 'refuses' | 'envelope' | 'keepDetails' | 'cwd' | 'tickets'>> {
+export interface Route<R = unknown, B = unknown> extends Readonly<Omit<RouteSpec, 'query' | 'body' | 'secret' | 'codes' | 'unknownCodes' | 'idem' | 'ifMatch' | 'etagMatch' | 'bodyText' | 'cas' | 'readsEtag' | 'readsStatus' | 'deleteBody' | 'refuses' | 'envelope' | 'keepDetails' | 'jobIdOn' | 'cwd' | 'tickets'>> {
   readonly id: string;
   readonly cas: Cas | null;
   readonly readsEtag: boolean;
@@ -195,6 +203,7 @@ export interface Route<R = unknown, B = unknown> extends Readonly<Omit<RouteSpec
   readonly refuses: readonly string[] | null;
   readonly envelope: boolean;
   readonly keepDetails: boolean;
+  readonly jobIdOn: readonly string[] | null;
   readonly cwd: boolean;
   readonly tickets: RouteTickets | null;
   readonly ifMatch: boolean;
@@ -344,8 +353,10 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   if (Array.isArray(s.secret) && (!agentish || !body || !secretKeys.length || secretKeys.some((k) => !body.includes(k)))) invalid('secret keys');
   if (s.secret !== undefined && typeof s.secret !== 'boolean' && !Array.isArray(s.secret)) invalid('secret');
   const refuses = s.refuses === undefined ? null : Object.freeze(snapshot(s.refuses, 'refuses'));
-  if (refuses && ((s.scope !== 'agent' && !(s.scope === 'kit' && s.kit === 'vm')) || !refuses.length || new Set(refuses).size !== refuses.length || refuses.some((c) => typeof c !== 'string' || !CODE.test(c)))) invalid('refuses');
+  const hoodyChange = (s.scope === 'base' || s.scope === 'realm') && s.method !== 'GET' && s.method !== 'HEAD';
+  if (refuses && ((s.scope !== 'agent' && !(s.scope === 'kit' && s.kit === 'vm') && !hoodyChange) || !refuses.length || new Set(refuses).size !== refuses.length || refuses.some((c) => typeof c !== 'string' || !CODE.test(c)))) invalid('refuses');
   if (s.envelope !== undefined && (s.envelope !== true || s.scope !== 'agent' || !refuses)) invalid('envelope');
+  if (s.jobIdOn !== undefined && (s.scope !== 'agent' || s.secret !== true || !Array.isArray(s.jobIdOn) || !s.jobIdOn.length || !s.codes || s.jobIdOn.some((c) => typeof c !== 'string' || !s.codes!.includes(c)))) invalid('jobIdOn');
   if (s.keepDetails !== undefined && (s.keepDetails !== true || s.scope !== 'agent' || s.method === 'GET' || s.method === 'HEAD' || s.secret === true || Array.isArray(s.secret))) invalid('keepDetails');
   // A refuses code is a fixed word the route may keep on a secret rejection and errors.ts may show.
   const declCodes = s.codes === undefined ? null : snapshot(s.codes, 'codes');
@@ -373,6 +384,8 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   const unknownCodes = s.unknownCodes === undefined ? null : Object.freeze(snapshot(s.unknownCodes, 'unknownCodes'));
   // run and upload routes answer raw HTTP (kit-io.ts), past api()'s rejection handler: the option could not hold.
   if (unknownCodes && (!unknownCodes.length || s.method === 'GET' || s.method === 'HEAD' || s.run !== undefined || s.upload !== undefined || unknownCodes.some((c) => typeof c !== 'string' || !CODE.test(c)))) invalid('unknownCodes');
+  // A code is either a refusal before any change (refuses) or a change that may still be under way (unknownCodes), never both.
+  if (refuses && unknownCodes && refuses.some((c) => unknownCodes.includes(c))) invalid('refuses');
   if (s.baseOnly !== undefined && (typeof s.baseOnly !== 'boolean' || agentish)) invalid('baseOnly');
   if (s.idem !== undefined && (!agentish || (s.idem !== false && s.idem !== true && s.idem !== 'Idempotency-Key' && s.idem !== 'X-Idempotency-Key'))) invalid('idem');
   if (s.idem && (s.method === 'GET' || s.method === 'HEAD')) invalid('idem on a read');
@@ -423,7 +436,7 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
     method: s.method, path: s.path, scope: s.scope, query, body, baseOnly: s.baseOnly === true,
     secret: s.secret === true || secretKeys.length > 0 || s.bodyText === true, secretKeys,
     ifMatch: s.ifMatch === true, etagMatch: s.etagMatch === true, bodyText: s.bodyText === true, codes, unknownCodes,
-    cas, readsEtag: s.readsEtag === true, readsStatus: s.readsStatus === true, deleteBody: s.deleteBody === true, refuses, envelope: s.envelope === true, keepDetails: s.keepDetails === true, cwd: s.cwd === true, tickets,
+    cas, readsEtag: s.readsEtag === true, readsStatus: s.readsStatus === true, deleteBody: s.deleteBody === true, refuses, envelope: s.envelope === true, keepDetails: s.keepDetails === true, jobIdOn: s.jobIdOn ? Object.freeze([...s.jobIdOn]) : null, cwd: s.cwd === true, tickets,
     realm, idem: s.idem === true ? 'Idempotency-Key' : s.idem || undefined, kit: s.kit, index: s.index,
     maxBytes: s.maxBytes, timeoutMs: s.timeoutMs, framed: s.framed, change: s.change, guard: s.guard, params: Object.freeze(params), deep, pattern,
     run: s.run, upload: s.upload, senderKey: s.senderKey, file: s.file, reissues: s.reissues, stream: s.stream ? Object.freeze({ id: s.stream.id, noId: s.stream.noId }) : undefined,
@@ -450,7 +463,7 @@ export function routeOf(v: unknown): string | null {
 
 /** True for a "METHOD /…" string whose method is a change (anything but GET and HEAD), declared or not: read before
  *  routeOf drops an undeclared one, so a change whose route is not kept still reads a change still running as
- *  pending (C9). The string itself is never kept. */
+ *  pending. The string itself is never kept. */
 export function isChangeRoute(v: unknown): boolean {
   return typeof v === 'string' && /^(?!GET |HEAD )[A-Z]+ \//.test(v);
 }
@@ -479,6 +492,8 @@ export interface Built {
   readonly path: string;
   readonly query: Readonly<Record<string, string>>;
   readonly body: unknown;
+  /** Set by run() only (kit-io): the body is sent as JSON (`null` too) or as its text, as it is (text/plain). Unset, a null body is none. */
+  readonly as?: 'json' | 'text';
   /** The `:name` segments exactly as the path was filled (decoded): what a ticket's bind is judged against, never a second read of the caller's params. */
   readonly ids?: Readonly<Record<string, string>>;
 }

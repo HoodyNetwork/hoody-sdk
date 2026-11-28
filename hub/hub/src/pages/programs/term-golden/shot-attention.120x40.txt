@@ -10,7 +10,7 @@
 On atlas ▾             │  │ At a glance                                                                              │█
 ▌Programs              │  │ Kind       Your program                                                                  │█
  Schedules             │  │ State      Not working                                                                   │█
- Scripts               │  │ Restarts   Starts again whenever it stops                                                │█
+ Scripts               │  │ Restarts   Starts again whenever it ends                                                 │█
  Logs                  │  │ Startup    [■ on ] Start with the computer                                               │█
  Tunnels               │  │ Last stop  Couldn't start · 15 minutes ago                                               │█
  Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█

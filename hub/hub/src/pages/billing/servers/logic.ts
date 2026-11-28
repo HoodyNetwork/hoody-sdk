@@ -194,6 +194,13 @@ export function moneyIn(cents: number | null, lines: readonly (number | null)[])
   return new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
 }
 
+/** A reservation's quoted ledger (rental, setup fee, the total paid) as a summary that adds up: one line with cents
+ *  gives every line cents (moneyIn over the same set), as the order footer's. '' for an amount the API did not send. */
+export function reservationMoney(q: { rentalCents: number | null; setupFeeCents: number | null }, paidCents: number | null): { rental: string; setup: string; paid: string } {
+  const lines = [q.rentalCents, q.setupFeeCents, paidCents];
+  return { rental: moneyIn(q.rentalCents, lines), setup: moneyIn(q.setupFeeCents, lines), paid: moneyIn(paidCents, lines) };
+}
+
 export type Delivery = { k: 'now' } | { k: 'hours'; n: number } | { k: 'days'; n: number } | { k: 'unknown' };
 
 export function delivery(hours: number | null): Delivery {

@@ -13,23 +13,21 @@ On atlas ▾             │  │ Main code                                     
  Scripts               │  │                                                                                          │█
  Logs                  │  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗            ⧉ Copy link │
  Tunnels               │  │                                                                                          │
- Notes                 │  │                                                                                          │
- AI                    │  │ Your own codes                                                                           │
- VMs                   │  │ No more codes of your own can be made now.                                               │
-                       │  │                                                                                          │
-Account                │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy      │
- Plans & Billing       │  │ [Retire…]ⓘ                                                                               │
-▌Referrals             │  │ Up to 3 of your own codes active at a time, and 10 over the life of your account. A      │
- Keys and tokens       │  │ retired code still counts toward the 10. Codes that could be mistaken for Hoody or its   │
- API                   │  │ offers, or are offensive, are refused.                                                   │
- Notifications      26 │  │ Code rules ⇗                                                                             │
- Account               │  │                                                                                          │
-                       │  │                                                                                          │
- + Rent servers        │  │ Share material                                                                           │
- Guide                 │  │ Logos, banners and text you can use when you share Hoody.                                │
- Support               │  │                                                                                          │
-                       │  │ Media kit ⇗                                                                              │
-                       │  │ A new account can become your referral when it's created through one of your links, or   │
+ Notes                 │  │ Your own codes                                                                           │
+ AI                    │  │ No more codes of your own can be made now.                                               │
+ VMs                   │  │                                                                                          │
+                       │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy      │
+Account                │  │ [Retire…]ⓘ                                                                               │
+ Plans & Billing       │  │ Up to 3 of your own codes active at a time, and 10 over the life of your account. A      │
+▌Referrals             │  │ retired code still counts toward the 10. Codes that could be mistaken for Hoody or its   │
+ Keys and tokens       │  │ offers, or are offensive, are refused.                                                   │
+ API                   │  │ Code rules ⇗                                                                             │
+ Notifications      26 │  │                                                                                          │
+ Account               │  │ Share material                                                                           │
+                       │  │ Logos, banners and text you can use when you share Hoody.                                │
+ + Rent servers        │  │                                                                                          │
+ Guide                 │  │ Media kit ⇗                                                                              │
+ Support               │  │ A new account can become your referral when it's created through one of your links, or   │
                        │  │ with one of your codes typed at signup. A link opened while signed out is remembered in  │
                        │  │ the browser for up to 7 days, or until someone signs in. An earlier remembered code      │
                        │  │ stays; one typed at signup replaces it. A retired or blocked code refers no one, and     │
@@ -37,4 +35,6 @@ Account                │  │ maya-builds  Your own   https://api.hoody.com/au
                        │  │ other exceptions.                                                                        │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
+                       │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

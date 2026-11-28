@@ -1,0 +1,9 @@
+{
+  "needs.label": "응답 대기",
+  "needs.more": "외 {{n}}개",
+  "needs.show": "표시",
+  "needs.approve": "“{{what}}” 허용할까요?",
+  "needs.approveTool": "이 작업을 허용할까요?",
+  "needs.askQuestion": "답변을 기다리는 질문이 있어요.",
+  "needs.aria": "응답 대기"
+}

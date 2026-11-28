@@ -11,7 +11,7 @@ On atlas ▾             │  ┌─────────────┃
  Programs              │  │ Default mode┃ Suggested
  Schedules             │  │ The model yo┃
  Scripts               │  │ ┌───────────┃  A Anthropic                 [Set up]   G Google Gemini             [Set up]
- Logs                  │  │ │           ┃  1 model · API key                      1 model · API key
+ Logs                  │  │ │           ┃  1 model · Claude plan or API key       1 model · API key
  Tunnels               │  │ │ AI helper ┃
  Notes                 │  │ │ The model ┃
 ▌AI                    │  │ │ everyday w┃  O OpenRouter                [Set up]   X Xiaomi MiMo               [Set up]
@@ -20,7 +20,7 @@ On atlas ▾             │  ┌─────────────┃
 Account                │  │ │ Bots      ┃
  Plans & Billing       │  │ │ Bots follo┃
  Referrals             │  │ │           ┃ Other ways
- Keys and tokens       │  │ └───────────┃ [Your own endpoint] [Claude Code]
+ Keys and tokens       │  │ └───────────┃ [Your own endpoint]
  API                   │  └─────────────┃
  Notifications      26 │                ┃
  Account               │  ┌─────────────┃

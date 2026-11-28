@@ -1,7 +1,7 @@
 // A folder's pull requests and issues, on core. Every call names the folder's
 // computer, its realm and the folder itself; the lists also name the repository (owner/repo from the identity read: the agent
-// never infers it for a list). Agent facts (openapi githubListPRs / githubPullRequest / githubCheckoutPR / githubMergePR /
-// githubListIssues / githubCreateIssue):
+// never infers it for a list). Agent facts (its pull request and issue
+// commands: list, view, check out, merge, create):
 //   - The lists are GitHub's recent slice (newest-updated first, at most 200, no cursor); an empty list is an answer.
 //   - A create, checkout or merge answers 200 only when the command ran and succeeded; a ran-but-failed command is 502
 //     git_command_failed and a command killed on its deadline 503 with timed_out:true. Neither proves nothing was made

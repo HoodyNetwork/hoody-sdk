@@ -7,16 +7,16 @@
 import { afterEach, expect, mock, test } from 'bun:test';
 import type { ReactElement, ReactNode } from 'react';
 
-const CANARY = 'hdyR9canaryQz7x4Lp9Tv';
+const CANARY = 'hdyK5canaryQz7x4Lp9Tv';
 /** A pasted key as Hoody issues them (lower case, `hdy_` prefix): the shape the Board's own ids come closest to. */
-const KEY = 'hdy_r9canaryqz7x4lp9tv';
+const KEY = 'hdy_k5canaryqz7x4lp9tv';
 /** The account's one computer in these tests (handle atlas.00a1). */
 const ATLAS = { id: 'c0a7150000000000000000a1', name: 'atlas' };
 /** Valid-shaped secrets: a lower-case handle with a 4-char suffix, and a 24-hex id that is no listed computer. */
 const SECRET = 'pastedsecretcanary';
 const HEXSECRET = 'feedfacefeedfacefeedface';
 /** The place's computer is a canary too: it is no 24 lower-hex id, so it never reaches any output. */
-const PLACE = 'hdy_reviewcanary';
+const PLACE = 'hdy_pastedcanary';
 const BOARD = 'https://hub.example.com/auth/home#/board';
 // The QR dialog's input, as handed to it (the only way to read what the QR code encodes without decoding pixels).
 const qrInputs: string[] = [];

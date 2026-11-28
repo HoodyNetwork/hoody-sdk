@@ -1,6 +1,7 @@
 // The toast queue's class in the terminal: react-stately's ToastQueue (react-stately 3.x, useToastState.mjs) line for
 // line, because react-stately is a web-only package in the terminal build. Same order (newest first), same timers
-// (paused and resumed with what was left), same onClose. Only the class lives here: the store (Toast.store.ts) and its
+// (paused and resumed with what was left), same onClose; a resume never starts a running timer twice and clear()
+// closes each toast (timer stopped, onClose run) where react-stately only empties the list. Only the class lives here: the store (Toast.store.ts) and its
 // one queue instance are shared with the web.
 import type * as Web from './Toast.queue';
 
@@ -21,7 +22,8 @@ class Timer {
     this.remaining -= Date.now() - this.startTime;
   }
   resume(): void {
-    if (this.remaining <= 0) return;
+    // Already running: a second start would leave two timers for one toast.
+    if (this.remaining <= 0 || this.timerId != null) return;
     this.startTime = Date.now();
     this.timerId = setTimeout(() => {
       this.timerId = null;
@@ -51,8 +53,10 @@ class TermToastQueue<T> {
   close(key: string): void {
     const i = this.queue.findIndex((t) => t.key === key);
     if (i >= 0) {
-      this.queue[i]!.onClose?.();
-      this.queue.splice(i, 1);
+      const [t] = this.queue.splice(i, 1);
+      // Its timer goes with it (no wait for a renderer commit), then its onClose runs, as clear() does.
+      t!.timer?.pause();
+      t!.onClose?.();
     }
     this.update();
   }
@@ -62,7 +66,16 @@ class TermToastQueue<T> {
   }
   pauseAll(): void { for (const t of this.visibleToasts) t.timer?.pause(); }
   resumeAll(): void { for (const t of this.visibleToasts) t.timer?.resume(); }
-  clear(): void { this.queue = []; this.update(); }
+  /** Closes every toast: its timer stops and its onClose runs (the store's bookkeeping by id and close watchers). */
+  clear(): void {
+    const all = this.queue;
+    this.queue = [];
+    for (const t of all) {
+      t.timer?.pause();
+      t.onClose?.();
+    }
+    this.update();
+  }
 }
 
 // React Aria's class has private members, so no other class is assignable to its type: the cast is the bridge.

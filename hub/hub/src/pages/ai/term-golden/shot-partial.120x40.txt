@@ -10,31 +10,31 @@
 On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
  Programs              │  │ Claude Code                                                                           │
  Schedules             │  │ Use your own Claude plan through Claude Code on this computer.                        │
- Scripts               │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
- Logs                  │  │ │                                                                                   │ │
- Tunnels               │  │ │ Claude Code                                                                       │ │
- Notes                 │  │ │ Claude Code is not available                                                      │ │
-▌AI                    │  │ │ on this computer                                                                  │ │▄
- VMs                   │  │ │                                                                                   │ │█
-                       │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │█
-Account                │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Plans & Billing       │                                                                                           █
- Referrals             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Keys and tokens       │  │ Hoody AI allowance                                                                    │█
- API                   │  │ Each server you own has its own free AI allowance, shared by every computer on it.    │█
- Notifications      26 │  │                                                                                       │▀
- Account               │  │ Your servers                                                                          │
-                       │  │ / Search                                        3 servers  Usage and plans  ↻ Refresh │
+ Scripts               │  │ ! Could not read Claude Code                                              · Try again │
+ Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │
+ Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+▌AI                    │  │ Hoody AI allowance                                                                    │
+ VMs                   │  │ Each server you own has its own free AI allowance, shared by every computer on it.    │▄
+                       │  │                                                                                       │█
+Account                │  │ Your servers                                                                          │█
+ Plans & Billing       │  │ / Search                                        3 servers  Usage and plans  ↻ Refresh │█
+ Referrals             │  │                                                                                       │█
+ Keys and tokens       │  │   Server             Chat       Quick decisions Web search Speech     Transcription   │█
+ API                   │  │ › atlas               30% ███░…  10% █░░░░░░░░░   0% ░░░░… Not on th… No reading      │█
+ Notifications      26 │  │   build-box          100% ████…  80% ████████░…  50% ████…   0% ░░░░…  20% ██░░░░░…   │█
+ Account               │  │   spare              No reading No reading      No reading No reading No reading      │█
+                       │  │   Can't read it now.                                                                  │▀
  + Rent servers        │  │                                                                                       │
- Guide                 │  │   Server             Chat       Quick decisions Web search Speech     Transcription   │
- Support               │  │ › atlas               30% ███░…  10% █░░░░░░░░░   0% ░░░░… Not on th… No reading      │
-                       │  │   build-box          100% ████…  80% ████████░…  50% ████…   0% ░░░░…  20% ██░░░░░…   │
-                       │  │   spare              No reading No reading      No reading No reading No reading      │
-                       │  │   Can't read this                                                                     │
-                       │  │   server right now.                                                                   │
-                       │  │   Try again in a                                                                      │
-                       │  │   minute.                                                                             │
-                       │  │                                                                                       │
-                       │  │ AI credit                                                                             │
-                       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Guide                 │  │ AI credit                                                                             │
+ Support               │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+                       │  │ │                                                                                   │ │
+                       │  │ │ Add AI credit                    Coming soon                      [Add AI credit] │ │
+                       │  │ │ Buying AI credit on its own is                                                    │ │
+                       │  │ │ planned. Until then, your AI                                                      │ │
+                       │  │ │ comes with each server's                                                          │ │
+                       │  │ │ allowance.                                                                        │ │
+                       │  │ │                                                                                   │ │
+                       │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

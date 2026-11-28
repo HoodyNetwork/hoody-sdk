@@ -6,13 +6,17 @@
 //   DashboardPage + Widget     size s/m/l, a "View all ›" link to the page that holds everything
 //   WidgetStat / WidgetList / WidgetRow / WidgetActions   the widget bodies
 //   EmptyState / ErrorState size="compact"   one line plus one action inside a widget
-//   Outcome                    an action's C9 line where the action was ("Check again" only reads)
+//   Outcome                    an action's result line where the action was (done, failed)
+//   OutcomeBanner kind=pending a send whose answer never came: known / Check again (only reads; left out when no
+//                              answer can tell, as for this restart) / Stop tracking (the kit asks first, bound to
+//                              the attempt shown)
 import {
   Button,
   DashboardPage,
   EmptyState,
   ErrorState,
   Outcome,
+  OutcomeBanner,
   Skeleton,
   Sparkline,
   TextButton,
@@ -25,7 +29,7 @@ import {
   useStrings,
   type Tone,
 } from '@kit';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { type ItemStatus, useRecent, useRestartFailed, useStats } from './data';
 import { links } from './links';
 import { runsToday } from './logic';
@@ -67,26 +71,49 @@ function RunningWidget() {
   );
 }
 
-/** The action widget: Restart failed, then its C9 outcome on the same widget. */
+/** The action widget: Restart failed, then its change outcome on the same widget. */
 function FailedWidget() {
   const t = useStrings(strings);
   const stats = useStats();
   const restart = useRestartFailed();
-  const [settled, setSettled] = useState<'done' | null>(null);
-  const outcome = settled ?? restart.data?.outcome ?? (restart.isError ? 'failed' : undefined);
-  // Check again only READS the figures: no failed runs left means the restart went through (done);
-  // otherwise the line goes so the user can restart again. It never sends the restart itself.
-  const check = async () => {
-    const fresh = await stats.refetch();
-    if (fresh.data && fresh.data.failed === 0) setSettled('done');
-    else restart.reset();
-  };
+  const outcome = restart.data?.outcome ?? (restart.isError ? 'failed' : undefined);
+  // Each send is an attempt, named by its own record (a new object per press, the same one while it is that attempt):
+  // the kit's Stop tracking question belongs to the attempt it was opened for.
+  const [sent, setSent] = useState<object | null>(null);
+  const current = useRef<object | null>(null);
+  current.current = sent;
+  // No answer this page reads can tell whether the restart went through: a count above zero cannot tell the runs it
+  // restarted from runs that failed since, and zero may be another person clearing them. So the band says that and
+  // offers only the warned Stop tracking (AGENTS.md "Unknown outcome": `dismissOnly`), never a Check again that
+  // could only show the same "may have gone through". Restart stays off until the person stops tracking. A real page
+  // that can read the restart's own record (a job id it sent) offers Check again on that record instead.
+  // The restart's outcome: a pending one as the kit's pending banner (its warned Stop tracking frees only the attempt
+  // shown); done or failed as the outcome line. Shown whatever the figures do (loading, failed or read): a read of them
+  // never hides an unknown restart, or the lock it holds would have no explanation and no way out.
+  const tracking = outcome === 'pending' ? (
+    <OutcomeBanner
+      kind="pending"
+      attempt={sent}
+      known={t('restart.known')}
+      stopLine={t('restart.stopLine')}
+      // A live page frees the hold it showed with dismiss(vars, hold), never a no-argument dismiss().
+      onDismiss={() => { if (current.current === sent) restart.reset(); }}
+    />
+  ) : (
+    <Outcome outcome={outcome} wrap />
+  );
   return (
     <Widget size="s" title={t('failed.title')} tone={stats.data && stats.data.failed > 0 ? 'danger' : undefined}>
       {stats.isPending ? (
-        <Skeleton variant="widget" rows={1} />
+        <>
+          <Skeleton variant="widget" rows={1} />
+          {outcome !== undefined && tracking}
+        </>
       ) : !stats.data ? (
-        <ErrorState size="compact" title={t('failed.error')} onRetry={() => void stats.refetch()} retrying={stats.isFetching} />
+        <>
+          <ErrorState size="compact" title={t('failed.error')} onRetry={() => void stats.refetch()} retrying={stats.isFetching} />
+          {outcome !== undefined && tracking}
+        </>
       ) : stats.data.failed === 0 && outcome === undefined ? (
         <EmptyState size="compact" icon="check" title={t('failed.empty')} />
       ) : (
@@ -94,13 +121,13 @@ function FailedWidget() {
           <WidgetStat value={stats.data.failed} caption={t('failed.caption')} tone="danger" />
           <WidgetActions>
             <Button size="sm" icon="reload" busy={restart.isPending} isDisabled={outcome === 'pending'} onPress={() => {
-                setSettled(null);
+                setSent({});
                 restart.mutate();
               }}>
               {t('failed.restart')}
             </Button>
           </WidgetActions>
-          <Outcome outcome={outcome} onCheck={check} wrap />
+          {tracking}
         </>
       )}
     </Widget>

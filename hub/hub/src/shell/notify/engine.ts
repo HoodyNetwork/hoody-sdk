@@ -24,7 +24,7 @@
 //     ("New notice", "N new notices", "N+ new notices") and the fixed body: no notice title.
 //     Every alert also carries that generic text, which showAlert uses if a passcode is set by the time it shows.
 import { passcodeStored } from '@core';
-import { addShown, freshNotices, planAlerts, type NotificationRow as Notice, type Seen } from '@core/shell';
+import { addShown, freshNotices, olderThanSeen, planAlerts, type NotificationRow as Notice, type Seen } from '@core/shell';
 
 export interface Summary {
   uid: string;
@@ -119,11 +119,9 @@ export function createAlertEngine(d: EngineDeps): AlertEngine {
       return;
     }
     r.busy = true;
-    const floor = last.at ? Date.parse(last.at) : Number.NaN;
-    const older = (n: Notice) => {
-      const t = n.at ? Date.parse(n.at) : Number.NaN;
-      return n.id === last.id || (Number.isFinite(floor) && Number.isFinite(t) && t <= floor);
-    };
+    // The same rule freshNotices applies (core's olderThanSeen): a notice of the baseline's own millisecond is told
+    // apart by its id, so the read never stops before a newer notice that shares the time.
+    const older = olderThanSeen(last);
     const settle = (res: UnreadRead | null) => {
       r.busy = false;
       if (!live(r) || !res || res.state !== 'ok') return;

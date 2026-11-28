@@ -1,19 +1,19 @@
 // The start realm of `hoody hub`. The CLI command
 // hands in its flag, environment, profile realm, the alias map read and `idsForAlias`
-// (templates/cli/std/realm.ts) with its rules bound. ONE resolver for names: the CLI's; nothing here matches a name.
+// (the CLI's realm resolver) with its rules bound. ONE resolver for names: the CLI's; nothing here matches a name.
 //
 // Order: `--realm` > HOODY_REALM > HOODY_REALM_ID > the profile's saved realm > the realm of the last run (`saved`: the
-// launcher's `term.resume`, used only while GET /realms still lists it) > the account's default realm (the `is_default`
-// row of GET /realms) > the realm with the most computers (never one with none; a tie goes to the first id) > All
-// realms. A 24-hex value is always an id; `global` and `all` are never names.
+// launcher's `term.resume`, used only while GET /realms still lists it) > the realm with the most computers (never one
+// with none; a tie goes to the first id) > All realms. GET /realms names no default realm (its answer is realm_ids and
+// usage), so there is no account-default step. A 24-hex value is always an id; `global` and `all` are never names.
 // An access key pinned to a realm is never widened: any other realm asked for by 1-4 is refused before the mount.
 
 const ID = /^[0-9a-fA-F]{24}$/;
 const ALL = new Set(['global', 'all']);
 
-export type RealmSource = 'flag' | 'HOODY_REALM' | 'HOODY_REALM_ID' | 'profile' | 'key' | 'saved' | 'account-default' | 'most-computers' | 'first-run';
+export type RealmSource = 'flag' | 'HOODY_REALM' | 'HOODY_REALM_ID' | 'profile' | 'key' | 'saved' | 'most-computers' | 'first-run';
 /** One realm of GET /realms. `computers`: how many computers it holds (the answer's `usage`, with `include_usage`). */
-export interface RealmRow { readonly id: string; readonly name?: unknown; readonly is_default?: unknown; readonly computers?: unknown }
+export interface RealmRow { readonly id: string; readonly name?: unknown; readonly computers?: unknown }
 
 export interface StartRealmInput {
   readonly flag?: string;
@@ -27,7 +27,7 @@ export interface StartRealmInput {
   readonly names: () => Promise<{ readonly ok: true; readonly map: Readonly<Record<string, string>> } | { readonly ok: false; readonly line: string }>;
   /** `idsForAlias(map, alias, rules)` with the CLI's rules bound. */
   readonly idsForAlias: (map: Readonly<Record<string, string>>, alias: string) => readonly string[];
-  /** GET /realms rows; rejects when there was no usable answer. */
+  /** GET /realms rows; rejects when there was no usable answer (no answer, or one whose list is not a list). */
   readonly realms: () => Promise<readonly RealmRow[]>;
 }
 
@@ -50,7 +50,6 @@ const FROM: Record<RealmSource, string> = {
   profile: "from the CLI's default",
   key: "the access key's own realm",
   saved: 'where you left off',
-  'account-default': "the account's default",
   'most-computers': 'the realm with the most computers',
   'first-run': 'no default realm set',
 };
@@ -85,8 +84,6 @@ export async function resolveStartRealm(i: StartRealmInput): Promise<StartRealm>
     };
     const last = ID.test(saved) ? listed.find((r) => r.id.toLowerCase() === saved) : undefined;
     if (last) return pick(last, 'saved');
-    const def = listed.filter((r) => r.is_default === true);
-    if (def.length === 1) return pick(def[0]!, 'account-default');
     const count = (r: RealmRow): number => (typeof r.computers === 'number' && Number.isSafeInteger(r.computers) && r.computers > 0 ? r.computers : 0);
     const fullest = [...listed].sort((a, b) => count(b) - count(a) || (a.id.toLowerCase() < b.id.toLowerCase() ? -1 : 1))[0];
     if (fullest && count(fullest) > 0) return pick(fullest, 'most-computers');

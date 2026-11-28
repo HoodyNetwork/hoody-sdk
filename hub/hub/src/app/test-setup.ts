@@ -21,6 +21,14 @@ if (rtl) await import('@testing-library/jest-dom/vitest');
 // goes, and a message still waiting writes nothing, in the next test or after the file's DOM is gone.
 const announcer = rtl ? await import('react-aria/private/live-announcer/LiveAnnouncer') : null;
 
+// The Keys page's fake server, for a Keys test file only and only where there is a DOM: the module app/fixtures hands
+// to a Keys page (the same instance), loaded by itself. It is loaded here, while the file is being set up, never inside
+// the per-test hook: a first import there runs under the hook's time limit, and going through app/fixtures also loads
+// the kit gallery and the demo page, which a Keys test that renders nothing never needs (on a busy machine that import
+// alone outlasts the hook). A node-run keys file loads none of it.
+const setupPath = (expect.getState().testPath ?? '').replace(/\\/g, '/');
+const keysServer = rtl && setupPath.includes('/src/pages/keys/') ? await import('../pages/keys/fixtures') : null;
+
 // After a vitest timeout the rest of that file is skipped, and the first timeout is the real red (app/timeoutSkip.ts).
 const skipAfterTimeout = timeoutSkip();
 const fileOf = (t: { file: { filepath: string } }) => ({ path: t.file.filepath, file: t.file as unknown as SkipTask });
@@ -39,9 +47,8 @@ beforeEach(async (ctx) => {
   resetCryptForTests(memoryVault()); // happy-dom has no IndexedDB
   bootFixtureCore();
   // The keys fake server keeps its list and counters for the module's life (a create adds a key, a delete takes one
-  // away): each keys test starts from the fixed rows, as each terminal session does. Loaded only there, and only where
-  // there is a DOM: app/fixtures never settles in the node environment, so a node-run keys file would hang every test.
-  if (rtl && testPath.includes('/src/pages/keys/')) await (await import('./fixtures')).resetFixtureServers(['keys']);
+  // away): each keys test starts from the fixed rows, as each terminal session does (keysServer, above).
+  keysServer?.resetFixtureServer();
 });
 
 // A test's background preference writes (encrypted, async) finish inside it: none lands in the next test's fresh

@@ -1,0 +1,19 @@
+{
+  "tab": "模型设置",
+  "title": "支持设置的模型选择器",
+  "desc": "每页展示一种状态。选择状态，或用 ?tab=chooser&ch=<state> 打开。示例电脑使用虚构的响应，不会发送任何数据。",
+  "states": "状态",
+  "frame": "支持设置的模型选择器示例",
+  "chosen": "已选择：{{what}}",
+  "chosen.none": "尚未选择",
+  "chosen.inherit": "智能体默认设置",
+  "ch.key": "API Key",
+  "ch.chatgpt": "登录 ChatGPT",
+  "ch.openrouter": "登录 OpenRouter",
+  "ch.endpoint": "端点密钥",
+  "ch.confirming": "确认中",
+  "ch.unconfirmed": "无法确认",
+  "ch.still": "仍需设置",
+  "computer": "atlas",
+  "origin": "示例页面"
+}

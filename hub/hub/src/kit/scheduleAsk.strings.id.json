@@ -1,0 +1,6 @@
+{
+  "prompt": "Jadwalkan ",
+  "ex.backups": "setiap pagi pukul 08.00, periksa backup saya dan beri tahu saya jika ada yang gagal",
+  "ex.disk": "setiap jam, beri tahu saya jika disk terisi lebih dari 90%",
+  "ex.logs": "setiap Senin pukul 09.00, rangkum kesalahan di log minggu lalu"
+}

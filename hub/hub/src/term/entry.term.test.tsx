@@ -214,3 +214,13 @@ test('page route', () => {
   for (const id of ['keys', 'computers', 'realms']) expect(pageRoute(id)).toEqual({ page: id, path: pages.find((p) => p.id === id)!.path });
   for (const id of ['gone-page', '', 'TOKEN_CANARY_ABC123']) expect(pageRoute(id)).toBeNull();
 });
+
+test('the receipt carries the realm the run ended in, only in one of core\'s two shapes', () => {
+  const pages = visiblePages(discoverPages().pages, { preview: true, only: '*', fixtures: false });
+  const at = (realm: string | undefined) => receiptView({ page: 'home', path: '/', search: {}, ...(realm !== undefined ? { realm } : {}) }, pages).realm;
+  expect(at('a1a1a1a1a1a1a1a1a1a1a1a1')).toBe('a1a1a1a1a1a1a1a1a1a1a1a1');
+  expect(at('all')).toBe('all');
+  expect(at(undefined)).toBeUndefined();
+  expect(at('TOKEN_CANARY_ABC123')).toBeUndefined();
+  expect(at('A1A1A1A1A1A1A1A1A1A1A1A1')).toBeUndefined();
+});

@@ -14,7 +14,7 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
 import { formatFilter } from './DataTableViewLogic';
-import { activeCount, chipValueText, FILTER_CONTROL, isSegmentedFilter, parsed, type FilterChip, type FilterOption } from './FilterChips.pure';
+import { activeCount, chipValueText, FILTER_CONTROL, isSegmentedFilter, parsed, rangeEnd, type FilterChip, type FilterOption } from './FilterChips.pure';
 import s from './DataTable.module.css';
 
 export type { FilterOption, FilterChip } from './FilterChips.pure';
@@ -88,7 +88,7 @@ function RangePanel({ f, close }: { f: FilterChip; close: () => void }) {
   const [min, setMin] = useState<number | undefined>(cur?.min);
   const [max, setMax] = useState<number | undefined>(cur?.max);
   const apply = () => {
-    f.onChange(formatFilter({ kind: 'range', min: Number.isFinite(min) ? min : undefined, max: Number.isFinite(max) ? max : undefined }));
+    f.onChange(formatFilter({ kind: 'range', min: rangeEnd(min, f.range), max: rangeEnd(max, f.range) }));
     close();
   };
   return (

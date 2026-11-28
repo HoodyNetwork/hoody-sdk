@@ -1,0 +1,9 @@
+{
+  "placeholder": "Pilih komputer",
+  "loading": "Memuat komputer...",
+  "search": "Cari komputer",
+  "empty": "Belum ada komputer di sini.",
+  "failed": "Daftar komputer gagal dibaca",
+  "notRunning": "Tidak berjalan",
+  "noRealm": "Tanpa ranah"
+}

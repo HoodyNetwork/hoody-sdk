@@ -119,7 +119,7 @@ describe('boardSend: browser', () => {
   });
 });
 
-describe('boardSend: the start is a change although a GET (C9), the DevTools read is a read', () => {
+describe('boardSend: the start is a change although a GET, the DevTools read is a read', () => {
   let notices: PendingNotice[] = [];
   let off: () => void = () => {};
   beforeEach(() => { notices = []; off = onPending((x) => notices.push(x)); });

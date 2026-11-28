@@ -326,19 +326,20 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     expect(drawer.match(/<SuspendedLine\b/g)).toHaveLength(3);
   });
 
-  // The warn Bands carry a `noDetails:` reason (app/conformance.errors E1: state notices, no rejection to show).
+  // The warn Bands carry a `noDetails:` reason (state notices, no rejection to show).
   it('the review body: blocked, requote, notice and balance, on these conditions and words', () => {
     const review = slice("    case 'review':\n    case 'posting':\n    case 'reconciling': {", "    case 'checking':\n");
     expect(review).toContain('if (!q) return null;');
     // A refused location is said by its notice alone: the price read's "no room in <place>" for that place is not drawn again.
     // A price for another place than the one chosen carries Check again (a new read) on its Band.
     expect(review).toMatch(
-      /const blocked = q\.blocked && !\(refusedLoc && q\.blocked\.k === 'loc\.noRoomIn'\) && \(\s*<Band\s+tone="warn"\s+dataAttr="blocked"(?: \/\* noDetails: [^*]+\*\/)?\s+actions=\{\s*q\.blocked\.k === 'loc\.mismatch' \|\| q\.blocked\.k === 'loc\.unread' \? \([\s\S]*?onPress=\{co\.reload\}[\s\S]*?\) : undefined\s*\}\s*>\s*\{say\(t, q\.blocked\)\}/,
+      /const blocked = q\.blocked && !\(refusedLoc && q\.blocked\.k === 'loc\.noRoomIn'\) && \(\s*<Band\s+tone="warn"\s+dataAttr="blocked"(?: \/\* noDetails: [^*]+\*\/)?\s+actions=\{\s*q\.blocked\.k === 'loc\.mismatch' \|\| q\.blocked\.k === 'loc\.unread' \|\| q\.blocked\.k === 'term\.mismatch' \|\| q\.blocked\.k === 'term\.unread' \? \([\s\S]*?onPress=\{co\.reload\}[\s\S]*?\) : undefined\s*\}\s*>\s*\{say\(t, q\.blocked\)\}/,
     );
     expect(review).toMatch(/const refusedLoc = !!state\.notice && LOC_REFUSALS\.has\(state\.notice\.k\);/);
     expect(review).toMatch(/\{state\.requote !== null && \(\s*<Band tone="warn" dataAttr="requote"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{t\('co\.requoted'/);
-    // A purchase refused for its location is a warning; every other notice stays info.
-    expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{say\(t, state\.notice\)\}/);
+    // A purchase refused for its location or its billing term is a warning; every other notice stays info.
+    expect(review).toMatch(/const refusedTerm = state\.notice\?\.k === 'buy\.termGone';/);
+    expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \|\| refusedTerm \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{say\(t, state\.notice\)\}/);
     expect(review).toMatch(/\{q\.balanceCents === null && \(\s*<Band tone="warn" dataAttr="balance"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{t\('mkt\.balanceUnavailable'\)\}/);
     expect(review.match(/\{kind === 'buy' && blocked\}/g)).toHaveLength(1);
     expect(review.match(/\{kind !== 'buy' && blocked\}/g)).toHaveLength(1);
@@ -367,15 +368,23 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
   });
 
   it("the footer's reason line is drawn once, on the review, quoting and quote_error steps only", () => {
-    const footer = slice('function renderFooter(', '\n}\n');
-    expect(footer.match(/\{reason && \(/g)).toHaveLength(1);
+    // Those steps use the kit Drawer's structured footer (reviewFooter): the reason is the Drawer's `reason` slot, so
+    // on a phone it takes its own row above Cancel and Confirm. Every other step keeps renderFooter's own footer.
+    const foot = slice('function reviewFooter(', '\n}\n');
+    expect(foot.match(/reason \? </g)).toHaveLength(1);
     // `reason` is read only there: the parameter, the line's guard and words, and Confirm's aria-describedby. (The
     // reasoned Confirm's own `reason=` prop takes `why`, the gate's words whether or not the body shows them.)
-    const code = footer.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(4);
+    const code = foot.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(5);
     expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(3);
-    expect(footer).toMatch(/case 'review':\s*case 'quoting':\s*case 'quote_error':\s*return \(\s*<>\s*\{reason && \(\s*<span id=\{REASON_ID\}[^>]*>\s*\{say\(t, reason\)\}/);
-    expect([...footer.matchAll(/case '([a-z_]+)':/g)].map((m) => m[1]).slice(2, 5)).toEqual(['review', 'quoting', 'quote_error']);
+    expect(foot).toMatch(/reason: reason \? <span id=\{REASON_ID\}>\{say\(t, reason\)\}<\/span> : undefined,/);
+    // The Drawer gets the structured parts, or another step's own footer, from one spread.
+    expect(drawer).toMatch(/\{\.\.\.\(frame\.foot \?\? \{ footer: frame\.footer \}\)\}/);
+    expect(drawer).toMatch(/const reviewStep = \(phase: string\): boolean => phase === 'review' \|\| phase === 'quoting' \|\| phase === 'quote_error';/);
+    expect(drawer).toMatch(/\.\.\.\(reviewStep\(shown\.phase\) && handoff === null && !moneyInWebHub\(\)\s*\? \{ foot: reviewFooter\(/);
+    // renderFooter draws no reason and no Confirm of its own.
+    const other = slice('function renderFooter(', '\n}\n');
+    expect(other).not.toMatch(/REASON_ID|ReasonButton|co\.confirm/);
     expect(drawer.match(/REASON_ID\b/g)).toHaveLength(3);
   });
 

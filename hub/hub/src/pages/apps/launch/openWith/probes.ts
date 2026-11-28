@@ -63,7 +63,8 @@ const ofComputer = (t: Target) => (k: readonly unknown[]) => k[0] === PREFIX && 
 queryClient.setQueryDefaults([PREFIX], { gcTime: PROBE_TIMES.found, retry: false });
 /** When each path last failed (its key's hash): no new send for 30 s. Never an answer. */
 const failedAt = new Map<string, number>();
-/** Computers whose launcher row was dropped after a resolve refusal: not re-sent until refresh(). */
+/** Computers whose launcher row was dropped after a resolve refusal: not re-sent until refresh(), nor in another
+ *  context (a context bump empties it; a refusal seen in an older context adds nothing). */
 const launcherDropped = new Set<string>();
 const computerId = (t: Target) => t.project.id + '/' + t.container.id;
 
@@ -173,6 +174,7 @@ onBump(() => {
   const gen = capture().gen;
   queryClient.removeQueries({ predicate: (q) => q.queryKey[0] === PREFIX && q.queryKey[1] !== gen });
   failedAt.clear();
+  launcherDropped.clear();
   retire(() => true);
 });
 
@@ -352,8 +354,10 @@ export function reprobeOn(t: Target, tpl: TemplateId): void {
   drop(t, row.probe);
   restartOn(t);
 }
-/** After a resolve refusal of the launcher on `t`: drop its launcher row; not asked again until refresh(). */
-export function dropLauncherOn(t: Target): void {
+/** After a resolve refusal of the launcher on `t`: drop its launcher row; not asked again until refresh(). `gen`: the
+ *  context the refusal was seen in (a launch's end watched past a context bump drops nothing in the next one). */
+export function dropLauncherOn(t: Target, gen: number = capture().gen): void {
+  if (capture().gen !== gen) return;
   drop(t, [LAUNCHER_KEY]);
   launcherDropped.add(computerId(t));
   restartOn(t);

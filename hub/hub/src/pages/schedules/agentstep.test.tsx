@@ -1,6 +1,6 @@
 // Vitest: with Ask on, New schedule's "Agent timer or loop" is a step of the drawer, never a trip to another page.
 // Its box starts with the shared schedule prompt; the shared examples fill it; Back to the chooser and in again keeps the words.
-// Send starts a NEW Agent conversation with the words (C9, the kit's outcome line in the footer): sent closes the drawer, not sent
+// Send starts a NEW Agent conversation with the words (the kit's outcome line in the footer): sent closes the drawer, not sent
 // keeps the words, a start that may have reached the agent is never sent again (its Check again opens the panel). "Write it in the
 // Agent panel instead" puts the words in the panel's composer, not sent. The drawer never holds the person while a start waits for
 // the panel: closing is theirs, and a start that then did not leave is told in a toast whose way puts the words in the

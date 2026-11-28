@@ -5,9 +5,10 @@
 //     log. The page lists names, and sends a new value, a replacement, or a removal.
 //   - One send per variable (PUT /computers/:id/env/:key with {value}, DELETE /computers/:id/env/:key): the API's
 //     bulk PUT takes a free map of names, which no declared route can carry.
-//   - Each send is made once (C9). A lost answer is kept under the computer's one environment lock until a fresh
-//     read shows it (a new name now listed, a removed name gone) or the person stops tracking it. A replaced value
-//     cannot be told from a read (values are never read), so only the person frees that one.
+//   - Each send is made once. A lost answer is kept under the computer's one environment lock until a fresh
+//     read shows it (a removed name gone) or the person stops tracking it. A set cannot be told from a read: values
+//     are never read, so a replaced value looks the same, and a new name now listed may hold another writer's value
+//     (two people adding the same name). Only the person frees a set.
 //   - The names and values a person may send follow the create form's rules (create-logic parseEnv), one line each.
 import { coreSource, defineRoute, type HeldChange, type SourceTable } from '@core';
 import { LIMITS, parseEnv } from '../create-logic';
@@ -125,15 +126,15 @@ export async function runSteps(steps: readonly EnvStep[], send: (st: EnvStep) =>
 }
 
 type Answers = readonly (readonly unknown[])[];
-/** A lost send is shown by a fresh read of that computer: a new name now listed, or a removed name gone. A replaced
- *  value, and a name still listed after its removal was sent, prove nothing. */
+/** A lost send is shown by a fresh read of that computer: a removed name gone. A set proves nothing: the read keeps
+ *  names only, so a replaced value looks the same and a new name now listed may hold another writer's value. A name
+ *  still listed after its removal was sent proves nothing either. */
 export function stepProved(identity: unknown, answers: Answers): 'applied' | undefined {
   const i = (identity ?? {}) as { computer?: string; act?: string; name?: string; fresh?: boolean };
   const read = (answers[0] ?? []).filter((x): x is EnvState => rec(x)?.computer === i.computer && Array.isArray(rec(x)?.names));
   const last = read[read.length - 1];
   if (!last || !i.name) return undefined;
-  if (i.act === 'remove') return last.names.includes(i.name) ? undefined : 'applied';
-  return i.act === 'set' && i.fresh === true && last.names.includes(i.name) ? 'applied' : undefined;
+  return i.act === 'remove' && !last.names.includes(i.name) ? 'applied' : undefined;
 }
 
 /** `id` the computer. The value rides only the one PUT: never in the lock key or the identity. */

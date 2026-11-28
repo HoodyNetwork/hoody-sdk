@@ -111,19 +111,19 @@ describe('planDelete: the one delete planner', () => {
 describe('what a fresh listing proves', () => {
   const listing = (path: string, entries: { name: string; dir: boolean; size: number | null; modified: number | null }[]) => ({ computer: 'c1', path, entries: entries.map((e) => ({ ...e, lossy: false })), hidden: 0, whole: true });
 
-  it('mkdir: a folder there is done, nothing there is not done, a file there is no verdict', () => {
+  it('mkdir: a folder there is done; nothing there or a file there is no verdict (the mkdir may still be waiting on the computer)', () => {
     const id = { computer: 'c1', path: '/home/new' };
     expect(mkdirProved(id, [[listing('/home', [{ name: 'new', dir: true, size: null, modified: 1 }])]])).toBe('applied');
-    expect(mkdirProved(id, [[listing('/home', [])]])).toBe('not_applied');
+    expect(mkdirProved(id, [[listing('/home', [])]])).toBeUndefined();
     expect(mkdirProved(id, [[listing('/home', [{ name: 'new', dir: false, size: 3, modified: 1 }])]])).toBeUndefined();
     expect(mkdirProved(id, [[listing('/srv', [])]])).toBeUndefined();
     expect(mkdirProved(id, [[{ ...listing('/home', []), computer: 'c2' }]])).toBeUndefined();
   });
 
-  it('rename: the new name with the approved version and the old one empty is done', () => {
+  it('rename: the new name with the approved version and the old one empty is done; the old name still there is no verdict', () => {
     const id = { computer: 'c1', path: '/home/a', to: 'b', dir: false, size: 10, modified: 1000 };
     expect(renameProved(id, [[listing('/home', [{ name: 'b', dir: false, size: 10, modified: 1000 }])]])).toBe('applied');
-    expect(renameProved(id, [[listing('/home', [{ name: 'a', dir: false, size: 10, modified: 1000 }])]])).toBe('not_applied');
+    expect(renameProved(id, [[listing('/home', [{ name: 'a', dir: false, size: 10, modified: 1000 }])]])).toBeUndefined();
     expect(renameProved(id, [[listing('/home', [{ name: 'b', dir: false, size: 11, modified: 1000 }])]])).toBeUndefined();
     expect(renameProved(id, [[listing('/home', [])]])).toBeUndefined();
     // No version evidence proves nothing: a file without size or time, a folder at the name with another time.
@@ -137,12 +137,13 @@ describe('what a fresh listing proves', () => {
     expect(renameProved({ ...dirId, modified: null }, [[listing('/home', [{ name: 'b', dir: true, size: null, modified: null }])]])).toBeUndefined();
   });
 
-  it('delete: gone frees it, the approved version still there is not done, another file there frees it', () => {
+  it('delete: gone or another kind at the name frees it; a file still there, the approved version or another, and a folder still there prove nothing', () => {
     const id = { computer: 'c1', path: '/home/a', dir: false, size: 10, modified: 1000 };
     expect(deleteProved(id, [[listing('/home', [])]])).toBe('applied');
-    expect(deleteProved(id, [[listing('/home', [{ name: 'a', dir: false, size: 10, modified: 1000 }])]])).toBe('not_applied');
-    expect(deleteProved(id, [[listing('/home', [{ name: 'a', dir: false, size: 99, modified: 2000 }])]])).toBe('applied');
-    expect(deleteProved({ ...id, dir: true, size: null }, [[listing('/home', [{ name: 'a', dir: true, size: null, modified: 5 }])]])).toBe('not_applied');
+    expect(deleteProved(id, [[listing('/home', [{ name: 'a', dir: false, size: 10, modified: 1000 }])]])).toBeUndefined();
+    // A file still at the name with another version: a writer, or a file made again, looks the same; no verdict.
+    expect(deleteProved(id, [[listing('/home', [{ name: 'a', dir: false, size: 99, modified: 2000 }])]])).toBeUndefined();
+    expect(deleteProved({ ...id, dir: true, size: null }, [[listing('/home', [{ name: 'a', dir: true, size: null, modified: 5 }])]])).toBeUndefined();
     expect(deleteProved(id, [[listing('/srv', [])]])).toBeUndefined();
     // A file still at the name whose version the listing cannot establish: no verdict, it stays held.
     expect(deleteProved({ ...id, size: null }, [[listing('/home', [{ name: 'a', dir: false, size: null, modified: 1000 }])]])).toBeUndefined();

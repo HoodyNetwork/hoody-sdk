@@ -1,0 +1,21 @@
+{
+  "ip.copy": "Kopyala: {{ip}}",
+  "ip.details": "{{ip}} ayrıntıları",
+  "ip.city": "Şehir",
+  "ip.region": "Bölge",
+  "ip.country": "Ülke",
+  "ip.postal": "Posta kodu",
+  "ip.timezone": "Saat dilimi",
+  "ip.loc": "Koordinatlar",
+  "ip.hostname": "Ana makine adı",
+  "ip.network": "Ağ",
+  "ip.networkDomain": "Ağ alan adı",
+  "ip.networkType": "Ağ türü",
+  "ip.v4": "IPv4 adresi",
+  "ip.v6": "IPv6 adresi",
+  "ip.hosting": "Barındırma veya veri merkezi",
+  "ip.mobile": "Mobil ağ",
+  "ip.anonymous": "Anonim (VPN, proxy veya Tor)",
+  "ip.satellite": "Uydu bağlantısı",
+  "ip.anycast": "Anycast adresi"
+}

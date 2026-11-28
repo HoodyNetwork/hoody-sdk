@@ -1,0 +1,11 @@
+{
+  "title": "Bilgisayar seçici",
+  "picked": "Örnek bilgisayar",
+  "none": "Örnek bilgisayar, henüz seçim yok",
+  "loading": "Örnek bilgisayar, liste yükleniyor",
+  "long": "Grup adı uzun olan örnek bilgisayar",
+  "running": "Çalışıyor",
+  "stopped": "Durduruldu",
+  "paused": "Duraklatıldı",
+  "startFirst": "Burada seçmek için bilgisayarı başlatın"
+}

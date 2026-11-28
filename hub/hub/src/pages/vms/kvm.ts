@@ -18,8 +18,8 @@
 //   - A definite refusal stays as the computer's last outcome until the next press; done KVM changes show nothing but
 //     the new switch state.
 import {
-  commerce, computerLifecycle as sharedLifecycle, computersList, computerState, defineMutation, heldChanges, lifecycleLock, LIFECYCLE_OPS,
-  useChangesVersion, useComputersAll, type HeldFrom, type HubError, type LifecycleOp,
+  commerce, computerLifecycle as sharedLifecycle, computerReadRoute, computersList, computerState, defineMutation, defineQuery, heldChanges, lifecycleLock,
+  lifecycleVerdict, LIFECYCLE_OPS, useChangesVersion, useComputersAll, type ComputerWire, type HeldFrom, type HubError, type LifecycleOp,
 } from '@core';
 import type { OutcomeKind } from '@kit';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -44,6 +44,16 @@ export const kvmSet = defineMutation<KvmVars>(routes.kvmSet, {
   proves: (identity, answers) => kvmVerdict(identity, (answers[0] ?? []).flatMap((a) => (Array.isArray(a) ? (a as unknown[]) : []))),
   page: KVM_PAGE,
 });
+
+/** One computer's own row (GET /computers/:id, every realm): a held change's Check again reads the computer it names,
+ *  wherever it sits in the list (the list's read-back reads page 1 only). Null: no answer, or not that computer's row. */
+const computerQ = defineQuery<unknown, unknown, { id: string }>(computerReadRoute, { input: (p) => ({ params: { id: p.id } }) });
+export async function readComputerRow(id: string): Promise<ComputerWire | null> {
+  const got = await computerQ.readFresh({ id }).catch(() => null);
+  const d = got?.data;
+  const row = d !== null && typeof d === 'object' ? (d as { data?: unknown }).data : undefined;
+  return row !== null && typeof row === 'object' && !Array.isArray(row) && (row as { id?: unknown }).id === id ? (row as ComputerWire) : null;
+}
 
 /** Core's lifecycle change (stop before a KVM change, start after it), sent as this page. */
 export const lifecycle = sharedLifecycle.forPage(KVM_PAGE);
@@ -205,8 +215,18 @@ export function useKvmFlow(reread: () => void): KvmFlow {
 
   const check = useCallback(async (id: string) => {
     const h = helds.get(id);
-    if (!h || !h.own) return false;
-    const ok = h.what === 'kvm' ? await kvmSet.readBack({ id, kvm: h.want === true }) : await lifecycle.readBack({ id, op: h.what });
+    const hold = h?.hold;
+    if (!h || !h.own || !hold) return false;
+    // The computer's own row, read now (wherever it sits in the list), judged for exactly the hold shown: only a proof of
+    // that send frees it (complete(vars, hold)), so a hold dismissed or replaced while the read was out proves nothing.
+    const row = await readComputerRow(id);
+    let ok = false;
+    if (row && h.what === 'kvm') {
+      const vars = { id, kvm: h.want === true };
+      ok = kvmVerdict({ computer: id, op: 'kvm', kvm: vars.kvm }, [row]) === 'applied' && (await kvmSet.complete(vars, hold));
+    } else if (row && h.what !== 'kvm') {
+      ok = lifecycleVerdict({ computer: id, op: h.what }, [row]) === 'applied' && (await lifecycle.complete({ id, op: h.what }, hold));
+    }
     if (ok && h.what === 'kvm') setChanged((s) => new Set(s).add(id));
     reread();
     return ok;

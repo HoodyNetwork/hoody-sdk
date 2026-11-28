@@ -65,3 +65,34 @@ describe('a stream group belongs to one server', () => {
     a.close(); b.close();
   });
 });
+
+describe('a joiner refused at the reconnect takes its rank away', () => {
+  it('B (open) joins A\'s group (visible), the row moves before the reconnect: B is refused, the group ranks as A again', async () => {
+    noteComputerRows(UID, [row(X)]);
+    const ranks: Array<string | undefined> = [];
+    // The budget as it is, with every rank the group sets recorded.
+    const seen: StreamBudget = new Proxy(budget, {
+      get(t, k) {
+        if (k !== 'watch') return Reflect.get(t, k);
+        return (spec: Parameters<StreamBudget['watch']>[0]) => {
+          const w = t.watch(spec);
+          return { ...w, set: (level: Parameters<typeof w.set>[0], rank?: Parameters<typeof w.set>[1]) => { ranks.push(rank); w.set(level, rank); }, retry: () => w.retry(), mode: () => w.mode(), release: () => w.release() };
+        };
+      },
+    });
+    const sa: StreamState[] = [], sb: StreamState[] = [];
+    const openRanked = (sid: string, rank: 'open' | 'visible', states: StreamState[]) =>
+      sessionStream({ mux, single, sid, key: sid, rank }, { target: TARGET, realm: R1, params: { id: sid }, query: {}, onEvent: () => {}, onState: (x: StreamState) => states.push(x) } as StreamInput, seen);
+    const a = openRanked('a', 'visible', sa);
+    await settle();
+    const b = openRanked('b', 'open', sb);
+    expect(ranks.at(-1), 'the join ranks the group as its best member').toBe('open');
+    // Before the queued reconnect: the computer's row now names another server, so the joiner is refused.
+    noteComputerRows(UID, [row(Y)]);
+    await settle();
+    expect(sb.some((x) => x.state === 'error' && (x as { code?: string }).code === 'NO_AGENT_URL'), 'B is refused').toBe(true);
+    expect(sa.some((x) => x.state === 'closed' || x.state === 'error'), 'A goes on').toBe(false);
+    expect(ranks.at(-1), 'the group ranks as A again').toBe('visible');
+    a.close(); b.close();
+  });
+});

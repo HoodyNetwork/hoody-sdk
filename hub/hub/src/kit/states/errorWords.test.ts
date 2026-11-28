@@ -35,6 +35,16 @@ describe('errorWords', () => {
     expect(strings['err.computerExpired']).toMatch(/delete it/);
     expect(key({ pending: true, status: 409, code: 'COMPUTER_EXPIRED' })).toBe('err.pending');
   });
+  // API maintenance (503 API_MAINTENANCE): its own words whether the call was answered or a refresh before it was
+  // (not_sent); a plain 503 keeps the server words, and a pending outcome still wins.
+  it('the Hoody under maintenance says so, answered or unsent', () => {
+    expect(info({ status: 503, code: 'API_MAINTENANCE' }).code).toBe('API_MAINTENANCE');
+    expect(key({ status: 503, code: 'API_MAINTENANCE' })).toBe('err.maintenance');
+    expect(key({ status: 503, code: 'API_MAINTENANCE', notSent: true })).toBe('err.maintenance');
+    expect(key({ status: 503 })).toBe('err.server');
+    expect(key({ pending: true, status: 503, code: 'API_MAINTENANCE' })).toBe('err.pending');
+    expect(strings['err.maintenance']).toBe('Hoody is under maintenance. Try again later.');
+  });
   it('says how long to wait when the API said so', () => {
     expect(errorWords(info({ status: 429, code: 'RATE_LIMITED', retryAfter: 12 }))).toEqual({ key: 'err.rateLimitedIn', vars: { seconds: 12 } });
     expect(errorWords(info({ status: 429, code: 'TOO_MANY_REQUESTS', retryAfterMs: 1500 }))).toEqual({ key: 'err.rateLimitedIn', vars: { seconds: 2 } });
@@ -53,7 +63,7 @@ describe('errorWords', () => {
     expect(key({ code: 'X' })).toBe('err.noAnswer');
     expect(key({ status: 302 })).toBe('err.generic');
   });
-  it('C9: a pending outcome gets the pending words whatever its code or status', () => {
+  it('a pending outcome gets the pending words whatever its code or status', () => {
     for (const e of [
       { pending: true, status: 500, code: 'INTERNAL_SERVER_ERROR' },
       { kind: 'pending', status: 403, code: 'INSUFFICIENT_PERMISSIONS' },
@@ -107,14 +117,14 @@ describe('kit terminal refusals', () => {
     expect(key({ status: 409, code: 'SHELL_UNSUPPORTED' })).toBe('err.shellUnsupported');
     expect(strings['err.shellUnsupported']).toMatch(/bash or zsh/);
   });
-  it('C9 still wins over both codes', () => {
+  it('the unknown outcome still wins over both codes', () => {
     expect(key({ pending: true, status: 409, code: 'SHELL_UNSUPPORTED' })).toBe('err.pending');
     expect(key({ kind: 'not_sent', notSent: true, code: 'CWD_PERMISSION_DENIED' })).toBe('err.notSent');
   });
   // Every code x outcome pair: the outcome's words, whatever the code, even when the page gives
   // that code words of its own. The code really reaches the words (info keeps it), so the outcome is what decides.
   // Each outcome as core is told it: a decided outcome, except cancelled, which is the rejection's own flag (core/errors.ts).
-  const C9 = [
+  const OUTCOME_WORDS = [
     ['pending', { outcome: 'pending' }, 'err.pending'],
     ['stale', { outcome: 'stale' }, 'err.stale'],
     ['not_sent', { outcome: 'not_sent' }, 'err.notSent'],
@@ -122,7 +132,7 @@ describe('kit terminal refusals', () => {
   ] as const;
   const TERMINAL = { CWD_PERMISSION_DENIED: 403, SHELL_UNSUPPORTED: 409 } as const;
   for (const [code, status] of Object.entries(TERMINAL)) {
-    for (const [outcome, told, word] of C9) {
+    for (const [outcome, told, word] of OUTCOME_WORDS) {
       it(`${outcome} beats ${code}`, () => {
         const e = { status, code, ...told };
         expect(info(e).outcome).toBe(outcome);
@@ -133,9 +143,9 @@ describe('kit terminal refusals', () => {
       });
     }
   }
-  // On a program URL a gateway answer reads "still starting" (the code, or a bare 502 by its status): C9 beats that too.
+  // On a program URL a gateway answer reads "still starting" (the code, or a bare 502 by its status): the outcome beats that too.
   for (const [name, gw] of [['BAD_GATEWAY', { status: 502, code: 'BAD_GATEWAY' }], ['a bare 502', { status: 502 }]] as const) {
-    for (const [outcome, told, word] of C9) {
+    for (const [outcome, told, word] of OUTCOME_WORDS) {
       it(`${outcome} beats ${name} on a program URL`, () => {
         const e = { ...gw, ...told };
         expect(info(e).outcome).toBe(outcome);

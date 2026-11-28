@@ -9,12 +9,12 @@
                        │  │                                                                                       │
 On atlas ▾             │  │ Two-step sign-in                ! Setup not finished               Start setup again  │
  Programs              │  │ Add a code from an                                                                    │
- Schedules             │  │ authenticator app to every                                                            │▄
+ Schedules             │  │ authenticator app to every                                                            │█
  Scripts               │  │ sign-in, so a password alone                                                          │█
  Logs                  │  │ is not enough.                                                                        │█
  Tunnels               │  │ ▸ What changes when two-step sign-in is on?                                           │█
  Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- AI                    │                                                                                           █
+ AI                    │                                                                                           ▀
  VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Passcode lock                                                                         │
 Account                │  │                                                                                       │

@@ -6,7 +6,7 @@
 //   - null while there is no computer; otherwise one machine for (computer, context generation). The computer is
 //     compared by its ids and server name, so a caller that builds a new Target object on every render keeps its
 //     machine. Its send is
-//     runOpenSend over api(): declared kit rows only, never retried, never a fresh key (the machine owns C9).
+//     runOpenSend over api(): declared kit rows only, never retried, never a fresh key (the machine owns the unknown-outcome rule).
 //   - Every send carries the context captured when the machine was made. An account, realm or computer switch
 //     makes a new machine; the old one's answers are dropped as stale and its new sends are refused unsent.
 //   - Every launch-producing send (resolve, band create, band execute, replays included) checks, as it leaves,
@@ -24,13 +24,17 @@ import { createRunOpen, scrubResolveAnswer, type RunOpen } from './run-open/inde
 import { runOpenSend } from './run-open/send';
 
 export interface UseRunOpenOptions {
-  /** A server's "come back later", in ms, for the view to show. */
-  onRetryAfter?: (ms: number) => void;
+  /** A server's "come back later", in ms, for the view to show, with the computer whose machine heard it (a request
+   *  of a machine made for another computer, answered after a switch, names that computer, never the current one). */
+  onRetryAfter?: (ms: number, target: Target) => void;
   /** The computer to open on, instead of the current one (undefined). null: none. */
   target?: Target | null;
 }
 
-const targetKey = (t: Target | null): string => (t ? `${t.project.id}\n${t.container.id}\n${t.container.server_name ?? ''}` : '');
+// A computer without a project or computer id is none: the engine binds a machine only to a named computer (and throws
+// for an unusable one), so no machine is made for it.
+const named = (t: Target | null): t is Target => !!t && typeof t.project?.id === 'string' && t.project.id !== '' && typeof t.container?.id === 'string' && t.container.id !== '';
+const targetKey = (t: Target | null): string => (named(t) ? `${t.project.id}\n${t.container.id}\n${t.container.server_name ?? ''}` : '');
 
 export function useRunOpen(o: UseRunOpenOptions = {}): RunOpen | null {
   const current = useCurrentComputer();
@@ -46,7 +50,7 @@ export function useRunOpen(o: UseRunOpenOptions = {}): RunOpen | null {
   const want = `${key}|${gen}`;
   useEffect(() => {
     const target = latest.current;
-    if (!target) { setMade(null); return; }
+    if (!named(target)) { setMade(null); return; }
     const ctx = capture(target);
     const abort = new AbortController();
     const send = runOpenSend({
@@ -55,7 +59,7 @@ export function useRunOpen(o: UseRunOpenOptions = {}): RunOpen | null {
       signal: abort.signal,
       // A machine whose view ended (unmount, switch) is not alive: core refuses its sends unsent.
       alive: () => !abort.signal.aborted && alive(ctx),
-      onRetryAfter: (ms) => { hold.current?.(ms); },
+      onRetryAfter: (ms) => { hold.current?.(ms, target); },
       scrubDropped: (a) => { scrubResolveAnswer(a); },
       mayLaunch: () => can('computers.actions.exec'),
     });

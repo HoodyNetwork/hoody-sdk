@@ -9,7 +9,7 @@
           ┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾┃ │ YOU GET                                                                                                │█
  Programs ┃ │ Your servers could not be read.                                                                        │█
- Schedules┃ │ Size      Known once a server is picked              Software  Hoody kit, Developer kit, Hoody AI      │█
+ Schedules┃ │ Size      Known once a server is picked              Software  Hoody Kit, Developer kit, Hoody AI      │█
  Scripts  ┃ │ System    Debian 13                                                                                    │█
  Logs     ┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
  Tunnels  ┃                                                                                                           █

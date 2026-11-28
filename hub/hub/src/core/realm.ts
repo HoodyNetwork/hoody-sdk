@@ -34,7 +34,7 @@
 //     folded; until the vault has a conditional write, a rename can still be lost to another tab or device at the
 //     same moment, or to this tab's earlier PUT whose answer was lost.
 //   - Colours are a local device preference (hub_realm_colors).
-import { api, cancelOtpPrompt, type HubError } from './api';
+import { api, cancelOtpPrompt, noteHoodyRefusal, type HubError } from './api';
 import { localStore } from './host-env';
 import { bump, capture, gen, loggingOut, page, realm as selectedRealm, setRealm, setSwitching, alive } from './ctx';
 import { defineRoute } from './routes';
@@ -43,8 +43,9 @@ import { askLeave, leaveCount } from './leave';
 import { lossesCovered, switchLosses } from './switch-guard';
 import { holds, hubApiBase, onBeforeAuthPurge, realmDomain, sessionUid, storageEntry, type AuthPurgeInfo } from './session';
 import { transport } from './transport';
-import { RE24 } from './realm-id';
+import { RE24, isRealmOrGlobal } from './realm-id';
 import { parseRealmCap, type RealmCap } from './realmLimit';
+import { realmSetOf } from './computer-proofs';
 
 const KEY = 'hub_realm_v1';
 const COLORS = 'hub_realm_colors';
@@ -66,8 +67,11 @@ export const realmsRoute = defineRoute<{ data?: { realm_ids?: unknown; usage?: u
 // The vault key routes, shared with the Vault page (@core): a key's value is a secret, so both are secret routes
 // (a caller passes a scrub; a rejection keeps only status and these codes). realm_id is a 24-hex realm; Global
 // sends no realm_id at all (the API refuses `realm_id=`). A PUT without metadata keeps the stored metadata.
-export interface VaultKeyAnswer { data?: { key?: string; realm_id?: string; value?: unknown; metadata?: unknown; size_bytes?: number; created_at?: string; updated_at?: string } }
-export const vaultKeyRoute = defineRoute<VaultKeyAnswer>({ method: 'GET', path: '/vault/keys/:key', scope: 'base', query: ['realm_id'], secret: true, codes: ['INSUFFICIENT_PERMISSIONS'] });
+// if_missing=empty (a read only): a key that is not stored answers 200 with value, created_at and updated_at null and
+// no ETag, instead of 404. The alias map read sends it, because most accounts have no map yet and a browser logs
+// every 404 as an error; the Vault page's read of a key the person picked does not (there a 404 is the answer).
+export interface VaultKeyAnswer { data?: { key?: string; realm_id?: string; value?: unknown; metadata?: unknown; size_bytes?: number; created_at?: string | null; updated_at?: string | null } }
+export const vaultKeyRoute = defineRoute<VaultKeyAnswer>({ method: 'GET', path: '/vault/keys/:key', scope: 'base', query: ['realm_id', 'if_missing'], secret: true, codes: ['INSUFFICIENT_PERMISSIONS'] });
 export const vaultKeyPutRoute = defineRoute<VaultKeyAnswer, { value: string; metadata?: Record<string, unknown> | null }>({ method: 'PUT', path: '/vault/keys/:key', scope: 'base', query: ['realm_id'], body: ['value', 'metadata'], secret: true, etagMatch: true, codes: ['VAULT_LIMIT_EXCEEDED', 'INSUFFICIENT_PERMISSIONS', 'PRECONDITION_FAILED'] });
 export const probeRoute = defineRoute({ method: 'GET', path: '/projects', scope: 'realm', query: ['page', 'limit'] });
 
@@ -80,6 +84,8 @@ const st = {
   aliases: {} as Record<string, string>,
   colors: {} as Record<string, RealmColor>,
   switching: null as null | { target: string; token: object },
+  // Whether usage came from a readable realm list (or a token session's pin): until then no total is known (count('all')).
+  counted: false,
 };
 let pinned: string | null = null;
 let ended = false;
@@ -180,20 +186,35 @@ function dropVaultValue(r: unknown): void {
 }
 // The alias map is not a secret, but it comes back on a secret route: the scrub copies it out, then nulls the
 // answer's copy (reading it from the answer after the scrub would read null and wipe the aliases).
-// onEtag: the map's ETag when the read answered with one (setAlias sends it back as If-Match).
+// The read asks with if_missing=empty, so an account with no map yet gets a 200 answer whose value AND both
+// timestamps are null (a stored key always has its timestamps, so a value that something else nulled is never read
+// as "no map"). No map is empty and reports no ETag, exactly as the 404 an API without the parameter answers (kept
+// below for that case): the caller's onEtag is not called, and setAlias then creates the map with If-None-Match: *.
+// onEtag: the map's ETag when the read found a map (setAlias sends it back as If-Match).
+// Any other answer whose envelope carries no string `data.value` is not a map read at all (unlike a stored value that
+// is not a valid map, which reads as {}): it rejects BAD_ANSWER, so no rename writes over the map from it and no
+// read-back takes it as proof that an entry is gone.
 function readAliases(ctx: ReturnType<typeof capture>, timeoutMs?: number, onEtag?: (etag: string | null) => void): Promise<Record<string, string>> {
-  let raw = '';
+  let raw: string | null = null;
+  let none = false;
+  let tag: string | null = null;
   const scrub = (r: unknown): void => {
     const d = r && typeof r === 'object' ? (r as VaultKeyAnswer).data : undefined;
-    raw = d && typeof d === 'object' && typeof d.value === 'string' ? d.value : '';
+    raw = d && typeof d === 'object' && typeof d.value === 'string' ? d.value : null;
+    none = !!d && typeof d === 'object' && d.value === null && d.created_at === null && d.updated_at === null;
     dropVaultValue(r);
   };
-  return api(vaultKeyRoute, { params: { key: ALIAS_KEY }, ctx, scrub, timeoutMs, ...(onEtag ? { onEtag } : {}) }).then(() => parseRealmAliases(raw), (e: HubError) => {
+  return api(vaultKeyRoute, { params: { key: ALIAS_KEY }, query: { if_missing: 'empty' }, ctx, scrub, timeoutMs, ...(onEtag ? { onEtag: (t: string | null) => { tag = t; } } : {}) }).then(() => {
+    if (none) return {};
+    if (raw === null) throw { kind: 'unavailable', status: 0, code: 'BAD_ANSWER' };
+    if (onEtag) { try { onEtag(tag); } catch { /* the caller's note only */ } }
+    return parseRealmAliases(raw);
+  }, (e: HubError) => {
     if (e && e.status === 404) return {};
     throw e;
   });
 }
-/** The stored alias map, read now: no map (404) is empty, and any request failure rejects. A stored value that is
+/** The stored alias map, read now: no map is empty, and any request failure rejects. A stored value that is
  *  not a valid map reads as {} (parseRealmAliases, as for load and rename). */
 export function readRealmAliases(): Promise<Record<string, string>> {
   return readAliases(capture());
@@ -218,7 +239,7 @@ export interface CasRequiredError { code: 'CAS_REQUIRED'; notSent: true; kind: '
 // PRECONDITION_FAILED, nothing saved): a definite refusal, its code kept (the kit's errorWords and the Rename realms
 // dialog show the conflict sentence), never retried by itself (the person reloads and decides again). A read that
 // found the map but answered no usable ETag is refused before any PUT (CAS_REQUIRED, not sent): the write is never
-// made unconditional. A missing map (404) is written with If-None-Match: * instead, to create it only: a map made
+// made unconditional. A missing map (the empty answer, or a 404) is written with If-None-Match: * instead, to create it only: a map made
 // since (another tab or device, or this tab's own earlier PUT whose answer was lost) is the same 412, nothing saved.
 // Each rename keeps the context it was called in: one queued across a switch or sign-out is refused unsent.
 // The queue itself never rejects: a failed rename does not hold up the next. Each call is bounded (ALIAS_WAIT_MS,
@@ -287,10 +308,23 @@ export function displayName(id: string): { kind: 'all' } | { kind: 'none' } | { 
 export function rowRealms(row: unknown): string[] {
   const r = row as { realm_ids?: unknown; realm?: unknown; bot?: { realm?: unknown } } | null;
   if (!r) return [];
-  if (Array.isArray(r.realm_ids)) return r.realm_ids.filter((x): x is string => typeof x === 'string' && RE24.test(x));
+  // A list is read strictly (computer-proofs.ts realmSetOf, the one reader of a row's realm set): one that holds anything
+  // but realm ids is no membership at all, never the ids that happen to parse (rowRealmsKnown answers false for it).
+  if (Array.isArray(r.realm_ids)) return realmSetOf(r.realm_ids) ?? [];
   if (typeof r.realm === 'string' && r.realm) return [r.realm];
   if (r.bot && typeof r.bot.realm === 'string' && r.bot.realm) return [r.bot.realm];
   return [];
+}
+/** Whether a row's realm membership can be read (rowRealms's shapes): a realm_ids list of realm ids only, or, without one,
+ *  a realm (a row's own, or its bot's). A malformed list or no field at all is unknown: a filter that drops the row proves
+ *  nothing about it. */
+export function rowRealmsKnown(row: unknown): boolean {
+  const r = row as { realm_ids?: unknown; realm?: unknown; bot?: { realm?: unknown } } | null;
+  if (!r || typeof r !== 'object') return false;
+  if (r.realm_ids !== undefined) return realmSetOf(r.realm_ids) !== null;
+  // Without a list, a realm scope (a realm id or 'global'): any other text is no readable membership.
+  if (r.realm !== undefined) return isRealmOrGlobal(r.realm);
+  return !!r.bot && isRealmOrGlobal(r.bot.realm);
 }
 export function filterRows<T>(rows: readonly T[], sel: string = selectedRealm()): T[] {
   return sel === 'all' ? rows.slice() : rows.filter((r) => rowRealms(r).includes(sel));
@@ -323,33 +357,47 @@ export async function load(): Promise<readonly string[] | null> {
   // so it never undoes a switch nor replaces a newer list.
   if (mine !== loadSeq || !alive(ctx)) return st.list;
   const d = (r && r.data) || {};
-  const ids = (Array.isArray(d.realm_ids) ? d.realm_ids : []).filter((x): x is string => typeof x === 'string' && RE24.test(x));
+  // The realm_ids list is readable only when every member is a realm id (the API validates the stored list before it
+  // lists it, so it sends realm ids only): a list with any other member (null, a number, an object, a text that is not a
+  // realm id) contradicts that, so it is no list and neither replaces the known realms, usage and cap nor proves the
+  // selected one gone.
+  const listed = Array.isArray(d.realm_ids) && d.realm_ids.every((x: unknown) => typeof x === 'string' && RE24.test(x));
+  const ids: string[] = listed ? (d.realm_ids as string[]).slice() : [];
   // A failed read keeps the last aliases this tab read; a rename since this read began wins over it.
   if (got && rev === aliasRev) st.aliases = got;
-  st.usage = d.usage && typeof d.usage === 'object' ? (d.usage as Record<string, Usage>) : {};
-  st.cap = parseRealmCap(d);
   // A realm the alias map names is listed too (after GET /realms' own, once), so a named realm with no
   // computers yet stays selectable. Being named proves no access: the server still checks every realm call.
-  st.list = [...new Set([...ids, ...Object.keys(st.aliases).filter((x) => RE24.test(x))])];
+  const named = Object.keys(st.aliases).filter((x) => RE24.test(x));
+  if (listed) {
+    st.usage = d.usage && typeof d.usage === 'object' ? (d.usage as Record<string, Usage>) : {};
+    st.cap = parseRealmCap(d);
+    st.counted = true;
+    st.list = [...new Set([...ids, ...named])];
+  } else if (st.list === null && named.length > 0) {
+    // An answer without a readable realm_ids list is no list (contradictory: unknown): the last readable list, usage and
+    // cap stay. Only a first load, with nothing read yet, lists the named realms alone, and takes nothing else from
+    // that answer: no usage (no total is known) and no cap. With no named realm the list stays unknown, never "none".
+    st.list = named;
+  }
   const sel = selectedRealm();
   if (st.switching) {
     // A switch the person started decides the selection; a fallback here would bump the generation under its
     // probe and leave it stuck. If the switch fails, it loads again. A confirmation changes no selection, so it
     // still counts.
-    if (Array.isArray(d.realm_ids) && (sel === 'all' || ids.includes(sel))) restored = false;
+    if (listed && (sel === 'all' || ids.includes(sel))) restored = false;
     if (sel !== 'all' && (restored || got !== null)) fallbackDeferred = true;
     notice({ kind: 'look' });
     return st.list;
   }
   // A selection restored at boot opens only if GET /realms lists it, whatever the alias read gave; one only
   // the alias map names (an empty realm, or one gone or no longer accessible: nothing local tells which) falls back.
-  if (restored && sel !== 'all' && Array.isArray(d.realm_ids) && !ids.includes(sel)) {
-    fallBack(st.list.includes(sel));
-  } else if (got !== null && Array.isArray(d.realm_ids) && sel !== 'all' && !st.list.includes(sel)) {
+  if (restored && sel !== 'all' && listed && !ids.includes(sel)) {
+    fallBack((st.list ?? []).includes(sel));
+  } else if (got !== null && listed && sel !== 'all' && !(st.list ?? []).includes(sel)) {
     // A failed alias read proves nothing about a realm only the alias map names, and an answer without a realm_ids
     // list proves nothing about any realm: the selection stays until a read answers.
     fallBack(false);
-  } else if (Array.isArray(d.realm_ids) && (sel === 'all' || ids.includes(sel))) restored = false;
+  } else if (listed && (sel === 'all' || ids.includes(sel))) restored = false;
   notice({ kind: 'look' });
   return st.list;
 }
@@ -357,6 +405,8 @@ export async function load(): Promise<readonly string[] | null> {
 /** The selection falls back to all realms (a bump, one notice). */
 function fallBack(wasRestored: boolean): void {
   restored = false;
+  // The outgoing realm's 2FA prompt goes with it, as on a switch (wipe): no code is typed into a context that is gone.
+  cancelOtpPrompt();
   setRealm('all');
   store(KEY, 'all');
   bump('fallback');
@@ -372,7 +422,7 @@ export function count(id: string): number | null {
   if (id !== 'all') { const x = u[id]; return x && typeof x.computers === 'number' ? x.computers : null; }
   let n = 0;
   for (const k of Object.keys(u)) { const x = u[k]; if (x && typeof x.computers === 'number') n += x.computers; }
-  return st.list ? n : null;
+  return st.list && st.counted ? n : null;
 }
 
 /** Views go first (onTeardown), then the 2FA prompt: a code is never typed into a context that is gone. */
@@ -458,7 +508,9 @@ export function beginSwitch(target: string): SwitchOp {
       return false;
     });
     return asked();
-  }, () => {
+  }, (e: unknown) => {
+    // The probe bypasses api(): a Hoody 503 (maintenance) still reaches the status read.
+    noteHoodyRefusal(e);
     if (!live()) return stale();
     const cur = selectedRealm();
     st.switching = null;
@@ -484,6 +536,7 @@ export function pin(r: string): boolean {
   setRealm(r);
   st.list = r === 'all' ? [] : [r];
   st.usage = {};
+  st.counted = true;
   st.aliases = {};
   return true;
 }
@@ -526,6 +579,7 @@ export function hookPurge(): void {
 export function seedForFixtures(o: { list: readonly string[]; usage?: Record<string, Usage>; aliases?: Record<string, string>; colors?: Record<string, RealmColor>; cap?: RealmCap | null }): void {
   st.list = o.list.filter((x) => RE24.test(x));
   st.usage = { ...(o.usage || {}) };
+  st.counted = true;
   st.aliases = { ...(o.aliases || {}) };
   st.colors = { ...st.colors, ...(o.colors || {}) };
   st.cap = o.cap ?? null;
@@ -534,7 +588,7 @@ export function seedForFixtures(o: { list: readonly string[]; usage?: Record<str
 
 /** The realm state back to the boot state; module-level listeners stay (session disposal, dispose.ts; tests). */
 export function resetRealm(): void {
-  st.list = null; st.usage = {}; st.cap = null; st.aliases = {}; st.colors = {}; st.switching = null;
+  st.list = null; st.usage = {}; st.counted = false; st.cap = null; st.aliases = {}; st.colors = {}; st.switching = null;
   pinned = null; ended = false; purgeHooked = false; restored = false; fallbackDeferred = false;
   aliasQueue = Promise.resolve();
 }

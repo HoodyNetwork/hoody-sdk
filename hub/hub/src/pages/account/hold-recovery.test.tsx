@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SetupSheet } from './parts/SetupSheet';
 import { locks } from './parts/locks';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 import { useEndOthers, useEndSession, useSetGate, useTurnOff, useTwoFactor, useVerifySetup } from './data';
 
@@ -140,6 +141,10 @@ describe('the set-up sheet reopened over a held verify', () => {
     const startOver = await screen.findByRole('button', { name: strings['check.startOver'] });
     await act(async () => {
       fireEvent.click(startOver);
+      await flush();
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
       await flush();
     });
     expect(out.h!.holds).toHaveLength(0);

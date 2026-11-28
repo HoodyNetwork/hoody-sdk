@@ -2,7 +2,7 @@
  Notes                                      ▸ Use with your agent   + New note
  The notes on your computers. Everyone who opens Notes on a computer shares the
  same notes.
- i Showing 8 of 9 computers. Open the others from Computers.
+ i Showing the first 8 computers. Open the others from Computers.
  / Search               Filters               10 notes  ↻ Refresh  View options
      Title                             Section         Changed ↓
  ▾ atlas · 6  Open Notes New note                                             █

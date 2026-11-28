@@ -3,11 +3,10 @@
 // transitioncancel listener to that element, and in react-aria 3.53.1 that listener is added with { once: true }:
 // when one element cancels several properties at once (a row's button losing its focus colours as a row menu opens,
 // or an element removed mid-transition) only the first cancel is counted, the wait never ends, and focus stays on
-// the page body. Upstream bug, fixed on react-spectrum main in 390f18208 (#10730, "runAfterTransition retains
-// elements when multiple transitions are cancelled") by dropping { once: true }; not yet in a release.
-// This does the same: a transitioncancel listener added with { once: true } while a transitionrun event is being
+// the page body.
+// This file adds that listener without { once: true }: a transitioncancel listener added with { once: true } while a transitionrun event is being
 // dispatched (which is where React Aria adds it) is added without once. The element's own listener then hears
-// every cancel, also after the element has left the page. Remove this file once react-aria ships that fix.
+// every cancel, also after the element has left the page.
 
 const installed = new WeakMap<Document, () => void>();
 const held = new WeakMap<Document, Set<Event>>();

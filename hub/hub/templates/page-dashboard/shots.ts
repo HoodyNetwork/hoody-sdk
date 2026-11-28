@@ -13,4 +13,6 @@ export default [
   { name: 'loading', state: 'loading' },
   { name: 'save-unknown', state: 'save-unknown', act: restart },
   { name: 'save-failed', state: 'save-failed', act: restart },
+  { name: 'restart-cleared', state: 'restart-cleared' },
+  { name: 'stats-error', state: 'stats-error' },
 ] satisfies Shots;

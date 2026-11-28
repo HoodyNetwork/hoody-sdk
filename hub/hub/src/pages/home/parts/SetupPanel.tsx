@@ -1,14 +1,34 @@
-// The account has no computer yet: one wide panel says why and offers the one action that helps.
+// The account has no computer yet: one wide panel says why and offers the one action that helps. On the list for a
+// free server ('waiting') nothing helps but time: it says one comes by itself and an email follows, and offers only
+// ways to spend the wait (the Guide; paid plans where this session may buy), never a claim or a check-again. It shows
+// the state as a live status ("On the list") and says how long it can take in one sentence; nothing there measures the
+// wait (no steps, no bar, no place in line, no countdown), and its picture moves without ever finishing.
+// A free server on hold or under review says so in plain words and what happens next: when a hold ends (and, once it
+// has, the claim: it is never added by itself), where to write for a review, the code field once a review is
+// declined. Never the read error for these.
+// When the latest read of the state failed (or answered something this page does not know) the panel is read-only:
+// it says the state could not be checked and offers only to read again; nothing is sent from a state that may be gone.
+// The controls of a send already out (its pending banner) stay.
+// The free-server check: an invited account starts a short check in a new tab (core claim-check); while it runs the
+// panel shows the code the check page shows and opens the tab again on a press; a try that did not go through, a
+// wait, an expired check and a check that cannot start now each have one line, with the one press that helps. A pass,
+// a review and a refusal are read from the setup state. Where no check can be started here (a terminal, a framed page)
+// the press is replaced by a line that says where to do it.
 // Retry and redeem are sends whose outcome can be unknown: a pending answer says "may have gone
-// through" and offers a read-back, never a blind resend.
-import { Band, Button, ConfirmDialog, LinkButton, Meter, OutcomeBanner, Row, SecretInput, Stack, TextButton, Widget, followPageLink, useGo, usePageLink, useStrings } from '@kit';
-import { reinstalledOffers, type SetupRoom } from '@core';
+// through" and is never resent blind; its band (HeldSetup) is the page's, shown here and in every other view.
+import { Band, Button, LinkButton, Meter, OutcomeBanner, Row, SecretInput, Stack, StatusPill, TextButton, Widget, WidgetActions, WorldArt, followPageLink, formatDateTime, formatTime, useGo, usePageLink, useStrings, Why } from '@kit';
+import { hostEnv, isFramed, openClaimCheck, reinstalledOffers, reportNoPhone, startClaimCheck, useCan, useClaimCheck, type ClaimCheckView, type SetupRoom } from '@core';
 import { useCallback, useState } from 'react';
 import strings from '../strings.en.json';
 import { useRedeemInvite, useRetrySetup, type SetupKind } from '../data';
+import { links as billing } from '../../billing/links';
 import { links as computers } from '../../computers/links';
+import { links as guide } from '../../guide/links';
 import { links as market } from '../../market/links';
+import { links as support } from '../../support/links';
+import { pageFaq } from '../faq';
 import { POLL_MS } from '../logic';
+import { HeldSetup } from './HeldSetup';
 import { usePageTarget } from './usePageTarget';
 import s from './parts.module.css';
 
@@ -16,6 +36,15 @@ interface Props {
   kind: SetupKind;
   /** 'reinstalled' only: the server list's room (core reinstalledOffers: Get a computer and/or Rent). */
   room?: SetupRoom | null;
+  /** 'held' only: when the hold ends (ISO time), when the server said. */
+  releaseAt?: string;
+  /** 'reviewDenied' only: why, in the Hoody team's words (plain text). */
+  deniedReason?: string;
+  /** 'checkRefused' only: the message written for the person (plain text). */
+  refusedMessage?: string;
+  /** The latest setup read failed and `kind` is an earlier answer: no new send, only Check again. */
+  unknown?: boolean;
+  unknownError?: unknown;
   /** Seconds in setup when the page loaded. */
   ageSec: number;
   polls: number;
@@ -24,30 +53,38 @@ interface Props {
   onRestart: () => void;
 }
 
-export function SetupPanel({ kind, room = null, ageSec, polls, onReread, onRestart }: Props) {
+export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, onReread, onRestart }: Props) {
   const t = useStrings(strings);
   const go = useGo();
+  const check = useClaimCheck();
+  // A check whose poll said the phone step is asked shows the phone state at once, and keeps it after the check ends
+  // (failed or expired: I don't have a phone stays offered).
+  const kind: SetupKind = shownKind === 'checkRequired' || shownKind === 'checkAhead' ? (check.phone === true ? 'checkPhone' : shownKind) : shownKind;
+  const startable = kind === 'checkRequired' || kind === 'checkAhead' || kind === 'checkPhone';
+  // Where a check can start: a web page, not framed. Elsewhere a line says where to do it.
+  const checkWhere: 'here' | 'framed' | 'terminal' = hostEnv().browserPage !== true ? 'terminal' : isFramed() ? 'framed' : 'here';
+  // On the phone step the step's own words stay and the running check's code shows under them.
+  const phoneRunning = kind === 'checkPhone' && check.phase === 'running';
+  const checkLine = startable && !unknown && checkWhere === 'here' && !phoneRunning ? checkLineOf(check, t) : null;
   const marketLink = usePageLink('market');
   // Get a computer opens the create form when this load serves Computers; usePageTarget gives nothing otherwise.
   const get = usePageTarget('computers', computers.create);
+  // Waiting's two ways to spend the wait: the Guide, and the paid plans only where this session may buy (the purchase
+  // leaf on an unframed page, as Computers' See plans: a checkout that would be refused is left out).
+  const guideTarget = usePageTarget('guide', guide.guide);
+  const plansTarget = usePageTarget('billing', billing.plans);
+  const supportTarget = usePageTarget('support', support.list);
+  const mayBuy = useCan('financial.subscriptions.purchase') && !isFramed();
   const offers = reinstalledOffers(room);
   const toMarket = () => marketLink && (marketLink.kind === 'hub' ? go(market.list) : followPageLink(marketLink, go));
   const afterAction = useCallback(() => {
     void onReread();
     onRestart();
   }, [onReread, onRestart]);
-  const retry = useRetrySetup(afterAction);
+  const reread = useCallback(() => void onReread(), [onReread]);
+  const retry = useRetrySetup(afterAction, reread);
   const redeem = useRedeemInvite(afterAction);
   const [code, setCode] = useState('');
-  // The Stop tracking question names the send the banner showed when it opened (its change and hold token).
-  const [confirmDismiss, setConfirmDismiss] = useState<{ which: 'retry' | 'redeem'; hold: string } | null>(null);
-  // Pending is the lock itself, so it ends the moment a read-back releases it.
-  const own = retry.heldBy === 'self' ? retry : redeem.heldBy === 'self' ? redeem : undefined;
-  // That send settled or replaced meanwhile (another tab proved it, dismissed it or sent again): the question closes
-  // unanswered, so its Stop tracking never frees a later send it did not show.
-  const asked = confirmDismiss ? (confirmDismiss.which === 'retry' ? retry : redeem) : undefined;
-  if (confirmDismiss && (asked !== own || own?.hold !== confirmDismiss.hold)) setConfirmDismiss(null);
-  const elsewhere = !own && (retry.heldBy === 'other' || redeem.heldBy === 'other');
   const computersLink = usePageLink('computers');
   const pending = retry.locked || redeem.locked;
   // A pending answer is the whole story: an earlier refusal does not stay as the headline over it. Only a refused
@@ -56,16 +93,35 @@ export function SetupPanel({ kind, room = null, ageSec, polls, onReread, onResta
   const refused = redeem.data?.outcome === 'failed' && [400, 404, 409, 422].includes(redeem.data.status ?? 0);
   const serverTrouble = !pending && redeem.data?.outcome === 'failed' && !refused;
   const failedCode = !pending && !serverTrouble && (kind === 'inviteFailed' || refused);
+  // A claim that was refused (the hold has not ended for this account yet, or no free server came): try again later.
+  // A lost answer is pending, shown by the lock; the cooldown and the support stop have their own lines.
+  const claimFailed = !unknown && kind === 'heldClaim' && !pending && retry.data?.outcome === 'failed' && retry.data.code !== 'COOLDOWN';
 
+  // A press that sent nothing for a reason of this browser (its storage or its tabs could not keep the change safe):
+  // say so, with the way to try again. The cooldown, a held change has its own; a cancelled prompt (no code) says nothing.
+  const QUIET = ['COOLDOWN', 'BUSY', 'READ_BACK_FIRST', 'HELD_BY_OTHER', 'EMPTY_CODE'];
+  const unsent = [retry, redeem].find((x) => x.data?.outcome === 'not_sent' && !!x.data.code && !QUIET.includes(x.data.code));
   const head = failedCode ? 'inviteFailed' : kind === 'inviteFailed' ? 'invite' : kind;
   const seconds = ageSec + Math.round((polls * POLL_MS) / 1000);
   const time = seconds < 60 ? t('setup.time.seconds', { count: seconds }) : t('setup.time.minutes', { count: Math.floor(seconds / 60) });
   const progress = kind === 'provisioning' || kind === 'stalled';
-  return (
-    <Widget size="l" title={t(`setup.${head}.title`)} tone={kind === 'stalled' ? 'warn' : undefined} className={s.setupPanel}>
-      {kind === 'provisioning' && <Meter indeterminate size="fill" label={t(`setup.${head}.title`)} />}
-      <div className={s.setup} data-setup={kind}>
-        <p className={s.setupBody}>{t(`setup.${head}.body`)}</p>
+  // The text and its controls. A picture stands beside them (decorative), but none beside a warning, a declined review
+  // or a state that could not be read: a lit computer would say the wrong thing there.
+  const body = (
+      <div className={s.setup} data-setup={kind} data-setup-unknown={unknown ? '' : undefined}>
+        {unknown ? (
+          <Band tone="warn" error={unknownError} actions={<TextButton onPress={reread}>{t('setup.capacity.again')}</TextButton>}>
+            {t('setupFailed.body')}
+          </Band>
+        ) : (
+          <>
+            {/* Waiting: the state at a glance, as words with a live dot. */}
+            {kind === 'waiting' && <Row gap={2}><StatusPill tone="accent" dot live>{t('setup.waiting.status')}</StatusPill></Row>}
+            {/* A check's own line stands in for the state's body while it says more (running, a wait, a refusal). */}
+            <p className={s.setupBody}>{checkLine ? checkLine : t(`setup.${head}.body`)}</p>
+          </>
+        )}
+        {!unknown && <>
         {progress && (
           <>
             <ol className={s.stepper}>
@@ -81,7 +137,10 @@ export function SetupPanel({ kind, room = null, ageSec, polls, onReread, onResta
             {kind === 'provisioning' && <p className={s.hint}>{seconds < 10 ? t('setup.provisioning.justNow') : t('setup.provisioning.elapsed', { time })}</p>}
           </>
         )}
-        {(kind === 'invite' || kind === 'inviteFailed') && (
+        {/* A declined review: the team's reason for the person, as plain text (never markup). */}
+        {kind === 'reviewDenied' && deniedReason && <Band /* noDetails: the team's reason from a read, not a rejection; no error to show */ tone="warn">{t('setup.reviewDenied.reason', { reason: deniedReason })}</Band>}
+        {kind === 'held' && releaseAt && <Band>{t('setup.held.until', { time: formatDateTime(releaseAt) })}</Band>}
+        {(kind === 'invite' || kind === 'inviteFailed' || kind === 'reviewDenied') && (
           <Stack gap={2}>
             <SecretInput label={t('setup.invite.field')} value={code} onChange={setCode} reveal />
             <div>
@@ -107,14 +166,57 @@ export function SetupPanel({ kind, room = null, ageSec, polls, onReread, onResta
             </Button>
           </div>
         )}
-        {kind === 'capacity' && (
+        {/* Waiting: how long it can take (the one line that stands out), the email that ends the wait, then the ways to
+            spend the wait. */}
+        {kind === 'waiting' && <Band tone="accent" icon="clock">{t('setup.waiting.when')}</Band>}
+        {kind === 'waiting' && <Band icon="mail">{t('setup.waiting.email')}</Band>}
+        {kind === 'waiting' && (guideTarget || (plansTarget && mayBuy)) && (
+          <WidgetActions>
+            {guideTarget && <LinkButton variant="primary" icon="guide" href={guideTarget.href}>{t('setup.waiting.guide')}</LinkButton>}
+            {plansTarget && mayBuy && <LinkButton variant="secondary" href={plansTarget.href}>{t('setup.waiting.plans')}</LinkButton>}
+          </WidgetActions>
+        )}
+        {/* The check: the press that helps for the line shown (or the line that says where to do it), and on the phone
+            step the way to say there is no phone. */}
+        {startable && checkWhere !== 'here' && <Band icon="info">{t(checkWhere === 'framed' ? 'setup.check.framed' : 'setup.check.terminal')}</Band>}
+        {phoneRunning && checkWhere === 'here' && <Band>{t('setup.check.running', { code: check.matchCode ?? '' })}</Band>}
+        {startable && checkWhere === 'here' && <CheckActions kind={kind} check={check} t={t} />}
+        {/* The phone step says why it asks for a phone, folded: the short answer, and the whole one behind its link. */}
+        {kind === 'checkPhone' && (
+          <Why question={t('setup.check.whyAsk')} faq={{ item: pageFaq(t).byId.whyPhone, label: t('faq.whyPhone.q') }}>
+            {t('setup.check.whyPhone.short')}
+          </Why>
+        )}
+        {/* Refused: the message written for the person, as plain text (never markup); questions go to Support. */}
+        {kind === 'checkRefused' && refusedMessage && <Band /* noDetails: the person's message from a read, not a rejection; no error to show */>{refusedMessage}</Band>}
+        {kind === 'checkRefused' && supportTarget && (
+          <WidgetActions>
+            <LinkButton variant="secondary" href={supportTarget.href}>{t('setup.review.openSupport')}</LinkButton>
+          </WidgetActions>
+        )}
+        {/* Under review: details for it go to Support. */}
+        {kind === 'review' && (
+          <Band actions={supportTarget ? <LinkButton variant="secondary" href={supportTarget.href}>{t('setup.review.openSupport')}</LinkButton> : undefined}>
+            {t('setup.review.support')}
+          </Band>
+        )}
+        {/* The hold has ended: the claim (the same send as Retry setup; one a minute, never resent blind). */}
+        {kind === 'heldClaim' && (
+          <WidgetActions>
+            <Button variant="primary" busy={retry.isPending} isDisabled={retry.locked} onPress={() => retry.mutate()}>
+              {t('setup.heldClaim.claim')}
+            </Button>
+            <Button variant="secondary" onPress={reread}>{t('setup.capacity.again')}</Button>
+          </WidgetActions>
+        )}
+        {(kind === 'capacity' || kind === 'held' || kind === 'heldEnded' || kind === 'review' || kind === 'emailChange') && (
           <div>
             <Button onPress={() => void onReread()}>{t('setup.capacity.again')}</Button>
           </div>
         )}
-        {(kind === 'mailbox' || kind === 'expired') && marketLink && (
+        {(kind === 'mailbox' || kind === 'expired' || kind === 'reviewDenied') && marketLink && (
           <div>
-            <Button variant="primary" onPress={toMarket}>
+            <Button variant={kind === 'reviewDenied' ? 'secondary' : 'primary'} onPress={toMarket}>
               {kind === 'expired' ? t('setup.rent') : t('setup.rentFirst')}
             </Button>
           </div>
@@ -133,46 +235,69 @@ export function SetupPanel({ kind, room = null, ageSec, polls, onReread, onResta
             {offers.rent && marketLink && <Button variant="secondary" onPress={toMarket}>{t('setup.rentFirst')}</Button>}
           </Row>
         )}
+        </>}
+        {unsent && !pending && !unknown && (
+          <OutcomeBanner kind="not_sent" error={unsent.data} actions={unsent === retry ? <TextButton onPress={() => retry.mutate()}>{t('setup.unsent.again')}</TextButton> : undefined} />
+        )}
         {retry.data?.code === 'COOLDOWN' && !pending && <OutcomeBanner kind="not_sent" title={t('setup.retryWait')} body={null} />}
+        {claimFailed && <OutcomeBanner kind="failed" error={retry.data} title={t('setup.heldClaim.failed')} body={null} />}
         {serverTrouble && <OutcomeBanner kind="failed" title={t('setup.redeem.trouble')} body={null} />}
         {(retry.blocked === 'support' || redeem.blocked === 'code') && (
           <OutcomeBanner kind="failed" title={t(retry.blocked === 'support' ? 'setup.blocked.support' : 'setup.blocked.code')} body={null} />
         )}
-        {pending && own && (
-          <OutcomeBanner
-            kind="pending"
-            onCheck={() => void own.recheck()}
-            onDismiss={() => {
-              if (own.hold) setConfirmDismiss({ which: own === retry ? 'retry' : 'redeem', hold: own.hold });
-            }}
-            dismissWarned
-          />
-        )}
-        {/* A pending lock with no recorded sender: still say so (Check again only; there is no change of ours to dismiss). */}
-        {pending && !own && !elsewhere && <OutcomeBanner kind="pending" onCheck={() => void (retry.locked ? retry.recheck() : redeem.locked ? redeem.recheck() : onReread())} />}
-        {pending && elsewhere && (
-          <Band tone="warn" actions={computersLink && <TextButton onPress={() => (computersLink.kind === 'hub' ? go(computers.list) : followPageLink(computersLink, go))}>{t('setup.elsewhere.open')}</TextButton>}>
-            {t('setup.elsewhere')}
-          </Band>
-        )}
-        <ConfirmDialog
-          overlayId="home-setup-dismiss"
-          isOpen={confirmDismiss !== null}
-          onOpenChange={(open) => {
-            if (!open) setConfirmDismiss(null);
-          }}
-          title={t('setup.dismiss.title')}
-          body={t('setup.dismiss.body')}
-          confirmLabel={t('setup.dismiss.confirm')}
-          tone="danger"
-          onConfirm={() => {
-            const shown = confirmDismiss;
-            setConfirmDismiss(null);
-            // Core frees it only while it is still that send (dismissOne bound to its hold).
-            if (shown && asked) void asked.dismiss(shown.hold);
-          }}
-        />
+        {/* A send that may have gone through: the page's band, with its warned Stop tracking only. */}
+        <HeldSetup />
       </div>
+  );
+  // The one card the page is about while it waits or runs the check: all of it shows, nothing scrolls inside it.
+  const tall = !unknown && (kind === 'waiting' || kind === 'checkWaiting' || kind === 'checkRequired' || kind === 'checkAhead' || kind === 'checkPhone' || kind === 'checkPassed' || kind === 'checkReview' || kind === 'checkRefused');
+  const art = !unknown && kind !== 'stalled' && kind !== 'reviewDenied' && kind !== 'checkRefused';
+  return (
+    <Widget size="l" title={unknown ? t('setupFailed.title') : t(`setup.${head}.title`)} tone={unknown || kind === 'stalled' ? 'warn' : undefined} tall={tall} className={s.setupPanel}>
+      {!unknown && kind === 'provisioning' && <Meter indeterminate size="fill" label={t(`setup.${head}.title`)} />}
+      {/* Waiting has the picture that moves (a place is being looked for); the others keep the still computer. */}
+      {/* A check card's content can open (Why do we ask this?, a running check's lines): it sits at the top, so it grows
+          downward. */}
+      {art ? <WorldArt variant={kind === 'waiting' ? 'waiting' : 'computer'} align={tall && kind !== 'waiting' ? 'start' : 'center'}>{body}</WorldArt> : body}
     </Widget>
+  );
+}
+
+type T = ReturnType<typeof useStrings<typeof strings>>;
+/** The line a check says in place of the state's body, or null while none runs (the state's body then). */
+function checkLineOf(c: ClaimCheckView, t: T): string | null {
+  switch (c.phase) {
+    case 'running': return t('setup.check.running', { code: c.matchCode ?? '' });
+    case 'failed': return t('setup.check.failed');
+    case 'limited': return c.retryAt ? t('setup.check.limited', { time: formatTime(c.retryAt) }) : t('setup.check.limitedNoTime');
+    case 'unavailable': return t('setup.check.unavailable');
+    case 'off': return t('setup.check.off');
+    case 'expired': return t('setup.check.expired');
+    default: return null;
+  }
+}
+
+/** The check's one press for the line shown: Start the check (not begun, or expired), Open the check again (running),
+ *  Try again (a try that did not go through, a check that could not start); none while it waits or is switched off.
+ *  On the phone step, I don't have a phone beside it. */
+function CheckActions({ kind, check, t }: { kind: SetupKind; check: ClaimCheckView; t: T }) {
+  const p = check.phase;
+  const main = p === 'running' ? 'openAgain' : p === 'failed' || p === 'unavailable' ? 'tryAgain' : p === 'idle' || p === 'starting' || p === 'expired' ? 'start' : null;
+  const phone = kind === 'checkPhone' && p !== 'off';
+  if (!main && !phone) return null;
+  return (
+    <WidgetActions>
+      {main && (
+        <Button variant="primary" busy={p === 'starting'} isDisabled={p === 'starting' || check.noPhoneSending === true}
+          onPress={() => { if (main === 'openAgain') openClaimCheck(); else void startClaimCheck(); }}>
+          {main === 'openAgain' ? t('setup.check.openAgain') : main === 'tryAgain' ? t('setup.check.tryAgain') : t('setup.check.start')}
+        </Button>
+      )}
+      {phone && (
+        <Button variant="secondary" busy={check.noPhoneSending === true} isDisabled={check.noPhoneSending === true || p === 'starting'} onPress={() => void reportNoPhone()}>
+          {t('setup.check.noPhone')}
+        </Button>
+      )}
+    </WidgetActions>
   );
 }

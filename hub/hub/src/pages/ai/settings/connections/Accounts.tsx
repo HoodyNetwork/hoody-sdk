@@ -1,7 +1,7 @@
 // AI → Settings → Connections → GitHub accounts: the realm's linked accounts on the top bar's
 // computer, which one is in use and whether GitHub still accepts it; add one with a device code, switch the one in use, log
 // one out. No session is needed: it loads at once. Every change is sent once; a lost answer is "may have gone through" with
-// Check again (a status read, nothing sent) until the account list shows it, or Stop waiting (C9). Logging out says what it
+// Check again (a status read, nothing sent) until the account list shows it, or Stop waiting. Logging out says what it
 // cannot reach: copies of the token in stopped computers or in folders no open chat uses stay until revoked on GitHub.
 // github.com only (no GitHub Enterprise Server host yet). Mounted in Connections by the /ai routes.
 import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useStrings, type RowActionEntry, type Tone, Widget } from '@kit';

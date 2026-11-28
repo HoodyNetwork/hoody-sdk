@@ -24,10 +24,18 @@ describe('usagePageOf', () => {
     expect(p.totals).toMatchObject({ calls: 1, input: 10, cachePct: 90.9 });
     expect(p).toMatchObject({ next: 3, more: true });
   });
-  it('an older agent\'s row without kind is a chat row', () => {
+  it('a row without kind, or with an empty or unknown one, makes the page unreadable (no older-agent shape is read)', () => {
     const w = wire();
     delete (w as Record<string, unknown>).kind;
-    expect(usagePageOf(page([w]))!.rows[0]!.kind).toBe('chat');
+    expect(usagePageOf(page([w]))).toBeNull();
+    expect(usagePageOf(page([wire({ kind: '' })]))).toBeNull();
+    expect(usagePageOf(page([wire({ kind: 'Chat' })]))).toBeNull();
+  });
+  it('cost_uncertain is a boolean when sent: anything else is unreadable; true and false keep their meaning', () => {
+    for (const v of ['true', 1, null, 'false']) expect(usagePageOf(page([wire({ cost_uncertain: v })]))).toBeNull();
+    expect(usagePageOf(page([wire({ cost_uncertain: true })]))!.rows[0]!.uncertain).toBe(true);
+    expect(usagePageOf(page([wire({ cost_uncertain: false })]))!.rows[0]!.uncertain).toBe(false);
+    expect(usagePageOf(page([wire()]))!.rows[0]!.uncertain).toBe(false);
   });
   it('any malformed row, total or cursor makes the page unreadable (never a shorter list)', () => {
     const bad: unknown[] = [
@@ -198,8 +206,17 @@ describe('rollupOf (usageByModel, Go field names)', () => {
   });
   it('reads snake_case too, and the by-account shape (Account, no Model)', () => {
     expect(rollupOf({ rollup: [{ model: 'm', provider: 'p', calls: 1, successes: 1, success_rate: 1, total_cost_usd: 0, avg_latency_ms: 5, cost_per_success_usd: 0 }] })![0]).toMatchObject({ model: 'm', successRate: 1 });
-    const acc = rollupOf({ rollup: [{ Provider: 'p', Account: 'acct-1', Calls: 2, Successes: 1, SuccessRate: 0.5, TotalCostUSD: 1, AvgLatencyMs: 1, CostPerSuccessUSD: 1 }] })!;
+    const acc = rollupOf({ rollup: [{ Provider: 'p', Account: 'acct-1', Calls: 2, Successes: 1, SuccessRate: 0.5, TotalCostUSD: 1, AvgLatencyMs: 1, CostPerSuccessUSD: 1 }] }, 'account')!;
     expect(acc[0]).toMatchObject({ account: 'acct-1', model: '' });
+  });
+  it('each endpoint\'s rows carry its own identity: an account-only row is not a by-model row, nor a model-only row a by-account one', () => {
+    const accountOnly = { Provider: 'p', Account: 'acct-1', Calls: 2, Successes: 1, SuccessRate: 0.5, TotalCostUSD: 1, AvgLatencyMs: 1, CostPerSuccessUSD: 1 };
+    expect(rollupOf({ rollup: [accountOnly] })).toBeNull();
+    expect(rollupOf({ rollup: [go()] }, 'account')).toBeNull();
+  });
+  it('more successes than calls is a contradiction: unreadable', () => {
+    expect(rollupOf({ rollup: [go({ Calls: 2, Successes: 3, SuccessRate: 1 })] })).toBeNull();
+    expect(rollupOf({ rollup: [go({ Calls: 3, Successes: 3, SuccessRate: 1 })] })).not.toBeNull();
   });
   it('an empty rollup is an empty table; anything malformed is unreadable', () => {
     expect(rollupOf({ rollup: [] })).toEqual([]);

@@ -1,6 +1,6 @@
 // held.ts: the held door. The GitHub run already writes before it sends, in a
 // stronger store than the journal's: core's holdAttempt record (compare-and-set, cross-tab, stamped "sending" before each POST).
-// Its create/turn/stop keys are repeated on Check under the SAME key (C9), which a journal key (admitted once ever) cannot do. So the
+// Its create/turn/stop keys are repeated on Check under the SAME key, which a journal key (admitted once ever) cannot do. So the
 // door has a second admission source, the run's hold, with the same ticket, guard, issuer and locks:
 //
 //   held.admit(op, holdId, version, tok)  synchronous. ONE tri-state read of the stored hold (attemptStored): the stored version is

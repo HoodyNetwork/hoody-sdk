@@ -1,0 +1,14 @@
+{
+  "tab": "Tampilan data",
+  "sec.server": "Mode server",
+  "sec.serverDesc": "Tampilan ini tidak memfilter data sendiri. Tampilan menunda pencarian hingga input berhenti selama 300 ms, menulis semua parameter ke URL, dan memberikan kueri ke halaman untuk mengambil data. Baris sebelumnya tetap terlihat saat hasil berikutnya dimuat (dengan bilah pemuatan ulang, tanpa kerangka pemuatan).",
+  "sec.query": "Kueri pengambilan data halaman",
+  "sec.queryDesc": "Isi view.query saat ini. Muat ulang halaman untuk mengambilnya kembali dari URL.",
+  "col.name": "Nama",
+  "col.state": "Status",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "Status",
+  "search": "Cari komputer",
+  "count": "{{count}} komputer"
+}

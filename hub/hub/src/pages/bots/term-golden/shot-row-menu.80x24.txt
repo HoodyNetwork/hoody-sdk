@@ -10,11 +10,11 @@
       · Runs the team day: tri│     Copy address                            │░█
       · atlas · Acme client · │     Open computer                           │░█
      Telegram Slack Discord  P│     Logs                                    │░█
-   L Ledger                   │  ■  Stop turn                               │░█
+   L Ledger                   │  ■  Stop reply                              │░█
      Stopped at its limit unti│─────────────────────────────────────────────│░█
       · Keeps the monthly numb│     Delete this Bot…                        │░█
      Only here in the Hub     └─────────────────────────────────────────────┘░█
- › S Support                                             ● Working          ⋯░▀
+ › S Support                                             ● Working          ⋯░
      … Working on it now                                                     ░
       · Answers questions about the shop and drafts replies                  ░
       · atlas · Acme client · Model Hoody Free                               ░

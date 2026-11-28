@@ -20,5 +20,5 @@
  │Create one for any web port, for example port                              │
  │3000 as my-shop. Nothing needs to be running on                            │
  │it yet.                                                                    │
- │▸ How do I use my own domain?                                              │
+ │  ▸ How do I use my own domain?                                            │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

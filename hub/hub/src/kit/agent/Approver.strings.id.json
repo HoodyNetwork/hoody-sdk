@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "Persetujuan chat ini ditangani jendela lain.",
+  "approver.takeOver": "Ambil alih",
+  "approver.stillHeld": "Persetujuan masih ditangani jendela lain. Coba lagi setelah jendela itu ditutup atau tidak aktif selama beberapa menit.",
+  "approver.required": "Jendela ini harus mengambil alih persetujuan chat ini dulu.",
+  "approver.invalid": "Jendela lain kini menangani persetujuan chat ini.",
+  "approver.expired": "Hak jendela ini untuk menangani persetujuan sudah kedaluwarsa. Ambil alih lagi."
+}

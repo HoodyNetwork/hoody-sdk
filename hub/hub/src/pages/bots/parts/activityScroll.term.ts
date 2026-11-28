@@ -3,8 +3,9 @@
 // scroller is the engine scroll box around the log (the page's Scroll), answered in the web's px (one row = 16 px, the
 // compat element's getBoundingClientRect rule) so the pure follow rule keeps its web values (FOLLOW_LINE 24 px = 1.5
 // rows). There is no document to hear: scroll and size changes come from the engine scroll box's own events.
-// Load older's anchor (rowTopIn) and the card measure's visible part (visibleOf, the scroll's viewport) keep their simple
-// forms. The chat box's focus is no search here: the tab holds the box's own input (chatBox.ts), on both.
+// Load older's anchor is the engine scroll box's own (keepRowInPlace): the terminal lays out after the log's effects run,
+// so a place read there (rowTopIn) would be the layout before. The card measure's visible part (visibleOf, the scroll's
+// viewport) keeps its simple form. The chat box's focus is no search here: the tab holds the box's own input (chatBox.ts), on both.
 import type * as Web from './activityScroll';
 
 export { FOLLOW_LINE, SHOW_GAP, atEnd, noteSeen, toEnd } from './activityScroll.pure';
@@ -56,6 +57,24 @@ export const visibleOf: typeof Web.visibleOf = (col) => {
   return b ? { top: b.viewport.y * ROW_PX, bottom: (b.viewport.y + b.viewport.height) * ROW_PX } : null;
 };
 export const rowTopIn: typeof Web.rowTopIn = () => undefined;
+/**
+ * The engine scroll box keeps the row's node where it is on screen through each layout (its own anchor) until released.
+ * The release lets go once the layout in progress is done, so rows drawn above the row in the same frame are anchored.
+ */
+export const keepRowInPlace: typeof Web.keepRowInPlace = (col, seq) => {
+  const b = boxOf(scrollerOf(col)) as (EngineBox & { anchor?(n: unknown): () => void }) | null;
+  const node = nodeOf(col?.querySelector<HTMLElement>(`li[data-seq="${seq}"]`) ?? null);
+  if (!b || b.isDestroyed === true || !node || typeof b.anchor !== 'function') return () => undefined;
+  const release = b.anchor(node);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (b.isDestroyed === true) return;
+    if (typeof b.afterLayout === 'function') b.afterLayout(release);
+    else release();
+  };
+};
 export const bringTopIntoView: typeof Web.bringTopIntoView = () => false;
 export const isScrollOf: typeof Web.isScrollOf = (e, sc) => e.target === sc;
 

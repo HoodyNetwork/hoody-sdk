@@ -105,7 +105,7 @@ export function fixtureApi(world: World): LogsApi {
     if (scope === 'realm') {
       return read('changes', o, () => {
         const rows = world.changes || [];
-        return { data: slice(rows, Number(q.offset || 0), Number(q.limit || 500)) };
+        return { data: { events: slice(rows, Number(q.offset || 0), Number(q.limit || 500)), pagination: { total: rows.length } } };
       });
     }
     return read('account', o, () => {

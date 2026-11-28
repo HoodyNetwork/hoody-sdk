@@ -3,13 +3,14 @@
 // "Try again"; there is no fail-open, whatever record is stored. No answer is "Can't reach Hoody"; an answer that is not
 // the config is Hoody's side and says so, never "check your connection". A file below `hub_file_min` shows the
 // out-of-date state with the download on the same Hoody, and no sign-in.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Origin from '@core/origin';
 import type { HubConfigRead } from '@core/origin';
 import { HUB_FILE_BUILD } from './build';
+import { PUBLIC_BAR, pageControls, signInCard } from './testCard';
 
-const ORIGIN = 'https://api.hoody.test';
+const ORIGIN = 'https://api.cloud.test';
 
 const m = vi.hoisted(() => ({
   read: vi.fn<(origin: string) => Promise<HubConfigRead>>(),
@@ -22,9 +23,10 @@ vi.mock('./device', () => ({ startDeviceSignIn: m.device }));
 
 const { FirstRun } = await import('./FirstRun');
 
-const ok = (fileMin: number | null): HubConfigRead => ({ ok: true, realmApiDomain: 'api.hoody.test', proxyDomain: 'computers.hoody.test', fileMin });
+const ok = (fileMin: number | null): HubConfigRead => ({ ok: true, realmApiDomain: 'api.cloud.test', proxyDomain: 'computers.cloud.test', fileMin });
 const inputs = () => document.querySelectorAll('input, textarea').length;
-const buttons = () => screen.queryAllByRole('button');
+// The card's own buttons: the light / dark switch stands outside it, on every screen.
+const buttons = () => within(signInCard()).queryAllByRole('button');
 
 beforeEach(() => {
   m.read.mockReset();
@@ -50,6 +52,8 @@ describe('the config read comes first', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in');
     expect(inputs()).toBe(0);
     expect(buttons()).toHaveLength(0);
+    // The whole page, not only the card: the light / dark switch and the Hoody bar, nothing else.
+    expect(pageControls()).toEqual({ buttons: ['Dark theme'], links: PUBLIC_BAR, fields: 0 });
     expect(m.set).not.toHaveBeenCalled();
     await act(async () => { answer(ok(HUB_FILE_BUILD)); });
     await waitFor(() => { expect(screen.getByLabelText(/^Password/)).toBeInTheDocument(); });
@@ -59,7 +63,7 @@ describe('the config read comes first', () => {
     await show(ok(HUB_FILE_BUILD));
     expect(m.read).toHaveBeenCalledWith(ORIGIN);
     expect(m.set).toHaveBeenCalledTimes(1);
-    expect(m.set).toHaveBeenCalledWith({ origin: ORIGIN, realmApiDomain: 'api.hoody.test', proxyDomain: 'computers.hoody.test' });
+    expect(m.set).toHaveBeenCalledWith({ origin: ORIGIN, realmApiDomain: 'api.cloud.test', proxyDomain: 'computers.cloud.test' });
     await waitFor(() => { expect(screen.getByLabelText(/^Password/)).toBeInTheDocument(); });
     cleanup();
     m.set.mockClear();
@@ -80,6 +84,8 @@ describe('the config read comes first', () => {
       expect(inputs()).toBe(0);
       expect(buttons()).toHaveLength(1);
       expect(screen.getByRole('button', { name: /^Try again$/ })).toBeInTheDocument();
+      // The whole page: the switch, the one recovery action, the bar.
+      expect(pageControls()).toEqual({ buttons: ['Dark theme', 'Try again'], links: PUBLIC_BAR, fields: 0 });
       expect(m.set).not.toHaveBeenCalled();
       expect(m.device).not.toHaveBeenCalled();
       m.read.mockResolvedValue(ok(HUB_FILE_BUILD));
@@ -116,6 +122,8 @@ describe('a file below the floor', () => {
     expect(link).toHaveAttribute('href', `${ORIGIN}/auth/hoody-hub.html`);
     expect(inputs()).toBe(0);
     expect(buttons()).toHaveLength(0);
+    // The whole page: the switch, the download, the bar.
+    expect(pageControls()).toEqual({ buttons: ['Dark theme'], links: [['Download the current Hub', `${ORIGIN}/auth/hoody-hub.html`], ...PUBLIC_BAR], fields: 0 });
     expect(m.set).not.toHaveBeenCalled();
     expect(m.device).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-// Vitest: the Home widget in its fixture states: balance and servers, the C9 rule (unknown is never 0 or "none"),
+// Vitest: the Home widget in its fixture states: balance and servers, the unknown-outcome rule (unknown is never 0 or "none"),
 // View all, and the framed Hub that reads nothing.
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

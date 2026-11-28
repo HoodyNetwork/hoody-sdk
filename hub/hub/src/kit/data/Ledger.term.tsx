@@ -9,7 +9,7 @@ import strings from './Ledger.strings.en.json';
 
 export type { LedgerRow, LedgerAttach, LedgerProps, ShortcutTableRow, ShortcutTableGroup, ShortcutTableProps } from './Ledger';
 
-function Amount({ children, bold, colour }: { children: ReactNode; bold?: boolean; colour: 'ink' | 'muted' | 'warn' }): ReactElement {
+function Amount({ children, bold, colour }: { children: ReactNode; bold?: boolean; colour: 'ink' | 'muted' | 'warn' | 'ok' }): ReactElement {
   return typeof children === 'string' || typeof children === 'number'
     ? <Text colour={colour} bold={bold}>{cleanText(String(children))}</Text>
     : <Box dir="row" shrink={0}>{children}</Box>;
@@ -19,11 +19,12 @@ export const Ledger: typeof Web.Ledger = ({ rows, total, attach }) => (
   <Box dir="column" shrink={0}>
     {rows.map((r) => {
       const colour = r.tone === 'warn' ? 'warn' : r.tone === 'muted' ? 'muted' : 'ink';
+      // A saving: only its amount takes the positive colour (web: .ok .amount); its label and minus sign say it in mono.
       return (
         <Box key={r.id} dir="column" shrink={0}>
           <Box dir="row" gap={2} justify="between">
             <Text colour={colour === 'ink' ? 'ink' : colour} shrink={1}>{r.tone === 'warn' ? '! ' : ''}{cleanText(r.label)}</Text>
-            <Amount colour={colour}>{r.amount}</Amount>
+            <Amount colour={r.tone === 'ok' ? 'ok' : colour}>{r.amount}</Amount>
           </Box>
           {r.note !== undefined && <Box dir="row" pad={{ left: 2 }}>{typeof r.note === 'string' ? <Text colour="muted">{cleanText(r.note)}</Text> : r.note}</Box>}
         </Box>

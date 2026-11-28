@@ -1,5 +1,6 @@
 // Pure functions of the home page (no React, no I/O): easy to unit-test.
-import { computerState, type ComputerState } from '@core';
+import { computerState, type ComputerDisplayState, type ComputerState } from '@core';
+import { tokenListOf } from '@core/pure';
 import type { Overview, SetupKind } from './data';
 
 /** Setup states poll for a new computer every POLL_MS, at most POLLS times, then say they stalled. */
@@ -18,6 +19,15 @@ const MILESTONES: readonly MilestoneId[] = ['computer', 'key'];
 /** A fact is true, false, or null while it is unknown (a failed read is "unknown", never "none"). */
 export type Fact = boolean | null;
 export type Facts = Readonly<Record<MilestoneId, Fact>>;
+
+/** How many API keys a token-list answer holds (at least), read by the Keys page's own rule (@core/pure tokenListOf):
+ *  an answer Keys refuses (a malformed or repeated id, a bad `truncated`), or a cut list with no rows, is null
+ *  (unreadable), never 0 ("none yet") nor a count of rows Keys would not show. A cut list holds at least its rows. */
+export function keyCountOf(r: unknown): number | null {
+  const list = tokenListOf(r);
+  if (!list || (list.truncated && list.rows.length === 0)) return null;
+  return list.rows.length;
+}
 
 /** A fact seen true stays true, so a tick never flickers off when a later read fails. */
 export function latchFacts(previous: Facts, next: Facts): Facts {
@@ -112,7 +122,8 @@ export function effectiveSetup(kind: SetupKind, polls: number): SetupKind {
 // ── Welcome (onboarding): observed, dismissed, re-opened ──────────────────────────────────────
 
 /** The setup states of a new account getting its first computer. An expired trial is an old account. */
-const FIRST_RUN: readonly SetupKind[] = ['provisioning', 'stalled', 'invite', 'inviteFailed', 'capacity', 'mailbox'];
+const FIRST_RUN: readonly SetupKind[] = ['provisioning', 'stalled', 'invite', 'inviteFailed', 'waiting', 'capacity', 'mailbox', 'review', 'reviewDenied', 'held', 'heldEnded', 'heldClaim',
+  'checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];
 
 /**
  * The account is being onboarded only when Home saw its initial setup (no computer yet, a first-run setup state as
@@ -125,12 +136,13 @@ export function observesOnboarding(o: { mode: HomeMode; setup: SetupKind | undef
 }
 
 /**
- * The Welcome panel (value line, Open, how it fits together, first steps) shows for an account session on a
- * computer-ready mode while onboarding and not hidden, or while asked for (?intro=1). Setup shows its own
- * "how it fits together" under the setup panel instead.
+ * The Welcome panel (value line, Open, the tour) shows for an account session while onboarding and not hidden, or
+ * while asked for (?intro=1). That includes setup: an account with no computer at all (setup is entered only on the
+ * account-wide empty proof, Overview.accountEmpty) sees the panel map-only, without a card, under the
+ * setup panel that keeps the state's own action.
  */
 export function welcomeVisible(o: { account: boolean; mode: HomeMode; onboarding: boolean; introHidden: boolean; asked: boolean }): boolean {
-  if (!o.account || o.mode === 'setup' || o.mode === 'shared-empty') return false;
+  if (!o.account || o.mode === 'shared-empty') return false;
   return o.asked || (o.onboarding && !o.introHidden);
 }
 
@@ -147,10 +159,35 @@ export function homeState(status: unknown): ComputerState {
   return beingMade(status) ? 'starting' : computerState(status);
 }
 
-/** The context line's word and dot for the shown computer's state: each state has its own word; only a computer read
- *  as stopped is called stopped. */
-export function contextState(state: ComputerState): { key: `context.${ComputerState}`; tone: 'ok' | 'neutral' | 'info' | 'warn' } {
-  return { key: `context.${state}`, tone: state === 'running' ? 'ok' : state === 'starting' ? 'info' : state === 'attention' ? 'warn' : 'neutral' };
+const CONTEXT_TONE = {
+  running: 'ok',
+  stopped: 'neutral',
+  paused: 'neutral',
+  failed: 'danger',
+  starting: 'info',
+  gone: 'neutral',
+  reinstalled: 'neutral',
+  attention: 'warn',
+} as const satisfies Record<ComputerDisplayState, 'ok' | 'neutral' | 'info' | 'warn' | 'danger'>;
+
+/** How the Welcome offers Open: the screen's primary on a ready Home, unless another control holds it (secondary:
+ *  the Your computer card's Start or Resume, Customize with every card hidden); none without a shown computer
+ *  (pick-one's chooser, an empty realm's Get a computer). */
+export function welcomeOpenAction(o: { mode: HomeMode; computer?: { displayState: ComputerDisplayState }; emptyDashboard: boolean; startShown: boolean }): 'primary' | 'secondary' | 'none' {
+  if (o.mode !== 'ready' || !o.computer) return 'none';
+  return o.emptyDashboard || o.startShown ? 'secondary' : 'primary';
+}
+
+/** The Your computer card offers its own primary Start or Resume: the card is on the dashboard and the shown computer
+ *  is stopped or paused (computers/widget.tsx draws the button for exactly those two). */
+export function startShownFor(o: { widgetShown: boolean; computer?: { displayState: ComputerDisplayState } }): boolean {
+  return o.widgetShown && (o.computer?.displayState === 'stopped' || o.computer?.displayState === 'paused');
+}
+
+/** The context line's (and the Welcome card's) word and dot for the shown computer's state: each display state has its
+ *  own word and the Computers page's tone, so Home and the Your computer card say the same (Paused, Failed). */
+export function contextState(state: ComputerDisplayState): { key: `context.${ComputerDisplayState}`; tone: (typeof CONTEXT_TONE)[ComputerDisplayState] } {
+  return { key: `context.${state}`, tone: CONTEXT_TONE[state] };
 }
 
 /**
@@ -467,22 +504,18 @@ export function stepFocus(current: number, count: number, key: string): number {
 /** The fresh answers of a read-back, per read: [the computers query's `{ rows, whole }` per fresh list, setup states per fresh read]. */
 type Answers = readonly (readonly unknown[])[];
 type Verdict = 'applied' | undefined;
-// Any row proves a computer, whole list or not.
-const rowsOf = (answer: unknown): unknown => (answer && typeof answer === 'object' ? (answer as { rows?: unknown }).rows : undefined);
-const hasComputer = (answers: Answers): boolean =>
-  (answers[0] ?? []).some((answer) => {
-    const rows = rowsOf(answer);
-    return Array.isArray(rows) && rows.length > 0;
-  });
-const setupKinds = (answers: Answers): string[] =>
-  (answers[1] ?? []).map((s) => (s && typeof s === 'object' ? (s as { kind?: unknown }).kind : undefined)).filter((k): k is string => typeof k === 'string');
-
-/** Retry: a computer row exists. A list that is still empty, or the same setup state, proves nothing. */
-export function retryProves(_identity: unknown, answers: Answers): Verdict {
-  return hasComputer(answers) ? 'applied' : undefined;
+/** Retry: nothing read today proves it, the Computers page's rule for the same lock (it sends Retry with no proof). A
+ *  computer in the list can be one no retry made (a paid server, a share, one made before), and the setup state moves
+ *  for other reasons too. A lost retry stays held until the person's warned Stop tracking (HeldSetup, shown in every
+ *  view of Home). */
+export function retryProves(_identity: unknown, _answers: Answers): Verdict {
+  return undefined;
 }
 
-/** Redeem: a computer row exists, or the setup state is no longer "invite" (the code was taken). */
-export function redeemProves(_identity: unknown, answers: Answers): Verdict {
-  return hasComputer(answers) || setupKinds(answers).some((k) => k !== 'invite') ? 'applied' : undefined;
+/** Redeem: nothing read today proves it, the Computers page's rule. A computer in the list can be one no code made (a
+ *  paid server, a share, one made before), and the setup state moves past the code for any unlock (another code, the
+ *  gate switched off, a grant) or was already past it before the send. A lost redeem stays held until the person's
+ *  warned Stop tracking (HeldSetup, shown in every view of Home). */
+export function redeemProves(_identity: unknown, _answers: Answers): Verdict {
+  return undefined;
 }

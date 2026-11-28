@@ -2,7 +2,7 @@
 // and removes every later message; it cannot be undone. The dialog is the item's own confirm, mounted by the turn menu outside its
 // popover so it survives the popover closing.
 //
-// C9: the trim is sent once. A 200 {status:'ok', outcome:'done'} is the daemon's own correlated result and is done. A 202 pending,
+// The trim is sent once. A 200 {status:'ok', outcome:'done'} is the daemon's own correlated result and is done. A 202 pending,
 // a lost answer or a 5xx without `trim_failed` is "may have gone through": the attempt is a record keyed by its chat and computer
 // (trimAttempts.ts) that outlives the dialog and the menu, and only Check again settles it, by reading the CAPTURED chat's whole
 // transcript through the Api that sent the trim. The read proves "done" only when the chat has EXACTLY the kept turns (turn + 1);

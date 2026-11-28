@@ -5,7 +5,7 @@
 // exists (a draft, a first message on its way) the column the dock always had is drawn instead.
 //
 // What the dock's column did that the kit's transcript has no place for stays the dock's, read from the engine's own rules and acting on
-// the engine: the hooks card with its working link to the Agent app (above the transcript); Check status / Stop tracking for a message
+// the engine: the hooks card (above the transcript); Check status / Stop tracking for a message
 // still Queued or of unknown outcome, Check again after a turn whose end could not be read, and the way on after a failure Retry cannot
 // help (a new conversation, the models page); the shell jobs the chat runs (all between the transcript and the composer). The dock draws
 // its own bands for reaching the computer, so the transcript's "reach" line is not drawn a second time. The column's two hidden live
@@ -95,7 +95,6 @@ export interface DockSessionProps {
   conv: ConvRef | null;
   /** The page's words for where the chat runs. */
   host: Host;
-  agentUrl: string;
   typing: boolean;
   empty: ReactNode;
   /** A band above the transcript (cannot reach, connection lost). */
@@ -187,7 +186,7 @@ function Announce({ snap, t }: { snap: Snapshot; t: ReturnType<typeof useStrings
 }
 
 /** The dock's transcript over a given source (the part DockSession adds the source to). */
-export function DockSessionView({ source, eng, agentUrl, typing, empty, top, turnMenu, onTakeBack }: DockSessionProps & { source: ActiveSource }) {
+export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onTakeBack }: DockSessionProps & { source: ActiveSource }) {
   const t = useStrings(strings);
   const snap = useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
   const engSnap = useSnapshotOf(eng);
@@ -196,11 +195,11 @@ export function DockSessionView({ source, eng, agentUrl, typing, empty, top, tur
   const [ref, size] = useSizeClass<HTMLDivElement>('s');
   const stops = useMemo(() => source.shellJobs?.() ?? null, [source]);
   const hooks = split.held(snap);
-  const above = hooks || top ? <>{top}{hooks && <HooksHeld agentUrl={agentUrl} t={t} />}</> : undefined;
+  const above = hooks || top ? <>{top}{hooks && <HooksHeld t={t} />}</> : undefined;
   return (
     <div ref={ref} className={s.dockSession}>
       {above}
-      <SessionView source={split.view} size={size} agentUrl={agentUrl} typing={typing} empty={empty} turnMenu={turnMenu} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
+      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
       {engSnap ? <Tail eng={eng} snap={engSnap} stops={stops} t={t} /> : stops && <Jobs stops={stops} />}
       {engSnap && <Announce snap={engSnap} t={t} />}
     </div>

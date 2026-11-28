@@ -1,6 +1,6 @@
 // Delete selected: the records picked on the shown page of one store (memories, lessons or observations; a slot
 // deletes one at a time, by name) go in one DELETE /memory/items with their ids, behind a question. It is sent once
-// (C9): a lost or unknown answer (a 2xx without status ok and a deleted count, or any 5xx: the agent deletes in chunks
+//: a lost or unknown answer (a 2xx without status ok and a deleted count, or any 5xx: the agent deletes in chunks
 // of 500 ids, and a chunk that fails after an earlier one committed leaves some deleted and the rest unknown) is held,
 // this store's only, until Check again reads every record back and all of them are gone from a realm the agent still
 // serves (manyProved), or the person presses Stop tracking. A Check again that finds only some gone says how many and

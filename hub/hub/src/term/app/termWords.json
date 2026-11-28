@@ -74,7 +74,8 @@
     "edit.why.a": "A value is saved exactly as typed, line breaks included. Encrypting happens on this device; tools then need the password. Metadata is not encrypted.",
     "value.why.a": "The value is read only when you press Show value or Copy; hiding it or closing the entry clears it. An encrypted value's password stays on this device.",
     "import.body": "Paste KEY=VALUE lines. The next step shows names only.",
-    "subtitle": "Tokens, passwords and settings your tools and agents read by name. The list shows only names."
+    "subtitle": "Tokens, passwords and settings your tools and agents read by name. The list shows only names.",
+    "export.saveRefused": "This device couldn't save the file. Nothing was saved. Try again."
   },
   "pages/keys/strings.en.json": {
     "share.allEmpty.body": "A share is for one realm. Choose a realm from the realm menu at the top (Alt+R), or pick one when you make it.",
@@ -156,8 +157,14 @@
   "pages/ai/strings.en.json": {
     "rules.checked.allRealms.body": "Rules, hooks and Stop everything each belong to one realm. Choose one from the realm menu at the top (Alt+R).",
     "rules.checked.allRealms.bodyPick": "Rules, hooks and Stop everything each belong to one realm. Pick one here, or from the realm menu at the top (Alt+R).",
-    "claude.typedLogin": "The sign-in command is running in a terminal on the computer. Open it with Open outside the Hub, then finish signing in on the page Claude opens or prints; this page sees when you are signed in.",
+    "claude.typedLogin": "The sign-in command is running in a terminal on the computer. Open the sign-in page, sign in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This page sees when you are signed in.",
     "claude.typedInstall": "The install command is running in a terminal on the computer: Open outside the Hub shows it. This page sees when it is done.",
+    "claude.opening": "Opening a terminal on the computer. The command is typed as soon as it is ready.",
+    "claude.linkNone": "The sign-in link has not shown up yet. Open outside the Hub shows the terminal, where you can follow it; or look again in a moment.",
+    "claude.codeTyped": "The code is typed in the terminal, but Enter was not pressed. Use Open outside the Hub and press Enter there to finish.",
+    "claude.codeFailed": "The terminal did not take the code, so nothing was typed. Paste it again, or use Open outside the Hub and paste it into the terminal yourself.",
+    "claude.codeUnknown": "The code may have reached the terminal, but its answer did not arrive. Use Open outside the Hub: if you see the code in the terminal, press Enter there. Then use Check again: it reads Claude Code's sign-in on this computer.",
+    "claude.codeNoPrompt": "The terminal is not asking for the code right now, so nothing was typed. Open outside the Hub shows it: wait until it shows \"Paste code here\", then send the code again.",
     "def.notHeld": "Nothing was sent: this device could not keep track of the change. Try again in a moment.",
     "ep.holdNotKept": "This device could not remember the pending endpoint. Stay on this page until it is confirmed.",
     "err.reload": "That did not work. Quit the Hub, start it again and try again.",
@@ -230,7 +237,8 @@
     "noRealm": "Choose one realm from the realm menu at the top (Alt+R) to copy between its computers."
   },
   "pages/ai/new/NewChat.strings.en.json": {
-    "band.pickRealm": "Pick one realm from the realm menu at the top (Alt+R) to start a chat. A chat runs in one realm."
+    "band.pickRealm": "Pick one realm from the realm menu at the top (Alt+R) to start a chat. A chat runs in one realm.",
+    "send.prefsLocked": "Your saved choices could not be opened on this device. Choose approvals in Options to start."
   },
   "pages/ai/settings/connections/Mcp.strings.en.json": {
     "allRealms": "Pick one realm from the realm menu at the top (Alt+R) to see its MCP servers.",

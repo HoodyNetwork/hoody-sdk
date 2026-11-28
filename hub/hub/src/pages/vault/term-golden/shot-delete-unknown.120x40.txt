@@ -20,21 +20,21 @@ On this computer       │  │   [Stop tracking]
 Account                │  │ │ Protect with a password         [Encrypt…]                                           │ │█
  Plans & Billing       │  │ │ No encryption is recorded for                                                        │ │█
  Referrals             │  │ │ this entry. To protect this                                                          │ │█
- Keys and tokens       │  │ │ value with a password, use                                                           │ │█
- API                   │  │ │ Replace value and tick Encrypt                                                       │ │█
- Notifications      26 │  │ │ with a password.                                                                     │ │█
- Account               │  │ │                                                                                      │ │█
-                       │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Guide                 │                                                                                              █
- Support               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ Metadata                                                                                 │█
+ Keys and tokens       │  │ │ value with a password, press                                                         │ │█
+ API                   │  │ │ Encrypt.                                                                             │ │█
+ Notifications      26 │  │ │                                                                                      │ │█
+ Account               │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ + Rent servers        │                                                                                              █
+ Guide                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Support               │  │ Metadata                                                                                 │█
                        │  │ owner  ops                                                                               │█
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                              █
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
                        │  │ Value                                                                                    │█
-                       │  │ Value                                                                                    │
-                       │  │ │ •••••••••••• (Not read yet) [Show value] [Copy value]                                  │
+                       │  │ Value                                                                                    │█
+                       │  │ │ •••••••••••• (Not read yet) [Show value] [Copy value]                                  │█
                        │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                  │
+                       │  │                                                                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

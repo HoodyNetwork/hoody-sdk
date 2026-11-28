@@ -1,6 +1,7 @@
 // Pure functions of the guide page (no React, no I/O): the door table, template filling, address
 // building and masking, section navigation, and the stored-state parser.
 import { cliCommand, currentPlatformHosts, platformText, type CodeLine, type PlatformHosts } from '@kit';
+import type { ComputerState } from '@core';
 import { KIT_PROGRAMS, type KitProgramKey } from '../computers/links';
 
 // ── Sections ───────────────────────────────────────────────────────────────────────
@@ -50,7 +51,8 @@ export interface GuideComputer {
   /** Server display name, e.g. "n12 Singapore". */
   serverName?: string;
   flag?: string;
-  running: boolean;
+  /** Its status in core's four buckets (computerState): never only running or not. */
+  state: ComputerState;
   /** SSH host name of the computer, when it has one. */
   ssh?: string;
 }
@@ -78,25 +80,6 @@ function isHost(v: unknown): v is string {
   return typeof v === 'string' && HOST_RE.test(v);
 }
 
-/**
- * Fills {c} {p} {node} {domain} {label} from facts. A fact that is missing or not a plain host
- * label is never filled in: the whole line comes back empty and the caller says why.
- */
-export function fillTemplate(tpl: string, f: Pick<GuideFacts, 'computer' | 'domain' | 'botLabel'>): string {
-  let missing = false;
-  const out = tpl.replace(/\{(c|p|node|domain|label)\}/g, (_m, k: string) => {
-    const v: unknown =
-      k === 'c' ? f.computer?.id : k === 'p' ? f.computer?.project : k === 'node' ? f.computer?.node : k === 'domain' ? f.domain : f.botLabel;
-    const ok = typeof v === 'string' && (k === 'domain' ? HOST_RE.test(v) : k === 'label' ? LABEL_RE.test(v) : ID_RE.test(v));
-    if (!ok) {
-      missing = true;
-      return '';
-    }
-    return v;
-  });
-  return missing ? '' : out;
-}
-
 // ── Doors (commands are identical in every language; hoody.com
 // and its hosts are pointed at the platform the Hub runs on when a door is resolved) ──
 
@@ -120,7 +103,6 @@ export type CapId =
   | 'sshHoody'
   | 'sshComputer'
   | 'openHoody'
-  | 'openComputer'
   | 'botAddress'
   | 'mcpAddress'
   | 'openaiBase'
@@ -200,7 +182,8 @@ export const DOORS: readonly Door[] = [
   { id: 'boturl', lines: [tpl('https://{label}.hoody.bot', 'botAddress')] },
   { id: 'chat', lines: [{ kind: 'path' }] },
   { id: 'ssh', lines: [cmd('ssh hoody.com', 'sshHoody'), { kind: 'ssh', cap: 'sshComputer' }] },
-  { id: 'browser', lines: [cmd('https://hub.hoody.com', 'openHoody'), tpl('https://{p}-{c}-agent-1.{node}.{domain}', 'openComputer')] },
+  // The Hub only: a computer's agent is talked to in the Hub's own AI page, never at an address of its own.
+  { id: 'browser', lines: [cmd('https://hub.hoody.com', 'openHoody')] },
 ];
 
 /** Doors with a Bot behind them: they fill from the account's working Bot URL. */
@@ -312,57 +295,4 @@ export function maskAddress(url: string, ids: readonly string[]): string {
 export function docsUrl(base: string, path: string): string {
   if (!/^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(base) || !/^\/[a-z0-9/_-]*$/i.test(path)) return '';
   return `${base.replace(/\/+$/, '')}${path}`;
-}
-
-// ── Per-account guide state (hub_guide_v1), read fail-closed ───────────────────────
-
-export interface GuideEntry {
-  seen: 0 | 1;
-  s2: 0 | 1;
-  hid: 0 | 1;
-  door: DoorId | '';
-  done: Record<'computer' | 'ask' | 'key' | 'bot', 0 | 1>;
-  at: number;
-}
-
-const UID_RE = /^(?!__proto__$)[A-Za-z0-9_-]{1,64}$/;
-const MAX_ACCOUNTS = 8;
-const DONE_KEYS = ['computer', 'ask', 'key', 'bot'] as const;
-
-function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
-/** One entry, member by member: a damaged value can only show the landing again or untick a step. */
-export function cleanEntry(e: unknown): GuideEntry {
-  const r = isObj(e) ? e : {};
-  const d = isObj(r.done) ? r.done : {};
-  const done = { computer: 0, ask: 0, key: 0, bot: 0 } as GuideEntry['done'];
-  for (const k of DONE_KEYS) done[k] = d[k] === 1 ? 1 : 0;
-  const door = typeof r.cl === 'string' && isDoor(r.cl) ? r.cl : '';
-  return {
-    seen: r.seen === 1 ? 1 : 0,
-    s2: r.s2 === 1 ? 1 : 0,
-    hid: r.hid === 1 ? 1 : 0,
-    door,
-    done,
-    at: typeof r.at === 'number' && Number.isFinite(r.at) && r.at > 0 ? r.at : 0,
-  };
-}
-
-/** The stored document: accounts with a valid id, newest first, at most eight. */
-export function parseGuideState(raw: string | null): Record<string, GuideEntry> {
-  let doc: unknown;
-  try {
-    doc = raw ? JSON.parse(raw) : null;
-  } catch {
-    return {};
-  }
-  if (!isObj(doc) || doc.v !== 1 || !isObj(doc.a)) return {};
-  const entries = Object.entries(doc.a)
-    .filter(([uid]) => UID_RE.test(uid))
-    .map(([uid, e]) => [uid, cleanEntry(e)] as const)
-    .sort((a, b) => b[1].at - a[1].at)
-    .slice(0, MAX_ACCOUNTS);
-  return Object.fromEntries(entries);
 }

@@ -11,11 +11,13 @@
 //     and write, so it cannot wait for a lazy load); loadCatalog() hands it over as a promise.
 import catalogJson from './catalog.ui.json';
 
-/** The programs a tile can show, in picker order. The first five are first-class (full option panels of their
- *  own); code, sqlite and notes have smaller panels of their own (options/model.ts). */
-export const TILE_PROGRAMS = ['agent', 'terminal', 'display', 'files', 'browser', 'code', 'sqlite', 'notes'] as const;
+/** The programs a tile can show, in picker order. The first four are first-class (full option panels of their
+ *  own); code, sqlite and notes have smaller panels of their own (options/model.ts). The SDK catalogue's agent kit is
+ *  left out on purpose: the Board shows the agent as the Hub's own conversation (a conversation tile), never as the
+ *  agent's own page, so trimCatalog keeps nothing of it. */
+export const TILE_PROGRAMS = ['terminal', 'display', 'files', 'browser', 'code', 'sqlite', 'notes'] as const;
 export type TileProgram = (typeof TILE_PROGRAMS)[number];
-export const FIRST_CLASS: readonly TileProgram[] = ['agent', 'terminal', 'display', 'files', 'browser'];
+export const FIRST_CLASS: readonly TileProgram[] = ['terminal', 'display', 'files', 'browser'];
 
 export function isTileProgram(p: unknown): p is TileProgram {
   return typeof p === 'string' && (TILE_PROGRAMS as readonly string[]).includes(p);

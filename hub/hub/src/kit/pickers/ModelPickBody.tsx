@@ -25,6 +25,7 @@ import { Button } from '../controls/Button';
 import { FilterChips, type FilterChip, type FilterOption } from '../data/FilterChips';
 import { fold as kitFold } from '../data/DataTableViewLogic';
 import { SearchField } from '../forms/fields';
+import { formatNumber } from '../format';
 import { useIsPhone } from '../overlays/Overlays';
 import { Band } from '../states/Band';
 import { Skeleton } from '../states/States';
@@ -231,7 +232,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
   // The live region: the count once the results settle, LIVE_DELAY_MS after they commit, never on every key.
   useEffect(() => {
     if (!view) return;
-    const timer = setTimeout(() => setLive(t('mp.countLive', { shown: view.matched.toLocaleString(), total: (ix?.rows.length ?? 0).toLocaleString() })), LIVE_DELAY_MS);
+    const timer = setTimeout(() => setLive(t('mp.countLive', { shown: formatNumber(view.matched), total: formatNumber(ix?.rows.length ?? 0) })), LIVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [view, ix, t]);
 
@@ -639,7 +640,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     body = (
       <>
         <p id={countId} className={s.count}>
-          {t('mp.count', { shown: view.matched.toLocaleString(), total: ix.rows.length.toLocaleString() })}
+          {t('mp.count', { shown: formatNumber(view.matched), total: formatNumber(ix.rows.length) })}
         </p>
         <div className={m.listBox} onFocus={onListFocus}>
           <ModelPickList

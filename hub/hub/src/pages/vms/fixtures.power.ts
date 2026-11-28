@@ -11,6 +11,7 @@
 //                       when it cannot read them at that moment).
 //   power-two           applies changes, and granite is bare metal with KVM on too: two computers that each answer
 //                       with the same VMs, ids included (as after a copied VM store). Shown with realm 'all'.
+//   power-two-lost-applied  power-two whose changes apply and whose answers never arrive.
 // changeLog lists every change request the program received, in order: a test proves by it what was sent, and that
 // nothing was sent twice. resetPowerFixtures() puts every state's VMs back (tests call it before each case).
 import { answers, capture, containersRoute, fixtureWorld, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
@@ -26,15 +27,21 @@ type How = 'ok' | 'lostApplied' | 'lost' | 'replaced' | { readonly status: numbe
 export const changeLog: Array<{ op: VmOp; name: string }> = [];
 const resets: Array<() => void> = [];
 const swaps: Array<(name: string) => void> = [];
+const restarts: Array<(name: string) => void> = [];
 export function resetPowerFixtures(): void {
   for (const r of resets) r();
   down = null;
   listDown = false;
+  pausedIn = null;
 }
 /** Replaces a VM under its name by a new one (a new id, stopped, never run), in every state: what happens when someone
  *  deletes a VM and makes another with its name while this page is open. */
 export function replacePowerVm(name: string): void {
   for (const sw of swaps) sw(name);
+}
+/** Stops and starts a running VM elsewhere, in every state: the same VM (its id), running again under a new run. */
+export function restartPowerVm(name: string): void {
+  for (const r of restarts) r(name);
 }
 /** Makes every state's own read of this VM go wrong while the list still lists it (null: none does): 'down' the read
  *  fails, 'gone' it answers "not there", 'other' it answers as another VM under the name. */
@@ -49,6 +56,14 @@ let listDown = false;
 export function failPowerList(on: boolean): void {
   listDown = on;
 }
+/** Makes ONE of a running VM's two reads say Paused, in every state (null: both agree again): 'list' the list row,
+ *  'own' the VM's own read. The other read still says Running: what the page sees between two reads that are not
+ *  answered at the same moment while the VM is paused elsewhere. */
+let pausedIn: { name: string; read: 'list' | 'own' } | null = null;
+export function pausePowerRead(name: string | null, read: 'list' | 'own' = 'list'): void {
+  pausedIn = name === null ? null : { name, read };
+}
+const seenBy = (d: Row, read: 'list' | 'own'): Row => (pausedIn && pausedIn.name === d.name && pausedIn.read === read && d.state === 'Running' ? { ...d, state: 'Paused' } : d);
 const NEW_ID = '0195c0de0000ffff';
 
 const vmError = (code: string, message: string) => ({ error: { code, message, retryable: false } });
@@ -68,6 +83,7 @@ function live(how: (op: VmOp) => How, shown: (d: Row) => Row = (d) => ({ ...d })
   resets.push(reset);
   const replace = (name: string) => { vms = vms.map((x) => (x.name === name ? { ...x, vm_id: NEW_ID, state: 'Stopped', run: undefined, monitor_stalled: undefined } : x)); };
   swaps.push(replace);
+  restarts.push((name: string) => { runs += 1; vms = vms.map((x) => (x.name === name ? { ...x, state: 'Running', run: `b1b2c3d4${String(runs).padStart(8, '0')}` } : x)); });
   const apply = (op: VmOp, v: Row): void => {
     if (op === 'delete') { vms = vms.filter((x) => x !== v); return; }
     if (op === 'reset') return;
@@ -97,17 +113,17 @@ function live(how: (op: VmOp) => How, shown: (d: Row) => Row = (d) => ({ ...d })
   return [
     ...OPS.map((op) => reply(ROUTE[op], change(op))),
     reply(routes.vms, (req) => {
-      requestLog.push({ route: 'vms', path: req.path });
-      return listDown ? { status: 500, body: vmError('StorageFailed', 'down') } : answers.ok(vms.map(summary));
+      requestLog.push({ route: 'vms', path: req.path, target: req.target?.container.id ?? null });
+      return listDown ? { status: 500, body: vmError('StorageFailed', 'down') } : answers.ok(vms.map((d) => summary(seenBy(d, 'list'))));
     }),
     reply(routes.vm, (req) => {
-      requestLog.push({ route: 'vm', path: req.path });
+      requestLog.push({ route: 'vm', path: req.path, target: req.target?.container.id ?? null });
       const wrong = down !== null && nameOf(req) === down ? downHow : null;
       if (wrong === 'down') return { status: 500, body: vmError('StorageFailed', 'down') };
       if (wrong === 'gone') return { status: 404, body: vmError('NotFound', 'no such VM') };
       const d = vms.find((x) => x.name === nameOf(req));
       if (wrong === 'other' && d) return answers.ok({ ...d, vm_id: NEW_ID });
-      return d ? answers.ok(shown(d)) : { status: 404, body: vmError('NotFound', 'no such VM') };
+      return d ? answers.ok(shown(seenBy(d, 'own'))) : { status: 404, body: vmError('NotFound', 'no such VM') };
     }),
     ...world(),
   ];
@@ -135,5 +151,7 @@ export function states(): Record<string, FixtureRule[]> {
     'power-snap': [...snapReads(), ...live(() => 'ok')],
     'power-nospec': live(() => 'ok', ({ spec: _spec, ...rest }) => rest),
     'power-two': [twoBareMetal(), ...live(() => 'ok')],
+    // power-two whose changes apply and whose answers never arrive: a hold to check after the other computer is shown.
+    'power-two-lost-applied': [twoBareMetal(), ...live(() => 'lostApplied')],
   };
 }

@@ -125,7 +125,7 @@ describe('schedules: a signed-out agent signs in here', () => {
     expect(w.calls.filter((c) => c === 'signIn')).toHaveLength(1);
   });
 
-  it('an unknown outcome: "may have been signed in", Check again only; the press is gone (C9)', async () => {
+  it('an unknown outcome: "may have been signed in", Check again only; the press is gone', async () => {
     w.signIn = async () => ({ kind: 'unknown' });
     await renderPage(page, { state: 'signed-out' });
     await userEvent.click(await pressButton());

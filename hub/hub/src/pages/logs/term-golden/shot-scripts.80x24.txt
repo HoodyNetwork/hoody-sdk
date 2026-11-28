@@ -5,7 +5,7 @@
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour               [Refresh] [⋯]
  Scripts: deploy-site.sh × [Clear all]
  i Runs of deploy-site.sh                                     [Back to Scripts]
-   Time     Result   From    What happened                             Took
+   Time     Result   From    What happened                                Took
  ▌ 08:48:00 ● OK     Scripts deploy-site.sh: ran                      4,200 ms█
    08:07:00 ● Failed Scripts deploy-site.sh: ran                      4,510 ms█
    07:26:00 ● OK     Scripts deploy-site.sh: ran                      4,820 ms█

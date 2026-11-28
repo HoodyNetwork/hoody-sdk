@@ -31,4 +31,15 @@ describe('a refused vault change', () => {
     expect(within(band).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(requestLog.filter((r) => r.method === 'DELETE')).toHaveLength(1);
   });
+
+  it('a refused save in the editor: its band offers Details too', async () => {
+    await renderPage(page, { state: 'full', path: '/vault?edit=new' });
+    await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'api-key');
+    await userEvent.type(screen.getByLabelText(strings['edit.value']), 'fixture-new-value');
+    await userEvent.click(screen.getByRole('button', { name: strings['edit.save'] }));
+    const words = await screen.findByText(strings['problem.quota'], {}, { timeout: 10000 });
+    const band = words.closest('[role="status"], [role="alert"], [data-band]') as HTMLElement;
+    expect(band, 'the refusal is drawn as a band').not.toBeNull();
+    expect(within(band).getByRole('button', { name: 'Details' })).toBeInTheDocument();
+  });
 });

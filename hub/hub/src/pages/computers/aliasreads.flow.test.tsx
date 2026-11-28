@@ -10,7 +10,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { aliasList, aliasRoutes, answers, bootFixtureCore, queryClient, reply, useCurrentComputer, type FixtureAnswer } from '@core';
-import { useAliases, useCreateAlias, useRemoveAlias } from './data';
+import { aliasesBefore, useAliases, useCreateAlias, useRemoveAlias } from './data';
 
 const at = '2026-10-20T10:00:00Z';
 const was = { id: 'al-was', alias: 'shop', url: 'https://shop.custom-domain.example.test/', index: 8080, program: 'http', created_at: at };
@@ -22,7 +22,7 @@ function rules(create: FixtureAnswer, landsAtSend: boolean) {
   return [
     reply(aliasRoutes.create, () => { if (landsAtSend) landed = true; return create; }),
     reply(aliasRoutes.remove, () => { landed = false; return answers.ok({}); }),
-    reply(aliasRoutes.list, () => answers.ok({ data: { aliases: landed ? [was, made] : [was] } })),
+    reply(aliasRoutes.list, () => answers.ok({ data: { aliases: landed ? [was, made] : [was], count: landed ? 2 : 1 } })),
   ];
 }
 
@@ -30,11 +30,12 @@ type Create = ReturnType<typeof useCreateAlias>;
 let create!: Create;
 let remove!: ReturnType<typeof useRemoveAlias>;
 let computer = '';
+let listed!: ReturnType<typeof useAliases>;
 function Probe() {
   const id = useCurrentComputer()?.container.id ?? '';
   computer = id;
   // Computers: the alias drawer's read of this computer's aliases (the read its create reads back) and the create.
-  useAliases(id || undefined);
+  listed = useAliases(id || undefined);
   create = useCreateAlias();
   remove = useRemoveAlias();
   // Programs: core's alias list of the same computer, the read its port rows list.
@@ -43,9 +44,10 @@ function Probe() {
 }
 const mount = () => render(<QueryClientProvider client={queryClient}><Probe /></QueryClientProvider>);
 const programs = () => screen.getByTestId('programs');
+// The drawer's press: the computer's aliases as read then go with the create (`before`: only a new alias proves it).
 const send = async () => {
   let r!: Awaited<ReturnType<Create['mutateAsync']>>;
-  await act(async () => { r = await create.mutateAsync({ id: computer, port: 3000, name: 'shop-front' }); });
+  await act(async () => { r = await create.mutateAsync({ id: computer, port: 3000, name: 'shop-front', before: aliasesBefore(listed) }); });
   return r;
 };
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 150)); });
@@ -66,6 +68,7 @@ describe('a Computers alias create reaches the alias list Programs shows', () =>
     bootFixtureCore({ rules: rules(answers.pending5xx(502), false) });
     mount();
     await waitFor(() => expect(programs()).toHaveTextContent(/^shop$/));
+    await waitFor(() => expect(listed.isSuccess).toBe(true));
     const before = programs().getAttribute('data-at');
     expect((await send()).outcome).toBe('pending');
     // The read-back taken at once finds no new alias: nothing is proved, so core's list is not read again.

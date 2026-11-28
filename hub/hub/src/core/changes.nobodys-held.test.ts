@@ -1,4 +1,4 @@
-// Item 60e: nobodysHeld lists only the held changes of a lock that record no sender (an older build's record
+// nobodysHeld lists only the held changes of a lock that record no sender (an older build's record
 // converted on load), each with the account read now, for a source's warned dismissHeld. A hold with a sender is
 // never listed (only its sender settles it). The account filter is heldChanges' own (this account's locks only).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,0 +1,11 @@
+{
+  "trim.title": "Remover o que vem depois?",
+  "trim.go": "Remover",
+  "trim.body": "Esta resposta e tudo o que veio antes ficam no chat. Tudo o que vem depois será removido e não poderá ser recuperado.",
+  "trim.blocked": "Aguarde a conclusão da renomeação, do fechamento ou da exclusão.",
+  "trim.busy": "Uma resposta está em andamento. Tente de novo quando terminar.",
+  "trim.cannot": "Não é possível encurtar este chat aqui.",
+  "trim.gone": "Este chat não está aberto no computador associado a ele. Nada foi removido.",
+  "trim.failed": "Nada foi removido.",
+  "trim.refused": "O agente não removeu nada."
+}

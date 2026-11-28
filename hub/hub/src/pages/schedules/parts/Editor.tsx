@@ -9,7 +9,7 @@ import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDescribe } from '../data';
 import {
-  type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, draftExpr, draftFrom, emptyDraft, nextRuns, problem,
+  type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, draftExpr, draftFrom, emptyDraft, nextRuns, problem, storedName,
 } from '../logic';
 import strings from '../strings.en.json';
 import s from './Editor.module.css';
@@ -40,7 +40,7 @@ export interface EditorProps {
   onScripts?: () => void;
   onChat?: () => void;
   /** Only while Ask is on (both or neither): the agent choice is the drawer's own step. Send starts a NEW Agent conversation
-   *  with the words and tells each outcome change (C9) to `onStart`, which answers whether this drawer still showed it (false
+   *  with the words and tells each outcome change to `onStart`, which answers whether this drawer still showed it (false
    *  once it closed: the page then says a start that did not leave). The other puts the words in the Agent panel's composer,
    *  not sent. Without them the agent choice opens this computer's Bots (onChat), the only way to the agent then. */
   onAskSend?: (text: string, onStart: (o: AskStartOutcome) => boolean) => void;
@@ -70,9 +70,18 @@ type Shown = { kind: 'runs'; runs: number[]; never: boolean } | { kind: 'error';
 export function Editor({ target, now, zone, busy, outcome, onCheck, checking, stuck, earlier, onForget, held, onSave, onClose, onScripts, onChat, onAskSend, onAskPanel, onPrograms }: EditorProps) {
   const t = useStrings(strings);
   const sa = useStrings(scheduleAsk);
-  const row = target === 'new' ? null : target;
+  // The row as it was when the editor opened: the draft starts from it and the save names its revision, so a poll that
+  // brings a newer revision (someone else's edit) never authorizes this draft over it. A newer revision shows a band and
+  // stops Save (`changed`); the person closes and opens the editor again to edit the new version.
+  const [opened] = useState<SchedRow | null>(() => (target === 'new' ? null : target));
+  const row = opened;
+  const latest = target === 'new' ? null : target;
+  const rev = (r: SchedRow | null): string => (r && typeof r.ref.revision === 'string' ? r.ref.revision : '');
+  // A row opened without a revision is changed as soon as a read gives it one (the draft was made without it, and its save
+  // could not name it), and, while neither has one, when its schedule, name or stored command read differently.
+  const changed = !!row && !!latest && (rev(latest) !== rev(row) || (rev(row) === '' && (latest.sched.expr !== row.sched.expr || storedName(latest) !== storedName(row) || (latest.ref.cmd ?? null) !== (row.ref.cmd ?? null))));
   const [step, setStep] = useState<'pick' | 'form' | 'agent'>(row ? 'form' : 'pick');
-  // The agent step's words live here, so Back to the chooser and in again keeps them; the start's outcome is this drawer's (C9).
+  // The agent step's words live here, so Back to the chooser and in again keeps them; the start's outcome is this drawer's.
   const [words, setWords] = useState(() => sa('prompt'));
   const [sent, setSent] = useState<AskStartOutcome | 'sending' | null>(null);
   // Allowing another save lets the held one go: asked once more (the band's text is the warning, the question the second step).
@@ -84,7 +93,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   useEffect(() => {
     setAllowAsk((a) => (a && (!showsBand || a.held !== shownHeld) ? null : a));
   }, [showsBand, shownHeld]);
-  // The start's C9 line in the footer (one object per outcome, so the kit's outcome hooks see a change only when it changes).
+  // The start's unknown-outcome line in the footer (one object per outcome, so the kit's outcome hooks see a change only when it changes).
   const agentOutcome = useMemo<OutcomeLike | undefined>(
     () => (sent === 'notSent' ? { kind: 'not_sent', message: t('new.agentNotSent') } : sent === 'unknown' ? { kind: 'pending', message: t('new.agentUnknown') } : undefined),
     [sent, t],
@@ -123,7 +132,8 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
     setStep('pick');
   };
   const kit: Kit = row?.src === 'curl' ? 'curl' : 'cron';
-  const name0 = row && 'name' in row.label && row.src !== 'timer' ? row.label.name : '';
+  // The stored name only: an unnamed entry's label (its command's basename) is not a name, and saving it would give one.
+  const name0 = row ? storedName(row) : '';
   const initial = useMemo(() => (row ? draftFrom(row, name0) : emptyDraft()), [row, name0]);
   const [draft, setDraft] = useState<Draft>(initial);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -153,11 +163,15 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   };
   const locked = busy || outcome?.kind === 'pending';
 
-  // What the fields mean, read here. Only an expression with names or macros asks the kit.
-  const local: Preview | null = useMemo(() => (expr && kit === 'cron' && expr !== '@reboot' ? nextRuns(expr, now, zone.offset ?? 0, 5) : null), [expr, kit, now, zone.offset]);
+  // What the fields mean, read here. Only an expression with names or macros asks the kit, and so does any expression
+  // while the computer's offset is not known: its runs are on the computer's clock, which cannot be guessed here (never
+  // computed as if it were UTC). The field checks need no clock.
+  const offsetKnown = zone.offset !== null;
+  const parsed: Preview | null = useMemo(() => (expr && kit === 'cron' && expr !== '@reboot' ? nextRuns(expr, now, zone.offset ?? 0, 5) : null), [expr, kit, now, zone.offset]);
+  const local: Preview | null = parsed && (offsetKnown || !parsed.ok) ? parsed : null;
   const describe = useDescribe();
   const [remote, setRemote] = useState<Shown>(null);
-  const askKit = !!expr && kit === 'cron' && expr !== '@reboot' && local !== null && !local.ok && local.field === null;
+  const askKit = !!expr && kit === 'cron' && expr !== '@reboot' && parsed !== null && (parsed.ok ? !offsetKnown : parsed.field === null);
   useEffect(() => {
     if (!askKit || !expr) {
       setRemote(null);
@@ -206,7 +220,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
     if (m) set({ hour: Number(m[1]), minute: Number(m[2]) });
   };
   const timeBad = needsTime && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(normalizeTime(timeText));
-  const canSave = problemKey === null && !timeBad && shown?.kind !== 'error';
+  const canSave = problemKey === null && !timeBad && shown?.kind !== 'error' && !changed;
   // A new schedule opens with the command empty and Create off; the field's own error waits for a first edit, so until
   // then the footer says what Create waits for.
   const need = isNew && !dirty && problemKey === 'command' ? t('e.badCmd') : undefined;
@@ -227,7 +241,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   );
 
   // Send: one start at a time; 'sent' closes the drawer (the panel shows the conversation beside the list); 'notSent' keeps the
-  // words; 'unknown' may have reached the agent (C9): the kit's pending line locks the footer, and its Check again opens the panel
+  // words; 'unknown' may have reached the agent: the kit's pending line locks the footer, and its Check again opens the panel
   // on that conversation, never a second start. The drawer is never held while the start waits for the Agent panel (it may wait
   // minutes on a computer starting): Send says "Sending…", Back is gone, and closing is the person's (the page then tells a
   // start that did not leave). Back is gone while it may have reached the agent too, so the drawer stays on its line, and the
@@ -270,6 +284,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   const form = (
     <Form onSubmit={() => canSave && expr && onSave(draft, expr, row)} busy={busy} {...(outcome ? { outcome } : {})} {...(onCheck ? { onCheck } : {})}>
       <Stack gap={4}>
+        {changed && outcome?.kind !== 'pending' && <Band tone="warn" size="table" /* noDetails: a newer revision read by the poll, not a rejection; Save stays off until the editor is reopened */>{t('ed.changed')}</Band>}
         {(stuck || earlier) && onForget && (
           <Band tone="warn" size="table" actions={<TextButton onPress={() => setAllowAsk({ held: shownHeld })}>{t('ed.stuck.go')}</TextButton>}>
             {t(earlier ? (!row ? 'ed.earlierNew' : kit === 'curl' ? 'ed.earlierCurl' : 'ed.earlier') : 'ed.stuck')}
@@ -349,7 +364,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
           ) : (
             <Verdict
               label={t('pv.runs')}
-              {...(shown?.kind === 'runs' && !shown.never ? { next: kit === 'curl' ? t('e.zoneUtc') : t('pv.zoneComputer'), slot: <ItemList label={t('pv.runs')} items={shown.runs.map((at) => ({ id: String(at), title: runLine(t, at, now, zone) }))} /> } : {})}
+              {...(shown?.kind === 'runs' && !shown.never ? { next: kit === 'curl' ? t('e.zoneUtc') : offsetKnown ? t('pv.zoneComputer') : t('pv.zoneMine'), slot: <ItemList label={t('pv.runs')} items={shown.runs.map((at) => ({ id: String(at), title: runLine(t, at, now, zone) }))} /> } : {})}
             >
               {shown?.kind === 'runs' ? (shown.never ? t('pv.never') : (meaning ?? t('pv.runsLead'))) : shown?.kind === 'text' ? shown.text : t('ed.previewWait')}
             </Verdict>
@@ -396,7 +411,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
                   submitDisabled={empty || sent === 'sending'}
                   {...(agentOutcome ? { outcome: agentOutcome } : {})}
                   // The panel holds the conversation and says how it went: its Check again goes there, and closing the drawer
-                  // leaves no toast (the panel keeps the unknown, C9).
+                  // leaves no toast (the panel keeps the unknown).
                   // noDetails: a start's outcome carries no rejection (sent, notSent or unknown, kit startAgentConversation).
                   onCheck={() => onAskPanel?.('')}
                   toastOnLeave={false}

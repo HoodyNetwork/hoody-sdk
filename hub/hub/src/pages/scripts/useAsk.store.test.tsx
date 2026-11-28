@@ -1,5 +1,5 @@
 // Vitest on several views of one place over the real store of asks (data.ts and writer.ts over core's request path, a fake agent
-// standing in for the network): the ask belongs to the store, not to the hook instance that made it. What is pinned (C9): an ask
+// standing in for the network): the ask belongs to the store, not to the hook instance that made it. What is pinned: an ask
 // out at a place is pending in every view of it, an answer is delivered by one claim (the winner shows it, the loser shows nothing
 // and unlocks nothing), the warned close ends the ask for every view and leaves no late answer to show, and a reload finds the
 // stored ask and reads it, never sending its turn again.

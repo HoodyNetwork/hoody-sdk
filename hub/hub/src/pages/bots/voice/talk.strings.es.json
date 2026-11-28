@@ -1,0 +1,15 @@
+{
+  "note.maySent": "Puede que se haya enviado. Revisa la conversación",
+  "note.notConfirmed": "No se pudo confirmar este mensaje de voz",
+  "note.someSpeech": "Puede que se haya enviado parte de lo que dijiste",
+  "note.damaged": "Se perdió parte del audio",
+  "note.unsure": "No se sabe si lo oíste todo",
+  "note.suspended": "El navegador pausó el sonido. Pulsa el botón Mantén pulsado para hablar y se reactivará",
+  "note.announced": "Se anunció que {{task}} te espera",
+  "note.announcedBare": "Se anunció que una tarea te espera",
+  "stop.stopped": "Respuesta detenida",
+  "stop.alreadyFinished": "La respuesta ya había terminado",
+  "stop.mayNotHaveStopped": "Puede que no se haya detenido. Revisa la conversación",
+  "stage.stt": "Escuchando",
+  "stage.tts": "Hablando"
+}

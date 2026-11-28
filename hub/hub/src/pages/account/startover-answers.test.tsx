@@ -14,6 +14,7 @@ import { PasswordSheet } from './parts/PasswordSheet';
 import { SetupSheet } from './parts/SetupSheet';
 import { TwoFactorSection } from './parts/TwoFactorSection';
 import { locks } from './parts/locks';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 const fake = vi.hoisted(() => ({
@@ -46,7 +47,6 @@ const hook = (name: 'codes' | 'start' | 'verify', extra: Record<string, unknown>
   pending: false,
   readBack: async () => false,
   heldNow: (): readonly HeldRow[] => [],
-  dismissShown: answer(name),
   dismissRows: answer(name),
   ...extra,
 });
@@ -54,7 +54,7 @@ vi.mock('./data', async (orig) => {
   const data = await orig<typeof Data>();
   return {
     ...data,
-    useChangePassword: () => ({ run: async () => ({ outcome: 'pending' as const }), running: false, pending: true, readBack: async () => false, dismiss: answer('pw') }),
+    useChangePassword: () => ({ run: async () => ({ outcome: 'pending' as const }), running: false, pending: true, readBack: async () => false, heldNow: (): readonly HeldRow[] => [], dismissRows: answer('pw') }),
     useProfile: () => ({ ...unread, refetch: async () => ({ isError: true, data: undefined }) }),
     useTwoFactor: () => unread,
     useSetGate: () => hook('codes'),
@@ -96,6 +96,7 @@ describe('the password drawer: Start over acts on core\'s answer', () => {
   it('freed: the lock settles and Start over goes', async () => {
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(fake.calls).toEqual(['pw']);
     expect(pendingOp('password')).toBe(false);
     expect(screen.queryByRole('button', { name: strings['check.startOver'] })).toBeNull();
@@ -104,6 +105,7 @@ describe('the password drawer: Start over acts on core\'s answer', () => {
     fake.pw = false;
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(fake.calls).toEqual(['pw']);
     expect(pendingOp('password')).toBe(true);
     expect(screen.getByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
@@ -120,6 +122,7 @@ describe('the password drawer: a late answer commits nothing outside its press',
     const land = holdAnswer('pw');
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => { bump('switch'); });
     await land();
     // The switch itself resets the drawer's warning; what matters is that the late answer frees nothing.
@@ -129,6 +132,7 @@ describe('the password drawer: a late answer commits nothing outside its press',
     const land = holdAnswer('pw');
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => hold('password'));
     await land();
     expect(pendingOp('password')).toBe(true);
@@ -146,6 +150,7 @@ describe('the two-step section: Start over settles each lock on its own answer',
   it('codes freed: its lock settles and Start over goes', async () => {
     await armed(['codes']);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(pendingOp('codes')).toBe(false);
     expect(screen.queryByRole('button', { name: strings['check.startOver'] })).toBeNull();
   });
@@ -153,6 +158,7 @@ describe('the two-step section: Start over settles each lock on its own answer',
     fake.codes = false;
     await armed(['codes']);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(pendingOp('codes')).toBe(true);
     expect(screen.getByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
   });
@@ -160,6 +166,7 @@ describe('the two-step section: Start over settles each lock on its own answer',
     fake.start = false;
     await armed(['codes', 'setup']);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(fake.calls.sort()).toEqual(['codes', 'start']);
     expect(pendingOp('codes')).toBe(false);
     expect(pendingOp('setup')).toBe(true);
@@ -169,6 +176,7 @@ describe('the two-step section: Start over settles each lock on its own answer',
     fake.codes = false;
     await armed(['codes', 'setup']);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(pendingOp('codes')).toBe(true);
     expect(pendingOp('setup')).toBe(false);
     expect(screen.getByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
@@ -182,6 +190,7 @@ describe('the two-step section: a late answer commits nothing outside its press'
     render(<TwoFactorSection onOpen={() => undefined} />);
     await click(strings['check.again']);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => hold('codes'));
     await land();
     expect(pendingOp('codes')).toBe(true);
@@ -194,6 +203,7 @@ describe('the two-step section: a late answer commits nothing outside its press'
     render(<TwoFactorSection onOpen={() => undefined} />);
     await click(strings['check.again']);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => { bump('switch'); });
     await land();
     expect(pendingOp('codes')).toBe(true);
@@ -212,6 +222,7 @@ describe('the set-up drawer: Start over frees the verify hold, then the start, a
   it('both freed: the start is dismissed too, the lock settles, no note', async () => {
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(fake.calls).toEqual(['verify', 'start']);
     expect(pendingOp('setup')).toBe(false);
     expect(screen.queryByText(strings['check.nothing'])).toBeNull();
@@ -220,6 +231,7 @@ describe('the set-up drawer: Start over frees the verify hold, then the start, a
     fake.verify = false;
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(fake.calls).toEqual(['verify']);
     expect(pendingOp('setup')).toBe(true);
     expect(await screen.findByText(strings['check.nothing'])).toBeInTheDocument();
@@ -228,6 +240,7 @@ describe('the set-up drawer: Start over frees the verify hold, then the start, a
     fake.start = false;
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(fake.calls).toEqual(['verify', 'start']);
     expect(pendingOp('setup')).toBe(true);
     expect(await screen.findByText(strings['check.nothing'])).toBeInTheDocument();
@@ -245,6 +258,7 @@ describe('the set-up drawer: a late verify answer starts nothing outside its pre
     const land = holdAnswer('verify');
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => { bump('switch'); });
     await land();
     expect(fake.calls).toEqual(['verify']);
@@ -255,6 +269,7 @@ describe('the set-up drawer: a late verify answer starts nothing outside its pre
     const land = holdAnswer('verify');
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => hold('setup'));
     await land();
     expect(fake.calls).toEqual(['verify']);
@@ -265,6 +280,7 @@ describe('the set-up drawer: a late verify answer starts nothing outside its pre
     const land = holdAnswer('start');
     await armed();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     act(() => hold('setup'));
     await land();
     expect(fake.calls).toEqual(['verify', 'start']);

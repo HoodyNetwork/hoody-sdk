@@ -1,4 +1,4 @@
-/* The Ask conversation (LAYOUT-ask). It fills the shell's dock frame: header 48, the column (the one scroll
+/* The Ask conversation. It fills the shell's dock frame: header 48, the column (the one scroll
    area), the status line, bands and the composer. Prose is Geist 14/22, code Geist Mono 12.5/20. */
 .panel {
   display: flex;

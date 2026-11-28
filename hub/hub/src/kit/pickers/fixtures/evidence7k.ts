@@ -1,5 +1,5 @@
-// The model chooser's evidence for one catalogue7k scenario, built synchronously the way readCatalogue (core/providers/
-// read.ts) builds it from the same answers: a refused providers or models read fails the part, a refused ready read
+// The model chooser's evidence for one catalogue7k scenario, built synchronously the way readCatalogue builds it from
+// the same answers: a refused providers or models read fails the part, a refused ready read
 // does not (ready is withheld), an agent without provider status gets its credential probes. Fixture builds
 // only (tests and the kit gallery); pages read through the chooser's hook.
 import { agent, providers } from '@core';

@@ -15,25 +15,25 @@ On atlas ▾             │  │ Encryption     Not marked as encrypted        
  Tunnels               │  │ │ Protect with a password         [Encrypt…]                                            │ │
  Notes                 │  │ │ No encryption is recorded for                                                         │ │
  AI                    │  │ │ this entry. To protect this                                                           │ │
- VMs                   │  │ │ value with a password, use                                                            │ │
-                       │  │ │ Replace value and tick Encrypt                                                        │ │
-Account                │  │ │ with a password.                                                                      │ │
- Plans & Billing       │  │ │                                                                                       │ │
- Referrals             │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- API                   │
- Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ VMs                   │  │ │ value with a password, press                                                          │ │
+                       │  │ │ Encrypt.                                                                              │ │
+Account                │  │ │                                                                                       │ │
+ Plans & Billing       │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
+ Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Keys and tokens       │
+ API                   │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Notifications      26 │  │ Value                                                                                     │
  Account               │  │ Value                                                                                     │
-                       │  │ Value                                                                                     │
- + Rent servers        │  │ │ [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[ │
- Guide                 │  │   [[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]] │
- Support               │  │   ]]]]]]]]]]]]]]]]]]]]]]]]]]]                                                             │
-                       │  │   [Hide value] [Copy value]                                                               │
+                       │  │ │ [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[ │
+ + Rent servers        │  │   [[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]] │
+ Guide                 │  │   ]]]]]]]]]]]]]]]]]]]]]]]]]]]                                                             │
+ Support               │  │   [Hide value] [Copy value]                                                               │
                        │  │ Shown as stored: too large or too deeply nested to format here.                           │
                        │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                   │
                        │  │                                                                                           │
                        │  │ ▸ How is the value read, and what about encrypted values?                                 │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
                        │
                        │
                        │

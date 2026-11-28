@@ -99,7 +99,7 @@ describe('Dialog: the refused-Escape hint wherever focus is inside it', () => {
   });
 });
 
-describe('Dialog: the header x while sending (OP-G)', () => {
+describe('Dialog: the header x while sending', () => {
   it('the header x is disabled while the dialog sends, and usable again once the send is over', async () => {
     render(<Sender />);
     const closeX = () => screen.getByRole('button', { name: 'Close' });

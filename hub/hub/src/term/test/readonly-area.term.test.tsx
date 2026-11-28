@@ -29,7 +29,7 @@ test('read-only, at most 4 rows: one line of the value per row; keys and a paste
     { width: 24, height: 6 },
   );
   let rows = rowsOf(await t.settle());
-  // Before the fix: "alpha" alone on the first row, the rest of the value on no row at all.
+  // Each line of the value on a row of its own, not "alpha" alone on the first row and the rest on no row at all.
   expect(rows[0]).toMatch(/^alpha\s/);
   expect(rows[1]).toMatch(/^beta\s/);
   expect(rows[2]).toMatch(/^gamma\s/);

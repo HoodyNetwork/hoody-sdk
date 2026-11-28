@@ -3,7 +3,9 @@
 export { definePage, hidesTail, matchScreen } from './page';
 export type { PageManifest, PageScreen, ScreenMatch, PageLayout, PageStatus, PageCommand, PageWidget, PageGuideTopic, PageTileView, NavGroup, NavCount, PageNavCount, PageSearchHide, SearchHide } from './page';
 
-export { useStrings, useStringParts, makeT, interpolate, LOCALE } from './strings';
+export { useStrings, useStringParts, makeT, interpolate } from './strings';
+export { chooseLanguage, languageChangeReloads } from './chooseLanguage';
+export { HUB_LANGUAGES, byLocale, compareNatural, hubDir, hubLanguage, hubLanguagesBuilt, hubLocale, languageName, type HubLanguage } from './lang';
 export type { PartVars } from './strings';
 export { useNow } from './useNow';
 export type { StringTable, StringKey, StringVars, Translate } from './strings';
@@ -25,7 +27,7 @@ export { useRenameRealms, type OpenRenameRealms } from './realmRename';
 
 export { Skeleton, EmptyState, ErrorState, OutcomeBanner, Spinner } from './states/States';
 export { HoodyLoader, type HoodyLoaderProps } from './states/HoodyLoader';
-export { LoadScreen, type LoadAsk, type LoadCard, type LoadScreenProps, type LoadStage, type LoadStageState } from './states/LoadScreen';
+export { LoadScreen, type LoadAsk, type LoadCard, type LoadScreenProps, type LoadStage, type LoadStageState, type LoadTopic, type LoadTourProps, type TourAction, type TourChip, type TourPlay, type TourTile } from './states/LoadScreen';
 export { ActionCards, type ActionCard, type ActionCardsProps } from './data/ActionCards';
 export { StaticTable, type StaticTableColumn, type StaticTableProps, type StaticTableRow } from './data/StaticTable';
 export { Ledger, ShortcutTable, type LedgerProps, type LedgerRow, type ShortcutTableGroup, type ShortcutTableProps, type ShortcutTableRow } from './data/Ledger';
@@ -58,7 +60,7 @@ export { StatusPill, StatusToggle, RowNote, Facts, StatTile, StatStrip } from '.
 export { StatusLine, type StatusLineProps } from './states/StatusLine';
 export { Handoff, type HandoffProps } from './states/Handoff';
 export { openOutside } from './states/openOutside';
-export { CellLines, checkAgainAction, ProgressCell, progressFit, UnknownCell, type CellLinesProps, type CheckAgainOptions, type Progress, type ProgressCellProps } from './data/cells';
+export { CellLines, checkAgainAction, MarkCell, ProgressCell, progressFit, UnknownCell, type CellLinesProps, type CheckAgainOptions, type MarkCellProps, type Progress, type ProgressCellProps } from './data/cells';
 export type { Tone, Fact, Stat, StatStripProps } from './data/Display';
 export { createColumnHelper } from '@tanstack/react-table';
 export type { ColumnDef, SortingState } from '@tanstack/react-table';
@@ -168,6 +170,7 @@ export { PlanCard, PlanGrid, type PlanCardProps, type PlanGridProps, type PlanCa
 export { isFresh, useFresh, PropagatingNote, PROPAGATION_MS, type PropagatingNoteProps } from './widgets/Propagating';
 export { CHAT_SLOTS, ChatNames, markChatApps } from './widgets/ChatNames';
 export { IntroPanel, type IntroPanelComputer, type IntroPanelProps } from './widgets/IntroPanel';
+export { WorldArt, type WorldArtProps } from './widgets/WorldArt';
 export type { CopyButtonProps } from './data/Ids';
 export type { WidgetTitleProps, WidgetListProps, WidgetRowProps, WidgetStatProps, WidgetProgressProps, SparklineProps } from './widgets/Widgets';
 export { ContextLine } from './data/Display';
@@ -180,6 +183,7 @@ export { Disclosure } from './controls/Disclosure';
 export type { DisclosureProps } from './controls/Disclosure';
 export { Band, Notice } from './states/Band';
 export { HeldBand } from './states/HeldBand';
+export { useStopQuestion, type StopQuestion } from './states/stopQuestion';
 // Error details: mapped words, Details + Copy for support, the error toast
 export { ErrorDetails, errorLines, errorText, errorSentence, useErrorInfo } from './states/ErrorDetails';
 export type { ErrorDetailsProps, ErrorLine } from './states/ErrorDetails';
@@ -273,12 +277,13 @@ export { EndpointRevNote, useEndpointRev, type EndpointRev, type EndpointRevStat
 export { scopeKey, settleAttempt, useModelCatalogue, type Attempt, type AttemptInput, type AttemptIntent, type AttemptResult, type AttemptView, type CatalogueOptions, type CatalogueReads, type ModelCatalogue } from './pickers/useModelCatalogue';
 export { ModelBrowser, type ModelBrowserProps, type OtherWayOrAi, type SetupRequest } from './pickers/ModelBrowser';
 export { ModelChooser, type ChooserLeave, type ModelChooserProps } from './pickers/ModelChooser';
+// The Claude plan beside Anthropic's API key in a model chooser: the rule over GET /acp/agents and a read for callers without one. See kit/pickers/claudePlan.ts.
+export { planOffered, useClaudePlan, type PlanRead } from './pickers/claudePlan';
 export { ModelPickChip, ModelPickField, ModelPickPanel, type ModelPickChipProps, type ModelPickFieldProps, type ModelPickPanelProps, type PickDraft, type PickOutcome, type ThinkingStep } from './pickers/ModelPick';
 export { ModelListbox, ModelPager, optionId, type ListGroup, type ListOption, type ModelListboxProps, type ModelPagerProps } from './pickers/ModelListbox';
 export { ProviderDirectory, dirControlId, NO_PAGES, type DirPages, type ProviderDirectoryProps } from './pickers/ProviderDirectory';
 export { ProviderMark } from './pickers/ProviderMark';
 export type { FallbackRow } from './pickers/modelViews';
-export { AgentSettings, NEW_DRAFT, type AgentDraft, type AgentSettingsProps } from './agent/AgentSettings';
 export { Prose, FoldedCode, ReplyBox, ReplyFooter, useFooterMenuOpen } from './agent/Reply';
 export { ChatLinkHost, LinkHost, type ChatHost, type HostComputer, type HostComputers, type LinkHostValue, type LinkTarget } from './agent/linkHost';
 export { turnMenuOf, forkItems, forkWholeItems, type TurnTarget, type TurnItems, type TurnItemsHook, type ForkHost } from './agent/ForkMenu';
@@ -315,6 +320,8 @@ export { createApproverManager, tabHolder, tix, approverRefusalOf, useApproverWo
 export { ConfirmEffect, type ConfirmEffectProps } from './agent/ConfirmEffect';
 export { leases, createLeaseManager, type LeaseHandle, type LeaseManager, type LeaseState, type SessionRef as LeaseRef } from './agent/lease';
 export { asLine, asWritten, diffRows, clean as cleanAgentText, scrubSecrets, shownText, type DiffRow, type DiffParts } from './agent/code';
+// Written or percent-encoded keys shown as [hidden], as the chat shows them (a chat export or copy uses it too).
+export { hideSecrets } from './agent/md';
 export { can, missingPrerequisites, ACTIONS, SENDING, type Action, type Capability, type CapFacts, type Prerequisite, type Reason } from './agent/capability';
 export { sizeClassOf, isSmall, SIZE_BREAKS, useSizeClass, type SizeClass } from './agent/useSizeClass';
 export { SplitLayout, splitState, type SplitLayoutProps, type SplitState } from './agent/SplitLayout';
@@ -329,7 +336,7 @@ export { takesText, useEditing } from './agent/takesText';
 export { useWhy } from './agent/why';
 export { isActive, convKey, type ForkOutcome, type ForkReason, type ForkRowView, type ConversationSource, type ActiveSource, type ConvRef, type ConvSnapshot, type ConvBlock, type GateEntry, type StepView, type FileView, type ConvMeta, type EditView, type SendOutcome, type Watch, type WatchRank, type GateRef, type Decision, type Answer, type Draft, type DraftFile, type PendingRef } from './agent/source';
 export { activateSource, approverFactOf, forkGate, type ActivationDeps, type Readiness, type SourceOps } from './agent/activate';
-export { useConversation, useConversationHold, useConversationList, provideConversations, type ConversationProvider, type ConvList, type ConvListRow, type ShownComputer, type Held } from './agent/conversations';
+export { useConversation, useConversationHold, useConversationList, provideConversations, forgetConversation, type ConversationProvider, type ConvList, type ConvListAnswer, type ConvListPart, type ConvListRow, type ShownComputer, type Held } from './agent/conversations';
 export { useBotSource, type BotSource, type BotFeed, type BotHome, type BotTail } from './agent/source.bot';
 export { useActiveConversation, useActiveConversationHold, provideActiveConversations, useStarter, type ActiveConversationProvider, type HeldActive, type StartAt, type StartAuto, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter } from './agent/conversationsActive';
 export { UsageTab, type UsageTabProps, type UsageTurn } from './agent/Usage';

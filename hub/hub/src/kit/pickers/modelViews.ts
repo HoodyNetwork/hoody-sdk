@@ -2,6 +2,7 @@
 // hold for one evidence and one caller. Pure: readiness comes from the evidence (readinessOf), paging from
 // modelPaging.ts, the directory from core/providers/directory.ts; ModelBrowser draws it.
 import { agent, providers } from '@core';
+import { compareNatural } from '../lang';
 import { PAGE, pageOf, pager, type Pager } from './modelPaging';
 import type { PickBase } from './modelPickLogic';
 
@@ -71,8 +72,7 @@ export interface ViewOptions {
   fallback?: readonly FallbackRow[];
 }
 
-const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
-const byLabel = (a: { label: string; spec: string }, b: { label: string; spec: string }) => collator.compare(a.label, b.label) || (a.spec < b.spec ? -1 : a.spec > b.spec ? 1 : 0);
+const byLabel = (a: { label: string; spec: string }, b: { label: string; spec: string }) => compareNatural(a.label, b.label) || (a.spec < b.spec ? -1 : a.spec > b.spec ? 1 : 0);
 
 const isFusion = (spec: string) => providers.prefixOf(spec) === 'fusion';
 const isClaude = (spec: string) => agent.claudeModelOf(spec) !== null;
@@ -220,7 +220,7 @@ export function readyView(ev: Evidence, o: ViewOptions, groupPage = 0): ReadyVie
     if (st !== 'needs_key' && unk.length) unknown.push({ ...base, kind: 'unknown', options: unk.sort(groupOrder).slice(0, PAGE.groupOptions) });
   }
   const first = (g: ModelGroup) => (g.id === providers.HOODY ? 0 : g.id === currentProvider ? 1 : 2);
-  const order = (a: ModelGroup, b: ModelGroup) => first(a) - first(b) || collator.compare(a.label, b.label) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const order = (a: ModelGroup, b: ModelGroup) => first(a) - first(b) || compareNatural(a.label, b.label) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   ready.sort(order);
   unknown.sort(order);
   const all = [...ready, ...unknown].filter((g) => g.options.length > 0);
@@ -333,15 +333,23 @@ export function ensembleSetup(ev: Evidence, spec: string): string[] {
   return out;
 }
 
-/** The setup a provider needs, as a word key (old agents: no method claim). */
-export function howOf(cat: Catalogue, id: string): 'key' | 'chatgpt' | 'openrouter' | 'endpoint' | 'ai' {
+/** The catalogue id of the provider whose setup also offers the Claude plan (claudePlan.ts). */
+export const PLAN_PROVIDER = 'anthropic';
+
+/**
+ * The setup a provider needs, as a word key (old agents: no method claim). `claudePlan` (the choosers' `hasClaudePlan`): the computer's agent lists
+ * Claude Code (claudePlan.ts planOffered, the caller's read): Anthropic's key then reads 'claude', the Claude plan or an
+ * API key. The plan is Claude Code's own sign-in, never one of the provider's methods, so the catalogue cannot say it.
+ */
+export function howOf(cat: Catalogue, id: string, claudePlan = false): 'key' | 'claude' | 'chatgpt' | 'openrouter' | 'endpoint' | 'ai' {
   const p = cat.byId[id];
   if (!p || !p.status || !Array.isArray(p.status.methods)) return 'ai';
   const m = p.status.methods;
   if (p.custom) return 'endpoint';
   if (id === 'openrouter' && m.includes('signin')) return 'openrouter';
   if (id === 'openai' && m.includes('signin')) return 'chatgpt';
-  return m.includes('api_key') ? 'key' : 'ai';
+  if (!m.includes('api_key')) return 'ai';
+  return claudePlan && id === PLAN_PROVIDER ? 'claude' : 'key';
 }
 
 // ── the one picker (ModelPick): every listed row once, and what a press does ────────────────

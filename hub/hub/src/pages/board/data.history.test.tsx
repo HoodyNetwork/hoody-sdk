@@ -1,4 +1,4 @@
-// Vitest, S-hist-model: Close and Restore write the two keys in the order that never
+// Vitest: Close and Restore write the two keys in the order that never
 // loses a Board. Close stores the history entry first and deletes the live Board only once that write is durable; Restore
 // makes the Board again first and removes the entry only once that write is durable. Each write is failed in turn (the
 // browser refusing the seal): a failure leaves the Board, the entry, or both, never neither. Closing the last Board leaves
@@ -509,7 +509,7 @@ describe('HISTORY RULE: only core\'s stored value is read (a prefs page copy)', 
     await act(async () => { res = await r().closed.close(third); });
     await settle();
     expect(res).toEqual(NOT_STORED);
-    expect(names(await storedHistory()).sort()).toEqual(['Spare', 'Work']); // Spare was once lost here
+    expect(names(await storedHistory()).sort()).toEqual(['Spare', 'Work']); // Spare is kept here
     expect(await liveNames()).toEqual(['Fourth', 'Third']);
     const spare = (await storedHistory()).entries.find((e) => e.board.name === 'Spare')!.cid;
     await act(async () => { res = await r().closed.remove(spare); });

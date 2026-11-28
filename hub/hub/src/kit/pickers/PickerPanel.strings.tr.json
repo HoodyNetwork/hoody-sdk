@@ -1,0 +1,14 @@
+{
+  "pp.search": "Ara",
+  "pp.actions": "Seçim işlemleri",
+  "pp.selected_one": "{{count}} öğe seçili",
+  "pp.selected_other": "{{count}} öğe seçili",
+  "pp.shown": "{{total}} öğeden {{shown}} tanesi gösteriliyor",
+  "pp.noMatch": "“{{q}}” ile eşleşen öğe yok.",
+  "pp.clear": "Tümünü göster",
+  "pp.groupCount": "{{title}} ({{n}})",
+  "pp.empty": "Seçilecek öğe yok.",
+  "pp.error": "Seçenekler yüklenemedi.",
+  "pp.minPicked_one": "En az {{count}} öğeyi seçili bırakın.",
+  "pp.minPicked_other": "En az {{count}} öğeyi seçili bırakın."
+}

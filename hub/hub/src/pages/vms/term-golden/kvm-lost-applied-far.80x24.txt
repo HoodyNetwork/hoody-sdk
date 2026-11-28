@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                  ◆ Personal ▾  Computer not listed ▾  [A]  ^K · ?
+ Virtual machines                                         ▸ Use with your agent
+ Full machines that run inside atlas.
+ ▸ VMs    Images    KVM on computers
+ ──────────────────────────────────────────────────────────────────────────────
+ │ i atlas is stopped. Start it to see the VMs inside it.     [Open Computers]
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ This computer                                                             │█
+ │ VMs need a bare-metal server, with KVM on for the computer.               │█
+ │                                                                           │█
+ │ KVM                                                                       │█
+ │ ┌───────────────────────────────────────────────────────────────────────┐ │█
+ │ │                                                                       │ │█
+ │ │ Run VMs on this computer        [□ off]                               │ │█
+ │ │ KVM is off, so no VM can                                              │ │█
+ │ │ start. VMs can still be made                                          │ │
+ │ │ and changed.                                                          │ │
+ │ │                                                                       │ │
+ │ └───────────────────────────────────────────────────────────────────────┘ │
+ │ Server  Bare metal                                                        │
+ └───────────────────────────────────────────────────────────────────────────┘
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ VMs                                                                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -108,8 +108,17 @@ export function shownId(): string | null {
   return st.identity && st.identity.id != null ? String(st.identity.id) : null;
 }
 
+// Counts the changes of the shown account, synchronously as each one happens (A, B and A again are two): a caller
+// that must not act for an account shown again after another (a bulk run) compares it, since alive() only asks
+// whether the captured account is the one shown now.
+let shownEpoch = 0;
+/** How many times the shown account changed (identityEpoch). */
+export const identityEpoch = (): number => shownEpoch;
+
 export function setIdentity(id: ShownIdentity | null): void {
+  const before = shownId();
   st.identity = id;
+  if (shownId() !== before) shownEpoch++;
   changed();
 }
 

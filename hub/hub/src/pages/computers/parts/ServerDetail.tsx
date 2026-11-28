@@ -5,9 +5,9 @@
 // full, or the room left); every block is the one Section kind (AnatomySection, as Server control is); the loose
 // fallback lines became Facts rows, a Section note or a Section state.
 import { commerceRules, listingRules, useCan } from '@core';
-import { AnatomySection, Button, Drawer, Facts, Link, Meter, NotifyHint, formatStorage, StatusPill, UpgradeLink, useStrings, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { hubLocale, AnatomySection, Button, Drawer, Facts, Link, Meter, NotifyHint, formatStorage, StatusPill, UpgradeLink, useStrings, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
-import { handleOf, pctText, serverFull, subView } from '../logic';
+import { handleOf, nextRenewalFact, pctText, renewsLine, scheduledTerm, serverFull, subView, unpaidSince } from '../logic';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
@@ -22,6 +22,16 @@ import s from './parts.module.css';
 
 // One table: the panel's own words and the page's (usage, servers and subscription words are reused, never copied).
 const strings = { ...pageStrings, ...detailStrings };
+/** A billing term's standalone name (a fact's value, never inside a sentence): the common lengths by name, any other as
+ *  a count of months. */
+const TERM_NAMES: Readonly<Record<number, 'sub.term.monthly' | 'sub.term.quarterly' | 'sub.term.semiAnnual' | 'sub.term.yearly' | 'sub.term.twoYear'>> = {
+  1: 'sub.term.monthly',
+  3: 'sub.term.quarterly',
+  6: 'sub.term.semiAnnual',
+  12: 'sub.term.yearly',
+  24: 'sub.term.twoYear',
+};
+const termKey = (months: number) => TERM_NAMES[months] ?? 'sub.term.months';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 // The rental's status in words (the API's rental states); any other value shows no row, never the raw word.
@@ -30,7 +40,7 @@ const statusKey = (v: string): (typeof STATUS_KEY)[keyof typeof STATUS_KEY] | nu
 
 const date = (iso: string | null | undefined): string | null => {
   const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  return d && !isNaN(d.getTime()) ? d.toLocaleDateString(hubLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 };
 
 export interface ServerDetailProps {
@@ -205,7 +215,9 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
         ) : null}
       </AnatomySection>
 
-      {f && account && !f.free && f.isVm !== true ? (
+      {/* Only a dedicated bare-metal server (not a slice, not a server whose kind the row does not say) with a current
+          rental, never a free one; inside, the API's own answer decides what is offered. */}
+      {f && account && f.status === 'active' && !f.free && f.isVm === false ? (
         <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={server.name} computerCount={computers === undefined ? undefined : here.length} />
       ) : null}
 
@@ -260,6 +272,12 @@ function Billing({
   t: T;
 }) {
   const v = sub ? subView(sub) : null;
+  const scheduled = sub ? scheduledTerm(sub) : null;
+  const nextRenewal = sub ? nextRenewalFact(sub, date(sub.paid_through) ?? '') : null;
+  const unpaid = sub ? unpaidSince(sub, date(sub.paid_through) ?? '') : null;
+  // Where Change billing term closes back to: this server's panel (this page's own link; no router read, so the panel
+  // renders outside one too).
+  const back = sub?.server_name ? links.server(sub.server_name) : links.servers;
   const end = date(f?.rentalEnd);
   const items: Fact[] = [
     ...(end ? [{ label: t('sd.paidUntil'), value: end }] : []),
@@ -275,13 +293,25 @@ function Billing({
               </StatusPill>
             ),
           },
+          // The billing term (its name), a switch scheduled for the next renewal, and what that renewal bills.
+          ...(sub.terms ? [{ label: t('sub.fact.term'), value: t(termKey(sub.terms.termMonths), { count: sub.terms.termMonths }) }] : []),
+          // Only while it will happen (scheduledTerm): auto-renew on, and the scheduled term still sold.
+          ...(scheduled !== null && date(sub.paid_through)
+            ? [{ label: t('sub.fact.scheduled'), value: t('sub.fact.termScheduled', { count: scheduled, date: date(sub.paid_through) ?? '' }) }]
+            : []),
+          // What the next renewal bills. A row that owes a payment renews nothing: it says since when it is unpaid,
+          // with the plan's monthly price that Pay now charges (unpaidSince; the date alone when the price is not known).
           ...(date(sub.paid_through)
-            ? [
-                {
-                  label: t('srv.sub.renews'),
-                  value: t(sub.auto_renew === false ? 'sub.stops' : 'sub.renews', { date: date(sub.paid_through) ?? '' }),
-                },
-              ]
+            ? unpaid
+              ? [{ label: t('sub.fact.unpaidSince'), value: unpaid.price === null ? unpaid.date : t('sub.fact.unpaidSinceValue', { date: unpaid.date, price: unpaid.price }) }]
+              : nextRenewal
+              ? [{ label: t('sub.fact.nextRenewal'), value: t(nextRenewal.k, nextRenewal.v) }]
+              : [
+                  {
+                    label: t('srv.sub.renews'),
+                    value: (({ k, v }) => t(k, v))(renewsLine(sub, date(sub.paid_through) ?? '')),
+                  },
+                ]
             : []),
         ]
       : []),
@@ -306,6 +336,12 @@ function Billing({
         {!free && out.has.billing ? (
           <Button size="sm" variant="secondary" onPress={() => out.billing()}>
             {t('sd.billingOpen')}
+          </Button>
+        ) : null}
+        {/* Change billing term: an active paid server whose plan sells a term other than monthly (monthly is always one). */}
+        {sub && sub.state === 'active' && sub.terms && sub.terms.planTerms.some((x) => x.termMonths > 1) && out.has.buy ? (
+          <Button size="sm" variant="secondary" onPress={() => out.termSwitch(sub.id, back)}>
+            {t('sub.fact.change')}
           </Button>
         ) : null}
       </div>

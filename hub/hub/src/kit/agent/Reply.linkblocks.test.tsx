@@ -8,7 +8,7 @@ import { Prose } from './Reply';
 // Builds a fake credential from parts, so no source line holds a whole key-shaped string.
 const fake = (...p: string[]) => p.join('');
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 // Readable ids, so an allowed address is a plain <a> with its href: the Link draws an address holding a 24-hex id as its
 // secret button instead (kit/controls/Link.tsx), and the last describe covers that case.
 const on = (name: string, n: number | string = 1, p = 'proj1', c = 'comp1') => `${p}-${c}-${name}-${n}.sg1.${PROXY}`;

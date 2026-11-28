@@ -180,7 +180,7 @@ describe('the plan: which references prove finished', () => {
   });
 });
 
-describe('check 6: a fresh read of each candidate\'s own state', () => {
+describe('a fresh read of each candidate\'s own state', () => {
   it('only a clean idle body or a 404 qualifies; running, parked, malformed, another session, an error or a lost answer keep the record', async () => {
     w = world();
     const { recs, sids } = await seedConvs(8);

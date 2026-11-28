@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Freigabemodus",
+  "chipDesc": "Im Eingabefeld des Chats zeigt die Anzeige den abgefragten Freigabemodus. Für jeden Status gibt es eine Anzeige. Das Menü bietet die drei Modi des Agenten. Das sind Beispieldaten. Es wird nichts gesendet.",
+  "liveTitle": "Freigabemodus zum Ausprobieren",
+  "liveDesc": "Wähle einen Freigabemodus im Menü. Das Beispiel antwortet sofort mit einem erneut ausgelesenen Status, der die Änderung zeigt. Bei „Alles erlauben“ erscheint zuerst ein Warndialog. Er nennt den Computer und den Geltungsbereich der Änderung. Der Dialog gehört zu dem Chat, in dem du ihn geöffnet hast.",
+  "openConfirm": "Warndialog öffnen",
+  "computer": "atlas"
+}

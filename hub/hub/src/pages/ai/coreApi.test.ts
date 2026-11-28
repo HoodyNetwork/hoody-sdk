@@ -2,7 +2,9 @@
 // secret rebuild, a gateway error on a change is pending (never retried), and the typed key is wiped.
 import { answers, bootFixtureCore, reply } from '@core';
 import { describe, expect, it } from 'vitest';
-import { coreApi } from './coreApi';
+import { setTarget } from '@core/ctx';
+import { coreApi, rawFailure, RAW_BYTES, RAW_TAIL } from './coreApi';
+import { GONE } from './api';
 import { routes } from './routes';
 
 describe('coreApi', () => {
@@ -40,3 +42,59 @@ describe('the terminal wait', () => {
     expect(['stable', 'regex', 'either']).toContain(modes[0]);
   });
 });
+
+describe('the setup terminal\'s output and keys', () => {
+  const OWNED = { n: 8001, inc: 'inc-1' };
+  const A = { project: { id: 'p1' }, container: { id: 'c-first', server_name: 'sv1' } };
+
+  it('reads the terminal\'s byte output as text through the raw route (not JSON, not the screen), bounded to its last lines', async () => {
+    const seen: unknown[] = [];
+    const text = 'visit: \u001b[34mhttps://claude.com/cai/oauth/authorize?state=x\u001b[39m\r\n';
+    bootFixtureCore({ rules: [reply(routes.termRaw, (req) => { seen.push(req.query); return answers.text(text); })] });
+    setTarget(A);
+    const r = await coreApi().termRaw(OWNED);
+    expect(r).toEqual({ ok: true, body: text });
+    expect(routes.termRaw.path).toBe('/api/v1/terminal/raw');
+    expect(seen).toEqual([{ terminal_id: '8001', format: 'text', tail: String(RAW_TAIL) }]);
+  });
+
+  it('a raw read aborted by its reader settles as not ok and reads nothing more', async () => {
+    bootFixtureCore({ rules: [reply(routes.termRaw, answers.text('never read'))] });
+    setTarget(A);
+    const stop = new AbortController();
+    stop.abort();
+    const r = await coreApi().termRaw(OWNED, stop.signal);
+    expect(r.ok).toBe(false);
+  });
+
+  it('a raw read whose context ended before it left is stale, as one that ended after; any other failure keeps its kind', () => {
+    expect(rawFailure({ kind: 'not_sent', notSent: true, stale: true })).toEqual({ ok: false, err: GONE });
+    expect(rawFailure({ kind: 'stale', stale: true, notSent: false })).toEqual({ ok: false, err: GONE });
+    const r = rawFailure({ kind: 'not_sent', notSent: true });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.err).not.toBe(GONE);
+  });
+
+  it('a raw read the terminal refuses settles as not ok, never throws; an answer over the byte bound is not read', async () => {
+    bootFixtureCore({ rules: [reply(routes.termRaw, answers.refused(404, 'not_found'))] });
+    setTarget(A);
+    const r = await coreApi().termRaw(OWNED);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.err.kind).toBe('failed');
+    bootFixtureCore({ rules: [reply(routes.termRaw, answers.text('x'.repeat(RAW_BYTES + 1)))] });
+    setTarget(A);
+    expect((await coreApi().termRaw(OWNED)).ok).toBe(false);
+  });
+
+  it('a write presses Enter unless told not to (the sign-in code, then Enter as a key of its own)', async () => {
+    const bodies: unknown[] = [];
+    bootFixtureCore({ rules: [reply(routes.termWrite, (req) => { bodies.push(req.body); return answers.ok({}); })] });
+    setTarget(A);
+    const api = coreApi();
+    await api.termWrite(OWNED, 'claude auth login');
+    await api.termWrite(OWNED, 'the-code', false);
+    await api.termWrite(OWNED, '\r', false);
+    expect(bodies).toEqual([{ input: 'claude auth login', enter: true }, { input: 'the-code', enter: false }, { input: '\r', enter: false }]);
+  });
+});
+

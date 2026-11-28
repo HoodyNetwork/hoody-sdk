@@ -1,0 +1,18 @@
+{
+  "handoff.open": "افتح",
+  "handoff.opened": "مفتوح",
+  "handoff.openFailed": "تعذر فتح المتصفح. انسخ العنوان.",
+  "handoff.copy": "انسخ الرابط",
+  "handoff.copied": "تم النسخ",
+  "handoff.copyFailed": "تعذر النسخ. حدد العنوان.",
+  "handoff.copyFailedQr": "تعذر النسخ. اضغط r لعرض رمز QR.",
+  "handoff.copyFailedOpen": "تعذر النسخ. اضغط o لفتحه.",
+  "handoff.copyFailedBare": "تعذر النسخ",
+  "handoff.qr": "رمز QR",
+  "handoff.openThing": "افتح {{what}} على الويب:",
+  "handoff.openIt": "افتحه على الويب:",
+  "handoff.noOrigin": "(على عنوان الويب لواجهة Hub لديك)",
+  "handoff.qrName": "{{what}} على الويب",
+  "handoff.qrNameIt": "هذا العنصر على الويب",
+  "handoff.actions": "تابع على الويب"
+}

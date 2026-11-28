@@ -58,8 +58,7 @@ describe('the fixture facts are the Market\'s', () => {
 });
 
 describe('Plans and Free in the Market\'s words', () => {
-  it('a plan is a server slice of your own; bare metal is a whole machine for you alone', () => {
-    expect(strings.plansLede).toMatch(/a server of your own/);
+  it('bare metal is a whole machine for you alone; the free server is always kept', () => {
     expect(strings['plans.bareMetalBody']).toBe('A whole machine for you alone');
     expect(strings['free.body']).toMatch(/^You always keep your free server, whatever else you get\./);
   });

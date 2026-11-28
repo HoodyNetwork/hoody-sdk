@@ -1,5 +1,5 @@
 // The Board's one Broadcaster, wired to core: the pipe's live upload and progress stream (pipeRoutes) and the
-// link's C9 changes (data.ts).
+// link's unknown-outcome changes (data.ts).
 //
 // Contract, in plain words:
 //   - useBroadcast(computer) returns {b, state, aliases}: one Broadcaster per Board mount, made in an effect and

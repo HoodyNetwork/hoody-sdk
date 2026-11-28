@@ -23,7 +23,7 @@ describe('the SSH-key answer', () => {
   });
   it('a computer without a name shows its id; no key and an empty key are "No key"', () => {
     const r = computerKeysOf(keysAnswer([{ id: 'c9' }, box(2, { ssh_public_key: '  ' })], { totalPages: 1 }));
-    expect(r.rows.map((x) => [x.name, x.key])).toEqual([['c9', null], ['box-2', null]]);
+    expect(r.rows.map((x) => [x.name, x.key])).toEqual([[null, null], ['box-2', null]]);
     expect(r.whole).toBe(true);
   });
   it('a full page without a page count is not known to be the whole list', () => {
@@ -31,6 +31,9 @@ describe('the SSH-key answer', () => {
     expect(computerKeysOf(keysAnswer(full)).whole).toBe(false);
     expect(computerKeysOf(keysAnswer(full.slice(1))).whole).toBe(true);
     expect(computerKeysOf(keysAnswer(full, { totalPages: 2 })).whole).toBe(false);
+    // A page count that cannot be true (0 pages beside rows, negative, fractional, text) is never the whole list (core wholeFirstPage).
+    for (const totalPages of [0, -1, 1.5, '1']) expect([totalPages, computerKeysOf(keysAnswer([box(1)], { totalPages })).whole]).toEqual([totalPages, false]);
+    expect(computerKeysOf(keysAnswer([], { totalPages: 0 })).whole).toBe(true);
   });
 });
 

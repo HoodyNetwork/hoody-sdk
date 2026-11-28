@@ -1,11 +1,14 @@
 // Output safety: the corpus of hostile strings, through safeText alone and through every prim path that draws text.
 import { describe, expect, test } from 'bun:test';
-import { createElement as h } from 'react';
-import { HOST_TEXT_FILTER, MAX_COPY_BYTES, safeCopyText, safeHostProp, safeLinkUrl, safeText, isSafeText } from './safe';
+import { createElement as h, useState } from 'react';
+import { HOST_TEXT_FILTER, MAX_COPY_BYTES, editorText, safeCopyText, safeHostProp, safeLinkUrl, safeText, isSafeText, steersTerminal } from './safe';
 import { Box } from './Box';
 import { Text } from './Text';
 import { TextInput } from './TextInput';
-import { drawTest } from './testing';
+import { FieldInput } from './FieldInput';
+import { Compose, type ComposeHandle } from './Compose';
+import { FocusRoot } from './focus';
+import { drawTest, type TestTerm } from './testing';
 
 const ESC = String.fromCharCode(27);
 const BEL = String.fromCharCode(7);
@@ -149,4 +152,181 @@ test('safeDiagnostic: keeps newlines and tabs, neutralises every control and for
   }
   expect(safeDiagnostic('x'.repeat(10), 4)).toBe('xxxx \u2026[+6]');
   expect(safeDiagnostic(new Error('a\u001b]52;c;Zm9v\u0007b'))).toBe('Error: a\u241B]52;c;Zm9v\u2407b');
+});
+
+// The engine editors are written to past the React host's filter (a value set after mount, a handle insert, a paste):
+// FieldInput and Compose filter those writes themselves, and a field whose value the filter would change is read-only.
+describe('engine editors never hold a control or format character', () => {
+  const HOSTILE = `ok${ESC}]0;spoof${BEL} ${C1(0x9d)}52;c;QQ${C1(0x9c)} file\u202Egnp.exe`;
+  // Bracketed paste text: no ESC (it would end the paste), but BEL, C1 controls and a bidi override; its TAB stays.
+  const PASTED = `a${BEL}b${C1(0x9d)}52;c;QQ${C1(0x9c)}c\u202Ed\te`;
+  const PASTED_SAFE = 'a\u2407b\uFFFD52;c;QQ\uFFFDcd\te';
+  test('steersTerminal and editorText: only what could steer the terminal; TAB, LF and CR are an edited text\'s own', () => {
+    for (const [name, input] of Object.entries(CORPUS)) {
+      if (name === 'lone CR overwrite') continue;
+      expect(steersTerminal(input)).toBe(true);
+      expect(steersTerminal(editorText(input))).toBe(false);
+    }
+    for (const s of ['a\tb', 'one\r\ntwo\rthree\nfour', '👩\u200D👩 x', 'plain']) {
+      expect(steersTerminal(s)).toBe(false);
+      expect(editorText(s)).toBe(s);
+    }
+    expect(steersTerminal('a\tb', { line: true })).toBe(false);
+    expect(steersTerminal('a\nb', { line: true })).toBe(true);
+    expect(steersTerminal('a\rb', { line: true })).toBe(true);
+    expect(editorText(`a\t${ESC}]0;x${BEL}\r\n\u202Eb\u2028c`)).toBe('a\t\u241B]0;x\u2407\r\nb\nc');
+  });
+  const clean = (frame: string) => {
+    expect(CONTROL.test(frame.replace(/\n/g, ''))).toBe(false);
+    expect(FORMAT.test(frame)).toBe(false);
+  };
+  function fieldHost(lines: number, initial: string) {
+    const seen: string[] = [];
+    let set: (v: string) => void = () => {};
+    function H() {
+      const [v, setV] = useState(initial);
+      set = setV;
+      return h(FocusRoot, null, h(FieldInput, { value: v, onChange: (n: string) => { seen.push(n); setV(n); }, autoFocus: true, width: 60, lines }));
+    }
+    return { seen, el: h(H), set: (v: string) => set(v) };
+  }
+
+  for (const [name, lines] of [['one line (LineField)', 1], ['multiline (AreaField)', 4]] as const) {
+    test(`FieldInput ${name}: a value set after mount is drawn filtered and is read-only`, async () => {
+      const f = fieldHost(lines, 'ok');
+      const t: TestTerm = await drawTest(f.el, { width: 70, height: 8 });
+      f.set(HOSTILE);
+      const frame = await t.settle();
+      clean(frame);
+      expect(frame).toContain('\u241B]0;spoof\u2407');
+      await t.mockInput.typeText('z');
+      t.mockInput.pressBackspace();
+      await t.settle();
+      // Nothing is written back: a save keeps the stored bytes.
+      expect(f.seen).toEqual([]);
+      t.renderer.destroy();
+    });
+    test(`FieldInput ${name}: a value holding a control at mount is read-only`, async () => {
+      const f = fieldHost(lines, HOSTILE);
+      const t = await drawTest(f.el, { width: 70, height: 8 });
+      clean(await t.settle());
+      await t.mockInput.typeText('z');
+      await t.settle();
+      expect(f.seen).toEqual([]);
+      t.renderer.destroy();
+    });
+    test(`FieldInput ${name}: a paste is inserted filtered`, async () => {
+      const f = fieldHost(lines, '');
+      const t = await drawTest(f.el, { width: 70, height: 8 });
+      await t.mockInput.pasteBracketedText(PASTED);
+      const frame = await t.settle();
+      clean(frame);
+      expect(f.seen.at(-1)).toBe(PASTED_SAFE);
+      t.renderer.destroy();
+    });
+  }
+
+  const engineText = (v: string) => v.replace(/\r\n/g, '\n');
+  for (const [name, lines, value] of [['one line (LineField)', 1, 'a\tb'], ['multiline (AreaField)', 4, 'one\r\ntwo\tthree']] as const) {
+    test(`FieldInput ${name}: TAB${lines > 1 ? ' and CR LF' : ''} keep the field editable; TABs are not rewritten`, async () => {
+      const f = fieldHost(lines, value);
+      const t = await drawTest(f.el, { width: 70, height: 8 });
+      await t.settle();
+      await t.mockInput.typeText('z');
+      await t.settle();
+      // The engine's textarea itself stores a CR LF as LF (it always did); nothing else is changed.
+      expect(f.seen.at(-1)?.replace('z', '')).toBe(engineText(value));
+      // Set after mount too.
+      f.set(value + 'Q');
+      await t.settle();
+      await t.mockInput.typeText('y');
+      await t.settle();
+      expect(f.seen.at(-1)?.replace('y', '')).toBe(engineText(value + 'Q'));
+      t.renderer.destroy();
+    });
+  }
+  test('FieldInput one line: a line break still makes it read-only', async () => {
+    const f = fieldHost(1, 'a\nb');
+    const t = await drawTest(f.el, { width: 70, height: 8 });
+    await t.settle();
+    await t.mockInput.typeText('z');
+    await t.settle();
+    expect(f.seen).toEqual([]);
+    t.renderer.destroy();
+  });
+  test('FieldInput one line: a paste keeps its TABs and drops its line ends, as before', async () => {
+    const f = fieldHost(1, '');
+    const t = await drawTest(f.el, { width: 70, height: 8 });
+    await t.mockInput.pasteBracketedText('a\tb\r\nc');
+    await t.settle();
+    expect(f.seen.at(-1)).toBe('a\tbc');
+    t.renderer.destroy();
+  });
+
+  function composeHost(onPaste?: (x: string) => boolean) {
+    const changes: string[] = [];
+    let handle: ComposeHandle | null = null;
+    let set: (v: string) => void = () => {};
+    let value = '';
+    function H() {
+      const [v, setV] = useState('');
+      set = setV;
+      value = v;
+      return h(FocusRoot, null, h(Box, { width: 60, height: 6 },
+        h(Compose, { value: v, onChange: (x: string) => { changes.push(x); setV(x); }, onPaste, handle: (x: ComposeHandle | null) => { handle = x; } })));
+    }
+    return { changes, el: h(H), set: (v: string) => set(v), handle: () => handle!, value: () => value };
+  }
+
+  test('Compose: a value the caller sets is written filtered and the filtered text is reported back', async () => {
+    const c = composeHost();
+    const t = await drawTest(c.el, { width: 70, height: 8 });
+    c.set(HOSTILE);
+    const frame = await t.settle();
+    clean(frame);
+    expect(frame).toContain('\u241B]0;spoof\u2407');
+    expect(c.value()).toBe(safeText(HOSTILE));
+    expect(c.changes.at(-1)).toBe(safeText(HOSTILE));
+    t.renderer.destroy();
+  });
+  test('Compose: TAB and CR LF pass unchanged (a value the caller sets, a handle insert, a paste)', async () => {
+    const c = composeHost((x) => x === 'take');
+    const t = await drawTest(c.el, { width: 70, height: 8 });
+    c.set('a\tb\r\nc');
+    await t.settle();
+    // The TAB stays; the engine's textarea itself stores a CR LF as LF (it always did) and reports that.
+    expect(c.value()).toBe(engineText('a\tb\r\nc'));
+    expect(c.changes.every((x) => x === engineText('a\tb\r\nc'))).toBe(true);
+    c.set('');
+    await t.settle();
+    c.handle().focus();
+    await t.settle();
+    c.handle().insert('x\ty');
+    await t.settle();
+    expect(c.value()).toBe('x\ty');
+    c.set('');
+    await t.settle();
+    await t.mockInput.pasteBracketedText('p\tq');
+    await t.settle();
+    expect(c.value()).toBe('p\tq');
+    t.renderer.destroy();
+  });
+  test('Compose: a handle insert and a paste are inserted filtered', async () => {
+    const pastes: string[] = [];
+    const c = composeHost((x) => { pastes.push(x); return false; });
+    const t = await drawTest(c.el, { width: 70, height: 8 });
+    c.handle().focus();
+    await t.settle();
+    c.handle().insert(`x${ESC}]52;c;QQ${BEL}y`);
+    await t.settle();
+    expect(c.value()).toBe('x\u241B]52;c;QQ\u2407y');
+    c.set('');
+    await t.settle();
+    await t.mockInput.pasteBracketedText(PASTED);
+    const frame = await t.settle();
+    clean(frame);
+    expect(pastes).toHaveLength(1);
+    expect(c.value()).toBe(PASTED_SAFE);
+    t.renderer.destroy();
+  });
 });

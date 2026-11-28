@@ -1,5 +1,5 @@
 // The engine's per-request decision bookkeeping (decisionProof / attemptOf / unknownDecisions). It is read only; the adapter
-// judges a decision by it and by nothing else (C9): `applied` only when the agent took exactly this request, `elsewhere` when another
+// judges a decision by it and by nothing else: `applied` only when the agent took exactly this request, `elsewhere` when another
 // request won the gate, `refused` for a definite refusal, and nothing at all while it is not known.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from 'vitest';

@@ -1,0 +1,6 @@
+{
+  "export.copied": "Chat copié en Markdown",
+  "export.copiedBody": "Le terminal n’enregistre aucun fichier. Collez le contenu dans {{name}} ou à l’endroit où vous souhaitez le conserver.",
+  "export.notCopied": "Chat non copié",
+  "export.notCopiedBody": "Le terminal n’a pas copié le chat (il est peut-être trop long). Exportez-le depuis le Hub web pour l’enregistrer dans un fichier."
+}

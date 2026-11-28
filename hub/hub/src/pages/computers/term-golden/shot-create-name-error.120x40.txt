@@ -9,7 +9,7 @@
           ┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾┃ │ YOU GET                                                                                                │█
  Programs ┃ │ A new computer on n12, Singapore.                                                                      │█
- Schedules┃ │ Size      16 cores, 64 GB RAM, shared                Software  Hoody kit, Developer kit, Hoody AI      │█
+ Schedules┃ │ Size      16 cores, 64 GB RAM, shared                Software  Hoody Kit, Developer kit, Hoody AI      │█
  Scripts  ┃ │ System    Debian 13                                                                                    │█
  Logs     ┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
  Tunnels  ┃                                                                                                           █

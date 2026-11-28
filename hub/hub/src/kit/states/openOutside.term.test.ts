@@ -38,3 +38,21 @@ test('a browser that refuses falls back the same way; a non-http address is refu
   openOutside('javascript:alert(1)');
   expect(shown()).toEqual([{ title: "That address can't be opened from here", body: undefined }]);
 });
+
+test('an address the host would refuse (a user name or password, too long) is refused in words, never copied', () => {
+  const copied: string[] = [];
+  const opened: string[] = [];
+  s = beginTermSession({ copy: (x) => { copied.push(x); } });
+  for (const url of ['https://hoody.com@evil.example/x', 'https://user:pw@evil.example/', `https://docs.example.com/${'a'.repeat(2100)}`]) {
+    expect(openOutside(url)).toBe(false);
+    expect(shown()).toEqual([{ title: "That address can't be opened from here", body: undefined }]);
+    closeAll();
+  }
+  expect(copied).toEqual([]);
+  s.end();
+  s = beginTermSession({ openExternal: (u) => { opened.push(u); }, copy: (x) => { copied.push(x); } });
+  expect(openOutside('https://hoody.com@evil.example/x')).toBe(false);
+  expect(opened).toEqual([]);
+  expect(copied).toEqual([]);
+  expect(shown()[0]?.title).toBe("That address can't be opened from here");
+});

@@ -68,7 +68,7 @@ function trueLeaves(o, depth) {
 // GET /auth/tokens/me, for the login page and the Hub:
 // {id, alias, perms (exact-true leaves only), expiresAt (ms or null), realmIds (lowercase, unique),
 // allowNoRealm, vaultAccess, eventAccess (true only on exact true), isEnabled (false only on
-// is_enabled:false)}, frozen; null for a malformed body.
+// is_enabled:false; a present non-boolean is malformed)}, frozen; null for a malformed body.
 function parseTokenIntrospection(body) {
   var d = plainObject(body) && plainObject(body.data) ? body.data : body;
   var tk = plainObject(d) ? d.token : null;
@@ -86,6 +86,8 @@ function parseTokenIntrospection(body) {
     exp = typeof tk.expires_at === 'string' ? Date.parse(tk.expires_at) : NaN;
     if (!isFinite(exp)) return null;
   }
+  // is_enabled, when present, is a boolean: "false", 0 or null says nothing either way (malformed).
+  if (tk.is_enabled !== undefined && typeof tk.is_enabled !== 'boolean') return null;
   return Object.freeze({
     id: tk.id, alias: tk.alias, perms: trueLeaves(tk.permissions, 0), expiresAt: exp, realmIds: Object.freeze(realms),
     allowNoRealm: tk.allow_no_realm, vaultAccess: tk.vault_access === true, eventAccess: tk.event_access === true,

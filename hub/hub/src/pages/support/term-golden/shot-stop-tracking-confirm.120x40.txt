@@ -9,7 +9,7 @@
                        │   You┌──────────────────────────────────────────────────────────┐
 On atlas ▾             │   The│ Stop tracking this?                                Esc × │s in Austria.
  Programs              │      │ ──────────────────────────────────────────────────────── │
- Schedules             │  We'l│ Stop tracking only if you know it did not go through. If │
+ Schedules             │      │ Stop tracking only if you know it did not go through. If │
  Scripts               │      │ it did, sending again makes a second one.                │
  Logs                  │      │                                                          │
  Tunnels               │      │                         [Cancel]   Stop tracking anyway  │
@@ -25,8 +25,8 @@ Account                │
  Notifications      26 │
  Account               │
                        │
- + Rent servers        │
- Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │  We'll answer here. You'll get a notice when we reply.
 ▌Support               │  │ ◷ This may have gone through
                        │  │   Your message may have been sent. We couldn't confirm it.
                        │  │   Check again looks through your tickets. It never sends anything.

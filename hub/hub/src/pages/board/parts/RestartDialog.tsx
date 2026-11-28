@@ -12,7 +12,7 @@
 //     another shell there since the read, or none, answers "replaced": nothing was reset, and the dialog reads again.
 //   - One record per computer and session, in this module (restarts below; memory only, this load): a press keeps it
 //     before the send leaves, and the answer applies only while that record is still the kept one, also after the
-//     dialog has closed. C9: the send goes once, never retried. An unknown outcome locks Restart ("may have gone
+//     dialog has closed. the send goes once, never retried. An unknown outcome locks Restart ("may have gone
 //     through"); only a refusal the terminal gives before it resets (PRE_RESET) is a definite "not restarted"; any
 //     other refusal is unknown too (some come after the reset, e.g. SHELL_REPLACED). Check again reads back
 //     (afterRestart) and only records what it finds, never sends: another shell there = it runs a new shell now (the

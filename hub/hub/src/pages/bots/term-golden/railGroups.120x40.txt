@@ -3,7 +3,7 @@
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots              Working now    ! Need you    In chat apps
- Board                 │  21                1              3             3
+ Board                 │  22                1              3             3
  Demo                  │  on 7 computers    Show           Show          Show
  Vault                 │
                        │  / Search                   Filters                          21 Bots  ↻ Refresh  View options█
@@ -28,7 +28,7 @@ Account                │       · computer-4 · Personal · Model Hoody Free
  + Rent servers        │       · computer-2 · Acme client · Model Hoody Free                                         ░█
  Guide                 │      Only here in the Hub                                                                   ░█
  Support               │    S Scout                                                                 ● Idle          ⋯░█
-                       │      Last active 19 days ago · Watches deploys and reports failures                         ░▀
+                       │      Last active 19 days ago · Watches deploys and reports failures                         ░
                        │       · computer-3 · Acme client · Model gpt-5                                              ░
                        │      Telegram  Public link                                                                  ░
                        │    N Notes                                                                 ● Idle          ⋯░

@@ -48,7 +48,7 @@
 //     Answers null (done; a write the browser refused stays in this page with the 'unsaved' notice, as every write),
 //     op's refusal (nothing changed), NOT_ADDED (nothing was written: no lock, a stored value that cannot be used (what
 //     the hook did about it stands, and the queued edits go with it), the scope changed before the store, a lost race
-//     seen after it changed, or the rounds ran out), or NOT_KNOWN (C9: the store was accepted but its outcome not seen:
+//     seen after it changed, or the rounds ran out), or NOT_KNOWN (the store was accepted but its outcome not seen:
 //     still on its way after STORE_WAIT_MS, or its owner gone before the answer (sign-out, another account, a realm
 //     switch: core's alive()), after which the status read is another slot's. Nothing is rolled back; a later merge
 //     reconciles it like any write).
@@ -95,7 +95,7 @@ export const LOCK_ROUNDS = 3;
 export const STORE_WAIT_MS = 10_000;
 /** A locked commit that added nothing for a reason of its own (see the contract). */
 export const NOT_ADDED = { refused: 'NOT_ADDED' } as const;
-/** A locked commit whose store was accepted but whose outcome was not seen (see the contract): C9 unknown, never "added"
+/** A locked commit whose store was accepted but whose outcome was not seen (see the contract): unknown, never "added"
  *  or "not added". What it showed stays; a later merge reconciles it like any write (never past nine Boards). */
 export const NOT_KNOWN = { refused: 'NOT_KNOWN' } as const;
 export type LockedRefusal = Refusal | typeof NOT_ADDED | typeof NOT_KNOWN;
@@ -588,11 +588,11 @@ export function useBoards(): BoardsApi {
         owedFold = false;
         const end = await until((x) => x !== 'saving');
         // Accepted, and its owner gone meanwhile (sign-out, another account, a realm switch): the status read now is
-        // another slot's, not this write's. Unknown (C9): nothing is rolled back.
+        // another slot's, not this write's. Unknown: nothing is rolled back.
         if (!alive(owner)) return NOT_KNOWN;
         if (end === 'ok') { confirmed = text(shown.state); return null; }
         if (end === 'unsaved') return null; // refused by the browser and kept for a retry: the 'unsaved' notice, as every write
-        // Still on its way after STORE_WAIT_MS, or any answer that is not a lost race: unknown (C9), nothing rolled back;
+        // Still on its way after STORE_WAIT_MS, or any answer that is not a lost race: unknown, nothing rolled back;
         // a later merge reconciles it like any write (never past nine Boards).
         if (end !== 'conflict') return NOT_KNOWN;
         // A lost race is known: this write was not stored. Another set of Boards shown by now is never touched.

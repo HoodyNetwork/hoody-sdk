@@ -5,13 +5,13 @@
 ▌Bots                  │  Chief  ● Working                                       [■ Stop] [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2    Work 2
+ Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
                        │  ────┌──────────────────────────────────────────────────────────┐────────────────────────────
 On atlas ▾             │      │ Stop what the Bot is doing?                        Esc × │eploy of the shop failed?
  Programs              │      │ ──────────────────────────────────────────────────────── │
- Schedules             │      │ Asks the turn shown at Nov 11, 2026, 9:00 AM to stop, if │
- Scripts               │     I│ it is still running. Tasks it started keep running; stop │ow.
- Logs                  │     1│ them under Work in progress.                             │
+ Schedules             │      │ Asks the reply the Bot was working on at Nov 11, 2026,   │
+ Scripts               │     I│ 9:00 AM to stop, if it is still running. Tasks it        │ow.
+ Logs                  │     1│ started keep running; stop them under Work in progress.  │
  Tunnels               │      │                                                          │
  Notes                 │     i│                                     [Cancel]   Stop now  │
  AI                    │     T└──────────────────────────────────────────────────────────┘

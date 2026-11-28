@@ -1,12 +1,12 @@
 // Edit an alias: its name, and for an alias that goes to a port (http/https) that port. An alias that goes to a Hoody
 // program (a terminal, a desktop) can only be renamed here. One PATCH with only what changed (never a PUT: the API
-// serves none on this route); a port sent alone keeps the alias's program. The change is sent once (C9): a lost
+// serves none on this route); a port sent alone keeps the alias's program. The change is sent once: a lost
 // answer is held under the alias's own lock (shared with its remove) until a fresh alias list shows what was sent or
 // the person dismisses it after the warning; it is never sent again and never reported as failed.
 // A rename changes the address, so the drawer says the old one stops working before anything is sent.
 import { aliasAtPort, aliasProblem } from '@core';
 import { Band, Drawer, FormFooter, Notice, Stack, TextField, useStrings } from '@kit';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAliases, useEditAlias, useRuntime, type EditAliasVars } from '../data';
 import { bucket } from '../logic';
 import type { Computer } from '../types';
@@ -14,6 +14,7 @@ import strings from './AliasEdit.strings.en.json';
 import { aliasSender } from './aliasHold';
 import { KIT_PORTS } from './Firewall.logic';
 import { Held } from './Held';
+import { holdWatch, type ShownHold } from './holdWatch';
 import { refusal, useRunner } from './runner';
 
 /** A typed port as the API takes it: digits only, 1 to 65535; null for anything else. */
@@ -91,6 +92,20 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
   const failed = refusal(edit.outcome);
   const taken = failed?.code === 'ALIAS_IN_USE' && refusedName !== null && refusedName === name;
   const check = async () => { await edit.check(); };
+  // A shown hold that ends other than by the person's own Dismiss (a read-back or Check again proved it, or another
+  // page settled it) closes the drawer: its fields were set from the row before the edit, which the proved edit's
+  // fresh row would turn into a live edit back. After the person's own Dismiss the form stays.
+  const closeNow = useRef(onClose);
+  useEffect(() => { closeNow.current = onClose; });
+  const [watch] = useState(() => holdWatch({ release: () => undefined, judge: () => closeNow.current() }));
+  useEffect(() => () => watch.drop(), [watch]);
+  const heldComputer = edit.held ? String(edit.held.computer ?? '') : '';
+  const heldKey = edit.held ? JSON.stringify([heldComputer, edit.hold ?? null, edit.held.alias ?? null, edit.held.name ?? null, edit.held.port ?? null]) : '';
+  useEffect(() => {
+    const shown: ShownHold | null = edit.held ? { computer: heldComputer, realms: [String(edit.held.alias ?? '')], hold: edit.hold } : null;
+    watch.seen(shown, c?.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heldKey, c?.id]);
   return (
     <Drawer overlayId="computers-alias-edit" resizeKey="computers-alias-edit"
       isOpen={c !== null && alias !== null}
@@ -128,7 +143,7 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
           text={t('edit.held', { name: typeof edit.held.name === 'string' ? edit.held.name : (row?.name ?? '') })}
           elsewhere={edit.elsewhere}
           onCheck={check}
-          onDismiss={edit.dismiss}
+          onDismiss={() => watch.dismiss(edit.dismiss)}
         />
       ) : !row ? (
         // The list no longer holds the alias (removed meanwhile) or has not answered: nothing to edit, nothing is sent.

@@ -20,7 +20,7 @@ test('a new obligation: the component, its sibling and the obligation are the pr
   expect(r.problems[0]!.message).toContain('prop variant is never read');
 });
 
-test('fixed-but-listed debt fails the gate and says how to clear it (the old filter dropped these lines)', () => {
+test('fixed-but-listed debt fails the gate and says how to clear it', () => {
   const r = contractReport(`FIXED (remove from contract.debt.json): src/kit/layouts/Layouts.term.tsx: any escape x -> bun scripts/term/contract.ts --update-debt\n${TOTALS}\n9.1 s\n`, 1);
   expect(r.problems[0]).toMatchObject({ file: 'src/kit/layouts/Layouts.term.tsx', fix: 'bun scripts/term/contract.ts --update-debt' });
 });

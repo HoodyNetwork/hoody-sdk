@@ -21,7 +21,9 @@ export function pageScopeOf(hub: string, id: string, closure: readonly string[] 
   }
   const tests = [...own('*.term.test.ts'), ...own('*.term.test.tsx')].sort();
   const roots = new Set([...tests, ...own('*.term.ts'), ...own('*.term.tsx')]);
-  for (const f of closure ?? []) if (/\.term\.tsx?$/.test(f) && f.startsWith('src/')) roots.add(f);
+  // Only files still on disk: a recorded sibling that was deleted is no root (the closure also names what the resolver
+  // loads now in its place, goldens.ts recordedClosure, and that one is).
+  for (const f of closure ?? []) if (/\.term\.tsx?$/.test(f) && f.startsWith('src/') && fs.existsSync(path.join(hub, f))) roots.add(f);
   return { closure: closure ? [...closure] : null, scenarios: [...scen].sort(), tests, roots: [...roots].sort() };
 }
 

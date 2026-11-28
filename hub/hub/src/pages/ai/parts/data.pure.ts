@@ -7,7 +7,7 @@ import { botsOf, delegatesOf, sessionAnswerOf, stateOf, tokensOf, type Bot } fro
 
 export const chatRoutes = {
   // The list reads are core's (core/chat-lists.ts), shared with the shell's chat-attention observer: one query key each.
-  // realm 'list': `all` lists every realm this login serves; rows carry their realm. Without include_system: TODO
+  // realm 'list': `all` lists every realm this login serves; rows carry their realm. Without include_system,
   // residents never show. A realm-pinned agent's own listings: realm 'opt' sent with realm '' carries no realm (a 'list'
   // route always carries one, and core fills the shown realm, `all`, in when none is named).
   sessions: chatListRoutes.sessions,

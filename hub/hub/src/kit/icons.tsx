@@ -1,7 +1,8 @@
 // The Hub icon set: 24 × 24 stroke icons drawn on a square grid (the brand is square) for actions, the
-// filled Hoody logo, and the Hoody brand icons (`hoody-*`) for pages. Icons are decorative by default
+// filled Hub mark and Host (16 grid), and the Hoody brand icons (`hoody-*`) for pages. Icons are decorative by default
 // (aria-hidden); give the control around them a label, or pass `label` for a standalone meaningful icon.
 import type { ReactElement } from 'react';
+import { HUB_MARK_VIEW_BOX, HUB_MARK_PATH } from './hubMark.pure';
 import s from './icons.module.css';
 
 const GLOBE = <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />;
@@ -15,6 +16,8 @@ const STROKE = {
   database: <path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />,
   bot: <path d="M4 7h16v13H4zM12 3v4M9 12v2M15 12v2M9 17h6" />,
   agent: <path d="M4 4h16v16H4zM8 8v6M16 8v6M8 17h8" />,
+  /** A speech bubble: a conversation (the agent's chat), not a chat platform's mark. */
+  message: <path d="M4 5h16v11h-9l-4 3.5V16H4z" />,
   terminal: <path d="m5 7 5 5-5 5M12 18h7" />,
   // A forward slash: the composer's "/" commands.
   slash: <path d="M15 4 9 20" />,
@@ -108,13 +111,12 @@ const STROKE = {
   grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
 } satisfies Record<string, ReactElement>;
 
+// The website's two Hub icons (brand/icons/hoody-icon-hub.svg, hoody-icon-host.svg), filled on a 16 grid with their
+// parts cut out (evenodd), in currentColor: `logo` the Hub mark (kit/hubMark.pure.ts), `host` a machine (a screen bay
+// over a split base: "Rent servers", "No servers yet"). The stroke `server` rack stays for computers and endpoints.
 const FILLED = {
-  logo: (
-    <path
-      fillRule="evenodd"
-      d="M1 1h22v22H1zM4.4375 4.4375h2.75v8.25h-2.75zM4.4375 15.4375h2.75v4.125h-2.75zM7.1875 12.6875h12.375v6.875h-2.75v-4.125H7.1875z"
-    />
-  ),
+  logo: <path fillRule="evenodd" d={HUB_MARK_PATH} />,
+  host: <path fillRule="evenodd" d="M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z" />,
 } satisfies Record<string, ReactElement>;
 
 // The Hoody brand icons for pages (sidebar, palette, bottom bar), from the website's 16 px set
@@ -256,6 +258,9 @@ const TONE_CLASS: Record<IconTone, string | undefined> = {
   warnQuiet: s.toneWarnQuiet,
 };
 
+/** Icons that point along the reading direction: they point the other way in a right-to-left language. */
+const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right']);
+
 export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
   const chat = (CHAT as Record<string, { box: string; body: ReactElement }>)[name] ?? (BRAND_24 as Record<string, { box: string; body: ReactElement }>)[name] ?? (DISTRO as Record<string, { box: string; body: ReactElement }>)[name] ?? (AGENT as Record<string, { box: string; body: ReactElement }>)[name];
   const brand = chat?.body ?? (BRAND as Record<string, ReactElement>)[name];
@@ -264,8 +269,9 @@ export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
   const cls = [s.icon, s[size], filled ? s.filled : s.stroke, tone && TONE_CLASS[tone], className].filter(Boolean).join(' ');
   return (
     <svg
-      viewBox={chat?.box ?? (brand ? '0 0 16 16' : '0 0 24 24')}
+      viewBox={chat?.box ?? (brand ? '0 0 16 16' : filled ? HUB_MARK_VIEW_BOX : '0 0 24 24')}
       className={cls}
+      data-icon-mirror={MIRRORED.has(name) ? '' : undefined}
       aria-hidden={label ? undefined : true}
       role={label ? 'img' : undefined}
       aria-label={label}
@@ -297,8 +303,9 @@ const PX = {
 
 export type PxIconName = keyof typeof PX;
 
-/** The pixel twin of a kit icon used as a button's end icon. */
-export const PX_FROM_ICON: Partial<Record<IconName, PxIconName>> = { 'arrow-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
+/** The pixel twin of a kit icon used as a button's end icon (the `arrow` glyph is the chevron pointing to the end, so
+ *  both end-pointing icons draw it). */
+export const PX_FROM_ICON: Partial<Record<IconName, PxIconName>> = { 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
 
 export function PxIcon({ name, className }: { name: PxIconName; className?: string }) {
   const glyph: { box: readonly [number, number]; mirror: boolean; d?: string; stroke?: keyof typeof STROKE } = PX[name];

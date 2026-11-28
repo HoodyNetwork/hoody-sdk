@@ -3,13 +3,14 @@
 // untouched (keys deleteUnknownListed listed "ci-deploy hdy_3f9a" twice).
 import { expect, test } from 'bun:test';
 import path from 'node:path';
+import type * as FixturesMod from '../../src/app/fixtures';
 
 type Rule = { route?: unknown; answer?: unknown };
 
 test('pageNeedles calls no responder of the fixtures the drawing reads (keys)', async () => {
   const loader = await import('./loader');
   if (!loader.installedContext()) loader.installTermLoader({ flavour: 'fixture', fixtures: true });
-  const fx = await import(path.join(import.meta.dir, '../../src/app/fixtures.ts')) as typeof import('../../src/app/fixtures');
+  const fx = await import(path.join(import.meta.dir, '../../src/app/fixtures.ts')) as typeof FixturesMod;
   const all = (await fx.loadFixtures('keys')) as unknown as { states: Record<string, Rule[]> };
   const keysFx = await import(path.join(import.meta.dir, '../../src/pages/keys/fixtures.ts')) as { sent: Record<string, number> };
   const { routes } = await import(path.join(import.meta.dir, '../../src/pages/keys/routes.ts')) as { routes: { list: unknown } };

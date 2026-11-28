@@ -1,4 +1,4 @@
-// Vitest (C9): a share whose answer was lost after its window closed. The toast is the
+// Vitest: a share whose answer was lost after its window closed. The toast is the
 // unknown one: it stays until closed, and its only action reads (it opens the Shared access tab), never a resend.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { showToast } from "@kit";

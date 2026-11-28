@@ -1,0 +1,9 @@
+{
+  "placeholder": "Escolher computador",
+  "loading": "Carregando computadores…",
+  "search": "Buscar computador",
+  "empty": "Ainda não há computadores aqui.",
+  "failed": "Não foi possível ler a lista de computadores",
+  "notRunning": "Desligado",
+  "noRealm": "Sem realm"
+}

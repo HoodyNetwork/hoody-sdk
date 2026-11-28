@@ -3,7 +3,9 @@
 // probes) or characters that make the screen lie (bidi overrides, invisible format characters). Every string the engine
 // draws passes safeText: the loader routes the React host's text instances and every string prop it sets on an engine
 // instance (content, title, value, placeholder, ...) through it (scripts/term/loader.ts, "fork delta 3"), so a prim, the
-// compat runtime and a sibling all get it whether or not they remember to. This module imports nothing.
+// compat runtime and a sibling all get it whether or not they remember to. The engine editors' own writes (FieldInput,
+// Compose: a value set after mount, a paste, an insert) pass editorText instead (see "Editors" below): it keeps TAB, LF
+// and CR, which an edited text owns. This module imports nothing.
 //
 // Rules (tested by prim/safe.term.test.ts against a corpus):
 // - C0 controls (U+0000-001F) except LF become their Unicode control picture (U+2400 + code: ␛ for ESC, ␇ for BEL,
@@ -93,6 +95,27 @@ export const HOST_TEXT_FILTER = {
 
 /** True when `s` holds nothing safeText would change (for asserts and tests). */
 export const isSafeText = (s: string): boolean => !QUICK.test(s);
+
+// ---- Editors -----------------------------------------------------------------------------------------------------
+
+// The engine's editors are also written to past the host filter (a value set after mount, a paste, an insert: FieldInput,
+// Compose). TAB, LF and CR are an edited text's own bytes (a script's indentation, Windows line ends) and stay; what
+// could steer the terminal does not: the other C0 controls, DEL, C1, LINE / PARAGRAPH SEPARATOR and format characters
+// (Cf, except ZERO WIDTH JOINER), handled as safeText handles them.
+const STEER = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u2028\u2029]|(?!\u200d)\p{Cf}/u;
+const STEER_ALL = new RegExp(STEER.source, 'gu');
+
+/** True when `s` holds a character that could steer the terminal (see above). `line: true` (a one-line editor): a LF or
+ *  CR counts too. An editor never holds such a value: the field shows it read-only, drawn through safeText. */
+export function steersTerminal(s: string, o?: { line?: boolean }): boolean {
+  return STEER.test(s) || (o?.line === true && /[\n\r]/.test(s));
+}
+
+/** Text as an engine editor may hold it: what steersTerminal finds is marked or removed as safeText does it; TAB, LF and
+ *  CR are kept. Cheap when there is nothing to change (the same string). */
+export function editorText(s: string): string {
+  return STEER.test(s) ? s.replace(STEER_ALL, fix) : s;
+}
 
 // ---- Links -------------------------------------------------------------------------------------------------------
 

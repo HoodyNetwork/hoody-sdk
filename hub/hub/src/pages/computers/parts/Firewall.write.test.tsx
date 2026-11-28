@@ -1,6 +1,6 @@
 // Network > Firewall on real core (fixture transport): the changes. A fake host keeps the rules and
 // acts like the host firewall script (first exact match, an unsent field matches anything, a switch ignores the state).
-// Covers add, the lock-out typed confirmation, C9 holds (one send, Check again, no second send while held), delete
+// Covers add, the lock-out typed confirmation, unknown-outcome holds (one send, Check again, no second send while held), delete
 // and switch naming checks, the two-step edit (add, re-read, then remove; "the old rule is still there"), presets and
 // reset.
 import { answers, bootFixtureCore, queryClient, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
@@ -64,10 +64,10 @@ type Dir = 'ingress' | 'egress';
 const FIELDS = ['action', 'state', 'description', 'source', 'destination', 'protocol', 'source_port', 'destination_port', 'icmp_type', 'icmp_code'];
 const re = (s: string) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
-interface Host { ingress: Wire[]; egress: Wire[]; sent: FixtureRequest[]; failReads: boolean; badIngress: boolean }
+interface Host { ingress: Wire[]; egress: Wire[]; sent: FixtureRequest[]; failReads: boolean; badIngress: boolean; reads: number }
 interface Opts { slowRemove?: boolean; slowAdd?: (n: number) => boolean; lostUnapplied?: (n: number) => boolean; ingress?: Wire[]; egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | null; removeAnswer?: (n: number) => FixtureAnswer | null; hideAddsFromReads?: boolean }
 function boot(o: Opts = {}): Host {
-  const h: Host = { ingress: [...(o.ingress ?? [])], egress: [...(o.egress ?? [])], sent: [], failReads: false, badIngress: false };
+  const h: Host = { ingress: [...(o.ingress ?? [])], egress: [...(o.egress ?? [])], sent: [], failReads: false, badIngress: false, reads: 0 };
   let adds = 0;
   let removes = 0;
   const matches = (r: Wire, crit: Wire, withState: boolean) => FIELDS.every((k) => (k === 'state' && !withState) || crit[k] === undefined || r[k] === crit[k]);
@@ -111,7 +111,10 @@ function boot(o: Opts = {}): Host {
   const visible = (xs: Wire[]) => (o.hideAddsFromReads ? xs.slice(0, (dir0(xs) ?? []).length) : xs);
   const dir0 = (xs: Wire[]) => (xs === h.ingress ? o.ingress : o.egress);
   const rules: FixtureRule[] = [
-    reply(firewallRoutes.rules, () => h.failReads ? answers.refused(503, 'FIREWALL_HOST_UNAVAILABLE') : answers.ok({ statusCode: 200, data: { ingress: [...visible(h.ingress), ...(h.badIngress ? [{ action: 'boom' }] : [])], egress: visible(h.egress), rule_count: h.ingress.length + h.egress.length, max_rules: 500 } })),
+    reply(firewallRoutes.rules, () => {
+      h.reads++;
+      return h.failReads ? answers.refused(503, 'FIREWALL_HOST_UNAVAILABLE') : answers.ok({ statusCode: 200, data: { ingress: [...visible(h.ingress), ...(h.badIngress ? [{ action: 'boom' }] : [])], egress: visible(h.egress), rule_count: h.ingress.length + h.egress.length, max_rules: 500 } });
+    }),
     reply(firewallRoutes.addIn, add('ingress')),
     reply(firewallRoutes.addOut, add('egress')),
     reply(firewallRoutes.removeIn, remove('ingress')),
@@ -215,7 +218,7 @@ describe('Network > Firewall: adding a rule', () => {
     expect(h.ingress).toEqual([]);
     expect(screen.queryByText(/may have gone through/)).toBeNull();
   });
-  it('C9: a lost answer that did not apply stays held: every change waits, Check again reads (never resends), only a warned Dismiss frees it', async () => {
+  it('a lost answer that did not apply stays held: every change waits, Check again reads (never resends), only a warned Dismiss frees it', async () => {
     const h = boot({ lostUnapplied: (n) => n === 1 });
     mount();
     const g = await openAdd();
@@ -236,7 +239,7 @@ describe('Network > Firewall: adding a rule', () => {
     expect(isOff(screen.getByRole('button', { name: strings['fw.add'] }))).toBe(false);
     expect(writes(h)).toEqual(['POST ingress']);
   });
-  it('C9: a lost answer that did apply is freed by a fresh read, with no second send', async () => {
+  it('a lost answer that did apply is freed by a fresh read, with no second send', async () => {
     const h = boot({ addAnswer: (n) => (n === 1 ? answers.pending5xx() : null) });
     mount();
     const g = await openAdd();
@@ -250,7 +253,7 @@ describe('Network > Firewall: adding a rule', () => {
   });
 });
 
-describe('Network > Firewall: a realm switch never offers a second send (C9)', () => {
+describe('Network > Firewall: a realm switch never offers a second send', () => {
   const R1 = 'a'.repeat(24);
   const R2 = 'b'.repeat(24);
   const switchTo = (r: string) => act(() => { setRealm(r); bump('switch'); });
@@ -679,6 +682,53 @@ describe('Network > Firewall: presets and reset', () => {
     expect(await screen.findByText(stopped, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(writes(h)).toEqual(['POST egress']);
   });
+  it('a preset whose section is gone (another tab or computer shown) sends no later rule', async () => {
+    const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : null) });
+    const r = mount();
+    await fwMenu(strings['fw.preset.privateOut']);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Add 2 rules$/ }));
+    await waitFor(() => expect(writes(h)).toEqual(['POST egress']));
+    r.unmount();
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 900)); });
+    expect(writes(h)).toEqual(['POST egress']);
+  });
+  it('a send whose section is gone before its answer reads the rules no more', async () => {
+    const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : null) });
+    const r = mount();
+    await fwMenu(strings['fw.preset.privateOut']);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Add 2 rules$/ }));
+    await waitFor(() => expect(writes(h)).toEqual(['POST egress']));
+    r.unmount();
+    const reads = h.reads;
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 900)); });
+    expect(writes(h)).toEqual(['POST egress']);
+    expect(h.reads).toBe(reads);
+  });
+  it('a preset whose context ended (a switch while its first rule was out) sends no later rule', async () => {
+    const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : null) });
+    mount();
+    await fwMenu(strings['fw.preset.privateOut']);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Add 2 rules$/ }));
+    await waitFor(() => expect(writes(h)).toEqual(['POST egress']));
+    act(() => { bump('account'); });
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 900)); });
+    expect(writes(h)).toEqual(['POST egress']);
+  });
+  it('an edit whose section is gone after its add sends no remove of the old rule', async () => {
+    const old = { action: 'drop', protocol: 'tcp', description: 'web', destination_port: '8080', state: 'enabled' };
+    const h = boot({ ingress: [old], slowAdd: (n) => n === 1 });
+    const r = mount();
+    await rowAction('Block TCP port 8080 from anywhere', strings['fw.row.edit']);
+    const g = screen.getByRole('dialog', { name: strings['fw.form.editTitle'] });
+    const ports = within(g).getByLabelText(re(strings['fw.form.ports']));
+    await userEvent.clear(ports);
+    await userEvent.type(ports, '8081');
+    await userEvent.click(within(g).getByRole('button', { name: strings['fw.form.save'] }));
+    await waitFor(() => expect(writes(h)).toEqual(['POST ingress']));
+    r.unmount();
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 4500)); });
+    expect(writes(h)).toEqual(['POST ingress']);
+  }, 15_000);
   it('Reset needs the typed name, then sends one reset', async () => {
     const h = boot({ ingress: [{ action: 'drop', protocol: 'tcp', description: 'a', destination_port: '8080', state: 'enabled' }] });
     mount();

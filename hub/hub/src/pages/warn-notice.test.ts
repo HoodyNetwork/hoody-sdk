@@ -14,7 +14,7 @@ const OWN_NOTICE = /\bbackground(?:-color)?\s*:\s*var\(--hx-warn-t\)|\bborder(?:
 
 const KNOWN: Record<string, number> = {
   'ai/parts/parts.module.css': 2,
-  'billing/parts/parts.module.css': 4,
+  'billing/parts/parts.module.css': 2,
   'home/parts/home.module.css': 1, // the Needs-you title beside its lines keeps its own bar
   'keys/parts/keys.module.css': 1,
 };
@@ -52,7 +52,7 @@ describe('pages draw warnings with the kit recipe', () => {
     expect(ownNotices(['a.css', 'b.css'], read)).toEqual({ [relative(PAGES, 'a.css')]: 3 });
   });
 
-  it('no page stylesheet paints its own warning notice, beyond the files still to convert', () => {
+  it('no page stylesheet paints its own warning notice, beyond the listed exceptions', () => {
     const found = ownNotices(sheets(PAGES), (f) => readFileSync(f, 'utf8'));
     expect(found, 'draw a warning with kit Band tone="warn" (or the kit recipe: --hx-notice-warn fill, --hx-notice-warn-line frame, --hx-warn-stripe start edge); lower or delete a KNOWN row for a file that is clean now').toEqual(KNOWN);
   });

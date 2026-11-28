@@ -6,15 +6,16 @@
 // for the person, so no other tool it holds saves one silently) and Approve automatically off, and
 // the hook then shows in this list like any other. What is sent is exactly the text shown under "Exact instructions sent with
 // it". The agent's hook tool writes a realm's hooks or a folder's shared hooks: a folder's hooks just for you are written in the
-// hook editor. The start is C9, as New chat's: it is sent once, a lost answer is unknown and never failed, Check again only
+// hook editor. The start follows the unknown-outcome rule, as New chat's: it is sent once, a lost answer is unknown and never failed, Check again only
 // reads, and only `opened` leaves this page.
 import {
-  ASK_MAX_TEXT, Band, CodeBlock, composerCount, Dialog, FormSection, Link, PickCard, Row, RowNote, Select, Stack, TextButton, TextField,
+  ASK_MAX_TEXT, CodeBlock, composerCount, Dialog, FormSection, Link, PickCard, Row, RowNote, Select, Stack, TextField,
   useGo, useStarter, useStrings, type StartAt,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { chatLink, links } from '../../links';
 import type { SettingsAt } from './data';
+import { StarterBand, type StarterNote } from './StarterBand';
 import strings from './HookAsk.strings.en.json';
 
 /** The shipped agent that writes hooks. The Hub sends only its name: a person's edited copy of it is what runs. */
@@ -44,7 +45,7 @@ export function agentScopes(scopes: readonly string[], folder: boolean): AskScop
 export function HookHowDialog({ agentOff, localByHand, onAgent, onSelf, onClose }: { agentOff: boolean; localByHand: boolean; onAgent: () => void; onSelf: () => void; onClose: () => void }) {
   const t = useStrings(strings);
   return (
-    <Dialog isOpen overlayId="ai-hook-how" onOpenChange={(o) => { if (!o) onClose(); }} title={t('how.title')} size="md">
+    <Dialog isOpen overlayId="ai-hook-how" onOpenChange={(o) => { if (!o) onClose(); }} title={t('how.title')}>
       <Stack gap={2}>
         <PickCard title={t('how.agent')} line={t('how.agent.line')} onPress={onAgent} {...(agentOff ? { isDisabled: true, disabledReason: t('how.agent.noScope') } : {})} />
         <PickCard title={t('how.self')} line={t('how.self.line')} onPress={onSelf} />
@@ -54,7 +55,7 @@ export function HookHowDialog({ agentOff, localByHand, onAgent, onSelf, onClose 
   );
 }
 
-type Note = 'none' | 'untracked' | 'unlinked' | 'refused';
+type Note = StarterNote;
 
 export interface HookAskDialogProps {
   /** The place the Hooks list shows (its realm, and its folder when it is one). */
@@ -112,7 +113,8 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
       overlayId="ai-hook-ask"
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('ask.title')}
-      size="lg"
+      // xl: it shows the exact first message in a CodeBlock (kit dialog sizes: code is xl).
+      size="xl"
       primaryLabel={t('ask.start')}
       primaryDisabled={why !== ''}
       {...(why !== '' ? { primaryDisabledReason: why } : {})}
@@ -150,37 +152,25 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
   );
 }
 
-/** What the start's phase says, in New chat's meanings. */
+/** What the start's phase says, in New chat's meanings (the AI tab's one starter band). */
 function Phase({ phase, note, computer, why, onPress, onCheck, onStop }: {
   phase: ReturnType<typeof useStarter>['state']['phase']; note: Note; computer: string; why: string; onPress: () => void; onCheck: () => void; onStop: () => void;
 }) {
   const t = useStrings(strings);
-  if (phase.k === 'waiting') return <Band tone="neutral" size="table" /* noDetails: nothing has left yet */>{t('start.waiting', { computer })}</Band>;
-  if (phase.k === 'starting') return <Band tone="neutral" size="table" /* noDetails: on its way, nothing came back */>{t('start.starting', { computer })}</Band>;
-  if (phase.k === 'notSent') {
-    return (
-      <Band tone="warn" size="table" /* noDetails: the agent's words are the sentence */ actions={<TextButton isDisabled={why !== ''} onPress={onPress}>{t('start.again')}</TextButton>}>
-        {phase.why ? t('start.notSentWhy', { why: phase.why }) : t('start.notSent')}
-      </Band>
-    );
-  }
-  if (phase.k === 'unknown') {
-    return (
-      <Band
-        tone="warn"
-        size="table"
-        // noDetails: the answer was lost, so nothing came back to show; Check again reads, it never sends
-        actions={<>
-          <TextButton onPress={onCheck}>{t('check')}</TextButton>
-          <TextButton onPress={onStop}>{t('stop')}</TextButton>
-        </>}
-      >
-        {phase.taken ? `${t('start.unknown', { computer })} ${t('start.unknownNoText')}` : t('start.unknown', { computer })}
-      </Band>
-    );
-  }
-  if (note === 'refused') return <Band tone="warn" size="table" /* noDetails: the starter refused before anything left */>{t('start.notSent')}</Band>;
-  if (note === 'untracked') return <Band tone="neutral" size="table" /* noDetails: the person stopped tracking; nothing came back */>{t('start.untracked')}</Band>;
-  if (note === 'unlinked') return <Band tone="neutral" size="table" /* noDetails: the chat exists; it has no address this page can open */>{t('start.unlinked')}</Band>;
-  return null;
+  return (
+    <StarterBand
+      phase={phase}
+      note={note}
+      why={why}
+      onPress={onPress}
+      onCheck={onCheck}
+      onStop={onStop}
+      words={{
+        waiting: t('start.waiting', { computer }), starting: t('start.starting', { computer }),
+        notSent: t('start.notSent'), notSentWhy: (w) => t('start.notSentWhy', { why: w }), again: t('start.again'),
+        unknown: t('start.unknown', { computer }), unknownNoText: t('start.unknownNoText'),
+        untracked: t('start.untracked'), unlinked: t('start.unlinked'), check: t('check'), stop: t('stop'),
+      }}
+    />
+  );
 }

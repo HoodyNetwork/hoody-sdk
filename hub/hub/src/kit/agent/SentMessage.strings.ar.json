@@ -1,0 +1,11 @@
+{
+  "sent.you": "أنت",
+  "sent.agent": "وكيل",
+  "sent.atSent": "الإرسال: {{when}}",
+  "sent.atAnswered": "الإجابة: {{when}}",
+  "sent.agentOn": "{{agent}} على {{computer}}",
+  "sent.context": "السياق المرسل: {{what}}",
+  "sent.contextPlain": "السياق المرسل",
+  "sent.exact": "النص المرسل إلى الوكيل كما أرسل",
+  "sent.contextExact": "السياق المرسل مع هذه الرسالة"
+}

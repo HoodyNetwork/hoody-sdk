@@ -15,7 +15,7 @@ const bulkButton = async () => {
   return bulkButtons()[0]!;
 };
 
-// C9 wording: the kit's own pending title, the same on every page.
+// unknown-outcome wording: the kit's own pending title, the same on every page.
 const PENDING = formStrings['outcome.pendingShort'];
 
 describe('notifications inbox', () => {
@@ -45,7 +45,7 @@ describe('notifications inbox', () => {
     ).toBeInTheDocument();
   });
 
-  it('a notice about a stopped computer links to Computers and the logs (CS: detail links)', async () => {
+  it('a notice about a stopped computer links to Computers and the logs', async () => {
     await renderPage(page);
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     const row = (await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }))[0];
@@ -57,7 +57,7 @@ describe('notifications inbox', () => {
     expect(within(insp).getByRole('link', { name: strings['inspector.openLogs'] })).toHaveAttribute('href', expect.stringContaining('logs'));
   });
 
-  it('an unconfirmed mark-read uses the C9 words, never its own', async () => {
+  it('an unconfirmed mark-read uses the unknown-outcome words, never its own', async () => {
     await renderPage(page, { state: 'ack-pending-unreadable' });
     await userEvent.click((await within(await screen.findByRole('table', {}, { timeout: 8000 })).findAllByRole('button', { name: strings.read }))[0]!);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();

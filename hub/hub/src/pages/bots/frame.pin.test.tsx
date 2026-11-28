@@ -46,7 +46,7 @@ const BS = boardStrings as Record<string, string>;
 const t = (k: string, v: Record<string, unknown> = {}) => (BS[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(v[x]));
 function boardTileProps(): TileProps {
   const comp = computerOf({ id: 'c-atlas', name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12' })!;
-  const ctx: InfoCtx = { computers: [comp], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+  const ctx: InfoCtx = { computers: [comp], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
   const tile: BoardBotTile = { project: 'p1', computer: 'c-atlas', realm: REALM, bot: 'chief' };
   return {
     info: infoFor('s1', tile, ctx, { selected: REALM, rows: [] }), domId: 'tile-s1', active: true, maximised: false, hidden: false, narrow: false, inside: false,

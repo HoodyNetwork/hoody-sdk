@@ -11,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { routes } from '../routes';
 import type { Computer } from '../types';
-import { snapshotRules } from './fixtures';
+import { resetSnapshotTakes, snapshotReceipts, snapshotRules } from './fixtures';
 import { SnapshotsTab } from './SnapshotsTab';
 import strings from './strings.en.json';
 
@@ -46,6 +46,7 @@ const glance = () => within(document.getElementById('snap-glance')!);
 afterEach(() => {
   cleanup();
   queryClient.clear();
+  resetSnapshotTakes();
 });
 
 describe('snapshotRules (preview)', () => {
@@ -87,6 +88,19 @@ describe('snapshotRules (preview)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: /^Restore / })[0]!);
     await userEvent.click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
     expect(await screen.findByText(/may already have gone through/)).toBeInTheDocument();
+  });
+  it('a restore whose answer is lost records the receipt of its request id: Check again proves it', async () => {
+    // The computer's own read, as the page's fixtures answer it (computers/fixtures.ts): with its receipt.
+    const read = reply(routes.read, (r) => answers.ok({ data: { id: /\/computers\/([^/?]+)/.exec(r.path)?.[1], ...snapshotReceipts.get(C.id) } }));
+    bootFixtureCore({ rules: [...snapshotRules({ restoreLost: true }), read, ...page] });
+    mount();
+    await screen.findByText('before-upgrade');
+    await userEvent.click(within(rowOf('before-upgrade')).getByRole('button', { name: 'Restore before-upgrade' }));
+    await userEvent.click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    expect(await screen.findByText(/may already have gone through/)).toBeInTheDocument();
+    expect(snapshotReceipts.get(C.id)).toMatchObject({ last_restored_snapshot: 'before-upgrade', last_restore_request_id: expect.stringMatching(/^hub-/) });
+    await userEvent.click(screen.getByRole('button', { name: strings['held.check'] }));
+    await waitFor(() => expect(screen.queryByText(/may already have gone through/)).toBeNull());
   });
   it('the pending variant holds a delete', async () => {
     bootFixtureCore({ rules: [...snapshotRules({ pending: true }), ...page] });

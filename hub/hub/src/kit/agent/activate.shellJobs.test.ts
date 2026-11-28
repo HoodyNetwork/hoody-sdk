@@ -26,7 +26,7 @@ function host(withJobs: boolean) {
   let gate: (() => Capability) | null = null;
   const shellJobs = vi.fn((g: () => Capability) => { gate = g; return STORE; });
   const ops: SourceOps = {
-    send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn(() => false),
+    send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn((): number | false => false),
     ...(withJobs ? { shellJobs } : {}),
   };
   const deps: ActivationDeps = { read, ops, readiness: () => ({ ...ready }), onReadiness: () => () => undefined };

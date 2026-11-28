@@ -1,6 +1,7 @@
 // The keys page's words and small formatters (split out of words.ts so the terminal build shares them; words.ts
 // re-exports every name and keeps enterSubmits, which reads the DOM event target).
 import type { StringKey, StringVars } from '@kit';
+import { hubLocale } from '@kit/pure';
 import strings from '../strings.en.json';
 import { errKey, refusedKey } from '../logic';
 import type { Key, Realm } from '../types';
@@ -106,11 +107,11 @@ export function stopScope(
   return { wide: false, alias: alias || null };
 }
 
-/** UTC calendar day: "18 Jan 2027". */
+/** UTC calendar day in the Hub's language ("18 Jan 2027" in English). */
 export function dayUtc(iso: string): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "";
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(hubLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -121,7 +122,7 @@ export function dayUtc(iso: string): string {
 export function localTime(iso: string): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "";
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(hubLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(ms);

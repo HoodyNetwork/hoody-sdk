@@ -24,12 +24,14 @@
 
   var HUB_TEMPLATES = ['v3'];
   var HUB_VIEWS = ['home', 'bots', 'board', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify', 'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs'];
-  // `?hub=…&view=…` from the current URL, known values only, fixed order; '' when neither.
+  // What ?lang= takes, lower case (fouc.js hubLang: the Hub's languages, and the sign-in codes br and zh).
+  var HUB_LANGS = ['en', 'ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'pt-br', 'tr', 'zh-hans', 'br', 'zh'];
+  // `?hub=…&view=…&lang=…` from the current URL, known values only, fixed order; '' when none.
   function hubStateQuery() {
     try {
       var q = new URLSearchParams(location.search), parts = [];
       var hubs = q.getAll('hub'), view = q.get('view');
-      // Only one known value selects a Hub, as on the server (hubTemplateFor): none, an unknown or a
+      // Only one known value selects a Hub, as on the server: none, an unknown or a
       // repeated value gets the default, Hub v3, and travels as no value at all.
       var hub = hubs.length === 1 && HUB_TEMPLATES.indexOf(hubs[0]) !== -1 ? hubs[0] : '';
       var v3 = hub === 'v3' || hub === '';
@@ -46,6 +48,10 @@
       if (hub || preview) parts.push('hub=' + (hub || 'v3'));
       if (preview) parts.push('preview=1');
       if (view && HUB_VIEWS.indexOf(view) !== -1) parts.push('view=' + view);
+      // A link's language still in the address (fouc.js, which runs first, takes it out once it is stored: what is
+      // left is one that storage refused) rides along, a known value only, so the sign-in page reads it too.
+      var lang = String(q.get('lang') || '').toLowerCase().replace(/_/g, '-');
+      if (HUB_LANGS.indexOf(lang) !== -1) parts.push('lang=' + lang);
       return parts.length ? '?' + parts.join('&') : '';
     } catch (e) { return ''; }
   }
@@ -54,7 +60,7 @@
   // MUST run before the auth gate below: a lapsed session returning from
   // the payment page is bounced to /auth/login, and these params would die with
   // that navigation. Validate strictly, stash into sessionStorage (survives the
-  // login round-trip in-tab), and strip payment/status/provider (+ NP_id) from the
+  // login round-trip in-tab), and strip payment/status/provider (and the provider's own id) from the
   // URL. The Hub consumes it after boot (hub/src/core/commerce.ts) and VERIFIES crediting through the
   // owner-scoped intent — status=success is a trigger to check, never proof.
   try {

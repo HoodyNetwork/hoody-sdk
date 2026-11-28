@@ -128,7 +128,7 @@ bun scripts/term/check.ts --page schedules --update    # write changed frames, s
 A gate's own data (`graph/baseline.json`, kit classes, typecheck allowances, translator fixtures) selects no page. State is in `.term-cache/goldens-green.json`. |
 | `--jobs N` | Pages drawn at once. |
 | `--update` | Write. |
-| `--no-strict` | Skip the strict pass. |
+| `--no-strict` | Refused (exit 2): every frame is drawn with the strict DOM-global traps. |
 | `--frames-out <dir>` | Also write every drawn frame to a directory. |
 | `--json <file>` | Results as JSON. |
 
@@ -247,8 +247,8 @@ The exit code comes from the mount's receipt: a trap, a crash or a dropped error
 
 ## Shots
 
-The PNG shots are made by a script, `shots.ts`, that needs a pseudo-terminal renderer (`TERMSHOT`) that is not
-published, so the script is not in the published package either. The text goldens above and `scripts/term/render.ts`
+The PNG shots are made by a script, `shots.ts`, that needs an external terminal-screenshot tool (set by `TERMSHOT`) that is not
+included here, so the script is not in the published package either. The text goldens above and `scripts/term/render.ts`
 need neither. Where the script exists, it works as follows.
 
 It runs each page in a pseudo-terminal at 120x40, resizes to 80x24 in the same session, and writes a PNG and a text
@@ -271,7 +271,7 @@ A page that stopped is never written as a shot. "Stopped" means the app exited, 
 
 Know before you run it:
 
-- It needs a `termshot` tool, which is not in this repository. The path comes from the `TERMSHOT`
+- It needs an external terminal-screenshot tool, which is not in this repository. The path comes from the `TERMSHOT`
   environment variable, which must be set: there is no default.
 - `--out` is required. `--web` has no usable default: pass it.
 - One session at a time.

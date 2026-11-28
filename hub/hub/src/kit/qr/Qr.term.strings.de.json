@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "Der QR-Code braucht {{cols}} × {{rows}} Zellen. Dieser Bereich ist kleiner.",
+  "qr.term.noRoomReason": "Ein abgeschnittener QR-Code lässt sich nicht scannen. Verbreitere das Terminal oder öffne den Code im Web.",
+  "qr.term.noRoomSecret": "Dieser Code enthält einen Schlüssel, der nur hier angezeigt wird. Im Web kann der Code daher nicht angezeigt werden. Verbreitere das Terminal oder kopiere den Schlüssel.",
+  "qr.term.what": "QR-Code",
+  "qr.term.unreadable": "Dieser QR-Code lässt sich hier nicht darstellen. Gib stattdessen den unten angezeigten Schlüssel in deine App ein."
+}

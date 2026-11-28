@@ -1,6 +1,6 @@
 // A folder's repository, read only: the agent's status, diff, log and branch answers → what the
 // Repository tab draws, and an account failure → its typed words. Agent facts (its
-// github.status / github.branch.list commands, openapi githubDiff / githubLog):
+// github.status / github.branch.list commands, and its diff and log answers):
 //   - status: {status:'ok', cloned:false} (not a work tree) or {cloned:true, branch, detached, ahead, behind, changed, untracked,
 //     conflicts}. It is the checkout's own view: ahead/behind compare with the last fetch, never a check with GitHub, and the
 //     answer names no fetch time, so the Hub labels it with the time it read it.

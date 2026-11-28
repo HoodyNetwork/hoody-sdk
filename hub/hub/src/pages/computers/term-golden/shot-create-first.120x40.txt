@@ -4,7 +4,7 @@
  Files    ┃ ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
  Bots     ┃ │ YOU GET                                                                                                 │
  Board    ┃ │ A new computer on n12, Singapore.                                                                       │
- Demo     ┃ │ Size      16 cores, 64 GB RAM, shared                Software  Hoody kit, Developer kit, Hoody AI       │
+ Demo     ┃ │ Size      16 cores, 64 GB RAM, shared                Software  Hoody Kit, Developer kit, Hoody AI       │
  Vault    ┃ │ System    Debian 13                                                                                     │
           ┃ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 On this co┃

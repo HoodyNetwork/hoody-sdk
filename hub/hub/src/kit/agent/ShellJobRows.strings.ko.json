@@ -1,0 +1,23 @@
+{
+  "sj.list": "셸 작업",
+  "sj.unnamed": "셸 작업",
+  "sj.startedNow": "실행 중 · 방금 시작",
+  "sj.running_other": "{{count}}분째 실행 중",
+  "sj.maybeRunning": "아직 실행 중일 수 있음",
+  "sj.ended": "종료됨",
+  "sj.notListed": "더 이상 목록에 없음",
+  "sj.stops": "이 채팅에서 “중지”를 누르면 함께 중지돼요.",
+  "sj.stop": "중지",
+  "sj.stopJob": "{{name}} 중지",
+  "sj.stopping": "중지 중…",
+  "sj.stopped": "중지됨",
+  "sj.notRunning": "현재 실행 중 아님",
+  "sj.stillRunning": "중지가 적용되지 않아 계속 실행 중이에요.",
+  "sj.unsafe": "에이전트가 이 작업을 안전하게 중지할 수 없어 중지하지 않았어요.",
+  "sj.notSent": "요청을 보내지 않았어요. 중지된 작업은 없어요.",
+  "sj.gone": "이 작업이 사라졌어요.",
+  "sj.unknown": "요청이 처리됐을 수 있어요.",
+  "sj.checking": "확인 중…",
+  "sj.checkAgain": "다시 확인",
+  "sj.checkHint": "처리 결과만 확인해요. 요청을 다시 보내는 일은 없어요."
+}

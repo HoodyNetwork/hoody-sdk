@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "5 小时用量周期",
+  "rl.window.seven_day": "每周用量周期",
+  "rl.window.seven_day_opus": "Opus 每周用量周期",
+  "rl.window.seven_day_sonnet": "Sonnet 每周用量周期",
+  "rl.window.seven_day_overage_included": "Fable 每周用量周期",
+  "rl.window.overage": "用量额度",
+  "rl.used": "{{window}} {{percent}}%",
+  "rl.usedResets": "{{window}} {{percent}}%，{{at}} 重置",
+  "rl.resets": "{{window}}，{{at}} 重置",
+  "rl.usedUp": "{{window}} 的额度已用完",
+  "rl.usedUpResets": "{{window}} 的额度已用完，{{at}} 重置"
+}

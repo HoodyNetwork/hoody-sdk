@@ -8,6 +8,7 @@ import { type Page, expect, test } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub } from '@app/e2e';
 import tableKit from '@kit/data/DataTable.strings.en.json';
 import kit from '@kit/strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 const table = (page: Page) => page.getByRole('table', { name: strings.title });
@@ -99,10 +100,13 @@ test('a row opens its edit drawer, and closing it leaves ?edit', async ({ page }
   await expect(page).not.toHaveURL(/edit=/);
 });
 
-test('an unknown save locks the drawer and offers Check again only', async ({ page }) => {
+test('an unknown save locks the drawer and offers Check again and the warned Stop tracking', async ({ page }) => {
   await gotoHub(page, '/__ID__?edit=item-02', { state: 'save-unknown' });
   await page.getByLabel(strings['edit.name']).fill('atlas-2');
   await page.getByRole('button', { name: strings['edit.save'] }).click();
   await expect(page.locator('[data-outcome="pending"]').first()).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: strings['edit.title'] });
+  await expect(dialog.getByRole('button', { name: kit['outcome.pending.check'] })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: kitStates['err.stopTracking'] })).toBeVisible();
   await expect(page.getByLabel(strings['edit.name'])).toBeDisabled();
 });

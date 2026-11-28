@@ -1,0 +1,7 @@
+{
+  "progress": "{{total}} öğeden {{done}} tanesi",
+  "progressLabel": "{{total}} öğeden {{done}} tanesi tamamlandı",
+  "meterValue": "%{{pct}}",
+  "meterHigh": "%{{pct}}, yüksek",
+  "meterVeryHigh": "%{{pct}}, çok yüksek"
+}

@@ -119,7 +119,10 @@ const dashboard = scenarios('DashboardPage', loose(DashboardPage), {
 });
 
 const widget = scenarios('Widget', loose(Widget), {
-  ignored: { size: 'read for the look only: the tracks a card spans inside a DashboardPage (a width; nothing to press or observe)' },
+  ignored: {
+    size: 'read for the look only: the tracks a card spans inside a DashboardPage (a width; nothing to press or observe)',
+    tall: 'look only: the web card stops capping its height; a terminal card is always as high as its content',
+  },
   unsupported: {},
   cases: [
     {

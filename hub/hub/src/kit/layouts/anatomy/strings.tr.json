@@ -1,0 +1,11 @@
+{
+  "stillReading": "Okuma sürüyor",
+  "notRead": "Önce listeyi okuyun",
+  "noMatch": "Eşleşme yok",
+  "partial": "Bazı öğeler okunamadı.",
+  "stale": "Son okunan veriler gösteriliyor. En son okuma başarısız oldu.",
+  "glance.title": "Özet",
+  "glance.reading": "Okunuyor…",
+  "glance.cantTell": "Belirlenemedi",
+  "glance.atLeast": "En az {{value}}"
+}

@@ -27,7 +27,7 @@ const settle = async () => { for (let i = 0; i < 6; i++) await act(() => cryptId
 const stored = async (realm = FIXTURE_REALM) => (await storedForTests(BOARDS_KEY, realm)) as RealmBoards;
 const reloaded = async (realm = FIXTURE_REALM) => parseRealmBoards(JSON.parse(JSON.stringify(await stored(realm)))).state;
 const names = (s: RealmBoards | null) => (s?.boards ?? []).map((b) => b.name);
-// Tiles as compared here: without their tile ids (S-id; the id rules are model/boards.tid.test.ts).
+// Tiles as compared here: without their tile ids (the id rules are model/boards.tid.test.ts).
 const tilesOf = (b: Board | undefined) => Object.values(b?.tiles ?? {}).filter(Boolean).map((t) => { const { tid: _tid, ...rest } = t as TileRef; return rest; });
 /** A keyed landing as the Board makes one: with the commit's own random draws (the same ids each round). */
 const keyed = (session: number) => (s: RealmBoards, r: () => number = rand) => { const x = keyedAddTile(s, NANO, term(session), r); return isRefusal(x) ? x : x.state; };

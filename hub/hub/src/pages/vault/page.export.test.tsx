@@ -10,12 +10,13 @@ import { decrypt } from './crypto';
 import type * as ExportModule from './exportVault';
 import { requestLog, resetFixtureVaults } from './fixtures';
 
-const saved = vi.hoisted(() => ({ files: [] as { text: string; file: string }[], leaveOut: null as string | null, reject: false, runs: 0 }));
+const saved = vi.hoisted(() => ({ files: [] as { text: string; file: string }[], refused: [] as string[], leaveOut: null as string | null, reject: false, refuse: false, runs: 0 }));
 vi.mock('./exportVault', async (orig) => {
   const m = await orig<typeof ExportModule>();
   return {
     ...m,
-    saveExport: (text: string, file: string) => saved.files.push({ text, file }),
+    // refuse: the browser could not be handed the file (core's save refused it).
+    saveExport: (text: string, file: string) => (saved.refuse ? saved.refused.push(text) < 0 : saved.files.push({ text, file }) > 0),
     // leaveOut: the run reports that entry as unreadable (the read loop's own arm is in exportVault.test.ts).
     runExport: async (...a: Parameters<typeof m.runExport>) => {
       saved.runs++;
@@ -38,8 +39,10 @@ beforeEach(() => {
   resetFixtureVaults();
   requestLog.length = 0;
   saved.files.length = 0;
+  saved.refused.length = 0;
   saved.leaveOut = null;
   saved.reject = false;
+  saved.refuse = false;
   saved.runs = 0;
   vi.stubGlobal('isSecureContext', true);
 });
@@ -126,6 +129,37 @@ describe('Export vault', () => {
     await userEvent.click(within(danger).getByRole('button', { name: strings['export.readableConfirm'] }));
     await waitFor(() => expect(saved.files).toHaveLength(1));
     expect(JSON.parse(saved.files[0]!.text)['github-token']).toEqual({ value: 'fixture-token-value-000000000001' });
+  });
+
+  it('a save the browser refuses says so and keeps the dialog open', async () => {
+    saved.refuse = true;
+    const dlg = await openExport();
+    await userEvent.click(within(dlg).getByRole('radio', { name: new RegExp('^' + strings['export.readable']) }));
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['export.confirm'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['export.readableConfirm'] }));
+    await waitFor(() => expect(screen.getByText(strings['export.saveRefused'])).toBeInTheDocument());
+    expect(saved.files).toHaveLength(0);
+  });
+
+  it('after a refused save of a complete encrypted file, Save file hands over the same bytes: no second read, no password asked', async () => {
+    saved.refuse = true;
+    const dlg = await openExport();
+    const [pw, again] = pwFields(dlg);
+    await userEvent.type(pw!, PW);
+    await userEvent.type(again!, PW);
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['export.confirm'] }));
+    await waitFor(() => expect(screen.getByText(strings['export.saveRefused'])).toBeInTheDocument());
+    const reads = valueReads().length;
+    expect(saved.runs).toBe(1);
+    saved.refuse = false;
+    // The built file is held: the button saves it, the password fields are gone.
+    expect(within(dlg).queryByLabelText(strings['export.password'])).toBeNull();
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['export.save'] }));
+    await waitFor(() => expect(saved.files).toHaveLength(1));
+    expect(saved.runs).toBe(1);
+    expect(valueReads()).toHaveLength(reads);
+    expect(saved.refused).toHaveLength(1);
+    expect(saved.files[0]!.text).toBe(saved.refused[0]);
   });
 
   it('switching to Readable and back clears what was typed', async () => {

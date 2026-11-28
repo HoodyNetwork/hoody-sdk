@@ -1,0 +1,14 @@
+{
+  "pane": "Chats",
+  "paneItem": "Corrige las pruebas del pago que fallan",
+  "addGate": "Otra aprobación",
+  "placeholder": "Escribir a tu agente",
+  "headerAction": "Más",
+  "title": "Corrige las pruebas del pago que fallan",
+  "turn1": "Turno 1",
+  "turn2": "Turno 2",
+  "askTitle": "Revisa quién puede abrir estas computadoras",
+  "askReply": "- **atlas**: cualquiera que tenga la dirección puede abrir sus programas.\n- **borealis**: solo tu dirección IP. También se aplican las reglas del proyecto.\n\n**Riesgos**\n\n- **atlas** está disponible para cualquiera que tenga su dirección.",
+  "picsSummary": "Un banner de pago azul y blanco",
+  "picsMessage": "Haz que el banner de pago se parezca a este borrador en lugar de al anterior."
+}

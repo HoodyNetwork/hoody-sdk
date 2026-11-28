@@ -67,7 +67,7 @@ describe('remove all local data', () => {
     await userEvent.click(tick);
     await userEvent.click(within(d).getByRole('button', { name: strings['w.confirm'] }));
     expect(await within(d).findByText(strings['w.changed'])).toBeInTheDocument();
-    // A definite refusal: titled "Nothing was removed", never the C9 "may have gone through".
+    // A definite refusal: titled "Nothing was removed", never the "may have gone through".
     expect(within(d).getByText(strings['w.notRemoved'])).toBeInTheDocument();
     expect(within(d).queryByText(kitStrings['outcome.pending.title'])).toBeNull();
     expect(d.querySelector('[data-outcome="pending"]')).toBeNull();

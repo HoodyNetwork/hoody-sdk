@@ -1,0 +1,11 @@
+{
+  "keys": "Enter إرسال · Alt+Enter أو Ctrl+J سطر جديد · / الأوامر · @ الملفات · PgUp تمرير",
+  "attach": "أرفق ملفا",
+  "pathLabel": "مسار الملف:",
+  "remove": "أزل",
+  "file.not_found": "{{path}}: لا يوجد ملف بهذا المسار.",
+  "file.not_file": "{{path}} ليس ملفا.",
+  "file.too_big": "حجم {{path}} أكبر من الحد المسموح به للإرفاق.",
+  "file.unreadable": "تعذرت قراءة {{path}}.",
+  "file.unsupported": "لا يمكن إرفاق الملفات باستخدام مساراتها هنا."
+}

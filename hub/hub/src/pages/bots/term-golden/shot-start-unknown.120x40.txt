@@ -26,9 +26,8 @@ Account                │             └────────────�
  Account               │
                        │
  + Rent servers        │
- Guide                 │
- Support               │  Questions
-                       │  ▸ What is a Bot, and where does it run?
+ Guide                 │  Questions
+ Support               │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?
                        │  ▸ What do Other websites (CORS) and the call limits mean?
@@ -37,4 +36,5 @@ Account                │             └────────────�
                        │  ▸ What does the warning that privacy is on mean?
                        │  ▸ What does the Bot read in a group?
                        │  ▸ Which model answers me, and which do the Bot's helpers use?
+                       │  ▸ What is the file that Save as HTML makes?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

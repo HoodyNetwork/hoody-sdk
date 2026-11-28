@@ -67,16 +67,16 @@ describe('home: the computers list read', () => {
 
   it('a held redeem stays held when the read-back lists only rows with no usable id (they prove no computer)', async () => {
     sent.redeem = 0;
-    await renderPage(page, { state: 'inviteRedeemJunk', realm: 'all' });
+    const r = await renderPage(page, { state: 'inviteRedeemJunk', realm: 'all' });
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field']), 'abc123');
     await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
     await waitFor(() => expect(document.body.textContent).toMatch(/may have gone through/i));
-    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
     await act(async () => {
+      await r.queryClient.refetchQueries();
       await new Promise((x) => setTimeout(x, 300));
     });
     expect(document.body.textContent).toMatch(/may have gone through/i);
-    expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: kitStates['err.stopTracking'] })).toBeInTheDocument();
     expect(sent.redeem).toBe(1);
   });
 
@@ -100,7 +100,7 @@ describe('home: the computers list read', () => {
     expect(screen.queryByText(strings['setup.provisioning.title'])).toBeNull();
   });
 
-  it('a held redeem keeps Check again and Stop tracking while the list read fails', async () => {
+  it('a held redeem keeps its Stop tracking (and offers no Check again) while the list read fails', async () => {
     const r = await renderPage(page, { state: 'inviteRedeemLost', realm: 'all' });
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field']), 'abc123');
     await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
@@ -109,7 +109,7 @@ describe('home: the computers list read', () => {
       await r.queryClient.refetchQueries();
     });
     expect(await screen.findByText(strings['band.stale'])).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     expect(screen.getByRole('button', { name: kitStates['err.stopTracking'] })).toBeInTheDocument();
   });
 });

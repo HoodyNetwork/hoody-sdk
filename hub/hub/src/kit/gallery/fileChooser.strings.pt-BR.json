@@ -1,0 +1,23 @@
+{
+  "title": "Seletor de arquivos",
+  "about": "Um seletor para escolher um arquivo, vários arquivos ou uma pasta em um computador. Todos os dados aqui são exemplos contidos nesta página.",
+  "open.file": "Escolher um arquivo",
+  "open.files": "Escolher vários arquivos",
+  "open.folder": "Escolher pasta",
+  "open.any": "Escolher arquivo ou pasta",
+  "open.one": "Um local, sem computadores",
+  "open.failed": "Pasta que não pôde ser lida",
+  "picked": "Última seleção: {{last}}",
+  "nothing": "Nenhuma seleção ainda.",
+  "running": "Ligado",
+  "stopped": "Parado",
+  "startFirst": "Parado. Inicie o computador para ler os arquivos.",
+  "place.projects": "Projetos",
+  "place.logs": "Logs",
+  "tooBig": "Grande demais para usar aqui (até 1 MB)",
+  "limit": "Até três arquivos de até 1 MB cada.",
+  "noPreview": "Sem prévia para este tipo de arquivo.",
+  "onlyTs": "Só é possível escolher arquivos .ts aqui",
+  "pickedOne": "{{from}}, gravado como {{written}}",
+  "findOff": "Abra uma pasta para buscar nela e nas subpastas."
+}

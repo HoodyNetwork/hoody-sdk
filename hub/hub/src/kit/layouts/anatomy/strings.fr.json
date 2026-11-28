@@ -1,0 +1,11 @@
+{
+  "stillReading": "Lecture en cours",
+  "notRead": "Lire d’abord la liste",
+  "noMatch": "Aucun résultat",
+  "partial": "Certains éléments n’ont pas pu être lus.",
+  "stale": "Dernières données lues. La lecture la plus récente a échoué.",
+  "glance.title": "En bref",
+  "glance.reading": "Lecture…",
+  "glance.cantTell": "Impossible à déterminer",
+  "glance.atLeast": "Au moins {{value}}"
+}

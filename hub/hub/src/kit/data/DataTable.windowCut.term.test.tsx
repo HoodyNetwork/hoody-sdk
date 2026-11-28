@@ -1,6 +1,6 @@
 // The table's rows window is a scroll of its own: the last row in view may be cut by the window's edge (a two-line
 // list row in a window with an odd number of lines), as any scrolling list. The window says so (`drops`), so the layout
-// check does not report the row as a fault (census: API beside its detail at 200x50, "42x42 past its box 42x41").
+// check does not report the row as a fault (API beside its detail at 200x50 reported "42x42 past its box 42x41").
 import { expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

@@ -3,8 +3,8 @@
 //   - one stop for the list: arrows skip a disabled row (which still says why), Home / End jump, Enter picks (single)
 //   - the focused row taken away (the list changed under it) hands the keyboard to the next row
 //   - ↓ from the search box enters the list; ↑ from its first row goes back; a letter typed on a row searches
-//   - the create slot: ↓ from the last row reaches its control, ↑ from that control comes back (the scenario file's
-//     `unsupported.renderCreate` names "the terminal test" for this; there was none)
+//   - the create slot: ↓ from the last row reaches its control, ↑ from that control comes back
+//     (this keyboard path is covered here)
 //   - failed: the sentence and Try again; empty: the page's sentence; loading: no "nothing to choose" sentence
 //   - maxRows: as tall as its first rows, scrolled to the focused one
 //   - the footer: Tab reaches its buttons, a press runs its action, arrows stay in the list

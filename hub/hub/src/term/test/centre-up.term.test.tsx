@@ -92,7 +92,7 @@ test('logs spike band at 100x24, beside the sidebar: the mark sits on the first 
     const words = lines.findIndex((l) => l.includes('Problems jumped'));
     expect(words).toBeGreaterThanOrEqual(0);
     expect(lines[words]).toMatch(/^\s*!\s+Problems jumped/);
-    expect(lines[words + 1]).toContain('minutes).');
+    expect(lines[words + 1]).toContain('short span).');
     expect(lines[words + 1]).not.toContain('!');
   } finally {
     page.close();

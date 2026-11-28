@@ -33,6 +33,11 @@
 //     computerHandle) the reference names, with that computer's state, colour and realm; there is NEVER a frame url (Tile.tsx
 //     draws the conversation natively, not the Hub in a frame of itself); the share url is the canonical link (↗ opens it
 //     in AI). A handle no row names is 'gone' only from a whole list that answered, else 'unknown'.
+//   - A new conversation tile: a web tile whose address is exactly a new conversation link on this Hub (links.ts
+//     tileNewConv). `newConv` is its reference; its computer is found by handle like a conversation tile's; no frame url
+//     and no share url (Tile.tsx draws the composer; nothing is started until the person sends).
+//   - A retired tile (the Agent app a Board kept from before): the computer's state like any computer tile, never a
+//     frame url or share url (Tile.tsx draws the card that offers a conversation instead).
 import { PARENT_KEY_PROGRAMS, realmOfTile, boardDefaults, tileName, terminalTools } from './tileInfo.pure';
 export { PARENT_KEY_PROGRAMS, cutMiddle, groupLabel, realmOfTile, boardDefaults, tileName, terminalTools, shellShown, shellTarget, browserTarget } from './tileInfo.pure';
 export type { TileState, TileInfo, TileRealm, RealmCtx, InfoCtx } from './tileInfo.pure';
@@ -40,8 +45,8 @@ import type { TileState, TileInfo, RealmCtx, InfoCtx } from './tileInfo.pure';
 import { buildPortUrl, computerColor, computerHandle, computerState } from '@core';
 import { openOutside, type MenuEntry } from '@kit';
 import { tileUrl } from '../embed/options';
-import { tileConv } from '../links';
-import { isBotTile, isPortTile, isProgramTile, isUrlTile, tileComputer, type Board, type ConvRef, type Tile } from '../model/boards';
+import { tileConv, tileNewConv } from '../links';
+import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type Board, type ConvRef, type NewConvRef, type Tile } from '../model/boards';
 import { slotState } from '../model/tiles';
 import { slots } from '../model/tree';
 import type { T } from './text';
@@ -64,6 +69,8 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   const name = tileName(tile, c.t);
   const conv = tileConv(tile);
   if (conv) return convInfo(base, tile, conv, name, c, realm);
+  const fresh = tileNewConv(tile);
+  if (fresh) return { ...convInfo(base, tile, fresh, name, c, realm), shareUrl: null, newConv: fresh };
   if (isUrlTile(tile)) return { ...base, computer: null, state: 'live', name, computerName: '', label: name, title: name, url: tile.url, shareUrl: tile.url, refused: false };
   const on = tileComputer(tile) as { project: string; computer: string };
   let computer = c.computers?.find((x) => x.id === on.computer) ?? null;
@@ -83,8 +90,8 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   }
   const computerName = computer?.name || c.t('tile.unknownComputer');
   let url: string | null = null, shareUrl: string | null = null, refused = false;
-  if (isBotTile(tile)) {
-    // Drawn by the Bots page's tile view (Tile.tsx), never a frame: no address, nothing to share.
+  if (isBotTile(tile) || isRetiredTile(tile)) {
+    // Drawn by Tile.tsx (the Bots page's tile view, or the retired Agent app's card), never a frame: no address, nothing to share.
   } else if (isPortTile(tile)) {
     if (state === 'live' && computer && c.domain) {
       const origin = buildPortUrl({ id: tile.project }, { id: computer.id, server_name: computer.server_name }, tile.protocol, tile.port);
@@ -112,8 +119,9 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   };
 }
 
-/** A conversation tile's info: its computer by handle (one row only: two rows of one handle name none), no frame url. */
-function convInfo(base: Pick<TileInfo, 'slot' | 'tile' | 'unchecked' | 'parentKeys'>, tile: Tile, conv: ConvRef, name: string, c: InfoCtx, realm: RealmCtx): TileInfo {
+/** A conversation tile's info (also a new conversation tile's, by its handle): its computer by handle (one row only: two
+ *  rows of one handle name none), no frame url. */
+function convInfo(base: Pick<TileInfo, 'slot' | 'tile' | 'unchecked' | 'parentKeys'>, tile: Tile, conv: ConvRef | NewConvRef, name: string, c: InfoCtx, realm: RealmCtx): TileInfo {
   const named = (c.computers ?? []).filter((x) => computerHandle(x) === conv.computer);
   const computer = named.length === 1 ? named[0]! : null;
   const run = computer ? computerState(computer.status) : null;
@@ -136,7 +144,7 @@ function convInfo(base: Pick<TileInfo, 'slot' | 'tile' | 'unchecked' | 'parentKe
     url: null,
     shareUrl: isUrlTile(tile) ? tile.url : null,
     refused: false,
-    conv,
+    ...('sid' in conv ? { conv } : {}),
   };
 }
 

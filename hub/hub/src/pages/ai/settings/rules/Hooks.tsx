@@ -6,7 +6,7 @@
 // in the file (hooks.ts placeDeleteBody). Every hook text this section paints passes markHidden, so no hidden character is drawn raw.
 import {
   Band, Button, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, OutcomeBanner, Select, SettingGroup,
-  SettingRow, Skeleton, Stack, StatusPill, TextButton, useDataView, useStrings, Widget, type RowActionEntry,
+  SettingRow, Skeleton, Stack, StatusPill, TextButton, useDataView, useStopQuestion, useStrings, Widget, type RowActionEntry,
 } from '@kit';
 import { isRealmOrGlobal } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -113,10 +113,12 @@ function SelfTrust() {
   );
 }
 
-function HeldNotice({ change, t }: { change: HookChange; t: T }) {
+export function HeldNotice({ change, t }: { change: HookChange; t: T }) {
   const [checking, setChecking] = useState(false);
-  const [asked, setAsked] = useState(false);
   const held = change.held;
+  // The Stop tracking warning belongs to the hold it was opened for (the kit's one rule, useStopQuestion): a hold that
+  // went or was replaced takes the warning with it, and its confirm frees that hold only.
+  const stop = useStopQuestion(held?.hold, !!held);
   if (!held) return null;
   const op = String((held.identity as { op?: unknown } | undefined)?.op ?? 'toggle');
   return (
@@ -126,16 +128,16 @@ function HeldNotice({ change, t }: { change: HookChange; t: T }) {
         body={t('held', { what: word(t, `what.${op}`) })}
         onCheck={() => { setChecking(true); void change.check().finally(() => setChecking(false)); }}
         checking={checking}
-        onDismiss={() => setAsked(true)}
+        onDismiss={() => stop.ask(() => change.stopWaiting(held))}
         dismissWarned
       />
       <ConfirmEffect
-        isOpen={asked}
-        onOpenChange={setAsked}
+        isOpen={stop.open}
+        onOpenChange={(o) => { if (!o) stop.close(); }}
         title={t('stop.title')}
         effects={[t('stop.effect')]}
         confirmLabel={t('stop.confirm')}
-        onConfirm={() => { setAsked(false); void change.stopWaiting(); }}
+        onConfirm={stop.confirm}
       />
     </>
   );
@@ -377,5 +379,5 @@ function resText(res: Res, t: T): string | undefined {
 }
 
 function ResBanner({ res, t, onDismiss }: { res: Res; t: T; onDismiss: () => void }) {
-  return <OutcomeBanner kind={res.outcome as 'failed' | 'not_sent' | 'stale'} error={res} body={resText(res, t)} onDismiss={onDismiss} />;
+  return <OutcomeBanner kind={res.outcome as 'failed' | 'not_sent' | 'stale'} error={res} attempt={res} body={resText(res, t)} onDismiss={onDismiss} />;
 }

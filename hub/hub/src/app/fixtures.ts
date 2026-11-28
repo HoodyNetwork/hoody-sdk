@@ -205,7 +205,7 @@ async function answer(pageId: string, key: string, fx: FxState): Promise<QueryAn
   return ans;
 }
 
-/** Results of a fixture mutation: the C9 outcome and the optional answer body. */
+/** Results of a fixture mutation: the change outcome and the optional answer body. */
 export interface FixtureMutationResult<T> {
   outcome: OutcomeKind;
   data?: T;

@@ -1,5 +1,8 @@
 /* Sidebar: 240 expanded (200-360 by its edge handle, remembered), 56 rail, 280 phone drawer. */
 .sidebar {
+  /* The Collapse / Expand holder's side (below), also the touch rail's band for it under the brand row. */
+  --collapse-size: max(var(--ctl-h-xs), var(--touch-min));
+
   /* "Fluid fit": rows follow the window height so every item, the foot included, is in the window
      from 700 to 1080 px tall; 5 px above and below each block line and 18 px block labels. A touch screen
      keeps its 44 px rows and 24 px labels (below). rows is --nav-rows, the rows Sidebar.tsx draws.
@@ -34,8 +37,6 @@
    The holder takes that size itself (the button is drawn small, its press reaches the holder's edges), so placing it by
    its size puts the button where it is measured. */
 .collapse {
-  --collapse-size: max(var(--ctl-h-xs), var(--touch-min));
-
   position: absolute;
   inline-size: var(--collapse-size);
   block-size: var(--collapse-size);
@@ -61,15 +62,21 @@
 }
 
 /* A touch screen: the button (--touch-min) sits in the brand row, at its end, not on the edge, so it shares no row's
-   touch area; in the rail it takes the logo's place. */
+   touch area. The rail's brand row is only 56 px wide and keeps the mark, so there Expand takes
+   its own 44 px band right under the row, centred, above the groups (which start below the band). */
 @media (pointer: coarse) {
   .collapse {
     inset-block-start: calc((var(--topbar-h) - var(--collapse-size)) / 2);
     inset-inline-end: var(--sp-1);
   }
 
-  .rail .logo {
-    display: none;
+  .rail .brand {
+    margin-block-end: var(--collapse-size);
+  }
+
+  .rail .collapse {
+    inset-block-start: var(--topbar-h);
+    inset-inline-end: calc((100% - var(--collapse-size)) / 2);
   }
 }
 
@@ -271,6 +278,13 @@
   background: var(--hx-acc);
   color: var(--hx-acc-text-on);
   font-weight: var(--fw-semibold);
+}
+
+/* A press on the current row (a touch has no hover) keeps the accent, pressed deeper, and its ink: the neutral press
+   overlay of .item[data-pressed] would put the dark accent ink on a dark ground in the dark theme. */
+.current[data-pressed] {
+  background: var(--hx-acc-press);
+  color: var(--hx-acc-text-on);
 }
 
 /* Over the accent fill the inset ring alone is too faint (dark theme): an ink line inside it keeps it visible. */

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ Pay for a server                                                        Esc ×
+ Home                  │  Plans & Billin┃ 1 Review 2 Confirm
+ Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
+ Files                 │                ┃ Medium fra-7
+ Bots                  │  ▸ Plans    Bar┃
+ Board                 │  ──────────────┃  Plan                                                                 $29.00
+ Demo                  │  │ ✗ fra-7: On ┃  Charged now                                                          $29.00
+ Vault                 │                ┃  Wallet balance                                                       $42.50
+                       │  ▸ Buy a new se┃
+On atlas ▾             │                ┃ Your server starts again and is paid until Dec 11, 2026.
+ Programs              │                ┃ This pays 1 month. Your 12-month billing ends and the server renews monthly;
+ Schedules             │  ┌─────────────┃ you can change the billing term once it is running.
+ Scripts               │  │ Free        ┃
+ Logs                  │  │ $0 / month  ┃ [ ] I understand this purchase is not eligible for a customer-requested
+ Tunnels               │  │ Your free se┃     refund, and I agree to the Terms of Service and Privacy Policy.
+ Notes                 │  │ Free server ┃
+ AI                    │  │ ✓ You keep i┃
+ VMs                   │  │ Computers   ┃
+                       │  │ Hardware    ┃
+Account                │  │ Free AI     ┃
+▌Plans & Billing       │  │             ┃
+ Referrals             │  │ Locations   ┃
+ Keys and tokens       │  │ No choice of┃
+ API                   │  │ Next: Small.┃
+ Notifications      26 │  │ computers.  ┃
+ Account               │  │             ┃
+                       │  │             ┃
+ + Rent servers        │  │             ┃
+ Guide                 │  └─────────────┃
+ Support               │                ┃
+                       │  ┌─────────────┃
+                       │  │ Medium      ┃
+                       │  │ $29.00 / mon┃
+                       │  │ Paid monthly┃
+                       │  │ [Choose Medi┃
+                       │  │ Computers   ┃
+                       │  │ CPU cores   ┃
+                       │  │ Memory      ┃
+                       │  │ Disk        ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Confirm payment

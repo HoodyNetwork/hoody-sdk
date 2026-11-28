@@ -156,28 +156,30 @@ describe("edit: only what changed is sent, each group whole", () => {
 
 describe("edit: a fresh read proves only what was sent", () => {
   const row = (over: Partial<RawToken>): RawToken => ({ ...(keys[0] as RawToken), ...over });
+  // The read-back of the held key itself (its own id).
+  const proven = (sent: Parameters<typeof editProven>[0], r: RawToken | null) => editProven(sent, r, (keys[0] as RawToken).id);
   it("every field sent must read as sent", () => {
-    expect(editProven({ alias: "n" }, row({ alias: "n" }))).toBe(true);
-    expect(editProven({ alias: "n" }, row({}))).toBe(false);
-    expect(editProven({ realm_ids: [REALM_B, REALM_A], allow_no_realm: false }, row({ realm_ids: [REALM_A, REALM_B] }))).toBe(true);
-    expect(editProven({ realm_ids: [REALM_B], allow_no_realm: false }, row({}))).toBe(false);
-    expect(editProven({ expires_at: null }, row({ expires_at: null }))).toBe(true);
-    expect(editProven({ expires_at: null }, row({}))).toBe(false);
+    expect(proven({ alias: "n" }, row({ alias: "n" }))).toBe(true);
+    expect(proven({ alias: "n" }, row({}))).toBe(false);
+    expect(proven({ realm_ids: [REALM_B, REALM_A], allow_no_realm: false }, row({ realm_ids: [REALM_A, REALM_B] }))).toBe(true);
+    expect(proven({ realm_ids: [REALM_B], allow_no_realm: false }, row({}))).toBe(false);
+    expect(proven({ expires_at: null }, row({ expires_at: null }))).toBe(true);
+    expect(proven({ expires_at: null }, row({}))).toBe(false);
     const at = new Date(NOW + 5 * DAY).toISOString();
-    expect(editProven({ expires_at: at }, row({ expires_at: new Date(NOW + 5 * DAY + 400).toISOString() }))).toBe(false);
-    expect(editProven({ expires_at: at }, row({ expires_at: at }))).toBe(true);
-    expect(editProven({ expires_at: at }, row({ expires_at: new Date(NOW + 6 * DAY).toISOString() }))).toBe(false);
-    expect(editProven({ ip_whitelist: ["*"] }, row({ ip_whitelist: [] }))).toBe(true);
-    expect(editProven({ ip_whitelist: ["*"] }, row({}))).toBe(false);
+    expect(proven({ expires_at: at }, row({ expires_at: new Date(NOW + 5 * DAY + 400).toISOString() }))).toBe(false);
+    expect(proven({ expires_at: at }, row({ expires_at: at }))).toBe(true);
+    expect(proven({ expires_at: at }, row({ expires_at: new Date(NOW + 6 * DAY).toISOString() }))).toBe(false);
+    expect(proven({ ip_whitelist: ["*"] }, row({ ip_whitelist: [] }))).toBe(true);
+    expect(proven({ ip_whitelist: ["*"] }, row({}))).toBe(false);
     const perms = { computers: { read: true }, resources: { vault: true } };
-    expect(editProven({ permissions: perms, vault_access: true, event_access: false }, row({ permissions: { computers: { read: true, update: false }, resources: { vault: true } }, vault_access: true, event_access: false }))).toBe(true);
-    expect(editProven({ permissions: perms, vault_access: true, event_access: false }, row({ permissions: perms, vault_access: false, event_access: false }))).toBe(false);
-    expect(editProven({ permissions: perms }, row({}))).toBe(false);
-    expect(editProven({ alias: "n" }, null)).toBe(false);
+    expect(proven({ permissions: perms, vault_access: true, event_access: false }, row({ permissions: { computers: { read: true, update: false }, resources: { vault: true } }, vault_access: true, event_access: false }))).toBe(true);
+    expect(proven({ permissions: perms, vault_access: true, event_access: false }, row({ permissions: perms, vault_access: false, event_access: false }))).toBe(false);
+    expect(proven({ permissions: perms }, row({}))).toBe(false);
+    expect(proven({ alias: "n" }, null)).toBe(false);
   });
 
   it("the end date only exactly; a bare address as its /32; a list holding * as anywhere; an empty or missing body proves nothing", () => {
-    const sec = (iso: string) => editProven({ expires_at: "2027-01-01T00:00:00.000Z" }, row({ expires_at: iso }));
+    const sec = (iso: string) => proven({ expires_at: "2027-01-01T00:00:00.000Z" }, row({ expires_at: iso }));
     expect(sec("2027-01-01T00:00:00.000Z")).toBe(true);
     expect(sec("2027-01-01T00:00:00Z")).toBe(true);
     expect(sec("2027-01-01T00:00:00.400Z")).toBe(false);
@@ -185,15 +187,27 @@ describe("edit: a fresh read proves only what was sent", () => {
     // An unchanged end on another day, or another minute, never proves the new one.
     expect(sec("2026-12-31T23:59:30.000Z")).toBe(false);
     expect(sec("2026-12-31T23:59:59.000Z")).toBe(false);
-    expect(editProven({ expires_at: "2027-01-01T12:01:15.000Z" }, row({ expires_at: "2027-01-01T12:00:30.000Z" }))).toBe(false);
+    expect(proven({ expires_at: "2027-01-01T12:01:15.000Z" }, row({ expires_at: "2027-01-01T12:00:30.000Z" }))).toBe(false);
     // The server keeps a bare IPv4 address as its /32 range.
-    expect(editProven({ ip_whitelist: ["203.0.113.7"] }, row({ ip_whitelist: ["203.0.113.7/32"] }))).toBe(true);
-    expect(editProven({ ip_whitelist: ["203.0.113.7/32", "198.51.100.0/24"] }, row({ ip_whitelist: ["198.51.100.0/24", "203.0.113.7"] }))).toBe(true);
-    expect(editProven({ ip_whitelist: ["203.0.113.7"] }, row({ ip_whitelist: ["203.0.113.8/32"] }))).toBe(false);
+    expect(proven({ ip_whitelist: ["203.0.113.7"] }, row({ ip_whitelist: ["203.0.113.7/32"] }))).toBe(true);
+    expect(proven({ ip_whitelist: ["203.0.113.7/32", "198.51.100.0/24"] }, row({ ip_whitelist: ["198.51.100.0/24", "203.0.113.7"] }))).toBe(true);
+    expect(proven({ ip_whitelist: ["203.0.113.7"] }, row({ ip_whitelist: ["203.0.113.8/32"] }))).toBe(false);
     // The server lets every address in when the list holds "*", whatever else it lists.
-    expect(editProven({ ip_whitelist: ["203.0.113.7"] }, row({ ip_whitelist: ["*", "203.0.113.7/32"] }))).toBe(false);
-    expect(editProven({ ip_whitelist: ["*"] }, row({ ip_whitelist: ["*", "203.0.113.7/32"] }))).toBe(true);
-    expect(editProven({}, row({}))).toBe(false);
-    expect(editProven(null, row({}))).toBe(false);
+    expect(proven({ ip_whitelist: ["203.0.113.7"] }, row({ ip_whitelist: ["*", "203.0.113.7/32"] }))).toBe(false);
+    expect(proven({ ip_whitelist: ["*"] }, row({ ip_whitelist: ["*", "203.0.113.7/32"] }))).toBe(true);
+    expect(proven({}, row({}))).toBe(false);
+    expect(proven(null, row({}))).toBe(false);
+  });
+  it("the answer must be the held key's own, and each compared field exactly as the wire gives it", () => {
+    const id = (keys[0] as RawToken).id;
+    // Another key with the wanted alias proves nothing; nor does a held id that is not a key id.
+    expect(editProven({ alias: "n" }, row({ alias: "n", id: "b".repeat(24) }), id)).toBe(false);
+    expect(editProven({ alias: "n" }, row({ alias: "n", id: "k1" }), "k1")).toBe(false);
+    // An empty-string expiry is no time: it never proves Never.
+    expect(editProven({ expires_at: null }, row({ expires_at: "" as unknown as null }), id)).toBe(false);
+    // A realm list with a malformed member is unknown, even when its valid members are the ones sent.
+    expect(editProven({ realm_ids: [REALM_A] }, row({ realm_ids: [REALM_A, "nope"] }), id)).toBe(false);
+    expect(editProven({ realm_ids: [REALM_A] }, row({ realm_ids: [REALM_A, 7 as unknown as string] }), id)).toBe(false);
+    expect(editProven({ realm_ids: [REALM_A] }, row({ realm_ids: [REALM_A] }), id)).toBe(true);
   });
 });

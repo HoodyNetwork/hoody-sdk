@@ -12,14 +12,16 @@
 //   does not hold (chosen in another realm, or its realms changed) is chosen again from that list, or dropped
 //   (core's dropComputer keeps the remembered id) when nothing there can be picked. Every answer that has not failed is
 //   handed to core's noteComputerRows: the routing evidence of its computers, and the target's own server_name follows its row.
+//   A remembered computer found on a later page (core's page walk) is shown again and stays in the shell's list while
+//   it is shown, so the picker names it.
 // - Sign-out: core's logout, the only path that clears the session (and purges registered keys), asked first
 //   through requestSignOut while the account has changes that may have gone through.
 // - Bots waiting: core's count for the Bots badge (sidebar, phone bar); unset while core does not know. A rise of it
 //   alerts once (notify/botAlert).
 // - AI chats nobody is looking at: core's chat-attention observer (GET /gates page 1 every 30 s while visible, and the
 //   chats left running), mounted here once so the AI dot (ask useAskWaiting) lights on every page. It alerts nothing.
-import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { chooseComputer, chooseNoComputer, computerColor, defineQuery, dropComputer, noteComputerRows, pickComputer, useCore, useRealms } from '@core';
+import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { chooseComputer, chooseNoComputer, computerColor, computerRealmsKnown, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, rememberedComputerId, useComputersAll, useCore, useRealms } from '@core';
 import { containersRoute, notificationSummary, onNotificationSummary, switchRevision, useBotsWaitingRead, useChatAttention } from '@core/shell';
 import { countryFlag } from '@kit/format';
 import { useStrings } from '@kit/strings';
@@ -77,17 +79,16 @@ const containersQuery = defineQuery(containersRoute, {
   input: () => ({ query: { page: 1, limit: 100 } }),
   // `whole`: this one page is the realm's whole list (no later page), so a computer it lacks is not in the realm.
   select: (r): { list: ContainerWire[]; whole: boolean } => {
-    const d = (r as { data?: { computers?: unknown; pagination?: { totalPages?: unknown } } } | null)?.data;
-    // A body with no list is a read error (the query's error state), never a whole list of zero (core computersPage: BAD_LIST).
-    if (!Array.isArray(d?.computers)) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
-    const raw: unknown[] = d.computers;
-    // A row that is not an object with an id (null, {}, {id: 123}) is no computer: it is dropped here, once, so no reader
-    // of this list (the picker, pickComputer, core's bots) can throw on it and blank the Hub.
-    const list = raw.filter((c): c is ContainerWire => !!c && typeof c === 'object' && !Array.isArray(c) && typeof (c as { id?: unknown }).id === 'string' && (c as { id: string }).id !== '');
-    const pages = d.pagination?.totalPages;
-    // No usable pagination: a full page is not known to be the whole list (the same rule as core's computersPage).
-    // Counted on the raw page, so a dropped row never makes a full page read as whole.
-    return { list, whole: typeof pages === 'number' ? pages <= 1 : raw.length < 100 };
+    // Core's page reading (computersPageOf): a body with no list is a read error (the query's error state, BAD_LIST),
+    // never a whole list of zero; no usable pagination makes a full page not known to be the whole list.
+    const page = computersPageOf(r);
+    const raw: readonly unknown[] = page.rows;
+    // A row that is not a computer (core isComputerRow: null, {}, {id: 123}) is dropped here, once, so no reader of this
+    // list (the picker, pickComputer, core's bots) can throw on it and blank the Hub. A page that held one is not known
+    // to be whole: the dropped row may be the shown computer, so its absence proves nothing (core's paged reader
+    // refuses such a page outright).
+    const list = raw.filter((c): c is ContainerWire => isComputerRow(c));
+    return { list, whole: page.complete && list.length === raw.length };
   },
   staleTime: 30_000,
 });
@@ -139,12 +140,26 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   // Whole means whole as of a read that has not failed since: TanStack keeps the old answer beside a failed refetch's error, and
   // absence from those rows must not drop or re-pick the person's computer.
   const whole = rows.data?.whole === true && !rows.error;
+  // Whether this answer proves computer `id` is not in the shown realm's list: a whole answer, and no row of that id whose
+  // membership cannot be read (only the row's own membership matters, never another computer's).
+  const provesAbsent = useCallback((id: string): boolean => whole && (realm === 'all' || !(realmRows ?? []).some((c) => c.id === id && !computerRealmsKnown(c))), [whole, realm, realmRows]);
+  // The remembered computer, when nothing is shown and this page does not hold it while the list may go on: core's bounded
+  // page walk (useComputersAll) looks for it on the later pages, read only while it is sought.
+  const want = rememberedComputerId();
+  const seeking = !!containers && !core.target && !!want && !provesAbsent(want) && !containers.some((c) => c.id === want);
+  const later = useComputersAll({ enabled: seeking && core.account !== null && !core.loggingOut });
+  const found = useMemo(() => {
+    if (!seeking || !later.rows) return null;
+    const row = later.rows.find((c) => c.id === want) as ContainerWire | undefined;
+    return row && isComputerRow(row) && pickComputer([row], { realm, remembered: row.id }) === row ? row : null;
+  }, [seeking, later.rows, want, realm]);
   // Each answer that has not failed since is the latest accepted row of every computer it holds (core noteComputerRows): a row
   // that withholds its server_name suspends new requests to the computer, and the current target follows its row's routing node.
   // A failed refetch (TanStack keeps the old answer beside its error) or a list without the computer changes nothing.
   const answered = rows.error ? undefined : rows.data?.list;
   const account = core.account;
   useEffect(() => { if (answered) noteComputerRows(account, answered); }, [answered, account]);
+  const [restored, setRestored] = useState<{ account: string | null; realm: string; row: ContainerWire } | null>(null);
   // No computer shown yet: choose the remembered one, else the first running one. Not when the person chose none
   // (All computers): core remembers that choice and pickComputer returns null for it. A computer shown that the
   // realm's list does not hold is chosen again from it, or dropped when nothing there can be picked; with more
@@ -154,17 +169,31 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     if (!containers) return;
     const shown = core.target?.container.id;
     if (shown) {
-      if (!whole || containers.some((c) => c.id === shown)) return;
+      if (!provesAbsent(shown) || containers.some((c) => c.id === shown)) return;
       const pick = pickComputer(containers);
       if (pick) chooseComputer(pick, { auto: true });
       else dropComputer();
       return;
     }
+    // The remembered computer found on a later page is shown again. Not found (yet, or ever: a walk over several pages
+    // never proves a computer gone, core useComputersAll): its absence is unproven, so no other computer replaces it
+    // (chooseComputer would remember that one instead).
+    // Its row is routing evidence first (core noteComputerRows), as page one's are: an older server_name recorded for it
+    // would otherwise refuse every agent and kit call to the target just chosen from this row.
+    if (found) { noteComputerRows(account, [found]); setRestored({ account, realm, row: found }); chooseComputer(found, { auto: true }); return; }
+    if (seeking) return;
     if (containers.length === 0) return;
     const pick = pickComputer(containers);
     if (pick) chooseComputer(pick, { auto: true });
-  }, [core.target, containers, whole]);
-  // Whether the realm's list is known (C9: an unknown list never reads as none). Known once rows came, or a whole
+  }, [core.target, containers, found, seeking, provesAbsent, account, realm]);
+  // The computer shown again from a later page stays in the list the shell shows while it is the one shown and the
+  // read page does not hold it: the picker and the sidebar name it (never "Computer not listed" for the computer just
+  // found) and mark it selected. It is the row as the walk read it; only this account's, in the realm it was found in.
+  // What a list proves absent is still judged on the read page alone (the effect above).
+  const shownId = core.target?.container.id;
+  const extra = restored && restored.account === account && restored.realm === realm && restored.row.id === shownId && !!containers && !containers.some((c) => c.id === shownId) ? restored.row : null;
+  const listed = useMemo(() => (containers && extra ? [...containers, extra] : containers), [containers, extra]);
+  // Whether the realm's list is known (an unknown list never reads as none). Known once rows came, or a whole
   // list answered zero and no read since failed (TanStack keeps the old answer beside a failed refetch's error).
   // Otherwise loading while a read runs (or none has answered yet; fetching wins over a held error), else unknown:
   // the read failed, or an empty first page of a longer list may hide the realm's computers on a later page.
@@ -179,7 +208,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       color: r.tint || undefined,
       computers: r.computers,
     }));
-    const computers: ShellComputer[] = (containers ?? []).map((c) => ({
+    const computers: ShellComputer[] = (listed ?? []).map((c) => ({
       id: c.id,
       name: textOf(c.name) || textOf(c.server_name) || t('top.computerUnnamed'),
       location: [textOf(c.server?.city), textOf(c.server_name)].filter(Boolean).join(' · ') || undefined,
@@ -202,7 +231,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       retryComputers: () => refetchComputers(),
       computerId: core.target?.container.id,
       setComputer: (cid: string) => {
-        const c = containers?.find((x) => x.id === cid);
+        const c = listed?.find((x) => x.id === cid);
         if (c) chooseComputer(c);
       },
       // Core remembers the choice, so no list answer picks a computer again until the person does.
@@ -214,7 +243,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       botsWaiting,
       botsWaitingAtLeast,
     };
-  }, [realmsView, containers, computersRead, refetchComputers, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
+  }, [realmsView, listed, computersRead, refetchComputers, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
 
   return <ShellDataProvider value={value}>{children}</ShellDataProvider>;
 }

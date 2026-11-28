@@ -1,7 +1,7 @@
 // The Logs export: the browser port of the agent's log export writer
 // (entries, the end line and the file name) plus the record
 // mapping for every non-agent source. export.test.ts holds it byte-equal to the agent's Go-generated goldens
-// when the agent's source tree is present. Where a plain JavaScript port would differ from Go:
+// when those golden files are present. Where a plain JavaScript port would differ from Go:
 //   - JSON is Go's HTML-safe encoding: < > & U+2028 U+2029 as \u escapes, \b and \f named, other C0
 //     controls as lowercase \u00xx, DEL and C1 raw, keys in UTF-8 byte order;
 //   - attr numbers are full decimals with no exponent (1e21 -> 1000000000000000000000);
@@ -17,6 +17,7 @@
 // session_id, run_id, turn_id or ref.
 // The AI helper's export is the agent's own file (`helperExport`): downloaded as it is, kept only when it
 // ends with a valid end line.
+import { utf8Bytes } from '@core/pure';
 import { helperExportPath, LIMITS as READ_LIMITS, type Predicate, type Row } from './rules';
 import { HubLogsScrub as S } from './scrub';
 
@@ -134,15 +135,6 @@ export function filename(source: unknown, format: string, nowMs: number): string
     '-' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + '.' + (format === 'txt' ? 'txt' : 'jsonl');
 }
 
-export function utf8Len(s: string): number {
-  let n = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) { n += 4; i++; } else n += c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
-  }
-  return n;
-}
-
 /** Scrub the whole record, encode attrs, then cut comp, message and each attribute value; a cut record says attrs.cut. With format 'txt', every field is label()led and scrubbed again first; attr keys that become equal keep both values (#2, #3... in key order). */
 export function prepare(e: Entry, format?: Format): Prepared {
   const txt = format === 'txt', x = S.stripDeep(e) as Entry;
@@ -180,11 +172,11 @@ export interface Writer {
 export function createWriter(format: Format, o: { maxRows?: number; maxBytes?: number; header?: string } = {}): Writer {
   const parts: string[] = [], maxRows = o.maxRows || LIMITS.rows, room = (o.maxBytes || LIMITS.bytes) - LIMITS.reserve;
   let rows = 0, bytes = 0, full = false;
-  if (format === 'txt' && o.header) { parts.push('# ' + o.header + '\n'); bytes = utf8Len(parts[0] as string); }
+  if (format === 'txt' && o.header) { parts.push('# ' + o.header + '\n'); bytes = utf8Bytes(parts[0] as string); }
   return {
     add(e) {
       if (full) return false;
-      const line = format === 'txt' ? textLine(prepare(e, 'txt')) : entryJSON(prepare(e)), n = utf8Len(line);
+      const line = format === 'txt' ? textLine(prepare(e, 'txt')) : entryJSON(prepare(e)), n = utf8Bytes(line);
       if (rows >= maxRows || bytes + n > room) { full = true; return false; }
       parts.push(line);
       rows++;
@@ -194,7 +186,7 @@ export function createWriter(format: Format, o: { maxRows?: number; maxBytes?: n
     finish(s = {}) {
       const sum = { rows, gap: !!s.gap, partial: full || !!s.partial };
       parts.push(endLine(format, sum));
-      return { ...sum, parts, bytes: bytes + utf8Len(parts[parts.length - 1] as string) };
+      return { ...sum, parts, bytes: bytes + utf8Bytes(parts[parts.length - 1] as string) };
     },
     get rows() { return rows; },
     get full() { return full; },

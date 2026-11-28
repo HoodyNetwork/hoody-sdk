@@ -13,6 +13,7 @@ export default scenarios('NoteFrame', loose(NoteFrame), {
     src: 'the browser frame\'s page: a terminal draws no frame (its twin is a hand-off; tabUrl names the computer)',
     title: 'the browser frame\'s accessible name: a terminal draws no frame (its twin is a hand-off)',
     focus: 'moves the keyboard into the loaded browser frame: a terminal draws no frame, so there is nothing to type into',
+    own: 'whether the browser frame may read the clipboard (and waits while that is read): a terminal draws no frame',
   },
   unsupported: {},
   cases: [

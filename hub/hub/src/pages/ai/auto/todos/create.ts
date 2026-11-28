@@ -13,7 +13,7 @@
 //   - Its answer lost, the store never sends again. Check again reads the realm's open TODOs and lists those with the same
 //     title, details and folder made since the send ("may be yours"), saying how many; the person picks one or stops
 //     tracking it. A lost filing that was deduped made nothing new, so no look-alike shows (it stays unknown until dismissed).
-import { alive, api, capture, defineRoute, errorInfo, onBump, outcomeOf, stringOrEmpty as str, type CallInput, type Ctx, type Route } from '@core';
+import { alive, api, capture, defineRoute, errorInfo, onBump, outcomeOf, stringOrEmpty as str, type CallInput, type Ctx, type Route, agent } from '@core';
 import { folderOk } from '../../new/logic';
 
 export const createRoute = defineRoute({ method: 'POST', path: '/todos', scope: 'agent', realm: 'realm', body: ['title', 'body', 'priority', 'tags', 'cwd'] });
@@ -143,8 +143,8 @@ export function createApi(realm: string, ctx: Ctx): CreateApi {
   };
 }
 
-/** Skew allowed between this browser's clock and the agent's. */
-export const SKEW_MS = 120_000;
+/** Skew allowed between this browser's clock and the agent's (core's one value). */
+export const SKEW_MS = agent.CLOCK_SKEW_MS;
 
 /** Go's unicode.IsSpace (strings.Fields): the agent's whitespace, never JS \\s (which also takes U+FEFF). */
 const GO_FIELDS = /[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/;

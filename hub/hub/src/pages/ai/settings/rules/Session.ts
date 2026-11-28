@@ -27,6 +27,7 @@ import { agent, agentLoginOf, agentSignInRoutes, api, capture, hostEnv, isRealmO
 import { leases as pageLeases, type LeaseHandle, type LeaseManager } from '@kit';
 import { capOn, capsOk, checkStarted, gatedCreate, routes as askRoutes, seg } from '@ask/io';
 import { sessionRoutes } from './routes';
+import { liveTarget } from '../../liveTarget';
 
 export const liveApi: SessionApi = {
   status: (a) => api(agentSignInRoutes.status, { target: a.target, recovers: true }),
@@ -126,7 +127,7 @@ export function createSettingsSessions(deps: SessionDeps = {}): SettingsSessions
     if (!seg(sid)) throw new SessionError('unknown');
     const made = { at, sid, handle: null as unknown as LeaseHandle, ref: refOf(at, sid), version };
     // MISMATCH (well-formed evidence of another binding) is a binding failure; MISSING (the reply lacks the evidence) proves nothing
-    // either way (C9) and reads unknown. Either way the session this create made is never used, so it is closed.
+    // either way and reads unknown. Either way the session this create made is never used, so it is closed.
     if (bad) { void io.close(at, sid, false).catch(() => undefined); throw new SessionError(bad === 'MISMATCH' ? 'binding' : 'unknown'); }
     if (mine !== gen) { void io.close(at, sid, false).catch(() => undefined); throw new SessionError('superseded'); }
     const lm = getLeases();
@@ -187,7 +188,9 @@ export function createSettingsSessions(deps: SessionDeps = {}): SettingsSessions
         failure = null;
         emit();
       }
-      const rec: HoldRec = { at, key, gen, dead: false };
+      // The session's calls (and its lease) take the computer's current routing node: the scope is its ids, so a node
+      // move keeps the session (liveTarget).
+      const rec: HoldRec = { at: { ...at, target: liveTarget(at.target) }, key, gen, dead: false };
       holds.add(rec);
       listen(true);
       const handle: Hold = {

@@ -1,0 +1,6 @@
+{
+  "state.running": "قيد التشغيل",
+  "state.stopped": "متوقف",
+  "state.starting": "قيد البدء",
+  "state.attention": "الحالة غير معروفة"
+}

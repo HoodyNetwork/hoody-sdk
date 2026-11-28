@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             ▸ Use with your agent   + New schedule
+ Home                  │  Schedules                                             ▸ Use with your agent  [+ New schedule]
  Computers             │  0 schedules on atlas · Computers › · 9 programs running ›
  Files                 │
  Bots                  │              ┌───────────────────────────────────────────────────────────────────┐

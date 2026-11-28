@@ -5,7 +5,7 @@
 //   - A mode change is one PUT, guarded by the read's revision (If-Match "<revision>"): a change that raced another
 //     one is refused 412 and nothing is resent (`conflict`: read again). A change with no revision is never sent.
 //   - Strict (`always`) refuses every automatic answer: YOLO, the turn-scoped auto-approve and allow rules.
-//   - As every change here (C9), an answer only says it was taken; the read-back decides it, and a lost answer is
+//   - As every change here, an answer only says it was taken; the read-back decides it, and a lost answer is
 //     unknown, never resent.
 import type { Target } from '../ctx';
 import { defineRoute, type CallInput, type Route } from '../routes';

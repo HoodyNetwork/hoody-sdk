@@ -1,6 +1,6 @@
 // Vitest: editable Tabs (as on the Board): rename by double-click, F2 or the menu; reorder by drag, by
 // Alt+Shift+Arrow and by the menu's Move left/right (mouse, keyboard and touch parity); a per-tab ⋯ menu.
-import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Tabs } from './Tabs';
@@ -55,6 +55,60 @@ describe('Tabs, editable', () => {
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  // The direction is the computed one (jsdom does not derive it from `dir`, so the style says it).
+  const rightToLeft = () => {
+    document.documentElement.style.direction = 'rtl';
+    return () => { document.documentElement.style.direction = ''; };
+  };
+
+  it('right to left, Alt+Shift+Arrow still moves the tab toward the side the arrow names', async () => {
+    const undo = rightToLeft();
+    try {
+      const { onMove } = setup();
+      // The first tab is the rightmost one: nothing lies to its right, and the tab to its left is the next.
+      screen.getByRole('tab', { name: 'Overview' }).focus();
+      await userEvent.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}');
+      expect(onMove).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Alt>}{Shift>}{ArrowLeft}{/Shift}{/Alt}');
+      expect(onMove).toHaveBeenLastCalledWith('a', 1);
+    } finally {
+      undo();
+    }
+  });
+
+  it('right to left, the menu moves the same way: Move right is off on the first tab, Move left goes to the next place, each arrow drawn toward its side', async () => {
+    const glyphs = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Tab actions: Overview' }));
+      const menu = await screen.findByRole('menu');
+      const left = within(menu).getByRole('menuitem', { name: /Move left/ });
+      const right = within(menu).getByRole('menuitem', { name: /Move right/ });
+      return { left, right, leftArt: left.querySelector('svg')?.innerHTML, rightArt: right.querySelector('svg')?.innerHTML };
+    };
+    const first = setup();
+    const ltr = await glyphs();
+    expect(ltr.leftArt).toBeTruthy();
+    expect(ltr.leftArt).not.toBe(ltr.rightArt);
+    expect(ltr.left).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
+    cleanup();
+    expect(first.onMove).not.toHaveBeenCalled();
+    const undo = rightToLeft();
+    try {
+      const { onMove } = setup();
+      const rtl = await glyphs();
+      expect(rtl.right).toHaveAttribute('aria-disabled', 'true');
+      expect(rtl.left).not.toHaveAttribute('aria-disabled', 'true');
+      // The icon mirrors right to left (kit Icon), so the glyph drawn for "left" is the other arrow, mirrored once.
+      expect(rtl.leftArt).toBe(ltr.rightArt);
+      expect(rtl.rightArt).toBe(ltr.leftArt);
+      expect(rtl.left.querySelector('svg')).toHaveAttribute('data-icon-mirror');
+      await userEvent.click(rtl.left);
+      expect(onMove).toHaveBeenCalledWith('a', 1);
+    } finally {
+      undo();
+    }
+  });
+
   it("the ⋯ menu of the open tab renames and moves, and carries the page's own items", async () => {
     const dup = vi.fn();
     const { onMove } = setup({ menu: (id) => [{ id: 'dup', label: `Duplicate ${id}`, onAction: dup }] });
@@ -101,7 +155,7 @@ describe('Tabs, editable', () => {
     expect(screen.getByText('Builds').closest('[draggable="true"]')).toBeNull();
   });
 
-  it('focus comes back to the open tab after a rename ends, and the field is not inside a tab (hrefs 1a, 1b)', async () => {
+  it('focus comes back to the open tab after a rename ends, and the field is not inside a tab', async () => {
     setup();
     await userEvent.dblClick(screen.getByText('Builds'));
     const input = screen.getByRole('textbox', { name: /Rename Builds/ });
@@ -113,7 +167,7 @@ describe('Tabs, editable', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Overview' })));
   });
 
-  it('a menu opened on a tab gives focus back to the open tab, never the ⋯ button or another tab (hrefs 2)', async () => {
+  it('a menu opened on a tab gives focus back to the open tab, never the ⋯ button or another tab', async () => {
     setup();
     fireEvent.contextMenu(screen.getByText('Logs'));
     await screen.findByRole('menu');

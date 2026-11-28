@@ -25,7 +25,7 @@ function tab(o: { pending?: unknown[]; upgrade?: unknown[]; me?: string; identit
   if (o.upgrade) local.hub_money_upgrade = JSON.stringify(o.upgrade);
   const s = shop({ me: o.me, identity: o.identity, local, fetch: (c) => {
     const p = path(c);
-    if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+    if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
     if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
     if (c.method === 'POST' && o.post) return o.post(c);
     return { status: 404, body: {} };

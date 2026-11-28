@@ -1,0 +1,15 @@
+{
+  "note.maySent": "Pesan mungkin sudah terkirim: periksa percakapan.",
+  "note.notConfirmed": "Pesan suara ini tidak dapat dikonfirmasi.",
+  "note.someSpeech": "Sebagian ucapan mungkin sudah terkirim.",
+  "note.damaged": "Sebagian audio hilang.",
+  "note.unsure": "Belum pasti apakah Anda mendengar semuanya.",
+  "note.suspended": "Browser menjeda suara. Tekan Tahan untuk bicara untuk mengaktifkannya.",
+  "note.announced": "Diumumkan: {{task}} menunggu Anda.",
+  "note.announcedBare": "Diumumkan: ada tugas yang menunggu Anda.",
+  "stop.stopped": "Jawaban dihentikan.",
+  "stop.alreadyFinished": "Jawaban sudah selesai.",
+  "stop.mayNotHaveStopped": "Jawaban mungkin masih berjalan: periksa percakapan.",
+  "stage.stt": "Mendengarkan",
+  "stage.tts": "Berbicara"
+}

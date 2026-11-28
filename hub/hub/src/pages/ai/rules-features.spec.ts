@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark'] as const) {
     const hooks = page.locator('section', { has: page.getByRole('heading', { name: hookStrings.title }) });
     await expect(hooks.getByRole('group', { name: strings['f.hooks_agent_self_trust'] }).getByText(strings.off)).toBeVisible();
     await axe(page);
-    if (process.env.HUB_WORK_DIR) await s.screenshot({ path: `${process.env.HUB_WORK_DIR}/ai28b-features-${theme}.png` });
+    if (process.env.HUB_WORK_DIR) await s.screenshot({ path: `${process.env.HUB_WORK_DIR}/rules-features-${theme}.png` });
     await rotation.click({ force: true });
     await expect(rotation).not.toBeChecked();
     await expect(rotation).toBeEnabled(); // the change answered: done, the switch is free again

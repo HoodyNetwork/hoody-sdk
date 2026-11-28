@@ -47,6 +47,7 @@ import {
   type Change,
   type Elsewhere,
   NOT_SETTLED,
+  useExpiryNow,
 } from "../data";
 import {
   accessChoices,
@@ -55,6 +56,7 @@ import {
   copyableIn,
   catalogue,
   editProven,
+  enabledProven,
   endsBucket,
   findByHandle,
   handleOf,
@@ -177,18 +179,20 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     () => (templates.data ? catalogue(templates.data) : null),
     [templates.data],
   );
+  // Judged at a time taken again on each read and at the next key's expiry (useExpiryNow): an open key turns expired.
+  const listNow = useExpiryNow(list.data?.rows);
   const keys = useMemo(
     () =>
       list.data
-        ? list.data.rows.map((r) => normToken(r, cat, Date.now()))
+        ? list.data.rows.map((r) => normToken(r, cat, listNow))
         : undefined,
-    [list.data, cat],
+    [list.data, cat, listNow],
   );
   // Shares the Shared tab manages (shareConforms). Any other share is not paused, resumed or copied here either: the
   // Shared tab offers it Stop only, so here it keeps Delete alone.
   const conforming = useMemo(
-    () => new Set((list.data?.rows ?? []).filter((r) => shareConforms(r, Date.now())).map((r) => r.id)),
-    [list.data],
+    () => new Set((list.data?.rows ?? []).filter((r) => shareConforms(r, listNow)).map((r) => r.id)),
+    [list.data, listNow],
   );
   const unmanaged = (k: Key) => k.name.startsWith(PREFIX) && !conforming.has(k.id);
   // The same, from the list as read now: a Try again pressed after a refetch judges the share as it is then.
@@ -201,13 +205,25 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   );
   const bound = RID.test(sel ?? "");
   const total = keys ? inRealmCount(keys, sel) : 0;
+  // Whether a key can be changed in the realm shown NOW (an All realms key is read-only in one realm): read at each
+  // send, so an overlay opened before a realm switch sends nothing.
+  const editableNow = useRef<(id: string) => boolean>(() => false);
+  editableNow.current = (id) => scoped?.rows.find((r) => r.key.id === id)?.editable === true;
 
   const refresh = () => void list.refetch();
 
   // The realm the drawer was opened for is the one it makes keys for: when the shell's realm changes, a New key
-  // drawer closes instead of keeping a form for the old one.
+  // drawer closes instead of keeping a form for the old one. An Edit, or a Delete not yet pressed, closes when its key
+  // cannot be changed in the realm shown now (its send checks again: editableNow). A Copy stays and is refused at its
+  // send with the reason (copyableIn, NOT_HERE): the copy is a new key, and what was typed is kept to make it elsewhere.
   useEffect(() => {
-    setDrawer((d) => (d?.kind === "new" && d.realm !== sel ? null : d));
+    setDrawer((d) =>
+      (d?.kind === "new" && d.realm !== sel) ||
+      (d?.kind === "edit" && !editableNow.current(d.key.id))
+        ? null
+        : d,
+    );
+    setDel((x) => (x && !x.busy && x.outcome === undefined && !editableNow.current(x.key.id) ? null : x));
   }, [sel]);
 
   // links.create (`?new=1`, Home's first steps): opens the New key drawer once, for the shell's realm. The key leaves
@@ -337,7 +353,13 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
    *  nothing is sent until it is answered or settled. Synchronous: the caller awaits nothing before it, and calls its
    *  send in the same tick, so nothing can go live or become held between this check and the send. */
   const editFirst = (k: Key): boolean => {
-    const code = sendsNow.current.edit ? "KEY_SENDING" : sendsNow.current.heldNow(k.id).edit ? "KEY_BUSY" : null;
+    const code = sendsNow.current.edit
+      ? "KEY_SENDING"
+      : sendsNow.current.heldNow(k.id).edit
+        ? "KEY_BUSY"
+        : !editableNow.current(k.id)
+          ? "CHANGE_FROM_ALL"
+          : null;
     if (!code) return false;
     showToast({ title: outcomeText(t, { outcome: "not_sent", code }, nameOf(k), false), tone: "warn" });
     return true;
@@ -430,6 +452,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     // live or become held between them.
     if (sendsNow.current.other) return { outcome: "not_sent", code: "KEY_SENDING" };
     if (sendsNow.current.heldNow(k.id).other) return { outcome: "not_sent", code: "KEY_BUSY" };
+    if (!editableNow.current(k.id)) return { outcome: "not_sent", code: "CHANGE_FROM_ALL" };
     setOp(k.id, { kind: "saving", want: k.enabled, edit: body });
     const r = await editKey({ id: k.id, body });
     const name = (body.alias ?? k.name) || t("unnamed");
@@ -552,7 +575,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       const got = await freshKey(k.id);
       if (got.error)
         return sayHeld(k.id, op, t("said.readFailed"), t("op.readFailed", { name: nameOf(k) }));
-      if (!editProven(op.edit, got.data))
+      if (!editProven(op.edit, got.data, k.id))
         return sayHeld(k.id, op, t("said.notYet"), t("op.editNotYet", { name: nameOf(k) }));
       const away = await settleChange.edit({ id: k.id, body: op.edit }, hold);
       if (away === NOT_SETTLED)
@@ -587,7 +610,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       refresh();
       return true;
     }
-    if (row && (row.is_enabled === true) !== op.want)
+    // The state is proved only by an explicit boolean: a row without is_enabled is unknown, never "paused".
+    if (row && !enabledProven(row, op.want))
       return sayHeld(k.id, op, t("said.notYet"), t("op.notYet", { name: nameOf(k) }));
     const away = await settleChange.setEnabled({ id: k.id, on: op.want }, hold);
     if (away === NOT_SETTLED)
@@ -606,10 +630,10 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     if (!op || op.kind !== "unknown" || op.away) return false;
     if (checkingNow.current.has(k.id)) return false;
     const away = op.edit !== undefined
-      ? await settleChange.edit({ id: k.id, body: op.edit ?? {} }, op.hold)
+      ? await settleChange.dismiss.edit({ id: k.id, body: op.edit ?? {} }, op.hold)
       : op.del
-        ? await settleChange.remove({ id: k.id }, op.hold)
-        : await settleChange.setEnabled({ id: k.id, on: op.want }, op.hold);
+        ? await settleChange.dismiss.remove({ id: k.id }, op.hold)
+        : await settleChange.dismiss.setEnabled({ id: k.id, on: op.want }, op.hold);
     if (away === NOT_SETTLED) return notSettled(nameOf(k));
     if (away) return heldThere(k.id, nameOf(k), op, away);
     clearShown(k.id, op);
@@ -998,7 +1022,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       {
         id: "ends",
         label: t("filter.ends"),
-        value: (r) => endsBucket(r.key, Date.now()),
+        value: (r) => endsBucket(r.key, listNow),
         options: (["never", "expired", "soon", "later"] as const).map((a) => ({
           value: a,
           label: t(`ends.${a}` as K),

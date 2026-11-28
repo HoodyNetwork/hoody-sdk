@@ -1,6 +1,6 @@
 // Vitest: "Take a snapshot…" in a computer's menu opens that computer's Backups tab with its Take drawer open: the one
 // take form, so one POST with the typed name, never twice; an unknown outcome stays held with Check again, which only
-// reads (C9). The item is off, with its reason, for a computer that is neither running nor stopped, and left out for a
+// reads. The item is off, with its reason, for a computer that is neither running nor stopped, and left out for a
 // key without the snapshot rights (as every item the session may not do).
 import { describe, expect, it } from 'vitest';
 import { type Translate } from '@kit';

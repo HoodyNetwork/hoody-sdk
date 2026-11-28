@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "すべてコピー",
+  "copy.value": "{{label}}をコピー",
+  "code.copyLine": "{{caption}}をコピー",
+  "code.copyLinePlain": "この行をコピー",
+  "code.placeholderReason": "先に未入力の項目を埋めてください",
+  "code.placeholder": "未入力：{{name}}",
+  "code.region": "コード",
+  "tag.remove": "{{label}}を取り除く"
+}

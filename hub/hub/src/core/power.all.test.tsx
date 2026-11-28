@@ -1,7 +1,7 @@
 // power.all.test.tsx: useComputersAll reads the containers list page by page (100 rows), bounded by ALL_PAGES_MAX. It says the list
 // is complete only when it fit one page (one read). A list read in several pages is never complete (offset pages read at different
 // moments can skip a computer while totals and counts match): it is unproven. A computer missing while pages load, after a failed
-// or unreadable page, past the cap, or from a list read in several pages is unknown, never gone (C9).
+// or unreadable page, past the cap, or from a list read in several pages is unknown, never gone.
 import { QueryClient, QueryClientProvider, dehydrate, hydrate } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
@@ -369,7 +369,7 @@ describe('useComputersAll: later pages never join computersList\'s read-back (a 
 
 // The rows shown are the last walk that read every page to the list's end
 // (or the cap) readably. A failed or unreadable walk keeps them all; only such a readable walk to a terminal page replaces them,
-// shorter lists included. Kept rows never make the list complete or unproven (C9).
+// shorter lists included. Kept rows never make the list complete or unproven.
 describe('useComputersAll: the last whole readable walk is kept until another one replaces it', () => {
   const pageBody = (rows: unknown[], total: number, page: number) => ({ body: { data: { computers: rows, pagination: { total, page, limit: 100, totalPages: Math.max(1, Math.ceil(total / 100)) } } } });
   const strictWrap = ({ children }: { children: ReactNode }) => <StrictMode><QueryClientProvider client={queryClient}>{children}</QueryClientProvider></StrictMode>;

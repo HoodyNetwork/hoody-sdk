@@ -10,13 +10,20 @@ import { useStrings } from '../strings';
 import strings from '../strings.en.json';
 import { Box, Text } from '../../term/prim';
 import { Band } from './Band';
+import { runCheck } from './runCheck';
+import { useStopQuestion } from './stopQuestion';
 
 export type { HeldBandProps } from './HeldBand';
 
-export const HeldBand: typeof Web.HeldBand = ({ text, readOnly, onCheck, onDismiss, overlayId, dismissTitle, dismissBody, dismissGo, elsewhere, note, inFlight = false }) => {
+export const HeldBand: typeof Web.HeldBand = ({ text, readOnly, onCheck, onDismiss, overlayId, dismissTitle, dismissBody, dismissGo, elsewhere, note, inFlight = false, attempt, dismissOnly = false }) => {
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);
-  const [asked, setAsked] = useState<{ go: () => unknown } | null>(null);
+  // A question whose Stop tracking went away (the hold became another sender's) is dropped, not just hidden: it
+  // never comes back when the band is its own again.
+  // So is one asked before this hold's send went out again (inFlight): Stop tracking does nothing while it is out.
+  // And so is one whose hold another took the place of (`attempt`): its confirm runs nothing (stopQuestion.ts, the
+  // rule OutcomeBanner's question follows too).
+  const question = useStopQuestion(attempt, !readOnly && !inFlight);
   const wait = inFlight ? { isDisabled: true, disabledReason: t('held.inFlight') } : {};
   return (
     <Box dir="column" shrink={0}>
@@ -26,8 +33,8 @@ export const HeldBand: typeof Web.HeldBand = ({ text, readOnly, onCheck, onDismi
         held
         actions={
           <>
-            <Button size="sm" busy={checking} {...wait} onPress={() => { setChecking(true); void Promise.resolve(onCheck()).finally(() => setChecking(false)); }}>{t('outcome.pending.check')}</Button>
-            {readOnly ? null : <Button size="sm" variant="ghost" {...wait} onPress={() => setAsked({ go: onDismiss })}>{t('held.dismiss')}</Button>}
+            {dismissOnly && !readOnly ? null : <Button size="sm" busy={checking} {...wait} onPress={() => { setChecking(true); runCheck(onCheck, () => setChecking(false)); }}>{t('outcome.pending.check')}</Button>}
+            {readOnly ? null : <Button size="sm" variant="ghost" {...wait} onPress={() => question.ask(onDismiss)}>{t('held.dismiss')}</Button>}
           </>
         }
       >
@@ -37,16 +44,12 @@ export const HeldBand: typeof Web.HeldBand = ({ text, readOnly, onCheck, onDismi
       {note ? <Box dir="row" shrink={0} pad={{ left: 2 }}><Text colour="muted">{note}</Text></Box> : null}
       <ConfirmDialog
         overlayId={overlayId}
-        isOpen={asked !== null && !readOnly}
-        onOpenChange={(o) => !o && setAsked(null)}
+        isOpen={question.open}
+        onOpenChange={(o) => !o && question.close()}
         title={dismissTitle ?? t('held.dismissTitle')}
         body={dismissBody ?? t('held.dismissBody')}
         confirmLabel={dismissGo ?? t('held.dismissGo')}
-        onConfirm={() => {
-          const go = asked?.go;
-          setAsked(null);
-          if (go) void go();
-        }}
+        onConfirm={question.confirm}
       />
     </Box>
   );

@@ -1,0 +1,11 @@
+{
+  "trim.title": "Alles danach entfernen?",
+  "trim.go": "Entfernen",
+  "trim.body": "Diese Antwort und alles davor bleiben erhalten. Alles danach wird entfernt und lässt sich nicht wiederherstellen.",
+  "trim.blocked": "Warte, bis das Umbenennen, Schließen oder Löschen des Chats abgeschlossen ist.",
+  "trim.busy": "Eine Antwort läuft gerade. Versuche es erneut, sobald sie beendet ist.",
+  "trim.cannot": "Dieser Chat lässt sich hier nicht kürzen.",
+  "trim.gone": "Dieser Chat ist auf seinem Computer nicht geöffnet. Es wurde nichts entfernt.",
+  "trim.failed": "Es wurde nichts entfernt.",
+  "trim.refused": "Der Agent hat nichts entfernt."
+}

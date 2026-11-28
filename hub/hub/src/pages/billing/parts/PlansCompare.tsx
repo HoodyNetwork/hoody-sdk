@@ -5,11 +5,11 @@
 // named "Not listed", never a number. The table buys nothing: the cards above hold each plan's one action.
 // While every column fits it is a table; in less room the kit draws one card per row, each plan's value on its own
 // named line, so no plan is ever dropped and nothing scrolls sideways.
-import { CellLines, createColumnHelper, DataTable, Icon, RowNote, ScaleBar, countryFlag, useContainerNarrow } from '@kit';
+import { CellLines, createColumnHelper, DataTable, Icon, InfoTip, RowNote, ScaleBar, countryFlag, useContainerNarrow } from '@kit';
 import { useMemo } from 'react';
 import { usePlans } from '../data';
 import { comparison } from '../logic';
-import { CMP_COLUMN_MIN, CMP_LABEL_MIN, aiMultiple, aiScale, compareMinWidth, compareTable, type CmpCell, type CmpColumn, type CmpRow } from '../plans-compare-logic';
+import { CMP_COLUMN_MIN, CMP_LABEL_MIN, aiMultiple, aiScale, compareMinWidth, compareTable, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
 import type { BareFacts } from '../plans-next';
 import type { PlanRegion, PlanRegions } from '../plans-regions';
 import { Section, say, type T } from './Bits';
@@ -21,6 +21,8 @@ export interface PlansCompareProps {
   /** Where each plan on sale can run now, by plan column id (the API's list per plan); a plan without an entry reads
    *  "not readable", never a location. */
   regions: Readonly<Record<string, PlanRegions>>;
+  /** The billing term the cards above show (months); null: each plan's shortest. */
+  term?: number | null;
 }
 
 const col = createColumnHelper<CmpRow>();
@@ -33,13 +35,13 @@ export const regionText = (r: PlanRegion): string => `${countryFlag(r.country)} 
 export const regionsLine = (regions: readonly PlanRegion[]): string =>
   regions.map((r) => regionText(r).replace(/ /g, '\u00a0')).join('\u00a0· ');
 
-export function PlansCompare({ t, bare, regions }: PlansCompareProps) {
+export function PlansCompare({ t, bare, regions, term = null }: PlansCompareProps) {
   const plans = usePlans();
   // A failed read shows no plan, even one an earlier read had (as the cards above).
   const failed = plans.isError || (!plans.isPending && !plans.data);
   const table = useMemo(
-    () => compareTable({ cmp: plans.data && !failed ? comparison(plans.data) : null, bare, regions }),
-    [plans.data, failed, bare, regions],
+    () => compareTable({ cmp: plans.data && !failed ? comparison(plans.data) : null, bare, regions, term }),
+    [plans.data, failed, bare, regions, term],
   );
   const narrow = useContainerNarrow(compareMinWidth(table.columns.length));
   // The AI scale ends at the largest multiple in the table, the plan cards' scale too (both read one catalogue).
@@ -48,13 +50,33 @@ export function PlansCompare({ t, bare, regions }: PlansCompareProps) {
   // No value: one faint dash, named for a screen reader ("Not included": the plan has none; "Not listed": no read gives
   // a value), never the words repeated down a column.
   const dash = (why: 'notIncluded' | 'notListed') => <Icon name="minus" size="sm" tone="faint" label={t(why === 'notIncluded' ? 'plans.notIncluded' : 'plans.notListed')} />;
-  const cell = (c: CmpCell | undefined) => {
+  // A value with a tip (Disk: the plan's disk speed; Network: what its speed means) is the tip's trigger: the value
+  // underlined, the sentence on hover, focus or a tap.
+  const tipped = (shown: string, tip: CmpTip | undefined, subject: string) =>
+    tip ? (
+      <InfoTip subject={subject} text={t(tip.k, { speed: typeof tip.speed === 'string' ? tip.speed : say(t, tip.speed) })}>
+        {shown}
+      </InfoTip>
+    ) : (
+      shown
+    );
+  const cell = (c: CmpCell | undefined, subject: string) => {
     if (!c) return dash('notListed');
     switch (c.kind) {
       case 'text':
-        return c.text;
+        return tipped(c.text, c.tip, subject);
       case 'word':
-        return say(t, c.word);
+        return tipped(say(t, c.word), c.tip, subject);
+      case 'priced':
+        // The price, then how the term is billed and what it saves, each on its own line.
+        return (
+          <CellLines>
+            {say(t, c.word)}
+            {c.notes.map((n, i) => (
+              <RowNote key={i}>{say(t, n)}</RowNote>
+            ))}
+          </CellLines>
+        );
       case 'none':
         return dash(c.why);
       case 'regions':
@@ -95,7 +117,7 @@ export function PlansCompare({ t, bare, regions }: PlansCompareProps) {
         // wraps: a value (hardware, IO rates, regions, the AI allowance) takes the lines it needs in the table, never cut
         // with an ellipsis (fit.spec 'no text on the Plans view is cut' at 1350: plan cells 162 wide, the AI line 237).
         meta: { priority: 1, minWidth: CMP_COLUMN_MIN, label: titleOf(column), listLabel: true, listWraps: true, wraps: true },
-        cell: (c) => cell(c.row.original.cells[i]),
+        cell: (c) => cell(c.row.original.cells[i], t(c.row.original.label)),
       }),
     ),
   ];

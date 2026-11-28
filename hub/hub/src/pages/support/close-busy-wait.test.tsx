@@ -54,9 +54,14 @@ describe('Support: a close refused busy', () => {
     await userEvent.click(await pressClose());
     const said = (await screen.findByText(UNTIL, undefined, SLOW)).textContent;
 
-    // Five minutes on, the thread is drawn again (the question opens): the same time, not five minutes later.
+    // Five minutes on, the thread is drawn again (the question opens): the same time, not five minutes later. The
+    // wait is said once on screen: as the reason beside the question's disabled Confirm, not again in the banner.
     await pass(5 * MIN);
     await pressClose();
+    expect(screen.getAllByText(UNTIL)).toHaveLength(1);
     expect(screen.getByText(UNTIL).textContent).toBe(said);
+    // The banner under the question says the ticket was not closed, never the kit's general "try again in a moment".
+    expect(screen.getByText(strings['close.notClosed'])).toBeInTheDocument();
+    expect(screen.queryByText(/try again in a moment/i)).toBeNull();
   });
 });

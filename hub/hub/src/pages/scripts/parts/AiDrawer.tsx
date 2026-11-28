@@ -25,6 +25,8 @@ export interface AiDrawerProps {
    *  is not known to be the file's. */
   readFailed?: boolean;
   failure: Failure | undefined;
+  /** false while the editor cannot take a new text (a save or a read is out, or a change is held): Use it is off. */
+  canUse?: boolean;
   onUse: (code: string) => void;
 }
 
@@ -34,7 +36,7 @@ interface Proposal {
   warn: 'vanished' | 'duplicated' | null;
 }
 
-export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, onUse }: AiDrawerProps) {
+export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse }: AiDrawerProps) {
   const t = useStrings(strings);
   const validate = useValidate();
   // A closed drawer is away from the place: an answer that comes in meanwhile is not claimed (it stays stored for the next view).
@@ -142,9 +144,9 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
           <Button
             variant="primary"
             icon="check"
-            isDisabled={!usable}
+            isDisabled={!usable || !canUse}
             onPress={() => {
-              if (proposal) onUse(proposal.code);
+              if (proposal && canUse) onUse(proposal.code);
               onClose();
             }}
           >

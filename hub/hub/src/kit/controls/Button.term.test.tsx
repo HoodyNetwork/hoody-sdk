@@ -12,7 +12,8 @@
 import { expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, Text } from '../../term/prim';
-import { Button, IconButton } from './Button';
+import { Button, IconButton, LinkButton } from './Button';
+import { getByRole, semanticsOf } from '../../term/prim/semantics';
 import { InlineActions, SuggestionActions } from '../layouts/anatomy/ActionBar';
 import { anchorProps, buttonLook, chipFor, isChipVariant, softDisabled, softDisabledProps } from './Button.pure';
 
@@ -200,7 +201,7 @@ test('a Button outside those rows still cuts to one line with "…"', async () =
   t.renderer.destroy();
 });
 
-// Census cluster 18: an info IconButton with no action (Get a computer's feature tips) is the web's ⓘ whose label is its
+// An info IconButton with no action (Get a computer's feature tips) is the web's ⓘ whose label is its
 // tooltip. It drew its whole label as the button ("[Terminal, files, desktop, browser, code edi…", past its row).
 test('IconButton icon="info" with no action: "ⓘ" named by its label; the label shows as a tip on focus; a pressable one keeps its face', async () => {
   const { OverlayHost } = await import('../../term/prim/Overlay');
@@ -230,5 +231,21 @@ test('IconButton icon="info" with no action: "ⓘ" named by its label; the label
   t.mockInput.pressEnter();
   await t.settle();
   expect(got).toEqual(['open']);
+  t.renderer.destroy();
+});
+
+test('a link button and an info mark keep the caller\'s aria-describedby', async () => {
+  const t = await drawTest(
+    <FocusRoot>
+      <Text sem={{ id: 'lb-help' }}>Opens the billing page.</Text>
+      <Text sem={{ id: 'im-help' }}>Counts every computer.</Text>
+      <LinkButton href="/billing" aria-describedby="lb-help">Billing</LinkButton>
+      <IconButton icon="info" label="About the total" description="Updated hourly." aria-describedby="im-help" />
+    </FocusRoot>, { width: 60, height: 6 });
+  const tree = semanticsOf(t.renderer);
+  expect(getByRole(tree, 'link', { name: 'Billing' }).description).toBe('Opens the billing page.');
+  const info = getByRole(tree, 'button', { name: 'About the total' }).description ?? '';
+  expect(info).toContain('Updated hourly.');
+  expect(info).toContain('Counts every computer.');
   t.renderer.destroy();
 });

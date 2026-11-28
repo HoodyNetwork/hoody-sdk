@@ -1,0 +1,9 @@
+{
+  "dt.date": "التاريخ",
+  "dt.time": "الوقت",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "استخدم تاريخا مثل 2026-10-23.",
+  "dt.timeInvalid": "استخدم وقتا بنظام 24 ساعة، مثل 09:30.",
+  "dt.timeSkipped": "هذا الوقت غير موجود في ذلك اليوم لأن الساعة تتخطاه. اختر وقتا آخر."
+}

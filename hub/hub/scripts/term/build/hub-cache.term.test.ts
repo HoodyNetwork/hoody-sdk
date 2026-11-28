@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HUB_CACHE_MARKER, HubCacheError, SYSTEM_LIBRARY_DIR, assertSafeAncestors, dropCacheEnv, cacheStartError, cachePlan, foreignOwnerUid, hubCacheDir, installSystemLibrary, libraryPathFor, openSystemLibrary, prepareHubCache, runInHubCache, sha256File, systemLibrary, systemLibraryDirExists, useSystemLibrary, userPrivateGroup } from './hub-cache';
+import { HUB_CACHE_MARKER, HubCacheError, SYSTEM_LIBRARY_DIR, assertSafeAncestors, dropCacheEnv, cacheStartError, cachePlan, foreignOwnerUid, hubCacheDir, installSystemLibrary, libraryPathFor, openSystemLibrary, prepareHubCache, runInHubCache, sha256File, systemLibrary, systemLibraryDirExists, adoptSystemLibrary, userPrivateGroup } from './hub-cache';
 
 let root = '';
 beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-cache-test-')); });
@@ -347,7 +347,7 @@ describe('system copy of the library', () => {
 
   test('the engine is pointed at it, and at nothing the caller\'s environment named', () => {
     const env: Record<string, string | undefined> = { OPENTUI_LIB_PATH: '/home/u/evil.so', OTUI_ASSET_ROOT: '/home/u/assets', PATH: '/usr/bin' };
-    useSystemLibrary(env, '/usr/lib/hoody/hub/libopentui.so');
+    adoptSystemLibrary(env, '/usr/lib/hoody/hub/libopentui.so');
     expect(env).toEqual({ OPENTUI_LIB_PATH: '/usr/lib/hoody/hub/libopentui.so', PATH: '/usr/bin' });
   });
 });

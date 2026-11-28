@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "Hub di terminal tidak dapat dikunci dengan kode sandi.",
+  "term.lock.reason": "Kode sandi mengunci Hub di browser tempat Anda mengaturnya, melalui Hub versi web.",
+  "term.lock.what": "penguncian dengan kode sandi"
+}

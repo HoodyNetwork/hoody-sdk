@@ -25,7 +25,7 @@ export type Watch = 'stream' | 'state' | 'off';
  *  dock, a tile in view, a Bot's own session. A holder that never says counts as `dock`. */
 export type WatchRank = 'open' | 'focused' | 'dock' | 'visible' | 'bot';
 
-/** What a send or decision came to. `unknown` is never shown as done or failed (C9). */
+/** What a send or decision came to. `unknown` is never shown as done or failed. */
 export type SendOutcome = { k: 'done' } | { k: 'refused'; code: string } | { k: 'unknown' };
 
 export interface GateRef { id: string; generation: number }
@@ -115,9 +115,7 @@ export type ConvBlock =
   // `stop`: the line says a Stop's answer never came (it may have gone through): a composer adds no Stop note beside it
   // (useConvComposer stopShown), so the chat says it once.
   // `link`: the Hub page where the next step is taken (a failure no Retry helps: the models page), drawn as a button beside it.
-  // `agentApp`: the next step is taken in the computer's Agent app (hooks to trust); the words of a button there, drawn only
-  // when the view knows the app's address (SessionView agentUrl).
-  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; recheck?: true; stop?: true; link?: { label: string; href: string }; agentApp?: string };
+  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; recheck?: true; stop?: true; link?: { label: string; href: string } };
 
 export interface GateEntry {
   key: string;
@@ -216,6 +214,8 @@ export interface ConvSnapshot {
    *  shown. `asked`: the turn's own question, '' when it is not shown (a turn started elsewhere, above the read part). A turn with none
    *  (one this viewer did not see run, every count unreadable) is not listed: its requests stay Other spend. */
   usage?: readonly { key: string; turn: number; asked: string; responses: readonly { input: number; output: number; cacheRead: number; cacheWrite: number }[] }[];
+  /** Moves each time a response of the chat finishes, also one with no usage row (a cost-only one): Details > Usage reads again. */
+  usageRev?: number;
 }
 
 /** The read side. */
@@ -295,12 +295,14 @@ export interface ActiveSource extends ConversationSource {
    *  'edit' a withdrawn message's text comes back in the outcome. Once sent it is never sent again for that row: a lost answer is read
    *  back by the row's Check. Absent on a source whose host cannot. */
   withdraw?(p: PendingRef, then: 'remove' | 'edit'): Promise<WithdrawOutcome>;
-  /** The person dismisses a "not sure" decision whose gate is gone from the agent and that no read could settle: the
-   *  decision's entry is removed and the card is answerable again. Nothing is sent (engine.dismissDecision). */
-  dismissDecision(g: GateRef): void;
-  /** Whether the engine can dismiss that gate's "not sure" decision (a journaled engine with such a decision): the card
-   *  offers Dismiss only then. */
-  canDismiss(g: GateRef): boolean;
+  /** The person dismisses a "not sure" decision whose gate is gone from the agent and that no read could settle, after the
+   *  card's warned Stop tracking question: the entry of exactly the attempt `tok` (canDismiss's answer when the card was
+   *  drawn) is removed and the card is answerable again; another attempt there now frees nothing. Nothing is sent
+   *  (engine.dismissDecision). */
+  dismissDecision(g: GateRef, tok: number): void;
+  /** The attempt the engine can dismiss for that gate (its tok: a journaled engine holding a "not sure" decision there), or
+   *  false: the card offers Stop tracking only then, bound to that attempt. */
+  canDismiss(g: GateRef): number | false;
   /** Switch auto-approve ("Allow everything") for this chat on or off as the person's own choice: the host's write, which the
    *  host then keeps (a host that guards its sends puts back an On it did not make itself). Sent once, under the conversation's
    *  shared approval attempt (kit/agent/useApproval.ts), so Details and every other switch see it; what it came to is what the
@@ -325,7 +327,7 @@ export interface ActiveSource extends ConversationSource {
    *  as long as this source is held, its Stop checked against can('stopJob') at the press. Absent for a source that has no shell
    *  jobs (a Bot); null while the chat's computer cannot be read. */
   shellJobs?(): ShellJobStops | null;
-  /** The Claude Code account's last usage-limit reading for this chat (rateLimit.ts), or null when none arrived. It
+  /** The account's last usage-limit reading for this chat (rateLimit.ts), or null when none arrived. It
    *  changes only with a frame that supersedes it, so a host reads it under subscribe. Absent for a source with no agent
    *  stream (a Bot). */
   rateLimit?(): RateLimitReading | null;

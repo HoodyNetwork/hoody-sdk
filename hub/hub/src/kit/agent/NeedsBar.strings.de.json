@@ -1,0 +1,9 @@
+{
+  "needs.label": "Wartet auf dich",
+  "needs.more": "{{n}} weitere",
+  "needs.show": "Anzeigen",
+  "needs.approve": "{{what}} erlauben?",
+  "needs.approveTool": "Diese Aktion erlauben?",
+  "needs.askQuestion": "Eine Frage wartet auf deine Antwort.",
+  "needs.aria": "Wartet auf dich"
+}

@@ -160,7 +160,8 @@ const DEFAULT_REGISTRY = {
     DataTable: { empty: 'empty', bulkActions: 'actions', rowActions: 'actions', toolbarEnd: 'actions', toolbarNote: 'text', renderExpanded: 'body', cardRender: 'body', cell: 'text' },
     SettingRow: { label: 'text', help: 'text', actions: 'actions', children: 'field' },
     SettingSwitch: { label: 'text', help: 'text', actions: 'actions' }, // a SettingRow whose control is the kit Switch
-    Band: { children: 'text', actions: 'actions', attach: 'attached' },
+    // lead: a label pill in the icon's place; end: controls before the close (the shell's announcement bars).
+    Band: { children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' },
     OutcomeBanner: { children: 'text', actions: 'actions' },
     EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
     IntroPanel: { actions: 'intro-actions', hide: 'actions' },
@@ -170,11 +171,15 @@ const DEFAULT_REGISTRY = {
     NoAccessState: { body: 'text', action: 'actions' },
     SessionView: { empty: 'empty' },
     DetailPage: { notice: 'notices' },
+    // A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices.
+    TablePage: { notice: 'notices' },
     SettingsPage: { summary: 'summary', notice: 'notices' },
     // A wizard's footer is the kit WizardFooter: its primary and secondary are buttons; back is
     // a handler and a flag (explain.ownShapes), never caller content.
     WizardPage: { summary: 'summary', aside: 'side-card', notice: 'notices', footer: 'wizard-footer' },
     WizardFooter: { primary: 'actions', secondary: 'actions' },
+    // A ticket's stub (CutFrame footer): its action, or a Row holding the action and its tip.
+    CutFrame: { footer: 'ticket-footer' },
     ConversationView: { activityExtra: 'text', actions: 'actions', empty: 'empty', top: 'notices', pane: 'surface', composer: 'surface', session: 'surface', usage: 'surface' },
     Sheet: { info: 'body' },
     // Track's step and Verdict: inline-text tags, result, why and next; body slot and facts.
@@ -206,6 +211,10 @@ const DEFAULT_REGISTRY = {
     surface: ['Rail', 'Composer', 'SessionView', 'Usage', 'Surface', 'SplitLayout', 'ChatPane', 'Pane'],
     empty: ['EmptyState', 'FirstUseState', 'NoAccessState'],
     'wizard-footer': ['WizardFooter'],
+    // a ticket's stub (CutFrame footer): one action, or a Row holding the action and its InfoTip
+    'ticket-footer': ['CopyButton', 'Button', 'Row'],
+    // what that Row holds (ROW_SLOT): the action and its InfoTip
+    'ticket-footer-row': ['CopyButton', 'Button', 'InfoTip'],
   },
   // A kit part that stands in a slot only through one prop (a Band with `attach` wraps its field, so it fits a field slot, but
   // only when the attached element is itself a `field` part, never a list; its attach prop is checked as an `attached` slot by the
@@ -254,7 +263,7 @@ const DEFAULT_REGISTRY = {
       Panel: ['description'],
       Widget: ['description'],
       EmptyState: ['body', 'hint'],
-      IntroPanel: ['eyebrow', 'lead', 'computer'],
+      IntroPanel: ['eyebrow', 'lead', 'computer', 'calloutLine'],
       FirstUseState: ['body', 'learn', 'hint'],
       NoAccessState: ['body', 'hint'],
       Disclosure: ['description'],
@@ -310,7 +319,9 @@ const DEFAULT_REGISTRY = {
     // banner: the page-level notices of DetailPage and ListDetailPage, read like children (a Band in it stays exempt)
     // next: Verdict's muted next-action line, read like its sentence
     // promises: a secret field's promise lines under its description, text of the region that holds the field
-    textProps: ['body', 'description', 'help', 'hint', 'learn', 'info', 'intro', 'note', 'message', 'text', 'caption', 'content', 'detail', 'details', 'explanation', 'footNote', 'toolbarNote', 'subtitle', 'summary', 'aside', 'pane', 'footer', 'discardText', 'stopLine', 'checkLine', 'detailFooter', 'below', 'empty', 'banner', 'next', 'nextPending', 'promises', 'children'],
+    // barEnd: the end of a PlanGrid's switch row (kit/widgets/PlanCard.tsx), the term control or what an upgrade keeps ("Keeps
+    // yearly billing · brief restart in place"): words of the panel that shows the grid, measured as its children are
+    textProps: ['body', 'description', 'help', 'hint', 'learn', 'info', 'intro', 'note', 'message', 'text', 'caption', 'content', 'detail', 'details', 'explanation', 'footNote', 'toolbarNote', 'subtitle', 'summary', 'aside', 'pane', 'footer', 'discardText', 'stopLine', 'checkLine', 'detailFooter', 'below', 'empty', 'banner', 'next', 'nextPending', 'promises', 'barEnd', 'children'],
     // props that are labels, ids, styling, handlers or descriptors of data, never explanation: exempt by kind. Any OTHER prop of a kit component that carries authored text is a gap (the rule does not know it yet)
     // kit component -> props that are labels or data on THAT component only (labelPattern applies to every component): the
     // layouts' view switch (PageViews: a bar label and view labels) and a CodeEditor's validation problems
@@ -332,6 +343,9 @@ const DEFAULT_REGISTRY = {
       // Its `reason` is the footer's state line (kit/forms/Form.tsx: what pressing the primary does or why it is off, in the place of
       // "Unsaved changes"): a state line beside the button, like a field's errorMessage, never part of a region's explanation
       FormFooter: ['failedDetail', 'reason'],
+      // a PlanGrid's `barNote` (kit/widgets/PlanCard.tsx): the server the switch row is about, a Select of the servers or the one
+      // server's name and plan: a label naming data, like a picker's value. Its `barEnd` is measured text (textProps)
+      PlanGrid: ['barNote'],
       // why a dialog's soft-disabled primary cannot act yet (kit/overlays/Dialog.tsx): the button's description and tooltip, as a kit
       // Button's disabledReason is (exempt with the Button)
       Dialog: ['primaryDisabledReason'],
@@ -352,7 +366,10 @@ const DEFAULT_REGISTRY = {
       Verdict: ['segments'], // the progress bar's states, data (its words are `count`)
       AddressField: ['url'], // an address: data
       CodeBlock: ['lines'], // captioned command lines: a caption is a label, the code is data
-      LoadScreen: ['stages'], // the bar's stages: a name and a state each, labels (its cards are `items`, its line `status`)
+      LoadScreen: ['stages', 'tour'], // the bar's stages: a name and a state each, labels (its cards are `items`, its line `status`)
+      // `tour` (kit/states/LoadTour.tsx): the learning topics are the cards in another form, exempt as `items` is (their bodies are
+      // held to the card budget by the page's own test); its hero is the page's one display line, its tile data, its next actions
+      // and status buttons labels, its answers a label and the person's own picks
       // Allow everything's confirm (kit/agent/ApprovalMode.tsx): `data` is the approvals read, `setYolo` the host's switch (a
       // handler) and `yoloWhy` only takes the offer away (the confirm never draws it); its words are the kit's own strings
       AllowEverythingConfirm: ['data', 'setYolo', 'yoloWhy'],
@@ -363,7 +380,8 @@ const DEFAULT_REGISTRY = {
     // own-label props that still carry explanation in some fields: every member of these names anywhere in the prop's value (an
     // inline option, one a callback returns) is read as text, before the whole value goes to the label sink. FilterChips: an
     // option's `description` is the line under its label in the chip's menu (kit/data/FilterChips.tsx)
-    ownLabelText: { FilterChips: { filters: ['description'] } },
+    // LoadScreen `tour`: its hero is the page's own display line, text of the screen; the rest stays as ownLabels says
+    ownLabelText: { FilterChips: { filters: ['description'] }, LoadScreen: { tour: ['hero'] } },
     // object props read only when written as a plain object literal: the listed keys are text, every other key a label or an action.
     // Any other value (a name, a call, a spread, a computed key, a condition) is read as an unknown prop: a gap when it carries authored
     // text, never dropped. TrackStep `foot` { say, primary, secondary }: `say` is the step's footnote
@@ -2384,6 +2402,9 @@ function scanUncached(files, opts = {}) {
   const WRAP_DEPTH = 5;
   /** Every problem with JSX node `n` in a slot of `type`, in document order, as { msg, at } (`at`: the node the problem is in).
    *  An element has at most one; a fragment has each of its parts'. */
+  /** A slot type that takes a Row checks that Row's children as its own row type: a ticket's stub is one action, or a Row
+   *  holding the action and its InfoTip, never a Row of anything. */
+  const ROW_SLOT = { 'ticket-footer': 'ticket-footer-row' };
   function slotProblems(file, type, n, depth = 0, seen = new Set(), out = [], ctx = null) {
     if (ts.isJsxFragment(n)) {
       // a fragment already being checked on this path (a helper that returns one around a call of itself) is checked there
@@ -2400,18 +2421,19 @@ function scanUncached(files, opts = {}) {
     if (!b) { if (ctx && !isDirect(ctx)) out.push({ msg: `<${tagText(n)}> cannot be read in a ${type} slot`, at: n }); return out; }
     if (b.kit && b.origin !== 'local') {
       if (!inSlotType(b, type) && !viaSlot(slotName(b), f, type)) out.push({ msg: `<${slotName(b)}> in a ${type} slot`, at: n });
-      // A kit part that passes its slot on (its `children` slot type is the slot it stands in: CellLines in a cell):
-      // its children, written between its tags or as a `children` prop, are that slot's content,
-      // checked by the same rules.
-      else if (reg.slots[slotName(b)] && reg.slots[slotName(b)].children === type && !seen.has(n) && jsxStep(n)) {
+      // A kit part that passes its slot on (its `children` slot type is the slot it stands in: CellLines in a cell), or a
+      // Row in a slot type that names its row type (ROW_SLOT): its children, written between its tags or as a `children`
+      // prop, are that slot's content (or the row type's), checked by the same rules.
+      else if (((reg.slots[slotName(b)] && reg.slots[slotName(b)].children === type) || (slotName(b) === 'Row' && ROW_SLOT[type])) && !seen.has(n) && jsxStep(n)) {
+        const inner = slotName(b) === 'Row' && ROW_SLOT[type] ? ROW_SLOT[type] : type;
         seen.add(n);
-        if (ts.isJsxElement(n)) fragmentProblems(file, type, n, depth, seen, out, ctx);
+        if (ts.isJsxElement(n)) fragmentProblems(file, inner, n, depth, seen, out, ctx);
         // a spread can carry children the walk cannot see: fail closed
-        if (f.spreads.length) out.push({ msg: `a spread on <${b.def}> (its children cannot be read) in a ${type} slot`, at: f.spreads[0] });
+        if (f.spreads.length) out.push({ msg: `a spread on <${b.def}> (its children cannot be read) in a ${inner} slot`, at: f.spreads[0] });
         const ce = f.attrs.has('children') ? attrExpr(f.attrs.get('children')) : null;
         if (ce) {
           const parts = ctx ? valueParts(ce, ctx === WRAPPED ? null : ctx, file) : jsxContents(ce, [], 0, new Set()).map((x) => ({ jsx: x, ctx: null, file }));
-          for (const x of parts) itemProblems(type, x, depth, seen, out);
+          for (const x of parts) itemProblems(inner, x, depth, seen, out);
         }
         seen.delete(n);
       }

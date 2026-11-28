@@ -47,7 +47,7 @@ import { localWipeWarning } from '../../core/local-wipe.pure';
 import { localStore } from '../../core/host-env';
 import { putDraftRecord, putScriptAsk, readDraftRecords, readScriptAsks, type DraftRecord, type ScriptAsk } from '../../core/script-asks';
 import { Entries } from '../../ask/journal/entries';
-import { Leases } from '../../ask/journal/leases';
+import { Leases } from '../../ask/journal/testing';
 import { Records } from '../../ask/journal/records';
 import { resetStoresForTests } from '../../ask/journal/storage';
 import type { Entry } from '../../ask/journal/types';
@@ -568,6 +568,21 @@ test('money: a plan purchase or upgrade leaves nothing behind', async () => {
   }
 });
 
+test('a direct change refused as not applied after the wire (a 401 whose renewal got no answer) leaves no hold', async () => {
+  const m = await mount();
+  const held = (): string[] => heldAttempts().filter((h) => h.lock.startsWith('term.direct.')).map((h) => h.lock);
+  m.f.answers['POST /api/v1/agent/hoody/auth/bootstrap'] = { status: 401, body: { error: 'UNAUTHORIZED' } };
+  const refusal = { status: 0, code: 'REFRESH_UNAVAILABLE', transient: true, notApplied: true };
+  // The send reached the wire (bind), then came back as the adapter's definite refusal.
+  const sent = directChange('agent-bootstrap', { project: P1, computer: C1 }, async (bind) => {
+    try { await api(agentSignInRoutes.bootstrap, { target: T1, body: { token: BOOT }, recovers: true, bind }); } catch { /* the 401 */ }
+    throw refusal;
+  });
+  expect(await refusedWith(sent)).not.toBe('SENT');
+  expect(computerHits(m).filter((h) => h.method === 'POST').length).toBe(1);
+  expect(held()).toEqual([]);
+});
+
 test('direct changes settle', async () => {
   const m = await mount();
   const place = { project: P1, computer: C1 };
@@ -859,13 +874,17 @@ test('recovery: only an API answer, and the whole list', async () => {
   for (let i = 0; i < 20; i++) { await wire.recover(); await new Promise((r) => setTimeout(r, 5)); }
   expect(direct()).toEqual(['term.direct.realm-alias-write']);
   expect(m.f.hits.filter((h) => h.url.includes('/vault/keys/')).length).toBeGreaterThan(0);
-  // The API's own "no such key" is an answer, but read right after the PUT it proves nothing: that PUT (no map yet, so
-  // no If-Match) may still land over a map written after it. Kept until it can no longer land, then freed.
-  delete m.f.answers['GET /vault/keys/hoody.realm-aliases'];
-  const aliasReads = (): number => m.f.hits.filter((h) => h.method === 'GET' && h.url.includes('/vault/keys/hoody.realm-aliases')).length;
-  const read404 = aliasReads();
+  // The API's own "no such key" (the read-back asks with if_missing=empty, so it is a 200 answer with a null value) is
+  // an answer, but read right after the PUT it proves nothing: that PUT (no map yet, so no If-Match) may still land
+  // over a map written after it. Kept until it can no longer land, then freed.
+  m.f.answers['GET /vault/keys/hoody.realm-aliases'] = { body: { data: { key: 'hoody.realm-aliases', realm_id: '', value: null, metadata: null, size_bytes: 0, created_at: null, updated_at: null } } };
+  const aliasGets = (): Hit[] => m.f.hits.filter((h) => h.method === 'GET' && h.url.includes('/vault/keys/hoody.realm-aliases'));
+  const aliasReads = (): number => aliasGets().length;
+  const readNone = aliasReads();
   for (let i = 0; i < 20; i++) { await wire.recover(); await new Promise((r) => setTimeout(r, 5)); }
-  expect(aliasReads()).toBeGreaterThan(read404);
+  expect(aliasReads()).toBeGreaterThan(readNone);
+  // Every read-back, the refused ones above included, asked for the empty answer.
+  expect([...new Set(aliasGets().map((h) => h.url))]).toEqual([`${API}/api/v1/vault/keys/hoody.realm-aliases?if_missing=empty`]);
   expect(await wire.recover()).toEqual([{ lock: 'term.direct.realm-alias-write', outcome: 'kept', why: 'young' }]);
   expect(direct()).toEqual(['term.direct.realm-alias-write']);
   m.timers.advance(30_000 + BOOT_LAND_MARGIN_MS + 1000);
@@ -932,7 +951,7 @@ test('recovery: only an API answer, and the whole list', async () => {
   {
     const op = 'p8w1z5c4rb', name = bootAliasOf(op), stray = `stray-${op}`;
     // (The third list is not cut short but has a row with no id: not whole either. The API's alias is a string, never
-    // null (AuthToken.alias allowNull false): a row whose alias is anything else cannot be classified, so it is not
+    // null: a row whose alias is anything else cannot be classified, so it is not
     // whole either, never read as "no such name".)
     const noId = [...whole('none', 'other'), { alias: name }];
     const badAlias = (alias: unknown) => [...whole('none', 'other'), { id: '1'.repeat(24), alias }];

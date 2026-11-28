@@ -3,8 +3,10 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { FONT_LICENSES, assemble, buildCsp, externalRefs, inlineFonts, noticeComment, rawTextProblem } from '../../scripts/build-single-assemble';
+import { FONT_LICENSES, SIZE_BUDGET, assemble, buildCsp, externalRefs, inlineFonts, languageBlocks, listsAlternative, noticeComment, rawTextProblem } from '../../scripts/build-single-assemble';
+import { alertIcon } from '../core/alerts';
 import { FILE_MEMORY_SCRIPT } from './fileMemory';
 
 const STAGE = `<!DOCTYPE html>
@@ -28,6 +30,8 @@ function input(js = 'const w=new URL(`voice-x.worklet-1.js`,import.meta.url).hre
     scripts: [['shared.js', 'var a = 1;']] as const,
     fontsCss: '@font-face{src:url("data:font/woff2;base64,AA")}',
     faviconSvg: Buffer.from('<svg/>'),
+    faviconPng: Buffer.from('PNG'),
+    loopback: false,
     notices: NOTICES,
   };
 }
@@ -62,7 +66,7 @@ describe('assemble', () => {
   it('refuses an asset the bundle does not name exactly once, and a second entry', () => {
     expect(build('let a=1', {}).problems).toContainEqual(expect.stringContaining('voice-x.worklet-1.js'));
     expect(build(undefined, { 'other.js': 'x' }).problems).toContainEqual(expect.stringContaining('other.js'));
-    expect(assemble({ stageHtml: STAGE.replace('</head>', '<script type="module" src="assets/two.js"></script></head>'), assets: new Map([['hub-AAA.js', 'x'], ['two.js', 'y']]), scripts: [], fontsCss: '', faviconSvg: Buffer.from(''), notices: NOTICES }).problems)
+    expect(assemble({ stageHtml: STAGE.replace('</head>', '<script type="module" src="assets/two.js"></script></head>'), assets: new Map([['hub-AAA.js', 'x'], ['two.js', 'y']]), scripts: [], fontsCss: '', faviconSvg: Buffer.from(''), faviconPng: Buffer.from(''), loopback: false, notices: NOTICES }).problems)
       .toContainEqual(expect.stringContaining('one module script'));
   });
 
@@ -70,7 +74,7 @@ describe('assemble', () => {
     expect(rawTextProblem('a</script>b', 'script')).toMatch(/<\/script/);
     expect(rawTextProblem('a<!--b', 'script')).toMatch(/<!--/);
     expect(rawTextProblem('a</style>', 'style')).toMatch(/<\/style/);
-    expect(assemble({ stageHtml: STAGE, assets: new Map([['hub-AAA.js', 'x'], ['style-BBB.css', '']]), scripts: [['shared.js', 'x="</script>"']], fontsCss: '', faviconSvg: Buffer.from(''), notices: NOTICES }).problems)
+    expect(assemble({ stageHtml: STAGE, assets: new Map([['hub-AAA.js', 'x'], ['style-BBB.css', '']]), scripts: [['shared.js', 'x="</script>"']], fontsCss: '', faviconSvg: Buffer.from(''), faviconPng: Buffer.from(''), loopback: false, notices: NOTICES }).problems)
       .toContainEqual(expect.stringContaining('shared.js'));
   });
 });
@@ -90,11 +94,74 @@ describe('inlineFonts and buildCsp', () => {
     expect(inlineFonts('src:url("fonts/a.woff2") format("woff2")', () => Buffer.from('hi'))).toBe('src:url("data:font/woff2;base64,aGk=") format("woff2")');
   });
   it('the policy allows no inline code by keyword and no outside script', () => {
-    const csp = buildCsp(["'sha256-a'"], ["'sha256-b'"]);
+    const csp = buildCsp(["'sha256-a'"], ["'sha256-b'"], false);
     expect(csp).toMatch(/script-src 'sha256-a' blob:;/);
     expect(csp).toMatch(/style-src 'sha256-b';/);
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("base-uri 'none'");
+  });
+
+  // Each directive in full: pictures data:/blob: only, no media, no native form submission, no ws: at all, and the
+  // plain-http loopback sources only in a file that lists an alternative Hoody.
+  const directives = (csp: string) => Object.fromEntries(csp.split('; ').map((d) => [d.split(' ')[0], d.slice(d.indexOf(' ') + 1)]));
+  it('a file that lists one Hoody: https and wss only, nothing on this machine', () => {
+    const d = directives(buildCsp(["'sha256-a'"], ["'sha256-b'"], false));
+    expect(d).toEqual({
+      'default-src': "'none'",
+      'script-src': "'sha256-a' blob:",
+      'style-src': "'sha256-b'",
+      'connect-src': 'https: wss:',
+      'img-src': 'data: blob:',
+      'media-src': "'none'",
+      'font-src': 'data:',
+      'worker-src': 'blob:',
+      'frame-src': 'https:',
+      'form-action': "'none'",
+      'base-uri': "'none'",
+      'object-src': "'none'",
+    });
+  });
+  it('a file that lists an alternative: also this machine over plain http, never ws:', () => {
+    const csp = buildCsp(["'sha256-a'"], ["'sha256-b'"], true);
+    expect(directives(csp)['connect-src']).toBe('https: wss: http://localhost:* http://127.0.0.1:*');
+    expect(csp).not.toContain('ws://');
+    expect(directives(csp)['img-src']).toBe('data: blob:');
+  });
+  it('assemble passes the flag through', () => {
+    const csp = (loopback: boolean) => /content="([^"]+)"/.exec(assemble({ ...input(), loopback }).html)?.[1] ?? '';
+    expect(csp(false)).toContain('connect-src https: wss:;');
+    expect(csp(true)).toContain('connect-src https: wss: http://localhost:* http://127.0.0.1:*;');
+  });
+});
+
+describe('listsAlternative', () => {
+  const src = (a: string, b: string) => `'use strict';\nvar STANDALONE_ORIGIN = '${a}';\nvar STANDALONE_ALT_ORIGIN = '${b}';\nvar X = 1;\n`;
+  it('true only when the two origin constants differ', () => {
+    expect(listsAlternative(src('https://api.one.test', 'https://api.two.test'))).toEqual({ alt: true });
+    expect(listsAlternative(src('https://api.one.test', 'https://api.one.test'))).toEqual({ alt: false });
+  });
+  it('refuses a source where either is missing, written twice or not a plain literal', () => {
+    for (const bad of [
+      "var STANDALONE_ORIGIN = 'https://a.test';\n",
+      `${src('https://a.test', 'https://b.test')}var STANDALONE_ALT_ORIGIN = 'https://c.test';\n`,
+      "var STANDALONE_ORIGIN = 'https://a.test';\nvar STANDALONE_ALT_ORIGIN = 'https://' + 'b.test';\n",
+      'var STANDALONE_ORIGIN = "https://a.test";\nvar STANDALONE_ALT_ORIGIN = "https://b.test";\n',
+    ]) expect(listsAlternative(bad), bad).toHaveProperty('problem');
+  });
+  it("the real shared.js reads (the build refuses a source it cannot read)", () => {
+    const shared = fs.readFileSync(path.resolve(__dirname, '../../../public/auth/shared.js'), 'utf8');
+    expect(listsAlternative(shared)).toHaveProperty('alt');
+  });
+});
+
+describe('the alert icon', () => {
+  it("the file carries the 96 px PNG icon as a data: URL, and a browser alert takes exactly that one", () => {
+    const png = fs.readFileSync(path.resolve(__dirname, '../../../public/auth/favicon-96x96.png'));
+    const { html, problems } = assemble({ ...input(), faviconPng: png });
+    expect(problems).toEqual([]);
+    const href = /<link rel="icon" href="([^"]+)" type="image\/png" sizes="96x96">/.exec(html)?.[1] ?? '';
+    expect(href).toBe(`data:image/png;base64,${png.toString('base64')}`);
+    expect(alertIcon(true, href)).toBe(href);
   });
 });
 
@@ -155,5 +222,71 @@ describe('notices', () => {
     expect(comment).toContain('Permission to use, copy, modify, and/or distribute'); // ISC
     expect(comment).toContain('Apache License');
     expect(comment.match(/SIL OPEN FONT LICENSE/g)).toHaveLength(FONT_LICENSES.length);
+  });
+});
+
+describe('language blocks', () => {
+  const gzip = (t: string) => gzipSync(t);
+  const FR = JSON.stringify({ 'x/strings.en.json': { hello: 'Bonjour </script><!-- <b>' } });
+  const blocks = (encoding: 'gzip' | 'json') => languageBlocks([['fr', FR], ['zh-Hans', '{}']], encoding, gzip);
+
+  it('one data block per language, which a browser never runs; gzip blocks hold the gzipped JSON as base64', () => {
+    const { html, problems } = blocks('gzip');
+    expect(problems).toEqual([]);
+    const found = [...html.matchAll(/<script type="application\/json" data-hub-language="([^"]+)" data-hub-encoding="gzip">([A-Za-z0-9+/=]*)<\/script>/g)];
+    expect(found.map((m) => m[1])).toEqual(['fr', 'zh-Hans']);
+    // Keys once, in their own block; each language holds values only, in the keys' order.
+    const keys = /<script type="application\/json" data-hub-language-keys data-hub-encoding="gzip">([A-Za-z0-9+/=]*)<\/script>/.exec(html)?.[1] ?? '';
+    const open = (b64: string): unknown => JSON.parse(gunzipSync(Buffer.from(b64, 'base64')).toString('utf8'));
+    expect(open(keys)).toEqual({ 'x/strings.en.json': ['hello'] });
+    expect(open(found[0]?.[2] ?? '')).toEqual([['Bonjour </script><!-- <b>']]);
+    expect(open(found[1]?.[2] ?? '')).toEqual([null]);
+    expect(html.indexOf('data-hub-language-keys')).toBeLessThan(html.indexOf('data-hub-language="fr"'));
+  });
+
+  it('a JSON block cannot end itself: every < is written as an escape, and the text reads back the same', () => {
+    const { html, problems } = blocks('json');
+    expect(problems).toEqual([]);
+    const body = /data-hub-language="fr">(.*?)<\/script>/s.exec(html)?.[1] ?? '';
+    expect(body).not.toContain('<');
+    expect(JSON.parse(body)).toEqual([['Bonjour </script><!-- <b>']]);
+    const keys = /data-hub-language-keys>(.*?)<\/script>/s.exec(html)?.[1] ?? '';
+    expect(JSON.parse(keys)).toEqual({ 'x/strings.en.json': ['hello'] });
+  });
+
+  it('refuses a tag that is not a language tag and tables that are not JSON objects', () => {
+    expect(languageBlocks([['fr" onload="x', '{}']], 'gzip', gzip).problems).toContainEqual(expect.stringContaining('not a language tag'));
+    expect(languageBlocks([['fr', '[1]']], 'gzip', gzip).problems).toContainEqual(expect.stringContaining('not a table set'));
+    expect(languageBlocks([['fr', '{"a":']], 'json', gzip).problems).toContainEqual(expect.stringContaining('not JSON'));
+    expect(languageBlocks([['fr', '{"x/strings.en.json":"hello"}']], 'gzip', gzip).problems).toContainEqual(expect.stringContaining('not a table set'));
+    expect(languageBlocks([['fr', '{"x/strings.en.json":{"hello":5}}']], 'gzip', gzip).problems).toContainEqual(expect.stringContaining('is not a text'));
+    // No language: no block at all, not even the keys.
+    expect(languageBlocks([], 'gzip', gzip)).toEqual({ html: '', problems: [] });
+  });
+
+  it('the blocks sit at the end of <body>; the policy is the same with and without them, and nothing outside is named', () => {
+    const plain = assemble(input());
+    const withBlocks = assemble({ ...input(), languages: blocks('gzip').html });
+    expect(withBlocks.problems).toEqual([]);
+    expect(withBlocks.html).toMatch(/<div id="root"><\/div>\s*<script type="application\/json" data-hub-language-keys[^>]*>[^<]*<\/script>\s*<script type="application\/json" data-hub-language="fr"[^>]*>[^<]*<\/script>\s*<script type="application\/json" data-hub-language="zh-Hans"[^>]*>[^<]*<\/script>\s*<\/body>/);
+    const csp = (h: string) => /Content-Security-Policy" content="([^"]*)"/.exec(h)?.[1];
+    expect(csp(withBlocks.html)).toBe(csp(plain.html));
+    expect(csp(withBlocks.html)).not.toMatch(/unsafe-inline|unsafe-eval/);
+    expect(externalRefs(withBlocks.html)).toEqual([]);
+    // A bundle whose text holds "</body>": the blocks still go to the page's own end, and the script's hash stands.
+    const mark = 'console.log("<html><body></body></html>")';
+    const tricky = `const w=new URL(\`voice-x.worklet-1.js\`,import.meta.url).href;${mark}`;
+    const a = assemble(input(tricky));
+    const b = assemble({ ...input(tricky), languages: blocks('gzip').html });
+    expect(b.problems).toEqual([]);
+    expect(csp(b.html)).toBe(csp(a.html));
+    expect(b.html).toContain(`${mark}</script>`);
+    expect(b.html.indexOf('data-hub-language')).toBeGreaterThan(b.html.indexOf(mark));
+    // No block: the page is the one built before.
+    expect(assemble({ ...input(), languages: '' }).html).toBe(plain.html);
+  });
+
+  it('the size limit of the file is 15 MiB (11 languages, keys once, as gzip blocks: about 13.6 MiB)', () => {
+    expect(SIZE_BUDGET).toBe(15 * 1024 * 1024);
   });
 });

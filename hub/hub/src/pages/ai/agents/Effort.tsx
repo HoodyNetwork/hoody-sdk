@@ -19,7 +19,7 @@ import { useToolsAt, type ToolsAt } from './toolsData';
 import strings from './strings.en.json';
 import aiStrings from '../strings.en.json';
 
-/** The agent's two calls on this computer and realm, through core (admission, realm rules, C9 outcomes). */
+/** The agent's two calls on this computer and realm, through core (admission, realm rules, change outcomes). */
 function effortApi(at: ToolsAt): EffortApi {
   return {
     agentEffort: (realm, agent, effort) => providers.call(routes.agentEffort, { target: at.target, realm, params: { name: agent }, body: { effort } }, true),

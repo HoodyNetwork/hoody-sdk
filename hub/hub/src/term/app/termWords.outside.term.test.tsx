@@ -77,7 +77,7 @@ test('the action has one name: on the buttons, in the link note and in the sente
   }
   expect(TERM_WORDS['kit/controls/Link.strings.en.json']?.['ext.newTab']).toBe('(opens outside the Hub)');
   expect(TERM_WORDS['pages/computers/strings.en.json']?.['use.newTab']).toBe('Outside the Hub');
-  expect(TERM_WORDS['pages/ai/strings.en.json']?.['claude.typedLogin']).toContain('Open it with Open outside the Hub, then');
+  expect(TERM_WORDS['pages/ai/strings.en.json']?.['claude.typedLogin']).toContain('Open outside the Hub shows the terminal');
   expect(TERM_WORDS['pages/ai/strings.en.json']?.['claude.typedInstall']).toContain('Open outside the Hub shows it.');
 });
 

@@ -14,27 +14,27 @@ On atlas ▾             │                ┃     exit. With no exit or VPN of
  Logs                  │  ┌─────────────┃     Type
  Tunnels               │  │ At a glance ┃     │ SOCKS5, names resolved by the proxy (socks5h) ▾
  Notes                 │  │ Internet acc┃     Proxy host * (required)
- AI                    │  │ Traffic leav┃     │ _______________________________________________________________________
- VMs                   │  └─────────────┃     A host name or an IPv4 address.
-                       │                ┃     ! Set access rules on atlas's proxy first. Its address is the only key to
-Account                │  ┌─────────────┃       it, so without rules anyone who has the address can send traffic
- Plans & Billing       │  │ Internet acc┃       through your exit. If the proxy you enter cannot be reached, atlas
- Referrals             │  │ Whether atla┃       refuses requests (502) rather than sending them from its own address.
- Keys and tokens       │  │ ✓ Allowed at┃     Port * (required)
- API                   │  └─────────────┃     │ _______________________________________________________________________
- Notifications      26 │                ┃     User name (optional)
- Account               │  ┌─────────────┃     │ _______________________________________________________________________
-                       │  │ Where your t┃     Password (optional)
- + Rent servers        │  │ [Exit addres┃     │ ______________ [Show what you typed]
- Guide                 │  │ Sites see th┃     Sent once to atlas; the Hub never keeps it or shows it again.
- Support               │  │  Your app  →┃ ( ) Block internet access
-                       │  │             ┃     Blocks new outgoing connections. The computer stays reachable and the
+ AI                    │  │             ┃     │ _______________________________________________________________________
+ VMs                   │  │ Traffic leav┃     A host name or an IPv4 address.
+                       │  └─────────────┃     ! Set access rules on atlas's proxy first. Its address is the only key to
+Account                │                ┃       it, so without rules anyone who has the address can send traffic
+ Plans & Billing       │  ┌─────────────┃       through your exit. If the proxy you enter cannot be reached, atlas
+ Referrals             │  │ Internet acc┃       refuses requests (502) rather than sending them from its own address.
+ Keys and tokens       │  │ Whether atla┃     Port * (required)
+ API                   │  │ ✓ Allowed at┃     │ _______________________________________________________________________
+ Notifications      26 │  └─────────────┃     User name (optional)
+ Account               │                ┃     │ _______________________________________________________________________
+                       │  ┌─────────────┃     Password (optional)
+ + Rent servers        │  │ Where your t┃     │ ______________ [Show what you typed]
+ Guide                 │  │ [Exit addres┃     Sent once to atlas; the Hub never keeps it or shows it again.
+ Support               │  │ Sites see th┃ ( ) Block internet access
+                       │  │  Your app  →┃     Blocks new outgoing connections. The computer stays reachable and the
                        │  │             ┃     exit chosen here is kept.
-                       │  └─────────────┃
-                       │                ┃ ▸ What is blocked?
+                       │  │             ┃
+                       │  └─────────────┃ ▸ What is blocked?
+                       │                ┃
                        │  ┌─────────────┃
                        │  │ Firewall ⓘ  ┃
                        │  │ Anything not┃
-                       │  │    Action   ┃
-                       │  │▾ Inbound · 3┃ ─────────────────────────────────────────────────────────────────────────────
+                       │  │    Action   ┃ ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands┃ Enter the proxy host and the port to use this exit.  [Cancel]  Use this exit

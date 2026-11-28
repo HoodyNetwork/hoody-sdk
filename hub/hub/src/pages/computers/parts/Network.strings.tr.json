@@ -1,0 +1,22 @@
+{
+  "network.tab": "Ağ",
+  "glance.title": "Özet",
+  "glance.access": "İnternet erişimi",
+  "glance.access.tip": "{{name}} bilgisayarının internete yeni bağlantı açıp açamadığını gösterir. Aşağıdaki İnternet erişimi bölümünden değiştirebilirsiniz.",
+  "glance.exit": "Trafik çıkışı",
+  "glance.exit.tip": "{{name}} dışarıya bağlandığında sitelerin gördüğü adres. Aşağıdaki “Trafiğiniz nereden çıkıyor?” bölümünden değiştirebilirsiniz.",
+  "glance.exit.direct": "{{name}} bilgisayarının kendi adresi",
+  "glance.exit.down": "Şu anda {{proxy}} adresine erişilemiyor",
+  "glance.exit.unsure": "{{proxy}} için çalışma durumu bildirilmedi",
+  "glance.exit.unnamed": "Okuyamadığı bir çıkış",
+  "glance.exit.stopped": "{{name}} durdurulmuşken okunmaz",
+  "glance.exit.noAddress": "Henüz bilinmiyor",
+  "glance.fw": "Güvenlik duvarı",
+  "glance.fw.tip": "{{name}} bilgisayarına gelen ve bu bilgisayardan giden trafiğin kuralları. Aşağıdaki Güvenlik duvarı bölümünde listelenir.",
+  "glance.fw.count_one": "{{count}} kural",
+  "glance.fw.count_other": "{{count}} kural",
+  "glance.fw.max": "{{count}} / {{max}}",
+  "glance.fw.meter": "{{max}} güvenlik duvarı kuralından {{count}} tanesi kullanımda",
+  "glance.cantTell": "Belirlenemedi",
+  "glance.reading": "Okunuyor…"
+}

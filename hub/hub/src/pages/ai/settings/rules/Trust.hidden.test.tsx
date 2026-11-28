@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { hooksBlockOf, type HooksBlock } from './hooks';
-import { COMMAND_SHOWN, reviewOf } from './trust';
+import { COMMAND_SHOWN, WHEN_SHOWN, reviewOf } from './trust';
 import { TrustDialog } from './Trust';
 import strings from './Trust.strings.en.json';
 
@@ -45,6 +45,16 @@ describe('reviewOf: a command as written', () => {
     expect(reviewOf(block(['ls \ufffc']))!.hidden).toBe(true);
     expect(reviewOf(block(["cat 'a\tb'"]))!.hooks[0]).toMatchObject({ command: "cat 'a⟨TAB⟩b'", marked: true });
     expect(reviewOf(block(['./ok.sh'], ['/opt/cafe\u0301/x']))!.targets).toEqual(['/opt/cafe⟨U+0301⟩/x']);
+  });
+  // The event and matcher say when the command runs: read like the command.
+  it('a matcher or event holding what a screen hides asks for the tick; one too long to show whole keeps Trust off', () => {
+    const one = (event: string, matcher: string) => reviewOf(hooksBlockOf({ status: 'ok', live: { total: 1, hooks: [{ event, matcher, command: './ok.sh', source: U }] }, session: {}, stale: false,
+      files: [{ scope: 'user', path: U, exists: true, sets_disable_all: false }], trust: { state: 'pending', hash: 'hp', reason: 'a hook changed', unverifiable: null, acked_by: '' } })!)!;
+    expect(one('PreToolUse', 'Bash')).toMatchObject({ hidden: false, complete: true });
+    expect(one('PreToolUse', 'Ba\u200bsh').hidden).toBe(true);
+    expect(one('PreTool\u202eUse', 'Bash').hidden).toBe(true);
+    expect(one('PreToolUse', 'B'.repeat(WHEN_SHOWN + 1)).complete).toBe(false);
+    expect(one('E'.repeat(WHEN_SHOWN + 1), 'Bash').complete).toBe(false);
   });
   it('a plain set is not hidden', () => {
     expect(reviewOf(block(['./guard.sh'], ['/opt/x']))!.hidden).toBe(false);

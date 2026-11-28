@@ -1,6 +1,6 @@
-// Vitest: a chat app's Setup drops the lines of an earlier code press once the app gets its owner. Before, a refused cancel
-// (or "the code no longer works") came back in Setup when the owner was removed later and the app waited for an owner again,
-// though it was about a code from before.
+// Vitest: a chat app's Setup drops the lines of an earlier code press once the app gets its owner. A refused cancel
+// (or "the code no longer works") about that earlier code stays gone when the owner is removed later and the app waits
+// for an owner again.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent } from '@app/testing';

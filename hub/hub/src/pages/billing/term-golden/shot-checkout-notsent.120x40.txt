@@ -4,37 +4,37 @@
  Files                 │                ┃ │ i It didn't go through, and nothing was charged. Try again.               █
  Bots                  │  ▸ Plans    Bar┃                                                                             █
  Board                 │  ──────────────┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │ ✗ fra-7: On ┃ │ WHAT YOU GET                                                             │█
+ Demo                  │  │ ✗ fra-7: On ┃ │ YOUR PURCHASE                                                            │█
  Vault                 │                ┃ │ This adds a new server to your account. Your free server ash-3           │█
-                       │  Plans         ┃ │ stays as it is.                                                          │█
-On atlas ▾             │  Each plan is a┃ │ CPU cores                                                              2 │█
- Programs              │  take the same ┃ │ ──────────────────────────────────────────────────────────────────────── │█
- Schedules             │                ┃ │ Memory                                                              4 GB │█
- Scripts               │  ┌─────────────┃ │ ──────────────────────────────────────────────────────────────────────── │█
- Logs                  │  │             ┃ │ Disk                                                               60 GB │█
- Tunnels               │  │ Plans for   ┃ │ ──────────────────────────────────────────────────────────────────────── │█
- Notes                 │  │ Choose a pla┃ │ Computers                                                              3 │█
- AI                    │  │ server, or p┃ │ ──────────────────────────────────────────────────────────────────────── │█
- VMs                   │  │ to upgrade i┃ │ Disk speed                               400 MiB/s read, 200 MiB/s write │█
-                       │  │             ┃ │ ──────────────────────────────────────────────────────────────────────── │█
-Account                │  └─────────────┃ │ Network                                                         500 Mbps │█
-▌Plans & Billing       │                ┃ │ ──────────────────────────────────────────────────────────────────────── │█
- Referrals             │  ┌─────────────┃ │ Snapshots per computer                                                 3 │█
- Keys and tokens       │  │ Free        ┃ │ ──────────────────────────────────────────────────────────────────────── │█
- API                   │  │ $0 / month  ┃ │ Custom computer URLs                                                   6 │█
- Notifications      26 │  │ Your free se┃ │ ──────────────────────────────────────────────────────────────────────── │█
- Account               │  │ Computers   ┃ │ Bot URLs                                                               3 │█
-                       │  │ Hardware    ┃ │ ──────────────────────────────────────────────────────────────────────── │█
- + Rent servers        │  │ AI allowance┃ │ AI allowance                                                          ×4 │█
- Guide                 │  │             ┃ │ ──────────────────────────────────────────────────────────────────────── │█
- Support               │  │ Locations   ┃ └──────────────────────────────────────────────────────────────────────────┘█
-                       │  │ No choice of┃                                                                             ▀
-                       │  │ Your free se┃ Location
-                       │  │ buy a plan. ┃ │ Automatic (best available) ▾
-                       │  │ Next: Small.┃ Right now that is Frankfurt, Germany. The location is set when you confirm.
-                       │  │ computers.  ┃
-                       │  │ Free server ┃ Plan                                                                  $12.00
-                       │  │             ┃ ────────────────────────────────────────────────────────────────────────────
-                       │  │             ┃ Charged now                                                           $12.00
-                       │  │             ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Cancel]   Confirm purchase
+                       │  ▸ Buy a new se┃ │ stays as it is.                                                          │█
+On atlas ▾             │                ┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Programs              │  ┌─────────────┃                                                                             █
+ Schedules             │  │ Free        ┃ Plan                                                                  $12.00█
+ Scripts               │  │ $0 / month  ┃ ────────────────────────────────────────────────────────────────────────────█
+ Logs                  │  │ Your free se┃ Charged now                                                           $12.00█
+ Tunnels               │  │ Free server ┃                                                                             █
+ Notes                 │  │ ✓ You keep i┃ Wallet balance                                                        $42.50█
+ AI                    │  │ Computers   ┃                                                                             █
+ VMs                   │  │ Hardware    ┃ What you get                                                                █
+                       │  │ Free AI     ┃ Computers                                                                  3█
+Account                │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
+▌Plans & Billing       │  │ Locations   ┃ CPU cores                                                                  2█
+ Referrals             │  │ No choice of┃ ────────────────────────────────────────────────────────────────────────────█
+ Keys and tokens       │  │ Next: Small.┃ Memory                                                                  4 GB█
+ API                   │  │ computers.  ┃ ────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │  │             ┃ Disk                                                                   60 GB█
+ Account               │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
+                       │  │             ┃ Disk speed                                   400 MiB/s read, 200 MiB/s write█
+ + Rent servers        │  └─────────────┃ ────────────────────────────────────────────────────────────────────────────█
+ Guide                 │                ┃ Network                                                             500 Mbps█
+ Support               │  ┌─────────────┃ ────────────────────────────────────────────────────────────────────────────▀
+                       │  │ Medium      ┃ Snapshots per computer                                                     3
+                       │  │ $29 / month ┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ Paid monthly┃ Custom computer URLs                                                       6
+                       │  │ [Choose Medi┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ Computers   ┃ Bot URLs                                                                   3
+                       │  │ CPU cores   ┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ Memory      ┃ Free AI                                                                   4×
+                       │  │ Disk        ┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                  [Cancel]   Confirm purchase

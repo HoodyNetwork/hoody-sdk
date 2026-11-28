@@ -1,4 +1,4 @@
-// The operation held for a schedule (C9). Lives in module state, never in a node: a redraw, a
+// The operation held for a schedule. Lives in module state, never in a node: a redraw, a
 // refresh or a remount shows the same state, and one operation per schedule is held at a time.
 import { useSyncExternalStore } from 'react';
 import { keepsChanges, onBump } from '@core';

@@ -1,0 +1,8 @@
+{
+  "term.reason": "La Board affianca programmi in esecuzione e pagine web in riquadri del browser che un terminale non può mostrare.",
+  "term.what": "Board",
+  "term.local": "Le tue Board sono salvate in ciascun browser web in cui le hai create, quindi questo terminale non ne ha da mostrare.",
+  "term.view.reason": "Questo programma viene eseguito in un riquadro del browser nella Board sul web. Un terminale non può mostrarlo.",
+  "term.view.what": "programma",
+  "term.view.title": "{{name}} su {{computer}}"
+}

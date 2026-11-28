@@ -2,7 +2,7 @@
 // explain.ts session: "will read exactly this" (the scrubbed payload), the model it will use and
 // what that costs, one Ask that sends exactly one request, and the outcome in words.
 //
-// C9: Ask sends one request per press and never resends. An outcome of "lost" (no answer came
+// Ask sends one request per press and never resends. An outcome of "lost" (no answer came
 // back) stays on screen until the person asks again; a new model list that arrives while a request
 // is out waits for its outcome and never rewrites it.
 //

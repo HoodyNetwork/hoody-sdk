@@ -7,7 +7,7 @@ import { clean, gateInput, MAX_SHOW } from './code';
 import { GateCard, type CardProps, type GateView } from './GateCard';
 
 const props = (gate: GateView): CardProps => ({
-  gate, pending: false, unknown: false, agentUrl: '', typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(),
+  gate, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(),
 });
 
 describe('a bound counts what shows', () => {

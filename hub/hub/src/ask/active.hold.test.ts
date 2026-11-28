@@ -1,6 +1,6 @@
 // The pinned attachment hold is taken only for a chat the engine has READ and found
 // ready. A chat that is still being looked at, blocked (gone, forbidden, offline) or ended makes ZERO attachment requests: the
-// pinned handle used to be taken as soon as the chat's address was known, so a gone chat POSTed /attachments (and the host showed
+// pinned handle is not taken as soon as the chat's address is known, so a gone chat never POSTs /attachments (which would show
 // "a change may have gone through" for each). A hold already taken is kept through a transient block (a hold too few lets the agent
 // close the chat under a waiting approval) and is closed only by release().
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -119,7 +119,7 @@ describe('the pinned attachment hold is taken only for a ready chat', () => {
     expect(L.calls).toEqual(['acquire S', 'release L1']);
   });
 
-  it('a holder\'s watch level (2c: state, off, a worse rank) reaches the engine and never lets the attachment hold go; release does', async () => {
+  it('a holder\'s watch level (state, off, a worse rank) reaches the engine and never lets the attachment hold go; release does', async () => {
     const f = fake();
     const watched: unknown[][] = [];
     (f.eng as any).setWatch = (...a: unknown[]) => { watched.push(a); };

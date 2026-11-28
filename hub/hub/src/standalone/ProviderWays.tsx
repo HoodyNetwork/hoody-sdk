@@ -31,7 +31,7 @@ export function ProviderWays({ providers, busy = null, isDisabled = false, onSta
   return (
     <div className={s.providers}>
       {providers.map((p) => (
-        <Button key={p} variant="secondary" chip={false} fullWidth icon={p} busy={busy === p} isDisabled={isDisabled} onPress={() => { onStart(p); }}>
+        <Button className={s.hit} key={p} variant="secondary" chip={false} fullWidth icon={p} busy={busy === p} isDisabled={isDisabled} onPress={() => { onStart(p); }}>
           {t(LABEL[p])}
         </Button>
       ))}

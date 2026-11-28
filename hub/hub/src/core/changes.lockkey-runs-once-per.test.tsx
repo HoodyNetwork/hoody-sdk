@@ -44,7 +44,7 @@ async function pressOnce(idem = 'N'): Promise<{ outcome: string; code?: string; 
 describe('the lockKey runs once per press; its value is hashed, admitted and shown', () => {
   beforeEach(() => { boot({ realm: R1 }); queryClient.clear(); onFetch((c) => (c.method === 'GET' ? { status: 200, body: { data: [] } } : { status: 502, body: {} })); });
   afterEach(() => { cleanup(); C.resetChanges(); });
-  it('i1a query: a lockKey that would throw on a second evaluation never sends the held change again', async () => {
+  it('query: a lockKey that would throw on a second evaluation never sends the held change again', async () => {
     const route = defineRoute({ method: 'POST', path: '/f3i/q', scope: 'agent', body: ['n'] });
     let n = 0, throwAt = -1;
     const m = defineMutation<{ n: number }>(route, { input: (v) => ({ body: { n: v.n } }), lock: 'f3i.q', lockKey: () => { n++; if (n === throwAt) throw new Error('flaky'); return { k: 'safe' }; }, page: 'programs' });
@@ -57,7 +57,7 @@ describe('the lockKey runs once per press; its value is hashed, admitted and sho
     expect(posts()).toBe(1);
     expect(raw().filter((r) => r.pending).length).toBe(1);
   });
-  it('i1b query: a lockKey that throws on the press refuses it (INPUT_INVALID), and identity() falling back keeps the lockKey value', async () => {
+  it('query: a lockKey that throws on the press refuses it (INPUT_INVALID), and identity() falling back keeps the lockKey value', async () => {
     const route = defineRoute({ method: 'POST', path: '/f3i/q2', scope: 'agent', body: ['n'] });
     let bad = true;
     const m = defineMutation<{ n: number }>(route, { input: (v) => ({ body: { n: v.n } }), lock: 'f3i.q2', lockKey: (v) => { if (bad) throw new Error('page bug'); return { n: v.n }; }, identity: () => { throw new Error('shown bug'); }, page: 'programs' });
@@ -67,7 +67,7 @@ describe('the lockKey runs once per press; its value is hashed, admitted and sho
     expect((await m.run({ n: 1 })).outcome).toBe('pending');
     expect(raw()[0]!.meta!.identity).toEqual({ n: 1 });
   });
-  it('i1e query hook: a lockKey that would throw on a second evaluation never sends the held change again', async () => {
+  it('query hook: a lockKey that would throw on a second evaluation never sends the held change again', async () => {
     const route = defineRoute({ method: 'POST', path: '/f3i/qh', scope: 'agent', body: ['n'] });
     let n = 0, throwAt = -1;
     const m = defineMutation<{ n: number }>(route, { input: (v) => ({ body: { n: v.n } }), lock: 'f3i.qh', lockKey: () => { n++; if (n === throwAt) throw new Error('flaky'); return { k: 'safe' }; }, page: 'programs' });
@@ -82,7 +82,7 @@ describe('the lockKey runs once per press; its value is hashed, admitted and sho
     expect(r.outcome).toBe('not_sent');
     expect(posts()).toBe(1);
   });
-  it('i1c source: a lockKey that would throw on a second evaluation never sends the held change again', async () => {
+  it('source: a lockKey that would throw on a second evaluation never sends the held change again', async () => {
     const put = defineRoute<unknown, { n: number }>({ method: 'POST', path: '/f3i/s', scope: 'agent', body: ['n'] });
     let n = 0, throwAt = -1;
     const table = { reads: {}, changes: { put: { route: put, lock: 'f3i.s', lockKey: (): unknown => { n++; if (n === throwAt) throw new Error('flaky'); return { k: 'safe' }; }, input: (v: { n: number }) => ({ body: v }) } } };
@@ -99,7 +99,7 @@ describe('the lockKey runs once per press; its value is hashed, admitted and sho
     expect(posts()).toBe(1);
     expect(raw().filter((x) => x.pending).length).toBe(1);
   });
-  it('i1d locked: one lockKey evaluation per press; a throwing identity() shows the lockKey value', async () => {
+  it('locked: one lockKey evaluation per press; a throwing identity() shows the lockKey value', async () => {
     const rename = defineRoute<unknown, { name: string }>({ method: 'PATCH', path: '/computers/:id', scope: 'realm', body: ['name'] });
     let n = 0;
     let last!: LockedChange<{ name: string }, unknown>;
@@ -155,7 +155,7 @@ describe('an older build\'s record under a digest of the full variables is migra
     localStorage.setItem(CHANGE_STORE_KEY, JSON.stringify(o.n === undefined ? [rec] : [...list, rec]));
     return { digest, rec };
   }
-  it('i3a: held, at load: an older change (no digest stored, no key or identity; a fresh random id and token, its state and time kept); it bars every press of its scope; no read proves it', async () => {
+  it('held, at load: an older change (no digest stored, no key or identity; a fresh random id and token, its state and time kept); it bars every press of its scope; no read proves it', async () => {
     const { digest, rec } = await legacy();
     expect(rawStr()).toContain(digest);
     C.reloadChangesForTests();
@@ -174,7 +174,7 @@ describe('an older build\'s record under a digest of the full variables is migra
     expect(await freeByVerdict(c!.scope, c!.digest, C.holdOfLock(c!.scope, c!.digest), Infinity, null)).toBe(false);
     expect(raw().length).toBe(1);
   });
-  it('i3b: its sender\'s warned Dismiss frees it (the record goes, no key kept); then the change sends again', async () => {
+  it('its sender\'s warned Dismiss frees it (the record goes, no key kept); then the change sends again', async () => {
     await legacy();
     C.reloadChangesForTests();
     await spins();
@@ -192,14 +192,14 @@ describe('an older build\'s record under a digest of the full variables is migra
     expect((await m.run({ n: 1, password: SECRET })).outcome).toBe('pending');
     expect(posts()).toBe(before + 1);
   });
-  it('i3c: released (key kept), at load: removed', async () => {
+  it('released (key kept), at load: removed', async () => {
     const { digest } = await legacy({ pending: false });
     C.reloadChangesForTests();
     await spins();
     expect(rawStr()).not.toContain(digest);
     expect(raw()).toEqual([]);
   });
-  it('i3d: written by another tab after load (no storage event): the next press of the scope migrates it and is refused unsent', async () => {
+  it('written by another tab after load (no storage event): the next press of the scope migrates it and is refused unsent', async () => {
     const { digest } = await legacy({ n: 2, inc: 'incOld' });
     const before = posts();
     expect((await m.run({ n: 3, password: SECRET })).outcome).toBe('not_sent');
@@ -207,7 +207,7 @@ describe('an older build\'s record under a digest of the full variables is migra
     expect(rawStr()).not.toContain(digest);
     expect(raw().some((x) => x.id.includes(Q) && !x.id.includes('incOld') && x.pending)).toBe(true);
   });
-  it('i3f: an older record under a base no definition names converts at load too (every older record does)', async () => {
+  it('an older record under a base no definition names converts at load too (every older record does)', async () => {
     const { digest } = await legacy();
     const list = raw().map((x) => ({ ...x, meta: { ...x.meta!, base: 'lock:f3i.late' }, id: x.id.replace('lock:f3i.leg', 'lock:f3i.late') }));
     localStorage.setItem(CHANGE_STORE_KEY, JSON.stringify(list));
@@ -216,7 +216,7 @@ describe('an older build\'s record under a digest of the full variables is migra
     expect(rawStr()).not.toContain(digest);
     expect(raw().filter((x) => x.id.includes(Q)).length).toBe(1);
   });
-  it('i3g (control): this build\'s own record (format marker) keeps its id through a reload, whatever definitions share its base', async () => {
+  it('(control): this build\'s own record (format marker) keeps its id through a reload, whatever definitions share its base', async () => {
     const r3 = defineRoute({ method: 'POST', path: '/f3i/mixed', scope: 'agent', body: ['n'] });
     const plain = defineMutation<{ n: number }>(r3, { input: (v) => ({ body: v }), lock: 'f3i.mixed', page: 'programs' });
     defineMutation<{ n: number }>(r3, { input: (v) => ({ body: v }), lock: 'f3i.mixed', lockKey: (v) => ({ n: v.n }), name: 'keyed', page: 'programs' });
@@ -226,7 +226,7 @@ describe('an older build\'s record under a digest of the full variables is migra
     await spins();
     expect(raw().map((x) => x.id)).toEqual([id]);
   });
-  it('i3e (control): a lockKey whose value is empty stores identity null; its own record (format marker) is never converted', async () => {
+  it('(control): a lockKey whose value is empty stores identity null; its own record (format marker) is never converted', async () => {
     const r2 = defineRoute({ method: 'POST', path: '/f3i/empty', scope: 'agent', body: ['n'] });
     const e = defineMutation<{ n: number }>(r2, { input: (v) => ({ body: v }), lock: 'f3i.empty', lockKey: () => undefined, page: 'programs' });
     expect((await e.run({ n: 1 })).outcome).toBe('pending');
@@ -242,7 +242,7 @@ describe('a queued release reconciles its own re-adopted idle lock', () => {
   beforeEach(() => { boot({ realm: R1 }); });
   // The release waits for its store-lock turn, and the account round trip meanwhile moves the context, so it
   // frees nothing (false); the re-adopted record stays pending until a release at rest, which keeps the key.
-  it('i4: release queued, then X->Y->X re-adopts the pending record: the release frees nothing; one at rest replays the kept key', async () => {
+  it('release queued, then X->Y->X re-adopts the pending record: the release frees nothing; one at rest replays the kept key', async () => {
     const ME = uid();
     expect((await pressOnce('K1')).outcome).toBe('pending');
     const hold = C.holdOfLock('s', 'c2')!;

@@ -389,7 +389,7 @@ export function EntityPicker<V extends string>({ options, isLoading, error, onRe
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
   // The compact ErrorState's parts (a `<p role=alert>` does not belong in a description): the rejection's mapped
-  // words and Details. Facts that say pending are the pending state (C9): its title, and Check again (a read again).
+  // words and Details. Facts that say pending are the pending state: its title, and Check again (a read again).
   const info = useErrorInfo(error);
   const pending = pendingFacts(info);
   // The status sits inside the ComboBox, whose ButtonContext names and wires its own trigger button: cleared here so

@@ -7,7 +7,7 @@
 // → the record moves into sending by compare-and-set (only one tab wins this) → the write (or the template's instantiate) is
 // sent once through the bound sends → done: the one finalizer; anything else: the reservation stays, its phase stored.
 //
-// No answer of a send frees a reservation (C9): neither the agent's refusal nor any not_sent,
+// No answer of a send frees a reservation: neither the agent's refusal nor any not_sent,
 // whoever made it, with one exception: the computer's definite refusal (failed) of a FIRST write send, whose op id is
 // fresh, frees the draft back to open (records.ts releaseRefused), shown with the refusal's own words and Change address. A non-held not_sent stores didnt: shown DIDNT_DEPLOY, with Try again or Discard. Every other answer (the
 // agent's refusal, a not_sent because core holds an earlier send of the change: READ_BACK_FIRST, BUSY, HELD_BY_OTHER, a lost
@@ -22,15 +22,15 @@
 // execSaysAbsent) marks the reservation didnt by compare-and-set on its op id and frees core's hold of its own send (the held
 // change whose shown identity names that op id or Idempotency-Key, taken before the read; never an earlier send of the path),
 // with its key kept (core's settleHeld; changes.ts release(): "a retry of the same change replays it"). Only a write: it is first
-// settled by hoody-exec's journal (ops/settle): fenced or refused frees it, and Deploy again then sends
-// under a fresh op id (the fenced one is refused while the journal keeps it, 8 days);
+// settled by hoody-exec's operation journal: fenced or refused frees it, and Deploy again then sends
+// under a fresh op id (the fenced one stays refused while the journal keeps it);
 // committed (made, then removed) frees it the same way (ABSENT_REMOVED); any other answer keeps it (ABSENT_KEPT). An
 // instantiate has no journal to fence a send delayed before the agent saw it, which could make the script after the read, a
 // Discard too: no read frees it, it stays held until its own proof, a Check that finds the
 // script (ABSENT_UNPROVEN). Any other 404, a 5xx, no answer or another path frees nothing. Nor does an absent read while core still holds
 // another send of the path (Deploy again would only queue behind it: ABSENT_HELD), or when its list can't be read or it won't
 // free this send (ABSENT_KEPT): then nothing moves, Check again later. A second exception: a
-// Check that finds the script at a write's path asks hoody-exec's journal (ops/settle, which also fences an op it never saw)
+// Check that finds the script at a write's path asks hoody-exec's journal (which also fences an op it never saw)
 // before anything is finished: committed makes it live and frees that write's own hold; refused or fenced
 // proves the file another writer's: never "It's live", the hold freed and the draft back to open, shown as the address
 // taken with Change address; anything else makes it live, the hold kept (confirmDeployed). The send is freed before the reservation is marked, so
@@ -63,7 +63,7 @@ export type DeployAnswer =
   | { outcome: 'failed'; code: string }
   /** This send did not go out (nothing was sent by this call). */
   | { outcome: 'not_sent'; code: 'NOT_CHECKED' | 'NO_RECORD' | 'DEPLOYING' | 'ALREADY_LIVE' | 'DISCARDED' | 'NO_CLOCK' | 'NOT_SHOWN' | 'STALE' | 'BAD_PATH' | 'RESERVED_PATH' | string }
-  /** The deploy may have gone through (C9): the draft stays reserved with its metadata (MAY_HAVE_GONE_THROUGH). `why`: a Check's
+  /** The deploy may have gone through: the draft stays reserved with its metadata (MAY_HAVE_GONE_THROUGH). `why`: a Check's
    *  read that got no answer, when its failure said why. */
   | { outcome: 'pending'; code: string; why?: NoAnswer };
 
@@ -230,27 +230,29 @@ export async function confirmDeployed(deps: { sends: Pick<BoundSends, 'exists'> 
     // null): while a file is at the path no send of it can change anything (hoody-exec refuses it REVISION_MISMATCH, or replays
     // the op). The found file alone is not enough: it may be another writer's, and a send of this op still on
     // its way would create the draft's script once that file is deleted or moved. So hoody-exec's journal settles the op first
-    // (ops/settle), before anything is finished:
+    // (the operation's settlement), before anything is finished:
     // - committed: this op made the file: the draft is finished (It's live), then its hold is freed;
-    // - refused or fenced (never seen, and not admitted after while the journal keeps it: 8 days; past that hoody-exec forgets
+    // - refused or fenced (never seen, and not admitted after while the journal keeps it; past that hoody-exec forgets
     //   the fence): this op made nothing, so the file is another writer's. Never "It's
     //   live": the hold is freed, then the draft goes back to open, its code kept (records.ts releaseTaken), answered as the
     //   address taken (REVISION_MISMATCH: the page's own words, with Change address). A hold core won't free moves nothing
     //   (TAKEN_KEPT: Check again later);
-    // - anything else (in progress, unknown, forgotten, no answer, no clock): finished, the hold kept for core's own
-    //   recovery.
+    // - anything else (in progress, unknown, forgotten, another path, no answer, no clock): proves nothing, since the file may be
+    //   another writer's. Nothing moves: the draft stays held and core keeps its hold ("This may have gone through", Check
+    //   again: NOT_KNOWN).
     // The key stays (release), so a late resend of the op replays. An instantiate is finished the same way: its hold stays. A
     // caller without holds (the Scripts list) can't settle the op, so a write it finds is never made live there:
     // FOUND_SEEN, nothing moves, and the draft's own Check settles it.
     if (d.kind === 'write' && !frees) return { outcome: 'pending', code: 'FOUND_SEEN' };
-    const v = d.kind === 'write' && frees && deps.sends.settle && typeof d.sentAfter === 'number' ? await deps.sends.settle(d.opId, d.sentAfter) : null;
+    const v = d.kind === 'write' && frees && deps.sends.settle && typeof d.sentAfter === 'number' ? await deps.sends.settle(d.opId, d.sentAfter, d.path) : null;
     if (frees && v && (v.state === 'failed' || v.state === 'not_sent')) {
       if (hold !== undefined && !(await frees.release(d.kind, hold))) return { outcome: 'pending', code: 'TAKEN_KEPT' };
       const back = await releaseTaken(rec, d.opId);
       return back.ok ? { outcome: 'failed', code: 'REVISION_MISMATCH' } : { outcome: 'pending', code: 'RECORD_MOVED' };
     }
+    if (d.kind === 'write' && v?.state !== 'done') return { outcome: 'pending', code: 'NOT_KNOWN' };
     const done = finished(await finishDeploy(rec));
-    if (frees && hold !== undefined && done.outcome === 'done' && v?.state === 'done') await frees.release(d.kind, hold);
+    if (frees && hold !== undefined && done.outcome === 'done' && d.kind === 'write') await frees.release(d.kind, hold);
     return done;
   }
   if (seen !== false) return { outcome: 'pending', code: 'NOT_KNOWN', ...(seen ? { why: seen } : {}) };
@@ -278,7 +280,7 @@ export async function confirmDeployed(deps: { sends: Pick<BoundSends, 'exists'> 
   let nextOpId: string | undefined;
   let removed = false;
   if (d.kind === 'write') {
-    const v = deps.sends.settle && typeof d.sentAfter === 'number' ? await deps.sends.settle(d.opId, d.sentAfter) : null;
+    const v = deps.sends.settle && typeof d.sentAfter === 'number' ? await deps.sends.settle(d.opId, d.sentAfter, d.path) : null;
     if (v?.state === 'done') {
       // committed proves only that the op made the script: a first send can land between the read above and this settle.
       // So a second read, after the journal's answer, decides: the script there is live (its hold freed, as found);

@@ -28,7 +28,16 @@
   "summary.region": "Region",
   "summary.channels": "Channels",
   "save": "Save changes",
+  "save.known": "The answer to this save never came, so it may have gone through.",
+  "save.checkLine": "Check again reads the settings again. It never sends the save again.",
+  "save.resultUnknown": "The settings do not show this save yet.",
+  "save.resultUnread": "The settings could not be read, so nothing is decided yet.",
+  "save.stopLine": "Stop tracking unlocks the form. If the save did go through, saving again repeats it.",
   "error.title": "Couldn't read these settings",
   "error.body": "Check your connection, then try again.",
-  "danger.confirmTitle": "Delete these settings?"
+  "danger.confirmTitle": "Delete these settings?",
+  "delete.known": "The answer to this delete never came, so it may have gone through.",
+  "delete.checkLine": "Check again reads the settings again. It never sends the delete again.",
+  "delete.heldReason": "The last delete may have gone through. Check it again first.",
+  "delete.stopLine": "Stop tracking unlocks the delete. If it did go through, there is nothing left to delete."
 }

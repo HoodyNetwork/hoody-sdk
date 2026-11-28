@@ -80,7 +80,7 @@ describe('device names: what wins', () => {
     expect(name('ssh', '').name).toBe('SSH');
     expect(name('webssh', '').name).toBe('SSH');
     expect(name('agent', '').name).toBe('Agent');
-    expect(name('admin', '').name).toBe('Admin');
+    expect(name('admin', '').name).toBe('Hoody support');
     expect(name(' cli ', '').name).toBe('Hoody CLI');
   });
 });
@@ -120,7 +120,7 @@ describe('device names: scripts and Hoody clients', () => {
     expect(name('', 'hoody-cli/3.4.1')).toEqual({ name: 'Hoody CLI', tag: null });
     expect(name('sdk', 'hoody-sdk/2.0 node/22')).toEqual({ name: 'Hoody SDK', tag: null });
     expect(name('agent', 'hoody-agent/1.0')).toEqual({ name: 'Agent', tag: null });
-    expect(name('admin', 'hoody-cli/3.4.1')).toEqual({ name: 'Hoody CLI', tag: 'Admin' });
+    expect(name('admin', 'hoody-cli/3.4.1')).toEqual({ name: 'Hoody CLI', tag: 'Hoody support' });
   });
 
   it('a named client keeps its channel as a tag; a browser on web SSH says SSH', () => {
@@ -175,7 +175,7 @@ describe('device names: placeholders and repeats', () => {
     expect(name('webssh', '', 'ssh box')).toEqual({ name: 'ssh box', tag: null });
     expect(name('agent', '', 'Agent 7')).toEqual({ name: 'Agent 7', tag: null });
     expect(name('admin', '', 'admin desk')).toEqual({ name: 'admin desk', tag: null });
-    expect(name('admin', '', 'administrator')).toEqual({ name: 'administrator', tag: 'Admin' });
+    expect(name('admin', '', 'administrator')).toEqual({ name: 'administrator', tag: 'Hoody support' });
   });
 
   it('a placeholder with details, or a one-letter word, is no name', () => {

@@ -48,7 +48,7 @@ const slot = (n: ReactNode, colour: Colour = 'ink', bold = false, align?: 'right
 /** A region's flag as its two letters (CountryFlag's rule: never the regional-indicator emoji); anything else as given. */
 const flagWord = (flag: string): string => flagCode(flag.trim()) ?? flagCode(flag.trim().toUpperCase()) ?? flag;
 
-export const PlanCard: typeof Web.PlanCard = ({ name, chip, subTitle, price, lead, rows = [], regions, specs = [], more = [], footnote, marks, action, note, onRetry, retrying, tone = 'default', wide, state = 'ready' }) => {
+export const PlanCard: typeof Web.PlanCard = ({ name, chip, subTitle, price, lead, rows = [], regions, specs = [], more = [], footnote, marks, action, actionNote, offerFirst, note, onRetry, retrying, tone = 'default', wide, state = 'ready', presentation }) => {
   const t = useStrings(strings);
   const level = Math.min(6, useHeadingLevel() + 1);
   const foldLevel = Math.min(6, level + 1) as 2 | 3 | 4 | 5 | 6;
@@ -58,6 +58,19 @@ export const PlanCard: typeof Web.PlanCard = ({ name, chip, subTitle, price, lea
   // A row marked as the price is the price line of a card with no price of its own, never a row of the list.
   const priceRow = price ? undefined : rows.find((r) => r.price);
   const listed = rows.filter((r) => !r.price);
+  // The offer-first card (web: the action right under the price block, the note at the foot): the same order here.
+  const offer = !!offerFirst && !presentation;
+  // The web's reassurance (ribbon place, or under the action with keepUnder): a check, then its words in bold, in the neutral ink.
+  const keepUnder = offer && !!price?.keep && !!price.keepUnder;
+  const keepLine = price?.keep ? (
+    <Box dir="row" gap={1} shrink={0}>
+      <Icon name="check" size="sm" />
+      <Box dir="column" grow={1} shrink={1}>{slot(price.keep, 'ink', true)}</Box>
+    </Box>
+  ) : null;
+  // The card's action, or the quiet line in its place (muted words: nothing to press).
+  const actionPart = action ?? (actionNote ? slot(actionNote, 'muted') : null);
+  const actionRow = actionPart && !loading && !error ? <Box dir="row" shrink={0} pad={{ top: offer ? 0 : 1 }}>{slot(actionPart)}</Box> : null;
   const line = (spec: ReactNode, i: number) => (
     <Box key={i} dir="row" gap={1} shrink={0}>
       <Icon name="check" size="sm" />
@@ -101,8 +114,28 @@ export const PlanCard: typeof Web.PlanCard = ({ name, chip, subTitle, price, lea
               <Box dir="row" gapX={1} shrink={0} wrap>
                 {slot(price.amount, 'ink', true)}
                 {price.per ? slot(price.per, 'muted') : null}
+                {/* The web's struck list price: a strike does not read in every terminal, so the words say it. */}
+                {offer && price.was && isText(price.was) ? <Text colour="muted">{[t('planCard.was'), String(price.was)].join(' ')}</Text> : null}
               </Box>
             ) : null}
+            {/* The price's own lines (web: under the price, in its row): what it saves, then how it is billed. Words carry
+                the meaning (an offer, "Save $24"), so they read in mono too. */}
+            {price?.note ? <Box dir="column" shrink={0}>{slot(price.note, 'muted')}</Box> : null}
+            {price?.saving ? <Box dir="row" gapX={1} shrink={0} wrap>{slot(price.saving, 'ok')}</Box> : null}
+            {/* The web's offer ribbon: its words, then what it saves, in the ok colour (the words carry it in mono). */}
+            {price?.offer && (price.offer.label || price.offer.amount) ? (
+              <Box dir="row" gapX={2} justify="between" shrink={0} wrap>
+                {price.offer.label ? slot(price.offer.label, 'ok') : null}
+                {price.offer.amount ? slot(price.offer.amount, 'ok', true) : null}
+              </Box>
+            ) : null}
+            {/* The web's plain fact in the ribbon's place (a neutral band): its words, muted. */}
+            {price?.band ? <Box dir="column" shrink={0}>{slot(price.band, 'muted')}</Box> : null}
+            {/* The web's reassurance in the ribbon's place: a check, then its words in bold, in the neutral ink. */}
+            {price?.keep && !keepUnder ? keepLine : null}
+            {offer ? actionRow : null}
+            {/* The web's keep line under the action (a row with no offer ribbon): right after the action. */}
+            {keepUnder ? keepLine : null}
             {priceRow ? (
               // A price row: its label small before its value in the price's place (From $70 a month).
               <Box dir="row" gapX={1} shrink={0} wrap>
@@ -154,7 +187,7 @@ export const PlanCard: typeof Web.PlanCard = ({ name, chip, subTitle, price, lea
             {note ? <Box dir="column" shrink={0}>{slot(note)}</Box> : null}
           </>
         )}
-        {action && !loading && !error ? <Box dir="row" shrink={0} pad={{ top: 1 }}>{slot(action)}</Box> : null}
+        {!offer ? actionRow : null}
       </Box>
     </Box>
   );
@@ -176,7 +209,7 @@ function gridColumns(width: number, count: number, columns: 2 | 3 | undefined): 
   return Math.max(1, Math.min(count, Math.floor((width + GRID_GAP) / (CARD_MIN_COLS + GRID_GAP))));
 }
 
-export const PlanGrid: typeof Web.PlanGrid = ({ children, columns, wide }) => {
+export const PlanGrid: typeof Web.PlanGrid = ({ children, columns, wide, arrangement, bar, barNote, barEnd, notice }) => {
   const [size, onSize] = useBoxSize();
   const items = Children.toArray(children);
   // With `wide` the last child is the wide card: a row of its own under the others.
@@ -186,8 +219,18 @@ export const PlanGrid: typeof Web.PlanGrid = ({ children, columns, wide }) => {
   const n = gridColumns(width, cards.length, columns);
   const lines: ReactNode[][] = [];
   for (let i = 0; i < cards.length; i += n) lines.push(cards.slice(i, i + n));
+  // The web's switch row over the cards: the switch, its note and its end part on one row (wrapping where it does not fit).
+  const head = !arrangement && (bar || barNote || barEnd) ? (
+    <Box dir="row" gapX={2} shrink={0} wrap align="center">
+      {bar ? <Box shrink={0}>{bar}</Box> : null}
+      {barNote ? <Box shrink={1} minWidth={0}>{slot(barNote, 'muted')}</Box> : null}
+      {barEnd ? <Box grow={1} shrink={1} minWidth={0} dir="row" justify="end">{slot(barEnd, 'muted')}</Box> : null}
+    </Box>
+  ) : null;
   return (
     <Box dir="column" gap={1} shrink={0} width="100%" onSize={onSize}>
+      {head}
+      {notice ? <Box dir="column" shrink={0}>{notice}</Box> : null}
       {lines.map((line, y) => (
         // One row of the grid: equal columns (a short last row keeps the columns of the rows above it, as grid tracks
         // do; the web's three-column grid at two columns gives a last odd card the whole row), each card as tall as

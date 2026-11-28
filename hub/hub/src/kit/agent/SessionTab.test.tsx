@@ -1,7 +1,7 @@
 // SessionTab (Details → Session): the live/fixed split, busy refusals, the session-only model switch and
-// its `persisted` / default-changed words, the product's own agents never offered, and C9 (a change is sent once; "Saved" only when the
+// its `persisted` / default-changed words, the product's own agents never offered, and the unknown-outcome rule (a change is sent once; "Saved" only when the
 // read-back shows it; a lost answer is "may have gone through" with Check again, which sends nothing).
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
@@ -9,6 +9,7 @@ import type { Target } from '@core';
 import { SessionTab } from './SessionTab';
 import { forgetApprovalAttempts } from './useApproval';
 import { forgetLiveAttempts } from './useLiveSession';
+import { forgetFieldAttempts, useAgentSettings } from './useAgentSettings';
 import strings from './SessionTab.strings.en.json';
 import apStrings from './ApprovalSection.strings.en.json';
 import svStrings from './SessionView.strings.en.json';
@@ -241,6 +242,7 @@ beforeEach(() => {
   W.catHeld = [];
   forgetApprovalAttempts();
   forgetLiveAttempts();
+  forgetFieldAttempts();
 });
 
 const view = () => render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} />);
@@ -470,7 +472,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.sent).toEqual([]);
   });
 
-  it('ST7n2 a Claude Code list that could not be read is not "lists none": it says it could not be read and offers Try again, which reads Claude Code\'s set once more (and only that) and shows the models', async () => {
+  it('a Claude Code list that could not be read is not "lists none": it says it could not be read and offers Try again, which reads Claude Code\'s set once more (and only that) and shows the models', async () => {
     claudeChat();
     W.acpFail = true;
     mountClaude();
@@ -489,7 +491,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.sent).toEqual([]);
   });
 
-  it('ST7n3 Try again stays pressable while the Hoody catalogue is still out, and its read alone brings the models', async () => {
+  it('Try again stays pressable while the Hoody catalogue is still out, and its read alone brings the models', async () => {
     claudeChat();
     W.acpFail = true;
     W.catHold = true;
@@ -589,14 +591,14 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.catHeld.length).toBeGreaterThan(0);
   });
 
-  it('ST7w2 a Hoody chat\'s picker still waits for the Hoody catalogue (its choices are the catalogue)', async () => {
+  it('a Hoody chat\'s picker still waits for the Hoody catalogue (its choices are the catalogue)', async () => {
     W.catHold = true;
     view();
     await waitFor(() => expect(W.catHeld.length).toBeGreaterThan(0));
     expect(screen.queryByRole('radio', { name: /Hoody Free/ })).toBeNull();
   });
 
-  it('ST7w3 with the Hoody catalogue still out, Check again of an unsettled model change is pressable and starts its own read (the line is its running state until the read answers)', async () => {
+  it('with the Hoody catalogue still out, Check again of an unsettled model change is pressable and starts its own read (the line is its running state until the read answers)', async () => {
     claudeChat();
     W.answer = { kind: 'lost', body: {}, code: '' };
     W.lands = false;
@@ -626,7 +628,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.sent).toEqual(['model=opus']);
   });
 
-  it('ST7w4 with the Hoody catalogue still out, the approvals mode of a Claude Code chat is not held and its change goes out', async () => {
+  it('with the Hoody catalogue still out, the approvals mode of a Claude Code chat is not held and its change goes out', async () => {
     claudeChat();
     W.catHold = true;
     mountClaude();
@@ -638,7 +640,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     await waitFor(() => expect(W.sent).toEqual(['approval=always@2']));
   });
 
-  it('ST7w5 the Claude Code picker waits for the conversation\'s settings read (any read but the catalogue\'s holds it) and opens when that read answers', async () => {
+  it('the Claude Code picker waits for the conversation\'s settings read (any read but the catalogue\'s holds it) and opens when that read answers', async () => {
     claudeChat();
     W.settingsHold = true;
     mountClaude();
@@ -649,7 +651,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     await waitFor(() => expect(modelRadio(/Opus/)).not.toHaveAttribute('aria-disabled', 'true'));
   });
 
-  it('ST7w6 with the Hoody catalogue still out, the live hook still refreshes the conversation (the catalogue does not pause it)', async () => {
+  it('with the Hoody catalogue still out, the live hook still refreshes the conversation (the catalogue does not pause it)', async () => {
     claudeChat();
     W.catHold = true;
     mountClaude();
@@ -663,7 +665,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.catHeld.length).toBeGreaterThan(0);
   });
 
-  it('ST7w7 a catalogue Retry still out does not keep the tab\'s claim: Check again of an unsettled agent change starts its read', async () => {
+  it('a catalogue Retry still out does not keep the tab\'s claim: Check again of an unsettled agent change starts its read', async () => {
     W.catFail = true;
     view();
     const retry = await screen.findByRole('button', { name: /try again|retry/i });
@@ -687,7 +689,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.sent).toEqual(['agent=reviewer']);
   });
 
-  it('ST7w8 a pending reply-length outcome and a catalogue read still out: the field\'s Check again is disabled (checking) and starts nothing; it enables once the catalogue settles and then reads', async () => {
+  it('a pending reply-length outcome and a catalogue read still out: the field\'s Check again is disabled (checking) and starts nothing; it enables once the catalogue settles and then reads', async () => {
     W.catFail = true;
     W.fieldLost = true;
     view();
@@ -734,7 +736,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(screen.queryByText(/Readiness couldn't be read/)).toBeNull();
   });
 
-  it('ST7x2 (control) the same failed catalogue does show its readiness error on a Hoody chat', async () => {
+  it('(control) the same failed catalogue does show its readiness error on a Hoody chat', async () => {
     W.catFail = true;
     view();
     await waitFor(() => expect(screen.getByText(/Readiness couldn't be read/)).toBeInTheDocument());
@@ -771,7 +773,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(W.sent).toEqual([]);
   });
 
-  it('ST7z2 while the chat works, the line\'s Set up action stays a keyboard stop, says why it waits and asks for nothing', async () => {
+  it('while the chat works, the line\'s Set up action stays a keyboard stop, says why it waits and asks for nothing', async () => {
     claudeChat();
     W.acp = { ...(W.acp as Record<string, unknown>), report: { agents: [{ name: 'claude', enabled: true, startable: false }] } };
     W.row = { ...W.row, state: 'running' };
@@ -795,6 +797,43 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     await userEvent.click(await screen.findByRole('option', { name: S['st.effort.high']! }));
     await waitFor(() => expect(screen.getByText(S['st.saved']!)).toBeInTheDocument());
     expect(screen.getByText(S['st.nextTurn']!)).toBeInTheDocument();
+  });
+
+  // The fields lock while an effort change is unknown, so its Check again must stay reachable whatever else the reopened tab can draw.
+  const effortUnknownThenReopen = async () => {
+    claudeChat();
+    W.effortLands = false;
+    const first = mountClaude();
+    await waitFor(() => expect(modelRadio(/Opus/)).not.toHaveAttribute('aria-disabled', 'true'));
+    await userEvent.click(sel(S['st.effort']!));
+    await userEvent.click(await screen.findByRole('option', { name: S['st.effort.high']! }));
+    await screen.findByRole('button', { name: /check again/i });
+    first.unmount();
+  };
+  const checkAgainWorks = async () => {
+    const check = await screen.findByRole('button', { name: /check again/i });
+    await waitFor(() => expect(check).toBeEnabled());
+    W.row.effort = 'high';
+    await userEvent.click(check);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /check again/i })).toBeNull());
+    expect(W.sent).toEqual(['effort=high']);
+  };
+
+  it('reopened while the model on now offers no effort, the unknown effort change keeps its line and an enabled Check again', async () => {
+    await effortUnknownThenReopen();
+    W.acp = { ...W.acp, claude_code: { models: [{ id: 'sonnet', label: 'Sonnet' }, { id: 'opus', label: 'Opus' }], efforts: [] } };
+    mountClaude();
+    await screen.findByText('/home/u/shop');
+    expect(screen.queryByRole('button', { name: new RegExp(S['st.effort']!) })).toBeNull();
+    await checkAgainWorks();
+  });
+
+  it('reopened while the conversation read fails, the unknown effort change keeps its line and an enabled Check again', async () => {
+    await effortUnknownThenReopen();
+    W.failReads = 1000;
+    mountClaude();
+    await screen.findByText(S['st.readFailed']!);
+    await checkAgainWorks();
   });
 
   it('an effort change sent as the chat started working, not visible in the read-back, says Claude Code applies it when the reply ends', async () => {
@@ -833,7 +872,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
   });
 });
 
-describe('Details → Session: an unproven change outlives the tab (C9)', () => {
+describe('Details → Session: an unproven change outlives the tab', () => {
   it('unknown, then Details is closed (the tab unmounts) and reopened: still "may have gone through", the model and agent stay locked, nothing more is sent', async () => {
     W.answer = { kind: 'lost', body: {}, code: '' };
     W.lands = false;
@@ -1582,11 +1621,11 @@ describe('Details → Session: approvals under the tab\'s lock', () => {
 });
 
 
-// :2199: Details reopened on a conversation whose model change is still unproven, and the first read fails. The C9 line
+// Details reopened on a conversation whose model change is still unproven, and the first read fails. The unknown-outcome line
 // (the same words and the same Check again as under the model) shows beside the error; Try again and Check again are both
 // there, and each runs only its own read: Try again reads the conversation and settles nothing, Check again reads the
 // change back once and fills the tab. Nothing is sent by either.
-describe('Details → Session: a failed read keeps an unproven change (:2199)', () => {
+describe('Details → Session: a failed read keeps an unproven change', () => {
   const lostThenClose = async () => {
     W.answer = { kind: 'lost', body: {}, code: '' };
     W.lands = false;
@@ -1671,7 +1710,7 @@ describe('Details → Session on a chat asleep on the computer', () => {
   // shows that reason instead of letting a change fail at the computer. Approvals (Strict / Default) are not live-only and stay.
   const SV = svStrings as Record<string, string>;
   const asleep = { can: (a: string) => (['setModel', 'setAgent', 'setEffort', 'setVerbosity', 'setYolo'].includes(a) ? { ok: false as const, reason: 'asleep' as const } : { ok: true as const }) };
-  it('ST-asleep every live control and Auto-approve are disabled with "send a message first", and nothing is sent', async () => {
+  it('every live control and Auto-approve are disabled with "send a message first", and nothing is sent', async () => {
     render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} chat={asleep} />);
     await waitFor(() => expect(screen.getAllByText(SV['sv.why.asleep']!).length).toBeGreaterThan(0));
     await waitFor(() => expect(screen.getByRole('switch', { name: AP['ap.yolo'] })).toBeInTheDocument());
@@ -1681,10 +1720,85 @@ describe('Details → Session on a chat asleep on the computer', () => {
     expect(screen.queryByText(S['st.liveIdle']!)).toBeNull();
     expect(W.sent).toEqual([]);
   });
-  it('ST-awake a chat the table does not call asleep keeps the tab as it was (its own busy read decides)', async () => {
+  it('a chat the table does not call asleep keeps the tab as it was (its own busy read decides)', async () => {
     render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} chat={{ can: () => ({ ok: false as const, reason: 'turn_in_flight' as const }) }} />);
     await waitFor(() => expect(free()).not.toHaveAttribute('aria-disabled', 'true'));
     expect(screen.queryByText(SV['sv.why.asleep']!)).toBeNull();
     expect(screen.getByText(S['st.liveIdle']!)).toBeInTheDocument();
+  });
+});
+
+describe('Details → Session: a change no read will prove ends by its warned Stop tracking', () => {
+  const pending = () => document.querySelector('[data-outcome="pending"]');
+  async function confirmStop() {
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Stop tracking this?')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop tracking anyway' }));
+  }
+  async function loseReplyLength() {
+    W.fieldLost = true;
+    await ready();
+    await waitFor(() => expect(sel(S['st.verbosity']!)).not.toBeDisabled());
+    await userEvent.click(sel(S['st.verbosity']!));
+    const other = (await screen.findAllByRole('option')).find((o) => o.textContent !== S['st.verbosity.normal']);
+    await userEvent.click(other!);
+    await screen.findByRole('button', { name: /check again/i });
+  }
+
+  it('a reply-length change lost before the agent: Check again reads the old value every time; Stop tracking ends it and the Session controls come back', async () => {
+    await loseReplyLength();
+    // Every Session control of the conversation waits on it.
+    expect(free()).toHaveAttribute('aria-disabled', 'true');
+    expect(sel(S['st.verbosity']!)).toBeDisabled();
+    // Check again reads the conversation as it is: the change is not there, so it stays unknown.
+    const reads = W.settingsReads;
+    await userEvent.click(screen.getByRole('button', { name: /check again/i }));
+    await waitFor(() => expect(W.settingsReads).toBeGreaterThan(reads));
+    await screen.findByRole('button', { name: /check again/i });
+    expect(pending()).not.toBeNull();
+    const sent = [...W.sent];
+    await confirmStop();
+    await waitFor(() => expect(pending()).toBeNull());
+    await waitFor(() => expect(free()).not.toHaveAttribute('aria-disabled', 'true'));
+    await waitFor(() => expect(sel(S['st.verbosity']!)).not.toBeDisabled());
+    // Nothing was sent by stopping.
+    expect(W.sent).toEqual(sent);
+  });
+
+  it('a model change lost before the agent: Stop tracking ends it and the model can be picked again', async () => {
+    W.answer = { kind: 'lost', body: {}, code: '' };
+    W.lands = false;
+    await ready();
+    await pickModel(/O9 Thinker/);
+    await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
+    await screen.findByRole('button', { name: /check again/i });
+    expect(free()).toHaveAttribute('aria-disabled', 'true');
+    await confirmStop();
+    await waitFor(() => expect(pending()).toBeNull());
+    await waitFor(() => expect(free()).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(W.sent).toEqual(['model=openai/o9']);
+  });
+
+  it('a question opened for one change does not end the change that took its place', async () => {
+    await loseReplyLength();
+    // Another mount of the same conversation (another Details tab).
+    const other = renderHook(() => useAgentSettings(TARGET, 's1', false, 'r-work'));
+    await waitFor(() => expect(other.result.current.busy).toBe(false));
+    const first = other.result.current.held;
+    expect(first).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    await screen.findByRole('alertdialog');
+    // Its Check again reads, proves nothing, and leaves a new unsettled change in the first one's place.
+    await act(async () => { await other.result.current.check('verbosity'); });
+    expect(other.result.current.held).not.toBeNull();
+    expect(other.result.current.held).not.toBe(first);
+    // The question went with the change it was opened for; the one in its place is still tracked.
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(pending()).not.toBeNull();
+    // A Stop tracking captured for the first change ends nothing now.
+    expect(other.result.current.stopTracking(first)).toBe(false);
+    expect(other.result.current.held).not.toBeNull();
+    other.unmount();
   });
 });

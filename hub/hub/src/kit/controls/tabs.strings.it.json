@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Azioni della scheda {{name}}",
+  "tabs.rename": "Rinomina",
+  "tabs.renameLabel": "Rinomina {{name}}",
+  "tabs.moveLeft": "Sposta a sinistra",
+  "tabs.moveRight": "Sposta a destra",
+  "tabs.moved": "{{name}} ora in posizione {{n}} di {{total}}"
+}

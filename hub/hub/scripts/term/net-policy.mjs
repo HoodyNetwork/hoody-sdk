@@ -312,7 +312,10 @@ export const ENV_RULES = Object.freeze({
   // secrets.ts case filter: a regex over case names (`^many\+env-create$`); characters a case name or a regex uses, bounded.
   SECRETS_CASES: (v) => /^[\w^$.*+?|()[\]{},:=\\-]{1,256}$/.test(v), GRAPH_FIXTURES_DIR: absPath,
   TERM_SETTLE_STILL: (v) => INT.test(v), TERM_HOLD_LONG: (v) => INT.test(v), TERM_CHILD_GRACE_MS: (v) => INT.test(v),
-  TERM_IDLE_DEBUG: (v) => FLAG.test(v), TERM_IDLE_FILE: absPath, TERM_CACHE: absPath, TERM_COLOUR: (v) => WORD.test(v),
+  TERM_IDLE_DEBUG: (v) => FLAG.test(v), TERM_IDLE_FILE: absPath, TERM_CACHE: absPath,
+  // The documented settings a gate reads: the colour tier (prim/tokens.ts tierFromEnv), the bun-types directory
+  // (typecheck.ts) and the golden first-frame wait (goldens.ts FIRST_FRAME_MS).
+  HUB_TERM_COLOUR: (v) => v === 'truecolor' || v === 'ansi16' || v === 'mono', HUB_TERM_BUN_TYPES: absPath, HUB_GOLDEN_FIRST_FRAME_MS: (v) => INT.test(v),
   HUB_CACHE_DIR: absPath, HUB_TERM_CACHE: absPath, HUB_TRANSFORM_CACHE: (v) => FLAG.test(v), HUB_WORK_DIR: absPath, HUB_GATE_SLOTS: absPath, HUB_GATE_SLOT_HELD: (v) => v === '1', HUB_TERM_IO_LOCK: absPath,
   HUB_NET_FENCE: (v) => v === 'runner' || v === 'test', HUB_SCENARIO: (v) => /^[\w.,/@+=-]{0,512}$/.test(v),
   HUB_PAGE: (v) => WORD.test(v), HUB_CHECK_PAGE: (v) => WORD.test(v), HUB_SDK_ROOT: absPath, HUB_SDK_DRIFT: (v) => FLAG.test(v),
@@ -340,7 +343,7 @@ const SHORT = /^[\w.,:/@+=-]{0,256}$/;
 /** What a Node test process keeps beyond ENV_RULES (node-test-env.mjs): vitest's own worker keys and two test knobs. */
 export const NODE_TEST_RULES = Object.freeze({
   APPROVER_SEED: (v) => /^\d{1,12}$/.test(v), APPROVER_SEEDS: (v) => /^[\d,]{0,256}$/.test(v), RECON_DEBUG: (v) => /^(|0|1|true|false)$/i.test(v),
-  HOODY_PROVIDERS_JSON: (v) => v.length <= 8192 && !SECRETISH.test(v),
+  HUB_MODEL_CATALOGUE: (v) => v.length <= 8192 && !SECRETISH.test(v),
   VITEST: (v) => SHORT.test(v), VITEST_MODE: (v) => SHORT.test(v), VITEST_POOL_ID: (v) => SHORT.test(v), VITEST_WORKER_ID: (v) => SHORT.test(v),
   VITEST_VM_POOL: (v) => SHORT.test(v), VITEST_AFTER_ENV_TEARDOWN: (v) => SHORT.test(v),
 });

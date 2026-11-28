@@ -145,7 +145,7 @@ describe('kit IpAllowlistField: Add my IP', () => {
 
 // An enclosing Form's lock (a send in flight, or an outcome not yet known) locks the field as
 // its own `locked` does, though the page passes isDisabled={false}.
-describe('kit IpAllowlistField: inside a locked Form (C9)', () => {
+describe('kit IpAllowlistField: inside a locked Form', () => {
   it('Add my IP and the box are disabled, and no address is read', async () => {
     let reads = 0;
     render(

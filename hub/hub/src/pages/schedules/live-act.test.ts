@@ -75,15 +75,17 @@ describe('live changes', () => {
   it('settle after a proving re-read releases the lock; before it, the press stays refused', async () => {
     boot(answers.lost());
     const other = row('cron', { user: 'user', entry: '5f2b8c1e-0a4d-4c55-9e1a-7b6d5a4c3b2c', revision: 'r3' });
-    expect((await liveAct('pause', other, true)).outcome).toBe('pending');
+    const held = await liveAct('pause', other, true);
+    expect(held.outcome).toBe('pending');
     expect((await liveAct('pause', other, true)).code).toBe('READ_BACK_FIRST');
-    await liveSettle('pause', other, true);
+    await liveSettle('pause', other, true, held.hold);
     boot(answers.ok({}));
     expect((await liveAct('pause', other, true)).outcome).toBe('done');
     const a = { row: other, name: 'n', command: '', schedule: '0 5 * * *', runAs: 'user' as const };
     boot(answers.lost());
-    expect((await liveSave(a)).outcome).toBe('pending');
-    await liveSettleSave(a);
+    const heldSave = await liveSave(a);
+    expect(heldSave.outcome).toBe('pending');
+    await liveSettleSave(a, heldSave.hold);
     boot(answers.ok({}));
     expect((await liveSave(a)).outcome).toBe('done');
   });
@@ -99,12 +101,13 @@ describe('live changes', () => {
   it('a lost create holds every other create on that computer: a one-character edit is not sent', async () => {
     boot(answers.lost());
     const a = { row: null, name: 'n', command: 'echo one', schedule: '0 2 * * *', runAs: 'user' as const, computer: 'comp-a' };
-    expect((await liveSave(a)).outcome).toBe('pending');
+    const first = await liveSave(a);
+    expect(first.outcome).toBe('pending');
     const edited = await liveSave({ ...a, command: 'echo onf' });
     expect(edited.outcome).toBe('not_sent');
     expect(edited.code).toBe('READ_BACK_FIRST');
     expect(sent).toHaveLength(1);
-    await liveSettleSave(a);
+    await liveSettleSave(a, first.hold);
     boot(answers.ok({}));
     expect((await liveSave({ ...a, command: 'echo onf' })).outcome).toBe('done');
     expect(sent).toHaveLength(1);

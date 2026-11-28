@@ -1,5 +1,5 @@
 // The Hub's light or dark look, as the shell sets it on <html data-hx-theme> (kit/tokens.css). The Board reads it to
-// give terminal and agent tiles the matching Hoody palette by default; a change re-renders the reader.
+// give terminal tiles the matching Hoody palette by default; a change re-renders the reader.
 import { useSyncExternalStore } from 'react';
 
 export type HubScheme = 'light' | 'dark';

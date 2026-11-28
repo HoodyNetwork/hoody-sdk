@@ -86,8 +86,8 @@ describe('the look', () => {
     expect(root?.get('--tracking-label')).toBe('0.06em');
     expect(o?.get('text-transform')).toBe('uppercase');
   });
-  it('hover turns the text ink; the current option is the thumb with an ink frame and a shadow', () => {
-    expect(rule(SEG, '.segment[data-hovered], .segment[data-pressed]')?.get('color')).toBe('var(--hx-tog-ink)');
+  it('hover turns the text ink (never on an option that is off); the current option is the thumb with an ink frame and a shadow', () => {
+    expect(rule(SEG, '.segment[data-hovered]:not([data-disabled]), .segment[data-pressed]:not([data-disabled])')?.get('color')).toBe('var(--hx-tog-ink)');
     const c = rule(SEG, '.segment[data-selected]');
     expect(c?.get('background')).toBe('var(--hx-tog-thumb)');
     expect(c?.get('border-color')).toBe('var(--hx-tog-ink)');

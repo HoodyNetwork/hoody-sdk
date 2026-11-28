@@ -103,7 +103,7 @@ export function setupSteps(c: Channel): SetupStep[] {
   if (hook) out.push({ id: 'webhook', state: 'now', tone: 'danger', optional: false, segment: 'blocking' });
   const connected = CONNECTED.includes(c.state);
   // A refused token is its own action now: the token step opens with the fields. Starting waits on the agent;
-  // stopped, standby, conflict, realm-unserved, stopping and degraded say nothing sure about the connection (C9: unknown,
+  // stopped, standby, conflict, realm-unserved, stopping and degraded say nothing sure about the connection (unknown,
   // never done and never "connecting").
   if (connected || c.state === 'paused') out.push({ id: 'token', state: 'done', optional: false, segment: 'done' });
   else if (c.state === 'auth_failed') out.push({ id: 'token', state: 'now', tone: 'danger', optional: false, segment: 'blocking' });

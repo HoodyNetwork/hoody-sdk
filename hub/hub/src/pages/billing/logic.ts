@@ -1,12 +1,12 @@
 // The billing page's rules without DOM or network.
-// Money rules, keys and the C9 outcome machines are hub-core's; this file
+// Money rules, keys and the change outcome machines are hub-core's; this file
 // only decides what the page shows. Sentences leave as { k, v } words, never as server prose.
 import { commerceRules, errorInfo, readLanes, type LaneReading } from '@core';
 import { formatDate, formatDateTime, formatStorage } from '@kit/format';
 import { type PaidPlace, placeName } from './plans-regions';
-import type { AiTier, BonusResult, Key, PlanTerms, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, Tone, TopUpMethod, Vars, Word } from './types';
+import type { AiTier, BillingTerm, BonusResult, Key, PlanTerms, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
+import { hubDir, hubLocale } from '@kit/pure';
 
-const USD = /^(0|[1-9]\d{0,12})\.\d{2}$/;
 const HEX24 = /^[0-9a-f]{24}$/;
 
 const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
@@ -19,22 +19,26 @@ const word = (k: Key, v?: Vars): Word => (v ? { k, v } : { k });
 /** Whole dollars with thousands separators ("1234" is "1,234"). */
 const grouped = (whole: string): string => whole.replace(/\B(?=(\d{3})+$)/g, ',');
 
-/** An amount as the API sends it: a USD string ("12.50"). Anything else is a dash. (Core's, shared with Referrals.) */
-export const usd = commerceRules.usdText;
+/** Left-to-right isolate marks (U+2066 LRI … U+2069 PDI): an amount or a date inside a right-to-left sentence stays one
+ *  left-to-right run, so the bidi algorithm never moves its "$" or a bracket around it ("($290.00)", never "(290.00$)").
+ *  Only while the Hub's language is written right to left; a dash (no figure) is left as it is. */
+export function isolate(text: string): string {
+  return hubDir() === 'rtl' && text !== '—' ? `⁦${text}⁩` : text;
+}
 
-/** Integer cents. Anything else is a dash. */
+/** An amount as the API sends it: a USD string ("12.50"). Anything else is a dash. (Core's, shared with Referrals.) In a
+ *  right-to-left language the amount is isolated (isolate). */
+export const usd = (s: unknown): string => isolate(commerceRules.usdText(s));
+
+/** Integer cents. Anything else is a dash. In a right-to-left language the amount is isolated (isolate). */
 export function cents(c: unknown): string {
   if (!isCount(c)) return '—';
   const f = c % 100;
-  return `$${grouped(String((c - f) / 100))}.${f < 10 ? '0' : ''}${f}`;
+  return isolate(`$${grouped(String((c - f) / 100))}.${f < 10 ? '0' : ''}${f}`);
 }
 
-/** USD string to cents; null when it is not an amount. */
-export function centsFromUsd(s: unknown): number | null {
-  if (typeof s !== 'string' || !USD.test(s)) return null;
-  const dot = s.indexOf('.');
-  return parseInt(s.slice(0, dot), 10) * 100 + parseInt(s.slice(dot + 1), 10);
-}
+/** USD string to cents; null when it is not an amount. (Core's, the same D.CC rule as usd().) */
+export const centsFromUsd: (s: unknown) => number | null = commerceRules.buy.centsFromUsdString;
 
 /** What a server purchase can spend, split as the server spends it (Referral credit first, then the wallet). */
 export interface Spend {
@@ -62,12 +66,22 @@ export function day(iso: unknown): string | null {
   return d && !Number.isNaN(d.getTime()) ? formatDate(d) : null;
 }
 
-/** A date in UTC, for the moments the server counts in UTC (hold deadlines). */
-function utcDate(iso: unknown): string | null {
+/** A moment in UTC, for the moments the server counts in UTC (hold deadlines, the opening of orders): one style for
+ *  every banner of the page, the language's medium date ("Dec 1, 2026"), with the 24-hour time when asked, then "UTC".
+ *  In a right-to-left language the date is a first-strong isolate (U+2068 FSI … PDI) and "UTC" a left-to-right one: a
+ *  right-to-left language's own date carries right-to-left marks between its parts (Arabic "26‏/11‏/2026"), which a
+ *  left-to-right isolate would turn into strong runs and reorder ("2026/11/ 26"). */
+export function utcMoment(iso: unknown, withTime = false): string | null {
   if (typeof iso !== 'string' || !iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `${new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(d)} UTC`;
+  const f = new Intl.DateTimeFormat(hubLocale(), withTime ? { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC' } : { dateStyle: 'medium', timeZone: 'UTC' });
+  return hubDir() === 'rtl' ? `\u2068${f.format(d)}\u2069 ${isolate('UTC')}` : `${f.format(d)} UTC`;
+}
+
+/** A date in UTC, for the moments the server counts in UTC (hold deadlines). */
+function utcDate(iso: unknown): string | null {
+  return utcMoment(iso);
 }
 
 // The AI lane rules live in core (core/ai-usage.ts): Billing's usage table and the Servers cards read one rule.
@@ -88,7 +102,9 @@ const BONUS_MSG: Record<string, Key> = {
 
 function bonusMsg(res: BonusResult): Word {
   const k = BONUS_MSG[res.result] ?? 'bonus.ghBonusError';
-  return res.result === 'granted' ? word(k, { amount: usd(res.amount_usd) }) : word(k);
+  if (res.result !== 'granted') return word(k);
+  // A grant whose amount is missing or malformed (usd would draw a dash) is the amountless sentence, as a claimed offer's.
+  return centsFromUsd(res.amount_usd) === null ? word('bonus.ghBonusAddedNoAmount') : word(k, { amount: usd(res.amount_usd) });
 }
 
 export interface BonusView {
@@ -110,7 +126,8 @@ export function bonusView(st: RawBonus | null | undefined, res?: BonusResult | n
   const r = res?.result;
   if (st.claimed === true) {
     const c = st.claim ?? {};
-    const amt = c.amount_usd ? usd(c.amount_usd) : null;
+    // A malformed amount is no amount (usd would draw a dash): the amountless sentence, never "— added".
+    const amt = centsFromUsd(c.amount_usd) === null ? null : usd(c.amount_usd);
     const when = day(c.at);
     return {
       badge: {
@@ -160,6 +177,14 @@ export function bonusView(st: RawBonus | null | undefined, res?: BonusResult | n
     cooling: r === 'rate_limited',
     unknown: r === 'retry',
   };
+}
+
+/** How long a rate-limited claim keeps the Claim button off: the answer's own wait, whole, when it named one (at least
+ *  1 s), else a minute. Past it the card offers the claim again (and reads the offer again). */
+export const BONUS_COOL_MS = 60_000;
+export function bonusCoolMs(res: BonusResult | null | undefined): number {
+  const s = res?.retry_after_seconds;
+  return typeof s === 'number' && Number.isFinite(s) && s >= 0 ? Math.max(1, Math.ceil(s)) * 1000 : BONUS_COOL_MS;
 }
 
 /** The amount of an open bonus offer, for the wallet card's headline. */
@@ -354,14 +379,19 @@ export function planIndex(plans: readonly RawPlan[] | null | undefined): Record<
   return idx;
 }
 
-/** The subscription's own plan terms first, the catalogue by that exact version second. */
-export function infoFor(sub: RawSub, idx: Record<string, PlanInfo>): PlanInfo {
+/** The subscription's own plan terms first, the catalogue by that exact version second. `fromCatalogue`: a term the
+ *  person is shown (title, price or hold period) came from the catalogue, so it is only as fresh as the plans read. */
+export function infoFor(sub: RawSub, idx: Record<string, PlanInfo>): PlanInfo & { fromCatalogue: boolean } {
   const own: PlanTerms | null = sub.plan && typeof sub.plan === 'object' ? sub.plan : null;
   const cat = sub.plan_id !== undefined && Object.prototype.hasOwnProperty.call(idx, sub.plan_id) ? idx[sub.plan_id] : undefined;
+  const ownTitle = own && typeof own.title === 'string' && own.title ? own.title : '';
+  const ownPrice = own && isCount(own.price_cents_per_month) ? own.price_cents_per_month : null;
+  const ownHold = own && isCount(own.hold_days) ? own.hold_days : null;
   return {
-    title: (own && typeof own.title === 'string' && own.title) || cat?.title || '',
-    priceCents: own && isCount(own.price_cents_per_month) ? own.price_cents_per_month : (cat?.priceCents ?? null),
-    holdDays: own && isCount(own.hold_days) ? own.hold_days : (cat?.holdDays ?? null),
+    title: ownTitle || cat?.title || '',
+    priceCents: ownPrice ?? (cat?.priceCents ?? null),
+    holdDays: ownHold ?? (cat?.holdDays ?? null),
+    fromCatalogue: !!cat && ((!ownTitle && !!cat.title) || (ownPrice === null && cat.priceCents !== null) || (ownHold === null && cat.holdDays !== null)),
   };
 }
 
@@ -391,10 +421,25 @@ export interface SubRow {
   tone: Tone | 'busy' | 'muted';
   chip: Word;
   words: Word;
-  /** Paid until / Renews / Runs until / Unpaid since, with the date. */
+  /** Paid until / Renews / Runs until / Unpaid since, with the date (and, on a row whose term is read, the term and the
+   *  renewal's charge). The one sentence both the Wallet table's Dates and the Home widget show. `v.date` is the date. */
   dates: Word | null;
   priceCents: number | null;
+  /** What the next renewal charges with its period ("$120.00/yr"); the plan's monthly price on a row nothing renews;
+   *  null when it is not known (a live row whose renewal could not be read). */
+  price: Word | null;
+  /** One short tag under the price: a term switch is scheduled, or the term is no longer sold and it renews monthly. */
+  priceTag: 'switching' | 'monthlyNext' | null;
+  /** The row's billing term in months (null: not read). */
+  termMonths: number | null;
+  /** The term chosen for the next renewal; null when it keeps the current one. */
+  nextTermMonths: number | null;
+  /** The terms a switch may choose (monthly and the plan's terms on sale, shortest first): only an active row with its
+   *  term read; one term or none means there is nothing to switch. */
+  switchable: number[];
   holdDays: number | null;
+  /** A shown term (title, price, hold period) came from the plan catalogue, not the subscription's own plan. */
+  termsFromCatalogue: boolean;
   /** The auto-renew switch applies (the renewal worker selects only provisioning and active). */
   renewable: boolean;
   renewOn: boolean;
@@ -416,11 +461,9 @@ export function subRow(sub: RawSub, idx: Record<string, PlanInfo>, now: number =
   const info = infoFor(sub, idx);
   const view = cardView(sub);
   const pd = day(sub.paid_through);
+  const terms = subTermsOf(sub);
   let dates: Word | null = null;
-  if (pd && TOGGLE.has(sub.state))
-    dates = word(sub.auto_renew === false ? 'subs.stops' : 'subs.renews', {
-      date: pd,
-    });
+  if (pd && TOGGLE.has(sub.state)) dates = renewDates(sub, terms, pd);
   else if (pd && (sub.state === 'held' || sub.state === 'past_due'))
     dates = word(sub.state === 'held' && sub.delete_at === null ? 'subs.paidUntil' : 'subs.unpaidSince', { date: pd });
   const up = upgradeState(sub, now);
@@ -437,13 +480,192 @@ export function subRow(sub: RawSub, idx: Record<string, PlanInfo>, now: number =
     words: stateWords(sub),
     dates,
     priceCents: info.priceCents,
+    price: rowPrice(sub, terms, info.priceCents),
+    // Tagged only while the row will renew (auto-renew on): a row that stops at the end of its period renews nothing.
+    priceTag:
+      TOGGLE.has(sub.state) && sub.auto_renew !== false && terms?.renewal ? (terms.renewal.fallsBackToMonthly ? 'monthlyNext' : terms.nextTermMonths !== null ? 'switching' : null) : null,
+    termMonths: terms?.termMonths ?? null,
+    nextTermMonths: terms?.nextTermMonths ?? null,
+    switchable: sub.state === 'active' && terms ? switchableTerms(terms) : [],
     holdDays: info.holdDays,
+    termsFromCatalogue: info.fromCatalogue,
     renewable: TOGGLE.has(sub.state) && typeof sub.auto_renew === 'boolean',
     renewOn: sub.auto_renew === true,
     busy: BUSY.has(sub.state) || !!sub.active_operation_id,
     pay: view.pay,
     upgrade: up,
   };
+}
+
+// ── Billing terms ───────────────────────────────────────────────────────────────────
+// Every figure below is the API's own (a plan's billing_terms, a subscription's renewal, a quote): the Hub picks and
+// words them, never computes a price, a per-month figure or a saving. Sentences are whole count-based keys.
+
+/** A subscription's parsed term fields (data.ts withSubTerms), or null when they were not read. */
+function subTermsOf(sub: RawSub): SubTerms | null {
+  const t = sub.terms;
+  return t && typeof t === 'object' && commerceRules.termMonths(t.termMonths) ? t : null;
+}
+
+/** A term length as a standalone name (a radio's label, a table cell, a fact value): never slotted into a sentence. */
+const TERM_NAMES: Readonly<Record<number, Key>> = { 1: 'term.monthly', 3: 'term.quarterly', 6: 'term.semiAnnual', 12: 'term.yearly', 24: 'term.twoYear' };
+export function termName(months: number): Word {
+  const k = TERM_NAMES[months];
+  return k ? word(k) : word('term.months', { count: months });
+}
+
+/** The standard term lengths a sentence may have a whole key of its own for (one name per term everywhere: "yearly",
+ *  never "every 12 months" beside "Yearly"). A key per sentence and term, never a term name slotted into a sentence. */
+export type NamedTermKeys = Readonly<Partial<Record<1 | 3 | 6 | 12 | 24, Key>>>;
+
+/** A term sentence: the sentence's own whole key for a standard term when it has one (`named`), else its count key
+ *  (`base`, with its _one / _other forms). `count` is always set to the months. */
+export function termSentence(base: Key, months: number, named: NamedTermKeys, v: Vars = {}): Word {
+  const own = (named as Readonly<Record<number, Key | undefined>>)[months];
+  return word(own ?? base, { count: months, ...v });
+}
+
+/** A term's offer as standalone words ("2 months free", "15% off", both); null when it has none. */
+export function termOffer(term: Pick<BillingTerm, 'freeMonths' | 'discountPercent'> | null | undefined): Word | null {
+  if (!term) return null;
+  const free = term.freeMonths;
+  const off = term.discountPercent;
+  if (free > 0 && off > 0) return word('term.freeAndOff', { count: free, pct: off });
+  if (free > 0) return word('term.free', { count: free });
+  if (off > 0) return word('term.off', { pct: off });
+  return null;
+}
+
+/** A charge with its period, short: "$12.00/mo", "$120.00 / yr", "$32.00 / 3 mo". */
+export function termShortPrice(chargeCents: number, months: number): Word {
+  if (months === 1) return word('buy.perMonthShort', { price: cents(chargeCents) });
+  if (months === 12) return word('term.short.year', { price: cents(chargeCents) });
+  return word('term.short.months', { price: cents(chargeCents), count: months });
+}
+
+/** The parsed terms of a plan (the plans read's), never anything else. */
+export function planTermsOf(p: { terms?: unknown } | null | undefined): BillingTerm[] {
+  return p && Array.isArray(p.terms) ? (p.terms as BillingTerm[]) : [];
+}
+
+/** Every term length on sale across the given plans, shortest first. One length or none: no term choice to offer. */
+export function termUnion(cards: readonly { terms: readonly BillingTerm[] }[]): number[] {
+  return [...new Set(cards.flatMap((c) => c.terms.map((x) => x.termMonths)))].sort((a, b) => a - b);
+}
+
+/** The term the Plans view shows: the one the address asks for while some plan sells it, else the shortest on sale. */
+export function pickTerm(union: readonly number[], asked: unknown): number | null {
+  const n = typeof asked === 'string' && /^\d{1,2}$/.test(asked) ? Number(asked) : typeof asked === 'number' ? asked : NaN;
+  return union.includes(n) ? n : (union[0] ?? null);
+}
+
+/** What one plan card shows for the active term: that term when the plan sells it, else the plan's own shortest term
+ *  (`fallback`: its checkout opens on that term). `only`: the plan sells that one term alone, and the card says so ("Monthly
+ *  only"); a plan that sells other terms but not the active one says how the term shown is billed instead, since "only"
+ *  would be untrue. null: the plan lists none. */
+export interface CardTerm {
+  term: BillingTerm;
+  fallback: boolean;
+  only: boolean;
+}
+export function cardTerm(card: { terms: readonly BillingTerm[] }, active: number | null): CardTerm | null {
+  const own = active === null ? undefined : card.terms.find((x) => x.termMonths === active);
+  if (own) return { term: own, fallback: false, only: false };
+  const first = card.terms[0];
+  return first ? { term: first, fallback: active !== null, only: active !== null && card.terms.length === 1 } : null;
+}
+
+/** The card's lines under its price: the offer and the saving when the term saves something, then how it is billed. */
+export function cardTermLines(ct: CardTerm, active: number | null = null): { offer: Word | null; save: Word | null; note: Word } {
+  const t = ct.term;
+  const saves = t.savingsCents > 0;
+  return {
+    offer: saves ? termOffer(t) : null,
+    save: saves ? word('term.save', { amount: cents(t.savingsCents) }) : null,
+    note: cardTermNote(ct, active),
+  };
+}
+
+/** A billing term choice's badge on Plans (the offer under its name), from the plans' own billing_terms only: none on the
+ *  shortest term or when no plan saves on it; the exact offer when every plan on sale sells the term with the same offer
+ *  ("2 months free"); "Up to N months free" / "Up to N% off" when some plans or different amounts of one kind save; none
+ *  when the plans mix kinds (months free on one, a percentage on another: each card's ribbon says its own). Never computed
+ *  from prices. */
+export function termBadge(cards: readonly { terms: readonly BillingTerm[] }[], months: number): Word | null {
+  const union = termUnion(cards);
+  if (union.length < 2 || months === union[0]) return null;
+  const sold = cards.map((c) => c.terms.find((x) => x.termMonths === months)).filter((x): x is BillingTerm => !!x);
+  const savers = sold.filter((x) => x.freeMonths > 0 || x.discountPercent > 0);
+  const first = savers[0];
+  if (!first) return null;
+  if (savers.length === cards.length && savers.every((x) => x.freeMonths === first.freeMonths && x.discountPercent === first.discountPercent)) return termOffer(first);
+  if (savers.every((x) => x.freeMonths > 0 && x.discountPercent === 0)) return word('term.badgeUpToMonths', { count: Math.max(...savers.map((x) => x.freeMonths)) });
+  if (savers.every((x) => x.discountPercent > 0 && x.freeMonths === 0)) return word('term.badgeUpToPct', { pct: Math.max(...savers.map((x) => x.discountPercent)) });
+  return null;
+}
+
+/** A plan card's billed line for the term it shows (cardTerm): how the shown term is billed, in the term's own name
+ *  ("$120.00 billed yearly"; "Paid monthly from your wallet"); a plan that sells only that term says so ("Monthly
+ *  only"); a plan that sells other terms but not the one picked, billed monthly, says it lacks the picked term ("No
+ *  quarterly billing — paid monthly"). */
+const BILLED_NAMED: NamedTermKeys = { 3: 'term.billedQuarterly', 12: 'term.billedYearly' };
+const NO_TERM_NAMED: NamedTermKeys = { 3: 'term.noTermQuarterly', 12: 'term.noTermYearly' };
+const ONLY_NAMED: NamedTermKeys = { 3: 'term.onlyQuarterly', 12: 'term.onlyYearly' };
+export function cardTermNote(ct: CardTerm, active: number | null): Word {
+  const t = ct.term;
+  if (ct.only) return termSentence('term.only', t.termMonths, ONLY_NAMED);
+  if (ct.fallback && active !== null && t.termMonths === 1) return termSentence('term.noTerm', active, NO_TERM_NAMED);
+  return termSentence('term.billed', t.termMonths, BILLED_NAMED, { total: cents(t.chargeCents) });
+}
+
+/** The billing term an upgrade keeps for the period the server has paid: its months when they read as a term, else
+ *  null (the page then says it keeps its term plainly). The page says it in the term's own name, one whole key per
+ *  standard term ("Keeps yearly billing for this period."). */
+export function upgradeTermOf(sub: Pick<RawSub, 'terms'> | null | undefined): number | null {
+  const m = sub?.terms?.termMonths;
+  return typeof m === 'number' && commerceRules.termMonths(m) ? m : null;
+}
+
+/** The terms a running subscription may switch to: monthly (always accepted, even when not sold to new buyers) and its
+ *  plan's terms on sale, shortest first. */
+export function switchableTerms(terms: Pick<SubTerms, 'planTerms'>): number[] {
+  return [...new Set([1, ...terms.planTerms.map((x) => x.termMonths)])].sort((a, b) => a - b);
+}
+
+/** A running row's dates sentence: renews (with the term and the renewal's charge), stops, a scheduled switch, or a
+ *  term no longer sold renewing monthly. Without a readable term or renewal, the old words (no charge named). */
+function renewDates(sub: RawSub, terms: SubTerms | null, date: string): Word {
+  if (!terms) return word(sub.auto_renew === false ? 'subs.stops' : 'subs.renews', { date });
+  if (sub.auto_renew === false) return termSentence('subs.stopsTerm', terms.termMonths, STOPS_TERM, { date });
+  const r = terms.renewal;
+  if (!r) return word('subs.renews', { date });
+  const charge = cents(r.chargeCents);
+  if (r.fallsBackToMonthly) return termSentence('subs.fallbackMonthly', terms.nextTermMonths ?? terms.termMonths, FALLBACK_MONTHLY, { charge, date });
+  if (terms.nextTermMonths !== null) return termSentence('subs.switchTerm', r.termMonths, SWITCH_TERM, { charge, date });
+  return termSentence('subs.renewsTerm', r.termMonths, RENEWS_TERM, { charge, date });
+}
+
+// The Wallet dates sentences' own keys for the named terms (one name per term: "yearly", never "every 12 months").
+const RENEWS_TERM: NamedTermKeys = { 3: 'subs.renewsTermQuarterly', 12: 'subs.renewsTermYearly' };
+const STOPS_TERM: NamedTermKeys = { 3: 'subs.stopsTermQuarterly', 12: 'subs.stopsTermYearly' };
+const SWITCH_TERM: NamedTermKeys = { 3: 'subs.switchTermQuarterly', 12: 'subs.switchTermYearly' };
+const FALLBACK_MONTHLY: NamedTermKeys = { 3: 'subs.fallbackMonthlyQuarterly', 12: 'subs.fallbackMonthlyYearly' };
+
+/** States that renew nothing (the API sends no renewal for them): the price column shows the plan's monthly price. */
+const NO_RENEWAL = new Set(['terminated', 'host_wiped', 'wiping', 'delivery_failed']);
+
+/** The Price column: the next renewal's charge and period; on a row nothing renews, the plan's monthly price; on a live
+ *  row whose renewal is not known, nothing (a dash), never the monthly price as a guess. A row that owes a payment
+ *  (commerceRules.owesPayment) shows the plan's monthly price: Pay now bills one month at list and renews monthly, so its
+ *  answer's renewal is never charged. A paid hold (a free recovery) keeps its term's renewal. */
+function rowPrice(sub: RawSub, terms: SubTerms | null, monthlyCents: number | null): Word | null {
+  if (commerceRules.owesPayment(sub)) return monthlyCents !== null ? word('buy.perMonthShort', { price: cents(monthlyCents) }) : null;
+  if (terms?.renewal) return termShortPrice(terms.renewal.chargeCents, terms.renewal.termMonths);
+  // A row with no term fields at all (an answer of an API from before billing terms: every row monthly) keeps the plan's
+  // monthly price. A row the subscriptions read parsed always has `terms` (null when unreadable).
+  const legacy = sub.terms === undefined;
+  if ((legacy || NO_RENEWAL.has(sub.state)) && monthlyCents !== null) return word('buy.perMonthShort', { price: cents(monthlyCents) });
+  return null;
 }
 
 /** Rows ordered by what needs attention first (held, unpaid, setting up ... ended). */
@@ -537,11 +759,13 @@ const FACT_LABEL: Record<commerceRules.PlanFactId, Key> = {
 };
 
 /**
- * The comparison rows one plan has: core's planFacts (the Market reads the same list), in its order, with Billing's
- * labels. A field the API left out is left out.
+ * The comparison rows one plan has: core's planFacts (the Market reads the same list), with Billing's labels, in the
+ * plan cards' order: Computers first, then the rest in core's order (the checkout's "What you get" reads as the card
+ * the person pressed). A field the API left out is left out.
  */
 export function planRows(p: RawPlan): SpecRow[] {
-  return commerceRules.planFacts(p).map((f): SpecRow => {
+  const facts = commerceRules.planFacts(p);
+  return [...facts.filter((f) => f.id === 'computers'), ...facts.filter((f) => f.id !== 'computers')].map((f): SpecRow => {
     const label = FACT_LABEL[f.id];
     switch (f.id) {
       // Sizes by the kit's formatStorage, the words the Market uses for the same catalogue (1024 GB reads 1 TB).
@@ -552,8 +776,9 @@ export function planRows(p: RawPlan): SpecRow[] {
         return { id: f.id, label, value: f.write === undefined ? `${f.value} MiB/s` : word('buy.resDiskIoSplit', { r: f.value, w: f.write }) };
       case 'net':
         return { id: f.id, label, value: `${f.value} Mbps` };
+      // The multiple in the cards' own words ("4×"), translated, never a hard-coded sign.
       case 'ai':
-        return { id: f.id, label, value: `×${f.value}` };
+        return { id: f.id, label, value: word('plans.aiMult', { n: f.value }) };
       default:
         return { id: f.id, label, value: String(f.value) };
     }
@@ -573,6 +798,8 @@ export interface PlanCard {
   features: string[];
   holdDays: number | null;
   rows: SpecRow[];
+  /** The billing terms on sale, shortest first (the plans read's, parsed at the boundary). */
+  terms: BillingTerm[];
 }
 
 export function planCard(p: RawPlan): PlanCard {
@@ -597,6 +824,7 @@ export function planCard(p: RawPlan): PlanCard {
       : [],
     holdDays: isCount(p.hold_days) ? p.hold_days : null,
     rows: planRows(p),
+    terms: planTermsOf(p),
   };
 }
 
@@ -725,11 +953,15 @@ export function isCurrentPlan(card: Pick<PlanCard, 'id' | 'family'>, sub: Pick<R
   return !!sub && typeof sub.plan_id === 'string' && !!sub.plan_id && sub.plan_id === card.id;
 }
 
-/** A plan's price as its column shows it in large type: whole dollars when the cents are 0 ("$10"), else exact ("$12.50"). The
- *  exact amount ("$10.00") is the line under it and the checkout's. */
-export function priceShort(c: unknown): string {
+/** A plan's price as its column shows it in large type: whole dollars when the cents are 0 ("$10"), else exact ("$12.50");
+ *  `keepCents`: exact always (the row has a price with cents). The exact amount ("$10.00") is the checkout's. */
+export function priceShort(c: unknown, keepCents = false): string {
   const exact = cents(c);
-  return isCount(c) && c % 100 === 0 ? exact.slice(0, -3) : exact;
+  // A row of cards says every price to one precision: when one of them has cents, all keep theirs ("$10.00" beside
+  // "$24.16", never "$10").
+  if (keepCents) return exact;
+  // Whole dollars drop ".00" (before the isolate's closing mark in a right-to-left language: cents()).
+  return isCount(c) && c % 100 === 0 ? exact.replace(/\.00(?=⁩?$)/, '') : exact;
 }
 
 /** The states of a server that still holds its plan (ended and wiped ones do not count as "your servers"). */
@@ -740,13 +972,24 @@ export function serversOn(card: Pick<PlanCard, 'id' | 'family'>, subs: readonly 
   return (subs ?? []).filter((x) => x && PLAN_HOLDING.has(x.state) && isCurrentPlan(card, x)).length;
 }
 
-/** The paid servers "Plans for" offers: those that can upgrade now (core's gate), in the list's order. A held one or one
+/** The paid servers Upgrade a server offers (its server choice): those that can upgrade now (core's gate), in the list's order. A held one or one
  *  with a change running is left out; it is still counted on its plan. */
 export function plansForSubs(subs: readonly RawSub[] | null | undefined, now: number = Date.now()): RawSub[] {
   return (subs ?? []).filter((x) => x && typeof x.id === 'string' && x.id && upgradeState(x, now) === 'ok');
 }
 
-/** "Plans for" labels: each server's name (hostLabel); a name two servers share adds the id's last 8 characters, and
+/** The account's paid servers that still hold a plan (held, unpaid and setting up included): the Upgrade choice is
+ *  offered once there is one, and says why none of them can upgrade now when none can. */
+export function paidServers(subs: readonly RawSub[] | null | undefined): RawSub[] {
+  return (subs ?? []).filter((x) => x && typeof x.id === 'string' && x.id && PLAN_HOLDING.has(x.state));
+}
+
+/** The precision a row of plan cards shows its prices in: cents on every card when any shown amount has cents. */
+export function rowKeepsCents(amounts: readonly (number | null | undefined)[]): boolean {
+  return amounts.some((c) => typeof c === 'number' && Number.isSafeInteger(c) && c % 100 !== 0);
+}
+
+/** "Upgrade a server" labels: each server's name (hostLabel); a name two servers share adds the id's last 8 characters, and
  *  an ending they share too adds the whole id, so no two choices read the same. */
 export function subLabels(subs: readonly Pick<RawSub, 'id' | 'server_name' | 'server_id'>[]): string[] {
   const names = subs.map((x) => hostLabel(x));
@@ -800,16 +1043,6 @@ export function ownCatalogue<C extends Pick<PlanCard, 'id' | 'family'>>(sub: Pic
   if (named.length !== 1 || !own || own.id !== id) return null;
   const fam = sub.plan?.family_id;
   return typeof fam === 'string' && fam && own.family !== fam ? null : own;
-}
-
-/** What an upgrade adds to the monthly price, from catalogue prices only: the plan's price minus the catalogue price of
- *  the server's own plan (ownCatalogue). Null when either is unknown or the difference is not above 0 (the checkout's
- *  quote is the amount charged). */
-export function upgradeDelta(sub: Pick<RawSub, 'plan_id' | 'plan'>, card: Pick<PlanCard, 'priceCents'>, plans: readonly Pick<PlanCard, 'id' | 'family' | 'priceCents'>[], raw?: readonly CatalogueHandle[]): number | null {
-  const own = ownCatalogue(sub, plans, raw)?.priceCents ?? null;
-  if (own === null || card.priceCents === null) return null;
-  const d = card.priceCents - own;
-  return d > 0 ? d : null;
 }
 
 /** What one plan's column offers for the server the plans speak about: Get (no server picked), Upgrade (a candidate),
@@ -897,6 +1130,8 @@ export interface AttemptWord {
   gone?: boolean;
   /** A refusal of the chosen location (it has no room, or it left the list): back to the review, where another is chosen. */
   region?: boolean;
+  /** A refusal of the chosen billing term (the plan no longer sells it): back to the review, where another is chosen. */
+  term?: boolean;
 }
 
 /** A refusal or a nothing-sent reason of a buy, pay or upgrade → words. Never the server's prose. */
@@ -930,6 +1165,8 @@ export function attemptWords(r: Refusal | null | undefined, pay: boolean, recove
       return { word: word('loc.refusedFull'), region: true };
     case 'regionUnknown':
       return { word: word('loc.refusedUnknown'), region: true };
+    case 'termGone':
+      return { word: word('buy.termGone'), term: true };
     case 'rate':
       return { word: word('buy.rateLimited') };
     case 'permission':
@@ -975,9 +1212,9 @@ export function methodsFor(av: { methods?: readonly TopUpMethod[] } | null | und
   return (av?.methods ?? []).filter((m) => m && (m.key === 'card' || m.key === 'crypto'));
 }
 
-/** The preset amounts at least one method accepts. */
+/** The preset amounts at least one method accepts (its whole-cent interval, as the gate). */
 export function presets(methods: readonly TopUpMethod[]): number[] {
-  return PRESETS.filter((n) => methods.some((m) => n >= m.min && n <= m.max));
+  return PRESETS.filter((n) => methods.some((m) => amountFits(`${n}.00`, m)));
 }
 
 /** "12.5" → "12.50"; null when it is not an amount. */
@@ -989,10 +1226,18 @@ export function normalizeAmount(raw: unknown): string | null {
   return `${whole}.${`${frac}00`.slice(0, 2)}`;
 }
 
+/** Whether an amount fits a method: core's whole-cent interval (commerceRules.topUpCents), the one the help
+ *  text shows and the send checks again. */
 export function amountFits(amount: string | null, m: TopUpMethod | null | undefined): boolean {
   if (!amount || amount === '0.00' || !m) return false;
-  const c = Math.round(parseFloat(amount) * 100);
-  return c >= Math.round(m.min * 100) && c <= Math.round(m.max * 100);
+  const c = Math.round(parseFloat(amount) * 100), range = commerceRules.topUpCents(m);
+  return c >= range.min && c <= range.max;
+}
+
+/** A method's bounds as the form's help text shows them ("$5.50", "$10,000.00"): the interval the gate compares. */
+export function boundsText(m: Pick<TopUpMethod, 'min' | 'max'>): { min: string; max: string } {
+  const range = commerceRules.topUpCents(m);
+  return { min: cents(range.min), max: cents(range.max) };
 }
 
 export interface TopUpError {
@@ -1003,6 +1248,19 @@ export interface TopUpError {
   framed?: boolean;
 }
 
+/**
+ * A top-up machine's refusal as the words read it. A refusal before sending says its own reason by its code (an
+ * account that left is ACCOUNT_CHANGED, core's refusal); one with no code (the payment lock not granted in time) is
+ * NOT_SENT, "nothing was sent, try again", never "you switched accounts".
+ */
+export function topupErrorOf(e: unknown, pending = false): TopUpError {
+  const x = (e && typeof e === 'object' ? e : {}) as Record<string, unknown>;
+  if (pending || x.pending === true || x.kind === 'pending') return { pending: true, ...(x.code === 'STANDALONE_HANDOFF' ? { code: x.code } : {}) };
+  if (x.framed === true) return { code: 'FRAMED_ACTION_REFUSED' };
+  if (x.notSent === true) return { code: typeof x.code === 'string' && x.code ? x.code : 'NOT_SENT' };
+  return typeof x.code === 'string' ? { code: x.code } : {};
+}
+
 export function topupWords(err: TopUpError | null | undefined): AttemptWord & { rekey?: boolean; unknown?: boolean } {
   const code = err?.code;
   // A framed Hub never sends a payment: nothing went out, and the way forward is the Hub in its own tab.
@@ -1011,6 +1269,7 @@ export function topupWords(err: TopUpError | null | undefined): AttemptWord & { 
   // request is still unknown, so the hold stays.
   if (code === 'STANDALONE_HANDOFF' && err?.pending) return { word: word('top.handoff'), unknown: true };
   if (code === 'ACCOUNT_CHANGED' || code === 'NO_SHELL') return { word: word('accountChanged') };
+  if (code === 'NOT_SENT') return { word: word('notSent') };
   if (code === 'BAD_CHECKOUT_URL') return { word: word('top.badUrl') };
   if (code === 'OUT_OF_RANGE' || code === 'PAYMENT_AMOUNT_OUT_OF_RANGE') return { word: word('top.range') };
   if (code === 'PAYMENT_VELOCITY_LIMIT_EXCEEDED') return { word: word('top.velocity') };
@@ -1165,6 +1424,8 @@ export function refusalFromCode(code: string | undefined, status?: number): Refu
       return { reason: 'refused', kind: 'regionFull', code };
     case 'PAID_REGION_UNKNOWN':
       return { reason: 'refused', kind: 'regionUnknown', code };
+    case 'BILLING_TERM_NOT_AVAILABLE':
+      return { reason: 'refused', kind: 'termGone', code };
     case 'IDEMPOTENCY_INTENT_MISMATCH':
       return { reason: 'refused', kind: 'intent', code };
     default:

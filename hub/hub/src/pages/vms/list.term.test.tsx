@@ -28,9 +28,10 @@ const flat = (ns: SemNode[], out: SemNode[] = []): SemNode[] => { for (const n o
  *  between its neighbours' words, so sentences are read from what is drawn, not from the frame's lines). */
 const says = (text: string): boolean => flat(tree()).some((n) => n.name.includes(text) || (n.description ?? '').includes(text));
 /** What the Server row of "This computer" says: the text after its label, in the computer's sub-section (a region
- *  named by its heading, as the web's <section aria-labelledby>; it used to be a SettingGroup, role group). */
+ *  named by its heading, as the web's <section aria-labelledby>). */
+// The Server fact sits in "This computer" (under Room for VMs, parts/KvmSection.tsx facts), not in its KVM region.
 const serverRow = (): string | undefined => {
-  const rows = flat(all('region', strings['host.facts'])[0]?.children ?? []).filter((n) => n.role === 'text').map((n) => n.name);
+  const rows = flat(all('region', strings['host.title'])[0]?.children ?? []).filter((n) => n.role === 'text').map((n) => n.name);
   const at = rows.indexOf(strings['host.server']);
   return at < 0 ? undefined : rows[at + 1];
 };

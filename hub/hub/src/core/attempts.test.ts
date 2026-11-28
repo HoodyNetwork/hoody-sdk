@@ -95,7 +95,7 @@ describe('attempts: hold before the send, refuse a second one, list for every pa
   });
 });
 
-describe('attempts-b: only a durable hold is admitted (write, read back, step back)', () => {
+describe('only a durable hold is admitted (write, read back, step back)', () => {
   it('a refused write, then an unreadable verify, then a reload: not held, not sent, and nothing comes back', async () => {
     const store = { text: null as string | null };
     let reads = 0;
@@ -135,7 +135,7 @@ describe('attempts-b: only a durable hold is admitted (write, read back, step ba
     expect(await holdAttempt('keys:create', { by: 'keys:create' })).toEqual({ ok: false, code: 'NOT_DURABLE', notSent: true });
     expect(localStorage.getItem(CHANGE_STORE_KEY)).toBeNull();
   });
-  it('attempts-d: a lock request that throws refuses not sent: nothing read, nothing written, nothing held', async () => {
+  it('a lock request that throws refuses not sent: nothing read, nothing written, nothing held', async () => {
     let reads = 0, writes = 0;
     setChangeStoreAdapter({ read: () => { reads++; return null; }, write: () => { writes++; return true; } });
     Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: () => { throw new Error('SecurityError'); } } });
@@ -168,7 +168,7 @@ describe('attempts-b: only a durable hold is admitted (write, read back, step ba
   });
 });
 
-describe('attempts-c: a refused admission steps back by its own record only, and an unsent one is cleaned up', () => {
+describe('a refused admission steps back by its own record only, and an unsent one is cleaned up', () => {
   const rival = (): StoredChange => ({
     id: ATTEMPT_PREFIX + UID + '\u0001keys:create\u0000' + 'b'.repeat(32), pending: true, key: 'hub-b', at: 1, t: 5,
     meta: { base: 'keys:create', target: null, realm: null, identity: null, by: 'keys:create' },
@@ -337,7 +337,7 @@ describe('the admitting mark until a clean read-back, its age-out heard, refused
   });
 });
 
-describe('attempts-b: per account caps, the store cap, sign-out', () => {
+describe('per account caps, the store cap, sign-out', () => {
   it(`${MAX_ATTEMPTS} holds per account, then FULL; another account's holds do not count`, async () => {
     writeChanges(Array.from({ length: 70 }, (_, i) => foreignHold(OTHER_ACCT, i)));
     for (let i = 0; i < MAX_ATTEMPTS; i++) await held('keys:copy:k' + i, 'keys:copy');

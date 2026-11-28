@@ -1,7 +1,7 @@
 // Settings → Models & keys (/ai/models, the AI tab's tab.tsx): one settings page. A summary ("Now using") only while a
 // problem needs its fix, then Default model, Accounts,
 // Claude Code, Spending and Advanced on one scroll. Connecting an account is one drawer; every change is
-// read back before it is called saved (C9).
+// read back before it is called saved.
 import { computerHandle, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
 import { Button, ComputerRequired, ErrorState, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePageLink, usePathname, useSearch, useSearchParam, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -188,7 +188,7 @@ export default function AiPage() {
         // Nothing read: the page error above stands alone, no section repeats it.
         sections={allFailed ? [] : [
           { id: 'default', title: t('sec.default'), description: t('sec.defaultDesc'), content: m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} /> },
-          { id: 'accounts', title: t('sec.accounts'), description: t('sec.accountsDesc'), content: <AccountsSection onEdit={setEdit} onDisconnect={setDisc} onReplace={(a) => setConnect({ replace: a })} /> },
+          { id: 'accounts', title: t('sec.accounts'), description: t('sec.accountsDesc'), content: <AccountsSection key={ctxKey} onEdit={setEdit} onDisconnect={setDisc} onReplace={(a) => setConnect({ replace: a })} /> },
           { id: 'claude', title: t('sec.claude'), description: t('sec.claudeDesc'), content: <ClaudeSection /> },
           { id: 'allowance', title: t('sec.allowance'), description: t('sec.allowanceDesc'), content: <AllowanceSection /> },
           { id: 'spending', title: t('sec.spending'), description: t('sec.spendingDesc'), content: <SpendingSection /> },

@@ -1,5 +1,5 @@
 // Pure reading of the instructions answers (read and write). Strict: a field missing or of the wrong type is a failed
-// read (null), never blank instructions (C9). Text and on/off are always read, and written, together.
+// read (null), never blank instructions. Text and on/off are always read, and written, together.
 // The agent's answer is {text, enabled, revision} for GET and for a PUT's 200; the realm is the one the
 // call named (the view is keyed by computer and realm), and which fields the realm's settings.local.json sets is told only by a
 // PUT's 409 instructions_overridden (details.fields).

@@ -110,11 +110,6 @@
   content: '';
 }
 
-/* Right to left the start side is on the right: each chevron still points toward its own side. */
-.more:dir(rtl) > * {
-  transform: scaleX(-1);
-}
-
 .scroller {
   position: relative;
   flex: 1;

@@ -16,7 +16,7 @@
 //   - alive(ctx) is checked before every send, the refresh retry and the 2FA retry; the 2FA retry keeps the
 //     captured host. A call whose context is dead is not sent: superseded {status: 401, superseded} when the
 //     session changed, else stale.
-//   - C9 outcomes. A read's answer that arrives after the context died is dropped (kind 'stale'). A change that
+//   - change outcomes. A read's answer that arrives after the context died is dropped (kind 'stale'). A change that
 //     was sent and whose answer is lost, late, any 5xx, a 2xx the transport could not use, or any answer at all
 //     (a refusal included) that arrives after the context died, is pending (kind 'pending'): it may have gone
 //     through (a refusal may answer a repeat of an earlier send whose outcome is unknown), it is never reported as
@@ -28,7 +28,8 @@
 //   - Rejections carry kind 'not_sent' | 'stale' | 'pending' for those outcomes; an answered refusal is
 //     passed on as its transport made it (a copy). A secret call (route.secret or a scrub) has its
 //     rejection rebuilt from safe fields only: no data, details or message, and a code only when it is one
-//     of the route's fixed codes. A scrub sees every raw success answer exactly once, before the liveness
+//     of the route's fixed codes (one exception: a 409 with a code the route opts in by name, Route.jobIdOn, keeps
+//     details.job_id when it is a short id; bareRejection). A scrub sees every raw success answer exactly once, before the liveness
 //     check, also an answer that is then dropped; a scrub that throws settles the call with no result.
 //   - Every Hoody API change is sent as the user this page shows (or the captured account before the
 //     identity is known) and goes through the 2FA step: OTP_REQUIRED asks the shell's prompt for a code and
@@ -47,6 +48,7 @@ import { hostEnv } from './host-env';
 import { lockoutSeconds } from './lockout';
 import { transport } from './transport';
 import { isRealmId } from './realm-id';
+import { maintenanceError } from './maintenance';
 
 export interface HubError extends HubErrorBase {
   /** Outcome kinds set here: 'not_sent', 'stale', 'pending'. A transport's answered refusal keeps its own kind. */
@@ -68,7 +70,7 @@ export type Outcome = 'done' | 'pending' | 'failed' | 'not_sent' | 'stale';
 // ---- host table ----
 // Always the base host, whatever scope a caller names: account-wide data and the routes a realm host
 // refuses with 403 (notification acks, github-bonus, retry-setup, auth/sessions, runtime). The referral program
-// is the account's own: its C9 hold is one hold whatever realm the view shows. So are
+// is the account's own: its unknown-outcome hold is one hold whatever realm the view shows. So are
 // the member's support tickets (the API refuses every member route on a realm host).
 export const BASE_ONLY: readonly RegExp[] = [
   /^\/realms(?:\/|$)/, /^\/auth\/tokens(?:\/|$)/, /^\/vault(?:\/|$)/, /^\/users(?:\/|$)/,
@@ -76,7 +78,7 @@ export const BASE_ONLY: readonly RegExp[] = [
   /^\/subserver-plans(?:\/|$)/, /^\/servers\/available$/, /^\/servers\/[^/]+\/(?:rent|runtime)$/,
   /^\/rentals\/[^/]+\/runtime$/, /^\/referrals(?:\/|$)/, /^\/support(?:\/|$)/,
 ];
-/** A Hoody API change to realm-owned data (its C9 lock is filed under the realm, query.ts changeScope): a
+/** A Hoody API change to realm-owned data (its unknown-outcome lock is filed under the realm, query.ts changeScope): a
  *  realm-host route that is not base-only. A base route, or one the table sends to the base host, is
  *  account-wide. Agent and kit routes act on a computer: changeScope files them under it, and under the realm
  *  only when the call sends one (an agent route whose realm kind is not 'none'). */
@@ -148,7 +150,7 @@ function sentAs(e: unknown, notSent: boolean): unknown {
 
 /**
  * A sent change whose answer does not say whether it was applied: no answer (network, timeout, an abort
- * after the send), any 5xx, or a rejection carrying a 2xx. Every 4xx is a definite refusal (C9), except a 404 or 409
+ * after the send), any 5xx, or a rejection carrying a 2xx. Every 4xx is a definite refusal, except a 404 or 409
  * whose route lists its code in unknownCodes: api() reads the route and makes that one pending too (this function
  * does not; listedUnderWay).
  */
@@ -185,9 +187,18 @@ const STILL_RUNNING = ['in_progress', 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'gate_d
 // the route lists it (codes or unknownCodes), or when it says the request is still running (STILL_RUNNING: outcomeOf
 // needs it).
 const SAFE_FLAGS = ['notSent', 'stale', 'superseded', 'cancelled', 'framed', 'pending', 'notApplied'] as const;
-function bareRejection(e: HubError, codes: readonly string[] | null, unknownCodes: readonly string[] | null): HubError {
-  const keep = typeof e.code === 'string' && ((codes && codes.includes(e.code)) || (unknownCodes && unknownCodes.includes(e.code)) || STILL_RUNNING.includes(e.code));
+// A job id the agent names: a short opaque token, nothing longer or wider than an id.
+const JOB_ID = /^[A-Za-z0-9_-]{1,64}$/;
+function bareRejection(e: HubError, codes: readonly string[] | null, unknownCodes: readonly string[] | null, jobIdOn: readonly string[] | null = null): HubError {
+  // The Hoody API's maintenance answer (503 API_MAINTENANCE) is a fixed code too: the error words and the panel read it.
+  const listed = typeof e.code === 'string' && !!codes && codes.includes(e.code);
+  const keep = typeof e.code === 'string' && (listed || (unknownCodes && unknownCodes.includes(e.code)) || STILL_RUNNING.includes(e.code) || maintenanceError(e));
   const c: HubError = { code: keep ? e.code : null };
+  // A 409 with a code the route opted in by name (Route.jobIdOn: a provider sign-in's start, whose body carries no
+  // credential): the job it names (details.job_id, an id and nothing else) is the agent's own, so it stays, and the Hub
+  // can follow the sign-in already waiting (oauth_in_progress). Every other secret route keeps no detail at all.
+  const d = e.details && typeof e.details === 'object' ? (e.details as { job_id?: unknown }) : null;
+  if (e.status === 409 && typeof e.code === 'string' && !!jobIdOn && jobIdOn.includes(e.code) && typeof d?.job_id === 'string' && JOB_ID.test(d.job_id)) c.details = { job_id: d.job_id };
   if (typeof e.kind === 'string' && /^[a-z_]{1,32}$/.test(e.kind)) c.kind = e.kind;
   for (const k of ['status', 'retryAfter', 'retryAfterMs'] as const) if (typeof e[k] === 'number') (c as Record<string, unknown>)[k] = e[k];
   for (const k of SAFE_FLAGS) if (e[k] === true) c[k] = true;
@@ -255,6 +266,19 @@ let bannedHandler: (() => void) | null = null;
 /** lifecycle.ts: the account this page shows is suspended (a Hoody API 403 ACCOUNT_BANNED). */
 export function setBannedHandler(fn: (() => void) | null): void { bannedHandler = fn; }
 
+let maintenanceHandler: ((kind: 'maintenance' | 'unavailable') => void) | null = null;
+/** app/core-boot.ts (the web Hub only): a Hoody API 503 in the base or realm scope, sent or not. 'maintenance': its code
+ *  is API_MAINTENANCE; 'unavailable': any other 503 (a refresh that reached no verdict included). The handler reads the
+ *  status (core/maintenance.ts maintenanceTrigger); the answer itself sets nothing. */
+export function setMaintenanceHandler(fn: ((kind: 'maintenance' | 'unavailable') => void) | null): void { maintenanceHandler = fn; }
+/** A Hoody API answer to a call that does not go through api() (a raw transport probe, a shared.js call): a 503 goes to
+ *  the maintenance handler as api() sends it. Without a handler (the terminal Hub, a page before its boot) nothing
+ *  happens. */
+export function noteHoodyRefusal(err: unknown): void {
+  if (!maintenanceHandler || !err || typeof err !== 'object' || (err as { status?: unknown }).status !== 503) return;
+  try { maintenanceHandler(maintenanceError(err) ? 'maintenance' : 'unavailable'); } catch { /* the handler's own */ }
+}
+
 let tokenRefusal: ((e: HubError, route: Route, path: string, change: boolean, raw: HubError) => HubError) | null = null;
 /** The token-session module: a Hoody API 401/403 in a token session becomes its refusal. */
 export function setTokenRefusal(fn: ((e: HubError, route: Route, path: string, change: boolean, raw: HubError) => HubError) | null): void { tokenRefusal = fn; }
@@ -262,9 +286,10 @@ export function setTokenRefusal(fn: ((e: HubError, route: Route, path: string, c
 export interface OtpPrompt {
   /** Ask for a 2FA code; null = cancelled. One prompt at a time (a second caller gets null). retry: the API
    *  refused the code just sent (wrong or expired), so this ask follows it. */
-  ask(o?: { retry: boolean }): Promise<string | null>;
-  /** The attempt sent with the last code settled without asking again (done, failed or stopped). */
-  settle?(): void;
+  ask(o?: { retry: boolean; op?: object }): Promise<string | null>;
+  /** The attempt sent with the last code settled without asking again (done, failed or stopped). op: the change
+   *  that asked (the same object it passed to ask), so a late answer of a dismissed change never closes another's. */
+  settle?(op?: object): void;
   /** Close an open prompt without an answer (realm switch, sign-out). */
   cancel(): void;
 }
@@ -299,7 +324,7 @@ function listedUnderWay(e: unknown, unknownCodes: readonly string[] | null | und
   const x = e as HubError | null;
   return !!(x && (x.status === 404 || x.status === 409) && typeof x.code === 'string' && unknownCodes && unknownCodes.includes(x.code));
 }
-/** A definite refusal (C9: the server refused, so nothing changed): a 4xx, a 412/428 precondition refusal included, but
+/** A definite refusal (the server refused, so nothing changed): a 4xx, a 412/428 precondition refusal included, but
  *  not a 409 saying the same request is still running (STILL_RUNNING) nor a 404/409 the route lists (listedUnderWay). */
 function definiteRefusal(e: unknown, unknownCodes: readonly string[] | null | undefined): boolean {
   const x = e as HubError | null;
@@ -323,12 +348,15 @@ function withOtp(m: string, url: string, body: unknown, opts: ApiCallOpts, meta:
   const owner = sess ? sess.uid : (opts.owner ?? null);
   const bound: ApiCallOpts = { ...opts, owner };
   const held = () => (sess ? shared().holdsIdentity(sess) : !!owner && sessionUid(null) === String(owner));
+  // This change's identity at the prompt: its settle and its retry ask touch only its own checking state.
+  const op = {};
+  const settleOwn = (): void => { try { otp?.settle?.(op); } catch { /* the prompt's own */ } };
   function attempt(extra?: Record<string, string>): Promise<unknown> {
     // A bodyless change stays bodyless until the prompt adds its code.
     const b = extra ? Object.assign({}, (body as object) || {}, extra) : body;
     // The prompt shows "checking" from the code's submit until this attempt settles; every way out of an
     // attempt that carried a code settles it, except asking again (which replaces the checking state).
-    const settled = (): void => { if (extra) { try { otp?.settle?.(); } catch { /* the prompt's own */ } } };
+    const settled = (): void => { if (extra) settleOwn(); };
     return boundedCall(m, url, b, bound, meta).then((v) => { settled(); return v; }, (e: unknown) => {
       // Only a definite refusal can start the prompt or a retry (challenges come as 400, 401 or 403: the token mint
       // and the token gate answer 400 OTP_REQUIRED, for example). Any other answer (a 5xx, a 2xx, none, a 404/409 the
@@ -340,12 +368,12 @@ function withOtp(m: string, url: string, body: unknown, opts: ApiCallOpts, meta:
       if (typeof opts.alive === 'function' && !opts.alive()) { settled(); throw { cancelled: true }; }
       if (!held()) { settled(); throw shared().supersededAuthError(); }
       if (!otp) throw { cancelled: true };
-      return otp.ask({ retry: !!extra }).then((code) => {
+      return otp.ask({ retry: !!extra, op }).then((code) => {
         if (!code) throw { cancelled: true };
         // The prompt can stay open for minutes (a sleeping tab): the caller's liveness is read again before the
         // code goes out, not only before the prompt.
-        if (typeof opts.alive === 'function' && !opts.alive()) { try { otp?.settle?.(); } catch { /* the prompt's own */ } throw { cancelled: true }; }
-        if (!held()) { try { otp?.settle?.(); } catch { /* the prompt's own */ } throw shared().supersededAuthError(); }
+        if (typeof opts.alive === 'function' && !opts.alive()) { settleOwn(); throw { cancelled: true }; }
+        if (!held()) { settleOwn(); throw shared().supersededAuthError(); }
         return attempt({ otp_code: code });
       });
     });
@@ -560,9 +588,21 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
     // (the unknown outcome of a change that went out, an unsent refusal of one that did not), never a different failure.
     const err = readable(err0) ? err0 : rejection('unreachable', 0, 'NETWORK');
     const ban = bannedError(err);
+    // The Hoody API under maintenance (503 API_MAINTENANCE): its gate answers before any handler runs, so a change
+    // that went out with that answer was not applied. Read on the raw answer, before a secret route's scrub.
+    const hoody = scope === 'base' || scope === 'realm';
+    const maint = hoody && maintenanceError(err);
     // `sent` is authoritative (it spans 2FA resubmits and internal retries). The error is copied, never
     // marked in place: a refresh rejection is shared between callers.
     let e = sentAs(err, !sent) as HubError;
+    if (maint && sent && e && typeof e === 'object') e.notApplied = true;
+    // A Hoody API route's refuses code (routes.ts): the API answers it before any change, a 5xx included.
+    if (hoody && sent && e && typeof e === 'object' && route.refuses && typeof e.code === 'string' && route.refuses.includes(e.code)) e.notApplied = true;
+    // Any Hoody API 503, sent or not, whatever its code: the status read says whether it is maintenance (the panel).
+    // The answer keeps its own outcome below (another code's 503 on a sent change stays pending, unless the route refuses it).
+    if (hoody && maintenanceHandler && e && typeof e === 'object' && e.status === 503) {
+      try { maintenanceHandler(maint ? 'maintenance' : 'unavailable'); } catch { /* the handler's own */ }
+    }
     // The answer as it came: the token refusal decides on it (a secret route's scrub below drops its code and
     // message), and returns only the scrubbed copy plus the leaf it names.
     const raw = e;
@@ -572,7 +612,7 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
       const wait = lockoutSeconds(e);
       if (wait !== undefined) e.retryAfter = wait;
     }
-    if (secret && e && typeof e === 'object') e = bareRejection(e, codes, route.unknownCodes);
+    if (secret && e && typeof e === 'object') e = bareRejection(e, codes, route.unknownCodes, scrub ? null : route.jobIdOn);
     // A 404 or 409 the route names in unknownCodes: the change may still be under way, so pending like an unknown outcome.
     const underWay = listedUnderWay(e, route.unknownCodes);
     // A cancel (the 2FA prompt answered Cancel) or a framed refusal means nothing was applied only while the

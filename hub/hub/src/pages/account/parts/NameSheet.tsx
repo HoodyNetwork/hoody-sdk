@@ -1,5 +1,5 @@
 // Change the display name, in a drawer. The name is judged before it is sent (empty, too long, unchanged); a change
-// whose outcome is unknown locks the drawer (Check again reads the profile back, nothing is resent, C9).
+// whose outcome is unknown locks the drawer (Check again reads the profile back, nothing is resent).
 import { Button, Drawer, DrawerCancel, OutcomeBanner, TextField, useStrings } from '@kit';
 import { useState } from 'react';
 import { pressContext, useArmedHolds, useProfile, useRename } from '../data';
@@ -38,7 +38,10 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
   // The last Start over found its holds already replaced or freed: nothing was dismissed.
   const [nothing, setNothing] = useState(false);
   // The holds the warning was shown over: a press frees those, not what core holds by then.
-  const armed = useArmedHolds(unsure, rename.heldNow);
+  const armed = useArmedHolds(unsure, rename.heldNow, undefined, () => locks.version('name'));
+  // The holds and the page lock version the warning was shown over, taken in this render: the kit's question keeps the
+  // Stop tracking of the render it was opened in, so its confirm frees exactly these.
+  const shownRows = armed.token(), shownV = armed.version();
 
   const close = () => {
     setValue(null);
@@ -129,15 +132,14 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
             known={unsure ? t('check.unknown') : t('err.pending')}
             checkLine={unsure ? t('check.checkLine') : undefined}
             stopLine={unsure ? t('check.stopLine') : undefined}
-            actions={
-              unsure ? (
-                <Button
-                  size="sm"
-                  onPress={() => {
-                    // The warned Stop tracking: frees the shown hold in the context it was pressed in, and only the lock
-                    // version it was pressed over.
-                    const at = pressContext(), v = locks.version('name');
-                    void rename.dismissRows(armed.shown()).then((freed) => {
+            // The warned Stop tracking (the kit asks first): frees the shown hold in the context it was confirmed in,
+            // and only the lock version the warning was shown over.
+            attempt={shownRows}
+            onDismiss={
+              unsure && shownRows
+                ? () => {
+                    const at = pressContext(), v = shownV;
+                    void rename.dismissRows(shownRows).then((freed) => {
                       if (!at.still()) return;
                       if (!freed) {
                         setNothing(true);
@@ -145,11 +147,8 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
                       }
                       if (releaseOp('name', v)) setUnsure(false);
                     });
-                  }}
-                >
-                  {t('check.startOver')}
-                </Button>
-              ) : undefined
+                  }
+                : undefined
             }
           />
         </div>

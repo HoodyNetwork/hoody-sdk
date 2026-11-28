@@ -330,7 +330,7 @@ describe('Drawer dirty guard', () => {
   });
 });
 
-describe('Drawer in flight (C9)', () => {
+describe('Drawer in flight', () => {
   it('busy: ×, Esc, scrim and Cancel do not close it', async () => {
     await inRouter(() => <EditDrawer busy />);
     expect(button('Cancel')).toBeDisabled();
@@ -504,7 +504,7 @@ describe('Dialog', () => {
     expect(change).not.toHaveBeenCalled();
   });
 
-  it('pending (C9) locks the primary and offers a read-only check; Enter cannot resend', async () => {
+  it('pending locks the primary and offers a read-only check; Enter cannot resend', async () => {
     const onPrimary = vi.fn();
     const onCheck = vi.fn();
     await inRouter(() => (

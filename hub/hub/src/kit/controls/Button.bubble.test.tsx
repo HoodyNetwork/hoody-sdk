@@ -148,7 +148,7 @@ describe('Button has no size lg', () => {
   });
 });
 
-describe('Link nav touch box (3.4)', () => {
+describe('Link nav touch box', () => {
   const coarse = /@media \(pointer: coarse\)\s*\{([\s\S]*?)\n\}/.exec(link)![1]!;
   it('on a coarse pointer a nav link is a 44px box, centred, at zero specificity', () => {
     const body = rule(coarse, NAV_BOX);
@@ -184,8 +184,8 @@ describe('Link nav touch box (3.4)', () => {
     expect(fact.className).toMatch(/\bnav\b/);
     expect(fact.hasAttribute('data-in-text')).toBe(false);
   });
-  it('AskPanel keeps nav on its standalone agent link; running-text links (NoteFrame, Scripts meta lines) are inline', () => {
-    expect(readFileSync(join(SRC, 'ask/AskPanel.tsx'), 'utf8')).toMatch(/<Link href=\{agentUrl\} variant="nav"/);
+  it('AskPanel keeps nav on its standalone Agents link; running-text links (NoteFrame, Scripts meta lines) are inline', () => {
+    expect(readFileSync(join(SRC, 'ask/AskPanel.tsx'), 'utf8')).toMatch(/toPage\('ai', aiLinks\.agents, t\('ask\.openAgents'\), \{ variant: 'nav'/);
     expect(readFileSync(join(SRC, 'pages/notes/parts/NoteFrame.tsx'), 'utf8')).toMatch(/<Link href=\{tabUrl\} variant="inline"/);
     // The kit ComputerLink is inline unless a call asks for nav: the two meta-line calls ask for nothing.
     expect(readFileSync(join(SRC, 'pages/scripts/parts/Detail.tsx'), 'utf8')).toMatch(/<ComputerLink (?![^>]*variant="nav")[^>]*\/>/);

@@ -39,7 +39,7 @@ test('after a code is made the focus is back in the New code field, and the next
   expect((await one('textbox', FIELD)).value).toBe('');
   expect((await one('button', strings['create.action'])).states.disabled).toBe(true);
 
-  // The defect: before the fix nothing had the focus here (focusedNode null).
+  // The code field has the focus here.
   expect(focusedNode(tree())?.role).toBe('textbox');
   expect(focusedNode(tree())?.name).toBe(FIELD);
   await s.keys.type('next');

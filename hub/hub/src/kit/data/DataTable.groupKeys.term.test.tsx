@@ -152,9 +152,9 @@ test('a group opened above the cursor row keeps its focused header drawn, and �
 test('↓ and ↑ on a later header of a group in a grouped view step from that header, not from the first one', async () => {
   const data: Row[] = [{ id: 'a1', name: 'row-a1', state: 'one' }, { id: 'b1', name: 'row-b1', state: 'two' }, { id: 'a2', name: 'row-a2', state: 'one' }];
   const view = {
-    rows: data, hasData: true, isLoading: false, isRefreshing: false, error: undefined, searchable: false, chips: [], q: '', setQ: () => {},
+    rows: data, matchedRows: data, rowOffset: 0, hasData: true, isLoading: false, isRefreshing: false, error: undefined, searchable: false, chips: [], q: '', setQ: () => {},
     sort: undefined, setSort: () => {}, matched: data.length, total: data.length, canShowMore: false, showMore: () => {},
-    selected: new Set<string>(), setSelected: () => {}, activeId: undefined, open: () => {}, getRowId: (r: Row) => r.id,
+    selected: new Set<string>(), selectedRows: [], setSelected: () => {}, activeId: undefined, open: () => {}, getRowId: (r: Row) => r.id,
     contextKey: 'k', groups: [{ id: 'one', label: 'alpha', count: 2 }, { id: 'two', label: 'beta', count: 1 }], groupOf: (r: Row) => r.state,
   };
   const t = await drawTest(<FocusRoot><Routed><DataTable label="Things" view={view as never} columns={columns} /></Routed></FocusRoot>, { width: 50, height: 14 });

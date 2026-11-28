@@ -1,7 +1,7 @@
 // The read-only actions' pure rules (ro.ts) and requests (ro.routes.ts).
 import { describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
-import { FIND_CAP, fileLink, findQuery, foundOf, imageDataUrl, previewKind, textOf } from './ro';
+import { FIND_CAP, TEXT_ASK, TEXT_LINES, fileLink, findQuery, foundOf, imageDataUrl, previewKind, textOf, textPreview } from './ro';
 import * as roRoutes from './ro.routes';
 import { previewProblem } from './ro.data';
 
@@ -144,5 +144,23 @@ describe('read-only routes', () => {
   });
   it('bounds a search answer', () => {
     for (const r of roRoutes.findRoutes) expect(r.maxBytes).toBe(roRoutes.FIND_BYTES);
+  });
+});
+
+describe('textPreview', () => {
+  const file = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n') + '\n';
+  it('asks one line past what it shows', () => {
+    expect(TEXT_ASK).toBe(`1-${TEXT_LINES + 1}`);
+  });
+  it('a file of exactly TEXT_LINES lines is whole: no "rest" footer', () => {
+    expect(textPreview(file(TEXT_LINES))).toMatchObject({ lines: TEXT_LINES, more: false });
+  });
+  it('a file with one line more shows TEXT_LINES lines and says there is more', () => {
+    const p = textPreview(file(TEXT_LINES + 1));
+    expect(p).toMatchObject({ lines: TEXT_LINES, more: true });
+    expect(p.text.split('\n').at(-1)).toBe(`line ${TEXT_LINES}`);
+  });
+  it('an empty file has no lines', () => {
+    expect(textPreview('')).toEqual({ text: '', lines: 0, more: false });
   });
 });

@@ -1,0 +1,18 @@
+{
+  "pause.description": "一時停止すると、すべてのレルムで{{computer}}上のエージェントが次の手順に入る前に止まります。送信したメッセージは受け付けられ、処理を待ちます。実行中の手順は完了まで進みます。シェルジョブは実行を続けます。キャンセルされる処理はありません。",
+  "pause.pause": "エージェントを一時停止",
+  "pause.pausing": "一時停止中…",
+  "pause.resume": "再開",
+  "pause.resuming": "再開中…",
+  "pause.strip": "一時停止中（次の手順に入る前に待機）",
+  "pause.band": "{{computer}}のエージェントは一時停止中です。送信したメッセージは受け付けられ、再開まで処理を待ちます。",
+  "pause.unsure": "最後の変更への応答が届かず、{{computer}}のエージェントは一時停止している可能性があります。状態を確認中です。",
+  "pause.unsureStrip": "一時停止の可能性あり",
+  "pause.checkAgain": "再確認",
+  "pause.readFailed": "{{computer}}のエージェントが一時停止中か確認できませんでした。",
+  "pause.readFailedStrip": "一時停止の状態不明",
+  "pause.tryAgain": "再試行",
+  "pause.setFailed": "エージェントが拒否したため、変更は適用されませんでした（{{code}}）。",
+  "pause.setFailedNoCode": "エージェントが拒否したため、変更は適用されませんでした。",
+  "pause.refusedStrip": "変更は拒否されました（何も変更されていません）"
+}

@@ -161,14 +161,22 @@ describe('the plate', () => {
     expect(button.indexOf('.primary[data-hovered]')).toBeGreaterThan(button.indexOf('.button[data-pressed]'));
   });
 
-  it('disabled is the one recipe, --ctl-off-opacity; a disabled primary drops to the grey plate', () => {
+  it('disabled is the one recipe, --ctl-off-opacity; a disabled primary drops to its off plate (the grey plate in light, none in dark)', () => {
     const off = rule(button, ".button[data-disabled],\n.button[aria-disabled='true']:not([data-pending])");
     expect(decl(off, 'opacity')).toBe('var(--ctl-off-opacity)');
     expect(decl(root, '--ctl-off-opacity')).toBe('0.5');
     expect(declaring(all, (p) => p === 'opacity').map((d) => d.split(' | ')[0])).toEqual([".button[data-disabled], .button[aria-disabled='true']:not([data-pending])", 'from']);
     const sel = ".primary:is([data-disabled], [aria-disabled='true']):not([data-pending])";
     const primaryOff = rule(button, sel);
-    expect([decl(primaryOff, '--plate'), decl(primaryOff, '--plate-line'), decl(primaryOff, 'color')]).toEqual(['var(--hx-btn-plate)', 'var(--hx-btn-line)', 'var(--hx-btn-text)']);
+    expect([decl(primaryOff, '--plate'), decl(primaryOff, '--plate-line'), decl(primaryOff, 'color')]).toEqual(['var(--hx-btn-off-plate)', 'var(--hx-btn-off-line)', 'var(--hx-btn-off-text)']);
+    // Light: the off tokens are the grey plate, its line and text. Dark: no plate, the faint line and muted text, so a
+    // disabled primary does not read as an enabled secondary on a dark page.
+    // The light plate is the grey plate's own value (a plate token of its own: the contrast inventory lists it).
+    expect(decl(root, '--hx-btn-off-plate')).toBe(decl(root, '--hx-btn-plate'));
+    expect([decl(root, '--hx-btn-off-line'), decl(root, '--hx-btn-off-text')]).toEqual(['var(--hx-btn-line)', 'var(--hx-btn-text)']);
+    const dark = rule(tokens, ':root[data-hx-theme="dark"]');
+    expect([decl(dark, '--hx-btn-off-plate'), decl(dark, '--hx-btn-off-line'), decl(dark, '--hx-btn-off-text')]).toEqual(['transparent', 'var(--hx-line-2)', 'var(--hx-muted)']);
+    expect(decl(dark, '--ctl-off-opacity')).toBeUndefined();
     // After the primary's own state rules, so it wins at equal weight.
     expect(button.indexOf(sel)).toBeGreaterThan(button.indexOf('.primary[data-pressed]'));
   });
@@ -182,7 +190,11 @@ describe('sizes', () => {
     expect(decl(root, '--btn-pad-icon')).toBe('var(--sp-4)');
     expect(decl(root, '--btn-gap')).toBe('var(--sp-2)');
     // Declared once, on :root: compact density and a coarse pointer never name a button token (the Button floors itself).
-    expect(tokens.match(/--btn-[\w-]+\s*:/g)).toHaveLength(root.match(/--btn-[\w-]+\s*:/g)!.length);
+    // One rule beside :root names one: Arabic takes the label's tracking off (AGENTS.md "Right to left"), nothing else.
+    const arabic = /:lang\(ar\)\s*\{([^}]*)\}/.exec(tokens)![1]!;
+    expect(arabic.match(/--btn-[\w-]+\s*:/g)).toEqual(['--btn-tracking:']);
+    expect(decl(arabic, '--btn-tracking')).toBe('normal');
+    expect(tokens.match(/--btn-[\w-]+\s*:/g)).toHaveLength(root.match(/--btn-[\w-]+\s*:/g)!.length + 1);
     const compact = /\[data-density="compact"\]\s*\{([^}]*)\}/.exec(tokens)![1]!;
     expect(compact).not.toMatch(/--btn-/);
   });

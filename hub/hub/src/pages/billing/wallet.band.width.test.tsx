@@ -1,6 +1,7 @@
 // Vitest: at any page width the page shows exactly one Add funds and the wallet band none (a copy in the
-// band would make two on narrower pages). The one left is the page header's: a header button on wide content,
-// the floating button on phone-width content (the kit header switches by its own measured width, driven here).
+// band would make two on narrower pages). The one left is the page header's, at every width: on phone-width content too
+// it stays in the header (primaryAsFab: false), since a floating button would cover the Subscriptions toolbar.
+// The kit header measures its own width, driven here.
 // The real layout widths are proved by page.spec.ts.
 import { act } from '@testing-library/react';
 import { renderPage, waitFor, within } from '@app/testing';
@@ -62,17 +63,19 @@ describe('one Add funds at every page width', () => {
     once(band, true);
   });
 
-  it('phone-width content: the floating button instead, still one', async () => {
+  it('phone-width content: still the header button, no floating one', async () => {
     layout.width = 390;
     const band = await up();
-    await waitFor(() => once(band, false));
+    await waitFor(() => once(band, true));
+    expect(document.querySelector('[data-hub-fab]')).toBeNull();
   });
 
   it('a resize either way keeps one', async () => {
     const band = await up();
     once(band, true);
     await resize(390);
-    await waitFor(() => once(band, false));
+    await waitFor(() => once(band, true));
+    expect(document.querySelector('[data-hub-fab]')).toBeNull();
     await resize(1200);
     await waitFor(() => once(band, true));
   });

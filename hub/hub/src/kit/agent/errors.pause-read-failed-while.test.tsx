@@ -1,5 +1,5 @@
 // A pause read that failed is shown (never a running Pause, never paused), a refused
-// change has Details, and an unknown decision reads "may have gone through" (C9 words).
+// change has Details, and an unknown decision reads "may have gone through" (unknown-outcome words).
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { agent } from '@core';
@@ -56,7 +56,7 @@ describe('Pause: a read that failed while the state is unknown', () => {
   });
 });
 
-describe('C9 words for an unknown decision', () => {
+describe('unknown-outcome words for an unknown decision', () => {
   it('Details: "may have gone through", never "may not"', () => {
     expect(details['det.unsure']).toContain('may have gone through');
     expect(details['det.unsure']).not.toContain('may not');

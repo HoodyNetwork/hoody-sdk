@@ -58,6 +58,45 @@ describe('the Versions panel', () => {
   });
 });
 
+describe('a version list that could not be read', () => {
+  const failed = (data: Version[] | undefined) => ({ ...edWith([]), versions: { isPending: false, isError: true, error: { kind: 'network' }, data, refetch: () => { refetches++; } } }) as unknown as EditorState;
+  let refetches = 0;
+  for (const data of [undefined, [] as Version[]]) {
+    it(`says it could not be read, with Try again, never "no saved versions" (data ${data ? '[]' : 'undefined'})`, async () => {
+      refetches = 0;
+      render(<CodeTab item={item} comp={comp} ed={failed(data)} />);
+      expect(within(panel()).queryByText(strings['versions.empty'])).toBeNull();
+      expect(within(panel()).getByText(strings['versions.readFailed'])).toBeTruthy();
+      within(panel()).getByRole('button', { name: strings['versions.retry'] }).click();
+      expect(refetches).toBe(1);
+    });
+  }
+});
+
+describe('a refresh that failed after rows were read', () => {
+  it('shows the error and Try again above the rows it kept', () => {
+    let refetches = 0;
+    const ed = { ...edWith(VERSIONS), versions: { isPending: false, isError: true, error: { kind: 'network' }, data: VERSIONS, refetch: () => { refetches++; } } } as unknown as EditorState;
+    render(<CodeTab item={item} comp={comp} ed={ed} />);
+    expect(within(panel()).getByText(strings['versions.readFailed'])).toBeTruthy();
+    expect(rows()).toHaveLength(4);
+    within(panel()).getByRole('button', { name: strings['versions.retry'] }).click();
+    expect(refetches).toBe(1);
+  });
+});
+
+describe('the history read', () => {
+  it('a success without a readable list is a failed read, never an empty history', async () => {
+    const { sourceTable } = await import('./data');
+    const select = (sourceTable.reads as unknown as Record<string, { select: (raw: unknown, p: { id: string }) => unknown }>).versions!.select;
+    expect(select({ versions: [] }, { id: 'x' })).toEqual({ x: [] });
+    expect(select({ versions: [VERSIONS[0]] }, { id: 'x' })).toEqual({ x: [VERSIONS[0]] });
+    for (const bad of [{}, null, { versions: null }, { versions: {} }, { items: [] }, { versions: [{ savedAt: 'x' }] }, { versions: [{ version: 'v' }] }, { versions: [null] }, { versions: [{ version: '', savedAt: '2026-11-16T11:56:00Z' }] }, { versions: [{ version: 'h-mwiqexlc-da26aefe', savedAt: 'invalid' }] }, { versions: [{ version: 'a b', savedAt: '2026-11-16T11:56:00Z' }] }, { versions: [{ version: -1, savedAt: '2026-11-16T11:56:00Z' }] }, { versions: [{ version: 'h-mwiqexlc-da26aefe', savedAt: '2026-11-16T11:56:00Z' }, { version: '', savedAt: '' }] }]) {
+      expect(() => select(bad, { id: 'x' })).toThrow();
+    }
+  });
+});
+
 describe('versionMeta', () => {
   it('takes a real size, and nothing else', () => {
     expect(versionMeta({ version: 'h-a-00000000', savedAt: '', size: 10 })).toEqual([formatBytes(10)]);

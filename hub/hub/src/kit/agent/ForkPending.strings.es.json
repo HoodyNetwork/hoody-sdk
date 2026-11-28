@@ -1,0 +1,14 @@
+{
+  "fp.title": "Bifurcación desde la respuesta {{n}}",
+  "fp.titleWhole": "Bifurcación de este chat",
+  "fp.titleBad": "Bifurcación (detalles ilegibles)",
+  "fp.making": "Bifurcando…",
+  "fp.unconfirmed": "Aún sin confirmar.",
+  "fp.checking": "Revisando…",
+  "fp.result": "{{title}}: revisado",
+  "fp.check": "Volver a revisar",
+  "fp.hide": "Ocultar",
+  "fp.hidden": "Oculto",
+  "fp.more": "Sobre las bifurcaciones sin confirmar",
+  "fp.elsewhere": "{{computer}} · {{realm}}: {{n}} sin confirmar"
+}

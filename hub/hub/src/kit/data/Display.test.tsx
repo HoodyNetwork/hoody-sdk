@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ContextLine, Facts, Monogram, StatStrip, StatusPill, Tag } from './Display';
@@ -33,6 +35,38 @@ describe('StatusPill', () => {
     );
     expect(screen.getByText('Waiting for you')).toBeInTheDocument();
     expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('live: the dot pulses (a class on the hidden dot); the word is still the whole state, and no dot means no pulse', () => {
+    const { container } = render(
+      <>
+        <StatusPill tone="accent" dot live>
+          On the list
+        </StatusPill>
+        <StatusPill tone="accent" dot>
+          Running
+        </StatusPill>
+        <StatusPill tone="accent" live>
+          New
+        </StatusPill>
+      </>,
+    );
+    const dots = [...container.querySelectorAll('[aria-hidden="true"]')];
+    expect(dots).toHaveLength(2);
+    expect(dots[0]?.className).toMatch(/dotLive/);
+    expect(dots[1]?.className).not.toMatch(/dotLive/);
+    expect(screen.getByText('On the list').textContent).toBe('On the list');
+    expect(container.querySelector('[style], [role="progressbar"], [aria-busy]')).toBeNull();
+  });
+
+  it('live CSS: the pulse is a copy that fades, the dot itself never dims, and reduced motion and performance mode stop it', () => {
+    const css = readFileSync(join(__dirname, 'Display.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.dotLive::after \{[^}]*background: var\(--tone-dot\);[^}]*animation: pill-live calc\(3 \* var\(--dur-pulse\)\) var\(--ease-out\) infinite;/);
+    expect(css).not.toMatch(/\.dotLive \{[^}]*(animation|opacity)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.dotLive::after \{\s*animation: none;/);
+    // Performance mode by presence of the attribute, whatever its value; the copy then rests hidden (opacity 0).
+    expect(css).toMatch(/:root\[data-hx-perf\] \.dotLive::after \{\s*animation: none;/);
+    expect(css).toMatch(/\.dotLive::after \{[^}]*opacity: 0;/);
   });
 });
 

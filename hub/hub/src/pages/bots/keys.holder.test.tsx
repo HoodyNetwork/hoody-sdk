@@ -52,7 +52,7 @@ function drawer(editing: LinkKey | null) {
   const edit = vi.fn(async () => ({ outcome: 'done' as const }));
   const onClose = vi.fn();
   bootFixtureCore({ rules: [] });
-  render(<KeyDrawer open onClose={onClose} editing={editing} mint={change(mint as never)} edit={change(edit as never)} />, { wrapper: CoreQueryProvider });
+  render(<KeyDrawer open linkId="L1" onClose={onClose} editing={editing} mint={change(mint as never)} edit={change(edit as never)} />, { wrapper: CoreQueryProvider });
   return { mint, edit, onClose };
 }
 const notesField = () => screen.getByLabelText(strings['keyForm.notes']) as HTMLTextAreaElement;
@@ -96,6 +96,8 @@ describe('the key drawer', () => {
     const { edit } = drawer(key);
     await userEvent.type(field(), 'x');
     await userEvent.type(field(), '{Backspace}');
+    // An edit sends only changed fields: change the name so there is an edit to send.
+    await userEvent.type(screen.getByLabelText(strings['keyForm.name']), '2');
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
     expect('holderNote' in (edit.mock.calls[0] as unknown as [{ fields: Record<string, unknown> }])[0].fields).toBe(false);

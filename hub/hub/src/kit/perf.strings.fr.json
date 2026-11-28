@@ -1,0 +1,8 @@
+{
+  "perf.label": "Mode performance",
+  "perf.help": "Désactive les ombres, les animations et les transitions dans ce navigateur. Les pages s’affichent plus vite et rien ne bouge tout seul.",
+  "perf.on": "Mode performance activé",
+  "perf.off": "Mode performance désactivé",
+  "perf.undo": "Annuler",
+  "perf.notKept": "Ce navigateur ne peut pas enregistrer le réglage. Il reste actif jusqu’au rechargement de cet onglet."
+}

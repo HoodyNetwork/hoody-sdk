@@ -28,11 +28,18 @@ const made = new Map<string, Row[]>();
 let revealed = false;
 /** Tests: the VM program lists the state's held-back rows from now on, while the page still shows its earlier list. */
 export function revealHiddenVms(): void { revealed = true; }
+/** Tests: VMs replaced under their name since the page read them (name: the new VM's id), in every state. */
+const replaced = new Map<string, string>();
+export function replaceCreateVm(name: string, vmId: string): void { replaced.set(name, vmId); }
+/** Tests: while `wait` is set, a create is answered only once it settles (a create still out). */
+export const createGate: { wait: Promise<void> | null } = { wait: null };
 /** Tests: forget every create a state answered. */
 export function resetCreateFixtures(): void {
   createLog.length = 0;
   made.clear();
   revealed = false;
+  replaced.clear();
+  createGate.wait = null;
 }
 
 function vmError(code: string, message: string) { return { error: { code, message, retryable: false } }; }
@@ -56,12 +63,13 @@ interface CreateSpec extends WorldSpec {
 
 function state(key: string, s: CreateSpec): FixtureRule[] {
   const base = s.vms ?? VMS.details;
-  const held = (): Row[] => [...base, ...(revealed ? s.hidden ?? [] : [])];
+  const held = (): Row[] => [...base, ...(revealed ? s.hidden ?? [] : [])].map((r) => (replaced.has(String(r.name)) ? { ...r, vm_id: replaced.get(String(r.name)) } : r));
   const all = (): Row[] => [...held().filter((b) => !(made.get(key) ?? []).some((m) => m.name === b.name)), ...(made.get(key) ?? [])];
   return [
     reply(routes.isos, () => s.images ?? answers.ok(IMAGES)),
-    reply(routes.vmCreate, (req) => {
+    reply(routes.vmCreate, async (req) => {
       createLog.push(req.body);
+      if (createGate.wait) await createGate.wait;
       const body = (req.body ?? {}) as Row;
       const mine = made.get(key) ?? [];
       const row: Row = { name: body.name, vm_id: newId(mine.length + 1), state: 'Creating', seq: 1, progress: { phase: 'importing', bytes_done: 1 * GIB, bytes_total: 20 * GIB } };
@@ -125,6 +133,8 @@ export function states(): Record<string, FixtureRule[]> { return {
   'create-stale-unread': state('create-stale-unread', { answer: accepted, lands: true, listAfterReveal: { status: 500, body: vmError('StorageFailed', 'the VM list could not be read') } }),
   // Two computers (shown with realm 'all'); a lost create whose create then failed, as create-lost-failed.
   'create-two': [twoComputers(), ...state('create-two', { answer: () => answers.lost(), lands: 'failed' })],
+  // Two computers (shown with realm 'all'); every create is accepted.
+  'create-two-ok': [twoComputers(), ...state('create-two-ok', { answer: accepted, lands: true })],
   // No VM yet and an empty image store.
   'create-first': state('create-first', { answer: accepted, lands: true, vms: [], caps: answers.ok(CAPS.idle), images: answers.ok([]) }),
 }; }

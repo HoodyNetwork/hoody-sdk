@@ -145,6 +145,31 @@ describe('useLockedChange dismissOne(identity)', () => {
     expect(mine.state).toBe('pending');
   });
 
+  it('a held change that records no identity is freed by the token of the send that was shown, and only that one', async () => {
+    boot();
+    queryClient.clear();
+    onFetch((c) => (c.method === 'PATCH' ? { status: 502, body: {} } : { status: 200, body: { data: [] } }));
+    let mine!: LockedChange<V, unknown>;
+    function Probe() {
+      useQuery({ queryKey: KEY(), queryFn: () => api(list, { ctx: capture() }), retry: false });
+      mine = useLockedChange(send, [isList], 'test.one.bytoken', { lock: 'test.one.bytoken', lockKey: (v) => ({ computer: v.computer }), identity: () => undefined });
+      return null;
+    }
+    render(<Probe />, { wrapper: wrap });
+    await act(flush);
+    await act(async () => { await mine.run({ computer: 'atlas', op: 'o1' }); await flush(); });
+    const shown = mine.held();
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.identity).toBeUndefined();
+    let ok = true;
+    await act(async () => { ok = await mine.dismissOne(undefined, { hold: 'not-that-send' }); await microFlush(); });
+    expect(ok).toBe(false);
+    expect(mine.state).toBe('pending');
+    await act(async () => { ok = await mine.dismissOne(undefined, { hold: shown[0]!.hold }); await microFlush(); });
+    expect(ok).toBe(true);
+    expect(mine.state).toBe('free');
+  });
+
   it('it is the person\'s warned Dismiss: it frees even over a send stamp another tab renewed (a plain free would not)', async () => {
     boot();
     queryClient.clear();

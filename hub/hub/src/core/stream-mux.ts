@@ -158,6 +158,8 @@ function connect(g: Group): boolean {
   const t = g.input.target || g.ctx.target;
   if (g.handle && t && !routingAllows(t.container.id, t.container.server_name)) {
     for (const m of [...g.members.values()]) if (!m.done && m.conn !== g.conn) finish(g, m, refusal('NO_AGENT_URL'));
+    // The group goes on for the members its connection carries: its rank is theirs again, not a refused joiner's.
+    rerank(g);
     return true;
   }
   const n = ++g.conn;

@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "Période de 5 h",
+  "rl.window.seven_day": "Période hebdomadaire",
+  "rl.window.seven_day_opus": "Période hebdomadaire Opus",
+  "rl.window.seven_day_sonnet": "Période hebdomadaire Sonnet",
+  "rl.window.seven_day_overage_included": "Période hebdomadaire Fable",
+  "rl.window.overage": "Crédit d’utilisation",
+  "rl.used": "{{window}} {{percent}} %",
+  "rl.usedResets": "{{window}} {{percent}} % · réinitialisation prévue {{at}}",
+  "rl.resets": "{{window}} · réinitialisation prévue {{at}}",
+  "rl.usedUp": "{{window}} : quota épuisé",
+  "rl.usedUpResets": "{{window}} : quota épuisé · réinitialisation prévue {{at}}"
+}

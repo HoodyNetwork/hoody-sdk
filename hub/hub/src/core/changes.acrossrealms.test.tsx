@@ -1,4 +1,4 @@
-// Two C9 gaps of acrossRealms locks:
+// Two unknown-outcome gaps of acrossRealms locks:
 // (1) a refused repeat press reads back in the realm the held send was made in, never the press's realm: a remove
 //     whose proof is "the computer is absent" must not be proved by a realm view that never listed it;
 // (2) a hold filed under the old realm-scoped id (sent before the definition turned acrossRealms) still holds
@@ -42,7 +42,7 @@ async function flush(): Promise<void> { for (let i = 0; i < 20; i++) await settl
 beforeEach(() => { boot({ realm: R1 }); queryClient.clear(); serve(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-describe('acrossRealms gap 1: a refused press reads back in the held send\'s realm', () => {
+describe('acrossRealms: a refused press reads back in the held send\'s realm', () => {
   it('defineMutation: a remove pending from R1, pressed again in R2, stays held (R2\'s list never showed it)', async () => {
     const m = defineMutation<{ id: string }>(remove, { input: (v) => ({ params: { id: v.id } }), lockKey: (v) => v.id, reads: [containers], proves: absent, lock: 'ar-gap.q', acrossRealms: true });
     // The definition's run(): a refused press re-reads (query.ts run).
@@ -103,7 +103,7 @@ async function afterDeploy(): Promise<{ C: typeof C; query: typeof Q; routes: ty
   return { C: C2, query: await import('./query'), routes: await import('./routes'), env };
 }
 
-describe('acrossRealms gap 2: a hold filed under the old realm-scoped id still holds after the switch', () => {
+describe('acrossRealms: a hold filed under the old realm-scoped id still holds after the switch', () => {
   it('a remove pending before the deploy is refused after it (never sent twice) and shown as held', async () => {
     const before = defineMutation<{ id: string }>(remove, { input: (v) => ({ params: { id: v.id } }), lockKey: (v) => v.id, lock: 'ar-gap.legacy' });
     const { result } = renderHook(() => before.use(), { wrapper: wrap });

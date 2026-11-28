@@ -1,5 +1,5 @@
 // Computer firewall: the Hoody API's firewall routes and their core table, apart from data.ts.
-// Changes are sent once and never retried (C9): a lost answer is held until a fresh read of the computer's rules
+// Changes are sent once and never retried: a lost answer is held until a fresh read of the computer's rules
 // proves it (parts/Firewall.logic.ts *Proved) or its sender dismisses that hold after a warning.
 // One lock for every firewall change of a computer; the lock key adds the rule, so changes of different rules can
 // run side by side while a second change of the same rule waits. A reset names no rule and the page lets it go only

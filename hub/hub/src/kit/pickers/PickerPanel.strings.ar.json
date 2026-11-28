@@ -1,0 +1,22 @@
+{
+  "pp.search": "بحث",
+  "pp.actions": "إجراءات الاختيار",
+  "pp.selected_zero": "لا عناصر محددة",
+  "pp.selected_one": "عنصر واحد محدد",
+  "pp.selected_two": "عنصران محددان",
+  "pp.selected_few": "المحدد: {{count}}",
+  "pp.selected_many": "المحدد: {{count}}",
+  "pp.selected_other": "المحدد: {{count}}",
+  "pp.shown": "المعروض: {{shown}} من {{total}}",
+  "pp.noMatch": "لا نتائج تطابق «{{q}}».",
+  "pp.clear": "أظهر الكل",
+  "pp.groupCount": "{{title}} ({{n}})",
+  "pp.empty": "لا خيارات متاحة.",
+  "pp.error": "تعذر تحميل الخيارات.",
+  "pp.minPicked_zero": "الحد الأدنى للعناصر المحددة: 0.",
+  "pp.minPicked_one": "أبق على عنصر واحد محددا على الأقل.",
+  "pp.minPicked_two": "أبق على عنصرين محددين على الأقل.",
+  "pp.minPicked_few": "الحد الأدنى للعناصر المحددة: {{count}}.",
+  "pp.minPicked_many": "الحد الأدنى للعناصر المحددة: {{count}}.",
+  "pp.minPicked_other": "الحد الأدنى للعناصر المحددة: {{count}}."
+}

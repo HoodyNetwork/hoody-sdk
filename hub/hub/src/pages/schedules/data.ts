@@ -6,8 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useShellData } from '@kit';
 import type { OutcomeKind } from '@kit';
 import { type Call, loadSchedules } from './live';
-import type { Act, RawSchedules, SchedRow } from './logic';
-import { liveAct, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
+import { type Act, type RawSchedules, type SchedRow, tookMs } from './logic';
+import { liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
 
 export { routes } from './routes';
 import { routes } from './routes';
@@ -35,7 +35,7 @@ export function useComputerKey(): string {
   return useCurrentComputer()?.container.id ?? '';
 }
 
-/** The selected computer. `data` null: none chosen. With none chosen, `read` says whether that is known (C9: a computer
+/** The selected computer. `data` null: none chosen. With none chosen, `read` says whether that is known (a computer
  *  list not known never reads as none): 'loading' while the list is read, 'unknown' when the read failed, absent once
  *  the list is known. `retry` reads it again (the person's Try again); its promise settles when that read ends. */
 export interface ComputerRead {
@@ -124,7 +124,12 @@ function useSchedulesLive() {
       setState({ key, data: undefined, error: null, pending: !!id });
       void load();
     }
-    const t = setInterval(() => void load(), 30000);
+    // A poll never cancels this context's read still in flight (a slow load would be aborted every 30 s and never show):
+    // it starts the next read only once that one ended. The person's Refresh still starts a fresh one.
+    const t = setInterval(() => {
+      if (ac.current?.owner === load) return;
+      void load();
+    }, 30000);
     // Aborts only this context's read (the next context's refetch may already have started one) and lets it go, so a
     // setup that follows (StrictMode's replay) starts a fresh read.
     return () => {
@@ -162,6 +167,7 @@ function useHistoryFixture(row: SchedRow) {
 }
 
 const ms = (v: unknown): number => (typeof v === 'string' ? Date.parse(v) : typeof v === 'number' ? v : NaN);
+const num = (v: unknown): number | null => (Number.isFinite(ms(v)) ? ms(v) : null);
 const recs = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
 /** One schedule's past runs from its own kit: cron runs, exec history, curl jobs. Loops keep only their last fire. */
@@ -177,7 +183,7 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
         at: ms(x.started_at),
         result: x.status === 'running' ? 'running' : x.status === 'lost' ? 'lost' : x.exit_code === 0 ? 'ok' : 'failed',
         exit: typeof x.exit_code === 'number' ? x.exit_code : null,
-        tookMs: Number.isFinite(ms(x.finished_at)) ? ms(x.finished_at) - ms(x.started_at) : null,
+        tookMs: tookMs(num(x.started_at), num(x.finished_at)),
       })),
     };
   }
@@ -199,7 +205,7 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
   return { runs: [], partial: true };
 }
 
-function useHistoryLive(row: SchedRow) {
+function useHistoryLive(row: SchedRow, tick = 0) {
   const target = useCurrentComputer();
   const s = useCore();
   // Each answer names the row and generation it was read for: on the render after a row switch the old answer is not
@@ -207,9 +213,12 @@ function useHistoryLive(row: SchedRow) {
   const owner = `${s.gen}\u0001${row.key}`;
   const [st, setSt] = useState<{ owner: string; data?: { runs: HistoryRun[]; partial?: boolean }; error: unknown; pending: boolean }>({ owner, error: null, pending: true });
   const [again, setAgain] = useState(0);
+  // The list's word on the last run: a read of the list that shows a new run (Run now, a poll, Refresh) reads the history
+  // again, and so does the page's Refresh (`tick`). The runs shown stay while that read is out (same row).
+  const lastSeen = `${row.last.k}\u0001${row.last.at ?? ''}\u0001${row.last.n ?? ''}`;
   useEffect(() => {
     let alive = true;
-    setSt({ owner, error: null, pending: true });
+    setSt((p) => (p.owner === owner && p.data ? p : { owner, error: null, pending: true }));
     readHistory(row, target).then(
       (data) => alive && setSt({ owner, data, error: null, pending: false }),
       (error: unknown) => alive && setSt({ owner, error, pending: false }),
@@ -219,14 +228,15 @@ function useHistoryLive(row: SchedRow) {
     };
   // A row's identity is its key; the account, realm and computer are in the core generation.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [owner, again]);
+  }, [owner, again, lastSeen, tick]);
   if (st.owner !== owner) return { data: undefined, isPending: true, error: null, refetch: () => setAgain((n) => n + 1) };
   return { data: st.data, isPending: st.pending, error: st.error, refetch: () => setAgain((n) => n + 1) };
 }
 
-export function useHistory(row: SchedRow): { data: { runs: HistoryRun[]; partial?: boolean } | undefined; isPending: boolean; error: unknown; refetch: () => unknown } {
+/** `tick`: the page's Refresh count; a new value reads the history again. */
+export function useHistory(row: SchedRow, tick = 0): { data: { runs: HistoryRun[]; partial?: boolean } | undefined; isPending: boolean; error: unknown; refetch: () => unknown } {
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return fixtureModeActive() ? useHistoryFixture(row) : useHistoryLive(row);
+  return fixtureModeActive() ? useHistoryFixture(row) : useHistoryLive(row, tick);
 }
 
 // ── Advanced: the exact text, read on request ────────────────────────────────────────
@@ -285,7 +295,7 @@ export function useDescribe(): (expr: string) => Promise<Preview | null> {
   };
 }
 
-// ── Changes (C9: one request per press, never resent) ────────────────────────────────
+// ── Changes (one request per press, never resent) ────────────────────────────────
 
 export interface ActArgs {
   act: Act;
@@ -319,7 +329,7 @@ async function settle<V>(m: { mutateAsync: (v: V) => Promise<{ outcome: OutcomeK
   }
 }
 
-/** Sends one action. Resolves with the C9 outcome; never throws. */
+/** Sends one action. Resolves with the change outcome; never throws. */
 export function useAct(): (args: ActArgs) => Promise<ActResult> {
   const m = useFxMutation<unknown, ActArgs>('act');
   return (args) => (fixtureModeActive() ? settle(m!, args) : liveAct(args.act, args.row, args.enabled));
@@ -344,14 +354,23 @@ export function holdSave(args: SaveArgs): Promise<string | undefined> {
   return fixtureModeActive() ? Promise.resolve(undefined) : liveHoldSave(args);
 }
 
-/** Releases core's lock on a pending action: the send `hold` names, after a fresh read proved that send; without a
- *  hold, the one held now, when the person dismisses it (no proof). */
-export function settleAct(args: ActArgs, hold?: string): void {
-  if (!fixtureModeActive()) liveSettle(args.act, args.row, args.enabled, hold);
+/** Releases core's lock on a pending action: the send `hold` names, after a fresh read proved that send (no hold: nothing). */
+export function settleAct(args: ActArgs, hold: string | undefined): void {
+  if (!fixtureModeActive()) void liveSettle(args.act, args.row, args.enabled, hold);
 }
 
-/** Releases core's lock on a pending save: the send `hold` names, after a fresh read proved that send; without a hold,
- *  the one held now, when the person allows another try (no proof). */
-export function settleSave(args: SaveArgs, hold?: string): void {
-  if (!fixtureModeActive()) liveSettleSave(args, hold);
+/** Releases core's lock on a pending save: the send `hold` names, after a fresh read proved that send (no hold: nothing). */
+export function settleSave(args: SaveArgs, hold: string | undefined): void {
+  if (!fixtureModeActive()) void liveSettleSave(args, hold);
+}
+
+/** The person's warned Stop tracking of a pending action: frees exactly `hold` (the send the note was shown for), never
+ *  the one held now. True when it was let go; false without a hold or when core refused (the note stays). */
+export function dismissAct(args: ActArgs, hold: string | undefined): Promise<boolean> {
+  return fixtureModeActive() ? Promise.resolve(true) : liveDismiss(args.act, args.row, args.enabled, hold);
+}
+
+/** The person's warned allow-another-try on a pending save: frees exactly `hold`, as dismissAct does. */
+export function dismissSave(args: SaveArgs, hold: string | undefined): Promise<boolean> {
+  return fixtureModeActive() ? Promise.resolve(true) : liveDismissSave(args, hold);
 }

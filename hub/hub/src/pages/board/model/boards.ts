@@ -13,8 +13,12 @@
 //       a Bot tile {project, computer, realm, bot, name?}: one Bot on a computer, drawn by the Bots page's tile view
 //       (BotTile): realm 'global' or a 24-hex realm id, bot the Bot's id as the agent lists it.
 //       A Hub from before Bot tiles reads it as a bad tile (an empty slot) and keeps the rest of the Board.
+//       a retired tile {project, computer, retired: 'agent', session, name?} (RetiredTile): an Agent app tile an earlier
+//       Hub stored ({program: 'agent', …}). The Board no longer shows that app: the tile is kept as stored (written
+//       back in its stored shape) and drawn as a card that says so (Start a conversation, Remove), never framed.
 //     A conversation tile (AI tab) IS a web tile: {url, name?} whose address is exactly the
-//     conversation's canonical Hub link (links.ts convTileUrl). Its reference is read from the address
+//     conversation's canonical Hub link (links.ts convTileUrl). A new conversation tile (not started yet) is a web tile
+//     too, whose address is the Hub's New chat link for one computer and realm (links.ts newConvTileUrl). Its reference is read from the address
 //     (links.ts tileConv) on this Hub's own origin, never kept beside it, so one tile has one value in memory, in
 //     storage and in a two-tab merge, and a Hub tab from before conversation tiles keeps it as the web tile it is.
 //     name is the person's own label for the tile; absent, the view shows the default label.
@@ -95,6 +99,12 @@ export interface ConvRef {
   readonly sid: string;
 }
 
+/** Where a new conversation tile starts its chat: its computer by handle (as ConvRef) and the realm ('global' or a 24-hex id). */
+export interface NewConvRef {
+  readonly computer: string;
+  readonly realm: string;
+}
+
 /** One Bot on a computer: the Bots page's tile view draws it, by the Bot's key (botKeyOf). */
 export interface BotTile {
   readonly project: string;
@@ -105,13 +115,24 @@ export interface BotTile {
   readonly tid?: string;
 }
 
-export type Tile = TileRef | UrlTile | PortTile | BotTile;
+/** An Agent app tile an earlier Hub stored (see the contract): kept, drawn as a card, never framed. */
+export interface RetiredTile {
+  readonly project: string;
+  readonly computer: string;
+  readonly retired: 'agent';
+  readonly session: number;
+  readonly name?: string;
+  readonly tid?: string;
+}
+
+export type Tile = TileRef | UrlTile | PortTile | BotTile | RetiredTile;
 
 export const isProgramTile = (t: Tile | null | undefined): t is TileRef => !!t && 'program' in t;
 export const isUrlTile = (t: Tile | null | undefined): t is UrlTile => !!t && 'url' in t;
 export const isPortTile = (t: Tile | null | undefined): t is PortTile => !!t && 'protocol' in t;
 export const isBotTile = (t: Tile | null | undefined): t is BotTile => !!t && 'bot' in t;
-/** The computer a tile runs on (program, port and Bot tiles), or null for a web tile. */
+export const isRetiredTile = (t: Tile | null | undefined): t is RetiredTile => !!t && 'retired' in t;
+/** The computer a tile runs on (program, port, Bot and retired tiles), or null for a web tile. */
 export const tileComputer = (t: Tile): { project: string; computer: string } | null => ('computer' in t ? { project: t.project, computer: t.computer } : null);
 
 /** A typed web address, trimmed, when it can be a tile: an absolute http or https URL written with its `//` and a host and at most

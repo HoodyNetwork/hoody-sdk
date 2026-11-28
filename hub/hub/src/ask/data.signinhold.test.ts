@@ -24,6 +24,9 @@ beforeEach(async () => {
   onFetch((c): Reply => {
     if (isBoot(c)) return { status: 0, network: true };
     if (isStatus(c)) return { status: 200, body: status };
+    // The platform's ownership reads (asked before a key is made): TARGET is this account's own.
+    if (/\/projects\/[^/?]+(\?|$)/.test(c.url)) return { status: 200, body: { data: { id: TARGET.project.id, user_id: UID } } };
+    if (/\/computers\/[^/?]+(\?|$)/.test(c.url)) return { status: 200, body: { data: { id: TARGET.container.id, project_id: TARGET.project.id } } };
     return { status: 200, body: { data: {} } };
   });
   // The bootstrap's answer is lost and every proof read says signed out: unknown, and core holds the computer.

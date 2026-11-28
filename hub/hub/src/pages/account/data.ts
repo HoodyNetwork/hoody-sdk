@@ -10,11 +10,12 @@
 //   PUT /users/{id} {alias}                 GET /users/me/security-history?page&limit&include_failed&include_security
 //   POST /users/me/email-change             DELETE /users/me/email-change
 //   GET /ip (this browser's address as the Hoody API sees it)
-//   PUT /users/{id} {support_reply_email}
+//   PUT /users/{id} {support_reply_email}    PUT /users/{id} {updates_email}
 // And, as nobody (core's pre-sign-in calls: no session is needed or sent in a browser), the two mails an account asks
 // for its own address:   POST /auth/forgot-password   POST /auth/resend-verification
-import { alive, api, capture, computerHandle, containersRoute, coreSource, defineRoute, fixtureModeActive, holdSecret, localSetting, localWipeWarning, keepsChanges, meRoute, mintSecret, noteShownAlias, myIpRoute, onBump, removeLocalData, requestPasswordReset, resendVerification, stringOrEmpty as str, turnOffRoute, useAttemptsVersion, useChangesVersion, useLockedChange, useSecret, verifySetupRoute, type HeldRow, type HeldSecret, type LocalWipe, type LocalWipeWarning, type AccountMailResult, type WipeCheck, pageFixtures } from '@core';
-import { ipDetailsFrom, type IpDetails, type OutcomeKind } from '@kit';
+import { alive, api, capture, computerHandle, containersRoute, coreSource, defineRoute, fixtureModeActive, holdSecret, localSetting, localWipeWarning, keepsChanges, meRoute, mintSecret, noteShownAlias, myIpRoute, onBump, removeLocalData, requestPasswordReset, resendVerification, stringOrEmpty as str, turnOffRoute, useAttemptsVersion, useChangesVersion, useLockedChange, useSecret, verifySetupRoute, type HeldRow, type HeldSecret, type LocalWipe, type LocalWipeWarning, type AccountMailResult, type WipeCheck, pageFixtures, wholeFirstPage } from '@core';
+import type { OutcomeKind } from '@kit';
+import { ipDetailsFrom, type IpDetails } from '@kit/pure';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DEFAULT_AGENT_DAYS, cleanCode, isQrImage, parseDays } from './logic';
 
@@ -38,6 +39,10 @@ export interface Profile {
   hasPassword?: boolean;
   /** Whether a support reply is also emailed. Undefined: the answer did not say; the setting is then not offered. */
   supportMail?: boolean;
+  /** Whether product update and announcement emails are sent (the API reads a stored default as on). Undefined: the
+   *  answer did not say (an API that does not report it, or a session without account read); the setting is then not
+   *  offered. */
+  updatesMail?: boolean;
 }
 
 export interface TwoFactor {
@@ -89,7 +94,8 @@ export interface SetupSecrets {
 /** One computer's SSH key slot as the account page lists it (read only; the key is set on the computer). */
 export interface ComputerKey {
   id: string;
-  name: string;
+  /** The computer's name, or null when the answer names none (the view then shows the masked id, never the full one). */
+  name: string | null;
   /** The Computers page's handle (name and last four id characters), for the link. */
   handle: string;
   /** The key text, or null when the computer has none. Shown only summed up (logic.ts keySummary). */
@@ -157,6 +163,8 @@ const R = {
   rename: defineRoute({ method: 'PUT', path: '/users/:id', scope: 'base', body: ['alias'] }),
   // The support reply email preference only, as the display name's declaration carries only the name.
   supportMail: defineRoute({ method: 'PUT', path: '/users/:id', scope: 'base', body: ['support_reply_email'] }),
+  // The product updates email preference only, likewise.
+  updatesMail: defineRoute({ method: 'PUT', path: '/users/:id', scope: 'base', body: ['updates_email'] }),
   history: defineRoute({ method: 'GET', path: '/users/me/security-history', scope: 'base', query: ['page', 'limit', 'include_failed', 'include_security'] }),
   // The refusals the email change keeps by code.
   emailStart: defineRoute({
@@ -205,17 +213,18 @@ export function computerKeysOf(raw: unknown): ComputerKeys {
   const d = dataOf(raw);
   if (!Array.isArray(d.computers)) throw new Error('malformed computers');
   // A row that is not a computer (no id, a key that is not text) makes the read a failed one: never a shorter
-  // list or "No key". The name is optional in the answer: the id stands in.
+  // list or "No key". The name is optional in the answer: null, and the view shows the masked id in its place (a full
+  // 24-hex id never shows); the handle (navigation) keeps the id itself.
   const rows = d.computers.map((x) => {
     const c = rec(x);
     const k = c.ssh_public_key;
     if (typeof x !== 'object' || x === null || typeof c.id !== 'string' || c.id === '' || (k !== undefined && k !== null && typeof k !== 'string')) throw new Error('malformed computers');
-    const id = c.id, name = typeof c.name === 'string' && c.name !== '' ? c.name : c.id;
-    return { id, name, handle: computerHandle({ id, name }), key: typeof k === 'string' && k.trim() ? k : null };
+    const id = c.id, named = typeof c.name === 'string' && c.name !== '' ? c.name : null;
+    return { id, name: named, handle: computerHandle({ id, name: named ?? id }), key: typeof k === 'string' && k.trim() ? k : null };
   });
-  // Whole: the pagination says one page; without a usable count, fewer rows than a page (core's pageOf rule).
-  const pages = rec(d.pagination).totalPages;
-  return { rows, whole: typeof pages === 'number' ? pages <= 1 : d.computers.length < COMPUTER_KEYS_LIMIT };
+  // Whole: core's one rule (wholeFirstPage, as pageOf): the pagination says one page; without a usable count, fewer rows
+  // than a page.
+  return { rows, whole: wholeFirstPage(d, COMPUTER_KEYS_LIMIT) };
 }
 
 const historyRead = (everything: boolean) => ({
@@ -300,16 +309,27 @@ export function profileOf(d: Record<string, unknown>): Profile {
     undoUntil: known(d.email_change_undo_until),
     ...(typeof d.has_password === 'boolean' ? { hasPassword: d.has_password } : {}),
     ...(typeof d.support_reply_email === 'boolean' ? { supportMail: d.support_reply_email } : {}),
+    ...(typeof d.updates_email === 'boolean' ? { updatesMail: d.updates_email } : {}),
   };
 }
 
-/** The profile showing the asked support-mail choice proves that change; any other value, or none, is unknown (the
- *  request may still be running). Exported for its tests. */
-export function supportMailProves(id: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
-  const p = answers[0]?.[0] as Profile | undefined;
-  const want = (id as { on?: unknown } | undefined)?.on;
-  return p && typeof want === 'boolean' && p.supportMail === want ? 'applied' : undefined;
+/** The profile fields of the email switches. */
+export type MailField = 'supportMail' | 'updatesMail';
+
+/** The profile showing the asked choice of `field` proves that change; any other value, or none, is unknown (the
+ *  request may still be running). */
+function mailProves(field: MailField) {
+  return (id: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined => {
+    const p = answers[0]?.[0] as Profile | undefined;
+    const want = (id as { on?: unknown } | undefined)?.on;
+    return p && typeof want === 'boolean' && p[field] === want ? 'applied' : undefined;
+  };
 }
+
+/** The support-mail change's proof (exported for its tests). */
+export const supportMailProves = mailProves('supportMail');
+/** The product updates change's proof (exported for its tests). */
+export const updatesMailProves = mailProves('updatesMail');
 
 /** An email change field: a string, an explicit null, or undefined when the answer left it out or gave another shape. */
 function known(v: unknown): string | null | undefined {
@@ -321,18 +341,73 @@ function known(v: unknown): string | null | undefined {
 export const emailKey = (x: string): string => x.trim().toLowerCase();
 
 /**
- * The profile waiting on the asked address proves an email change start (a taken address reads the same, by design);
- * anything else is unknown, never not applied: the request may still be running (exported for its tests).
+ * What a profile shows of an email change start that asked `want` (its emailKey): 'waiting' while the asked address
+ * waits on its confirm link (a taken address reads the same, by design); 'confirmed' once the link was opened: the asked
+ * address is the account's verified address and nothing waits (it differed from the address the change was asked from,
+ * emailProblem 'same'). Anything else is undefined, never not applied: the request may still be running. The one proof
+ * of a start, for core's read-back and for the drawer's Check again alike.
  */
+export function emailStartSeen(p: Profile | undefined | null, want: string | null | undefined): 'waiting' | 'confirmed' | undefined {
+  if (!p || !want) return undefined;
+  if (typeof p.pendingEmail === 'string') return emailKey(p.pendingEmail) === want ? 'waiting' : undefined;
+  return p.pendingEmail === null && p.emailVerified && emailKey(p.email) === want ? 'confirmed' : undefined;
+}
+
+/** What the profile showed when an email change was pressed: the address it was asked from, and what was waiting then
+ *  (its address key and expiry; null: nothing). `waiting` or `until` left out: the read did not say (the API leaves the
+ *  email change fields out when it cannot read them), which is never read as "nothing waiting". A proof compares
+ *  against it, so a state that was already there proves nothing, and a press that did not know what was waiting
+ *  proves a start only by its confirm. */
+export interface EmailPress {
+  from: string;
+  waiting?: string | null;
+  until?: string | null;
+}
+/** The press from a profile read (EmailSheet takes it from a read answered at the submit, and refuses without one). */
+export function emailPressOf(p: Profile): EmailPress {
+  const press: EmailPress = { from: emailKey(p.email) };
+  if (p.pendingEmail === null) return { ...press, waiting: null, until: null };
+  if (typeof p.pendingEmail !== 'string') return press;
+  return p.pendingUntil === undefined ? { ...press, waiting: emailKey(p.pendingEmail) } : { ...press, waiting: emailKey(p.pendingEmail), until: p.pendingUntil };
+}
+/** The press a send's identity carries, or undefined (an older build's hold, a malformed one). A waiting or expiry of
+ *  any other kind is read as not known. */
+export function emailPressIn(id: unknown): EmailPress | undefined {
+  const x = (id as { press?: unknown } | undefined)?.press as { from?: unknown; waiting?: unknown; until?: unknown } | undefined;
+  if (!x || typeof x.from !== 'string' || x.from === '') return undefined;
+  const press: EmailPress = { from: x.from };
+  if (x.waiting === null || typeof x.waiting === 'string') press.waiting = x.waiting;
+  if (x.until === null || typeof x.until === 'string') press.until = x.until;
+  return press;
+}
+/** A start proved by this send, not by a state that was there before it (exported for its tests): the asked address
+ *  waiting with a new link (it was not the one waiting at the press, or its expiry moved; only what the press knew
+ *  counts), or confirmed while it was not the address the change was asked from. A hold without the press (an older
+ *  build's) proves nothing. */
 export function emailStartProves(id: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
   const p = answers[0]?.[0] as Profile | undefined;
   const want = (id as { email?: string } | undefined)?.email;
-  return p && want && typeof p.pendingEmail === 'string' && emailKey(p.pendingEmail) === want ? 'applied' : undefined;
+  const press = emailPressIn(id);
+  if (!p || !press) return undefined;
+  const seen = emailStartSeen(p, want);
+  if (seen === 'waiting') {
+    if (press.waiting === undefined) return undefined;
+    if (press.waiting !== want) return 'applied';
+    return press.until !== undefined && typeof p.pendingUntil === 'string' && p.pendingUntil !== press.until ? 'applied' : undefined;
+  }
+  return seen === 'confirmed' && press.from !== want ? 'applied' : undefined;
 }
-/** Nothing waiting any more (an explicit null) proves a cancel; still waiting or not read is unknown (exported for its tests). */
-export function emailCancelProves(_id: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
+/** A cancel proved: nothing waits any more (an explicit null) and the address is still the one it was pressed under (a
+ *  confirm link opened meanwhile changes it, and that is not a cancel). Anything else is unknown (exported for its tests). */
+export function emailCancelProves(id: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
   const p = answers[0]?.[0] as Profile | undefined;
-  return p && p.pendingEmail === null ? 'applied' : undefined;
+  const from = cancelFromIn(id);
+  return p && from !== undefined && p.pendingEmail === null && emailKey(p.email) === from ? 'applied' : undefined;
+}
+/** The address a cancel's identity was pressed under, or undefined. */
+export function cancelFromIn(id: unknown): string | undefined {
+  const from = (id as { from?: unknown } | undefined)?.from;
+  return typeof from === 'string' && from !== '' ? from : undefined;
 }
 
 // Live on a real page; the page's own fixtures under the fixture transport (hub:dev, hub:shots, tests).
@@ -410,22 +485,35 @@ const source = coreSource(
         identity: (v) => ({ on: v.on }),
         proves: supportMailProves,
       },
+      // The product updates email, on or off, the same way. The API takes it from the account itself only: never from
+      // a shared-access key or from someone acting for the account (it answers 403, and nothing changes).
+      updatesMail: {
+        route: R.updatesMail,
+        input: (v: { on: boolean }) => ({ params: { id: capture().account ?? '' }, body: { updates_email: v.on } }),
+        reads: ['profile'],
+        lockKey: () => 'updatesMail',
+        identity: (v) => ({ on: v.on }),
+        proves: updatesMailProves,
+      },
       // Start an email change. The password travels in the body only; the lock is the operation, never it. A
       // two-step code is asked by core's prompt on OTP_REQUIRED, as for every 2FA-gated change (pages/keys).
       emailStart: {
         route: R.emailStart,
-        input: (v: { email: string; password: string }) => ({
+        input: (v: { email: string; password: string; press: EmailPress }) => ({
           body: { new_email: v.email.trim(), current_password: v.password },
         }),
         reads: ['profile'],
         lockKey: () => 'emailStart',
-        identity: (v) => ({ email: emailKey(v.email) }),
+        identity: (v) => ({ email: emailKey(v.email), press: v.press }),
         proves: emailStartProves,
       },
       emailCancel: {
         route: R.emailCancel,
+        input: () => ({}),
         reads: ['profile'],
         lockKey: () => 'emailCancel',
+        // The address the cancel was pressed under (never the body: the DELETE carries none).
+        identity: (v: { from: string }) => ({ from: emailKey(v.from) }),
         proves: emailCancelProves,
       },
       setGate: {
@@ -598,18 +686,40 @@ type Vars = Record<string, unknown> | void;
  * freed or replaced the send). `read` is the live read of the rows this warning is about (heldNow, narrowed to a target).
  * `retake` is the person's own refresh: called when a Check again came back inconclusive, it shows the warning over the
  * rows on screen at that moment (a send that replaced the first one); nothing else ever moves the snapshot between presses.
+ * A retake just before the warning arms is that arming's snapshot: the arming keeps it, never reads again over it.
+ * `version`: the page lock's send count, taken with the rows, so a Stop tracking settles only the page lock the warning
+ * was shown over.
  */
-export function useArmedHolds(armed: boolean, read: () => readonly HeldRow[], key?: unknown): { shown: () => readonly HeldRow[]; retake: () => void } {
-  const snap = useRef<readonly HeldRow[] | null>(null);
+export function useArmedHolds<H extends ShownHold = HeldRow>(
+  armed: boolean,
+  read: () => readonly H[],
+  key?: unknown,
+  version?: () => number,
+): { shown: () => readonly H[]; retake: () => void; token: () => readonly H[] | null; version: () => number } {
+  const snap = useRef<{ rows: readonly H[]; v: number } | null>(null);
   const readRef = useRef(read);
   readRef.current = read;
+  const versionRef = useRef(version);
+  versionRef.current = version;
+  const was = useRef<{ armed: boolean; key: unknown }>({ armed: false, key });
+  const take = () => ({ rows: readRef.current(), v: versionRef.current?.() ?? -1 });
   useEffect(() => {
-    snap.current = armed ? readRef.current() : null;
+    const before = was.current;
+    was.current = { armed, key };
+    if (!armed) snap.current = null;
+    // Armed now: the snapshot a retake took for this arming stays (the disarm above cleared any older one); a key that
+    // changed while armed reads again.
+    else if (snap.current === null || (before.armed && !Object.is(before.key, key))) snap.current = take();
   }, [armed, key]);
   return {
-    shown: () => snap.current ?? readRef.current(),
+    shown: () => snap.current?.rows ?? readRef.current(),
+    // The arming's own snapshot, the same object until it is taken again (the banner's `attempt`: an open "Stop
+    // tracking this?" belongs to the holds it was opened over), or null before the warning armed.
+    token: () => snap.current?.rows ?? null,
+    // The page lock's version taken with that snapshot (-1 before the warning armed).
+    version: () => snap.current?.v ?? -1,
     retake: () => {
-      snap.current = readRef.current();
+      snap.current = take();
     },
   };
 }
@@ -698,6 +808,20 @@ function useChange<T>(key: string) {
   return { run, running: running || m.isPending, pending: m.pending, readBack: m.readBack, holds, heldNow, dismissRows };
 }
 
+/** A hold as a warning shows it: its identity (the change's lockKey) and that very send's token. A source hook's HeldRow is one. */
+export type ShownHold = Pick<HeldRow, 'identity' | 'hold'>;
+
+/**
+ * A locked change's warned Dismiss of the holds that were shown (core held(), snapshotted when the warning armed): each
+ * is freed by dismissOne(identity, { hold }), so a send that replaced it since (another tab, a newer attempt) stays held.
+ * True only when every one was freed (none shown: nothing of core's to free); false when any was already settled or
+ * replaced, which is left untouched.
+ */
+async function dismissLockedRows(locked: { dismissOne: (identity: unknown, only?: { readonly hold?: string }) => Promise<boolean> }, rows: readonly ShownHold[]): Promise<boolean> {
+  const freed = await Promise.all(rows.map((r) => locked.dismissOne(r.identity, { hold: r.hold })));
+  return freed.every(Boolean);
+}
+
 /** The passwords travel in the request body. The mutation state holds them only while the change runs or is pending; it is reset once the outcome is known. Core's locks keep only a hash of the variables. */
 export function useChangePassword() {
   const fixture = useChange<undefined>('changePassword');
@@ -731,10 +855,10 @@ export function useChangePassword() {
     running: locked.state === 'running' || fixture.running,
     pending: locked.state === 'pending' || fixture.pending,
     readBack: () => (fixtureModeActive() ? fixture.readBack() : locked.readBack()),
-    // No read can prove a password change: only the person's Dismiss frees it. Core's useLockedChange.dismiss acts on the
-    // live scope (the holds pending now, own sender or unowned), with no render-snapshot guarantee. True once core
-    // stored every free; false leaves the hold shown.
-    dismiss: (): Promise<boolean> => (fixtureModeActive() ? Promise.resolve(true) : locked.dismiss()),
+    // No read can prove a password change: only the person's warned Dismiss frees it, of the holds that were SHOWN when
+    // its warning armed (useArmedHolds over heldNow), each by its token: a send that replaced one since stays held.
+    heldNow: (): readonly ShownHold[] => (fixtureModeActive() ? [] : locked.held()),
+    dismissRows: (rows: readonly ShownHold[]): Promise<boolean> => (fixtureModeActive() ? Promise.resolve(true) : dismissLockedRows(locked, rows)),
   };
 }
 /**
@@ -792,19 +916,16 @@ function useMinted(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- locked.run is stable per hook; the rest are refs
     [locked.run],
   );
-  // Live: core's useLockedChange.dismiss acts on the live scope (the holds pending now, own sender or unowned), with no
-  // render-snapshot guarantee; the fixture transport has no core hold to free. True once core stored every free:
-  // a sheet clears its own state only then.
-  const dismissShown = (): Promise<boolean> => (fixtureModeActive() ? Promise.resolve(true) : locked.dismiss());
   return {
     run,
     running: locked.state === 'running' || fixture.running,
     pending: locked.state === 'pending' || fixture.pending,
     readBack: () => (fixtureModeActive() ? fixture.readBack() : locked.readBack()),
-    dismissShown,
-    // The CodeSheet's contract with a source hook: a locked change keeps no rows to snapshot, its Dismiss is the live scope's.
-    heldNow: (): readonly HeldRow[] => [],
-    dismissRows: (_rows: readonly HeldRow[]): Promise<boolean> => dismissShown(),
+    // The CodeSheet's contract with a source hook: the holds core keeps for this change, read live (a warning snapshots
+    // them when it arms), and the warned Dismiss of exactly those rows, each by its token. The fixture transport has no
+    // core hold to free. True once core stored every free: a sheet clears its own state only then.
+    heldNow: (): readonly ShownHold[] => (fixtureModeActive() ? [] : locked.held()),
+    dismissRows: (rows: readonly ShownHold[]): Promise<boolean> => (fixtureModeActive() ? Promise.resolve(true) : dismissLockedRows(locked, rows)),
   };
 }
 
@@ -908,19 +1029,29 @@ export function useEmailCancel() {
   return useChange<undefined>('emailCancel');
 }
 
-/** What a profile read taken after a saved support-mail change tells: `proved` when it shows the asked value,
+/** What a profile read taken after a saved email-switch change tells: `proved` when `field` shows the asked value,
  *  `unknown` when the read failed (the change was taken and nothing says where it stands: held until a read tells, never
  *  a refusal), `other` when it shows another value. The fixture transport answers per state, not per change (its
  *  profile never moves), so there the saved answer stands. */
-export function supportMailAfterSave(read: { isError: boolean; data?: Profile }, on: boolean, fixture: boolean = fixtureModeActive()): 'proved' | 'unknown' | 'other' {
+export function mailAfterSave(field: MailField, read: { isError: boolean; data?: Profile }, on: boolean, fixture: boolean = fixtureModeActive()): 'proved' | 'unknown' | 'other' {
   if (fixture) return 'proved';
   if (read.isError) return 'unknown';
-  return read.data?.supportMail === on ? 'proved' : 'other';
+  return read.data?.[field] === on ? 'proved' : 'other';
+}
+
+/** `mailAfterSave` for the support reply email (exported for its tests). */
+export function supportMailAfterSave(read: { isError: boolean; data?: Profile }, on: boolean, fixture: boolean = fixtureModeActive()): 'proved' | 'unknown' | 'other' {
+  return mailAfterSave('supportMail', read, on, fixture);
 }
 
 /** The support reply email preference (PUT /users/{id} {support_reply_email}); a profile showing the asked value proves it. */
 export function useSupportMail() {
   return useChange<undefined>('supportMail');
+}
+
+/** The product updates email preference (PUT /users/{id} {updates_email}); a profile showing the asked value proves it. */
+export function useUpdatesMail() {
+  return useChange<undefined>('updatesMail');
 }
 
 /** The display name change (PUT /users/{id} {alias}); a profile showing the new name proves it. */

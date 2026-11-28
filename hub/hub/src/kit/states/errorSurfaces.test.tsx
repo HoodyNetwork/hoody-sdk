@@ -47,7 +47,7 @@ describe('ErrorDetails', () => {
     expect(document.body.textContent).not.toContain('SSH key not found');
   });
 
-  it('f0k7: the Page line is the registered page\'s title, linked in the Hub; an unnamed page stays its id, unlinked', () => {
+  it('the Page line is the registered page\'s title, linked in the Hub; an unnamed page stays its id, unlinked', () => {
     setPageResolver({ title: (id) => (id === 'keys' ? 'SSH keys' : null), href: (id) => (id === 'keys' ? '#/keys' : null) });
     try {
       const { unmount } = render(<ErrorDetails error={info} />);
@@ -116,7 +116,7 @@ describe('ErrorState error=', () => {
     openDetails();
     expect(screen.getByRole('dialog', { name: 'Error details' })).toBeInTheDocument();
   });
-  it('f0k7: a realm 403 reads as the general 403 (core keeps no API message to tell it apart)', () => {
+  it('a realm 403 reads as the general 403 (core keeps no API message to tell it apart)', () => {
     render(<ErrorState title="Couldn't open it" error={{ status: 403, code: 'INSUFFICIENT_PERMISSIONS', message: 'Project is not in requested realm' }} />);
     expect(screen.getByText("You don't have permission to do this in this realm.")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('requested realm');
@@ -137,7 +137,7 @@ describe('OutcomeBanner error= and its close', () => {
     fireEvent.click(close);
     expect(hide).toHaveBeenCalledTimes(1);
   });
-  it('pending (C9): keeps the may-have-gone-through words, never the mapped failure, and the close is Stop tracking', () => {
+  it('pending: keeps the may-have-gone-through words, never the mapped failure, and the close is Stop tracking', () => {
     render(<OutcomeBanner kind="pending" error={{ pending: true, status: 500, code: 'INTERNAL_SERVER_ERROR' }} onDismiss={() => undefined} />);
     expect(screen.queryByText('The server had a problem. Try again in a moment.')).toBeNull();
     // The kit's own pending guidance stays the body, not a sentence from the map.
@@ -205,7 +205,7 @@ describe('showErrorToast', () => {
     fireEvent.click(within(toast).getByRole('button', { name: 'Details' }));
     expect(screen.getByRole('dialog', { name: 'Error details' })).toBeInTheDocument();
   });
-  it('C9: a pending rejection becomes the unknown toast with the pending words', () => {
+  it('a pending rejection becomes the unknown toast with the pending words', () => {
     render(<Toaster />);
     act(() => {
       keys.push(showErrorToast("Couldn't delete the key", { pending: true, status: 502 }));
@@ -218,7 +218,7 @@ describe('showErrorToast', () => {
   });
 });
 
-describe('the surface\'s kind wins, C9 first', () => {
+describe('the surface\'s kind wins, the unknown outcome first', () => {
   const keysOf: string[] = [];
   afterEach(() => {
     for (const k of keysOf.splice(0)) act(() => closeToast(k));
@@ -266,7 +266,7 @@ describe('the surface\'s kind wins, C9 first', () => {
       expect(screen.getByText(n).closest('[data-outcome="failed"]')).toBeNull();
     }
   });
-  it('C9: a rejection core knows may have gone through stays pending under any kind the page shows', () => {
+  it('a rejection core knows may have gone through stays pending under any kind the page shows', () => {
     render(<Outcome outcome="failed" variant="block" error={{ pending: true, status: 502 }} onRetry={() => undefined} />);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByText('It may have gone through. Check before you try again.')).toBeInTheDocument();
@@ -294,7 +294,7 @@ describe('the surface\'s kind wins, C9 first', () => {
   });
 });
 
-describe('pending facts govern the whole surface, C9', () => {
+describe('pending facts govern the whole surface, the unknown-outcome rule', () => {
   const pendingFacts = { pending: true, status: 502 };
   const keysOf: string[] = [];
   afterEach(() => {
@@ -373,7 +373,7 @@ describe('pending facts govern the whole surface, C9', () => {
   });
 });
 
-describe('every surface follows pending facts, C9', () => {
+describe('every surface follows pending facts, the unknown-outcome rule', () => {
   const pendingFacts = { pending: true, status: 502 };
   it('ErrorState under pending facts is the pending state: its title, no failure title, no Try again', () => {
     render(<ErrorState title="Couldn't delete the key" body="It failed" error={pendingFacts} onRetry={() => undefined} />);
@@ -390,7 +390,7 @@ describe('every surface follows pending facts, C9', () => {
     expect(screen.getByText('It may have gone through. Check before you try again.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
-  it('a Band under pending facts shows the C9 sentence, only its read-back actions and no close', () => {
+  it('a Band under pending facts shows the unknown-outcome sentence, only its read-back actions and no close', () => {
     render(
       <Band
         tone="danger"
@@ -410,18 +410,18 @@ describe('every surface follows pending facts, C9', () => {
     expect(within(band).getByRole('button', { name: 'Check again' })).toBeInTheDocument();
     expect(within(band).queryByRole('button', { name: 'Close' })).toBeNull();
   });
-  it('an already-pending line with pending facts shows the C9 guidance, never its failure message', () => {
+  it('an already-pending line with pending facts shows the unknown-outcome guidance, never its failure message', () => {
     render(<Outcome outcome={{ kind: 'pending', message: 'The operation failed' }} variant="block" error={pendingFacts} />);
     expect(screen.queryByText('The operation failed')).toBeNull();
     expect(screen.getByText('It may have gone through. Check before you try again.')).toBeInTheDocument();
   });
-  it('B: without error=, a pending line keeps the page\'s own message', () => {
+  it('without error=, a pending line keeps the page\'s own message', () => {
     render(<Outcome outcome={{ kind: 'pending', message: 'Check whether the key was made.' }} variant="block" />);
     expect(screen.getByText('Check whether the key was made.')).toBeInTheDocument();
   });
 });
 
-describe('ErrorState secondary under pending facts, C9', () => {
+describe('ErrorState secondary under pending facts, the unknown-outcome rule', () => {
   it.each(['md', 'compact'] as const)('%s ErrorState drops its secondary (it may resend) and shows only pendingSecondary', (size) => {
     const send = vi.fn();
     render(

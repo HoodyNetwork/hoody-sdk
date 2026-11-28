@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
+ Computers                                                ▸ Use with your agent
+ Your computers: start them, open a terminal, and manage access.
+ ▸ Computers    Servers    Projects
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+                                                                              █
+     ┌────────────────────────────────────────────────────────────────────┐   █
+     │ You're on the list for a free server                               │   █
+     │                                                                    │   █
+     │ We'll add a free server to your account automatically when one     │   █
+     │ becomes available. You don't need to do anything.                  │   █
+     │ We'll email you when your server is ready.                         │   █
+     │                                                                    │   █
+     │  Explore the guide   [View paid plans]                             │   █
+     └────────────────────────────────────────────────────────────────────┘   █
+                                                                              █
+                                                                              █
+                                                                              █
+ Questions
+ ▸ What does a new computer come with?
+ ▸ What are realms and projects?
+ ▸ Who can open my computer's programs?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

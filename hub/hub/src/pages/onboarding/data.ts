@@ -1,11 +1,11 @@
 // The onboarding page's data: reads only, all through @core. The computer list (the shell's own read, one cache
 // entry) and, while that list is empty, the account's setup state. The page sends nothing: every action that changes
 // something lives on Home or Computers.
-import { computerHandle, computersPage, pickComputer, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
+import { computerHandle, computersPage, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
 import { maskId } from '@kit';
 import { useShellData } from '@kit/hooks';
 import { useCallback, useMemo } from 'react';
-import { firstName, phaseOf, type Reads, type Row } from './logic';
+import { firstName, phaseOf, workOf, type Reads, type Row } from './logic';
 
 interface RawComputer {
   id?: unknown;
@@ -13,6 +13,23 @@ interface RawComputer {
   status?: unknown;
   project_id?: unknown;
   realm_ids?: unknown;
+  server?: unknown;
+  server_name?: unknown;
+}
+
+const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' && v.length <= 80 ? v.trim() : undefined);
+
+/** Where a list row runs: its server's city, country (a two-letter code only) and name, each when the row says it. */
+export function placeOf(x: RawComputer): Row['place'] {
+  const server = x.server && typeof x.server === 'object' && !Array.isArray(x.server) ? (x.server as Record<string, unknown>) : undefined;
+  const city = text(server?.city);
+  const country = text(server?.country);
+  const flag = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : undefined;
+  const name = text(server?.name) ?? text(x.server_name);
+  // A name that is a whole id never shows: it is masked as every id is.
+  const shown = name && /^[0-9a-f]{24}$/i.test(name) ? maskId(name) : name;
+  if (!city && !flag && !shown) return undefined;
+  return { ...(city ? { city } : {}), ...(flag ? { flag } : {}), ...(shown ? { server: shown } : {}) };
 }
 
 /** A list row this page can show: an object with a non-empty string id. Anything else proves no computer. */
@@ -23,7 +40,9 @@ export function rowOf(r: unknown): Row | null {
   const named = typeof x.name === 'string' && x.name.trim() !== '';
   // The handle is built as Home and Computers build it; a computer without a name is shown by its masked id.
   const handle = computerHandle({ id: x.id, name: named ? (x.name as string) : x.id.slice(0, 8) });
-  return { id: x.id, name: named ? (x.name as string) : maskId(x.id), handle, phase: phaseOf(x.status) };
+  const phase = phaseOf(x.status);
+  const place = placeOf(x);
+  return { id: x.id, name: named ? (x.name as string) : maskId(x.id), handle, phase, ...(phase === 'making' ? { work: workOf(x.status) } : {}), ...(place ? { place } : {}) };
 }
 
 /**
@@ -35,7 +54,7 @@ export function inRealm(rows: readonly unknown[], realm: string): unknown[] {
     if (!r || typeof r !== 'object') return false;
     const x = r as RawComputer;
     if (typeof x.id !== 'string' || !x.id) return false;
-    const c = { id: x.id, status: x.status, project_id: typeof x.project_id === 'string' ? x.project_id : '', realm_ids: Array.isArray(x.realm_ids) ? x.realm_ids.filter((v): v is string => typeof v === 'string') : [] };
+    const c = { id: x.id, status: x.status, project_id: typeof x.project_id === 'string' ? x.project_id : '', realm_ids: realmSetOf(x.realm_ids) ?? [] };
     return pickComputer([c], { realm, remembered: x.id }) === c;
   });
 }

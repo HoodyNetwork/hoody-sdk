@@ -18,7 +18,7 @@ export const MAX_TEXT_FRAME_BYTES = 64 * 1024;
 /** An input frame holds 20 to 200 ms of audio; outside that the agent closes the connection (1008). */
 export const INPUT_FRAME_MIN_MS = 20;
 export const INPUT_FRAME_MAX_MS = 200;
-/** protocol.MaxConfirmReasonChars: a longer deny reason is refused bad_request. */
+/** A longer deny reason is refused bad_request. */
 export const MAX_DENY_REASON_CHARS = 500;
 const U32_MAX = 0xffffffff;
 const INPUT_TAG = 0x00;

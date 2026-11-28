@@ -1,5 +1,5 @@
 // Vitest: Add a program › Notes › New page creates a page in the computer's
-// Notes with the Notes page's own create (notes/links: createNote/checkNote, the C9 rules) and adds it as its page tile.
+// Notes with the Notes page's own create (notes/links: createNote/checkNote, the unknown-outcome rules) and adds it as its page tile.
 // The create is held in the Notes page's store before it is sent; an unknown answer offers Check again (a read only,
 // never a second send) and a warned Dismiss, and the hold outlives the picker. Only the Notes Api is faked here.
 // The hold is a claim (two pickers, one send); nothing to check or stop while the send is out; the
@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoardComputer } from './computers';
 import { Picker, type PickerProps } from './parts/Picker';
 import strings from './strings.en.json';
+import { useOtherTab } from '../notes/fixtures.links';
 
 // A running computer's step also draws the apps launcher, which reads the page's router. These tests render the
 // Picker alone and are about its own rows: the launcher never loads here (its place shows the loading rows).
@@ -34,7 +35,7 @@ const fake = vi.hoisted(() => ({
   /** The shared store's own hook, as another tab or the Notes page uses it. */
   /** Make the claim's move report not won after its write (as a confirmation that timed out does). */
   moveFails: false,
-  kept: null as null | { release: (computer: string, note: string) => void; hold: (computer: string, sent: { id: string; parentId: string; name: string }) => void },
+  kept: null as null | { release: (computer: string, note: string) => void; hold: (computer: string, sent: { id: string; parentId: string; name: string; nb?: string }) => void },
 }));
 vi.mock('../notes/links', async (orig) => {
   const real = await orig<Record<string, unknown> & { useNotesKept: () => { move: (...a: unknown[]) => Promise<boolean> } }>();
@@ -85,7 +86,8 @@ afterEach(() => { cleanup(); fake.held = null; fake.kept = null; fake.moveFails 
 
 /** Reads the shared hold store (notes/holds.ts, the real one) on every render, for the send to look at. */
 function Probe() {
-  const { storeRef, release, hold } = links.useNotesKept();
+  const { storeRef, release } = links.useNotesKept();
+  const hold = useOtherTab();
   useEffect(() => { fake.held = () => storeRef.current.holds; fake.kept = { release, hold }; });
   return null;
 }
@@ -316,7 +318,7 @@ describe('claim, in flight, the store, after the step', () => {
     await user.click(createBtn()!);
     await user.click(await screen.findByRole('button', { name: 'Check again' }));
     expect(await screen.findByText(S['picker.notesNew.unsure']!)).toBeInTheDocument();
-    const other = { id: 'e5f6a7b8c9d0e1f2a3b4c5d6', parentId: PLACE, name: 'From another tab' };
+    const other = { id: 'e5f6a7b8c9d0e1f2a3b4c5d6', parentId: PLACE, name: 'From another tab', nb: NB, uid: U };
     act(() => { fake.kept!.release('c1', fake.held!()['c1']!.id); });
     act(() => { fake.kept!.hold('c1', other); });
     await waitFor(() => expect(screen.getByLabelText(S['picker.notesNew.field']!)).toHaveValue('From another tab'));
@@ -507,6 +509,84 @@ describe('conditional release', () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(fake.held?.()['c1']?.id).toBe(b.id);
     expect(screen.getByLabelText(S['picker.notesNew.field']!)).toHaveValue('From another tab');
+  });
+});
+
+describe('Check again reads the notebook the create went to', () => {
+  const NB2 = 'd4e5f6a7b8c9d0e1f2a3b4c5';
+  const U2 = 'f6a7b8c9d0e1f2a3b4c5d6e7';
+  it('a create held for notebook A is checked in A after Notes reports notebook B, and opens as A\'s user', async () => {
+    const user = userEvent.setup();
+    answers.send = lost;
+    const first = atNew();
+    await user.type(await enabledField(), 'Q4 plan');
+    await user.click(createBtn()!);
+    await screen.findByRole('button', { name: 'Check again' });
+    first.unmount();
+    answers.load = () => ({ ...okLoad(), me: { userId: U2, notebookId: NB2, role: 'owner' } });
+    const nbs: string[] = [];
+    const api = fake.api as { node: (c: unknown, nb: string, sent: { id: string; parentId: string; name: string }) => Promise<Settled> };
+    const node = api.node.bind(api);
+    api.node = (c, nb, sent) => { nbs.push(nb); return node(c, nb, sent); };
+    answers.node = matching;
+    const onPick = vi.fn();
+    atNew(onPick);
+    const check = await screen.findByRole('button', { name: 'Check again' });
+    await waitFor(() => expect(check).toBeEnabled());
+    await user.click(check);
+    await waitFor(() => expect(onPick).toHaveBeenCalled());
+    expect(nbs).toEqual([NB]);
+    // The tile's page address names notebook A's user, never the one Notes reports now.
+    const tile = onPick.mock.calls[0]![0] as { view?: string; params?: Record<string, string> };
+    expect(tile.view).toBe('node');
+    expect(tile.params).toMatchObject({ userId: U });
+    expect(JSON.stringify(tile.params)).not.toContain(U2);
+  });
+
+  it('a hold kept with its notebook only, that notebook the one Notes gives now: read there and opened as its user', async () => {
+    const user = userEvent.setup();
+    render(<CoreQueryProvider><Probe /></CoreQueryProvider>);
+    await waitFor(() => expect(fake.kept).not.toBeNull());
+    act(() => { fake.kept!.hold('c1', { id: 'e1f2a3b4c5d6e7f8a9b0c1d4', parentId: PLACE, name: 'Kept before', nb: NB }); });
+    answers.node = matching;
+    const onPick = vi.fn();
+    atNew(onPick);
+    const check = await screen.findByRole('button', { name: 'Check again' });
+    await waitFor(() => expect(check).toBeEnabled());
+    await user.click(check);
+    await waitFor(() => expect(onPick).toHaveBeenCalled());
+    expect((onPick.mock.calls[0]![0] as { params?: Record<string, string> }).params).toMatchObject({ userId: U });
+  });
+
+  it('a hold kept with another notebook but without the person\'s id there is never read nor opened', async () => {
+    const user = userEvent.setup();
+    render(<CoreQueryProvider><Probe /></CoreQueryProvider>);
+    await waitFor(() => expect(fake.kept).not.toBeNull());
+    const old = { id: 'e1f2a3b4c5d6e7f8a9b0c1d3', parentId: PLACE, name: 'Kept before', nb: 'd4e5f6a7b8c9d0e1f2a3b4c5' };
+    act(() => { fake.kept!.hold('c1', old); });
+    const onPick = vi.fn();
+    atNew(onPick);
+    const check = await screen.findByRole('button', { name: 'Check again' });
+    await waitFor(() => expect(check).toBeEnabled());
+    await user.click(check);
+    expect(await screen.findByText(S['picker.notesNew.cantCheck']!)).toBeInTheDocument();
+    expect(calls.node).toBe(0);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('a hold kept without its notebook is never read: it says it cannot be checked, and stays held', async () => {
+    const user = userEvent.setup();
+    render(<CoreQueryProvider><Probe /></CoreQueryProvider>);
+    await waitFor(() => expect(fake.kept).not.toBeNull());
+    const old = { id: 'e1f2a3b4c5d6e7f8a9b0c1d2', parentId: PLACE, name: 'Kept before' };
+    act(() => { fake.kept!.hold('c1', old); });
+    atNew();
+    const check = await screen.findByRole('button', { name: 'Check again' });
+    await waitFor(() => expect(check).toBeEnabled());
+    await user.click(check);
+    expect(await screen.findByText(S['picker.notesNew.cantCheck']!)).toBeInTheDocument();
+    expect(calls.node).toBe(0);
+    expect(fake.held?.()['c1']?.id).toBe(old.id);
   });
 });
 

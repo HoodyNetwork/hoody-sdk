@@ -13,12 +13,12 @@
  │ ACCESS                                                                    │█
  │ Now: rules set outside the Hub decide who can open the programs.          │
  │ Its project has access rules too.                                         │
- │ hub-my-ip               IP range 203.0.113.7/32                           │
- │ hub-my-ip may open      every program, logs                               │
- │ Everyone not in a       Kept out                                          │
- │ group                                                                     │
+ │ hub-my-ip           IP range 203.0.113.7/32                               │
+ │ hub-my-ip may open  every program, Logs                                   │
+ │ Everyone else       Kept out                                              │
  └───────────────────────────────────────────────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Who can open its programs                               [✦ Ask the Agent] │
+ │ This computer's own rules say:                                            │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

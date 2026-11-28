@@ -1,0 +1,23 @@
+{
+  "title": "Selector de archivos",
+  "about": "Un selector para elegir un archivo, varios o una carpeta en una computadora. Todos los datos son de ejemplo y se guardan en esta página.",
+  "open.file": "Elegir un archivo",
+  "open.files": "Elegir varios archivos",
+  "open.folder": "Elegir carpeta",
+  "open.any": "Elegir archivo o carpeta",
+  "open.one": "Una ubicación, sin computadoras",
+  "open.failed": "Una carpeta que no se puede leer",
+  "picked": "Última selección: {{last}}",
+  "nothing": "Aún no hay selección.",
+  "running": "En ejecución",
+  "stopped": "Detenida",
+  "startFirst": "Está detenida. Iníciala para leer sus archivos.",
+  "place.projects": "Proyectos",
+  "place.logs": "Registros",
+  "tooBig": "Demasiado grande para usarlo aquí (máximo 1 MB)",
+  "limit": "Hasta tres archivos de hasta 1 MB cada uno.",
+  "noPreview": "Este tipo de archivo no tiene vista previa.",
+  "onlyTs": "Aquí solo puedes elegir archivos .ts",
+  "pickedOne": "{{from}}, escrito como {{written}}",
+  "findOff": "Primero abre una carpeta para buscar en ella."
+}

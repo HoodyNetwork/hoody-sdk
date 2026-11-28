@@ -584,6 +584,8 @@ export type CheckResult = Exclude<Verdict, { k: 'right' }> | { k: 'unlocked' } |
 function settle(v: { k: string }): void {
   if (v.k === 'removed' && !removed) { removed = true; notify(); }
   if (v.k === 'noWebLocks' && !noLocks) { noLocks = true; notify(); }
+  // A change or a removal this tab wrote: its own subscribers re-read the record (useLockVersion, lockSettings).
+  if (v.k === 'saved' || v.k === 'deleted') notify();
 }
 
 /** Unlock this tab. Terminal outcomes run the terminal path after the hold ended. */
@@ -683,6 +685,8 @@ export async function setPasscode(pass: string, s: LockSettings): Promise<SetRes
     });
     if (h === 'nolocks') return 'unsupported';
     if (h === 'error') return 'notSaved';
+    // The record changed in this tab: its subscribers re-read it (another tab's write reaches them through storage).
+    if (h === 'set') notify();
     return h;
   } finally {
     cancels.delete(c);

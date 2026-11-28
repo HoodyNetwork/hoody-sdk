@@ -24,16 +24,18 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** A copy action with a short-lived "copied" / "failed" state. `null` (nothing to copy) reads as failed. */
-export function useCopy(): [state: 'idle' | 'copied' | 'failed', copy: (text: string | null) => void] {
+/** A copy action with a short-lived "copied" / "failed" state. `null` (nothing to copy) reads as failed. `onWritten`
+ *  (optional, per press) runs once that press's clipboard write succeeded, never on a refusal. */
+export function useCopy(): [state: 'idle' | 'copied' | 'failed', copy: (text: string | null, onWritten?: () => void) => void] {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   // Only the latest press shows its answer: an earlier, slower clipboard write cannot overwrite it.
   const seq = useRef(0);
-  const copy = useCallback((text: string | null) => {
+  const copy = useCallback((text: string | null, onWritten?: () => void) => {
     const mine = ++seq.current;
     void (text === null ? Promise.resolve(false) : copyText(text)).then((ok) => {
+      if (ok) onWritten?.();
       if (mine !== seq.current) return;
       setState(ok ? 'copied' : 'failed');
       window.clearTimeout(timer.current);
@@ -168,13 +170,16 @@ export interface CopyFieldProps {
   /** No Copy inside the box: the page puts the field's one copy action beside it (a primary CopyButton). */
   noCopy?: boolean;
   description?: ReactNode;
+  /** `ticket`: the value as fine print on a ticket (a wallet's link under its code): no field box, a hairline above it,
+   *  the address whole and wrapping. */
+  appearance?: 'ticket';
   className?: string;
 }
 
 /** One labelled value to copy (an address, a link, a code) in a field-sized box, on one line with its Copy button.
  * Use IdChip instead for an id inline in a row, CodeBlock when the value is a command or config with lines,
  * SecretField when it is a secret. */
-export function CopyField({ label, value, masked, plain, copyName, noCopy, description, className }: CopyFieldProps) {
+export function CopyField({ label, value, masked, plain, copyName, noCopy, description, appearance, className }: CopyFieldProps) {
   const t = useStrings(kitStrings);
   // A secret address is the masked ExtLink button even under plain (secretShape: an id in the written authority,
   // userinfo included, or the parsed host; holdsId: a 24-hex run anywhere in the text, as written or decoded, read past
@@ -182,7 +187,7 @@ export function CopyField({ label, value, masked, plain, copyName, noCopy, descr
   // refuses or as plain text, shows as the mask, whole; copying still gives it whole.
   const link = webAddress(value) !== '' && (!plain || secretShape(value) || holdsId(value));
   return (
-    <div className={cx(s.field, className)}>
+    <div className={cx(s.field, appearance === 'ticket' && s.fieldTicket, className)}>
       {label && <span className={s.fieldLabel}>{label}</span>}
       <div className={s.fieldBox}>
         <span className={s.fieldValue} translate="no">
@@ -218,7 +223,7 @@ export interface CodeLine {
   /**
    * This line's language when it differs from the block's: an install command above a TypeScript sample. Means what the
    * block's `lang` means, 'ansi' removing escapes from what shows and copies. Never 'plain': a plain line sits in a block
-   * that says so, with its // reason (conformance.std std-codelang reads the block's prop).
+   * that says so, with its // reason.
    */
   lang?: Exclude<CodeLang, 'plain'>;
 }

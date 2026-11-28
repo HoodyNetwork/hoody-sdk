@@ -12,13 +12,13 @@
  │ computer on it.                                                           │
  │                                                                           │
  │ Your servers                                                              │
- │ / Search                            3 servers  Usage and plans  ↻ Refresh │▄
- │   Server               Chat       Quick decisions Web search Speech       │█
- │ › atlas                 30% ███░…  10% █░░░░░░░░░   0% ░░░░… Not on th…   │
- │   build-box            100% ████…  80% ████████░…  50% ████…   0% ░░░░…   │
- │   spare                No reading No reading      No reading No reading   │
- │   Can't read this                                                         │
- │   server right now.                                                       │
- │   Try again in a                                                          │
- │   minute.                                                                 │
+ │ / Search                            3 servers  Usage and plans  ↻ Refresh │
+ │   Server             Chat         Quick decisions Web search Speech       │█
+ │ › atlas               30% ███░░░…  10% █░░░░░░░░░   0% ░░░░… Not on th…   │▀
+ │   build-box          100% ██████…  80% ████████░…  50% ████…   0% ░░░░…   │
+ │   spare              No reading   No reading      No reading No reading   │
+ │   Can't read it now.                                                      │
+ │                                                                           │
+ │ AI credit                                                                 │
+ │ ┌───────────────────────────────────────────────────────────────────────┐ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

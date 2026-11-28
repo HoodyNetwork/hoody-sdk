@@ -28,7 +28,7 @@ Layouts (one template each, every state pre-wired: many, empty, error, loading, 
 - `detail`: one object with tabs and a facts rail;
 - `settings`: sections of setting rows with a save bar shown while dirty;
 - `dashboard`: widgets, each with its own compact loading/empty/error state;
-- `wizard`: steps in the URL, a summary rail, and the final action's C9 outcome.
+- `wizard`: steps in the URL, a summary rail, and the final action's outcome.
 
 A new page starts dark (`status: 'hidden'`). Allowed statuses are `hidden`, `preview` and `ready`; `ready` needs a `page.test.ts(x)`; set it only after the gate below passes and the page has been reviewed. `bun hub/scripts/check-templates.ts` keeps every template compiling as the kit moves. When you change `templates/` or `app/e2e-search.ts`, run it with `--run` in a copy of the tree, never in a checkout others build from: it fills each template in as a page under `src/pages/zz<layout>/`, runs its specs, checks the templates' search proof rows against that run, and removes the pages.
 
@@ -84,12 +84,13 @@ Each is enforced where it says. Failing: eslint `hub/one-accent`, `hub/no-text-l
 | **No dashed borders** (empty tiles, chips, missing facts). The one allowance is the side nav's item line (--hx-nav-line-item) | stylelint `hub/no-dashed` |
 | No muted-grey link variant: `<Link>` for prose, the nav variant for chrome, `<TextButton>` for actions | eslint `hub/retired-syntax` (`variant="subtle"` is refused) |
 | Every string is a key in `strings.en.json`: JSX text, labelling props, and text in object literals (column headers, menu items, chips) | eslint `react/jsx-no-literals`, `no-restricted-syntax`, `hub/no-text-literal` |
+| Text is written in English only and is translated as data (`strings.<tag>.json`); dates, numbers and plurals take the Hub's language (`hubLocale()`, kit formatters), layout uses logical properties (AGENTS.md "Languages") | `app/languages.conformance.test.ts` |
 | An ellipsis lives in the string value ("Rename…", "Saving…"), never as JSX text | eslint `hub/retired-syntax` |
 | No raw string key on screen (NAV.GROUP.BUILDON) and no unfilled `{{var}}` | hub:shots scans every state, the shell included |
 | Table headers never clip; priority-1 cells never clip (lower priorities drop first) | hub:shots |
 | Sample names only from `fixtureWorld` (atlas, Ada, Personal, Acme client; never an invented machine name) | review |
 | Compact states inside widgets and sections (one line + one action); the page EmptyState only for pages | review |
-| C9 wording: "This may have gone through" + one sentence + **Check again** (reads only, never resends), shown where the action was. Never "reload the page". | hub:shots outcome check; review |
+| An unknown outcome's wording: "This may have gone through" + one sentence + **Check again** (reads only, never resends), shown where the action was. Never "reload the page". | hub:shots outcome check; review |
 | Telegram, Slack and Discord show with their logo: strings use the ChatNames slot (`{{telegram}}`, `{{slack}}`, `{{discord}}`), never the bare name | conformance `std.chatName` |
 | No internal request headers in any strings value | conformance `std.publicText` |
 
@@ -111,16 +112,16 @@ const view = useDataView<Item>({
   countLabel={(n) => t('count', { count: n })} />
 ```
 
-- All of it lives in the URL (`q`, one key per filter, `sort`, `page`, `sel`), so Back, deep links and reload restore it. The no-match state with **Clear filters** comes with it.
+- The view state lives in the URL (one key per filter, `sort`, `page`, `sel`), so Back, deep links and reload restore it. The search text never does: it stays out of the URL, history state and links, and a link's `q` is adopted once and gone after a reload (`app/e2e-search.ts`). The no-match state with **Clear filters** comes with it.
 - A main list (a `DataTable` with `view=`) offers the toolbar Reload through `onRefresh=`, and every non-bare `DataTable` names its count with `countLabel=` (the toolbar says "8 computers", not "8 rows"). The legacy table search (`searchParam=`, `searchText=`, `search=` without a view) and other deprecated DataTable props are refused (`conformance.datatable`, `conformance.std`).
-- Server-paged lists pass `server: { total, hasMore, isLoading, error }` and key their fetch on `view.query`.
+- Server-paged lists pass `server: { total, hasMore, isLoading, error }` and key their fetch on `view.query`. With `pageSize` and a `total` they get the numbered pager; "Show more" is only for a list that grows: a cursor list (`hasMore`) or an accumulating one (`more: true`).
 - **Never hand-roll it.** No `.filter()` with lowercase/includes over rows, no `filterX`/`sortX`/`applyFilters` helpers (defined or imported), no own `SearchField`. eslint `hub/use-data-view` and the conformance test refuse them. An ordering the layout asks for (attention first) is the default `sort` of a column, not a helper.
 - **The functional e2e is required** for every page whose manifest layout is `list-detail` or `table`. Your `page.spec.ts` keeps six tagged tests (copy them from `hub/templates/page-list-detail/page.spec.ts`). The conformance test fails without any of the tags, and fails a tagged test that does not prove its state in the URL with a positive `expect(page).toHaveURL(...)`:
-  - `@search`: the box narrows the rows and keeps `?q`;
+  - `@search`: the box narrows the rows and never writes `?q` (`expectSearchStaysOutOfUrl`);
   - `@filter`: a chip filters the rows, shows its value with ×, and keeps its key (`?status=…`);
   - `@sort`: a header sorts and keeps `?sort`;
   - `@page`: Next page (or Show more) keeps `?page=2`, and Back drops it. Give the default fixture state more rows than one page;
-  - `@reload`: opens a URL with `q=`, a filter, `sort=` and `page=` (and `?sel`), reloads, and checks each one survived;
+  - `@reload`: opens a link with `q=`, a filter, `sort=` and `page=` (and `?sel`), proves the search is adopted, reloads, and checks the search is gone while every other key survived (`expectLinkSearchDroppedOnReload`);
   - `@no-match`: no result shows the no-match state, and Clear filters restores the rows.
   Only a listed exception applies (Logs: a cursor stream, so no `@sort` and a cursor key in place of `page=`).
 - Every row action is declared once in `actions` (the ⋯ menu, inline button, hover icons, keys). Inline actions are labelled secondary buttons ("Start"), never bare icons.
@@ -152,7 +153,7 @@ export default [
 - `heading`, `landmark`, `text`: raw h1-h6, raw landmarks (`section`, `header`, `footer`, `aside`, `nav`, `article`, `hr`), and text written directly in a `p`/`div`/`span`/`li`/`strong`/`em`/`small`/`label`.
 - `state`, `stateMissing`: `EmptyState`/`ErrorState`/`Skeleton` outside a `Widget` or a Section state; a strict Section that holds a data leaf without a state.
 - `actionRow`, `localChrome`, `marker`, `slot`, `visual`: a hand-written wrapper around kit action components, a page component that renders kit-like chrome, a `data-hub-*` attribute written by page code, caller content the kit slot table does not allow, a `Visual` child that is not a graphic element.
-- `legacy`, `manifest`, `screens`, `prose`, `overlayId`: the legacy `Panel`/`Section`/`PageFrame`/`Tabs`/`padding="page"` API (being removed), `layout: 'custom'` or a root that does not match the manifest, sub-path parsing outside `matchScreen` or a manifest without `screens`, `Prose`/`Steps` outside the Guide, a kit overlay without a literal `overlayId`.
+- `legacy`, `manifest`, `screens`, `prose`, `overlayId`: the old `Panel`/`Section`/`PageFrame`/`Tabs`/`padding="page"` API, `layout: 'custom'` or a root that does not match the manifest, sub-path parsing outside `matchScreen` or a manifest without `screens`, `Prose`/`Steps` outside the Guide, a kit overlay without a literal `overlayId`.
 - `cssMargin`, `cssType`, `cssReach`, `inlineSpacing`: a non-zero margin, a heading font token, or a selector that reaches into a kit component in page CSS; inline-style spacing.
 
 Debt rows (`layout.*` in `pages/<id>/conformance.allow.ts`) only shrink: a new offender fails, and a fixed site lowers its row in the same change.
@@ -182,9 +183,10 @@ Where a rule has an allow-list, it only shrinks.
 
 ## Data, security, words
 
-- Data only through `@core` (queries, mutations, C9 outcomes). Pages never call `fetch`, storage or cookies (eslint).
+- Data only through `@core` (queries, mutations, unknown outcomes). Pages never call `fetch`, storage or cookies (eslint).
 - A secret shows only in `SecretField`. Never show a full 24-hex id: use `IdChip` / `maskId`. Sign-out purges through `clearAuthTokens` and nothing else, and only through `core/lifecycle.ts` (see [AGENTS.md](AGENTS.md)).
 - A control, confirm or dialog title that lets a may-have-gone-through change go says "Stop tracking"; a new one is added to `TRACKING_CONTROLS` in `pages/tracking-words.test.ts`. Panel text uses plain words (`pages/plainwords.test.ts`).
+- Maintenance has one source: the Hoody API's status read (`GET /api/v1/status`, `core/maintenance.ts`). A `503 API_MAINTENANCE` answer only starts that read; the panel (`shell/Maintenance.tsx`, the lock host's notice, the one-file Hub's card) comes first, before every other panel and banner, shows the Hoody's reason as plain text only, and goes away by itself when a later read says the work is done. A page never draws its own maintenance state.
 - Default model text: `hoody-ai/hoody-free`. No internal host names in UI text. No telemetry.
 - Plain words, sentence case, verbs on buttons, and every error says what to do next with that button.
 

@@ -178,7 +178,7 @@ const LONGEST_MARKED = (() => {
 const KEY_ADDRESSES = {
   terminal: 'https://5d1c0a9e3b7f2468ace13579-b2d4f6a8c0e1357924680ace-terminal-1.quiet-amber-heron-1234-fra.computers.hoody.com',
   notifications: 'https://5d1c0a9e3b7f2468ace13579-b2d4f6a8c0e1357924680ace-notifications-1.quiet-amber-heron-1234-fra.computers.hoody.com',
-  longServer: 'https://5d1c0a9e3b7f2468ace13579-b2d4f6a8c0e1357924680ace-notifications-1.quiet-amber-heron-1234-fra.computers.hoody.com',
+  longServer: 'https://5d1c0a9e3b7f2468ace13579-b2d4f6a8c0e1357924680ace-notifications-1.quiet-amber-heron-12345-fra.computers.hoody.com',
   desktop: 'https://5d1c0a9e3b7f2468ace13579-b2d4f6a8c0e1357924680ace-desktop-9.quiet-amber-heron-1234-fra.computers.hoody.com/?desktop_env=xfce',
 };
 const MARKED = { short: URLS.short, medium: 'https://hub.hoody.com/k/7f3a9c41', program: URLS.program, bot: URLS.bot, ...KEY_ADDRESSES, longest: LONGEST_MARKED };
@@ -312,6 +312,11 @@ describe('the Hoody mark in every code, and every code still scans', () => {
     const m = qrMatrix(URLS.short)!;
     const svg = drawn(m);
     const nested = svg.querySelector('svg svg')!;
+    // The same 16-unit box as the kit Icon (the square fills the ring), decorative and never a focus stop.
+    expect(nested.getAttribute('viewBox')).toBe(container.querySelector('svg')!.getAttribute('viewBox'));
+    expect(nested.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(nested.getAttribute('aria-hidden')).toBe('true');
+    expect(nested.getAttribute('focusable')).toBe('false');
     const quiet = 4;
     expect(Number(nested.getAttribute('x'))).toBeGreaterThan(m.logo!.at + quiet);
     expect(Number(nested.getAttribute('x')) + Number(nested.getAttribute('width'))).toBeLessThan(m.logo!.at + m.logo!.side + quiet);
@@ -365,7 +370,7 @@ describe('the Hoody mark in every code, and every code still scans', () => {
     expect(Number(nested.getAttribute('x'))).toBeGreaterThan(m.logo!.at + quiet);
     expect(Number(nested.getAttribute('x')) + Number(nested.getAttribute('width'))).toBeLessThan(m.logo!.at + m.logo!.side + quiet);
     // The default stays the Hoody mark.
-    expect(drawn(m).querySelector('svg svg')!.getAttribute('viewBox')).toBe('1 1 22 22');
+    expect(drawn(m).querySelector('svg svg')!.getAttribute('viewBox')).toBe('0 0 16 16');
   });
 
   it('control: the painter feeds the decoder what is drawn (a square far over the budget does not read back)', () => {

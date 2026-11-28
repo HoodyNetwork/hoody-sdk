@@ -80,6 +80,9 @@ export interface ModelBrowserProps {
   purpose: providers.Purpose;
   defaultSpec?: string | null;
   offer?: { endpoint?: boolean; claude?: boolean };
+  /** The computer's agent lists Claude Code (claudePlan.ts planOffered, the caller's own read): Anthropic's setup words
+   *  say "Claude plan or API key". Words only: what the setup step then offers is its caller's (ModelChooser passes ProviderSetup its `plan`). */
+  hasClaudePlan?: boolean;
   fallback?: readonly FallbackRow[];
   /** The caller's generic word for a provider without a public label. */
   providerWord?: string;
@@ -240,7 +243,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   // Set when a view change here (Back, search) ends the caller's setup step: that change owns the focus, so the
   // step's close does not move it back to the step's opener.
   const viewEndsSetup = useRef(false);
-  // While the caller saves with its setup step drawn (a key save in flight or unknown, C9), the search and Back that
+  // While the caller saves with its setup step drawn (a key save in flight or unknown), the search and Back that
   // would end that step wait, like every other control here.
   const setupHeld = !!p.setup && !!p.locked;
   const endSetupByView = () => {
@@ -296,7 +299,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   }, [openAsk?.token]); // eslint-disable-line react-hooks/exhaustive-deps -- each token opens once
   // The control that asked for the setup step; closing the step returns focus there, else to the view's heading.
   const setupFrom = useRef<string | null>(null);
-  // Every Set up path comes here; none starts while the caller is saving (C9: the save's answer is not in yet).
+  // Every Set up path comes here; none starts while the caller is saving (the save's answer is not in yet).
   const setupFor = (req: SetupRequest, fromId: string | null) => {
     if (p.locked) return;
     setupFrom.current = fromId;
@@ -407,6 +410,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
 
   // No answer yet (every read starts with no evidence): only what is real shows, never the fallback rows.
   const loading = !ev || ev.catalogue.state === 'loading';
+  const claudePlan = p.hasClaudePlan === true;
 
   // ── option rows ───────────────────────────────────────────────────────────────────────
 
@@ -423,7 +427,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
         if (r.provider === 'fusion') state = t('search.setup');
         else {
           const name = cat ? providerLabel(cat, r.provider, word) : word;
-          const how = t(`dir.how.${cat ? howOf(cat, r.provider) : 'ai'}`);
+          const how = t(`dir.how.${cat ? howOf(cat, r.provider, claudePlan) : 'ai'}`);
           state = t('setup.needs', { how });
           hint = t('setup.enter', { provider: name });
         }
@@ -442,7 +446,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
         ...extra,
       };
     },
-    [t, ev, loading, cat, word, value, factsOf],
+    [t, ev, loading, cat, word, value, factsOf, claudePlan],
   );
 
   // ── the Ready view ────────────────────────────────────────────────────────────────────
@@ -899,7 +903,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
     const dp = view.kind === 'provider' && cat ? cat.byId[view.pid] : undefined;
     const dirState = dp ? connectDir : null;
     const row = dirState ? [...dirState.attention, ...dirState.connected, ...dirState.suggested, ...dirState.all].find((x) => x.id === view.pid) : undefined;
-    const state = row ? drillStateWords(t, cat!, row) : null;
+    const state = row ? drillStateWords(t, cat!, row, claudePlan) : null;
     const canSetup = !!row && (row.state === 'needs_key' || row.state === 'unknown' || row.state === 'not_checked' || row.state === 'stored');
     title = name;
     mark = view.kind === 'provider' ? <ProviderMark id={view.pid} name={name} size="md" /> : null;
@@ -961,6 +965,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
           current={p.value}
           defaultSpec={p.defaultSpec}
           offer={p.offer}
+          hasClaudePlan={claudePlan}
           providerWord={word}
           locked={p.locked}
           idBase={`${base}-dir`}
@@ -1337,13 +1342,13 @@ function firstOfGroup(groups: readonly ListGroup[], group: string | undefined): 
   return g?.options[0]?.spec ?? null;
 }
 
-function drillStateWords(t: T, cat: providers.Catalogue, row: providers.DirProvider): string {
+function drillStateWords(t: T, cat: providers.Catalogue, row: providers.DirProvider, claudePlan: boolean): string {
   if (row.state === 'not_checked') return t('dir.notChecked');
   if (row.state === 'stored') return t('dir.keyStored');
   if (row.state === 'unknown') return t('prov.state.unknown');
   if (row.state === 'needs_key')
     return t('prov.state.needs_key', {
-      how: t(`dir.how.${howOf(cat, row.id)}`),
+      how: t(`dir.how.${howOf(cat, row.id, claudePlan)}`),
     });
   return row.pay
     ? t('prov.state.readyVia', {

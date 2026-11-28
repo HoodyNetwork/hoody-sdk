@@ -135,11 +135,23 @@ const source = coreSource(
           return { general, referral, cents: general + referral };
         },
       },
-      account: { route: routes.me, select: (raw) => ({ banned: rec(rec(raw).data ?? raw).is_banned === true }) },
+      account: { route: routes.me, select: (raw) => identityOf(raw) },
     },
   },
   servedFixtures,
 );
+
+/** The page's one read and parse of GET /users/auth/me (Billing's useIdentity is this view's useAccount): only an
+ *  answer for the account shown (data.id is that account) with a boolean is_banned is an answer. Anything else (no
+ *  data, no or another id, no is_banned, another type) throws, so the read is failed, never clean: a failed read never
+ *  lifts a suspension the page holds (cleanAt, holdSuspension). */
+export function identityOf(raw: unknown, want: string | null = capture().account || null): { banned: boolean } {
+  const d = rec(rec(raw).data);
+  if (!want || d.id !== want) throw new Error('BAD_IDENTITY');
+  const b = d.is_banned;
+  if (b !== true && b !== false) throw new Error('BAD_IDENTITY');
+  return { banned: b };
+}
 
 export interface MarketRead {
   listings: Listing[];
@@ -193,6 +205,21 @@ export function holdSuspension(held: Held, ctx: string, x: Finding, now: number)
 /** When a TanStack read last answered clean (epoch ms), or 0 while it is on its way, failed or has no answer. */
 export const cleanAt = (q: { data: unknown; error: unknown; isFetching: boolean; dataUpdatedAt: number }): number =>
   q.data === undefined || q.error || q.isFetching ? 0 : q.dataUpdatedAt;
+
+type Answer = { data: unknown; error: unknown; isFetching: boolean; dataUpdatedAt: number };
+/** What the Bare metal reads say now, as the view tells the page (ServersView) and as the page's own recheck outside
+ * the view does (SuspensionRecheck): Billing's identity and the view's account read, the listings, the balance and the
+ * reservations walk. One rule for both, so a recheck reads exactly what found the suspension. */
+export function findingOf(
+  identity: Answer & { data?: { banned?: boolean } },
+  account: Answer & { data?: { banned?: boolean } },
+  list: { suspension: unknown; answeredAt: number },
+  balance: Answer,
+  res: { error: unknown; moreError: unknown; pollError: unknown; answeredAt: number },
+): Finding {
+  const { banned, rejection } = suspendedState([identity.data?.banned, account.data?.banned], [identity.error, account.error, list.suspension, balance.error, res.error, res.moreError, res.pollError]);
+  return { banned, rejection, answeredAt: Math.min(cleanAt(identity), cleanAt(account), list.answeredAt, cleanAt(balance), res.answeredAt) };
+}
 
 /** The account state: banned accounts see a band and no table. */
 export function useAccount() {
@@ -334,6 +361,13 @@ export function knownBalance<T>(q: { data: T | undefined; error: unknown; isFetc
   return q.error || q.isFetching || expired ? undefined : q.data;
 }
 
+/** The wallet changed (a purchase completed, a credit verified, a bonus claimed): Bare metal's own balance read is
+ * read again too, mounted or not. Billing and Bare metal keep separate reads (cents and freshness bound here, dollar
+ * strings there), so whoever changes the wallet calls Billing's walletChanged(), which calls this. */
+export function marketBalanceChanged(): void {
+  void source.invalidate(['balance']);
+}
+
 export function useBalance() {
   const q = source.useQuery<MarketBalance>('balance');
   // The answer that outlived BALANCE.freshMs (its dataUpdatedAt): it is not known from then, and read again once.
@@ -353,6 +387,13 @@ export function useBalance() {
     return () => clearTimeout(timer);
   }, [at, expired, refetch]);
   return { ...q, data: knownBalance(q, at !== 0 && expired === at) };
+}
+
+// A reservation bought in this tab (the checkout's reserve completed): every mounted walk starts again, so the
+// Reservations tab shows it without a reload (a walk with no pending row polls nothing by itself).
+const resListeners = new Set<() => void>();
+export function reservationsChanged(): void {
+  for (const f of [...resListeners]) f();
 }
 
 type Walk = commerce.ResWalk;
@@ -403,6 +444,12 @@ export function useReservations() {
     start();
     return () => {
       runs.current++;
+    };
+  }, [start]);
+  useEffect(() => {
+    resListeners.add(start);
+    return () => {
+      resListeners.delete(start);
     };
   }, [start]);
 

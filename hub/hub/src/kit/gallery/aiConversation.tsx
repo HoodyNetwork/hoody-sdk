@@ -129,7 +129,7 @@ const num = (v: string | undefined, d: number, max: number): number => { const n
 
 const row = (id: number, turn: string, input: number, output: number, cacheRead: number, cost: number) => ({
   id, ts: 1_700_000_000 + id, turn_id: turn, attempt: -1, model: 'hoody-free', provider: 'hoody-ai', input_tokens: input, output_tokens: output,
-  cache_read_tokens: cacheRead, cache_write_tokens: 0, cost_usd: cost, latency_ms: 900, success: true,
+  cache_read_tokens: cacheRead, cache_write_tokens: 0, cost_usd: cost, latency_ms: 900, success: true, kind: 'chat',
 });
 const USAGE_BODY = {
   items: [row(1, 'req-1', 1200, 340, 800, 0.0042), row(2, 'req-2', 2400, 610, 2000, 0.0081)],

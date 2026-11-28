@@ -1,4 +1,4 @@
-// Vitest: the "From GitHub" run (run.ts) over a scripted AgentIO (testing.ts). The C9 rules are the point: the
+// Vitest: the "From GitHub" run (run.ts) over a scripted AgentIO (testing.ts). The unknown-outcome rules are the point: the
 // create and the turn go out once under their own key, a lost answer is "may have started" and Check repeats exactly
 // that request, Stop has its own key, a decision names the gate shown, and nothing unknown is ever shown as failed.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -194,7 +194,7 @@ describe('a create resumed from persisted metadata passes the same create gate a
   });
 });
 
-describe('C9: lost answers', () => {
+describe('lost answers', () => {
   it('a lost create is "may have started"; Check repeats the same create under the same key, never a new one', async () => {
     const { io, run, snap } = await started({ create: [{ err: { status: 0 } }] });
     expect(snap()).toMatchObject({ phase: 'unknown', unknown: 'create' });
@@ -249,7 +249,7 @@ describe('C9: lost answers', () => {
     expect(snap()).toMatchObject({ phase: 'failed', block: { key: 'binding' } });
     expect(io.of('turn')).toHaveLength(0);
   });
-  // sweep-ai-checkstarted-callers (FU:2210): a reply that only lacks the binding evidence (checkStarted MISSING) proves nothing either
+  // A reply that only lacks the binding evidence (checkStarted MISSING) proves nothing either
   // way: the create stays unknown, with no block, its hold and key kept for Check; only MISMATCH is a binding failure.
   it.each([
     ['no started member', { session_id: SID }],
@@ -569,7 +569,7 @@ describe('the stream and the end', () => {
   });
 });
 
-describe('C9 across a reload: the keys and the step are held in core', () => {
+describe('the unknown-outcome rule across a reload: the keys and the step are held in core', () => {
   it('the create is held before it is sent, under the hold\'s own key; a known end frees the hold', async () => {
     const { io, store, snap } = await started();
     expect(store.log.slice(0, 2)).toEqual(['admit:create', 'save:turn']);
@@ -701,7 +701,7 @@ describe('C9 across a reload: the keys and the step are held in core', () => {
 });
 
 // Lost answers, unsettled receipts and gates the pane must not decide, each shown failing first.
-describe('C9 fixes', () => {
+describe('the unknown-outcome rule holds', () => {
   const retired = (code: string, admitted: string) => ({ err: { status: 409, code, details: { admitted } } });
 
   it('a retired turn key whose turn may have run stays unknown under the same key and hold, never a fresh turn', async () => {
@@ -902,7 +902,7 @@ describe('live error shapes', () => {
   const ref = { id: 'gate-5', generation: 1, type: 'confirm' };
   const ask = (io: ReturnType<typeof scripted>) => io.frame('confirm_request', { gate_id: 5, tool_name: 'bash', params: { command: 'npm ci' }, detail: '', risk: '', offer_session_allow: false }, { gate: ref });
 
-  it('1 a 429 on the Check of a lost turn says nothing about the first turn: unknown, same key, hold kept', async () => {
+  it('a 429 on the Check of a lost turn says nothing about the first turn: unknown, same key, hold kept', async () => {
     const { io, run, store, snap } = await started({ turn: [lost, { err: { status: 429, code: 'rate_limited', data: { error: { code: 'rate_limited' } } } }] });
     run.check();
     await settle();
@@ -1019,7 +1019,7 @@ describe('two more live error shapes', () => {
     io.frame('confirm_request', { gate_id: 5, tool_name: 'bash', params: { command: 'npm ci' }, detail: '', risk: '', offer_session_allow: false }, { gate: { id: 'gate-5', generation: 1, type: 'confirm' } });
   const seen = { id: 'gate-5', generation: 1 };
 
-  it('1 a Check answered "retired, admitted nothing" settles the lost turn as not run: hold freed, Try again with a new key', async () => {
+  it('a Check answered "retired, admitted nothing" settles the lost turn as not run: hold freed, Try again with a new key', async () => {
     const { io, run, store, snap } = await started({ turn: [lost, notAdmitted('turn_key_retired')] });
     run.check();
     await settle();
@@ -1054,7 +1054,7 @@ describe('two more live error shapes', () => {
     expect(snap()).toMatchObject({ phase: 'unknown', unknown: 'turn', held: true });
   });
 
-  it('2 a refused decision is reconciled before another: failed reads retry on a timer, and nothing can be decided meanwhile', async () => {
+  it('a refused decision is reconciled before another: failed reads retry on a timer, and nothing can be decided meanwhile', async () => {
     // The turn goes on (dispatched) through every read: only the reads decide when the decision is free again.
     const going = { ok: { turn_id: 't1', state: 'dispatched' } };
     const { m, io, run, snap } = await started({ confirm: [refused], state: [failed, failed], replay: [failed, failed], receipt: [going, going, going, going] });

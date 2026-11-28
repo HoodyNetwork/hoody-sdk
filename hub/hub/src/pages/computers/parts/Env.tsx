@@ -4,7 +4,7 @@
 // Saved values are never read into the page (Env.pure.ts): the form lists the names, takes a new value for one
 // (masked, SecretInput), removes one, and adds new ones (the kit's EnvRows). Typed values are wiped when the form
 // closes, when the place ends (useWipeOn: route, computer, realm, session, page hide), and once they were sent.
-// Save sends one change per variable, new values first, removals last, each once (C9). It stops at the first send
+// Save sends one change per variable, new values first, removals last, each once. It stops at the first send
 // that is refused or whose answer is lost, and then says exactly which names were saved, which were removed, which
 // one was refused or is not known, and which were not sent. A lost send is never sent again by the page.
 import { alive, capture, isFramed, refusal, useRunner, type Ctx } from '@core';
@@ -158,8 +158,9 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
         {waiting ? (
           <HeldBand
             overlayId="computers-env-held-stop"
-            text={t(waiting.act === 'remove' ? 'env.wait.remove' : waiting.fresh === true ? 'env.wait.new' : 'env.wait.set', { name: waitName })}
+            text={t(waiting.act === 'remove' ? 'env.wait.remove' : waiting.fresh === true ? 'env.wait.newUnclear' : 'env.wait.set', { name: waitName })}
             readOnly={waitingRunner.elsewhere !== null}
+            attempt={waitingRunner.hold}
             onCheck={waitingRunner.check}
             /* The runner's own dismiss (core useRunner with a lock and vars): frees only the send this band shows. */
             onDismiss={waitingRunner.dismiss}

@@ -8,7 +8,7 @@
 //   - The answer (createOutcome): `created` only on an affirmative envelope (is_error === false with its output); a 2xx
 //     without one (an empty body, no is_error) proves nothing and is `unknown`; already_exists is `exists`; the other listed refusals, and
 //     anything core did not send, are `refused` (nothing was written); an answer that was lost, or an error that may have
-//     come after the write, is `unknown`. Unknown is never sent again (C9).
+//     come after the write, is `unknown`. Unknown is never sent again.
 //   - Check again (checkCreate) only reads. Only a read showing a workflow of that name that holds exactly what was sent
 //     (holdsSent, the agent's own input rules) proves the create; anything else (another workflow, none yet, a failed read)
 //     proves nothing, and the create stays unknown with what was seen. A create the read does not show may still land.

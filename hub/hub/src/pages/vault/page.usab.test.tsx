@@ -8,7 +8,7 @@ import { resetChanges } from '@core/changes';
 import page from './page';
 import strings from './strings.en.json';
 import { deleteEntry, dismissHold, LOCK } from './data';
-import { REALM_A, requestLog, resetFixtureVaults } from './fixtures';
+import { REALM_A, fixtureAdd, requestLog, resetFixtureVaults } from './fixtures';
 import { GLOBAL, heldIdentity } from './logic';
 
 const shell = vi.hoisted(() => ({ signOut: vi.fn() as (() => void) | undefined }));
@@ -90,6 +90,22 @@ describe('usability', () => {
     expect(await within(details).findByLabelText(strings['value.password'])).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(strings['detail.plainHint'])).toBeNull());
     expect(requestLog.filter((r) => r.method !== 'GET')).toEqual([]);
+  });
+
+  it('a plain value read after an envelope was seen brings the hint back, even with the list version unchanged', async () => {
+    await renderPage(page, { state: 'unmarked', path: `/vault?sel=old-secret` });
+    const details = await screen.findByRole('region', { name: 'Details' });
+    await userEvent.click(within(details).getByRole('button', { name: strings['value.showEye'] }));
+    expect(await within(details).findByLabelText(strings['value.password'])).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(strings['detail.plainHint'])).toBeNull());
+    // Replaced elsewhere by a plain value; the fixture keeps the same timestamps, so the list row looks the same.
+    fixtureAdd('unmarked', REALM_A, 'old-secret', 'fixture-plain-replacement');
+    await userEvent.click(within(details).getByRole('button', { name: strings['value.cancel'] }));
+    await userEvent.click(await within(details).findByRole('button', { name: strings['value.showEye'] }));
+    // Read as plain this time: the value shows (no password row).
+    await within(details).findByRole('button', { name: strings['value.hideEye'] });
+    expect(within(details).queryByLabelText(strings['value.password'])).toBeNull();
+    expect(await within(details).findByText(strings['detail.plainHint'])).toBeInTheDocument();
   });
 
   it('a pending save whose hold was freed elsewhere does not promise a read, whatever other holds remain', async () => {

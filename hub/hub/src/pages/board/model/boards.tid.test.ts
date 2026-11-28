@@ -1,7 +1,7 @@
-// Vitest, S-id: every tile on a Board carries a tile id. A new tile gets an id no
+// Vitest: every tile on a Board carries a tile id. A new tile gets an id no
 // tile of the realm has, nor one made earlier in the same operation; a moved tile keeps its id, because the whole tile
 // object moves; a cleared or closed tile's id ends. Stored Boards without ids get deterministic ones at load (legacyTid),
-// so a tab of an earlier release that writes them back without ids still leaves every tile one stable id.
+// so a tab of an older Hub version that writes them back without ids still leaves every tile one stable id.
 // The conservation table checks each operation as a map from tile payload to tile id, before and after, not by counts.
 import { describe, expect, it } from 'vitest';
 import {
@@ -309,8 +309,8 @@ describe('stored Boards: ids read, derived and written', () => {
   it('a tab of an earlier release reads a new value, keeps every tile and writes it back without ids; the new reader derives them again', () => {
     const s = parseRealmBoards(stored({ saaa1: raw(term(1), 'tkeep001'), sbbb2: raw(term(2)) }), rand, NOW).state;
     const written = wire(toStored(s));
-    // The frozen parser is the Hub from before the rename: it knows only `container`, so the written tiles are shown to it
-    // under that name (a pre-rename Hub tab drops a `computer` tile; persist.rename.test.ts keeps that one-way rule).
+    // The frozen parser is an earlier Hub release: it knows only `container`, so the written tiles are shown to it
+    // under that name (a tab of that release drops a `computer` tile; persist.rename.test.ts keeps that one-way rule).
     const old = oldParse(JSON.parse(JSON.stringify(written).replace(/"computer":/g, '"container":')), rand, NOW);
     expect(old.notice).toBeNull();
     const rewritten = wire(oldToStored(old.state)) as { boards: { tiles: Record<string, { tid?: string } | null> }[] };

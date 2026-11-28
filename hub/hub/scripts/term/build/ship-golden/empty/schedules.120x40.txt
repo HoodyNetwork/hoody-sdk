@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                                         ◆ 5f0c…fee0 ▾  No computers yet ▾  [N]  Ctrl+K commands · ? keys
  Home                  │  Schedules
  Computers             │
- Files                 │                            ┌───────────────────────────────────────┐
- Bots                  │                            │ No computer selected                  │
- Board                 │                            │                                       │
- Vault                 │                            │ Pick a computer to see its schedules. │
-                       │                            └───────────────────────────────────────┘
-On this computer       │
- Programs              │
-▌Schedules             │
+ Files                 │              ┌───────────────────────────────────────────────────────────────────┐
+ Bots                  │              │ No computers in this realm                                        │
+ Board                 │              │                                                                   │
+ Vault                 │              │ Show all realms to see every computer on this account, or to get  │
+                       │              │ one.                                                              │
+On this computer       │              │                                                                   │
+ Programs              │              │  Show all realms                                                  │
+▌Schedules             │              └───────────────────────────────────────────────────────────────────┘
  Scripts               │
  Logs                  │
  Tunnels               │

@@ -1,0 +1,18 @@
+{
+  "head.untitled": "Nuevo chat",
+  "head.back": "Volver a chats",
+  "head.details": "Detalles",
+  "head.detailsClose": "Cerrar detalles",
+  "head.status.loading": "Cargando",
+  "head.status.idle": "Inactivo",
+  "head.status.running": "En ejecución",
+  "head.status.needs": "Requiere tu intervención",
+  "head.status.paused": "En pausa",
+  "head.status.closed": "Cerrado",
+  "head.status.unreachable": "Sin conexión",
+  "head.runsOn": "Se ejecuta en",
+  "head.change": "Cambiar",
+  "head.model": "Modelo: {{name}}. Cambia el modelo o el esfuerzo de razonamiento",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "Dónde se ejecuta este chat"
+}

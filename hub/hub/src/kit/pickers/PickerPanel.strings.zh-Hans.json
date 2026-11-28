@@ -1,0 +1,12 @@
+{
+  "pp.search": "搜索",
+  "pp.actions": "选择器操作",
+  "pp.selected_other": "已选 {{count}} 项",
+  "pp.shown": "共 {{total}} 项，显示 {{shown}} 项",
+  "pp.noMatch": "没有与“{{q}}”匹配的结果。",
+  "pp.clear": "显示全部",
+  "pp.groupCount": "{{title}}（{{n}}）",
+  "pp.empty": "没有可选项。",
+  "pp.error": "未能加载选项。",
+  "pp.minPicked_other": "至少保留 {{count}} 个选中项。"
+}

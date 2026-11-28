@@ -1,0 +1,12 @@
+{
+  "pp.search": "検索",
+  "pp.actions": "選択パネルの操作",
+  "pp.selected_other": "{{count}}件を選択済み",
+  "pp.shown": "{{total}}件中{{shown}}件を表示",
+  "pp.noMatch": "「{{q}}」に一致する項目はありません。",
+  "pp.clear": "すべて表示",
+  "pp.groupCount": "{{title}}（{{n}}）",
+  "pp.empty": "選べる項目がありません。",
+  "pp.error": "選択肢を読み込めませんでした。",
+  "pp.minPicked_other": "{{count}}件以上を選択した状態にしてください。"
+}

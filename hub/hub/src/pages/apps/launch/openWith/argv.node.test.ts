@@ -44,7 +44,7 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-describe('ow_path_stays_in_staged_env: literal argv delivery under real bash', () => {
+describe('literal argv delivery under real bash', () => {
   it.each(NAMES)('a program on a file gets exactly the path (%s)', (name) => {
     const path = join(root, 'files', name);
     writeFileSync(path, 'x');

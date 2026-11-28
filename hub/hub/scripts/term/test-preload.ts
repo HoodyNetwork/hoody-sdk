@@ -7,6 +7,8 @@
 import './netns-first';
 import '../../src/term/env/install-strict';
 import { installNetGuard } from './test-net-guard';
+import type * as AskMod from '../../src/kit/ask';
+import type * as StrictGlobalsMod from '../../src/term/env/strict-globals';
 
 // The outside-world fence next (test-net-guard.ts): minimal environment, isolated HOME, no
 // outbound network beyond a listener the test opened, no subprocess. Before the loader and anything it pulls in.
@@ -25,7 +27,7 @@ await import(path.join(SRC, 'term/env/router-globals.ts'));
 // says so; it was once not enforced). A test that traps on purpose calls expectTraps(name | '*') first.
 {
   const { afterEach, beforeEach } = await import('bun:test');
-  const sg = await import(path.join(SRC, 'term/env/strict-globals.ts')) as typeof import('../../src/term/env/strict-globals');
+  const sg = await import(path.join(SRC, 'term/env/strict-globals.ts')) as typeof StrictGlobalsMod;
   let mark = 0;
   beforeEach(() => { mark = sg.trapJournalMark(); sg.resetExpectedTraps(); });
   afterEach(() => { sg.trapTeardown(mark); });
@@ -47,6 +49,6 @@ await import(path.join(SRC, 'term/env/router-globals.ts'));
 // page tests red after one Ask test; "q ends the mount" in a mixed process).
 {
   const { afterEach } = await import('bun:test');
-  const ask = await import(path.join(SRC, 'kit/ask.ts')) as typeof import('../../src/kit/ask');
+  const ask = await import(path.join(SRC, 'kit/ask.ts')) as typeof AskMod;
   afterEach(() => { ask.resetAskForTests(); });
 }

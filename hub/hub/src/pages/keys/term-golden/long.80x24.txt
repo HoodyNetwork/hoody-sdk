@@ -7,18 +7,18 @@
  i Keys that work in Personal.                                [Show all realms]
  / Search               Filters (1)                                           █
  50 keys · 1 expired  ↻ Refresh  View options                                 █
-   Name ↑            Key            Works in            State                 █
- ▌ backup-2          hdy_a708…      All realms          ● Active            ⋯██
-   backup-3          hdy_fa8c…      All realms          ● Active            ⋯██
-   backup-5          hdy_a195…      All realms          ● Active            ⋯██
-   backup-6          hdy_f519…      All realms          ● Active            ⋯█▀
-   backup-7          hdy_489e…      All realms          ● Active            ⋯█
-   backup-8          hdy_9c22…      All realms          ● Active            ⋯█
-   ci-2              hdy_f1bb…      All realms          ● Active            ⋯█
-   ci-3              hdy_4540…      All realms          ● Active            ⋯█
-   ci-4              hdy_98c4…      All realms          ● Active            ⋯█
-   ci-5              hdy_ec48…      All realms          ● Active            ⋯█
-   ci-6              hdy_3fcd…      All realms          ● Active            ⋯█
-   ci-7              hdy_9351…      All realms          ● Active            ⋯█
-   ci-8              hdy_e6d5…      All realms          ● Active            ⋯█
+   Name ↑           Works in            Ends (UTC)      State                 █
+ ▌ backup-2         All realms          No end date     ● Active            ⋯██
+   backup-3         All realms          Dec 11, 2026    ● Active            ⋯██
+   backup-5         All realms          No end date     ● Active            ⋯██
+   backup-6         All realms          No end date     ● Active            ⋯█▀
+   backup-7         All realms          Jan 8, 2027     ● Active            ⋯█
+   backup-8         All realms          No end date     ● Active            ⋯█
+   ci-2             All realms          No end date     ● Active            ⋯█
+   ci-3             All realms          No end date     ● Active            ⋯█
+   ci-4             All realms          No end date     ● Active            ⋯█
+   ci-5             All realms          Dec 19, 2026    ● Active            ⋯█
+   ci-6             All realms          No end date     ● Active            ⋯█
+   ci-7             All realms          No end date     ● Active            ⋯█
+   ci-8             All realms          No end date     ● Active            ⋯█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

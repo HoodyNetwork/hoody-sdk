@@ -4,7 +4,7 @@
  boreal-1  ● Active ┃ │ atlas-2
  Ben Okafor         ┃
                     ┃
- ▸Overview  Activity┃
+ ▸Overview  Activity┃ [Stop tracking this save]
  ───────────────────┃
  Details            ┃
  Owner    Ben Okafor┃

@@ -1,4 +1,4 @@
-// New note, as plain async functions over the Api (the C9 rules are testable without a browser):
+// New note, as plain async functions over the Api (the unknown-outcome rules are testable without a browser):
 //   - the note's id is picked here and held (opts.hold) before the send; a resend of a held note keeps its id;
 //   - 409 (the id is taken) mints a new id and sends once more (only once the page says it holds that id);
 //   - an unknown outcome gets reads only ("Check again"): matching or unsure, never "created".

@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  Files
  The folders on your computers.
-        ┌──────────────────────────────────────────────────────────────┐
-        │ No computers yet                                             │
-        │                                                              │
-        │ Files shows the folders on a computer. Get a computer first. │
-        │                                                              │
-        │ [Get a computer]                                             │
-        └──────────────────────────────────────────────────────────────┘
-
+      ┌───────────────────────────────────────────────────────────────────┐
+      │ No computers in this realm                                        │
+      │                                                                   │
+      │ Show all realms to see every computer on this account, or to get  │
+      │ one.                                                              │
+      │                                                                   │
+      │  Show all realms                                                  │
+      └───────────────────────────────────────────────────────────────────┘
 
 
 

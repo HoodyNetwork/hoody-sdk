@@ -1,0 +1,8 @@
+{
+  "term.reason": "Board menampilkan program yang sedang berjalan dan halaman web secara berdampingan dalam bingkai browser. Terminal tidak dapat menampilkan bingkai tersebut.",
+  "term.what": "Board",
+  "term.local": "Board Anda disimpan di masing-masing browser tempat Anda membuatnya, sehingga tidak ada Board yang dapat ditampilkan di terminal ini.",
+  "term.view.reason": "Program ini berjalan dalam bingkai browser di Board versi web. Terminal tidak dapat menampilkan bingkai tersebut.",
+  "term.view.what": "program",
+  "term.view.title": "{{name}} di {{computer}}"
+}

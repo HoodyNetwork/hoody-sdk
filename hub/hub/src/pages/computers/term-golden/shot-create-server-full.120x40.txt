@@ -9,7 +9,7 @@
           ┃ ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾┃ │ YOU GET                                                                                                │█
  Programs ┃ │ A new computer on fra-7, Frankfurt.                                                                    │█
- Schedules┃ │ Size      8 cores, 32 GB RAM, shared                 Software  Hoody kit, Developer kit, Hoody AI      │█
+ Schedules┃ │ Size      8 cores, 32 GB RAM, shared                 Software  Hoody Kit, Developer kit, Hoody AI      │█
  Scripts  ┃ │ System    Debian 13                                                                                    │█
  Logs     ┃ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
  Tunnels  ┃                                                                                                           █

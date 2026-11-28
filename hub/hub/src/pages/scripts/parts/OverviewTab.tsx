@@ -1,11 +1,11 @@
 // The Overview tab: how the script did in the last 24 hours, what failed, and the public links that open it.
 import { useEffect, useState } from 'react';
-import { AnatomySection, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, Notice, SubSection, Why,  Facts, PageLinkTo, Panel, PropagatingNote, Skeleton, Sparkline, Stack, StatTile, Switch, IconButton, TextButton, formatDateTime, useStrings, type FaqItem } from '@kit';
+import { hubLocale, AnatomySection, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, Notice, SubSection, Why,  Facts, PageLinkTo, Panel, PropagatingNote, Skeleton, Sparkline, Stack, StatTile, Switch, IconButton, TextButton, formatDateTime, useStrings, type FaqItem } from '@kit';
 import { HeldElsewhere } from './Bits';
 import { ScriptAddress } from './ScriptAddress';
 import { LinkNameField, useLinkName } from './LinkName';
 import { useAliasHeldElsewhere, useFailures, useUsage, useAliasState, useAliasRemove, useAliasCreate } from '../data';
-import { aliasesFor, folderOf, logsHref, schedulesHref, writable } from '../logic';
+import { aliasesFor, folderOf, inFolder, logsHref, schedulesHref, writable } from '../logic';
 import { shareWhy, shareWhyKey, shareWhyRechecks } from './share';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem } from '../types';
@@ -124,7 +124,8 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             columns={2}
             items={[
               { label: t('fact.computer'), value: <ComputerLink handle={item.compHandle} name={item.compName} variant="nav" /> },
-              { label: t('fact.file'), value: item.path.replace(/^default\/1\//, ''), mono: true },
+              // The path inside its Exec folder, whichever folder it is (`default/2/billing/sync.ts` → `billing/sync.ts`).
+              { label: t('fact.file'), value: inFolder(item.path) ?? item.path, mono: true },
               { label: t('fact.schedule'), value: schedWords ?? item.schedule ?? t('fact.none'), mono: !schedWords && !!item.schedule },
               { label: t('fact.key'), value: item.keyed ? t('key.on') : t('key.off') },
             ]}
@@ -141,8 +142,8 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
         ) : (
           <>
             <div className={s.stats}>
-              <StatTile label={t('overview.calls')} value={(usage.data.totals.calls ?? 0).toLocaleString('en')} />
-              <StatTile label={t('overview.failed')} value={(usage.data.totals.failed ?? 0).toLocaleString('en')} tone={(usage.data.totals.failed ?? 0) > 0 ? 'danger' : 'neutral'} />
+              <StatTile label={t('overview.calls')} value={(usage.data.totals.calls ?? 0).toLocaleString(hubLocale())} />
+              <StatTile label={t('overview.failed')} value={(usage.data.totals.failed ?? 0).toLocaleString(hubLocale())} tone={(usage.data.totals.failed ?? 0) > 0 ? 'danger' : 'neutral'} />
               <StatTile label={t('overview.median')} value={usage.data.totals.p50Ms != null ? `${usage.data.totals.p50Ms} ms` : '—'} />
             </div>
             <Sparkline points={usage.data.hours.map(hourCalls)} label={t('overview.hours')} />
@@ -211,7 +212,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
           if (a && linksOff) return;
           setRemoveId(null);
           if (!a) return;
-          void link.run(() => remove.mutateAsync({ id: a.id })).then((r) => { if (r?.outcome === 'done') onChanged(); });
+          void link.run(() => remove.mutateAsync({ id: a.id, compId: comp.id })).then((r) => { if (r?.outcome === 'done') onChanged(); });
         }}
       />
       <ConfirmDialog

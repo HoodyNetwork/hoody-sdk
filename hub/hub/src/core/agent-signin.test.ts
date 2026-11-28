@@ -1,12 +1,12 @@
 // agent-signin.test.ts: the core side. One sign-in sends one bootstrap with the key, then proves it by the
-// agent's status; an unknown answer is never shown as done or failed (C9); the key never leaves the request.
+// agent's status; an unknown answer is never shown as done or failed; the key never leaves the request.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setOtpPrompt } from './api';
-import { agentLoginOf, agentSignInRoutes, checkAgentLogin, noteAgentStatus, PROOF_TRIES, resetAgentSignIn, signInAgent, signInOffered, signInUnsure, subscribeSignInUnsure, UNSURE_HOLD_MS, watchComputer } from './agent-signin';
+import { agentComputerOwner, agentLoginOf, agentReplaceOffer, agentSignInRoutes, checkAgentLogin, noteAgentStatus, PROOF_TRIES, replaceAgentLogin, REPLACE_DEAD_LOGIN_CAP, resetAgentSignIn, signInAgent, signInOffered, signInUnsure, subscribeSignInUnsure, UNSURE_HOLD_MS, watchComputer } from './agent-signin';
 import { PRESS_WAIT_MS, resetBootToken } from './boot-token';
 import { bump, capture, setIdentity, setTarget, type Target } from './ctx';
 import producerSource from '../../../public/auth/hub-boot-token.js?raw';
-import { AGENT, boot, calls, deferred, loadShared, onFetch, OTHER, settle, TARGET, UID, type Call, type Reply } from './test/env';
+import { AGENT, boot, calls, deferred, loadShared, onFetch as rawOnFetch, OTHER, settle, TARGET, UID, type Call, type Reply } from './test/env';
 // The computers.* leaves a stale-rev cached token must still hold for the Hub to reuse it (hub-boot-token.js NEEDED_LEAVES): what the
 // server's token answer carries for a bearer whose tree was migrated.
 const NEEDED_TREE = { computers: { read: true, create: true, update: true, delete: true, actions: { start: true, stop: true, restart: true, exec: true, logs: true } } };
@@ -26,25 +26,51 @@ type Mint = (m: string, p: string, b: unknown, o: { owner: string }) => Promise<
 function producer(ensure: (uid: string, o?: { mint?: Mint }) => Promise<unknown> = async () => ({ token: KEY, state: 'ok' })): void {
   (globalThis as G).HubBootToken = { ensure };
 }
+// What the platform says about whose computer TARGET is (GET /projects/p1 and GET /computers/c1, each in its `data` envelope).
+// 'bare': the rows without the envelope (never an answer the platform gives: it must read as no answer).
+type Owner = 'mine' | 'otherOwner' | 'otherProject' | 'lost' | 'bare' | 'empty';
+let owner: Owner = 'mine';
+const isOwnerRead = (c: Call) => /\/projects\/p1(\?|$)/.test(c.url) || /\/computers\/c[12](\?|$)/.test(c.url);
+function platform(c: Call): Reply {
+  if (!isOwnerRead(c)) return { status: 200, body: { data: {} } };
+  if (owner === 'lost') return { status: 0, network: true };
+  if (owner === 'empty') return { status: 200, body: { data: {} } };
+  const proj = { id: 'p1', user_id: owner === 'otherOwner' ? OTHER : UID };
+  const comp = { id: /\/computers\/c2/.test(c.url) ? 'c2' : 'c1', project_id: owner === 'otherProject' ? 'p2' : 'p1', server_name: 'sv1' };
+  const row = c.url.includes('/projects/') ? proj : comp;
+  return { status: 200, body: owner === 'bare' ? row : { data: row } };
+}
+// Every handler below answers the platform's two ownership reads first (a sign-in asks them before it makes a key).
+function onFetch(h: (c: Call) => Reply | Promise<Reply>): void {
+  rawOnFetch((c) => (isOwnerRead(c) ? platform(c) : h(c)));
+}
 function agent(boot: () => Reply, statuses: unknown[]): void {
   let n = 0;
   onFetch((c) => {
     if (isBoot(c)) return boot();
     if (isStatus(c)) { const b = statuses[Math.min(n++, statuses.length - 1)]; return b === 'lost' ? { status: 0, network: true } : { status: 200, body: b }; }
-    return { status: 200, body: { data: {} } };
+    return platform(c);
   });
 }
 const noKey = (x: unknown) => expect(JSON.stringify(x ?? null)).not.toContain(KEY);
 
-beforeEach(() => { resetAgentSignIn(5); });
+beforeEach(() => { resetAgentSignIn(5); owner = 'mine'; });
 afterEach(() => { delete (globalThis as G).HubBootToken; resetBootToken(); resetAgentSignIn(); setOtpPrompt(null); });
 
 describe('agentLoginOf: one projection of the agent status', () => {
   it('ready only when signed in as this account with identity and restriction known', () => {
     expect(agentLoginOf(READY, UID)).toBe('ready');
-    expect(agentLoginOf({ ...READY, restriction: 'realms' }, UID)).toBe('ready');
+    expect(agentLoginOf({ ...READY, restriction: 'realms', realm_ids: ['a'.repeat(24)] }, UID)).toBe('ready');
+    // A realm-limited login without one valid realm id proves nothing (as Ask's readiness reads it).
+    for (const realm_ids of [undefined, null, [], ['not-a-realm'], 'a'.repeat(24), [5]]) {
+      expect(agentLoginOf({ ...READY, restriction: 'realms', realm_ids }, UID)).toBe('identity');
+    }
     expect(agentLoginOf(OUT, UID)).toBe('login');
     expect(agentLoginOf({ ...READY, last_error: { credential_rejected: true } }, UID)).toBe('login');
+    // A rejected active login that names no account proves nothing about this one (Ask's readiness: identity).
+    expect(agentLoginOf({ ...READY, account_id: undefined, last_error: { credential_rejected: true } }, UID)).toBe('identity');
+    expect(agentLoginOf({ ...READY, account_id: null, last_error: { credential_rejected: true } }, UID)).toBe('identity');
+    expect(agentLoginOf({ auth_active: false, last_error: { credential_rejected: true } }, UID)).toBe('login');
     expect(agentLoginOf({ ...READY, account_id: OTHER }, UID)).toBe('account');
     expect(agentLoginOf({ ...READY, owner_fingerprint: '' }, UID)).toBe('identity');
     expect(agentLoginOf({ ...READY, identity_unavailable: true }, UID)).toBe('identity');
@@ -110,6 +136,133 @@ describe('signInAgent', () => {
       expect(r, JSON.stringify(reply)).toEqual(want);
       expect(agentCalls()).toEqual(['boot']);
     }
+  });
+  // replaceAgentLogin: the same sign-in with replace_dead_login; the agent decides (ownership, and whether the stored sign-in is dead).
+  it('a sign-in never carries replace_dead_login; a replace carries exactly the key and true, and is proven by the status', async () => {
+    boot(); producer(); agent(() => ({ status: 201, body: {} }), [READY]);
+    await signInAgent(capture(), TARGET);
+    expect(calls.find(isBoot)!.body).toEqual({ token: KEY });
+    boot(); resetAgentSignIn(5); producer(); agent(() => ({ status: 200, body: { status: 'replaced', outcome: 'replaced' } }), [READY]);
+    const r = await replaceAgentLogin(capture(), TARGET);
+    expect(r).toEqual({ kind: 'signedIn' });
+    expect(calls.find(isBoot)!.body).toEqual({ token: KEY, replace_dead_login: true });
+    expect(calls.find(isBoot)!.url).not.toContain(KEY);
+    expect(agentCalls()).toEqual(['boot', 'status']);
+    noKey(r);
+    expect(REPLACE_DEAD_LOGIN_CAP).toBe('replace_dead_login');
+  });
+  it('a replace the agent refuses maps to its reason and reads nothing: a working sign-in, not the owner, a login set on the computer', async () => {
+    const cases: [Reply, unknown][] = [
+      [{ status: 409, body: { code: 'agent_login_live', message: 'this agent is logged in to a different account and that login still works' } }, { kind: 'refused', reason: 'liveLogin' }],
+      [{ status: 403, body: { code: 'login_not_for_this_box', message: 'x' } }, { kind: 'refused', reason: 'notThisBox' }],
+      [{ status: 409, body: { error: 'credential_present' } }, { kind: 'refused', reason: 'computerLogin' }],
+      [{ status: 409, body: { error: 'agent_login_conflict' } }, { kind: 'notAllowed', reason: 'otherAccount' }],
+      [{ status: 403, body: { error: 'admin_login_refused' } }, { kind: 'notAllowed', reason: 'admin' }],
+      [{ status: 404, body: { error: 'not_found' } }, { kind: 'refused', reason: 'disabled' }],
+      [{ status: 409, body: { code: 'agent_work_running', message: 'x' } }, { kind: 'refused', reason: 'workRunning' }],
+      // The agent's own "could not check the stored sign-in": nothing was changed, said before it touches anything.
+      [{ status: 503, body: { code: 'platform_unavailable', message: 'x' } }, { kind: 'refused', reason: 'notChecked' }],
+    ];
+    for (const [reply, want] of cases) {
+      boot(); resetAgentSignIn(5); producer(); agent(() => reply, [{ ...READY, account_id: OTHER }]);
+      const r = await replaceAgentLogin(capture(), TARGET);
+      expect(r, JSON.stringify(reply)).toEqual(want);
+      expect(agentCalls()).toEqual(['boot']);
+      noKey(r);
+    }
+  });
+  it('a replace that went out with no typed answer is never "not replaced": a status still showing the other account proves nothing, so it is unknown and held', async () => {
+    for (const reply of [{ status: 0, network: true }, { status: 502, body: {} }, { status: 503, body: { code: 'something_else' } }] as Reply[]) {
+      boot(); resetAgentSignIn(5); producer(); agent(() => reply, [{ ...READY, account_id: OTHER }]);
+      expect(await replaceAgentLogin(capture(), TARGET), JSON.stringify(reply)).toEqual({ kind: 'unknown' });
+      // Held: neither a replace nor a sign-in is sent again for this computer.
+      const before = agentCalls().length;
+      expect(await replaceAgentLogin(capture(), TARGET)).toEqual({ kind: 'unknown' });
+      expect(await signInAgent(capture(), TARGET)).toEqual({ kind: 'unknown' });
+      expect(agentCalls().length).toBe(before);
+    }
+    // A plain sign-in keeps its rule: another account on the read is a fact the read shows.
+    boot(); resetAgentSignIn(5); producer(); agent(() => ({ status: 502, body: {} }), [{ ...READY, account_id: OTHER }]);
+    expect(await signInAgent(capture(), TARGET)).toEqual({ kind: 'notAllowed', reason: 'otherAccount' });
+  });
+  it('agentComputerOwner: "mine" only from the platform\'s own rows in their envelope, for this project, this computer and this account', async () => {
+    const want: [Owner, string][] = [['mine', 'mine'], ['otherOwner', 'other'], ['otherProject', 'other'], ['lost', 'unread'], ['bare', 'unread'], ['empty', 'unread']];
+    for (const [o, w] of want) {
+      boot(); producer(); agent(() => ({ status: 200 }), [READY]); owner = o;
+      expect(await agentComputerOwner(capture(), TARGET), o).toBe(w);
+    }
+  });
+  it('a plain sign-in for a computer the platform does not say is this account\'s makes no key and sends nothing', async () => {
+    const want: [Owner, unknown][] = [
+      ['otherOwner', { kind: 'notAllowed', reason: 'notOwner' }], ['otherProject', { kind: 'notAllowed', reason: 'notOwner' }],
+      ['lost', { kind: 'refused', reason: 'ownerUnread' }], ['bare', { kind: 'refused', reason: 'ownerUnread' }], ['empty', { kind: 'refused', reason: 'ownerUnread' }],
+    ];
+    for (const [o, w] of want) {
+      let mints = 0;
+      boot(); resetAgentSignIn(5); producer(async () => { mints++; return { token: KEY, state: 'ok' }; });
+      agent(() => ({ status: 201, body: { outcome: 'installed' } }), [READY]); owner = o;
+      expect(await signInAgent(capture(), TARGET), o).toEqual(w);
+      expect(mints, o).toBe(0);
+      expect(agentCalls(), o).toEqual([]);
+      expect(signInUnsure(capture(), TARGET)).toBe(false);
+    }
+    // The same computer, once the platform says it is this account's: one key, one bootstrap.
+    let mints = 0;
+    boot(); resetAgentSignIn(5); producer(async () => { mints++; return { token: KEY, state: 'ok' }; });
+    agent(() => ({ status: 201, body: { outcome: 'installed' } }), [READY]); owner = 'mine';
+    expect(await signInAgent(capture(), TARGET)).toEqual({ kind: 'signedIn' });
+    expect(mints).toBe(1);
+    expect(agentCalls()).toEqual(['boot', 'status']);
+  });
+  it('a replace for a computer the platform does not say is this account\'s makes no key and sends nothing', async () => {
+    const want: [Owner, unknown][] = [
+      ['otherOwner', { kind: 'notAllowed', reason: 'notOwner' }], ['otherProject', { kind: 'notAllowed', reason: 'notOwner' }],
+      ['lost', { kind: 'refused', reason: 'ownerUnread' }], ['bare', { kind: 'refused', reason: 'ownerUnread' }], ['empty', { kind: 'refused', reason: 'ownerUnread' }],
+    ];
+    for (const [o, w] of want) {
+      let mints = 0;
+      boot(); resetAgentSignIn(5); producer(async () => { mints++; return { token: KEY, state: 'ok' }; });
+      agent(() => ({ status: 200, body: { outcome: 'replaced' } }), [{ ...READY, account_id: OTHER }]); owner = o;
+      expect(await replaceAgentLogin(capture(), TARGET), o).toEqual(w);
+      expect(mints, o).toBe(0);
+      expect(agentCalls(), o).toEqual([]);
+      // Not held: nothing went out, so the owner may try again (and a plain sign-in is not blocked by it).
+      expect(signInUnsure(capture(), TARGET)).toBe(false);
+    }
+  });
+  it('agentReplaceOffer: only a capable agent holding a stored sign-in of another account on a computer of this account; reads only', async () => {
+    const CAP = { name: 'replace_dead_login', supported: true, available: true };
+    const serve = (caps: unknown[] | 'lost', status: unknown) => onFetch((c) => {
+      if (c.url.startsWith(`${AGENT}/version`)) return caps === 'lost' ? { status: 0, network: true } : { status: 200, body: { capabilities: caps } };
+      if (isStatus(c)) return { status: 200, body: status };
+      return platform(c);
+    });
+    const other = { ...READY, account_id: OTHER, source: 'stored' };
+    const cases: [unknown[] | 'lost', unknown, boolean][] = [
+      [[CAP], other, true],
+      [[], other, false],                                  // an agent without the capability
+      [[{ ...CAP, available: false }], other, false],      // its sign-in route is off
+      [[CAP], { ...other, source: 'env' }, false],         // a sign-in set on the computer
+      [[CAP], { ...READY, source: 'stored' }, false],      // this account
+      [[CAP], OUT, false],
+      ['lost', other, false],
+    ];
+    for (const [caps, status, want] of cases) {
+      boot(); producer(); serve(caps, status);
+      expect(await agentReplaceOffer(capture(), TARGET), JSON.stringify([caps, status])).toBe(want);
+      expect(calls.some(isBoot)).toBe(false);
+    }
+    // A capable agent on a computer the platform does not say is this account's: never offered.
+    for (const o of ['otherOwner', 'otherProject', 'lost', 'bare', 'empty'] as Owner[]) {
+      boot(); producer(); serve([CAP], other); owner = o;
+      expect(await agentReplaceOffer(capture(), TARGET), o).toBe(false);
+      expect(calls.some(isBoot)).toBe(false);
+    }
+  });
+  it('a shared-access session is never offered a replace: nothing is sent', async () => {
+    boot(); producer(async () => ({ token: '', state: 'skipped' })); agent(() => ({ status: 200 }), [READY]);
+    expect(await replaceAgentLogin(capture(), TARGET)).toEqual({ kind: 'notAllowed', reason: 'shared' });
+    expect(agentCalls()).toEqual([]);
   });
   it('a status read showing another account says so (a fact the read shows)', async () => {
     boot(); producer(); agent(() => ({ status: 0, network: true }), [{ ...READY, account_id: OTHER }]);
@@ -483,6 +636,8 @@ describe('checkAgentLogin and signInOffered', () => {
     expect(agentSignInRoutes.bootstrap.secretKeys).toEqual(['token']);
     expect(agentSignInRoutes.bootstrap.unknownCodes).toEqual(['bootstrap_in_progress']);
     expect(agentSignInRoutes.bootstrap.codes).toContain('credential_present');
+    expect(agentSignInRoutes.bootstrap.codes).toContain('agent_login_live');
+    expect(agentSignInRoutes.bootstrap.body).toEqual(['token', 'replace_dead_login']);
   });
 });
 
@@ -502,7 +657,7 @@ describe('watchComputer', () => {
   });
 });
 
-describe('an unknown sign-in holds its computer (C9)', () => {
+describe('an unknown sign-in holds its computer', () => {
   const boots = () => agentCalls().filter((x) => x === 'boot').length;
   /** One sign-in whose answer is lost and whose status reads all say signed out: unknown, one bootstrap. */
   async function unknownOnce(): Promise<void> {
@@ -558,6 +713,37 @@ describe('an unknown sign-in holds its computer (C9)', () => {
       expect(await checkAgentLogin(capture(), TARGET)).toBe('unread');
     } finally { now.mockRestore(); }
     expect(signInUnsure(capture(), TARGET)).toBe(true);
+  });
+
+  it.each([
+    ['a realm-limited login without realm ids', { ...READY, restriction: 'realms' }],
+    ['a realm-limited login with unreadable realm ids', { ...READY, restriction: 'realms', realm_ids: ['not-a-realm'] }],
+    ['no identity yet', { ...READY, identity_unavailable: true }],
+    ['an unknown restriction', { ...READY, restriction: 'later' }],
+    ['a body that is not a status', 'ok'],
+    ['an array', []],
+    ['an array holding a signed-out status', [{ auth_active: false }]],
+    ['an empty status object', {}],
+    ['auth_active not a boolean', { ...READY, auth_active: 'false' }],
+    ['auth_active missing on a signed-out shape', { account_id: null }],
+    ['an account id that is not a string', { ...READY, account_id: { id: 'someone-else' } }],
+    ['a numeric account id', { ...READY, account_id: 7 }],
+  ])('%s, read UNSURE_HOLD_MS later (Check again or noted), keeps it', async (_n, body) => {
+    await unknownOnce();
+    agent(() => ({ status: 201, body: {} }), [body]);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + UNSURE_HOLD_MS);
+    try {
+      expect(await checkAgentLogin(capture(), TARGET)).toBe('identity');
+      noteAgentStatus(capture(), TARGET)(body);
+    } finally { now.mockRestore(); }
+    expect(signInUnsure(capture(), TARGET)).toBe(true);
+  });
+
+  it('another account, read UNSURE_HOLD_MS later, ends it (a readable answer: the sign-in did not land)', async () => {
+    await unknownOnce();
+    const late = atTime(Date.now() + UNSURE_HOLD_MS, () => noteAgentStatus(capture(), TARGET));
+    late({ ...READY, account_id: OTHER });
+    expect(signInUnsure(capture(), TARGET)).toBe(false);
   });
 
   /** Runs `f` while Date.now reads `t`. */
@@ -631,7 +817,7 @@ describe('an unknown sign-in holds its computer (C9)', () => {
   });
 });
 
-describe('a sign-in that went out and then ended stale holds its computer too (C9)', () => {
+describe('a sign-in that went out and then ended stale holds its computer too', () => {
   const boots = () => agentCalls().filter((x) => x === 'boot').length;
   /** The bootstrap goes out and is held open; `leave` runs while it is out, then it answers. */
   async function sentThen(leave: () => void): Promise<void> {

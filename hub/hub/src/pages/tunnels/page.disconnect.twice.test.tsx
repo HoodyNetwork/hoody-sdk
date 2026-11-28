@@ -1,7 +1,6 @@
 // Disconnect's confirm, pressed twice before the page draws again (a held Enter repeats faster than a frame; two clicks
 // in one event turn): the second press sends nothing, and the confirm stays open, busy, until the first request's answer
-// closes it. Before, the second press answered at once with "nothing sent" and closed the confirm while the first was
-// still out.
+// closes it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetChanges } from '@core/changes';
 import { transport } from '@core/transport';

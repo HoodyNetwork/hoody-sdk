@@ -140,7 +140,8 @@ describe('a Keys link read late: the page loader held back until the realm menu 
       await switchRealm(to());
     });
     await h.release();
-    await screen.findByRole('button', { name: keysStrings['action.share'] }, { timeout: 8000 });
+    // The page has loaded: its header action names the realm shown (All realms: "Share a realm", the drawer asks which).
+    await screen.findByRole('button', { name: to() === 'all' ? keysStrings['share.titleAll'] : keysStrings['action.share'] }, { timeout: 8000 });
     await act(async () => {});
     expect(capture().realm).toBe(to());
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -1,7 +1,7 @@
 // Signup.tsx inside FirstRun: the "Create your account" card says what creating an account agrees to, with a link to
 // the Terms and one to the Privacy Policy (core/site.ts). The sign-in card says the same of its provider buttons, which
 // can make an account too, and only where it shows them. The states with no form carry neither.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Origin from '@core/origin';
 import type * as SignIn from '@core/signin';
@@ -11,6 +11,7 @@ import { webAddress } from '@kit/controls/Link';
 import { SITE } from '../pages/billing/plans-compare-logic';
 import { HUB_FILE_BUILD } from './build';
 import strings from './strings.en.json';
+import { cardTab, pressTab } from './testCard';
 
 const ORIGIN = 'https://api.example.test:8443';
 const SENTENCE = 'By creating an account, you agree to our Terms and Privacy Policy.';
@@ -47,11 +48,11 @@ const after = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.D
 
 async function signIn() {
   render(<FirstRun start={{ kind: 'first-run', step: 'sign-in', choice: { origin: ORIGIN, asked: 'default' } }} onSignedIn={vi.fn()} />);
-  await waitFor(() => { expect(screen.getByRole('button', { name: /^Create an account$/ })).toBeInTheDocument(); });
+  await waitFor(() => { expect(cardTab('sign-up')).toBeInstanceOf(HTMLButtonElement); });
 }
 async function openSignup() {
   await signIn();
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Create an account$/ })); });
+  await pressTab('sign-up');
   await waitFor(() => { expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Create your account'); });
 }
 
@@ -83,16 +84,18 @@ describe('the Terms and Privacy line on the one-file Hub', () => {
       expect(a.getAttribute('rel') ?? '').toMatch(/noopener/);
     }
     expect(after(screen.getByRole('button', { name: /^Create account$/ }), line as Element)).toBe(true);
-    expect(after(line as Element, screen.getByRole('button', { name: /^I already have an account$/ }))).toBe(true);
+    // The card's last line ("Already have an account? Sign in") comes after it.
+    expect(after(line as Element, screen.getAllByRole('button', { name: /^Sign in$/ })[1] as Element)).toBe(true);
   });
 
-  it('the sentence stands above the provider buttons, which make an account too', async () => {
+  it('the sentence stands on the base under the provider buttons, which make an account too', async () => {
     m.config.mockResolvedValue({ open: true, invite: false, providers: ['github', 'google'] });
     await openSignup();
-    const github = await screen.findByRole('button', { name: /^Continue with GitHub/ });
+    const google = await screen.findByRole('button', { name: /^Continue with Google/ });
     const line = legalLine();
     expect(line?.textContent).toBe(SENTENCE);
-    expect(after(line as Element, github)).toBe(true);
+    expect(after(google, line as Element)).toBe(true);
+    expect(line?.closest('form')).toBeNull();
   });
 
   it('the sign-in card says it under its provider buttons, both links opening in a new tab', async () => {
@@ -154,7 +157,9 @@ describe('the Terms and Privacy line on the one-file Hub', () => {
   });
 
   it('sign-up closed shows no form and no sentence', async () => {
-    m.config.mockResolvedValue({ open: false, invite: false, providers: [] });
+    // Hoody closed sign-ups after the sign-in card read its config (a card that reads "closed" shows no Sign up).
+    m.config.mockReset();
+    m.config.mockResolvedValueOnce({ open: true, invite: false, providers: [] }).mockResolvedValue({ open: false, invite: false, providers: [] });
     await openSignup();
     await screen.findByText(/^Hoody is not taking new accounts/);
     expect(legalLine()).toBeUndefined();

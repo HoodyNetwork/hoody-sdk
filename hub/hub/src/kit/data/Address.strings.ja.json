@@ -1,0 +1,5 @@
+{
+  "address.copy": "{{what}}をコピー",
+  "address.open": "{{what}}を新しいタブで開く",
+  "address.openIdle": "{{what}}を新しいタブで開く（起動するまで応答しません）"
+}

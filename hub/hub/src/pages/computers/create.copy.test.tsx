@@ -1,7 +1,7 @@
 // Get a computer → "Start from": the form's first choice is a new computer or a copy of one of yours.
 // A copy is picked with the kit computer picker in this same drawer and sent with Make copy (Copy's own form and
 // runner): no second drawer, no question, and the new form's values wait unchanged behind it. Copying needs the
-// right to copy and a computer to copy; an unknown outcome shows Held here and is never sent again (C9).
+// right to copy and a computer to copy; an unknown outcome shows Held here and is never sent again.
 import { definePage } from '@kit';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';

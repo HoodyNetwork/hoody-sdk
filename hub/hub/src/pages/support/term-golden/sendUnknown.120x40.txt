@@ -2,7 +2,7 @@
  Home                  │  Support                                                                         + New ticket
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
- Bots                  │  / Search                   ‹ All ›  Waiting for you    Waiting for support    Closed
+ Bots                  │  / Search subjects          ‹ All ›  Waiting for you    Waiting for support    Closed
  Board                 │  7 tickets  ↻ Refresh  View options
  Demo                  │
  Vault                 │    Subject                              Category      Status                 Last message

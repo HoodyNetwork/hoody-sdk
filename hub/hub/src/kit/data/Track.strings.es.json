@@ -1,0 +1,10 @@
+{
+  "track.state.done": "Listo",
+  "track.state.now": "Te necesita",
+  "track.state.later": "Pendiente",
+  "track.state.wait": "En espera",
+  "track.state.unknown": "No se sabe",
+  "track.optional": "Opcional",
+  "track.open": "Mostrar",
+  "track.state.sr": " · {{state}}"
+}

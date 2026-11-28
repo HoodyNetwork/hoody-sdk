@@ -1,4 +1,4 @@
-// Item 99: New browser with options. Add reads first and sends one start; a running browser is never started again
+// New browser with options. Add reads first and sends one start; a running browser is never started again
 // with options it would ignore; an unknown start is read back, never resent on its own; nothing secret is kept.
 import { answers, boardFixtureRoute, bootFixtureCore, fixtureWorld, reply, type FixtureAnswer } from '@core';
 import { act, cleanup, render, screen, within } from '@testing-library/react';

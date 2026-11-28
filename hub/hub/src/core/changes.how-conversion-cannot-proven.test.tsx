@@ -56,7 +56,7 @@ describe('a conversion that cannot be stored', () => {
   afterEach(() => { setChangeStoreAdapter(null); C.resetChanges(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
   for (const how of ['refuse', 'throw', 'land-throw'] as const) {
-    it(`o1 (${how}): a conversion that cannot be proven stored still arms the live older record's stale re-read; once stale, both older holds convert and show, with no other event`, async () => {
+    it(`(${how}): a conversion that cannot be proven stored still arms the live older record's stale re-read; once stale, both older holds convert and show, with no other event`, async () => {
       liveAndIdle(3000);
       adapter((n) => (n === 1 ? how : 'ok'));
       await expect(underChangeStore(() => 0)).rejects.toThrow();
@@ -69,7 +69,7 @@ describe('a conversion that cannot be stored', () => {
     });
   }
 
-  it('o2: a persistent refusal causes no loop and no write: a long fake-clock run makes at most two attempts and leaves no timer', async () => {
+  it('a persistent refusal causes no loop and no write: a long fake-clock run makes at most two attempts and leaves no timer', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     liveAndIdle(3000);
     const before = rawStr();
@@ -84,7 +84,7 @@ describe('a conversion that cannot be stored', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('o2b: with no live older record, a refused conversion arms nothing at all', async () => {
+  it('with no live older record, a refused conversion arms nothing at all', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     put([older('lock:f3o.idle', 'Didle')]);
     const a = adapter(() => 'refuse');
@@ -94,7 +94,7 @@ describe('a conversion that cannot be stored', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('o3: the conversion-site scan reads the syntax tree: converted( only inside olderPlan, olderPlan only as the turn\'s registered conversion, writeChanges converts nothing', () => {
+  it('the conversion-site scan reads the syntax tree: converted( only inside olderPlan, olderPlan only as the turn\'s registered conversion, writeChanges converts nothing', () => {
     const core = import.meta.dirname;
     const file = ts.createSourceFile('changes.ts', readFileSync(join(core, 'changes.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
     const enclosing = (n: ts.Node): string | undefined => {
@@ -124,7 +124,7 @@ describe('a conversion that cannot be stored', () => {
     expect(store.slice(h, store.indexOf('\n  };\n', h))).toMatch(/const convert = turnConversion;[\s\S]*convert\(rd\.list, now\)/);
   });
 
-  it('o4: an old unmarked hold under the full-vars id of a definition that now has a lockKey is re-id\'d, and refuses a press under the new lockKey id with no POST sent', async () => {
+  it('an old unmarked hold under the full-vars id of a definition that now has a lockKey is re-id\'d, and refuses a press under the new lockKey id with no POST sent', async () => {
     type V = { n: number; password: string };
     const route = defineRoute({ method: 'POST', path: '/f3o/rekey', scope: 'agent', body: ['n', 'password'], idem: true });
     // The same change before and after it had a lockKey: the base build filed it under the digest of the whole variables.

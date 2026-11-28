@@ -1,4 +1,4 @@
-// Playwright (UI-H): a sortable header's icon on a device without hover. Touch shows an
+// Playwright: a sortable header's icon on a device without hover. Touch shows an
 // unsorted column's icon faintly (0.4) so the header reads as sortable, and the sorted column's icon (.sortActive, the same
 // element) at full strength. A hover device keeps the unsorted icon hidden at rest. Computed opacity needs a real browser.
 import { expect, test, type Page } from '@playwright/test';

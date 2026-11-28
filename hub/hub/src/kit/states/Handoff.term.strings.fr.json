@@ -1,0 +1,18 @@
+{
+  "handoff.open": "Ouvrir",
+  "handoff.opened": "Ouvert",
+  "handoff.openFailed": "Impossible d’ouvrir un navigateur : copiez l’adresse",
+  "handoff.copy": "Copier le lien",
+  "handoff.copied": "Copié",
+  "handoff.copyFailed": "Échec de la copie : sélectionnez l’adresse",
+  "handoff.copyFailedQr": "Échec de la copie : appuyez sur r pour le code QR",
+  "handoff.copyFailedOpen": "Échec de la copie : appuyez sur o pour ouvrir",
+  "handoff.copyFailedBare": "Échec de la copie",
+  "handoff.qr": "Code QR",
+  "handoff.openThing": "Ouvrir sur le web ({{what}}) :",
+  "handoff.openIt": "Ouvrir sur le web :",
+  "handoff.noOrigin": "(à l’adresse web de votre Hub)",
+  "handoff.qrName": "{{what}} sur le web",
+  "handoff.qrNameIt": "cet élément sur le web",
+  "handoff.actions": "Continuer sur le web"
+}

@@ -7,8 +7,8 @@
  │ Two-step sign-in                                                          │
  │                                                                           │
  │ Two-step sign-in                Couldn't read your two-step   [Try again] │█
- │ It is not off: the Hub just     sign-in status                            │▀
- │ could not read it.                                                        │
+ │ The Hub could not tell whether  sign-in status                            │▀
+ │ it is on or off. Try again.                                               │
  └───────────────────────────────────────────────────────────────────────────┘
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Passcode lock                                                             │

@@ -1,0 +1,7 @@
+{
+  "trim.item": "Sonrasını kaldır",
+  "trim.itemDesc": "Bu yanıtı ve öncesindeki her şeyi korur. Sonraki mesajlar kalıcı olarak kaldırılır.",
+  "trim.noChat": "Kısaltılacak sohbet yok.",
+  "trim.noComputer": "Bu sohbetin bilgisayarı gösterilmediği için bilgisayara hiçbir şey gönderilemez.",
+  "trim.done": "{{n}} numaralı yanıttan sonraki her şey kaldırıldı."
+}

@@ -1,4 +1,4 @@
-// The vault's held changes in the terminal (C9), pinned where no terminal test covered them:
+// The vault's held changes in the terminal, pinned where no terminal test covered them:
 // - a delete whose answer was lost: the entry shows "may have gone through" and offers NO Check again (a read cannot
 //   prove a delete: Holds.tsx gives Check again to a held PUT only), exactly one DELETE was sent, and Stop tracking
 //   asks first (hold.dismissTitle) and then ends the hold without sending anything;

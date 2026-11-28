@@ -3,22 +3,22 @@
  Upgrade a server, rent a whole machine, and see what you pay.
  ▸ Plans    Bare metal    Wallet & usage
  ──────────────────────────────────────────────────────────────────────────────
- Plans                                                                        █
- Each plan is a server of your own. Its computers share its cores, memory and ▀
- disk. You can take the same plan more than once.
-
+ ▸ Buy a new server    Upgrade a server                                       █
+                                                                              ▀
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  │ Free                               │  │ Small                             │
  │ $0 / month                         │  │ $12 / month                       │
- │ Hardware           Shared hardware │  │ Paid monthly from your wallet     │
- │ AI allowance            Free 1×    │  │ Computers                       3 │
- │                         █░░░░░░░░░ │  │ CPU cores                       2 │
- │ Locations                          │  │ Memory                       4 GB │
- │ No choice of location              │  │ Disk                        60 GB │
- │ Next: Small.                       │  │ Hardware          Shared hardware │
- │ Free server details                │  │ AI allowance           Plus 4×    │
+ │ Included with your account         │  │ Paid monthly from your wallet     │
+ │ Free server details                │  │ [Choose Small]                    │
+ │ Hardware           Shared hardware │  │ Computers                       3 │
+ │ Free AI                 Free 1×    │  │ CPU cores                       2 │
+ │                         █░░░░░░░░░ │  │ Memory                       4 GB │
+ │ Locations                          │  │ Disk                        60 GB │
+ │ No choice of location              │  │ Hardware          Shared hardware │
+ │ Next: Small.                       │  │ Free AI                Plus 4×    │
  │                                    │  │                        ██░░░░░░░░ │
  │                                    │  │ Locations                         │
  │                                    │  │ DE Frankfurt, Germany             │
  │                                    │  │ FI Helsinki, Finland              │
+ │                                    │  │ SG Singapore                      │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

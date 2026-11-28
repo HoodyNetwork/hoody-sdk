@@ -4,33 +4,33 @@
  Files                 │  ‹ Bots  Esc   ┃ Name
 ▌Bots                  │  Chief  ● Idle ┃ ┃ website widget
  Board                 │    SG atlas    ┃ Up to 32 letters, digits, spaces, dots, dashes or underscores.
- Demo                  │                ┃
- Vault                 │    Activity  ▸ ┃ Allowed addresses
-                       │  ──────────────┃ │ 203.0.113.0/24
+ Demo                  │                ┃ ─────────────────────────────────────────────────────────────────────────────
+ Vault                 │    Activity  ▸ ┃ Access
+                       │  ──────────────┃ Where the key may be used from, and until when.
 On atlas ▾             │                ┃
- Programs              │    ┌───────────┃
- Schedules             │    │ At a glanc┃ IPv4 addresses or ranges, one per line or separated by commas (up to 32).
- Scripts               │    │ Link      ┃ Empty means any address can use it.
- Logs                  │    │ Keys      ┃ [Add my IP]
- Tunnels               │    │ Limits    ┃
- Notes                 │    │ Other webs┃ Expires on
- AI                    │    └───────────┃ │ YYYY-MM-DD
- VMs                   │                ┃ Optional. A date you pick ends at the end of that day (UTC); leave it alone
-                       │                ┃ to keep the key's current expiry.
-Account                │    ┌───────────┃
- Plans & Billing       │    │ Keys      ┃ Notes
- Referrals             │    │ Whoever ho┃ │ Used by the shop widget
- Keys and tokens       │    │ its own.  ┃
- API                   │    │  Key      ┃
- Notifications      26 │    │› website w┃ Only you see these.
+ Programs              │    ┌───────────┃ Allowed addresses
+ Schedules             │    │ At a glanc┃ │ 203.0.113.0/24
+ Scripts               │    │ Link      ┃
+ Logs                  │    │ Keys      ┃
+ Tunnels               │    │ Limits    ┃ IPv4 addresses or ranges, one per line or separated by commas (up to 32).
+ Notes                 │    │ Other webs┃ Empty means any address can use it.
+ AI                    │    └───────────┃ [Add my IP]
+ VMs                   │                ┃
+                       │                ┃ Expires on
+Account                │    ┌───────────┃ │ YYYY-MM-DD
+ Plans & Billing       │    │ Keys      ┃ Optional. A date you pick ends at the end of that day (UTC); leave it alone
+ Referrals             │    │ Whoever ho┃ to keep the key's current expiry.
+ Keys and tokens       │    │ its own.  ┃ Notes
+ API                   │    │  Key      ┃ │ Used by the shop widget
+ Notifications      26 │    │› website w┃
  Account               │    │  ci checks┃
-                       │    │  old demo ┃ Note for the holder
- + Rent servers        │    └───────────┃ │ Questions about this key: ask the shop team.
- Guide                 │                ┃
- Support               │                ┃
-                       │    ┌───────────┃ Shown to whoever uses this key, as plain text. Leave empty for none.
+                       │    │  old demo ┃ Only you see these.
+ + Rent servers        │    └───────────┃
+ Guide                 │                ┃ Note for the holder
+ Support               │                ┃ │ Questions about this key: ask the shop team.
+                       │    ┌───────────┃
                        │    │ Addresses ┃
-                       │    │ Where apps┃
+                       │    │ Where apps┃ Shown to whoever uses this key, as plain text. Leave empty for none.
                        │    │  Address f┃
                        │    │› Chat page┃
                        │    │  OpenAI-co┃

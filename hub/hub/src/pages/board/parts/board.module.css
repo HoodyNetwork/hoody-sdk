@@ -396,23 +396,12 @@
   background: var(--hx-app-muted);
 }
 
-/* A kit band laid over a live frame's top edge: the frame has not answered, a held lifecycle change, or an
-   agent frame that opened without a token. The band's look is the kit's; only its place is the tile's. */
+/* A kit band laid over a live frame's top edge: the frame has not answered, or a held lifecycle change. The band's
+   look is the kit's; only its place is the tile's. */
 .over {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
-}
-
-/* Agent sign-in: the line under the loading dots. */
-.signing {
-  position: absolute;
-  inset-block-start: calc(50% + var(--sp-3));
-  inset-inline: 0;
-  margin: 0;
-  color: var(--hx-app-muted);
-  font: var(--t-small);
-  text-align: center;
 }
 
 /* A Bot tile's body: the Bots page's tile view, a page surface (not the dark program surface), scrolling inside the tile. */

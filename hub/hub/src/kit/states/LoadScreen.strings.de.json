@@ -1,0 +1,22 @@
+{
+  "progress": "Schritt {{now}} von {{total}}",
+  "partial": "{{done}} von {{total}} erledigt",
+  "ready": "Bereit",
+  "stuck": "Braucht dich",
+  "count": "{{done}}/{{total}}",
+  "state.done": "erledigt",
+  "state.now": "in Arbeit",
+  "state.next": "nicht gestartet",
+  "state.stuck": "braucht dich",
+  "cards.role": "Karussell",
+  "cards.slide": "Karte",
+  "cards.place": "{{n}} von {{total}}",
+  "cards.controls": "Kartensteuerung",
+  "cards.prev": "Vorherige Karte",
+  "cards.next": "Nächste Karte",
+  "cards.pause": "Automatischen Kartenwechsel pausieren",
+  "cards.play": "Automatischen Kartenwechsel starten",
+  "cards.atStart": "Das ist die erste Karte.",
+  "cards.atEnd": "Das ist der letzte Schritt.",
+  "cards.stopped": "Beim letzten Schritt endet der automatische Kartenwechsel."
+}

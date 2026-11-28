@@ -2,11 +2,12 @@
 // conversation with SessionView (the AI tab's chat). READ ONLY: the source has no send, stop, decide, answer or
 // check, and its facts answer every write `read_only`: sending is activated only through activateSource (ask/active.ts). The
 // words are the dock's (Column.tsx), so one step, outcome or note reads the same in the dock and the page; a send or a
-// step whose outcome is unknown is never shown as done or failed (C9).
-import { computerHandle } from '@core';
+// step whose outcome is unknown is never shown as done or failed.
+import { CHAT_SESSION_PAGE, computerHandle } from '@core';
 import { makeT } from '@kit';
+import { chatTitle } from '@kit/ask';
 import { can, type CapFacts } from '@kit/agent/capability';
-import type { ConversationProvider, ConvListRow } from '@kit/agent/conversations';
+import type { ConversationProvider, ConvListAnswer, ConvListRow } from '@kit/agent/conversations';
 import type { ConvActivity, ConvBlock, ConvMeta, ConvRef, ConvSnapshot, ConversationSource, EditView, FileView, GateEntry, PendingRef, RowAction, Watch, WatchRank } from '@kit/agent/source';
 // The pure hrefs, not ../pages/files/links: that re-exports Files components that load '@kit' (app/kitGraph.test.ts).
 import { links as aiLinks } from '../pages/ai/links';
@@ -21,7 +22,7 @@ import { failureKey } from './logic';
 import { openRef, sessionsFor } from './registry';
 import { actionsOf, queuedWords, requestOf, retryFor, retryWaits } from './rowActions';
 import strings from './strings.en.json';
-import { cacheAccount, readCached, writeCached } from './transcriptCache';
+import { cacheAccount, cacheStamp, forgetCached, readCached, writeCached } from './transcriptCache';
 
 const t = makeT(strings);
 type Key = Parameters<typeof t>[0];
@@ -110,8 +111,8 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
       // A Stop whose answer was lost: the same Check again, which reads the turn's receipt (engine checkOutcome). Marked `stop`: the
       // composer then shows no Stop note of its own beside it.
       case 'stopUnsure': out.push({ k: 'line', key: b.key, text: t('ask.stopUnsure'), tone: 'info', recheck: true, stop: true }); break;
-      // Hooks are trusted in the Agent app: the line offers it (the dock draws its own card with the same link).
-      case 'hooks': out.push({ k: 'line', key: b.key, text: t('ask.hooksBody'), tone: 'info', agentApp: t('ask.hooksOpenAgent') }); break;
+      // Hooks hold the agent until someone trusts them: the line only says so (the dock draws its own card).
+      case 'hooks': out.push({ k: 'line', key: b.key, text: t('ask.hooksBody'), tone: 'info' }); break;
     }
   }
   return out;
@@ -308,6 +309,7 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, handle?: stri
     meta: { computer: host.computer, realm: host.realm, ...(host.folder ? { folder: host.folder } : {}), status: metaStatus(s) },
     ...editsOf(s, host, handle),
     usage: s.usage ?? C.usageTurns(s.conv),
+    usageRev: C.usageRev(s.conv),
   };
 }
 
@@ -349,6 +351,9 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
     // keeps nothing), and only if the engine still holds that same snapshot.
     const uid = cacheAccount();
     if (!uid) return;
+    // When this view was seen, and the purge and delete generations of that moment: a later view another tab keeps is never
+    // overwritten by this one, and a purge or the chat's delete during the wait is one this write never outlives.
+    const seenAt = Date.now(), stamp = cacheStamp(ref);
     keepTimer = setTimeout(() => {
       keepTimer = null;
       if (released) return;
@@ -358,7 +363,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
       // Marked kept when its write starts (a later different view is written after it, in order); a refused write (the account
       // still opening, a store that refused) unmarks it, so the next settled view, even an unchanged one, is tried again.
       kept = text;
-      void writeCached(ref, now.view.blocks, Date.now(), uid).then((ok) => { if (!ok && kept === text) kept = ''; });
+      void writeCached(ref, now.view.blocks, seenAt, uid, stamp).then((ok) => { if (!ok && kept === text) kept = ''; });
     }, CACHE_WAIT_MS);
   };
   const snapshot = (): ConvSnapshot => {
@@ -401,7 +406,8 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
 }
 
 /** A chat list's answer (GET /sessions) as rows of `computer` in `realm`, newest first (an unknown time last); a title is the
- *  first message's, as Recent's (C.titleOf). An answer that is not a list is a failed read, never "no chats". */
+ *  chat's by the one rule (kit chatTitle), as the AI tab's list and Recent title it. An answer that is not a list is a failed read,
+ *  never "no chats". */
 export function listRows(b: unknown, computer: string, realm: string): ConvListRow[] {
   const items = b !== null && typeof b === 'object' && Array.isArray((b as { items?: unknown }).items) ? (b as { items: unknown[] }).items : null;
   if (!items) throw new Error('not a chat list');
@@ -411,10 +417,33 @@ export function listRows(b: unknown, computer: string, realm: string): ConvListR
     const r = x as Record<string, unknown>;
     if (typeof r.id !== 'string' || !r.id) continue;
     const first = typeof r.first_message === 'string' ? r.first_message : '';
+    const name = typeof r.name === 'string' ? r.name.trim() : '';
     const last = typeof r.last_request_at === 'string' ? Date.parse(r.last_request_at) : NaN;
-    rows.push({ ref: { computer, realm, sid: r.id }, title: first ? C.titleOf(first) || null : null, at: Number.isFinite(last) ? last : null });
+    rows.push({ ref: { computer, realm, sid: r.id }, title: chatTitle(name, first) || null, at: Number.isFinite(last) ? last : null });
   }
   return rows.sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity));
+}
+
+/** The most pages one part of a chat list reads (CHAT_SESSION_PAGE each); the Board's Picker reads the next part on "More chats". */
+export const LIST_PAGES = 20;
+/** The pages of a chat list from `first`, up to LIST_PAGES of them: a page shorter than CHAT_SESSION_PAGE, or the answer's
+ *  `meta.total` reached, is the last, and the answer is the whole list from there (an array). Stopped at LIST_PAGES with more
+ *  to read, it is a part: its rows and `more`, which reads the next LIST_PAGES pages. A chat that a later page repeats (it
+ *  became active during the walk and moved) is listed once within a part (the list hook drops it across parts). Any page
+ *  that fails or is not a list fails that read (a list cut short is never shown as all the chats). */
+export async function walkSessions(read: (page: number) => Promise<unknown>, computer: string, realm: string, first = 1): Promise<ConvListAnswer> {
+  const seen = new Map<string, ConvListRow>();
+  const sorted = (): ConvListRow[] => [...seen.values()].sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity));
+  for (let page = first; page < first + LIST_PAGES; page++) {
+    const b = await read(page);
+    for (const r of listRows(b, computer, realm)) if (!seen.has(r.ref.sid)) seen.set(r.ref.sid, r);
+    const n = (b as { items: unknown[] }).items.length;
+    const meta = (b as { meta?: unknown }).meta;
+    const total = meta !== null && typeof meta === 'object' && typeof (meta as { total?: unknown }).total === 'number' ? (meta as { total: number }).total : null;
+    if (n < CHAT_SESSION_PAGE || (total !== null && page * CHAT_SESSION_PAGE >= total)) return sorted();
+  }
+  const next = first + LIST_PAGES;
+  return { rows: sorted(), more: () => walkSessions(read, computer, realm, next) };
 }
 
 /** The provider pages reach through kit/agent/conversations (registered in ask/index.ts): a read source on the engine
@@ -429,11 +458,14 @@ export const askConversations: ConversationProvider = {
     const src = engineSource(h, ref, () => ({ computer: shown, realm: ref.realm }));
     return { source: src, release: () => src.release() };
   },
-  // The chats of the shown computer (the Board's Picker): one read of its agent's list, no engine opened.
+  // The chats of the shown computer (the Board's Picker): its agent's list read page by page (most recently active first), no
+  // engine opened, so a chat past the first page can be picked too.
   list(account, at, realm) {
     const computer = computerHandle(at);
     const read = account ? sessionsFor(account, { computer, realm }, at) : null;
     if (!read) return Promise.reject(new Error('computer not named'));
-    return read().then((b) => listRows(b, computer, realm));
+    return walkSessions(read, computer, realm);
   },
+  // A deleted chat's saved copy goes (and a copy of it still being written is never stored).
+  forget(chat, account) { void forgetCached(chat, undefined, account); },
 };

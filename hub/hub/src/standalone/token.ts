@@ -1,7 +1,7 @@
 // token.ts: the standalone Hub's "use an access key" sign-in: the rules of the login page's shared-access sign-in
-// (public/auth/token-login.js), on the chosen Hoody.
+// on the chosen Hoody.
 //
-// Contract (same as token-login.js; change both together):
+// Contract:
 //   - The pasted key lives only in the caller's memory and a masked field; never in a URL, storage, the DOM text or a
 //     log, except the one installTokenSession write (token-auth.js) behind Open.
 //   - Every request is shared.js apiCall with the key as explicit bearer (no refresh, no owner binding, 15 s):
@@ -15,6 +15,8 @@
 //     request, so a sign-in, sign-out or change of the chosen Hoody elsewhere in between makes it refuse ('stale'),
 //     and it never removes an account session. Open also refuses while storage names another Hoody than this page's.
 //   - A page shown inside another page sends no key and installs none ('framed', before any request and again at Open).
+import { maintenanceError, maintenanceTrigger } from '@core/maintenance';
+
 const TOKEN_RE_G = /hdy_[0-9a-f]{24}_[0-9a-f]{48}/gi;
 const JWT_RE = /eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]*/;
 const HEX24_G = /(?<![0-9a-f])[0-9a-f]{24}(?![0-9a-f])/gi;
@@ -76,6 +78,8 @@ export function resolveRealm(intro: Intro, wanted: string): Where {
 export function errorFor(e: unknown): { key: TokenError; retryAfter?: number } {
   const x = e && typeof e === 'object' ? (e as { status?: unknown; code?: unknown; retryAfter?: unknown }) : null;
   if (!x || typeof x.status !== 'number') return { key: 'offline' };
+  // The Hoody API under maintenance: the status read shows the maintenance card (FirstRun.tsx).
+  if (maintenanceError(x)) maintenanceTrigger('maintenance');
   if (x.code === 'BAD_API_BASE') return { key: 'realmUnsupported' };
   if (x.status === 401) return { key: 'invalid' };
   if (x.status === 403) return { key: x.code === 'IP_NOT_ALLOWED' ? 'network' : x.code === 'ACCOUNT_BANNED' ? 'unavailable' : 'invalid' };

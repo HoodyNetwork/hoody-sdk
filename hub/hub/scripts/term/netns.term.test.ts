@@ -11,7 +11,8 @@ import path from 'node:path';
 import { hostFileState, parseReadRoots, READ_LIST_HOST_FILE, READ_ROOT_NAMES, readHostFile, readRoots } from '../lib';
 import { confined, confinedBy, interfaces, rootIsBoundary, ROOT_TAG } from './netns';
 import { ioLocked } from './child-env';
-import { staticImports } from './static-imports';
+import ts from 'typescript';
+import { closureOf, resolveRel, staticImports } from './static-imports';
 
 /** This host's roots (the host file, read-only inside the boundary as part of /etc); empty on a machine without it. */
 const READ_ROOTS = readRoots();
@@ -105,6 +106,127 @@ test('every entry goes through the boundary first', () => {
   expect(check).not.toMatch(/Bun\.spawn|spawnGroup\(|child_process/);
 });
 
+/** What the bundle entry's graph must not hold, read from each file's syntax tree (so no spelling of a call, a space,
+ *  a line break or a comment anywhere in it, escapes): any `require` or `createRequire` (CommonJS loading is not
+ *  allowed there at all, so the walk never has to follow it); an import, export-from or import() of a relative literal
+ *  the walk (closureOf) did not follow; a computed import() whose text names a fence. */
+function entryGraphProblems(files: Iterable<string>, loaded: ReadonlySet<string>, stems: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const f of files) {
+    const sf = ts.createSourceFile(f, fs.readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    const rel = path.relative(import.meta.dir, f);
+    const followed = (spec: string, what: string): void => {
+      if (!spec.startsWith('.')) return;
+      const r = resolveRel(f, spec);
+      if (r === null || !loaded.has(r)) out.push(`${rel}: ${what} '${spec}' is not followed by the walk`);
+    };
+    const visit = (n: ts.Node): void => {
+      if (ts.isIdentifier(n) && (n.text === 'require' || n.text === 'createRequire')) out.push(`${rel}: ${n.text} (no CommonJS loading in the entry's graph)`);
+      if (ts.isExternalModuleReference(n)) out.push(`${rel}: import = require (no CommonJS loading in the entry's graph)`);
+      if (ts.isImportDeclaration(n) && !n.importClause?.isTypeOnly && ts.isStringLiteral(n.moduleSpecifier)) followed(n.moduleSpecifier.text, 'import');
+      if (ts.isExportDeclaration(n) && !n.isTypeOnly && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)) followed(n.moduleSpecifier.text, 'export from');
+      if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        const a = n.arguments[0];
+        if (a && ts.isStringLiteralLike(a)) followed(a.text, 'import()');
+        else {
+          const text = n.arguments.map((x) => x.getText(sf)).join(', ');
+          if (stems.some((s) => text.includes(s)) || /\bnetns|net-guard|preload/.test(text)) out.push(`${rel}: a computed import() names a fence (${text})`);
+        }
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+  }
+  return out;
+}
+
+test('the bundle-only entry runs no boundary: it lies outside scripts/term and loads nothing of it', () => {
+  // scripts/term-bundle.ts builds the ship bundle the CLI embeds. Bundling needs no boundary, so it is not a test entry:
+  // it lies outside scripts/term (the walk above never sees it) and, read from source, what it loads is the ship
+  // build's library and the modules that library runs, never the boundary nor a test entry.
+  const entry = path.join(import.meta.dir, '..', 'term-bundle.ts');
+  expect(fs.existsSync(entry)).toBe(true);
+  const graph = closureOf([entry]);
+  const loaded = [...graph].map((f) => path.relative(import.meta.dir, f));
+  // The walk follows it into the build (so an empty or broken walk cannot pass).
+  for (const f of ['ship-build.ts', 'resolve.ts', 'loader.ts', 'build/plugin.ts', 'build/verify.ts', 'build/platforms.ts', 'style-table.ts']) expect(loaded).toContain(f);
+  // The boundary and the fences (every netns*, net-*, *guard*, *preload* module here, whether or not it imports
+  // netns.ts) and the test entries that run the build.
+  const FENCE = /^(netns|net-|test-net-guard|test-preload|overlay-preload|[\w-]*guard)[\w.-]*\.(ts|mjs|js)$/;
+  const fences = fs.readdirSync(import.meta.dir).filter((f) => FENCE.test(f) && !f.includes('.term.test.'));
+  for (const f of ['netns.ts', 'netns-first.ts', 'netns-required.ts', 'netns-roots.ts', 'test-net-guard.ts', 'net-guard-runner.ts', 'net-policy.mjs']) expect(fences).toContain(f);
+  const boundary = [...fences, 'build.ts', 'build/measure.ts', 'build/ship-run.ts', 'build/measure-run.ts'];
+  expect(loaded.filter((f) => boundary.includes(f))).toEqual([]);
+  // The walk reads import spellings with patterns; the syntax tree of every file it reached says whether it missed
+  // one, and nothing there loads CommonJS (which the walk does not follow at all).
+  const stems = fences.map((f) => f.replace(/\.(ts|mjs|js)$/, ''));
+  expect(entryGraphProblems(graph, graph, stems)).toEqual([]);
+  // Before its startup checks (bun --no-install, NODE_ENV, the transpiler cache) the entry loads no package: what it
+  // imports statically (type imports aside) is Node's and Bun's modules and Hub modules that import nothing else, so
+  // a missing package can never be fetched before it refuses. The build itself comes in by the one import() after.
+  const statics = new Set<string>();
+  const todo = [entry];
+  while (todo.length) { const f = todo.pop()!; if (statics.has(f)) continue; statics.add(f); todo.push(...staticImports(f)); }
+  expect([...statics].map((f) => path.relative(import.meta.dir, f)).sort()).toEqual(['../../src/term/prim/safe.ts', '../term-bundle.ts', 'build/platforms.ts']);
+  const specs: string[] = [];
+  for (const f of statics) {
+    const sf = ts.createSourceFile(f, fs.readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const visit = (n: ts.Node): void => {
+      if (ts.isImportDeclaration(n) && !n.importClause?.isTypeOnly && ts.isStringLiteral(n.moduleSpecifier)) specs.push(n.moduleSpecifier.text);
+      if (ts.isExportDeclaration(n) && !n.isTypeOnly && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)) specs.push(n.moduleSpecifier.text);
+      if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword) specs.push(`import(${n.arguments.map((x) => x.getText(sf)).join(', ')})`);
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+  }
+  expect(specs.filter((s) => !s.startsWith('.') && !/^(node|bun):/.test(s))).toEqual(["import('./term/ship-build')"]);
+  // And in that order: the one import() runs in bundleMain itself (not in a function it might call sooner, nor at the
+  // top level), after `const startup = startupProblem(...)` and the `if (startup) return ...` refusal.
+  const sf = ts.createSourceFile(entry, fs.readFileSync(entry, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const calls: ts.CallExpression[] = [];
+  const findCalls = (n: ts.Node): void => { if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword) calls.push(n); ts.forEachChild(n, findCalls); };
+  findCalls(sf);
+  expect(calls.length).toBe(1);
+  const main = sf.statements.find((s): s is ts.FunctionDeclaration => ts.isFunctionDeclaration(s) && s.name?.text === 'bundleMain');
+  let owner: ts.Node | undefined = calls[0]!.parent;
+  while (owner && !ts.isFunctionLike(owner)) owner = owner.parent;
+  expect(owner !== undefined && owner === main).toBe(true);
+  const body = main!.body!.statements;
+  const check = body.findIndex((s) => ts.isVariableStatement(s) && s.declarationList.declarations.some((d) => d.name.getText(sf) === 'startup' && !!d.initializer && ts.isCallExpression(d.initializer) && d.initializer.expression.getText(sf) === 'startupProblem'));
+  const refusal = body.findIndex((s) => ts.isIfStatement(s) && s.expression.getText(sf) === 'startup' && ts.isReturnStatement(s.thenStatement));
+  expect({ check: check >= 0, refusal: refusal > check }).toEqual({ check: true, refusal: true });
+  expect(calls[0]!.getStart(sf)).toBeGreaterThan(body[refusal]!.end);
+  // The library is a plain module of scripts/term (the walk above sees it and finds no entry): no command line.
+  const lib = read('ship-build.ts');
+  expect(lib.startsWith('#!') || lib.includes('import.meta.main') || lib.includes('process.argv')).toBe(false);
+  // The test entry keeps the boundary first and runs the same library.
+  expect(read('build.ts').split('\n').find((l) => l.startsWith('import '))).toMatch(/^import '\.\/netns-first';/);
+  expect(read('build.ts')).toContain("\nexport * from './ship-build';\n");
+});
+
+test('the entry graph check sees every spelling: CommonJS in any form, and an import the walk did not follow', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'netns-graph-'));
+  try {
+    const a = path.join(dir, 'a.ts');
+    fs.writeFileSync(path.join(dir, 'b.ts'), 'export default 1;\n');
+    const check = (body: string): string[] => {
+      fs.writeFileSync(a, body);
+      const graph = closureOf([a]);
+      return entryGraphProblems(graph, graph, ['netns-first']);
+    };
+    for (const body of [
+      "const b = require('./b' /* boundary */);\n", "const b = require(\n  './b',\n);\n", "const t = require ('typescript');\n",
+      "const b = module.require('./b');\n", "import { createRequire } from 'node:module';\n", "import b = require('./b');\n",
+      "const b = await import('./b' /* boundary */);\n", "const b = await import ('./b');\n", "import'./b';\n",
+      "const b = await import('./' + 'netns-first');\n",
+    ]) expect({ body, problems: check(body).length > 0 }).toEqual({ body, problems: true });
+    // What the walk follows passes.
+    for (const body of ["import './b';\n", "import b from './b';\nexport { b };\n", "const b = await import('./b');\n", "export * from './b';\n"]) {
+      expect({ body, problems: check(body) }).toEqual({ body, problems: [] });
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('shell entries start in a privileged-mode shell and re-run inside the boundary first', () => {
   for (const f of ['vitest-narrow.sh', 'gate-slot.sh', 'netns.sh']) {
     const text = read(f);
@@ -149,6 +271,20 @@ test('the boundary keep list is the fence keep list (net-policy ENV_KEEP) plus t
   expect([...keep].sort()).toEqual([...want].sort());
 });
 
+test('the documented gate settings are kept with checked values; TERM_COLOUR (read by nothing) is not', async () => {
+  const { envKept } = await import('./net-policy.mjs');
+  const keep = /\nKEEP=\(([^)]*)\)/.exec(read('netns.sh'))![1]!.split(/\s+/);
+  for (const k of ['HUB_TERM_COLOUR', 'HUB_TERM_BUN_TYPES', 'HUB_GOLDEN_FIRST_FRAME_MS']) expect(keep).toContain(k);
+  expect(keep).not.toContain('TERM_COLOUR');
+  for (const v of ['truecolor', 'ansi16', 'mono']) expect(envKept('HUB_TERM_COLOUR', v)).toBe(true);
+  expect(envKept('HUB_TERM_COLOUR', '256')).toBe(false);
+  expect(envKept('HUB_TERM_BUN_TYPES', '/opt/types-bun/node_modules/@types')).toBe(true);
+  expect(envKept('HUB_TERM_BUN_TYPES', '../x')).toBe(false);
+  expect(envKept('HUB_GOLDEN_FIRST_FRAME_MS', '30000')).toBe(true);
+  expect(envKept('HUB_GOLDEN_FIRST_FRAME_MS', '30s')).toBe(false);
+  expect(envKept('TERM_COLOUR', 'mono')).toBe(false);
+});
+
 test('SECRETS_CASES (secrets.ts case filter) is kept: in the boundary keep list, a case regex passes, a path or credential does not', async () => {
   const { ENV_RULES, envKept } = await import('./net-policy.mjs');
   const m = /\nKEEP=\(([^)]*)\)/.exec(read('netns.sh'));
@@ -175,11 +311,11 @@ test('files: the boundary root holds only its view (no other home content, the m
   if (path.dirname(repo) !== '/') expect(strays(path.dirname(repo), bound)).toEqual([]);
   if (home !== repo && fs.existsSync(home)) expect(strays(home, bound)).toEqual([]);
   // (~/.bun: Bun makes ~/.bun/install itself at start; ~/.bun/bin may hold only the runtime file: both in strays().)
-  // The monorepo holding the sibling trees (the parent of READ_ROOTS.api): only the node_modules tree(s) hub links to
+  // The parent directory of READ_ROOTS.api (it holds the sibling trees): only the node_modules tree(s) hub links to
   // and the lines of netns-read.list (glob, component by component), all read-only; no .env of any repository.
   const mono = READ_ROOTS.api ? path.dirname(READ_ROOTS.api) : '';
   if (mono && fs.existsSync(mono)) {
-    // This check reads one monorepo: a root outside it would leave part of the view unchecked, so it fails here.
+    // This check reads one parent directory: a root outside it would leave part of the view unchecked, so it fails here.
     for (const [name, root] of Object.entries(READ_ROOTS)) expect(root.startsWith(`${mono}/`), `${name} ${root} is outside ${mono}`).toBe(true);
     const lines = readListEntries().map(([name, rel]) => `${READ_ROOTS[name]}/${rel}`).filter((l) => l.startsWith(`${mono}/`));
     const comp = (g: string) => new RegExp('^' + g.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*') + '$');
@@ -231,8 +367,8 @@ test('the boundary\'s own files and what runs before its chroot are read-only in
     try { fs.renameSync(p, p + '.moved'); fs.renameSync(p + '.moved', p); } catch (e) { err = String((e as NodeJS.ErrnoException).code); }
     expect(err, f).toBe('EBUSY');
   }
-  // Known limit (netns.sh header): each GUARDED file is its own read-only mount, but no directory above it is, so an
-  // ancestor can be renamed from inside and a replacement written. Recorded here, not exercised (a rename would break
+  // Scope (netns.sh header): each GUARDED file is its own read-only mount; the directories above it belong to the
+  // writable working directory. Asserted here for the files only (a rename would break
   // the tests running beside this one).
   const mountPoints = new Set(fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map((l) => l.split(' ')[4]).filter(Boolean));
   for (const f of guarded) {
@@ -335,8 +471,8 @@ test('netns-read.list names its entries by root (scripts/lib.ts READ_ROOT_NAMES)
 // (`kit /srv/hoody#x` read as /srv/hoody, another tree), or a glob character accepted (`/srv/hoody-*` binds every match).
 test('the host file names the roots: comments and blank lines pass, anything else refuses', () => {
   expect(parseReadRoots(undefined)).toEqual({});
-  expect(parseReadRoots('# where the trees are\n\nkit /srv/mono/hoody-kit\napi\t/srv/mono/hoody-api  # the API\n')).toEqual({ kit: '/srv/mono/hoody-kit', api: '/srv/mono/hoody-api' });
-  expect(parseReadRoots('\uFEFF# a byte-order mark, then a comment\r\n  # indented\r\ndocs /srv/mono/hoody-docs\t# tab, then a comment\r\n')).toEqual({ docs: '/srv/mono/hoody-docs' });
+  expect(parseReadRoots('# where the trees are\n\nkit /srv/mono/kits\napi\t/srv/mono/api-server  # the API\n')).toEqual({ kit: '/srv/mono/kits', api: '/srv/mono/api-server' });
+  expect(parseReadRoots('\uFEFF# a byte-order mark, then a comment\r\n  # indented\r\ndocs /srv/mono/docs-site\t# tab, then a comment\r\n')).toEqual({ docs: '/srv/mono/docs-site' });
   for (const bad of ['kit relative/path', 'kit /', 'kit /a/', 'kit /a/../b', 'kit //a', 'kit /a b', 'Kit /a', 'other /a', 'kit /a\nkit /b', 'kit',
     'kit /srv/hoody#archive', 'kit /srv/hoody-*', 'kit /srv/hoody-?', 'kit /srv/[ab]', 'kit /srv/a\\b', 'kit /srv/$HOME', 'kit /srv/a~'])
     expect(() => parseReadRoots(bad), bad).toThrow(/read roots: refused line/);

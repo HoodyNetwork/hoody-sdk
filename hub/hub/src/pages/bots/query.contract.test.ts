@@ -15,9 +15,9 @@ import { providers } from '@core';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 
-const SPEC_FILE = monorepoPath(process.env.HUB_AGENT_SPEC, 'hoody-kit', 'hoody-agent', 'internal', 'httpapi', 'openapi.json') ?? '';
+const SPEC_FILE = siblingPath(process.env.HUB_AGENT_SPEC, 'agent-spec') ?? '';
 const src = readFileSync(new URL('./data.ts', import.meta.url), 'utf8');
 
 interface Schema { type?: string; enum?: unknown[] }

@@ -1,0 +1,18 @@
+{
+  "pause.description": "La pausa ferma tutti gli agenti su {{computer}}, in tutte le aree, prima del loro prossimo passaggio. Il sistema riceve i messaggi che invii e li mette in attesa. I passaggi già in corso terminano. I job shell continuano. La pausa non annulla nulla.",
+  "pause.pause": "Metti in pausa gli agenti",
+  "pause.pausing": "Passaggio in pausa…",
+  "pause.resume": "Riprendi",
+  "pause.resuming": "Ripresa in corso…",
+  "pause.strip": "In pausa · i turni si fermano al passaggio successivo",
+  "pause.band": "Gli agenti su {{computer}} sono in pausa. Il sistema riceve i messaggi che invii e li tiene in attesa finché non scegli “Riprendi”.",
+  "pause.unsure": "Gli agenti su {{computer}} potrebbero essere in pausa. Non è arrivata la risposta all'ultima modifica. Stiamo verificando.",
+  "pause.unsureStrip": "Forse in pausa",
+  "pause.checkAgain": "Ricontrolla",
+  "pause.readFailed": "Impossibile verificare se gli agenti su {{computer}} sono in pausa.",
+  "pause.readFailedStrip": "Stato della pausa sconosciuto",
+  "pause.tryAgain": "Riprova",
+  "pause.setFailed": "L'agente ha rifiutato la modifica. Non è cambiato nulla ({{code}}).",
+  "pause.setFailedNoCode": "L'agente ha rifiutato la modifica. Non è cambiato nulla.",
+  "pause.refusedStrip": "Modifica rifiutata · nessun cambiamento"
+}

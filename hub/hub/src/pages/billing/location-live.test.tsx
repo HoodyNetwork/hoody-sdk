@@ -47,7 +47,7 @@ vi.mock('@core', async (orig) => {
           quote: vi.fn(async () => {
             if (fx.quoteFails) throw fx.quoteFails;
             const r = target.region ? REGIONS.find((x) => x.region === target.region) : REGIONS[0];
-            return { charge_cents: 1200, price_cents_per_month: 1200, available: true, region: r ? { region: r.region, country: r.country, city: r.city } : null };
+            return { action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: true, region: r ? { region: r.region, country: r.country, city: r.city } : null };
           }),
           confirm: vi.fn(async () => fx.attConfirm),
           snapshot: vi.fn(() => ({ phase: 'review', error: fx.attError, ceiling: 1200, pending: fx.attPending, key: fx.attPending ? 'k'.repeat(20) : null, region: target.region ?? null })),
@@ -162,7 +162,8 @@ describe('the live checkout and the chosen location', () => {
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await choose(dialog, /Helsinki, Finland/);
     expect(fx.api.state.consent).toBe(false);
-    expect(fx.api.state.quote.subject).toMatch(/:fi-hel$/);
+    // The subject ends with the billing term (monthly here): consent is for one location and one term.
+    expect(fx.api.state.quote.subject).toMatch(/:fi-hel:1$/);
   });
 
   it('NO_PAID_CAPACITY_IN_REGION: the region is named, nothing charged, the list is read again, the price is read again; nothing is resent', async () => {
@@ -349,7 +350,7 @@ describe('the live checkout and the chosen location', () => {
     expect(fx.made.every((m) => !('region' in m.target))).toBe(true);
   });
 
-  it('a checkout link never carries a location (the continuation record does, in core: commerce-region-kept.test.ts)', async () => {
+  it('a checkout link never carries a location (the continuation record does, in core)', async () => {
     const { links } = await import('./links');
     expect(JSON.stringify(links.checkout('buy', { plan: 'fam-plus' }))).not.toMatch(/region|fi-hel/);
   });
@@ -382,7 +383,7 @@ describe('the live checkout and the chosen location', () => {
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'regionFull' } as any;
     fx.attError = { kind: 'regionFull', code: 'NO_PAID_CAPACITY_IN_REGION' };
     // The price read after the refusal says there is no room either.
-    att.quote.mockImplementation(async () => ({ charge_cents: 1200, price_cents_per_month: 1200, available: false, region: { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
+    att.quote.mockImplementation(async () => ({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: false, region: { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
     fx.regions = REGIONS.map((r) => (r.region === 'fi-hel' ? { ...r, available: false } : r));
     await confirm(dialog);
     await within(dialog).findByText(fill(strings['loc.refusedFullIn'], { place: 'Helsinki, Finland' }));
@@ -411,7 +412,7 @@ describe('the live checkout and the chosen location', () => {
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
     const att = last().att;
     let unread = true;
-    att.quote.mockImplementation(async () => ({ charge_cents: 1200, price_cents_per_month: 1200, available: true, region: unread ? null : { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
+    att.quote.mockImplementation(async () => ({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: true, region: unread ? null : { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
     await act(async () => { fx.api.reload(); });
     await waitFor(() => expect(dialog.querySelector('[data-band="blocked"]')).toHaveTextContent(fill(strings['loc.unread'], { asked: 'Helsinki, Finland' })));
     await userEvent.click(within(dialog).getByRole('checkbox'));
@@ -425,7 +426,7 @@ describe('the live checkout and the chosen location', () => {
   it('Automatic with a price that names no place is not blocked (nothing was asked for)', async () => {
     const dialog = await openBuy();
     const att = last().att;
-    att.quote.mockImplementation(async () => ({ charge_cents: 1200, price_cents_per_month: 1200, available: true, region: null }));
+    att.quote.mockImplementation(async () => ({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: true, region: null }));
     await act(async () => { fx.api.reload(); });
     await waitFor(() => expect(att.quote).toHaveBeenCalledTimes(2));
     expect(dialog.querySelector('[data-band="blocked"]')).toBeNull();
@@ -437,7 +438,7 @@ describe('the live checkout and the chosen location', () => {
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
     const att = last().att;
     let wrong = true;
-    att.quote.mockImplementation(async () => ({ charge_cents: 1200, price_cents_per_month: 1200, available: true, region: wrong ? { region: 'de-fra', country: 'DE', city: 'Frankfurt' } : { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
+    att.quote.mockImplementation(async () => ({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: true, region: wrong ? { region: 'de-fra', country: 'DE', city: 'Frankfurt' } : { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
     await act(async () => { fx.api.reload(); });
     await waitFor(() => expect(dialog.querySelector('[data-band="blocked"]')).toHaveTextContent(fill(strings['loc.mismatch'], { got: 'Frankfurt, Germany', asked: 'Helsinki, Finland' })));
     expect(dialog).not.toHaveTextContent(fill(strings['loc.chosen'], { place: 'Helsinki, Finland' }));

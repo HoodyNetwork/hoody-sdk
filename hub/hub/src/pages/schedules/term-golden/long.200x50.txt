@@ -6,7 +6,7 @@
  Board                 │
  Demo                  │    Name                                                              Schedule                        Next run ↑                      Last result                       On
  Vault                 │  ▌   ping-api   Web request                                          Every 5 minutes                 in 3 minutes                    ● Worked                    [■ on ]    ⋯█
-                       │    ! queue-drain   Script                                            Every 10 minutes                in 4 minutes                    ● Failed                               ⋯█
+                       │    ! queue-drain   Script                                            Every 10 minutes                in 4 minutes                    ● Failed                           −   ⋯█
 On atlas ▾             │      Watch the build   Agent loop                                    Every 10 minutes                in 4 minutes                    ● Worked                    [■ on ]    ⋯█
  Programs              │    ! sync-photos   Command                                           Every 15 minutes                in 8 minutes                    ● Failed                    [■ on ]    ⋯█
 ▌Schedules             │      Nightly backup   Command                                        Every day at 02:00              in 9 hours                      ● Worked                    [■ on ]    ⋯█

@@ -4,7 +4,7 @@
 // keeps the last aliases and skips the alias-based fallback (the restore check at boot still runs); a rename wins over
 // an older read.
 // A selection restored at boot opens only if GET /realms lists it; the tests of a selection
-// GET /realms omits make it on this page (a switch); realm.asks9r3.test.ts covers the restore.
+// GET /realms omits make it on this page (a switch); the boot-restore tests cover the restore.
 import { describe, expect, it } from 'vitest';
 import * as core from './index';
 import { gen, realm as selected } from './ctx';
@@ -14,6 +14,9 @@ import { boot, calls, deferred, hostOf, onFetch, R1, R2, settle } from './test/e
 
 const R3 = 'ccccccccccccccccccccccc3';
 const VAULT = '/api/v1/vault/keys/hoody.realm-aliases';
+// The map's read asks for the empty answer instead of a 404 when no map is stored.
+const VAULT_READ = VAULT + '?if_missing=empty';
+const NO_MAP = { status: 200, body: { data: { key: 'hoody.realm-aliases', realm_id: '', value: null, metadata: null, size_bytes: 0, created_at: null, updated_at: null } } };
 // The map's read carries its ETag, as the API's does (a rename refuses a read without one).
 const aliasReply = (m: Record<string, string>) => ({ status: 200, body: { data: { value: JSON.stringify(m) } }, headers: { etag: '"aliases-v1"' } });
 const realmsOf = (ids: string[], usage: Record<string, number> = {}) => ({ status: 200, body: { data: { realm_ids: ids, usage: Object.fromEntries(Object.entries(usage).map(([k, n]) => [k, { computers: n }])) } } });
@@ -156,7 +159,7 @@ describe('reloadRealmAliases: the names shown are read again', () => {
     expect(core.realmAliases()).toEqual({ [R1]: 'After', [R2]: 'Two' });
     expect(looks).toBe(1);
     // One read of the map on the base host; nothing is written.
-    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT]]);
+    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT_READ]]);
     map = {};
     await reloadRealmAliases();
     expect(core.realmAliases()).toEqual({});
@@ -199,7 +202,25 @@ describe('readRealmAliases', () => {
     boot({ realm: R1 });
     onFetch(() => aliasReply({ [R2]: 'Two' }));
     expect(await readRealmAliases()).toEqual({ [R2]: 'Two' });
-    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT]]);
+    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT_READ]]);
+  });
+  it('no map (the empty answer) is empty', async () => {
+    boot({ realm: R1 });
+    onFetch(() => NO_MAP);
+    expect(await readRealmAliases()).toEqual({});
+    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT_READ]]);
+  });
+  it('a null value on a stored key (its timestamps are there) is not "no map": BAD_ANSWER', async () => {
+    for (const data of [
+      { value: null, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-02T00:00:00.000Z' },
+      { value: null, created_at: null, updated_at: '2026-01-02T00:00:00.000Z' },
+      { value: null },
+      { created_at: null, updated_at: null },
+    ]) {
+      boot({ realm: R1 });
+      onFetch(() => ({ status: 200, body: { data } }));
+      await expect(readRealmAliases()).rejects.toMatchObject({ code: 'BAD_ANSWER' });
+    }
   });
   it('no map (404) is empty; any other failure rejects', async () => {
     boot({ realm: R1 });

@@ -1,0 +1,22 @@
+{
+  "edit.menu": "Edit",
+  "edit.title": "Edit {{name}}",
+  "edit.lede": "Ubah nama alias atau port tujuannya.",
+  "edit.name": "Alias",
+  "edit.rule": "3 sampai 61 karakter berupa huruf kecil, angka, atau tanda hubung. Awal dan akhir tidak boleh berupa tanda hubung.",
+  "edit.reserved": "Nama itu khusus untuk platform. Pilih nama lain.",
+  "edit.port": "Port tujuan",
+  "edit.portRule": "Masukkan nomor port dari 1 sampai 65535.",
+  "edit.kit": "Hoody menggunakan port {{port}}, jadi alias tidak dapat mengarah ke port itu.",
+  "edit.program": "Alias ini mengarah ke program Hoody ({{program}}), bukan ke port. Hanya namanya yang dapat diubah di sini.",
+  "edit.go": "Simpan perubahan",
+  "edit.same": "Belum ada perubahan.",
+  "edit.reason.name": "Perbaiki nama alias agar dapat menyimpan.",
+  "edit.reason.port": "Perbaiki port agar dapat menyimpan.",
+  "edit.reason.wait": "Memeriksa port yang digunakan Hoody di komputer ini.",
+  "edit.rename": "Alamat ikut berubah saat nama berubah: begitu perubahan disimpan, {{old}} berhenti berfungsi dan link yang menggunakannya tidak dapat dibuka.",
+  "edit.cname": "Jika domain Anda mengarah ke {{old}}, arahkan catatan DNS ke nama baru: nama lama akan tersedia dan dapat diambil orang lain.",
+  "edit.taken": "Nama alias itu sudah digunakan. Pilih nama lain.",
+  "edit.gone": "Alias ini sudah tidak ada dalam daftar. Tutup panel ini dan periksa tabel Alias.",
+  "edit.held": "Perubahan pada alias {{name}} mungkin sudah berlaku. Periksa daftar sebelum mencoba lagi."
+}

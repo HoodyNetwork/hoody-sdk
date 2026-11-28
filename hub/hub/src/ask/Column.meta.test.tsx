@@ -27,7 +27,7 @@ afterEach(cleanup);
 
 describe('the dock chat: one meta scheme', () => {
   it('the Agent has a header row with the time its answer was finished; the foot holds no time', () => {
-    const { container } = render(<Column eng={{} as unknown as AskEngine} snap={snap()} agentUrl="" typing empty={null} />);
+    const { container } = render(<Column eng={{} as unknown as AskEngine} snap={snap()} typing empty={null} />);
     const rows = [...container.querySelectorAll('[data-author]')];
     expect(rows.map((el) => el.getAttribute('data-author'))).toEqual(['you', 'agent']);
     expect(rows[1]?.querySelector('time')?.getAttribute('datetime')).toBe(new Date(ANSWERED).toISOString());

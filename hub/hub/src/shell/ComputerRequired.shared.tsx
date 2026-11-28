@@ -15,7 +15,7 @@ import strings from './strings.en.json';
 
 interface ComputerRequiredBase {
   /** none: no computer chosen · stopped: the chosen one is not running · failed: reading it failed. none shows as
-   *  loading, or as not loaded with Try again, until the shell's computer list is known (C9). A known list with no
+   *  loading, or as not loaded with Try again, until the shell's computer list is known. A known list with no
    *  computer at all is not "none": it says there are none yet, with Get a computer (or, in a realm that is empty
    *  while other realms hold computers, Show all realms); the page's title, body and action are for the pick. */
   state: 'none' | 'stopped' | 'failed';
@@ -54,7 +54,7 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
   const inShell = useInShell();
   const mayCreate = useCan('account');
   const canPick = shell.computers.length > 0 && switcher;
-  // none needs a known list (C9): while the shell's list loads it reads as loading, and a failed read as not loaded
+  // none needs a known list: while the shell's list loads it reads as loading, and a failed read as not loaded
   // with the shell's Try again, never "No computer selected". The person's Try again keeps that button on screen,
   // busy, through its own read (focus stays on it); any other read shows loading. The attempt ends when its read is
   // seen ending, or when the retry's promise settles while no loading shows: a read that failed before any loading

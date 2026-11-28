@@ -1,5 +1,5 @@
 // A render that signs out does not leave the next render in the process signed out (scripts/term/render.ts close()
-// ends core's session, as a mount's teardown does). Before, the second render drew "Good morning" with no name and
+// ends core's session, as a mount's teardown does): the second render does not draw "Good morning" with no name and
 // "Computers not loaded". The two tests are one sequence: bun runs a file's tests in order.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';

@@ -22,7 +22,7 @@ const call = (c: C.Conv, id: string, at: number) => C.onTurn(c, frame(env('event
 const result = (c: C.Conv, id: string, r: Record<string, unknown>, at: number) => C.onTurn(c, frame(env('event.tool_result', { tool_id: id, ...r }), at));
 const eng = () => ({ send: vi.fn(), newConversation: vi.fn(), decide: vi.fn(), answer: vi.fn(), checkDecision: vi.fn() }) as unknown as AskEngine;
 const draw = (conv: C.Conv) =>
-  render(<Column eng={eng()} snap={{ phase: 'ready', conv, status: null, dormant: false, gates: [] } as unknown as Snapshot} agentUrl="" typing empty={null} />);
+  render(<Column eng={eng()} snap={{ phase: 'ready', conv, status: null, dormant: false, gates: [] } as unknown as Snapshot} typing empty={null} />);
 const WORDS = [strings['ask.mark.running'], strings['ask.mark.ok'], strings['ask.mark.failed'], strings['ask.mark.unknown']];
 // The one disclosure button whose text ends with an outcome word: the step trail's.
 const trailButton = () => {

@@ -1,6 +1,7 @@
 // Vitest: the session dialog's Start over frees the hold of the target the dialog is about (a session's revoke by that
-// session's id, or end-others), never another session's revoke or the other operation, shown or not; a reopened dialog
-// over a held revoke offers the warned Start over, also after an inconclusive Check again.
+// session's id, or end-others), never another session's revoke or the other operation, shown or not. It is offered
+// only after a Check again in this opening could not tell, and asks first: its question frees the holds the warning was
+// shown over, only for the target it was asked on.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { bootFixtureCore } from '@core';
 import { useSyncExternalStore } from 'react';
@@ -128,13 +129,29 @@ const dialogFor = async (target: string): Promise<HTMLElement> => {
   return dialogIn();
 };
 const startOver = (d: HTMLElement) => within(d).queryByRole('button', { name: strings['check.startOver'] });
+/** An inconclusive Check again in this opening: Stop tracking is then offered. */
+const checkFirst = async (d: HTMLElement) => {
+  await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
+  await waitFor(() => expect(within(d).getByRole('button', { name: strings['check.again'] })).not.toBeDisabled());
+  expect(await within(d).findByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
+};
+/** The warned Stop tracking: the press asks first, the question's confirm frees. */
+const stopQuestion = async (d: HTMLElement): Promise<HTMLElement> => {
+  await userEvent.click(startOver(d)!);
+  return screen.findByRole('alertdialog', { name: strings['mail.stopTitle'] });
+};
+const stopTracking = async (d: HTMLElement) => {
+  const ask = await stopQuestion(d);
+  await userEvent.click(within(ask).getByRole('button', { name: strings['check.startOver'] }));
+};
 
 describe('the session dialog frees only its own target', () => {
   it("B's Start over frees B's revoke and leaves A's revoke and the end-others hold held", async () => {
     core.one = [row(A, 'hA'), row(B, 'hB')];
     core.others = [row('endOthers', 'hO')];
     const d = await dialogFor(B);
-    await userEvent.click(startOver(d)!);
+    await checkFirst(d);
+    await stopTracking(d);
     expect(core.freed).toEqual(['hB']);
     expect(core.one.map((r) => r.identity)).toEqual([A]);
     expect(core.others).toHaveLength(1);
@@ -144,7 +161,8 @@ describe('the session dialog frees only its own target', () => {
     core.one = [row(B, 'hB')];
     const { router } = await renderPage(page, { path: `/account?end=${B}` });
     const d = await dialogIn();
-    await userEvent.click(startOver(d)!);
+    await checkFirst(d);
+    await stopTracking(d);
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).end).toBeUndefined());
     expect(core.freed).toEqual(['hB']);
     expect(screen.queryByText(strings['s.endNothing'])).toBeNull();
@@ -154,7 +172,8 @@ describe('the session dialog frees only its own target', () => {
     core.one = [row(A, 'hA')];
     core.others = [row('endOthers', 'hO')];
     const d = await dialogFor('others');
-    await userEvent.click(startOver(d)!);
+    await checkFirst(d);
+    await stopTracking(d);
     expect(core.freed).toEqual(['hO']);
     expect(core.one).toHaveLength(1);
   });
@@ -170,23 +189,29 @@ describe('the session dialog frees only its own target', () => {
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     const d = await dialogIn();
     await userEvent.click(within(d).getByRole('button', { name: strings['s.end'] }));
-    expect(await within(d).findByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
+    expect(await within(d).findByText(strings['s.endWarn'])).toBeInTheDocument();
+    await checkFirst(d);
     expect(core.one.map((r) => r.identity)).toEqual([A]);
     act(() => router.history.push(`/account?end=${B}`));
     await waitFor(() => expect(startOver(d)).toBeNull());
     expect(within(d).getByRole('button', { name: strings['s.end'] })).not.toBeDisabled();
     act(() => router.history.push(`/account?end=${A}`));
-    await userEvent.click(await within(d).findByRole('button', { name: strings['check.startOver'] }));
-    expect(core.one).toHaveLength(0);
+    // Back on A: a new opening, so Stop tracking waits for its own Check again.
+    await waitFor(() => expect(within(d).getByText(strings['s.endWarn'])).toBeInTheDocument());
+    expect(startOver(d)).toBeNull();
+    await checkFirst(d);
+    await stopTracking(d);
+    await waitFor(() => expect(core.one).toHaveLength(0));
   });
 
   it("a send that replaced B's shown hold meanwhile stays held and the answer is the note, never failed", async () => {
     core.one = [row(B, 'hB')];
     const d = await dialogFor(B);
+    await checkFirst(d);
     // Another tab freed the shown hold and sent again: the page re-renders over the replacement.
     core.one = [row(B, 'hB2')];
     act(() => tick());
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     expect(core.one.map((r) => r.hold)).toEqual(['hB2']);
     const note = await within(d).findByText(strings['s.endNothing']);
     // The replacement is still out, its outcome unknown: the note never says the session ended, and points at Check again.
@@ -199,25 +224,27 @@ describe('the session dialog frees only its own target', () => {
   it("a hold another tab settled meanwhile answers with the note too (nothing was dismissed), not a silent close", async () => {
     core.one = [row(B, 'hB')];
     const d = await dialogFor(B);
+    await checkFirst(d);
     core.one = [];
     core.ghost = true;
     act(() => tick());
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     expect(await within(d).findByText(strings['s.endNothing'])).toBeInTheDocument();
   });
 
   it("an inconclusive Check again re-arms over the replacement: the next Start over frees it, and the old note is gone", async () => {
     core.one = [row(B, 'hB')];
     const d = await dialogFor(B);
+    await checkFirst(d);
     core.one = [row(B, 'hB2')];
     act(() => tick());
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     expect(core.one.map((r) => r.hold)).toEqual(['hB2']);
     expect(await within(d).findByText(strings['s.endNothing'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
     await waitFor(() => expect(within(d).queryByText(strings['s.endNothing'])).toBeNull());
-    await userEvent.click(startOver(d)!);
-    expect(core.freed).toEqual(['hB2']);
+    await stopTracking(d);
+    await waitFor(() => expect(core.freed).toEqual(['hB2']));
     expect(core.one).toHaveLength(0);
   });
 
@@ -228,9 +255,26 @@ describe('the session dialog frees only its own target', () => {
     await waitFor(() => expect(within(d).getByRole('button', { name: strings['check.again'] })).not.toBeDisabled());
     core.one = [row(B, 'hB2')];
     act(() => tick());
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     expect(core.one.map((r) => r.hold)).toEqual(['hB2']);
     expect(await within(d).findByText(strings['s.endNothing'])).toBeInTheDocument();
+  });
+
+  it('one press asks first and frees nothing; Cancel on the question keeps the hold, and the question closes when the dialog moves to another target', async () => {
+    core.one = [row(A, 'hA'), row(B, 'hB')];
+    const { router } = await renderPage(page, { path: `/account?end=${B}` });
+    const d = await dialogIn();
+    await checkFirst(d);
+    let ask = await stopQuestion(d);
+    expect(core.freed).toEqual([]);
+    await userEvent.click(within(ask).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: strings['mail.stopTitle'] })).toBeNull());
+    expect(core.freed).toEqual([]);
+    ask = await stopQuestion(d);
+    act(() => router.history.push(`/account?end=${A}`));
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: strings['mail.stopTitle'] })).toBeNull());
+    expect(core.freed).toEqual([]);
+    expect(core.one.map((r) => r.hold)).toEqual(['hA', 'hB']);
   });
 });
 
@@ -240,7 +284,7 @@ describe('the automatic read after a pending answer', () => {
     const d = await dialogIn();
     await userEvent.click(within(d).getByRole('button', { name: strings['s.end'] }));
     // The send's answer is lost; the page then re-reads the sessions by itself and the session is still there.
-    expect(await within(d).findByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
+    expect(await within(d).findByText(strings['s.endWarn'])).toBeInTheDocument();
     // The automatic read of the sessions ran and came back with the session still listed.
     await waitFor(() => expect(core.refetches).toBeGreaterThan(0));
     await act(async () => {
@@ -249,7 +293,8 @@ describe('the automatic read after a pending answer', () => {
     expect(document.body.textContent).toContain('Chrome');
     expect(core.one.map((r) => r.identity)).toEqual([A]);
     expect(core.freed).toEqual([]);
-    expect(startOver(d)).not.toBeNull();
+    // The page's own read is not the person's Check again: Stop tracking waits for one.
+    expect(startOver(d)).toBeNull();
     expect(within(d).getByText(strings['s.endWarn'])).toBeInTheDocument();
     expect((router.state.location.search as Record<string, unknown>).end).toBe(A);
     expect(screen.getAllByText(strings['err.pending']).length).toBeGreaterThan(0);
@@ -262,17 +307,20 @@ describe('a reopened dialog over a held revoke', () => {
     core.dismissDelay = 400;
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     const d = await dialogIn();
-    await userEvent.click(startOver(d)!);
+    await checkFirst(d);
+    await stopTracking(d);
     act(() => router.history.push(`/account?end=${B}`));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 700));
     });
-    // A's revoke was freed (its own answer), but B's dialog stays open, B's hold stays offered and no note says nothing was dismissed.
+    // A's revoke was freed (its own answer), but B's dialog stays open, still unsure of B's hold (Stop tracking after
+    // its own Check again) and no note says nothing was dismissed.
     expect(core.freed).toEqual(['hA']);
     expect((router.state.location.search as Record<string, unknown>).end).toBe(B);
     const now = await dialogIn();
-    expect(startOver(now)).not.toBeNull();
+    expect(within(now).getByText(strings['s.endWarn'])).toBeInTheDocument();
     expect(within(now).queryByText(strings['s.endNothing'])).toBeNull();
+    await checkFirst(now);
   });
 
   it("a Start over that frees after the dialog was closed and opened again on the same target leaves the new dialog open", async () => {
@@ -280,7 +328,8 @@ describe('a reopened dialog over a held revoke', () => {
     core.dismissDelay = 400;
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     const d = await dialogIn();
-    await userEvent.click(startOver(d)!);
+    await checkFirst(d);
+    await stopTracking(d);
     act(() => router.history.push('/account'));
     act(() => router.history.push(`/account?end=${A}`));
     await act(async () => {
@@ -297,7 +346,8 @@ describe('a reopened dialog over a held revoke', () => {
     core.dismissDelay = 400;
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     const d = await dialogIn();
-    await userEvent.click(startOver(d)!);
+    await checkFirst(d);
+    await stopTracking(d);
     act(() => router.history.push('/account'));
     act(() => router.history.push(`/account?end=${A}`));
     // A send in another tab replaced A's hold meanwhile: the late answer is "nothing freed", for the closed opening only,
@@ -309,8 +359,8 @@ describe('a reopened dialog over a held revoke', () => {
     });
     expect(core.freed).toEqual([]);
     const now = await dialogIn();
-    expect(startOver(now)).not.toBeNull();
     expect(within(now).queryByText(strings['s.endNothing'])).toBeNull();
+    await checkFirst(now);
   });
 
   it("a Check again that answers after the dialog moved to another target does not raise the doubt on that target", async () => {
@@ -378,10 +428,11 @@ describe('a reopened dialog over a held revoke', () => {
     expect(screen.queryAllByText(strings['err.pending'])).toHaveLength(0);
   });
 
-  it('offers the warning and Start over from the hold alone, and keeps them after an inconclusive Check again', async () => {
+  it('offers the warning from the hold alone, and Start over only after an inconclusive Check again', async () => {
     core.one = [row(B, 'hB')];
     const d = await dialogFor(B);
     expect(within(d).getByText(strings['s.endWarn'])).toBeInTheDocument();
+    expect(startOver(d)).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
     await waitFor(() => expect(within(d).getByRole('button', { name: strings['check.again'] })).not.toBeDisabled());
     expect(startOver(d)).not.toBeNull();
@@ -392,12 +443,12 @@ describe('a reopened dialog over a held revoke', () => {
     core.ghost = true;
     core.dropGhostOnRead = true;
     const d = await dialogFor(B);
-    expect(startOver(d)).not.toBeNull();
+    expect(within(d).getByText(strings['s.endWarn'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
     await waitFor(() => expect(core.ghost).toBe(false));
     await waitFor(() => expect(within(d).getByRole('button', { name: strings['check.again'] })).not.toBeDisabled());
     expect(startOver(d)).not.toBeNull();
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     await waitFor(() => expect(document.querySelector('[role="alertdialog"][open]')).toBeNull());
     expect(core.freed).toEqual([]);
   });
@@ -407,6 +458,7 @@ describe('the warned Stop tracking is part of the dialog\'s own pending outcome'
   it('the warning is the outcome\'s line and Stop tracking sits on the outcome after Check again, outside the text the dialog is described by', async () => {
     core.one = [row(B, 'hB')];
     const d = await dialogFor(B);
+    await checkFirst(d);
     const press = startOver(d)!;
     const outcome = d.querySelector<HTMLElement>('[data-dialog-outcome]')!;
     expect(outcome).not.toBeNull();
@@ -433,6 +485,7 @@ describe('the warning reaches a screen reader before Stop tracking', () => {
   it('Stop tracking is described by the warning', async () => {
     core.one = [row(B, 'hB')];
     const d = await dialogFor(B);
+    await checkFirst(d);
     const press = startOver(d)!;
     const warn = (ids: string | null) => (ids ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? '');
     expect(warn(press.getAttribute('aria-describedby'))).toContain(strings['s.endWarn']);
@@ -444,18 +497,19 @@ describe("the page's pending notice and Stop tracking in one dialog", () => {
     const { router } = await renderPage(page, { path: `/account?end=${A}` });
     const d = await dialogIn();
     await userEvent.click(within(d).getByRole('button', { name: strings['s.end'] }));
-    expect(await within(d).findByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
+    expect(await within(d).findByText(strings['s.endWarn'])).toBeInTheDocument();
     act(() => router.history.push(`/account?end=${B}`));
-    await waitFor(() => expect(startOver(d)).toBeNull());
+    await waitFor(() => expect(within(d).queryByText(strings['s.endWarn'])).toBeNull());
     await userEvent.click(within(d).getByRole('button', { name: strings['s.end'] }));
-    expect(await within(d).findByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
+    expect(await within(d).findByText(strings['s.endWarn'])).toBeInTheDocument();
     expect(core.one.map((r) => r.identity)).toEqual([A, B]);
+    await checkFirst(d);
     return { router, d };
   };
 
   it("B's Stop tracking leaves the notice while A's revoke is still held", async () => {
     const { router, d } = await sendBoth();
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).end).toBeUndefined());
     expect(core.one.map((r) => r.identity)).toEqual([A]);
     expect(screen.queryAllByText(strings['err.pending'])).not.toHaveLength(0);
@@ -463,10 +517,12 @@ describe("the page's pending notice and Stop tracking in one dialog", () => {
 
   it('the last Stop tracking takes the notice away', async () => {
     const { router, d } = await sendBoth();
-    await userEvent.click(startOver(d)!);
+    await stopTracking(d);
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).end).toBeUndefined());
     act(() => router.history.push(`/account?end=${A}`));
-    await userEvent.click(await within(await dialogIn()).findByRole('button', { name: strings['check.startOver'] }));
+    const again = await dialogIn();
+    await checkFirst(again);
+    await stopTracking(again);
     await waitFor(() => expect(core.one).toHaveLength(0));
     await waitFor(() => expect(screen.queryAllByText(strings['err.pending'])).toHaveLength(0));
   });

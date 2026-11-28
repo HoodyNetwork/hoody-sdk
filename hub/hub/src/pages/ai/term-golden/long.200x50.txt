@@ -10,21 +10,21 @@
 On atlas ▾             │  ‹ This computer ›  All computers         │                    ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Programs              │  ↻ Refresh                                │                    │ Ask anything, or describe a task…                                                         │
  Schedules             │                                           │                    └───────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │  ▾ Needs you · 1                          │                    [+ Attach a file]  [/ Commands]
- Logs                  │  ›     Deploy the staging s… last month ⋯ │                    [Work on this computer] [Hoody Free] [Options · Allow everything]
- Tunnels               │                                           │                    [Send ↵]
- Notes                 │  ▾ Today · 2                              │                    Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
-▌AI                    │        Fix the failing c… 2 minutes ago ⋯ │
- VMs                   │        Review the release…  3 hours ago ⋯ │                      Work on this           ✦                       Work in a folder       Do it every day
-                       │         Claude Code                       │                      computer               Just chat               Pick a project         Ask your agent on
-Account                │                                           │                      Start with the         Start a chat with       folder: its chats,     atlas: "Schedule
- Plans & Billing       │  ▾ Yesterday · 1                          │                      General agent on       the Just chat           edits and              every morning at
- Referrals             │        Answer the support ti… yesterday ⋯ │                      atlas.                 agent.                  repository in one      8, check my
- Keys and tokens       │         Bot support-desk                  │                                                                     place.                 backups and tell
- API                   │                                           │                                                                                            me if one failed".
- Notifications      26 │  ▾ Older · 1                              │                                                                                            Or keep a TODO.
- Account               │        Plan the backup job   last month ⋯ │                                                                                            Ask the agent
-                       │                                           │                                                                                            New TODO
+ Scripts               │  ▾ Needs you · 1                          │                    [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
+ Logs                  │  ›     Deploy the staging s… last month ⋯ │                    Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Tunnels               │                                           │
+ Notes                 │  ▾ Today · 2                              │                      Work on this           ✦                       Work in a folder       Do it every day
+▌AI                    │        Fix the failing c… 2 minutes ago ⋯ │                      computer               Just chat               Pick a project         Ask your agent on
+ VMs                   │        Review the release…  3 hours ago ⋯ │                      Start with the         Start a chat with       folder: its chats,     atlas: "Schedule
+                       │         Claude Code                       │                      General agent on       the Just chat           edits and              every morning at
+Account                │                                           │                      atlas.                 agent.                  repository in one      8, check my
+ Plans & Billing       │  ▾ Yesterday · 1                          │                                                                     place.                 backups and tell
+ Referrals             │        Answer the support ti… yesterday ⋯ │                                                                                            me if one failed".
+ Keys and tokens       │         Bot support-desk                  │                                                                                            Or keep a TODO.
+ API                   │                                           │                                                                                            Ask the agent
+ Notifications      26 │  ▾ Older · 1                              │                                                                                            New TODO
+ Account               │        Plan the backup job   last month ⋯ │
+                       │                                           │
  + Rent servers        │                                           │
  Guide                 │                                           │
  Support               │                                           │

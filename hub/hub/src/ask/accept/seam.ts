@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as J from '../journal';
 import { SendToken, dismissal, guardIO } from '../journal';
-import { mintForTests, seedEntryForTests } from '../journal/testing';
+import { Leases, mintForTests, seedEntryForTests } from '../journal/testing';
 import type { Ticket } from '@core';
 import { destOf } from '../data';
 import type { AskRecord } from '../logic';
@@ -40,10 +40,11 @@ export const dismiss = (j: J.Journal, e: { h: string; k: string }): boolean => {
 export const owed = (j: J.Journal): number => j.owed();
 export const sweep = (j: J.Journal): Promise<void> => j.sweep();
 
-// ---- leases ----
-export const leaseSet = (j: J.Journal, h: string, s: string, id: string): boolean => j.leases.set(h, s, id);
-export const leaseGet = (j: J.Journal, h: string, s: string): string | null => j.leases.get(h, s);
-export const leaseDrop = (j: J.Journal, h: string, s: string): boolean => j.leases.drop(h, s);
+// ---- the old session lease id store (test-only adapter, journal/testing.ts; no production code uses it) ----
+const leaseStore = new Leases();
+export const leaseSet = (_j: J.Journal, h: string, s: string, id: string): boolean => leaseStore.set(h, s, id);
+export const leaseGet = (_j: J.Journal, h: string, s: string): string | null => leaseStore.get(h, s);
+export const leaseDrop = (_j: J.Journal, h: string, s: string): boolean => leaseStore.drop(h, s);
 
 // ---- migration ----
 export const migrate = (j: J.Journal, recs: readonly AskRecord[], handleOf: (c: string) => string | null): number => j.migrate({ s: 'ok', v: recs, acct: J.currentAccount() ?? '' }, handleOf);

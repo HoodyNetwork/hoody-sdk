@@ -1,10 +1,10 @@
  ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │              ┌───────────────────────────────────────────────────────────────────┐
- Computers             │              │ You don't have access to this                                     │
- Files                 │              │                                                                   │
- Bots                  │              │ Support needs your account. Sign in with your account, or use an  │
- Board                 │              │ access key allowed to use Support.                                │
- Demo                  │              └───────────────────────────────────────────────────────────────────┘
+ Home                  │                  ┌────────────────────────────────────────────────────────────┐
+ Computers             │                  │ You don't have access to this                              │
+ Files                 │                  │                                                            │
+ Bots                  │                  │ Support needs your own account. Sign in with your account. │
+ Board                 │                  └────────────────────────────────────────────────────────────┘
+ Demo                  │
  Vault                 │
                        │
 On atlas ▾             │

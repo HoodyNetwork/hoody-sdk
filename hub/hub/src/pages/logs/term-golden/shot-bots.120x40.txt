@@ -6,17 +6,17 @@
  Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
  Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
  Vault                 │  [Clear all]
-                       │  What keeps going wrong ▾  Problem once Bots [More actions]   Failed once Bots [More actions]
-On atlas ▾             │    Time     Result    From What happened                           Visitor            Took
- Programs              │  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                                    1,171 ms
- Schedules             │    08:34:00 ● OK      Bots Bot call: support-desk                                     1,118 ms
- Scripts               │    08:30:00 ● OK      Bots Bot call: release-notes                                    1,065 ms
-▌Logs                  │    08:26:00 ● Problem Bots Bot call: support-desk                                     1,012 ms
- Tunnels               │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
- Notes                 │    08:18:00 ● Failed  Bots Bot call: support-desk                                       906 ms
- AI                    │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
- VMs                   │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
-                       │
+                       │  What keeps going wrong ▾
+On atlas ▾             │   Problem once Bots [More actions]   Failed once Bots [More actions]
+ Programs              │    Time     Result    From What happened                          Visitor                Took
+ Schedules             │  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                                    1,171 ms
+ Scripts               │    08:34:00 ● OK      Bots Bot call: support-desk                                     1,118 ms
+▌Logs                  │    08:30:00 ● OK      Bots Bot call: release-notes                                    1,065 ms
+ Tunnels               │    08:26:00 ● Problem Bots Bot call: support-desk                                     1,012 ms
+ Notes                 │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
+ AI                    │    08:18:00 ● Failed  Bots Bot call: support-desk                                       906 ms
+ VMs                   │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
+                       │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
 Account                │
  Plans & Billing       │
  Referrals             │

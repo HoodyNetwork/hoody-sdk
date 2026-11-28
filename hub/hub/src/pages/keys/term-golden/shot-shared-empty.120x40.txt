@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                     ▸ Use with your agent   Share this realm
+ Home                  │  Keys and tokens                                     ▸ Use with your agent  [Share this realm]
  Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its own key, with an end
  Files                 │  date.
  Bots                  │    API keys 5 keys    SSH keys  ▸ Shared access 0 shares
@@ -17,19 +17,19 @@ On atlas ▾             │  share. Program addresses saved from them keep work
  AI                    │  week or a month. You send them a short text or a
  VMs                   │  sign-in link, and they confirm before anything
                        │  opens.
-Account                │
+Account                │   Share this realm
  Plans & Billing       │
  Referrals             │
-▌Keys and tokens       │  Questions
- API                   │  ▸ Can I see a key's secret again?
- Notifications      26 │  ▸ What is an API key for?
- Account               │  ▸ Which realms does a key work in?
-                       │  ▸ What can a key do, and what does Full mean?
- + Rent servers        │  ▸ When does a key stop working, and can I limit where it works from?
- Guide                 │  ▸ How does the SSH key work?
- Support               │  ▸ What does sharing a realm give someone?
+▌Keys and tokens       │
+ API                   │  Questions
+ Notifications      26 │  ▸ Can I see a key's secret again?
+ Account               │  ▸ What is an API key for?
+                       │  ▸ Which realms does a key work in?
+ + Rent servers        │  ▸ What can a key do, and what does Full mean?
+ Guide                 │  ▸ When does a key stop working, and can I limit where it works from?
+ Support               │  ▸ How does the SSH key work?
+                       │  ▸ What does sharing a realm give someone?
                        │  ▸ What do I send to the person I share with?
-                       │
                        │
                        │
                        │

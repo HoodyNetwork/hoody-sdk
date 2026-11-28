@@ -1,0 +1,10 @@
+{
+  "track.state.done": "Selesai",
+  "track.state.now": "Perlu tindakan Anda",
+  "track.state.later": "Belum dikerjakan",
+  "track.state.wait": "Menunggu",
+  "track.state.unknown": "Tidak pasti",
+  "track.optional": "Opsional",
+  "track.open": "Tampilkan",
+  "track.state.sr": " · {{state}}"
+}

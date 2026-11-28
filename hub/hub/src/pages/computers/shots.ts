@@ -13,6 +13,7 @@ export default [
   { name: 'limited', state: 'limited' },
   { name: 'empty-invite', state: 'empty' },
   { name: 'empty-provisioning', state: 'emptyProvisioning' },
+  { name: 'empty-waiting', state: 'emptyWaiting', extra: ['390-dark'] },
   { name: 'empty-capacity', state: 'emptyCapacity' },
   { name: 'empty-expired', state: 'emptyExpired' },
   { name: 'empty-reinstalled', state: 'emptyReinstalled' },
@@ -80,6 +81,15 @@ export default [
   { name: 'servers', path: '/servers' },
   { name: 'servers-many', state: 'serversMany', path: '/servers' },
   { name: 'servers-error', state: 'serversError', path: '/servers' },
+  // Server control on a rented dedicated server (n12): the two reboots, their confirms and their started answers; a reboot whose answer was lost
+  // (held, "may have run"); a server it is not offered on (fra-7, part of a shared server): no Server control at all.
+  { name: 'server-control', path: '/servers?server=n12', act: [{ waitFor: 'role=heading[name="Server control"]' }, { hover: 'role=heading[name="Server control"]' }] },
+  { name: 'server-control-graceful-confirm', path: '/servers?server=n12', act: [{ click: 'role=button[name="Reboot…"]' }, { waitFor: 'role=alertdialog' }] },
+  { name: 'server-control-forced-confirm', path: '/servers?server=n12', act: [{ click: 'role=button[name="Force reboot…"]' }, { waitFor: 'role=alertdialog' }] },
+  { name: 'server-control-graceful-started', path: '/servers?server=n12', act: [{ click: 'role=button[name="Reboot…"]' }, { click: 'role=alertdialog >> role=button[name="Reboot"]' }, { waitFor: 'text=is stopping your running computers and will then reboot' }, { hover: 'text=is stopping your running computers and will then reboot' }] },
+  { name: 'server-control-forced-started', path: '/servers?server=n12', act: [{ click: 'role=button[name="Force reboot…"]' }, { click: 'role=alertdialog >> role=button[name="Force reboot"]' }, { waitFor: 'text=is rebooting. Computers set to start automatically' }, { hover: 'text=is rebooting. Computers set to start automatically' }] },
+  { name: 'server-control-held', state: 'rebootLost', path: '/servers?server=n12', act: [{ click: 'role=button[name="Reboot…"]' }, { click: 'role=alertdialog >> role=button[name="Reboot"]' }, { waitFor: 'role=button[name="Check again"]' }, { hover: 'role=button[name="Check again"]' }] },
+  { name: 'server-control-none', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="About this server"]' }] },
   { name: 'network-direct', state: 'netDirect', path: `${sel}&tab=network` },
   // A link to the firewall (Permissions tab) lands with its heading just under the sticky header and tab bar.
   { name: 'fw-landing', state: 'netDirect', path: `${sel}&tab=network&at=firewall`, act: [{ waitFor: 'css=:is(tr, [role="row"]):has-text("3306")' }] },

@@ -1,4 +1,4 @@
-// HGrid.tsx: the backdrop of the standalone Hub's sign-in screens (Card.tsx), the hoody.com page grid: faint lines
+// The backdrop shared by sign-in and maintenance screens, the hoody.com page grid: faint lines
 // every 80 px with a small "H" mark in each cell, drawn in the page ink behind the card. Under a mouse the mark of the
 // cell the pointer is in lights up in the accent, flickers for a moment and fades; a cell the pointer left shows as a
 // soft accent tile that fades away (the trail).
@@ -14,10 +14,10 @@
 //   - It sizes to the screen it is in and never widens it: the <svg> is the screen's box and clips its own content.
 //   - Motion only for a mouse, and not under reduced motion or Performance mode (no listener work then; the
 //     durations are tokens those two empty, and HGrid.module.css hides the lit marks as well).
-//   - Colours are tokens (HGrid.module.css): --hx-ink for the grid, --hx-acc for a lit mark, --hx-acc-soft for a
-//     trail tile. A tile starts as faint as its mark had become: that share is the one value set from here, as a
-//     custom property through the element's style object (never style markup).
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+//   - Colours are tokens (HGrid.module.css): --hx-ink for the grid, --hx-mark-lit for a lit mark (ink in light, the
+//     accent in dark: an allowed logo colour pair), --hx-acc-soft for a trail tile. Its SVG fill opacity keeps the share of
+//     light that was left when the pointer moved.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import s from './HGrid.module.css';
 
 /** One cell, the mark's corner inside it, the mark's side and the clear margin a mark keeps from `avoid`. */
@@ -201,7 +201,7 @@ export function HGrid({ avoid }: HGridProps) {
             ))}
           </g>
         ) : (
-          <rect key={c.k} className={s.tile} x={c.x} y={c.y} width={CELL} height={CELL} style={{ '--hgrid-left': c.left } as CSSProperties} />
+          <rect key={c.k} className={s.tile} x={c.x} y={c.y} width={CELL} height={CELL} fillOpacity={c.left} />
         ),
       )}
     </svg>

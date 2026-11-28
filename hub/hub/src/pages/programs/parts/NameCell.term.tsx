@@ -1,8 +1,7 @@
 // The list's text cells and the tab bar in the terminal. The name: the kit's MarkCell, so a marked and an unmarked
 // row start their names in one column (a fixed 2-cell gutter), the name is cut at its end with one "…", and the tag
 // gives way first, whole. "Ends in …" is one Text (no hover in a terminal).
-import { Icon, Tabs, useStrings } from '@kit';
-import { MarkCell } from '../../../kit/data/cells';
+import { Icon, Tabs, useStrings, MarkCell } from '@kit';
 import { Box, Text } from '@term/prim';
 import strings from '../strings.en.json';
 import type { NameCellProps } from './NameCell';

@@ -55,9 +55,26 @@ export function pageAt(r: unknown, page: number): ComputerPage & { total?: numbe
   const list = d?.computers;
   if (!Array.isArray(list)) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
   const pg = rec(d?.pagination);
-  const pages = pg?.totalPages;
   const total = typeof pg?.total === 'number' ? pg.total : undefined;
-  return { rows: list as ComputerWire[], complete: typeof pages === 'number' ? page >= pages : list.length < PAGE_ROWS, total };
+  return { rows: list as ComputerWire[], complete: noLaterPage(pg?.totalPages, page, list.length, PAGE_ROWS), total };
+}
+
+// The one "no later page" rule of a computers list answer. A usable totalPages (a whole number, 0 or more) decides: the
+// page asked is the last one or past it; 0 pages beside rows contradicts itself, so it proves nothing. Any other number
+// is unreadable (not known to be the last page), and so is a totalPages that is sent but is no number (text, a list):
+// a malformed page count never makes a list whole. No totalPages at all (absent or null): fewer rows than a page.
+function noLaterPage(pages: unknown, page: number, count: number, pageRows: number): boolean {
+  if (pages === undefined || pages === null) return count < pageRows;
+  if (typeof pages !== 'number') return false;
+  return Number.isInteger(pages) && pages >= 0 && page >= pages && !(pages === 0 && count > 0);
+}
+
+/** Whether a computers list body ({computers, pagination}: an answer's `data`) read as page 1 with `pageRows` rows a
+ *  page is the whole list (pageOf's rule, for a page that reads the list through a read of its own). A body without the
+ *  list is not. */
+export function wholeFirstPage(body: unknown, pageRows: number = PAGE_ROWS): boolean {
+  const d = rec(body);
+  return Array.isArray(d?.computers) && noLaterPage(rec(d?.pagination)?.totalPages, 1, d.computers.length, pageRows);
 }
 
 /** The containers list of the shown realm (page 1, 100 rows; staleTime 30 s): the shell's read, shared. Rows only; an unreadable body is an
@@ -113,13 +130,17 @@ export interface ComputersAll {
   retry(): void;
 }
 
-/** Page n with every row checked: an object with a non-empty string id. Anything else makes the page unreadable (BAD_LIST). */
+/** A row that is a computer: an object with a non-empty string id. The one row rule of every containers page reader
+ *  (readPage below; the shell's top bar list drops the others and then no longer reads its page as whole). */
+export function isComputerRow(row: unknown): row is ComputerWire & { id: string } {
+  const id = rec(row)?.id;
+  return typeof id === 'string' && id !== '';
+}
+
+/** Page n with every row checked (isComputerRow). Anything else makes the page unreadable (BAD_LIST). */
 function readPage(r: unknown, page: number): ReturnType<typeof pageAt> {
   const p = pageAt(r, page);
-  for (const row of p.rows) {
-    const id = rec(row)?.id;
-    if (typeof id !== 'string' || !id) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
-  }
+  for (const row of p.rows) if (!isComputerRow(row)) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
   return p;
 }
 
@@ -193,7 +214,10 @@ export function useComputersAll(o?: { enabled?: boolean }): ComputersAll {
   // (same data, same time) still counts as new and recomputes the view.
   const entryOf = (n: number) => queryClient.getQueryCache().find({ queryKey: computersPageAt.key(n, s), exact: true });
   const countOf = (n: number) => queryClient.getQueryState(computersPageAt.key(n, s))?.dataUpdateCount ?? 0;
-  const subscribe = useCallback((cb: () => void) => queryClient.getQueryCache().subscribe(cb), []);
+  // Only an answer or a removed entry can change a count. The cache also tells its listeners, at once, of an entry it
+  // builds or an observer it gains, and useQueries above does both while this component renders: passing those on
+  // updated the component inside its own render (React: "Cannot update a component while rendering").
+  const subscribe = useCallback((cb: () => void) => queryClient.getQueryCache().subscribe((e) => { if (e.type === 'updated' || e.type === 'removed') cb(); }), []);
   const countsNow = () => pages.map(countOf).join(',');
   const countsKey = useSyncExternalStore(subscribe, countsNow, countsNow);
   // The rows last shown in this realm view and each page's answer count then (see the contract); the fence is this realm
@@ -294,9 +318,16 @@ export function lifecycleVerdict(change: unknown, rows: readonly ComputerWire[])
   const op = c?.op as LifecycleOp | undefined;
   if (typeof c?.computer !== 'string' || !op || !(op in TARGET)) return undefined;
   // A row that is not an object (null, a string) is no computer: skipped, never read, so a bad row cannot throw from a held change's proof.
-  const row = rows.map(rec).find((x) => x?.id === c.computer);
-  if (!row || !TARGET[op]) return undefined;
-  return String(row.status || '').toLowerCase() === TARGET[op] ? 'applied' : undefined;
+  // Every row of the computer counts: a status that is not a string, or rows that disagree, prove nothing (unknown).
+  if (!TARGET[op]) return undefined;
+  const mine = rows.map(rec).filter((x) => x?.id === c.computer);
+  if (!mine.length) return undefined;
+  const statuses = new Set<string>();
+  for (const row of mine) {
+    if (typeof row?.status !== 'string') return undefined;
+    statuses.add(row.status.toLowerCase());
+  }
+  return statuses.size === 1 && statuses.has(TARGET[op]) ? 'applied' : undefined;
 }
 
 /** A `proves` over computersList's answers (answers[0]) for a lifecycle change's identity {computer, op}. */

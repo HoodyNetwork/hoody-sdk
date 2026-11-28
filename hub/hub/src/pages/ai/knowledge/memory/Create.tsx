@@ -1,5 +1,5 @@
 // A new memory in one project (saveMemoryItem): content, type, strength, concepts, files and when to forget it. It is
-// sent once (C9): the agent takes no idempotency key and every save makes a new record, so a lost answer is never sent
+// sent once: the agent takes no idempotency key and every save makes a new record, so a lost answer is never sent
 // again. A lost or unknown answer (a 2xx without status ok and the new id included) is held, this project's only, until
 // the person presses Stop tracking: no read ever ends it. While it is held the page looks for a record that shows it
 // (createShownBy: the latest first version in the project, made within a window around the Save time, not on the list

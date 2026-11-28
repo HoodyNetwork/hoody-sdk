@@ -8,6 +8,8 @@
 //   - Polls at the interval the API names, 5 s more after `slow_down`; stops at `expired_token`, `access_denied`, the
 //     code's own expiry, a stop() call, or the first 200. A 200 stores the session through shared.js storeAccessTokens
 //     (the login page's own writer) and is reported once; the device code is spent by then, so nothing is retried.
+//     A stopped flow (cancelled, replaced by another way in, or ended by maintenance) stores nothing and reports
+//     nothing, a 200 that arrives after stop() included: the person left this sign-in, so its late pair is dropped.
 //     It is stored only while storage still names the Hoody the flow started on (origin.ts apiOrigin, read fresh);
 //     otherwise the flow ends 'no-api' and nothing is written. The same check runs again right after the write: if
 //     another Hoody was named in between, the pair this flow wrote is removed (only while it is still the stored one)
@@ -18,6 +20,7 @@
 //   - Codes and the verifier live in this closure only; nothing here is put in storage, the URL or a log.
 //   - A page shown inside another page sends nothing: the flow ends 'framed' before its first request (a framing page
 //     could otherwise start a sign-in that installs a session in the frame). A check that throws counts as framed.
+import { maintenanceError, maintenanceTrigger } from '@core/maintenance';
 import { apiOrigin } from '@core/origin';
 import { dropOwnPair, type OwnPair } from '@core/ownPair';
 import { isFramed } from '@core/session';
@@ -84,6 +87,16 @@ const framedNow = (deps: DeviceDeps): boolean => {
 
 type Answer = { status: number; body: unknown } | null;
 
+/** An answer that says the Hoody is under maintenance (503 API_MAINTENANCE): the status read shows the maintenance
+ *  card (FirstRun.tsx, which then stops this flow). The trigger reads once and skips while the card shows (its own poll
+ *  reads then), so a poll refused every few seconds never reads the status each time. True for such an answer. */
+function noteMaintenance(a: Answer): boolean {
+  const b = a && a.body && typeof a.body === 'object' ? (a.body as { error?: unknown }) : null;
+  if (!a || !maintenanceError({ status: a.status, code: b?.error })) return false;
+  maintenanceTrigger('maintenance');
+  return true;
+}
+
 async function post(deps: DeviceDeps, url: string, body: Record<string, unknown>): Promise<Answer> {
   const ctl = new AbortController();
   const timer = setTimeout(() => { ctl.abort(); }, REQUEST_TIMEOUT_MS);
@@ -125,7 +138,7 @@ export interface DeviceSignIn {
 export function startDeviceSignIn(onState: (s: DeviceState) => void, deps: DeviceDeps = liveDeps()): DeviceSignIn {
   let stopped = false;
   const report = (s: DeviceState): DeviceState => {
-    if (!stopped || s.kind === 'signed-in') onState(s);
+    if (!stopped) onState(s);
     return s;
   };
   const run = async (): Promise<DeviceState> => {
@@ -138,6 +151,9 @@ export function startDeviceSignIn(onState: (s: DeviceState) => void, deps: Devic
     const start = await post(deps, `${origin}/api/v1/auth/device/code`, { client_name: CLIENT_NAME, code_challenge: challenge });
     if (stopped) return { kind: 'failed', why: 'refused' };
     if (!start) return report({ kind: 'failed', why: 'network' });
+    // Refused for maintenance: Hoody did not start a sign-in now, which says nothing about whether it runs the device
+    // flow (never 'off', whose band would stay after the lift).
+    if (noteMaintenance(start)) return report({ kind: 'failed', why: 'refused' });
     if (start.status === 404 || start.status === 403 || start.status === 503) return report({ kind: 'failed', why: 'off' });
     const d = start.status === 200 ? dataOf(start.body) : null;
     const deviceCode = d?.device_code, userCode = d?.user_code;
@@ -155,8 +171,10 @@ export function startDeviceSignIn(onState: (s: DeviceState) => void, deps: Devic
       if (stopped) return { kind: 'failed', why: 'refused' };
       if (deps.now() >= expiresAt) return report({ kind: 'failed', why: 'expired' });
       const a = await post(deps, `${origin}/api/v1/auth/device/token`, { device_code: deviceCode, code_verifier: verifier });
-      if (stopped && a?.status !== 200) return { kind: 'failed', why: 'refused' };
+      // Stopped while the poll was out: even a 200 is never stored (a cancelled or replaced sign-in installs nothing).
+      if (stopped) return { kind: 'failed', why: 'refused' };
       if (!a) continue;
+      noteMaintenance(a);
       if (a.status === 200) {
         // The pair belongs to `origin`. Another tab (or this page's Back) may have named another Hoody, or none, while
         // the poll was out; storing it then would hand this Hoody's bearer to the Hub of the other one.

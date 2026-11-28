@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                                  + Add funds
+ Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Files                 │
+ Bots                  │  ▸ Plans    Bare metal    Wallet & usage
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
+ Vault                 │
+                       │  ▸ Buy a new server    Upgrade a server 2                                                    █
+On atlas ▾             │                         Monthly    Quarterly (Up to 5% off)  ‹ Yearly (Up to 2 months free) ›█
+ Programs              │                                                                                              █
+ Schedules             │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Scripts               │  │ Free                          ✓ Your plan │  │ Small                 ✓ 2 of your servers │█
+ Logs                  │  │ $0 / month                                │  │ $10.00 / month Usually $12.00             │
+ Tunnels               │  │ Your free server: ash-3                   │  │ $120.00 billed yearly                     │
+ Notes                 │  │ ✓ You keep it when you buy more.          │  │ 2 months free                 Save $24.00 │
+ AI                    │  │ Free server details                       │  │ [Choose Small]                            │
+ VMs                   │  │ Computers                               3 │  │ Computers                               3 │
+                       │  │ Hardware                  Shared hardware │  │ CPU cores                               2 │
+Account                │  │ Free AI                        Free 1×    │  │ Memory                               4 GB │
+▌Plans & Billing       │  │                                █░░░░░░░░░ │  │ Disk                                60 GB │
+ Referrals             │  │ Locations                                 │  │ Hardware                  Shared hardware │
+ Keys and tokens       │  │ No choice of location                     │  │ Free AI                        Plus 4×    │
+ API                   │  │ Next: Small. When you need more than 3    │  │                                ██░░░░░░░░ │
+ Notifications      26 │  │ computers.                                │  │ Locations                                 │
+ Account               │  │                                           │  │ DE Frankfurt, Germany                     │
+                       │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
+ + Rent servers        │  │                                           │  │ Next: Medium. When 4 GB of memory or 3    │
+ Guide                 │  │                                           │  │ computers get tight.                      │
+ Support               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+                       │
+                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+                       │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
+                       │  │ $24.16 / month Usually $29.00             │  │ $59.00 / month                            │
+                       │  │ $290.00 billed yearly                     │  │ Paid monthly from your wallet             │
+                       │  │ 2 months free                 Save $58.00 │  │ Monthly only                              │
+                       │  │ [Choose Medium]                           │  │ [Choose Large]                            │
+                       │  │ Computers                               8 │  │ Computers                              16 │
+                       │  │ CPU cores                               4 │  │ CPU cores                               8 │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

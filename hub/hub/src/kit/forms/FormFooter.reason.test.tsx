@@ -25,7 +25,7 @@ describe('FormFooter reason', () => {
     expect(screen.getByText(REASON)).toBeInTheDocument();
   });
 
-  it('gives way to an outcome: a pending result shows the C9 line, not the reason', () => {
+  it('gives way to an outcome: a pending result shows the unknown-outcome line, not the reason', () => {
     render(
       <Form onSubmit={() => undefined}>
         <FormFooter dirty outcome={{ kind: 'pending' }} onCheck={async () => undefined} onSubmit={() => undefined} reason={REASON} />

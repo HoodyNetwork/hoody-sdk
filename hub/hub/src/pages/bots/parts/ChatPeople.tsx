@@ -1,8 +1,8 @@
 // Chat apps, People: who is paired with an app and what each may do, an invite code, and adding, editing and removing a person.
-// Every send is a held change (C9): a lost answer holds the button and offers Check again, never a second send. An invite code is shown
+// Every send is a held change: a lost answer holds the button and offers Check again, never a second send. An invite code is shown
 // once, from the code holder (codes.ts: one per chat app, cleared by Done, a cancel, the code's expiry or the drawer closing), and is
 // never put in a lock key, an identity or a change's answer.
-import { AnatomySection, Band, Button, CHAT_SLOTS, CellLines, ChatNames, Checkbox, ConfirmDialog, DataTable, Dialog, EmptyState, Fieldset, FormSection, RowNote, SecretField, Select, Switch, Tag, TextField, createColumnHelper, fitWidth, useStrings, type ActionSpec, type RowActionEntry, type StringKey } from '@kit';
+import { AnatomySection, Band, Button, CHAT_SLOTS, CellLines, ChatNames, Checkbox, ConfirmDialog, DataTable, Dialog, EmptyState, Fieldset, FormSection, RowNote, SecretField, Select, Switch, Tag, TextField, createColumnHelper, fitWidth, hubLocale, useStrings, type ActionSpec, type RowActionEntry, type StringKey } from '@kit';
 import { Fragment, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { LANGS, effectiveOf, platformIdOk, tooLong, NAME_MAX } from '../chatSettings';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode, type HeldCode } from '../codes';
@@ -27,10 +27,10 @@ const langOptions = (current: string): string[] => (current === '' || (LANGS as 
 /** A code shown once with the time it stops working, to copy and send, in its step's row. A pairing code is a
  *  secret, so it stays a kit SecretField (masked until shown, wiped when the page hides), not a plain CopyField. The
  *  holder clears it then, and a code past its time is never handed to this field. */
-export function IssuedCodeField({ issued, label: text, note }: { issued: HeldCode; label: string; note: string }) {
+export function IssuedCodeField({ issued, label: text, note, onWipe }: { issued: HeldCode; label: string; note: string; /** The field wiped the code (the page hid): the holder drops its copy too, so it is never shown again. */ onWipe: () => void }) {
   const t = useStrings(strings);
-  const until = issued.expiresAt > 0 ? t('chan.code.expires', { time: new Date(issued.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : '';
-  return <SecretField label={text} value={issued.code} description={until ? `${note} ${until}` : note} />;
+  const until = issued.expiresAt > 0 ? t('chan.code.expires', { time: new Intl.DateTimeFormat(hubLocale(), { hour: '2-digit', minute: '2-digit' }).format(new Date(issued.expiresAt)) }) : '';
+  return <SecretField label={text} value={issued.code} description={until ? `${note} ${until}` : note} onWipe={onWipe} />;
 }
 
 /** The rights as checkboxes. `titled`: a named set (the kit Fieldset); without it the form section around them is their title. */
@@ -294,7 +294,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
           </>
         } state={{ kind: 'ready' }}>
         {/* The steps first; the issued code sits under its Send row (its SecretField), the form after the list. */}
-        <InviteSteps channel={channel} code={invite ? <IssuedCodeField issued={invite} label={t('chan.invite.codeTitle')} note={t('chan.invite.codeNote')} /> : undefined} />
+        <InviteSteps channel={channel} code={invite ? <IssuedCodeField issued={invite} label={t('chan.invite.codeTitle')} note={t('chan.invite.codeNote')} onWipe={() => clearCode(botUid, channel.id)} /> : undefined} />
         {invite ? (
           <div className={s.formStack}>
             <div className={s.chipRow}>

@@ -59,7 +59,7 @@ afterEach(() => { try { approvers().reset(); } catch { /* none */ } });
 const posts = () => d.seen.filter((x) => x.method === 'POST' && x.path === '/sessions');
 const open = (sid: string | null, on = true) => approvers().open(ref(sid), { strict: on });
 
-describe('T39: attach carries exactly one lease ticket, no key', () => {
+describe('attach carries exactly one lease ticket, no key', () => {
   it('a Strict attach sends no Idempotency-Key and no header; its grant is captured with every wire copy blanked; the handle is held', async () => {
     const { g } = setup();
     const h = open('sOld');   // an attach ticket comes from the handle of the session it reopens (the mint guard: attach === the handle's sid)
@@ -89,7 +89,7 @@ describe('T39: attach carries exactly one lease ticket, no key', () => {
   });
 });
 
-describe('T40: create and decision through liveIO -> journal guard -> core', () => {
+describe('create and decision through liveIO -> journal guard -> core', () => {
   const create = (j: Journal, g: any, body: any, lease: (k: string) => any) => {
     const k = j.mint('create')!;
     const a = j.admit({ ...base(), route: 'create', key: k } as Op, new SendToken()) as any;

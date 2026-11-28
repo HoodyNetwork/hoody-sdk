@@ -6,19 +6,19 @@
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
  │ ! Only 4 of 9 paid servers could be read, so a server on hold   [Try again]
  │   may be missing here.
- Plans                                                                        █
- Each plan is a server of your own. Its computers share its cores, memory and
- disk. You can take the same plan more than once.
-
- ┌───────────────────────────────────────────────────────────────────────────┐
- │                                                                           │
- │ Plans for                       ( ) n12 · Small                           │
- │ Choose a plan to buy a new      ( ) Singapore M · Medium                  │
- │ server, or pick one of yours    (•) A new server                          │
- │ to upgrade it.                                                            │
- │                                                                           │
- └───────────────────────────────────────────────────────────────────────────┘
+ ▸ Buy a new server    Upgrade a server 2                                     █
 
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  │ Free                   ✓ Your plan │  │ Small         ✓ 2 of your servers │
+ │ $0 / month                         │  │ $12 / month                       │
+ │ Your free server: ash-3            │  │ Paid monthly from your wallet     │
+ │ Free server details                │  │ [Choose Small]                    │
+ │ ✓ You keep it when you buy more.   │  │ Computers                       3 │
+ │ Computers                        3 │  │ CPU cores                       2 │
+ │ Hardware           Shared hardware │  │ Memory                       4 GB │
+ │ Free AI                 Free 1×    │  │ Disk                        60 GB │
+ │                         █░░░░░░░░░ │  │ Hardware          Shared hardware │
+ │ Locations                          │  │ Free AI                Plus 4×    │
+ │ No choice of location              │  │                        ██░░░░░░░░ │
+ │ Next: Small. When you need more    │  │ Locations                         │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

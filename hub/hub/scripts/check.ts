@@ -10,8 +10,9 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { API_ROOT, HUB, agentName, assertPage, ownerOf, pageDir, pageSpecs, parseArgs, playwrightReport, runPlaywright, runTool, runToolCapture, searchProofGate, startDevServer, str, workDir } from './lib';
+import { API_ROOT, HUB, agentName, assertPage, pageDir, pageSpecs, parseArgs, playwrightReport, runPlaywright, runTool, runToolCapture, searchProofGate, startDevServer, str, workDir } from './lib';
 import { childEnv } from './term/child-env';
+import { reportTsc } from './tsc-report';
 
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
@@ -47,8 +48,7 @@ async function main(): Promise<number> {
   }
   await step('tsc', async () => {
     const { code, output } = await runToolCapture('tsc', ['-p', tsconfig, '--noEmit', '--incremental', '--tsBuildInfoFile', path.join(work, `tsc.${page ?? 'all'}.tsbuildinfo`)]);
-    if (code === 0) return 0;
-    return reportTsc(output, page);
+    return reportTsc(code, output, page);
   });
   const lintKey = lintCacheKey(work);
   const cache = (tool: string) => ['--cache', '--cache-strategy', 'content', '--cache-location', path.join(work, `${tool}cache-${lintKey}`)];
@@ -169,45 +169,6 @@ function lintCacheKey(work: string): string {
     if (/^(eslint|stylelint)cache(-[0-9a-f]{12})?$/.test(f) && !f.endsWith(`-${key}`)) fs.unlinkSync(path.join(work, f));
   }
   return key;
-}
-
-/**
- * Print tsc's diagnostics grouped by where they are. With --page, errors in another page's files
- * (reached through its links.ts) never block: they are counted and left to that page. Errors in
- * app/kit/shell/core block every page and name the area they are in.
- */
-function reportTsc(output: string, page: string | undefined): number {
-  const groups = new Map<string, string[]>();
-  let current: string[] | null = null;
-  for (const line of output.split('\n')) {
-    const m = /^(hub\/src\/[^(]+)\(\d+,\d+\): error TS/.exec(line);
-    if (m) {
-      const file = m[1] ?? '';
-      const otherPage = page !== undefined && /^hub\/src\/pages\/([^/]+)\//.exec(file)?.[1];
-      const key = otherPage && otherPage !== page ? `other:${otherPage}` : file.startsWith('hub/src/pages/') ? 'page' : `shared:${ownerOf(file)}`;
-      current = groups.get(key) ?? [];
-      groups.set(key, current);
-      current.push(line);
-    } else if (current && line.startsWith(' ')) current.push(line);
-    else if (line.trim()) {
-      current = groups.get('other-output') ?? [];
-      groups.set('other-output', current);
-      current.push(line);
-    }
-  }
-  let blocking = 0;
-  for (const [key, lines] of groups) {
-    const n = lines.filter((l) => / error TS/.test(l)).length;
-    if (key.startsWith('other:')) {
-      console.log(`tsc: ${n} error(s) in pages/${key.slice(6)} (another page, reached through its links.ts): not blocking ${page}`);
-      continue;
-    }
-    blocking += Math.max(n, key === 'other-output' ? 1 : 0);
-    if (key.startsWith('shared:')) console.log(`tsc: ${n} error(s) in shared code (${key.slice(7)}): fix them there, not in the page.`);
-    else if (key === 'page') console.log(`tsc: ${n} error(s) in ${page ? `pages/${page}` : 'pages'}`);
-    for (const l of lines) console.log(l);
-  }
-  return blocking > 0 ? 1 : 0;
 }
 
 main()

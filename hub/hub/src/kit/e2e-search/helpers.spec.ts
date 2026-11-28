@@ -76,7 +76,7 @@ test.describe('expectSearchStaysOutOfUrl', () => {
   });
 
   // An outside write of the view's own q is adopted by the view at once (it reads like a link), so the faults below use
-  // another key; the view writing its own q back is the caller-integration mutant (a DataTableView source mutant).
+  // another key; the view writing its own q back is the caller-integration fault.
   test('a URL write 400 ms after the search, undone 150 ms later, is caught by the sampler', async ({ page }) => {
     await gotoHub(page, '/demo');
     await onTyping(page, `${withQ('zq')} setTimeout(() => { const u = new URL(location.href); u.hash = u.hash.replace(/[?&]zq=${TEXT}/, ''); history.replaceState(history.state, '', u.href); }, 150);`, 400);

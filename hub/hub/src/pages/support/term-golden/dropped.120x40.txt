@@ -3,9 +3,9 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  │ i Some tickets couldn't be shown.
- Board                 │  │ i Some older tickets weren't checked for new replies.
+ Board                 │  │ i The unread count isn't available.
  Demo                  │
- Vault                 │  / Search                   ‹ All ›  Waiting for you    Waiting for support    Closed
+ Vault                 │  / Search subjects          ‹ All ›  Waiting for you    Waiting for support    Closed
                        │  7 tickets  ↻ Refresh  View options
 On atlas ▾             │
  Programs              │    Subject                              Category      Status                 Last message

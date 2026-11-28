@@ -1,0 +1,20 @@
+{
+  "close": "閉じる",
+  "cancel": "キャンセル",
+  "confirm": "確認",
+  "more": "その他の操作",
+  "menuActions": "メニュー操作",
+  "back": "{{title}}に戻る",
+  "discardAsk": "変更を破棄しますか？",
+  "keepEditing": "編集を続ける",
+  "discard": "破棄",
+  "busyHint": "閉じる前に応答を待ってください",
+  "typeToConfirm": "確認のため{{text}}と入力",
+  "copied": "コピーしました",
+  "copyFailed": "コピーできませんでした。テキストを選択してください。",
+  "busyLeave": "移動する前に処理が終わるまで待ってください。",
+  "checkingHint": "確認中です。確認が終わると閉じられます。",
+  "pendingHint": "処理済みの可能性があります。閉じるには操作を選んでください。",
+  "resize": "パネルの幅を変更",
+  "resizeValue": "幅{{width}}ピクセル"
+}

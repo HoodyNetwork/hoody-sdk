@@ -100,7 +100,7 @@ describe('what a by-key answer looks like to the classifier, through the real co
   });
 });
 
-describe('B6d: a Bot message by its key', () => {
+describe('a Bot message by its key', () => {
   it('GET /bots/{id}/messages/by-key/{key} in the Bot\'s realm: no Idempotency-Key, no body, a read (not an admission)', async () => {
     onFetch(() => ({ status: 200, body: { message_id: 'msg-1', state: 'posted', turn_id: 'turn-9' } }));
     const r = await readBotMessage({ target: TARGET, realm: R1, bot: 'bot1', key: 'hx-' + 'b'.repeat(32) });

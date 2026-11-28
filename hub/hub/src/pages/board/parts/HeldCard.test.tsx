@@ -1,4 +1,4 @@
-// The held card's warned Dismiss is bound to the send it was opened for (C9: a hold frees only on a warned Dismiss
+// The held card's warned Dismiss is bound to the send it was opened for (a hold frees only on a warned Dismiss
 // of the hold that was SHOWN): another send replacing the shown one in place closes the warning, the confirm calls
 // the Dismiss read at the press, and a Dismiss that freed nothing keeps the card with a note. Another page's hold:
 // read-only, with a button to the sending page only when the view gives one.

@@ -9,8 +9,8 @@
 On this computer       │  / Search                   Access ▾  State ▾  Ends ▾                  ↻ Refresh  View options
  Programs              │
  Schedules             │
- Scripts               │  ✗ Keys and tokens: This didn't load
- Logs                  │  Try again
+ Scripts               │  ✗ Keys and tokens: Nothing was sent. You can try again.
+ Logs                  │  Try again  ▸ Details
  Tunnels               │
  Notes                 │
  AI                    │

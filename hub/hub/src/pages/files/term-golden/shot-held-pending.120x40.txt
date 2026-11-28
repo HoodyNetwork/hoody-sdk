@@ -6,7 +6,7 @@
  Board                 │
  Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
  Vault                 │
-                       │  ◷ May have gone through                       [Check again]
+                       │  ◷ May have gone through                       [Check again] [Stop tracking]
 On atlas ▾             │  Making the folder lost may have gone through.
  Programs              │
  Schedules             │  / Search                   Kind ▾                            7 items  ↻ Refresh  View options

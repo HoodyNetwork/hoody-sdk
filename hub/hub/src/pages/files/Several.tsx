@@ -2,13 +2,13 @@
 //
 // One plan before the press (several.ts planSeveral): each item's whole destination, a name taken when Files checked
 // under its Keep-both name (or left out with Skip); every send is create-only (a name taken later is the program's
-// 409). A copy takes its name atomically; a move is the program's check then rename, so a name created in between
-// can still be replaced (the single Move is the same). A move is judged per item where it resolves, read fresh,
+// 409). A copy takes its name atomically; a move checks the name, then renames, so the check covers the names taken at that
+// moment (the single Move is the same). A move is judged per item where it resolves, read fresh,
 // exactly as a single move: an item holding an open storage, an item on another place than the destination, or a
 // system path (either end) is left out with its reason and "move it on its own", where the single dialog types its
 // name or offers Copy instead. A folder copy is walked first (useTreeWalk), as a single one is.
 //
-// The press sends the items one at a time through the same change hooks (data.ts useFilesChange: core's C9 lock, one
+// The press sends the items one at a time through the same change hooks (data.ts useFilesChange: core's unknown-outcome lock, one
 // change at a time on the computer), each with its own op, never twice. The run stops at the first item that is not
 // done: an unknown outcome stays "may have gone through" in the held band, with Check again, and nothing after it is
 // sent; a refusal says why; the rest are not sent. "Stop after this one" ends the run after the item being sent.
@@ -24,7 +24,7 @@
 // refusal or the destination's failed read as the one Band; the items as an ItemList (each item's state its meta line)
 // in an "Items" section; Copy the rest's different items as a section of their own.
 import { errorInfo, newKey, reachOf } from '@core';
-import { Band, Dialog, errorSentence, Facts, ItemList, RadioGroup, SubSection, TextButton, UnreachableState, useStrings, Verdict } from '@kit';
+import { hubLocale, Band, Dialog, errorSentence, Facts, ItemList, RadioGroup, SubSection, TextButton, UnreachableState, useStrings, Verdict } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { shownOutcome } from './changes';
 import { readBackShown, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, useTreeWalk, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
@@ -44,7 +44,7 @@ function walkWhy(t: T, w: Walk | undefined, name: string): string | null {
   if (!w) return null;
   if (w.state === 'failed') return t('walk.failed', { name });
   if (w.state !== 'refused') return null;
-  return t(`walk.${w.why}`, { name, entries: WALK_MAX_ENTRIES.toLocaleString('en-US'), folders: String(WALK_MAX_FOLDERS) });
+  return t(`walk.${w.why}`, { name, entries: WALK_MAX_ENTRIES.toLocaleString(hubLocale()), folders: String(WALK_MAX_FOLDERS) });
 }
 
 /** One folder copy's walk, reported up (a hook per folder needs a component per folder). */

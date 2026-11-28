@@ -1,0 +1,21 @@
+{
+  "ip.copy": "{{ip}} kopieren",
+  "ip.details": "Details zu {{ip}}",
+  "ip.city": "Stadt",
+  "ip.region": "Region",
+  "ip.country": "Land",
+  "ip.postal": "Postleitzahl",
+  "ip.timezone": "Zeitzone",
+  "ip.loc": "Koordinaten",
+  "ip.hostname": "Hostname",
+  "ip.network": "Netzwerk",
+  "ip.networkDomain": "Netzwerkdomain",
+  "ip.networkType": "Netzwerktyp",
+  "ip.v4": "IPv4-Adresse",
+  "ip.v6": "IPv6-Adresse",
+  "ip.hosting": "Hosting oder Rechenzentrum",
+  "ip.mobile": "Mobilfunknetz",
+  "ip.anonymous": "Anonym (VPN, Proxy oder Tor)",
+  "ip.satellite": "Satellitenverbindung",
+  "ip.anycast": "Anycast-Adresse"
+}

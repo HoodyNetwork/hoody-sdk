@@ -74,7 +74,7 @@ describe('Pick a computer menu', () => {
   });
 });
 
-describe('no computer yet: "none" only from a whole read that succeeded (C9)', () => {
+describe('no computer yet: "none" only from a whole read that succeeded', () => {
   it('while the shell\'s list loads it shows loading, never "no computers"', async () => {
     await mount(<NoComputer realmName="Acme" />, [pg('computers')], shell({ computersRead: 'loading' }));
     expect(screen.queryByText(/Acme has no computers yet/)).toBeNull();

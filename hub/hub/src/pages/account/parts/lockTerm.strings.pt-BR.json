@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "O Hub no terminal não oferece bloqueio por código de acesso.",
+  "term.lock.reason": "No Hub web, o código de acesso bloqueia o Hub apenas no navegador em que você o configurou.",
+  "term.lock.what": "bloqueio por código de acesso"
+}

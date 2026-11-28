@@ -50,7 +50,7 @@ describe('EntityPicker: a failed read', () => {
     fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
-  it('facts that say pending: the pending title and Check again (a read again), never "didn\'t load" (C9)', () => {
+  it('facts that say pending: the pending title and Check again (a read again), never "didn\'t load"', () => {
     const onRetry = vi.fn();
     const PENDING = { kind: 'pending', code: '', status: 0, retryAfter: null, details: {} };
     render(<EntityPicker label="Computer" options={undefined} error={PENDING} onRetry={onRetry} value={undefined} onChange={() => undefined} />);

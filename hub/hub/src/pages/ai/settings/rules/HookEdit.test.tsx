@@ -610,7 +610,7 @@ describe('hook editor: holds, refusals and stale answers', () => {
   });
 });
 
-// The condition line spelled out here, not read from the strings file, so a run on the old code fails on the behaviour itself.
+// The condition line spelled out here, not read from the strings file, so a regression fails on the behaviour itself.
 const whenLine = (atoms: string): string => `Runs only when: ${atoms}`;
 // A Stop or SubagentStop hook may carry `when` (call_when). An update in place sends no `when` (the agent keeps the stored one);
 // the add of a replace carries the old hook's condition, and only to an agent that lists call_when.

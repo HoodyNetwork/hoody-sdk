@@ -243,7 +243,7 @@ describe('default bodies are for the generic case only', () => {
     expect(screen.getByText('An unpaid balance stopped this')).toBeInTheDocument();
   });
 
-  it('OutcomeBanner pending keeps its C9 guidance (never send it again) under a page title; body={null} drops it', () => {
+  it('OutcomeBanner pending keeps its unknown-outcome guidance (never send it again) under a page title; body={null} drops it', () => {
     const { unmount } = render(<OutcomeBanner kind="pending" title="Stopping htop may have gone through" />);
     expect(screen.getByText(/Don't send it again/)).toBeInTheDocument();
     unmount();

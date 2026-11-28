@@ -11,7 +11,6 @@ export type OperationId =
   | 'addProjectPermission'
   | 'addRealmToAuthToken'
   | 'addSupportMessage'
-  | 'addUserPaymentMethod'
   | 'answerChallengeGame'
   | 'api_issueIdentityClaim'
   | 'authorizeComputer'
@@ -55,19 +54,23 @@ export type OperationId =
   | 'deleteProjectProxyPermissions'
   | 'deleteProxyAlias'
   | 'deleteStorageShare'
-  | 'deleteUserPaymentMethod'
   | 'deleteUserPool'
   | 'deleteVaultKey'
   | 'disable2fa'
+  | 'dismissNotificationBarPatch'
+  | 'dismissNotificationBarPatch_patch'
+  | 'disownEmailVerification'
   | 'downloadUserInvoicePdf'
   | 'executeServerCommand'
   | 'extendUserRental'
+  | 'followGuideEmailLink'
   | 'forgotPassword'
   | 'generateUserInvoiceForTransaction'
   | 'get2faStatus'
   | 'getAbuseNotice'
   | 'getActivityStats'
   | 'getAllIncomingShares'
+  | 'getApiStatus'
   | 'getAuthTokenById'
   | 'getAuthTokenPublicProfileByPublicKey'
   | 'getAvailableRegions'
@@ -89,6 +92,7 @@ export type OperationId =
   | 'getCurrentUserAlias'
   | 'getEventById'
   | 'getEventStatistics'
+  | 'getFreeServersBadge'
   | 'getFreeTierStatus'
   | 'getGithubBonus'
   | 'getHubConfig'
@@ -129,7 +133,6 @@ export type OperationId =
   | 'getUserGeneralBalance'
   | 'getUserInvoiceById'
   | 'getUserNotificationSummary'
-  | 'getUserPaymentMethodById'
   | 'getUserPoolById'
   | 'getUserRentalById'
   | 'getUserServerById'
@@ -181,7 +184,6 @@ export type OperationId =
   | 'listUserImages'
   | 'listUserInvoices'
   | 'listUserNotifications'
-  | 'listUserPaymentMethods'
   | 'listUserPools'
   | 'listUserRentals'
   | 'listUserServers'
@@ -193,6 +195,7 @@ export type OperationId =
   | 'manageComputer'
   | 'markAllUserNotificationsAsReadPatch'
   | 'markAllUserNotificationsAsReadPatch_patch'
+  | 'markNotificationBarSeen'
   | 'markOnboardingMilestone'
   | 'markUserNotificationAsReadPatch'
   | 'markUserNotificationAsReadPatch_patch'
@@ -213,11 +216,14 @@ export type OperationId =
   | 'observeChallengeReport'
   | 'panicBotUrl'
   | 'paySubserverSubscription'
+  | 'pollFreeServerClaimCheck'
   | 'purchaseImage'
   | 'purchaseSubserverSubscription'
   | 'quoteSubserverPurchase'
   | 'quoteSubserverSubscriptionChange'
   | 'rateImage'
+  | 'rebootServerForced'
+  | 'rebootServerGraceful'
   | 'redeemInviteCode'
   | 'refreshToken'
   | 'regenerateBackupCodes'
@@ -243,6 +249,7 @@ export type OperationId =
   | 'replaceProjectProxyPermissionsPatch_patch'
   | 'replyToAbuseNotice'
   | 'repointBotUrl'
+  | 'reportNoPhoneForClaimCheck'
   | 'requestEmailChange'
   | 'resendVerification'
   | 'reserveServerOffer'
@@ -284,15 +291,16 @@ export type OperationId =
   | 'setProxyAliasState'
   | 'setSubserverSubscriptionAutoRenewPatch'
   | 'setSubserverSubscriptionAutoRenewPatch_patch'
+  | 'setSubserverSubscriptionBillingTermPatch'
+  | 'setSubserverSubscriptionBillingTermPatch_patch'
   | 'setTokenGatePatch'
   | 'setTokenGatePatch_patch'
-  | 'setUserDefaultPaymentMethodPatch'
-  | 'setUserDefaultPaymentMethodPatch_patch'
   | 'setVaultKeyPatch'
   | 'setVaultKeyPatch_patch'
   | 'setup2fa'
   | 'signup'
   | 'startComputerNetwork'
+  | 'startFreeServerClaimCheck'
   | 'stopComputerNetwork'
   | 'submitChallengePow'
   | 'suggestBotUrlLabel'
@@ -333,8 +341,6 @@ export type OperationId =
   | 'updateStorageShare'
   | 'updateUserPatch'
   | 'updateUserPatch_patch'
-  | 'updateUserPaymentMethodPatch'
-  | 'updateUserPaymentMethodPatch_patch'
   | 'updateUserPoolPatch'
   | 'updateUserPoolPatch_patch'
   | 'upgradeSubserverSubscription'
@@ -346,7 +352,7 @@ export type OperationId =
   | 'waitlistJoin';
 
 /** sha256 of the sorted [operationId, METHOD, path] triples this file was generated from. */
-export const OPS_INPUT_SHA = '75cb52e190e79c62010724a524017454a05aa2db6a2004d9504fb403ec861fb4';
+export const OPS_INPUT_SHA = '601bb2c509ecfa901321c60ea942b6d3e1a06331244fcb1502cc30cee94af439';
 
 type OpsTable = Readonly<Record<OperationId, readonly (readonly [OpMethod, string])[]>>;
 
@@ -358,7 +364,6 @@ const TABLE: OpsTable = {
   addProjectPermission: [['POST', '/api/v1/projects/{id}/permissions']],
   addRealmToAuthToken: [['POST', '/api/v1/auth/tokens/{id}/add-realm']],
   addSupportMessage: [['POST', '/api/v1/support/tickets/{id}/messages']],
-  addUserPaymentMethod: [['POST', '/api/v1/wallet/payment-methods/']],
   answerChallengeGame: [['POST', '/api/v1/challenges/game/answer']],
   api_issueIdentityClaim: [['POST', '/api/v1/users/auth/identity-claim']],
   authorizeComputer: [['POST', '/api/v1/computers/{id}/authorize']],
@@ -402,19 +407,23 @@ const TABLE: OpsTable = {
   deleteProjectProxyPermissions: [['DELETE', '/api/v1/projects/{id}/proxy/permissions']],
   deleteProxyAlias: [['DELETE', '/api/v1/proxy/aliases/{id}']],
   deleteStorageShare: [['DELETE', '/api/v1/storage/shares/{shareId}']],
-  deleteUserPaymentMethod: [['DELETE', '/api/v1/wallet/payment-methods/{id}']],
   deleteUserPool: [['DELETE', '/api/v1/pools/{id}']],
   deleteVaultKey: [['DELETE', '/api/v1/vault/keys/{key}']],
   disable2fa: [['DELETE', '/api/v1/users/auth/2fa']],
+  dismissNotificationBarPatch: [['PUT', '/api/v1/notifications/{id}/bar/dismiss']],
+  dismissNotificationBarPatch_patch: [['PATCH', '/api/v1/notifications/{id}/bar/dismiss']],
+  disownEmailVerification: [['POST', '/api/v1/auth/verify-email/disown']],
   downloadUserInvoicePdf: [['GET', '/api/v1/wallet/invoices/{id}/pdf']],
   executeServerCommand: [['POST', '/api/v1/servers/{serverId}/execute-command']],
   extendUserRental: [['POST', '/api/v1/rentals/{id}/extend']],
+  followGuideEmailLink: [['GET', '/api/v1/email/go/{key}']],
   forgotPassword: [['POST', '/api/v1/auth/forgot-password']],
   generateUserInvoiceForTransaction: [['POST', '/api/v1/wallet/invoices/generate/{id}']],
   get2faStatus: [['GET', '/api/v1/users/auth/2fa/status']],
   getAbuseNotice: [['GET', '/api/v1/abuse-notices/{id}']],
   getActivityStats: [['GET', '/api/v1/users/auth/activity/stats']],
   getAllIncomingShares: [['GET', '/api/v1/storage/incoming']],
+  getApiStatus: [['GET', '/api/v1/status']],
   getAuthTokenById: [['GET', '/api/v1/auth/tokens/{id}']],
   getAuthTokenPublicProfileByPublicKey: [['GET', '/api/v1/auth/tokens/public-profiles/{public_key}']],
   getAvailableRegions: [['GET', '/api/v1/auth/available-regions']],
@@ -436,6 +445,7 @@ const TABLE: OpsTable = {
   getCurrentUserAlias: [['GET', '/api/v1/users/me']],
   getEventById: [['GET', '/api/v1/events/{id}']],
   getEventStatistics: [['GET', '/api/v1/events/stats']],
+  getFreeServersBadge: [['GET', '/api/v1/public/free-servers.svg']],
   getFreeTierStatus: [['GET', '/api/v1/users/me/free-tier-status']],
   getGithubBonus: [['GET', '/api/v1/wallet/github-bonus']],
   getHubConfig: [['GET', '/api/v1/hub/config']],
@@ -476,7 +486,6 @@ const TABLE: OpsTable = {
   getUserGeneralBalance: [['GET', '/api/v1/wallet/balances/general']],
   getUserInvoiceById: [['GET', '/api/v1/wallet/invoices/{id}']],
   getUserNotificationSummary: [['GET', '/api/v1/notifications/summary']],
-  getUserPaymentMethodById: [['GET', '/api/v1/wallet/payment-methods/{id}']],
   getUserPoolById: [['GET', '/api/v1/pools/{id}']],
   getUserRentalById: [['GET', '/api/v1/rentals/{id}']],
   getUserServerById: [['GET', '/api/v1/servers/{id}']],
@@ -528,7 +537,6 @@ const TABLE: OpsTable = {
   listUserImages: [['GET', '/api/v1/images/user']],
   listUserInvoices: [['GET', '/api/v1/wallet/invoices/']],
   listUserNotifications: [['GET', '/api/v1/notifications/']],
-  listUserPaymentMethods: [['GET', '/api/v1/wallet/payment-methods/']],
   listUserPools: [['GET', '/api/v1/pools']],
   listUserRentals: [['GET', '/api/v1/rentals']],
   listUserServers: [['GET', '/api/v1/servers']],
@@ -540,6 +548,7 @@ const TABLE: OpsTable = {
   manageComputer: [['POST', '/api/v1/computers/{id}/{operation}']],
   markAllUserNotificationsAsReadPatch: [['PUT', '/api/v1/notifications/read-all']],
   markAllUserNotificationsAsReadPatch_patch: [['PATCH', '/api/v1/notifications/read-all']],
+  markNotificationBarSeen: [['POST', '/api/v1/notifications/{id}/bar/seen']],
   markOnboardingMilestone: [['POST', '/api/v1/users/me/onboarding']],
   markUserNotificationAsReadPatch: [['PUT', '/api/v1/notifications/{id}/read']],
   markUserNotificationAsReadPatch_patch: [['PATCH', '/api/v1/notifications/{id}/read']],
@@ -560,11 +569,14 @@ const TABLE: OpsTable = {
   observeChallengeReport: [['POST', '/api/v1/challenges/observe']],
   panicBotUrl: [['POST', '/api/v1/bot-urls/{id}/panic']],
   paySubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/pay']],
+  pollFreeServerClaimCheck: [['POST', '/api/v1/challenges/claim/poll']],
   purchaseImage: [['POST', '/api/v1/images/purchase/{id}']],
   purchaseSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions']],
   quoteSubserverPurchase: [['GET', '/api/v1/subserver-subscriptions/quote']],
   quoteSubserverSubscriptionChange: [['GET', '/api/v1/subserver-subscriptions/{id}/quote']],
   rateImage: [['POST', '/api/v1/images/rate/{id}']],
+  rebootServerForced: [['POST', '/api/v1/servers/{serverId}/reboot/forced']],
+  rebootServerGraceful: [['POST', '/api/v1/servers/{serverId}/reboot/graceful']],
   redeemInviteCode: [['POST', '/api/v1/users/me/redeem-invite']],
   refreshToken: [['POST', '/api/v1/users/auth/refresh']],
   regenerateBackupCodes: [['POST', '/api/v1/users/auth/2fa/backup-codes/regenerate']],
@@ -590,6 +602,7 @@ const TABLE: OpsTable = {
   replaceProjectProxyPermissionsPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions']],
   replyToAbuseNotice: [['POST', '/api/v1/abuse-notices/{id}/messages']],
   repointBotUrl: [['POST', '/api/v1/bot-urls/{id}/repoint']],
+  reportNoPhoneForClaimCheck: [['POST', '/api/v1/challenges/claim/no-phone']],
   requestEmailChange: [['POST', '/api/v1/users/me/email-change']],
   resendVerification: [['POST', '/api/v1/auth/resend-verification']],
   reserveServerOffer: [['POST', '/api/v1/offers/{id}/reserve']],
@@ -631,15 +644,16 @@ const TABLE: OpsTable = {
   setProxyAliasState: [['PATCH', '/api/v1/proxy/aliases/{id}/state']],
   setSubserverSubscriptionAutoRenewPatch: [['PUT', '/api/v1/subserver-subscriptions/{id}/auto-renew']],
   setSubserverSubscriptionAutoRenewPatch_patch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/auto-renew']],
+  setSubserverSubscriptionBillingTermPatch: [['PUT', '/api/v1/subserver-subscriptions/{id}/billing-term']],
+  setSubserverSubscriptionBillingTermPatch_patch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/billing-term']],
   setTokenGatePatch: [['PUT', '/api/v1/users/auth/2fa/token-gate']],
   setTokenGatePatch_patch: [['PATCH', '/api/v1/users/auth/2fa/token-gate']],
-  setUserDefaultPaymentMethodPatch: [['PUT', '/api/v1/wallet/payment-methods/{id}/default']],
-  setUserDefaultPaymentMethodPatch_patch: [['PATCH', '/api/v1/wallet/payment-methods/{id}/default']],
   setVaultKeyPatch: [['PUT', '/api/v1/vault/keys/{key}']],
   setVaultKeyPatch_patch: [['PATCH', '/api/v1/vault/keys/{key}']],
   setup2fa: [['POST', '/api/v1/users/auth/2fa/setup']],
   signup: [['POST', '/api/v1/auth/signup']],
   startComputerNetwork: [['POST', '/api/v1/computers/{id}/network/start']],
+  startFreeServerClaimCheck: [['POST', '/api/v1/challenges/claim']],
   stopComputerNetwork: [['POST', '/api/v1/computers/{id}/network/stop']],
   submitChallengePow: [['POST', '/api/v1/challenges/pow']],
   suggestBotUrlLabel: [['GET', '/api/v1/bot-urls/suggest-label']],
@@ -680,8 +694,6 @@ const TABLE: OpsTable = {
   updateStorageShare: [['PATCH', '/api/v1/computers/{id}/storage/shares/{shareId}']],
   updateUserPatch: [['PUT', '/api/v1/users/{id}']],
   updateUserPatch_patch: [['PATCH', '/api/v1/users/{id}']],
-  updateUserPaymentMethodPatch: [['PUT', '/api/v1/wallet/payment-methods/{id}']],
-  updateUserPaymentMethodPatch_patch: [['PATCH', '/api/v1/wallet/payment-methods/{id}']],
   updateUserPoolPatch: [['PUT', '/api/v1/pools/{id}']],
   updateUserPoolPatch_patch: [['PATCH', '/api/v1/pools/{id}']],
   upgradeSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/upgrade']],

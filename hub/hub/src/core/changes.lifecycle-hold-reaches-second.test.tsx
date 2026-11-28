@@ -244,7 +244,7 @@ describe('the cap counts kept keys as holds and never evicts an older pending on
   });
 });
 
-describe('case-a: the unresolved holds a sign-out would stop tracking (the shell\'s warned confirm)', () => {
+describe('the unresolved holds a sign-out would stop tracking (the shell\'s warned confirm)', () => {
   beforeEach(() => { boot({ realm: R1 }); });
   it('counts this account\'s pending and in-flight changes, not released ones', async () => {
     expect(C.unresolvedChanges()).toBe(0);
@@ -256,7 +256,7 @@ describe('case-a: the unresolved holds a sign-out would stop tracking (the shell
   });
 });
 
-describe('case-b: settle/dismiss act on the one hold the page showed', () => {
+describe('settle/dismiss act on the one hold the page showed', () => {
   beforeEach(() => { boot({ realm: R1 }); onFetch(() => ({ status: 502, body: {} })); });
   afterEach(() => { cleanup(); });
   it('the run names its hold; HeldChange carries the same token and seq', async () => {
@@ -299,7 +299,7 @@ describe('case-b: settle/dismiss act on the one hold the page showed', () => {
     expect(r2.outcome).toBe('pending');
     switchTo(R1);
     expect(C.heldChanges('case-b.realm')).toHaveLength(2);
-    // Without a hold (case-c: hold is required): nothing is freed in any realm view.
+    // Without a hold (a hold is required): nothing is freed in any realm view.
     const going = (m.dismiss as (v: { n: number }) => Promise<boolean>)({ n: 1 });
     switchTo('all');
     expect(await going).toBe(false);
@@ -318,7 +318,7 @@ describe('case-b: settle/dismiss act on the one hold the page showed', () => {
   });
 });
 
-describe('case-b: sign-out forgets only the account signing out (after the shell\'s warned confirm)', () => {
+describe('sign-out forgets only the account signing out (after the shell\'s warned confirm)', () => {
   beforeEach(() => { boot({ realm: R1 }); });
   it('removes this account\'s changes and attempts from storage and memory; another account\'s records stay', async () => {
     const me = snapshot().account;

@@ -1,6 +1,6 @@
 // Vitest: an idea draft's Make it live is one instantiate whose Idempotency-Key is
 // stored in the draft record before it is sent. No answer frees the reservation: an answer lost, or
-// core holding an earlier send of the change, leaves it "may have gone through" (C9), never failed, and nothing is sent for it
+// core holding an earlier send of the change, leaves it "may have gone through", never failed, and nothing is sent for it
 // again: no replay, no settle; a refusal is shown as such and kept the same way; a not_sent with nothing held may be tried
 // again once, under the same key, by the stored record's compare-and-set. Only a fresh read showing the script at its path marks it deployed; the person's warned Discard ends it.
 import { dropDraftRecord, readDraftRecords, type DraftRecord } from '@core';

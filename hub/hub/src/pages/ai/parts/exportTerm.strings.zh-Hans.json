@@ -1,0 +1,6 @@
+{
+  "export.copied": "已将聊天复制为 Markdown",
+  "export.copiedBody": "终端不会保存文件。将聊天内容粘贴到 {{name}} 或其他用于保存的位置。",
+  "export.notCopied": "未复制聊天",
+  "export.notCopiedBody": "无法在此终端复制聊天，可能是内容太长。可在网页版 Hub 中将聊天导出为文件。"
+}

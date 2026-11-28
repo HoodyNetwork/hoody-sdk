@@ -52,7 +52,9 @@ const TOKEN_RULES: Readonly<Record<string, string>> = {
 // The rules that name a value before it, pinned by value: swapping one for a new token family written
 // with flags keeps the count and fails here. A change is a decision: read the new rule, then pin the new digest.
 const NAMED_RULES = 23;
-const NAMED_DIGEST = '920fa577ac20fd2ee9615ce5e7737f94eee8c9253589a8b24b0c57419ba40070';
+// Last read: the Authorization header rule, which now also keeps the rest of a command after a complete quoted header
+// (`-H "Authorization: …" <address>`). It still names the header before the value: not a token family, no row above.
+const NAMED_DIGEST = 'e36aa55c10fda6ec0303ba7f4f715816b8e51de7a3a1fb86cf6f2c5c32f39d47';
 const PEM_SOURCE = '(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\\z)';
 
 const LOGS = readFileSync(join(__dirname, '../../pages/logs/scrub.ts'), 'utf8');
@@ -355,7 +357,7 @@ describe('what only looks like a token shows', () => {
     ['a commit hash', 'commit 3e35d484ce461948cc5241f954d8d555b9e611a3'],
     ['a sentence', 'Maintenance is scheduled. Monday-through-Friday.'],
     ['a short dash name', 'pk-short'],
-    // Accepted gap: a token glued to a letter is not looked for, as kebab and camel names would match.
+    // Not matched by design: a token glued to a letter is not looked for, as kebab and camel names would match.
     ['a GitHub token glued to a letter', `xghp_${A36}`],
   ])('%s', (_name, s) => {
     expect(scrubSecrets(s)).toBe(s);
@@ -378,7 +380,7 @@ describe('a hostile string cannot stall the new families', () => {
   CASES.push(['a private key header with no end, then key-like text', `-----BEGIN PRIVATE\x20KEY-----\n${'MIIEow\n'.repeat(LONG / 7)}`]);
   CASES.push(['a first line with no end, then body lines', `-----BEGIN PRIVATE\x20KEY-----\n${'MIIEowIBAAKCAQEA\n'.repeat(LONG / 17)}`]);
   // A first line hidden in an OSC reads as blank, so each one begins a block over the same blank run. The
-  // text ends in a line that is not base64 alone, so no block runs to the end and each first line is tried (mutant dead-range-point).
+  // text ends in a line that is not base64 alone, so no block runs to the end and each first line is tried.
   CASES.push(['first lines hidden in an OSC, one per line', `${'\u001b]-----BEGIN PRIVATE\x20KEY-----\u0007\n'.repeat(LONG / 32)}end.`]);
   CASES.push(['first lines hidden in an OSC ended by ST, one per line', `${'\u001b]-----BEGIN PRIVATE\x20KEY-----\u001b\\\n'.repeat(LONG / 33)}end.`]);
   CASES.push(['first lines hidden in an OSC, with blank lines between', `${'\u001b]-----BEGIN PRIVATE\x20KEY-----\u001b\\\n\n'.repeat(LONG / 34)}end.`]);

@@ -156,7 +156,7 @@ beforeEach(() => {
 });
 
 describe('the switch takes the conversation\'s shared attempt', () => {
-  it('SA1 an answered Off: the attempt is held (running) while the answer is out, under Details\' key, and dropped once it says Off', async () => {
+  it('an answered Off: the attempt is held (running) while the answer is out, under Details\' key, and dropped once it says Off', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     // The engine alone tells the write's end; the switch subscribes to nothing for it (only the dock's own store read does).
@@ -177,7 +177,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(t.eng.getSnapshot().auto.on).toBe(false);
   });
 
-  it('SA2 a lost answer whose read does not show the change: pending in both surfaces; the switch is off and offers Check again, and its own "may not have changed" note gives way', async () => {
+  it('a lost answer whose read does not show the change: pending in both surfaces; the switch is off and offers Check again, and its own "may not have changed" note gives way', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { lost: true, lands: false });
     render(<><Dock eng={t.eng} /><Details sid={t.sid} /></>);
@@ -190,7 +190,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(screen.getByText(strings['ask.autoMaybe'])).toBeTruthy();
     expect(screen.queryByText(strings['ask.autoUnknown'])).toBeNull();
     expect(swOff(sw())).toBe(true);
-    // A second press sends nothing (C9: never a resend while it may have gone through).
+    // A second press sends nothing (never a resend while it may have gone through).
     fireEvent.click(sw());
     await t.flush(100);
     expect(y.calls).toEqual([false]);
@@ -200,7 +200,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(W.sent).toEqual([]);
   });
 
-  it('SA3 a lost answer whose read shows the change settles: nothing held, no note', async () => {
+  it('a lost answer whose read shows the change settles: nothing held, no note', async () => {
     const t = await withSession();
     yoloAs(t.agent, { lost: true, lands: true });
     render(<><Dock eng={t.eng} /><Details sid={t.sid} /></>);
@@ -212,7 +212,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(screen.queryByText(strings['ask.autoMaybe'])).toBeNull();
   });
 
-  it('SA4 a refusal settles: nothing held, the refusal says why', async () => {
+  it('a refusal settles: nothing held, the refusal says why', async () => {
     const t = await withSession();
     yoloAs(t.agent, { refuse: 'approval_policy_locked' });
     render(<Dock eng={t.eng} />);
@@ -224,7 +224,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(swOff(sw())).toBe(false);
   });
 
-  it('SA5 the conversation changes while the answer is out: the change may have gone through, never settled by the reset', async () => {
+  it('the conversation changes while the answer is out: the change may have gone through, never settled by the reset', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     render(<Dock eng={t.eng} />);
@@ -239,7 +239,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(held(t.sid)?.kind).toBe('pending');
   });
 
-  it('SA6 before the conversation has a session the switch only sets the wish: no attempt is taken', async () => {
+  it('before the conversation has a session the switch only sets the wish: no attempt is taken', async () => {
     const t = await setup();
     render(<Dock eng={t.eng} />);
     await t.flush();
@@ -251,7 +251,7 @@ describe('the switch takes the conversation\'s shared attempt', () => {
 });
 
 describe('the switch\'s attempt ends with its own write, and with nothing else', () => {
-  it('SA7 the engine ends while the switch\'s write is out: may have gone through, and the late answer does not settle it', async () => {
+  it('the engine ends while the switch\'s write is out: may have gone through, and the late answer does not settle it', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     render(<Dock eng={t.eng} />);
@@ -266,7 +266,7 @@ describe('the switch\'s attempt ends with its own write, and with nothing else',
     expect(held(t.sid)?.kind).toBe('pending');
   });
 
-  it('SA8 the engine ends while a lost answer is being read back: may have gone through, and the late read does not settle it', async () => {
+  it('the engine ends while a lost answer is being read back: may have gone through, and the late read does not settle it', async () => {
     const t = await withSession();
     yoloAs(t.agent, { lost: true, lands: true });
     render(<Dock eng={t.eng} />);
@@ -284,7 +284,7 @@ describe('the switch\'s attempt ends with its own write, and with nothing else',
     expect(held(t.sid)?.kind).toBe('pending');
   });
 
-  it('SA9 a send-path write that answers first does not settle the switch\'s write still out; its own answer does', async () => {
+  it('a send-path write that answers first does not settle the switch\'s write still out; its own answer does', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     render(<Dock eng={t.eng} />);
@@ -304,7 +304,7 @@ describe('the switch\'s attempt ends with its own write, and with nothing else',
 });
 
 describe('the engine ends every switch write exactly once, reset() included', () => {
-  it('SA10 the same conversation opened again while the lost answer is read back: may have gone through; the late read leaves it so', async () => {
+  it('the same conversation opened again while the lost answer is read back: may have gone through; the late read leaves it so', async () => {
     const t = await withSession();
     yoloAs(t.agent, { lost: true, lands: true });
     render(<Dock eng={t.eng} />);
@@ -323,7 +323,7 @@ describe('the engine ends every switch write exactly once, reset() included', ()
     expect(held(t.sid)?.kind).toBe('pending');
   });
 
-  it('SA11 the same conversation opened again while the write is out: may have gone through; the late answer leaves it so', async () => {
+  it('the same conversation opened again while the write is out: may have gone through; the late answer leaves it so', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     render(<Dock eng={t.eng} />);
@@ -338,7 +338,7 @@ describe('the engine ends every switch write exactly once, reset() included', ()
     expect(held(t.sid)?.kind).toBe('pending');
   });
 
-  it('SA12 the On confirm is open when a send-path write makes the engine busy: Turn on sends nothing and leaves no attempt', async () => {
+  it('the On confirm is open when a send-path write makes the engine busy: Turn on sends nothing and leaves no attempt', async () => {
     const t = await withSession();
     act(() => t.eng.setAuto(false));
     await t.flush(100);
@@ -360,7 +360,7 @@ describe('the engine ends every switch write exactly once, reset() included', ()
     expect(held(t.sid)).toBeNull();
   });
 
-  it('SE1 each write is told once: reset tells unknown while the conversation is still the write\'s, and its late answer tells nothing', async () => {
+  it('each write is told once: reset tells unknown while the conversation is still the write\'s, and its late answer tells nothing', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     const told: Array<[string, string | null | undefined]> = [];
@@ -373,7 +373,7 @@ describe('the engine ends every switch write exactly once, reset() included', ()
     expect(told).toEqual([['unknown', t.sid]]);
   });
 
-  it('SE2 end() with a write out tells it unknown, once', async () => {
+  it('end() with a write out tells it unknown, once', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, { hold: true });
     const told: string[] = [];
@@ -386,7 +386,7 @@ describe('the engine ends every switch write exactly once, reset() included', ()
     expect(told).toEqual(['unknown']);
   });
 
-  it('SE3 an answered write is told once; nothing is left for a later reset to tell', async () => {
+  it('an answered write is told once; nothing is left for a later reset to tell', async () => {
     const t = await withSession();
     yoloAs(t.agent, {});
     const told: string[] = [];
@@ -399,7 +399,7 @@ describe('the engine ends every switch write exactly once, reset() included', ()
 });
 
 describe('a change Details → Session holds stops the switch', () => {
-  it('SB1 Details\' change out now: the switch is off and says it is being saved; a press sends nothing', async () => {
+  it('Details\' change out now: the switch is off and says it is being saved; a press sends nothing', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, {});
     const h = takeApprovalAttempt(TARGET, REALM, t.sid, { field: 'mode', value: 'always' });
@@ -417,7 +417,7 @@ describe('a change Details → Session holds stops the switch', () => {
     expect(swOff(sw())).toBe(false);
   });
 
-  it('SB2 Details\' change that may have gone through: Check again here reads once, sends nothing, and frees the switch when it shows', async () => {
+  it('Details\' change that may have gone through: Check again here reads once, sends nothing, and frees the switch when it shows', async () => {
     const t = await withSession();
     const y = yoloAs(t.agent, {});
     // Details sent Off and lost the answer; the change did land.
@@ -438,7 +438,7 @@ describe('a change Details → Session holds stops the switch', () => {
     expect(swOff(sw())).toBe(false);
   });
 
-  it('SB4 a change Details takes while the On confirm is open: Turn on sends nothing', async () => {
+  it('a change Details takes while the On confirm is open: Turn on sends nothing', async () => {
     const t = await withSession();
     act(() => t.eng.setAuto(false));
     await t.flush(100);
@@ -454,7 +454,7 @@ describe('a change Details → Session holds stops the switch', () => {
     expect(held(t.sid)).toEqual({ kind: 'running', change: { field: 'mode', value: 'always' } });
   });
 
-  it('SB3 another conversation\'s change does not stop this one\'s switch', async () => {
+  it('another conversation\'s change does not stop this one\'s switch', async () => {
     const t = await withSession();
     takeApprovalAttempt(TARGET, REALM, 'another-session', { field: 'yolo', value: true });
     takeApprovalAttempt(TARGET, 'global', t.sid, { field: 'yolo', value: true });
@@ -466,7 +466,7 @@ describe('a change Details → Session holds stops the switch', () => {
 });
 
 describe('the shared attempt, one per conversation', () => {
-  it('SC1 a second take for the same conversation is refused; settle and unknown each act once', () => {
+  it('a second take for the same conversation is refused; settle and unknown each act once', () => {
     const a = takeApprovalAttempt(TARGET, REALM, 's1', { field: 'yolo', value: true })!;
     expect(takeApprovalAttempt(TARGET, REALM, 's1', { field: 'yolo', value: false })).toBeNull();
     a.unknown();
@@ -479,14 +479,14 @@ describe('the shared attempt, one per conversation', () => {
     b.unknown();
     expect(held('s1b')).toBeNull();
   });
-  it('SC2 Check again reads only a pending attempt: one out now reads nothing', async () => {
+  it('Check again reads only a pending attempt: one out now reads nothing', async () => {
     W.agent = { peek: () => ({ yolo: true }), yolo: () => Promise.resolve({}) };
     takeApprovalAttempt(TARGET, REALM, 's2', { field: 'yolo', value: true });
     expect(await checkApprovalAttempt(TARGET, REALM, 's2')).toBe(false);
     expect(W.reads).toEqual([]);
     expect(held('s2')?.kind).toBe('running');
   });
-  it('SC3 Check again that does not show the change keeps it pending', async () => {
+  it('Check again that does not show the change keeps it pending', async () => {
     W.agent = { peek: () => ({ yolo: false }), yolo: () => Promise.resolve({}) };
     takeApprovalAttempt(TARGET, REALM, 's3', { field: 'yolo', value: true })!.unknown();
     expect(await checkApprovalAttempt(TARGET, REALM, 's3')).toBe(false);
@@ -521,7 +521,7 @@ describe('a finished change is said only while the read bears it out', () => {
     expect(W.reads.length).toBe(n + 1);
   }
 
-  it('SD1 another client turns auto-approve on: the next read no longer says Ask when needed (it asks nothing under it)', async () => {
+  it('another client turns auto-approve on: the next read no longer says Ask when needed (it asks nothing under it)', async () => {
     const t = await strictChat();
     await savedDefault(t);
     yoloThere(t.agent, t.sid, true);
@@ -529,7 +529,7 @@ describe('a finished change is said only while the read bears it out', () => {
     expect(change()).toBe('none');
   });
 
-  it('SD2 another client chooses Ask every time: the next read no longer says Ask when needed', async () => {
+  it('another client chooses Ask every time: the next read no longer says Ask when needed', async () => {
     const t = await strictChat();
     await savedDefault(t);
     W.mode = 'always';
@@ -537,7 +537,7 @@ describe('a finished change is said only while the read bears it out', () => {
     expect(change()).toBe('none');
   });
 
-  it('SD3 another client turns auto-approve on while the change is out: the read-back shows the mode and settles it, and nothing is said', async () => {
+  it('another client turns auto-approve on while the change is out: the read-back shows the mode and settles it, and nothing is said', async () => {
     const t = await strictChat();
     W.onMode = () => yoloThere(t.agent, t.sid, true);
     fireEvent.click(screen.getByRole('button', { name: 'details-default' }));
@@ -547,7 +547,7 @@ describe('a finished change is said only while the read bears it out', () => {
     expect(change()).toBe('none');
   });
 
-  it('SD4 another surface\'s change begins after Details finished one: the finished one is not said again, even before the next read answers', async () => {
+  it('another surface\'s change begins after Details finished one: the finished one is not said again, even before the next read answers', async () => {
     const t = await strictChat();
     await savedDefault(t);
     // The dock turns auto-approve on and loses the answer: it may have gone through.

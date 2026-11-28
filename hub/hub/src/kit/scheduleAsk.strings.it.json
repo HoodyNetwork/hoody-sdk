@@ -1,0 +1,6 @@
+{
+  "prompt": "Pianifica ",
+  "ex.backups": "ogni mattina alle 08:00, controlla i miei backup e avvisami se uno non è riuscito",
+  "ex.disk": "ogni ora, avvisami se il disco è pieno per oltre il 90%",
+  "ex.logs": "ogni lunedì alle 09:00, riepiloga gli errori nei log della settimana scorsa"
+}

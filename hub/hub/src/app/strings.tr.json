@@ -1,0 +1,13 @@
+{
+  "dev.label": "Test verisi denetimleri",
+  "dev.short": "FX",
+  "dev.open": "Test verisi denetimlerini göster",
+  "dev.close": "Test verisi denetimlerini gizle",
+  "dev.hide": "Gizle",
+  "dev.page": "sayfa: {{id}}",
+  "dev.noPage": "sayfa yok",
+  "dev.state": "Test verisi durumu",
+  "dev.latency": "Gecikme",
+  "dev.light": "Açık",
+  "dev.dark": "Koyu"
+}

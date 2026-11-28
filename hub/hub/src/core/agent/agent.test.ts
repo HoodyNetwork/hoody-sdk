@@ -7,7 +7,7 @@ import { catalogue } from '../providers/catalogue';
 import type { Outcome, Settled } from '../providers/types';
 import { applyDraft, confirmField, createFields, modelOf, readSettings, saveField, settingsOf, type AgentApi } from './api';
 import { agentChoices, effortOffered, reasoningOf } from './choices';
-import { claudeModelOf, claudeSetOf, claudeSpec } from './claude';
+import { claudeModelOf, claudeSetOf, claudeSpec, delegatedOf } from './claude';
 
 const ok = (body: unknown): Settled<unknown> => ({ ok: true, body });
 const err = (kind: Outcome['kind'], status = 0, code = ''): Settled<unknown> => ({ ok: false, err: { kind, code, status, retryAfter: null, details: {} } });
@@ -189,9 +189,12 @@ describe('Claude Code set', () => {
     expect(claudeSetOf(report({ enabled: true, startable: true }, { claude_code: { efforts: ['high'] } })).efforts).toEqual(['high']);
   });
 
-  it('no claude row or a 404 is absent; a failed read is unknown', () => {
+  it('no claude row or the agent\'s own 404 is absent; any other failed read is unknown', () => {
     expect(claudeSetOf(ok({ report: { agents: [] } })).state).toBe('absent');
     expect(claudeSetOf(err('failed', 404, 'unknown_agent')).state).toBe('absent');
+    expect(claudeSetOf(err('failed', 404, 'UNKNOWN_AGENT')).state).toBe('absent');
+    expect(claudeSetOf(err('failed', 404)).state).toBe('unknown');
+    expect(claudeSetOf(err('failed', 404, 'not_found')).state).toBe('unknown');
     expect(claudeSetOf(err('failed', 500)).state).toBe('unknown');
   });
 
@@ -200,6 +203,15 @@ describe('Claude Code set', () => {
     expect(claudeModelOf(claudeSpec('opus'))).toBe('opus');
     expect(claudeModelOf('claude-code/../x')).toBeNull();
     expect(claudeModelOf('anthropic/claude-x')).toBeNull();
+  });
+});
+
+describe('delegatedOf (GET /acp/default, the one decoder Settings, New chat and the dock read)', () => {
+  it('reads claude and Hoody\'s own; any other shape is unreadable, never Hoody\'s own', () => {
+    expect(delegatedOf({ delegated_agent: 'claude' })).toBe('claude');
+    expect(delegatedOf({ delegated_agent: '' })).toBe('');
+    for (const b of [null, undefined, [], 'claude', {}, { delegated_agent: null }, { delegated_agent: 'codex' }, { delegated_agent: 0 }, { delegated_agent: ['claude'] }, [{ delegated_agent: '' }]])
+      expect(delegatedOf(b)).toBeNull();
   });
 });
 

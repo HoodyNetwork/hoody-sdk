@@ -123,7 +123,7 @@ describe('Use another exit', () => {
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
     const pick = within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) });
     await userEvent.click(pick);
-    // The kit's computer picker (item 8): a list of computer rows, each with its state.
+    // The kit's computer picker: a list of computer rows, each with its state.
     const box = await screen.findByRole('dialog', { name: strings['exit.computer.label'] });
     const row = within(box).getByRole('radio', { name: /beacon/ });
     // Its state, its place (city · server, from the computer's server) and its country's flag.

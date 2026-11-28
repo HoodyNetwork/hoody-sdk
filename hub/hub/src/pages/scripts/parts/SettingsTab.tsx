@@ -4,8 +4,9 @@ import { aliasLock, heldChanges, refreshFresh, sendingChanges, sourceReads, useC
 import { Button, ConfirmDialog, EmptyState, Notice, Panel, SecretInput, SettingGroup, SettingRow, Stack, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useAliasCreate, useAliasHeldElsewhere, useAliasRemove, useAliasState, useEnv, useEnvUpdate, useFile, useRemove, useRemoveManaged, useResolve, useScriptsTarget, useTests, useTestsDelete } from '../data';
+import { envLockVars } from './envlock.pure';
 import { beginSequence, endSequence, moveSequence, sequenceKey, sequenceOf, useSequenceBusy, type Sequence } from '../deleteSequence';
-import { addressText, aliasesFor, aliasesOf, deleteBlock, envFromKind, folderOf, itemKey, newOpId } from '../logic';
+import { addressText, aliasListOf, aliasesFor, deleteBlock, envFromKind, folderOf, itemKey, newOpId, tagAliasesRead } from '../logic';
 import { envNameOk, isSensitiveName } from '../secrets';
 import strings from '../strings.en.json';
 import type { Alias, CompScripts, ResolveAnswer, ScriptItem } from '../types';
@@ -14,6 +15,7 @@ import { forScript, heldByOther, ofIdentity, ofPath, readBackOf, useChange } fro
 import { sentOf, useOpCheck } from './opcheck';
 import { MagicPanel } from './MagicPanel';
 import { readOnlyNote } from './readOnly';
+import { readOnlyText } from './readOnly.pure';
 import s from './parts.module.css';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
@@ -234,16 +236,8 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
   const baseOk = canWrite && !item.managed && rev !== null;
   // Why nothing here can be changed, as one sentence above the groups; nothing is said while the script's file is only still being read.
   const roNote = readOnlyNote(item, comp);
-  // Each sentence is written out with its own key, so the page's text checks count it where it is shown.
-  const roText = !roNote ? null
-    : roNote.title === 'code.managed' ? `${t('code.managed')}. ${t('code.managedBody')}`
-    : roNote.title === 'code.oldKit' ? `${t('code.oldKit')}. ${t('code.oldKitBody')}`
-    : roNote.title === 'code.ownerReading' ? `${t('code.ownerReading')}. ${t('code.ownerReadingBody')}`
-    : roNote.title === 'code.ownerSignedOut' ? `${t('code.ownerSignedOut')}. ${t('code.ownerSignedOutBody')}`
-    : roNote.title === 'code.ownerRejected' ? `${t('code.ownerRejected')}. ${t('code.ownerRejectedBody')}`
-    : roNote.title === 'code.ownerNoHost' ? `${t('code.ownerNoHost')}. ${t('code.ownerNoHostBody')}`
-    : roNote.title === 'code.ownerNotOpen' ? `${t('code.ownerNotOpen')}. ${t('code.ownerNotOpenBody')}`
-    : `${t('code.unknownOwner')}. ${t('code.unknownOwnerBody')}`;
+  // The one sentence the Code tab shows too (readOnly.pure.ts writes each key out, and the text checks follow it here).
+  const roText = roNote ? readOnlyText(t, roNote) : null;
 
   // The reveal row's Save: it resolves once the value is saved (the editor closes) and rejects otherwise, so the editor stays
   // open with its name (the value is cleared after every answer: it is never kept in the page).
@@ -251,9 +245,10 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
     if (!envName.trim() || !envNameOk(envName.trim()) || !envValue || !baseOk) throw new Error('not ready');
     const opId = newOpId(rand);
     const value = envValue;
-    const r = await secrets.run(() => envUpdate.mutateAsync({ compId: comp.id, path: item.path, scope: 'script', set: { [envName.trim()]: value }, ifRevision: env.data?.files.find((f) => f.scope === 'script')?.revision ?? null, opId }));
+    const sent = { compId: comp.id, path: item.path, scope: 'script', set: { [envName.trim()]: value }, ifRevision: env.data?.files.find((f) => f.scope === 'script')?.revision ?? null, opId };
+    const r = await secrets.run(() => envUpdate.mutateAsync(sent));
     setEnvValue('');
-    opSecrets.remember(sentOf(envUpdate, { compId: comp.id, path: item.path, opId, vars: { compId: comp.id, path: item.path } }, r), place);
+    opSecrets.remember(sentOf(envUpdate, { compId: comp.id, path: item.path, opId, vars: envLockVars(sent) }, r), place);
     if (r?.outcome !== 'done') throw new Error('not saved');
     setEnvName('');
     void env.refetch();
@@ -312,7 +307,11 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
     if (moved()) return null;
     const fresh = await refreshFresh((k) => sourceReads('scripts', 'aliases')(k) && linkField(k[7], 'compId') === comp.id, { own: true });
     if (fresh.state === 'failed' || moved()) return null;
-    const rows = fresh.state === 'fresh' ? fresh.answers.flatMap((a) => aliasesOf(a.data)) : aliasesNow.current;
+    // Each fresh answer is this computer's list (the key matched its id) and must be its WHOLE list (aliasListOf: core's
+    // aliasListWhole): a missing, malformed or partial list cannot say that no link was made since, so nothing is changed.
+    const lists = fresh.state === 'fresh' ? fresh.answers.map((a) => aliasListOf(tagAliasesRead(a.data, comp.id), comp.id)) : null;
+    if (lists?.some((l) => l === null)) return null;
+    const rows = lists ? lists.flatMap((l) => l ?? []) : aliasesNow.current;
     if (shape(aliasesFor(rows, item.path)) !== shape(links)) return null;
     const own = new Set(aliasesFor(links, item.path, answers).map((a) => a.id));
     return on.filter((a) => own.has(a.id));

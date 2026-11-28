@@ -1,0 +1,8 @@
+{
+  "term.reason": "O Board mostra programas em execução e páginas web lado a lado em iframes. O terminal não consegue exibir esses iframes.",
+  "term.what": "Board",
+  "term.local": "Seus Boards ficam salvos nos navegadores em que você os criou. Por isso, este terminal não tem nenhum Board para mostrar.",
+  "term.view.reason": "Este programa roda em um iframe no Board aberto no navegador. O terminal não consegue exibir esse iframe.",
+  "term.view.what": "programa",
+  "term.view.title": "{{name}} em {{computer}}"
+}

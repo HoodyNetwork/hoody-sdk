@@ -12,7 +12,7 @@ const raw = (c: (typeof W.computers)[number], over: Record<string, unknown> = {}
   project_id: c.project_id,
   realm_ids: c.realm_ids,
   server_name: c.server_name,
-  ssh_hostname: `${c.name}.ssh.hoody.network`,
+  ssh_hostname: `${c.project_id}-${c.id}-ssh.${c.server_name}.computers.hoody.com`,
   server: { city: c.server.city, country: c.server.country },
   ...over,
 });

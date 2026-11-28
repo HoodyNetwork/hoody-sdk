@@ -18,7 +18,8 @@ const none: Stats = { running: 0, failed: 0, perHour: Array.from({ length: 24 },
 export default defineFixtures({
   default: 'many',
   states: {
-    many: { stats: { data: stats }, recent: { data: recent } },
+    // The default states answer the page's main action too (done), so a preview can press it.
+    many: { stats: { data: stats }, recent: { data: recent }, restart: { outcome: 'done' } },
     // A new account: every widget shows its compact empty state.
     empty: { stats: { data: none }, recent: { data: [] } },
     error: { stats: { error: 'server' }, recent: { error: 'server' } },
@@ -26,5 +27,10 @@ export default defineFixtures({
     // An action whose answer never came: the Outcome line says "This may have gone through".
     'save-unknown': { stats: { data: stats }, recent: { data: recent }, restart: { outcome: 'pending' } },
     'save-failed': { stats: { data: stats }, recent: { data: recent }, restart: { outcome: 'failed', code: 'bad_request' } },
+    // After an unknown restart: the figures read back with no failed run left (that never proves the restart: another
+    // person may have cleared them; the restart stays unknown).
+    'restart-cleared': { stats: { data: { ...stats, failed: 0 } }, recent: { data: recent }, restart: { outcome: 'pending' } },
+    // The figures could not be read (the failed widget's compact error; an unknown restart stays unknown).
+    'stats-error': { stats: { error: 'server' }, recent: { data: recent }, restart: { outcome: 'pending' } },
   },
 });

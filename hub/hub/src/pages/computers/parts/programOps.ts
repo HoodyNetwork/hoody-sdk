@@ -21,7 +21,7 @@ type Receipt = 'completed' | 'failed' | 'unknown';
 type Send = {
   mutateAsync: (v: Vars) => Promise<{ outcome: string; code?: string; idem?: string; hold?: string }>;
   /** Re-reads this action's own change; true when it was freed. */
-  readBack?: (a: ProgramAct) => Promise<boolean>;
+  readBack?: (a: ProgramAct, hold?: string) => Promise<boolean>;
   /** A restart's receipt proved it applied: lock and key go, so the next Restart is a new request (a replay of
    *  the spent key would show done and restart nothing). discard: it proved it did not apply (lock and key go). */
   complete?: (v: Vars, a: ProgramAct, hold: string) => Promise<boolean>;
@@ -214,7 +214,8 @@ export function useProgramOps(useSend: () => Send = useProgramAction as () => Se
       else if (got === 'failed') free((await act.discard?.(s.v, 'restart', hold ?? '').catch(() => false)) ? 'failed' : null);
       return;
     }
-    if (act.readBack && !(await act.readBack(s.v.act).catch(() => false))) return;
+    // Only the hold this entry shows is read and judged (its token): another pending send of the action stays as it is.
+    if (act.readBack && !(await act.readBack(s.v.act, s.hold).catch(() => false))) return;
     free(null);
   }, [held, act, core, adopt, mark, markElsewhere, markForeign]);
   /** The warned Dismiss of a held entry this tab sent: core lets go of the change (its key kept, so a replay

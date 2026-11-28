@@ -1,7 +1,7 @@
 // A strict section's data state: AnatomySection and SubSection draw `state` through the kit's
 // StateBody, which shows notHere as an EmptyState, so an inline state={{ kind: 'notHere', title, body, action }} on them is read
 // like the same state on DetailPage and ListDetailPage: its body counts as an EmptyState's does, its title and action are labels.
-// Before, both reported "authored text in the state prop, which the rule does not know" (layout.explainGap).
+// Neither reports "authored text in the state prop, which the rule does not know" (layout.explainGap).
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 

@@ -1,6 +1,6 @@
 // Vitest: signing in to OpenRouter from the Hub: the agent runs OpenRouter's PKCE flow, whose
 // redirect lands on localhost on the person's own machine, so the person copies the address of the page they landed on
-// back into the Hub. The C9 rules under test: one start per click (a lost answer replays once with the same key), the
+// back into the Hub. The unknown-outcome rules under test: one start per click (a lost answer replays once with the same key), the
 // pasted code is sent once per job and never kept, a lost or refused-as-already answer is read back by polling, never
 // sent again, and "signed in" comes only from the job's own end or a read-back.
 import { providers } from '@core';

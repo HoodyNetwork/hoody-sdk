@@ -25,6 +25,32 @@ describe('Band', () => {
   });
 });
 
+describe('Band: ok tone, a lead, an end, live off', () => {
+  it('ok is a status with the ok look', () => {
+    const { container } = render(<Band tone="ok">Faster computers today</Band>);
+    expect(screen.getByRole('status')).toHaveTextContent('Faster computers today');
+    expect(container.querySelector('[class*="ok"]')).not.toBeNull();
+  });
+
+  it('live="off" has no live role (the caller says it once); a lead takes the icon\'s place; end sits before the close', () => {
+    const onDismiss = vi.fn();
+    render(
+      <Band tone="danger" live="off" lead={<span data-testid="lead">Incident</span>} end={<button type="button">More</button>} onDismiss={onDismiss} closeLabel="Close announcement">
+        Some computers cannot start
+      </Band>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('lead')).toBeInTheDocument();
+    const close = screen.getByRole('button', { name: 'Close announcement' });
+    const more = screen.getByRole('button', { name: 'More' });
+    expect(more.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(more.parentElement).toBe(close.parentElement);
+    fireEvent.click(close);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Notice ("Edge bars")', () => {
   it('a block notice is a paragraph with no live role, calm by default, with the info mark', () => {
     render(<Notice>Showing 8 of 33 computers.</Notice>);

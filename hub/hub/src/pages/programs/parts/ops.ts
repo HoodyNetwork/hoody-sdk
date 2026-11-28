@@ -1,9 +1,9 @@
-// The operation held for a program (C9). Keyed by `opKey(scope.part, row.key)`: account, realm,
+// The operation held for a program. Keyed by `opKey(scope.part, row.key)`: account, realm,
 // computer and program, so an op never shows on, or is cleared from, another computer. Lives in
 // module state, never in a node: a redraw, a refresh or a remount shows the same state, and one
 // operation per program is held at a time.
-import { useSyncExternalStore } from 'react';
-import { onAuthPurge, type Target } from '@core';
+import type { Target } from '@core';
+import { makeAttemptStore, useAttempts } from './attemptStore';
 import type { PressArgs } from '../data';
 import type { Action } from '../logic';
 
@@ -37,60 +37,12 @@ export interface Op {
   fromPage?: string;
 }
 
-let ops: ReadonlyMap<string, Op> = new Map();
-const listeners = new Set<() => void>();
-
-function commit(next: Map<string, Op>): void {
-  ops = next;
-  for (const l of listeners) l();
-}
-
-// The store ends with the session. On the web a session's end is a page load, which empties module state by itself; a
-// terminal process goes on to the next session (sign-out and back in, the next account), where the last one's note
-// would show for a press nobody there made, naming the last session's computer. Core drops its own held sends then
-// (resetChanges), so nothing here could be checked or dismissed any more. Hooked at the first op kept: a page that
-// never holds one registers nothing.
-let purgeHooked = false;
-function hookPurge(): void {
-  if (purgeHooked) return;
-  purgeHooked = true;
-  try {
-    onAuthPurge(() => { commit(new Map()); });
-  } catch {
-    /* a unit test's partial @core mock has no purge; the app's core always does */
-  }
-}
-
-export const opsStore = {
-  get: (key: string): Op | undefined => ops.get(key),
-  set(key: string, op: Op): void {
-    hookPurge();
-    commit(new Map(ops).set(key, op));
-  },
-  patch(key: string, patch: Partial<Op>): void {
-    const cur = ops.get(key);
-    if (cur) commit(new Map(ops).set(key, { ...cur, ...patch }));
-  },
-  clear(key: string): void {
-    if (!ops.has(key)) return;
-    const next = new Map(ops);
-    next.delete(key);
-    commit(next);
-  },
-  /** Drops everything (tests, computer switch). */
-  reset(): void {
-    commit(new Map());
-  },
-  subscribe(l: () => void): () => void {
-    listeners.add(l);
-    return () => listeners.delete(l);
-  },
-  snapshot: (): ReadonlyMap<string, Op> => ops,
-};
+// The store ends with the session (attemptStore.ts says why); reset also serves a computer switch and the tests.
+export const opsStore = makeAttemptStore<Op>();
 
 /** All held operations; re-renders on any change. */
 export function useOps(): ReadonlyMap<string, Op> {
-  return useSyncExternalStore(opsStore.subscribe, opsStore.snapshot, opsStore.snapshot);
+  return useAttempts(opsStore);
 }
 
 /** An operation that blocks a second press: working or unconfirmed. */

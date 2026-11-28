@@ -30,6 +30,7 @@ import {
   standInMatrix,
   useRevealGuard,
   useStrings,
+  type Translate,
 } from "@kit";
 import { hostEnv, hubApiBase, hubSiteOrigin, realmDomain, type Ctx, type HeldSecret } from "@core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -91,6 +92,24 @@ export function TokenQr({ held, ctx, warning, label }: { held: HeldSecret; ctx: 
   );
 }
 
+/**
+ * The agent prompt for a share: the one builder of the held prompt (made at mint, with the token) and of the two drawn
+ * here (the token masked, a placeholder), so all three say the same rights, address and end.
+ */
+export function sharePromptOf(
+  t: Translate<typeof strings>,
+  p: { place: string; can: string; api: string; expires: string | null },
+  token: string,
+): string {
+  return sharePrompt({
+    head: t("share.promptHead", { realm: p.place }),
+    can: t("share.promptCan", { rights: p.can }),
+    api: t("share.promptApi", { url: p.api }),
+    auth: t("share.promptAuth", { token }),
+    ends: p.expires ? t("share.promptEnds", { date: utc(p.expires) }) : null,
+  });
+}
+
 export interface ShareShownProps {
   held: HeldSecret;
   /** The agent prompt with the token; null when it could not be held (the switch then offers no prompt with it). */
@@ -101,11 +120,13 @@ export interface ShareShownProps {
   /** The shared realm (24-hex): the prompt's API URL is its host. */
   realm: string;
   place: string;
+  /** What the share can do, in words (the review's rights): the prompt says it, as the held one does. */
+  can: string;
   expires: string | null;
   short: boolean;
 }
 
-export function ShareShown({ held, heldPrompt, heldLink, ctx, realm, place, expires, short }: ShareShownProps) {
+export function ShareShown({ held, heldPrompt, heldLink, ctx, realm, place, can, expires, short }: ShareShownProps) {
   const t = useStrings(strings);
   const [withToken, setWithToken] = useState(false);
   // Closing a fold hides what it showed again (a fold's panel stays mounted while closed): reopened, the code and the
@@ -135,15 +156,7 @@ export function ShareShown({ held, heldPrompt, heldLink, ctx, realm, place, expi
     return env.browserPage ? hubSiteOrigin() : (env.pageAddress?.origin ?? "");
   }, []);
   const hub = useMemo(() => (site ? qrMatrix(`${site}/auth/login?signin=token`) : null), [site]);
-  const promptWith = (token: string) =>
-    api
-      ? sharePrompt({
-          head: t("share.promptHead", { realm: place }),
-          api: t("share.promptApi", { url: api }),
-          auth: t("share.promptAuth", { token }),
-          ends: expires ? t("share.promptEnds", { date: utc(expires) }) : null,
-        })
-      : null;
+  const promptWith = (token: string) => (api ? sharePromptOf(t, { place, can, api, expires }, token) : null);
   const plainPrompt = promptWith(t("share.promptPlaceholder"));
   // The same prompt as the held one, token masked: what is drawn when Include the token is on.
   const maskedPrompt = promptWith(t("share.promptMask"));

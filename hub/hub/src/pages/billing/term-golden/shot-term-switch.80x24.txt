@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing                                                   + Add funds
+ Upgrade a server, rent a whole machine, and see what you pay.
+   Plans    Bare metal  ▸ Wallet & usage
+ ────┌────────────────────────────────────────────────────────────────────┐────
+ │ ✗ │ Change billing term                                          Esc × │ow]
+     │ ────────────────────────────────────────────────────────────────── │   █
+   WA│ Server                                                         n12 │   █
+   $4│ ────────────────────────────────────────────────────────────────── │   █
+   Pa│ Plan                                                         Small │   ▀
+     │ ────────────────────────────────────────────────────────────────── │
+     │ Current term                                                Yearly │
+   GI│ ────────────────────────────────────────────────────────────────── │
+   [C│ Paid until                                            Nov 22, 2026 │
+   Li│ ────────────────────────────────────────────────────────────────── │
+     │                                                                    │
+     │ Billing term                                                       │
+     │ │ Yearly ▾                                                         │
+ Serv│                                                                    │
+ What│ This is your current billing term.                                 │
+ What│                                                                    │
+     │                                         [Close]   Schedule switch  │
+ / Se└────────────────────────────────────────────────────────────────────┘esh
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -120,7 +120,7 @@ function ScopeControl({ t, scope, onChange }: { t: T; scope: ChatScope; onChange
 export function ChatList(props: ChatListProps) {
   const [scope, setScope] = useChatScope();
   const { at, chats, computerName } = props;
-  // The signed-out place's sign-in lives here, above everything that can unmount it (C9): a re-read (Refresh, Check
+  // The signed-out place's sign-in lives here, above everything that can unmount it: a re-read (Refresh, Check
   // again, the interval) clears the refusal while it runs and a scope switch drops This computer's list, so a hook
   // inside the place would forget a sign-in that may have gone through and offer a second one when the next refusal
   // draws the place again.
@@ -133,7 +133,7 @@ export function ChatList(props: ChatListProps) {
 }
 
 interface Scoped { scope?: ChatScope; setScope?: (v: ChatScope) => void }
-/** The computer's agent sign-in, kept by ChatList (C9). */
+/** The computer's agent sign-in, kept by ChatList. */
 interface SignInHeld { signIn: { comp: SignInComp; state: AgentSignInState } }
 
 /** The generic coverage notice: one line and Refresh (re-reads every source and takes the next waiting step), plus
@@ -260,7 +260,7 @@ function NoneShown({ t, refresh, more, secondary }: { t: T; refresh: () => void;
 /** The list's place when the agent refused it because its platform login is gone (kit agentSignedOut): the shared sign-in
  *  with its own button (the Bots and Schedules way), proven by this list's own read; never "This didn't load", which reads
  *  like an outage that Try again could end. `secondary`: the way to All computers, as NoneShown carries it. Draws only: the
- *  sign-in's state is ChatList's (C9). */
+ *  sign-in's state is ChatList's. */
 function SignedOut({ comp, state, secondary }: { comp: SignInComp; state: AgentSignInState; secondary?: ReactNode }) {
   return (
     <>
@@ -286,8 +286,9 @@ function HereList({ at, chats, handle, openKey, folder, note: extra, scope, setS
   );
   const rows = useMemo(() => (folder === undefined ? chats.rows : chats.rows?.filter((r) => r.cwd === folder)), [chats.rows, folder]);
   const total = folder === undefined ? chats.shown : null;
-  // The agent's platform login is gone (restriction_unknown on GET /sessions) and no earlier rows are kept:
-  // the sign-in takes the failure's place. Rows kept from an earlier read keep the table's warning band.
+  // The agent's platform login is gone (restriction_unknown on GET /sessions): the sign-in takes the failure's place.
+  // useChats keeps no earlier rows for that answer (it is about every page); any other failure keeps them, with the
+  // table's warning band.
   const signedOut = agentSignedOut(chats.error) && !(rows && rows.length > 0);
   // Rename, Close and Delete: this computer's chats go to this computer; a finished one reloads this list, for that identity only.
   // The AI FAQ's settle answer: a row's Rename, Close and Delete link it while their change waits.

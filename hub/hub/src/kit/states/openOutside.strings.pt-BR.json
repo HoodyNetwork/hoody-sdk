@@ -1,0 +1,7 @@
+{
+  "outside.copied": "Endereço copiado. Abra no navegador",
+  "outside.copyIt": "Abra este endereço no navegador",
+  "outside.refused": "Não é possível abrir esse endereço daqui",
+  "outside.secretStuck": "Não é possível abrir nem copiar este endereço privado daqui. Abra pelo Hub em um navegador",
+  "outside.webOnly": "Esta página abre na web, em um navegador"
+}

@@ -1,5 +1,5 @@
 // Home widget "Notifications": the latest unread notices in 32 px rows (level dot, title, time; 44 px on a touch screen) and
-// Mark all read, whose answer is the kit's Outcome (C9: an unknown one shows Check again, never a resend).
+// Mark all read, whose answer is the kit's Outcome (an unknown one shows Check again, never a resend).
 // Empty and failing bodies are one line with one action; a held Mark all read keeps Check again under it.
 // A session the account's notices are not open to gets one line and no action.
 import {
@@ -50,14 +50,6 @@ export default function NotificationsWidget() {
     shownFor.current = account;
   }, [account]);
 
-  if (unread.isPending) return <Skeleton variant="widget" />;
-  // A shared-access (token) session: core refuses the account's notices unsent, so Try again could never work. The
-  // line says where they are, as the page does, and offers no retry.
-  const refused = unread.error?.code;
-  const noAccess = refused === 'TOKEN_SESSION_REFUSED' || refused === 'TOKEN_LACKS';
-  if (unread.isError && !unread.data) return <ErrorState size="compact" title={t(noAccess ? 'token.title' : 'widget.error')} onRetry={noAccess ? undefined : () => void unread.refetch()} />;
-  const rows = unread.data?.rows ?? [];
-
   const markAllRead = async () => {
     setFailed(false);
     const pressedFor = account;
@@ -66,6 +58,37 @@ export default function NotificationsWidget() {
     if (shownFor.current !== pressedFor) return;
     setFailed(readAllShown(r) === 'failed');
   };
+  // A held Mark all read (core's, from any mount or tab, a reload too) keeps Check again and Stop tracking whatever the
+  // list read is doing: loading or failed, the hold still needs its way out.
+  const forget = pending ? <ForgetReadAll holds={holds} onForget={markAll.forget} overlayId="notifications-widget-forget-all" /> : null;
+  const heldOnly = pending ? (
+    <WidgetActions>
+      <OutcomeSlot outcome="pending" /* noDetails: an unknown outcome has no rejection to show */ detail={t('widget.markPending')} onCheck={() => markAll.readBack()} onRetry={() => void markAllRead()} wrap>
+        {null}
+      </OutcomeSlot>
+      {forget}
+    </WidgetActions>
+  ) : null;
+
+  if (unread.isPending)
+    return (
+      <>
+        <Skeleton variant="widget" />
+        {heldOnly}
+      </>
+    );
+  // A shared-access (token) session: core refuses the account's notices unsent, so Try again could never work. The
+  // line says where they are, as the page does, and offers no retry.
+  const refused = unread.error?.code;
+  const noAccess = refused === 'TOKEN_SESSION_REFUSED' || refused === 'TOKEN_LACKS';
+  if (unread.isError && !unread.data)
+    return (
+      <>
+        <ErrorState size="compact" title={t(noAccess ? 'token.title' : 'widget.error')} onRetry={noAccess ? undefined : () => void unread.refetch()} />
+        {noAccess ? null : heldOnly}
+      </>
+    );
+  const rows = unread.data?.rows ?? [];
 
   const empty = (
     <>
@@ -114,7 +137,7 @@ export default function NotificationsWidget() {
             {t('readAll')}
           </TextButton>
         </OutcomeSlot>
-        {pending && <ForgetReadAll holds={holds} onForget={markAll.forget} overlayId="notifications-widget-forget-all" />}
+        {forget}
       </WidgetActions>
     </>
   );

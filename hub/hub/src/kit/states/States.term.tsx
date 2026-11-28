@@ -1,4 +1,4 @@
-// Loading, empty, error and outcome states in the terminal. Same decisions as the web (States.tsx): the same C9 rules
+// Loading, empty, error and outcome states in the terminal. Same decisions as the web (States.tsx): the same unknown-outcome rules
 // through errorDetails.pure (pending facts take over the surface), the same default words, the same slots. What differs
 // is the drawing: an icon is its glyph (icons.glyphs.ts), a card is a bordered box, a skeleton is static bars (no
 // animation: an idle terminal app must stay idle), a dismiss that needs a warning asks in the kit's ConfirmDialog, as on the web.
@@ -6,6 +6,7 @@ import { Children, Fragment, isValidElement, useEffect, useRef, useState, type R
 import type * as Web from './States';
 import { Button } from '../controls/Button';
 import { ConfirmDialog } from '../overlays/Dialog';
+import { useStopQuestion } from './stopQuestion';
 import { useRevealInDialog } from '../overlays/termReveal';
 import { TextButton } from '../controls/Link';
 import { Icon, type IconName } from '../icons';
@@ -197,10 +198,9 @@ export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retryi
 
 const OUTCOME_TONE: Record<OutcomeKind, Colour> = { done: 'ok', pending: 'warn', failed: 'danger', not_sent: 'blueText', stale: 'blueText' };
 
-export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: givenTitle, body: givenBody, known, checkLine, result, stopLine, onCheck, checking, onDismiss, dismissWarned, actions: givenActions, error, errorWords }) => {
+export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: givenTitle, body: givenBody, known, checkLine, result, stopLine, onCheck, checking, onDismiss, dismissing, dismissWarned, attempt, actions: givenActions, error, errorWords }) => {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
-  const [asking, setAsking] = useState(false);
   // In a dialog whose body scrolls, a note that appears below the fold is brought into view (termReveal.ts).
   const self = useRef<unknown>(null);
   useRevealInDialog(self);
@@ -212,6 +212,9 @@ export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: gi
   const actions = promoted ? undefined : givenActions;
   const hasActions = actions !== undefined && actions !== null && actions !== false;
   const warn = kind === 'pending' && !!onDismiss && !(dismissWarned && !promoted);
+  // The question holds the Stop tracking of its opening, as on the web: a later outcome's is never what it runs, and
+  // it is dropped when the warning goes or another attempt takes the banner's place (stopQuestion.ts).
+  const question = useStopQuestion(attempt, warn);
   const defaults: Record<OutcomeKind, { title: string; body?: string }> = {
     done: { title: t('outcome.done.title') },
     pending: { title: t('outcome.pending.title'), body: t('outcome.pending.body') },
@@ -249,18 +252,18 @@ export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: gi
           <Box dir="row" gap={2} wrap pad={{ left: 2 }}>
             {kind === 'pending' && onCheck && <Button size="sm" onPress={onCheck} busy={checking}>{t('outcome.pending.check')}</Button>}
             {hasActions && actions}
-            {onDismiss && <Button size="sm" variant="ghost" onPress={warn ? () => setAsking(true) : onDismiss}>{kind === 'pending' ? ts('err.stopTracking') : ts('err.hide')}</Button>}
+            {onDismiss && <Button size="sm" variant="ghost" busy={kind === 'pending' && dismissing === true} onPress={warn ? () => { if (onDismiss) question.ask(onDismiss); } : onDismiss}>{kind === 'pending' ? ts('err.stopTracking') : ts('err.hide')}</Button>}
           </Box>
       )}
       {warn && (
         // The web's "Stop tracking it?" confirm: the same kit dialog (an overlay over the page, focus kept inside).
         <ConfirmDialog
-          isOpen={asking}
-          onOpenChange={setAsking}
+          isOpen={question.open}
+          onOpenChange={(o) => { if (!o) question.close(); }}
           title={ts('outcome.pending.dismissTitle')}
           body={ts('outcome.pending.dismissBody')}
           confirmLabel={ts('outcome.pending.dismissConfirm')}
-          onConfirm={() => { setAsking(false); onDismiss?.(); }}
+          onConfirm={question.confirm}
         />
       )}
     </Box>

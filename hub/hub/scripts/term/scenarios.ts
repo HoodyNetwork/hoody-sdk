@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Shared behaviour scenarios, terminal side (and the reviewer report). From hub/, NODE_ENV=test:
+// Shared behaviour scenarios, terminal side (and the parity report). From hub/, NODE_ENV=test:
 //   bun scripts/term/scenarios.ts [--report] [--json] [--mutants] [--web-results <file.json>] [paths or component names...]
 // - runs every src/**/*.scenario.ts (or the ones named) through the terminal driver (src/term/scenario/term-driver.ts);
 // - --parity-md <file> (with --report) writes the markdown parity report; see parityMarkdown.
@@ -18,6 +18,8 @@ import fs from 'node:fs';
 import { HUB, SRC } from './resolve';
 import { installTermLoader } from './loader';
 import { addSourceHook, installSemShim, shimmed } from '../../src/term/scenario/source-hooks';
+import type * as ContractMod from './contract';
+import type * as StrictGlobalsMod from '../../src/term/env/strict-globals';
 
 const args = process.argv.slice(2);
 const flag = (f: string): boolean => args.includes(f);
@@ -50,8 +52,8 @@ await import(path.join(SRC, 'term/env/preinstall.ts'));
   const qc = await import(Bun.resolveSync('@tanstack/query-core', SRC)) as { focusManager: { setEventListener(f: () => undefined): void }; onlineManager: { setEventListener(f: () => undefined): void } };
   qc.focusManager.setEventListener(() => undefined);
   qc.onlineManager.setEventListener(() => undefined);
-  const sg = await import(path.join(SRC, 'term/env/strict-globals.ts')) as typeof import('../../src/term/env/strict-globals');
-  sg.activeStrictGlobals() ?? sg.installStrictGlobals();
+  const sg = await import(path.join(SRC, 'term/env/strict-globals.ts')) as typeof StrictGlobalsMod;
+  if (!sg.activeStrictGlobals()) sg.installStrictGlobals();
 }
 
 const { runScenarioFile, filesOf } = await import('../../src/term/scenario/run');
@@ -233,7 +235,7 @@ interface MutantResult { component: string; sibling: string; prop: string; kille
  *  safety prop it reads. Each is first dropped (reads become undefined), then, if nothing failed, flipped (a boolean
  *  negated, unset set). Killed = a case that passes unmutated fails mutated. A case that names the prop in `covers` must
  *  itself be among the killers: `covers` is a claim the mutant checks. */
-async function runMutants(ob: Awaited<ReturnType<typeof import('./contract').reportObligations>>): Promise<MutantResult[]> {
+async function runMutants(ob: Awaited<ReturnType<typeof ContractMod.reportObligations>>): Promise<MutantResult[]> {
   const { SAFETY_PROPS, staticScenarios } = await import('./contract');
   const out: MutantResult[] = [];
   const baseFail = new Set(results.flatMap((r) => r.cases.filter((x) => !x.ok).map((x) => `${r.component}: ${x.name}`)));

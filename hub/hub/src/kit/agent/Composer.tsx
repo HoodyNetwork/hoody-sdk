@@ -5,7 +5,7 @@
 // with a remove button. What the person may do now (`canSend`), every note and every label come from the host: this
 // file knows no engine, session or send rule. Hosts: ask/Composer.tsx (the dock) now; the AI page's conversation and
 // New chat (pages/ai/new: its agent, model and Options chips in `tools`).
-// Talk has three slots, each holding its one kit voice part (Table S): `mic` sits just
+// Talk has three slots, each holding its one kit voice part: `mic` sits just
 // before Send while Talk is off; while Talk is on (`talk` is an element), it takes the action row (the draft box stays,
 // Enter still sends when the host allows it; the counter, Send's waiting reason and the armed approval mark stay beside
 // it) and `captions` show above the box. When the row swaps and focus was on a control it removed, focus goes to the new

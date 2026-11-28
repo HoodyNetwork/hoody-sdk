@@ -18,6 +18,7 @@ import strings from './strings.en.json';
 
 const RESTRICTION = 'The suspension linked to this notice remains active. Resolving this notice does not lift that suspension.';
 const T = { timeout: 10000 };
+const REPLY_LINE = 2000;
 
 beforeEach(() => {
   const kept = readChanges();
@@ -145,6 +146,28 @@ describe('a reply', () => {
     expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: strings['an.reply.send'] }));
     expect(abuseReplies).toHaveLength(0);
+  });
+
+  it('the size is the stored text: a line of 1,100 decomposed accents sends, one of 2,001 does not', async () => {
+    await openNotice(NOTICE_PLAIN);
+    await userEvent.click(await box());
+    await userEvent.paste('e\u0301'.repeat(REPLY_LINE + 1));
+    expect(await screen.findByText(strings['an.err.lineTooLong'].replace('{{max}}', (2000).toLocaleString()), undefined, T)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+    await userEvent.clear(await box());
+    await userEvent.paste('e\u0301'.repeat(1100));
+    await waitFor(() => expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeEnabled(), T);
+    await userEvent.click(screen.getByRole('button', { name: strings['an.reply.send'] }));
+    await waitFor(() => expect(abuseReplies).toHaveLength(1), T);
+  });
+
+  it('a box of nothing but zero-width marks is empty: Send reply is off and says why', async () => {
+    await openNotice(NOTICE_PLAIN);
+    await userEvent.click(await box());
+    await userEvent.paste('\u200b'.repeat(20));
+    const send = screen.getByRole('button', { name: strings['an.reply.send'] });
+    await waitFor(() => expect(send).toHaveAttribute('aria-disabled', 'true'), T);
+    expect(send).toHaveAccessibleDescription(strings['an.reply.need']);
   });
 
   it('refused (resolved meanwhile): its own words, nothing held, the text stays to copy', async () => {

@@ -1,0 +1,6 @@
+{
+  "prompt": "Zamanla: ",
+  "ex.backups": "her sabah 08.00'de yedeklerimi kontrol edin ve biri başarısız olduysa bana bildirin",
+  "ex.disk": "her saat, disk %90'dan fazla doluysa bana bildirin",
+  "ex.logs": "her pazartesi 09.00'da geçen hafta loglara yazılan hataları özetleyin"
+}

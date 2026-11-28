@@ -34,7 +34,7 @@ const rows: RealmRow[] = [
 // Stopped: the tile shows its card (no frame), the header is the same.
 const raw = (id: string, name: string, color: unknown, realm: string) => ({ id, name, status: 'stopped', project_id: 'p1', server_name: 'n12', realm_ids: [realm], color });
 const comps = [computerOf(raw('c1', 'atlas', '#3B82F6', R1))!, computerOf(raw('c2', 'borealis', '#F59E0B', R2))!, computerOf(raw('c3', 'cedar', 'red;x:url()', R1))!];
-const ctx: InfoCtx = { computers: comps, failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+const ctx: InfoCtx = { computers: comps, failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
 const info = (c: string, realm: RealmCtx): TileInfo => infoFor('s-' + c, { project: 'p1', computer: c, program: 'terminal', session: 1 }, ctx, realm);
 const one: RealmCtx = { selected: R1, rows }, all: RealmCtx = { selected: 'all', rows };
 

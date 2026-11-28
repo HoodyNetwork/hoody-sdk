@@ -57,7 +57,7 @@ import type { LauncherCards } from './AppLauncher';
 import l from './launch.module.css';
 
 const findCol = createColumnHelper<Item>();
-/** How long typing pauses before the catalogue and the sources are asked (the old server-mode debounce). */
+/** How long typing pauses before the catalogue and the sources are asked. */
 export const FIND_DEBOUNCE_MS = 300;
 /** Rows the compact list adds per "Show more". */
 const LIST_STEP = 50;

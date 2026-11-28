@@ -21,7 +21,7 @@ export const sessionRoutes = {
   // daemon's result, so this waits longer: an answer that was cut by OUR timeout would be a lost one for a trim that was still running.
   // readsStatus: only a 200 with the done body is proof (a 202 says pending whatever its body shows), so the status travels (see only200).
   // refuses: the daemon's 500 `trim_failed` is "could not save; nothing was trimmed", so on this route it is a
-  // definite refusal, not the pending that every other 5xx on a change is (and the code is kept, which the generated catalogue lacks).
+  // definite refusal, not the pending that every other 5xx on a change is (and the code is kept).
   // `refuses` holds at ANY status, so core also settles a 502 or 503 that names the code as a refusal; trimOf still demands status 500
   // as well, so only the exact 500 reads as 'nothing was removed' and any other status stays unknown (the dialog reads the chat back).
   trim: defineRoute<unknown, { turn_idx: number }>({ method: 'POST', path: '/sessions/:id/trim', scope: 'agent', body: ['turn_idx'], timeoutMs: 100000, readsStatus: true, refuses: ['trim_failed'] }),
@@ -141,6 +141,27 @@ export function closedOf(r: Settled<unknown>, sid: string): 'closed' | 'open' | 
   return says ? 'open' : 'closed';
 }
 
+/** Skew allowed between this browser's clock and the agent's, wherever a page asks "was this made since the send?"
+ *  (a loop, a todo, a todo run, a workflow run): one value, so no page's window is wider than another's. */
+export const CLOCK_SKEW_MS = 120_000;
+
+/** A loop listing (the kit list envelope {items, meta?: {total}}) as every reader takes it, or null when the answer is
+ *  no listing (no `items` list). `rows`: the items that name a loop (an object with a non-empty string id and
+ *  session_id). `total`: meta.total when it is a whole number, 0 or more, else null. `whole`: every item is a row,
+ *  meta.total is sent and equals the items (the agent's list writer always sends it: a body without it is not the
+ *  agent's listing), and no page window is set (meta.page / meta.limit): only then does a loop absent from `rows` not
+ *  exist. */
+export function loopListOf(body: unknown): { rows: Record<string, unknown>[]; total: number | null; whole: boolean } | null {
+  if (!obj(body) || !Array.isArray(body.items)) return null;
+  const items: unknown[] = body.items;
+  const rows = items.filter((x): x is Record<string, unknown> => obj(x) && typeof x.id === 'string' && x.id !== '' && typeof x.session_id === 'string' && x.session_id !== '');
+  const meta = obj(body.meta) ? body.meta : null;
+  const sent = meta?.total;
+  const total = typeof sent === 'number' && Number.isInteger(sent) && sent >= 0 ? sent : null;
+  const windowed = !!meta && ('page' in meta || 'limit' in meta);
+  return { rows, total, whole: rows.length === items.length && total === items.length && !windowed };
+}
+
 export type LoopsRead = { k: 'count'; n: number } | { k: 'unknown' };
 
 const LIVE_LOOP = new Set(['running', 'paused', 'firing']);
@@ -151,13 +172,12 @@ const ENDED_LOOP = new Set(['expired', 'stopped', 'ended', 'error']);
  *  not name THIS chat is unknown, never zero). Loops that already ended (expired, stopped, ended, error) are not counted: closing
  *  does not change them. */
 export function loopsOf(r: Settled<unknown>, sid: string): LoopsRead {
-  if (!r.ok || !obj(r.body) || !Array.isArray(r.body.items) || !obj(r.body.meta)) return { k: 'unknown' };
-  const { items } = r.body;
-  const total = r.body.meta.total;
-  if (typeof total !== 'number' || !Number.isInteger(total) || total < 0 || total !== items.length) return { k: 'unknown' };
+  // The whole list was asked (limit 0): the listing must be whole, which includes its total (loopListOf).
+  const l = r.ok ? loopListOf(r.body) : null;
+  if (!l || !l.whole) return { k: 'unknown' };
   let n = 0;
-  for (const it of items) {
-    if (!obj(it) || typeof it.state !== 'string') return { k: 'unknown' };
+  for (const it of l.rows) {
+    if (typeof it.state !== 'string') return { k: 'unknown' };
     if (it.session_id !== sid) return { k: 'unknown' };
     if (LIVE_LOOP.has(it.state)) n++;
     else if (!ENDED_LOOP.has(it.state)) return { k: 'unknown' };

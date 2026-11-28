@@ -1,0 +1,12 @@
+{
+  "pp.search": "검색",
+  "pp.actions": "선택 도구 작업",
+  "pp.selected_other": "{{count}}개 선택됨",
+  "pp.shown": "{{total}}개 중 {{shown}}개 표시",
+  "pp.noMatch": "“{{q}}”에 일치하는 항목이 없어요.",
+  "pp.clear": "모두 표시",
+  "pp.groupCount": "{{title}}({{n}})",
+  "pp.empty": "선택할 항목이 없어요.",
+  "pp.error": "선택 항목을 불러오지 못했어요.",
+  "pp.minPicked_other": "최소 {{count}}개는 선택한 상태로 두세요."
+}

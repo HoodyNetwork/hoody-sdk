@@ -33,6 +33,7 @@ import { links } from '../links';
 import { ChatList } from './ChatList';
 import { ForkList } from './ForkList';
 import { useChats, useChatsAt, type ChatsAt } from './data';
+import { liveTarget } from '../liveTarget';
 import strings from './Pane.strings.en.json';
 import s from './Pane.module.css';
 
@@ -111,7 +112,7 @@ export function AiLayout({ dest, openKey, paneScreen = false, children }: AiLayo
   const computerName = shell.computers.find((c) => c.id === cid)?.name ?? '';
   const target = at?.target ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- one store per computer (the target object may be rebuilt)
-  const pause = useMemo(() => (target ? createPauseStore({ api: agent.pauseApi(target) }) : null), [pid, cid]);
+  const pause = useMemo(() => (target ? createPauseStore({ api: agent.pauseApi(liveTarget(target)) }) : null), [pid, cid]);
   // event.pause_state from this computer's open chats' streams (ask/pauseBus.ts) reaches the store the foot and the open chat's band share;
   // the store orders it by gen. The subscription goes with the store or the computer, and with the pane.
   useEffect(() => (pause && cid ? subscribePause(cid, (st) => pause.apply(st)) : undefined), [pause, cid]);
@@ -223,7 +224,7 @@ function Foot({ at, computerName, realm, needs, pause }: { at: ChatsAt; computer
   const pid = at.target.project.id;
   const cid = at.target.container.id;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- one run per computer and realm
-  const stopRun = useMemo(() => (one ? createStopRun({ api: agent.stopApi(at.target), realm: at.realm }) : null), [pid, cid, at.realm, one]);
+  const stopRun = useMemo(() => (one ? createStopRun({ api: agent.stopApi(liveTarget(at.target)), realm: at.realm }) : null), [pid, cid, at.realm, one]);
   const [stopOpen, setStopOpen] = useState(false);
   // Pause is a gear item, not a top-level button; it runs the pause's one toggle (PauseControl's), so the gear,
   // Rules & hooks and the paused strip's Resume send the same change. While paused or unsure the foot keeps its strip;

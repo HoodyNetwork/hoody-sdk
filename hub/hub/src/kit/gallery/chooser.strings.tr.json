@@ -1,0 +1,19 @@
+{
+  "tab": "Model kurulumu",
+  "title": "Kurulum seçenekli model seçici",
+  "desc": "Her sayfada bir durum gösterilir. Bir durum seçin veya ?tab=chooser&ch=<state> ile açın. Bu örnek bilgisayar kurgusal yanıtlar verir. Hiçbir yere veri gönderilmez.",
+  "states": "Durumlar",
+  "frame": "Kurulum seçenekli örnek model seçici",
+  "chosen": "Seçilen: {{what}}",
+  "chosen.none": "Henüz seçim yok",
+  "chosen.inherit": "ajanın varsayılanı",
+  "ch.key": "API anahtarı",
+  "ch.chatgpt": "ChatGPT ile oturum açma",
+  "ch.openrouter": "OpenRouter ile oturum açma",
+  "ch.endpoint": "Uç nokta anahtarı",
+  "ch.confirming": "Onaylanıyor",
+  "ch.unconfirmed": "Onaylanamadı",
+  "ch.still": "Kurulum hâlâ gerekli",
+  "computer": "atlas",
+  "origin": "Örnek sayfa"
+}

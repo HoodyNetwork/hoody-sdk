@@ -1,5 +1,5 @@
-// Runs one change at a time and exposes its C9 outcome for a drawer or dialog footer. Moved here from the computers
-// page (pages/computers/parts/runner.ts) unchanged, so Storage (and Files) run changes with the same C9 rules; the
+// Runs one change at a time and exposes its change outcome for a drawer or dialog footer. Moved here from the computers
+// page (pages/computers/parts/runner.ts) unchanged, so Storage (and Files) run changes with the same unknown-outcome rules; the
 // one difference is how a hold's sender is told: `heldBy` (a page source's heldBy for its change key) replaces the
 // page-bound `change` key.
 // A refusal because an earlier send of the same change is still unread (READ_BACK_FIRST) is that earlier send's
@@ -53,7 +53,7 @@ export const asUnknown = <T extends { outcome: OutcomeKind; code?: string }>(r: 
 
 /** A refusal's facts for a footer's `error=`: the kit's words for its code (the Hub's own refusals, such as a token
  *  session's or a framed page's, say why nothing was sent) and the code under Details. Nothing for done or unknown:
- *  those keep their own words (C9). */
+ *  those keep their own words. */
 export const refusal = (o: (RunnerOutcome & { facts?: RefusalFacts }) | undefined): ({ outcome: OutcomeKind; code?: string } & RefusalFacts) | undefined =>
   o && (o.kind === 'failed' || o.kind === 'not_sent' || o.kind === 'stale') ? { outcome: o.kind, ...(o.code ? { code: o.code } : {}), ...o.facts } : undefined;
 

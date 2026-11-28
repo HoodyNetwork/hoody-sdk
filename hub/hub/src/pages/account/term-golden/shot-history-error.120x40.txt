@@ -10,8 +10,8 @@
 On atlas ▾             │  │ / Search                 Filters                                            ↻ Refresh │
  Programs              │  │                                                                                       │
  Schedules             │  │                                                                                       │
- Scripts               │  │ ✗ Security history: This didn't load                                                  │
- Logs                  │  │ Try again                                                                             │
+ Scripts               │  │ ✗ Security history: No answer from the server. Check your connection, then try again. │
+ Logs                  │  │ Try again  ▸ Details                                                                  │
  Tunnels               │  │                                                                                       │
  Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘
  AI                    │
@@ -19,13 +19,13 @@ On atlas ▾             │  │ / Search                 Filters              
                        │  │ SSH keys                                                                              │
 Account                │  │ Each computer takes one SSH key, set on that computer.                                │
  Plans & Billing       │  │ / Search                                                       5 computers  ↻ Refresh │
- Referrals             │  │                                                                                       │
- Keys and tokens       │  │   Computer ↑        Key                                                               │▄
+ Referrals             │  │                                                                                       │▄
+ Keys and tokens       │  │   Computer ↑        Key                                                               │█
  API                   │  │ › atlas             ED25519 …AcctKey1                                                 │█
  Notifications      26 │  │                     ada@laptop                                                        │█
 ▌Account               │  │   borealis          · No key                                                          │█
                        │  │   cedar             RSA …lyCedar9                                                     │█
- + Rent servers        │  │   fjord             · No key                                                          │█
+ + Rent servers        │  │   fjord             · No key                                                          │
  Guide                 │  │   granite           ED25519 …Granite7                                                 │
  Support               │  │                     ci-deploy@build-runner-07.acme.example (rotated 2026-11-01,       │
                        │  │                     owner platform team, read-only)                                   │
@@ -36,5 +36,5 @@ Account                │  │ Each computer takes one SSH key, set on that com
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Emails                                                                                │
                        │  │ What Hoody also sends to your email address.                                          │
-                       │  │                                                                                       │
+                       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -140,7 +140,7 @@ export interface SpecCell {
   readonly by?: Readonly<Partial<Record<Theme | Pointer | Density | `${Pointer}.${Density}`, Target>>>;
   /** Measured with this pointer only: hover needs a mouse, a hit area is a touch matter. */
   readonly only?: Pointer;
-  /** Where the target comes from: the standard's section (5.1 sizes and hit areas, 5.3 lines and focus, 5.4 states)
+  /** Where the target comes from: the kind of check (sizes and hit areas, lines and focus, states)
    *  and the token. */
   readonly source: string;
 }
@@ -181,7 +181,7 @@ export function targetIn(c: Pick<SpecCell, 'target' | 'by'>, ctx: Ctx): Target {
 // border colour say nothing about its look: button cells measure size, hit, focus ring and opacity only.
 
 export const CONTROL_SPEC: readonly SpecCell[] = [
-  // Buttons, every variant (5.1 heights and coarse hit; 5.3 focus; 5.4 disabled). Secondary and primary carry the end
+  // Buttons, every variant (heights and coarse hit; focus; disabled). Secondary and primary carry the end
   // glyph at md and sm; a danger button is the grey plate in the danger ink, whichever variant asked for it. The bubble
   // is sized by its padding: no height cell; its hit, focus and disabled are measured.
   { control: 'button', size: 'xs', state: 'rest', prop: 'height', target: 24, source: '5.1 --ctl-h-xs, drawn 24 whatever the pointer' },

@@ -1,7 +1,7 @@
 // A shared-access (access key) session's way out in the terminal: the Notifications page's button leaves the Hub, as
 // the account menu's Leave and q do; it never signs the CLI out (term/shell/Menus.tsx).
-// Before, the page drew the web's "Sign out" and its press ran core's logout through the shell data's signOut: the
-// mount ended signed-out and the kept keys were purged from disk. TermShell now gives the page area its Leave
+// The page never draws the web's "Sign out" (which would end the mount signed out and purge the kept keys from disk).
+// TermShell gives the page area its Leave
 // (term/shell/TermShell.tsx pageData) and termWords.json names the button with the account menu's word.
 //
 // | # | Behaviour | Test |

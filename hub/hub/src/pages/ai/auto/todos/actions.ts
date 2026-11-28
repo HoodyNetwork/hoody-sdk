@@ -1,4 +1,4 @@
-// A TODO's actions (C9 outcomes), declared once and sent through core's api(), settled (never
+// A TODO's actions (change outcomes), declared once and sent through core's api(), settled (never
 // rejects), in the TODO's realm.
 //   - Run (runTodo) and Approve (approveTodoProposal) each start an unattended worker: the request is the person's
 //     approval, the worker asks nobody (its questions and approvals are denied), so both are confirmed first. Deny
@@ -20,7 +20,7 @@
 //     nothing ('changed') when that identity moved: Run needs the same content revision and state and no lease; a
 //     proposal the same proposal, still pending by the closed-set parser and before its expires_at; Cancel run the same
 //     lease session (its run). The agent takes no expected session on cancel-run, so a run that ends and is replaced
-//     between that read and the send can still be the one cancelled (a known residual).
+//     between that read and the send can still be the one cancelled.
 //   - None of these is keyed: a lost answer is never sent again. A lost deny settles when the proposal reads denied;
 //     a lost approve is never settled done from a read: 'approved' is provisional (the agent puts a proposal back to
 //     pending when its worker fails to start), so it is shown as what the TODO reads
@@ -28,7 +28,7 @@
 //     A lost cancel settles when its run's run_end reads cancelled. A lost Run is never settled from a read: the answer
 //     is the only thing naming its worker, and a run_start since cannot say which request started it. Check again shows
 //     what the TODO reads, and the attempt stays unknown until the person stops tracking it.
-import { alive, api, capture, defineRoute, errorInfo, outcomeOf, stringOrEmpty as str, type CallInput, type Ctx, type Route } from '@core';
+import { alive, api, capture, defineRoute, errorInfo, outcomeOf, stringOrEmpty as str, type CallInput, type Ctx, type Route, agent } from '@core';
 import { todoRoutes } from './data';
 
 export const actionRoutes = {
@@ -138,8 +138,8 @@ export type Action = 'run' | 'cancelRun' | 'approve' | 'deny';
 /** How the agent's run_start names a run a person asked for (todos.run). */
 export const RUN_TRIGGER = '(todos.run RPC)';
 
-/** Skew allowed between this browser's clock and the agent's. */
-export const SKEW_MS = 120_000;
+/** Skew allowed between this browser's clock and the agent's (core's one value). */
+export const SKEW_MS = agent.CLOCK_SKEW_MS;
 
 type RunEntry = Seen['runs'][number];
 /** The run of worker session `session`: its newest run_start, and its run_end once written: the first run_end after

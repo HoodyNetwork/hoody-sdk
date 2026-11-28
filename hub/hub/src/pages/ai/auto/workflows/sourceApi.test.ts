@@ -99,7 +99,7 @@ describe('putWorkflow', () => {
     onFetch(() => ({ status: 200, body: { status: 'ok', output: 'Validation failed', is_error: true } }));
     const u = await workflowSourceApi('ship-fix', null).put(DEF, 'r1:ab');
     expect(!u.ok && u.err.reason).toBeUndefined();
-    // An answer that may have run keeps no agent words, even when its envelope carries output (C9: never a refusal).
+    // An answer that may have run keeps no agent words, even when its envelope carries output (never a refusal).
     expect(refusalOf({ kind: 'unavailable', status: 200, notApplied: false, data: { output: 'saved, then failed' } }, true).reason).toBeUndefined();
     expect(refusalOf({ kind: 'refused', status: 200, notApplied: true, data: { output: 'bad step' } }, true).reason).toBe('bad step');
   });

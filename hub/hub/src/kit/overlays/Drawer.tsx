@@ -5,7 +5,7 @@
 //     Cancel + primary at the end;
 //   - the dirty guard: ×, Esc, scrim, Cancel, browser Back and leaving the page all ask
 //     "Discard changes?" inline in the footer first (no second dialog); a reload gets the browser's own confirm;
-//   - in flight (`busy`) nothing closes it, so the answer always has its place (C9); an unknown
+//   - in flight (`busy`) nothing closes it, so the answer always has its place; an unknown
 //     outcome may be closed on, and the kit Outcome line (OutcomeSlot / FormFooter) leaves its
 //     "may have gone through" toast behind;
 //   - focus returns to the invoker, or to `returnFocus()` / the page title when it is gone;
@@ -42,7 +42,7 @@ export interface DrawerProps {
   primary?: ReactNode;
   /** Extra footer actions, left of Cancel. */
   secondary?: ReactNode;
-  /** The kit Outcome line (`<Outcome>`; C9 state, "Saved"), on the left of the footer. */
+  /** The kit Outcome line (`<Outcome>`; unknown-outcome state, "Saved"), on the left of the footer. */
   outcome?: ReactNode;
   /** A visible line at the footer's start: why the primary is off, in the gate's order
    *  (the first reason only), or what pressing it does. Shown at every width (touch has no hover); an `outcome` takes

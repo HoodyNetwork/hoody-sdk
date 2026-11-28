@@ -1,37 +1,77 @@
 // The server control commands' reading of the API: which are harmless readings, which are warned, what a form can ask
 // for, what a run sends, and the identity a held run keeps (names only, no automatic proof).
 import { describe, expect, it } from 'vitest';
-import { commandsOf, fieldsOf, identityOf, paramsOf, refusalOf, requestBody, resultOf, spanParts, waitParts } from './ServerDetail.commands.logic';
+import { commandsOf, fieldsOf, identityOf, paramsOf, rebootOf, rebootStartedOf, refusalOf, requestBody, resultOf, spanParts, waitParts } from './ServerDetail.commands.logic';
 
 const ID = (n: number) => String(n).repeat(24).slice(0, 24);
+const SID = ID(9);
 const cmd = (o: Record<string, unknown> = {}) => ({ id: ID(1), name: 'Uptime', slug: 'check-uptime', description: 'Get uptime', risk_level: 'low', requires_confirmation: false, parameter_schema: null, ...o });
-const list = (commands: unknown[], info: Record<string, unknown> = { id: ID(9), name: 'node-7', is_ready: true, rental_status: 'active' }) => ({ data: { commands, server_info: info } });
+const list = (commands: unknown[], info: Record<string, unknown> = { id: ID(9), name: 'node-7', is_ready: true, rental_status: 'rented', commands_available: true }) => ({ data: { commands, server_info: info } });
 
 describe('commandsOf', () => {
   it('a low-risk command that asks for no confirmation is a harmless reading; every other one is warned', () => {
     const l = commandsOf(
-      list([cmd(), cmd({ id: ID(2), slug: 'kexec-reboot', name: 'Reboot', risk_level: 'critical', requires_confirmation: true }), cmd({ id: ID(3), slug: 'x', risk_level: 'low', requires_confirmation: true }), cmd({ id: ID(4), slug: 'y', risk_level: undefined, requires_confirmation: undefined })]),
+      list([cmd(), cmd({ id: ID(2), slug: 'reboot-forced', name: 'Reboot', risk_level: 'critical', requires_confirmation: true }), cmd({ id: ID(3), slug: 'x', risk_level: 'low', requires_confirmation: true }), cmd({ id: ID(4), slug: 'y', risk_level: undefined, requires_confirmation: undefined })]),
+      SID,
     );
     expect(l?.commands.map((c) => [c.slug, c.readOnly])).toEqual([
       ['check-uptime', true],
-      ['kexec-reboot', false],
+      ['reboot-forced', false],
       ['x', false],
       ['y', false],
     ]);
-    expect(l).toMatchObject({ ready: true, active: true });
+    expect(l).toMatchObject({ ready: true, active: true, available: true });
   });
   it('says nothing about readiness the API did not say', () => {
-    expect(commandsOf({ data: { commands: [] } })).toEqual({ ready: null, active: null, commands: [] });
-    expect(commandsOf(list([], { is_ready: false, rental_status: 'hold' }))).toMatchObject({ ready: false, active: false });
+    expect(commandsOf(list([], { id: SID }), SID)).toEqual({ ready: null, active: null, available: null, commands: [] });
+    expect(commandsOf(list([], { id: SID, is_ready: false, rental_status: 'hold', commands_available: false }), SID)).toMatchObject({ ready: false, active: false, available: false });
+  });
+  it('an answer without the server\'s own block, or naming another server, is not a list (never a reboot offered blind)', () => {
+    expect(commandsOf({ data: { commands: [cmd()] } }, SID)).toBeNull();
+    expect(commandsOf(list([cmd()], { is_ready: true, rental_status: 'rented', commands_available: true }), SID)).toBeNull();
+    expect(commandsOf(list([cmd()]), ID(8))).toBeNull();
+    expect(commandsOf(list([cmd()], { id: 5, is_ready: true }), SID)).toBeNull();
+    expect(commandsOf(list([cmd()]), '')).toBeNull();
+    expect(commandsOf(list([cmd()]), SID)?.commands).toHaveLength(1);
+  });
+  it('a current rental is the API\'s rental_status "rented"; any other value is not (the old "active" included)', () => {
+    for (const [status, active] of [['rented', true], ['active', false], ['available', false], ['hold', false], ['expired', false]] as const)
+      expect(commandsOf(list([], { id: SID, is_ready: true, rental_status: status }), SID)?.active).toBe(active);
+    expect(commandsOf(list([], { id: SID, is_ready: true, commands_available: 'yes' }), SID)).toMatchObject({ active: null, available: null });
+  });
+  it('the two reboots are told by their slug; nothing else is a reboot', () => {
+    expect(rebootOf('reboot-graceful')).toBe('graceful');
+    expect(rebootOf('reboot-forced')).toBe('forced');
+    for (const s of ['kexec-reboot', 'reboot', 'check-uptime', 'constructor', '__proto__', '']) expect(rebootOf(s)).toBeNull();
+    const l = commandsOf(list([cmd(), cmd({ id: ID(2), slug: 'reboot-graceful' }), cmd({ id: ID(3), slug: 'reboot-forced' })]), SID);
+    expect(l?.commands.map((c) => c.reboot)).toEqual([null, 'graceful', 'forced']);
   });
   it('an answer that is not a list, and rows without a real id or slug, are not commands', () => {
-    expect(commandsOf({ data: {} })).toBeNull();
-    expect(commandsOf(null)).toBeNull();
-    expect(commandsOf(list([{ slug: 'a' }, cmd({ id: 'nope' }), cmd({ slug: '' }), 5, cmd()]))?.commands).toHaveLength(1);
+    expect(commandsOf({ data: {} }, SID)).toBeNull();
+    expect(commandsOf(null, SID)).toBeNull();
+    expect(commandsOf(list([{ slug: 'a' }, cmd({ id: 'nope' }), cmd({ slug: '' }), 5, cmd()]), SID)?.commands).toHaveLength(1);
   });
   it('leaves out a command whose parameters the form cannot ask for', () => {
-    const l = commandsOf(list([cmd({ parameter_schema: { type: 'object', properties: { a: { type: 'array' } } } }), cmd({ id: ID(2), slug: 'ok', parameter_schema: { type: 'object', properties: { svc: { type: 'string' } }, required: ['svc'] } })]));
+    const l = commandsOf(list([cmd({ parameter_schema: { type: 'object', properties: { a: { type: 'array' } } } }), cmd({ id: ID(2), slug: 'ok', parameter_schema: { type: 'object', properties: { svc: { type: 'string' } }, required: ['svc'] } })]), SID);
     expect(l?.commands.map((c) => c.slug)).toEqual(['ok']);
+  });
+});
+
+describe('rebootStartedOf', () => {
+  const sid = ID(9);
+  const ok = (o: Record<string, unknown> = {}) => ({ data: { server_id: sid, reboot: 'forced', status: 'started', command_log_id: ID(5), started_at: '2026-11-23T10:00:00.000Z', ...o } });
+  it('proof only for this server, this kind, status started', () => {
+    expect(rebootStartedOf(ok(), sid, 'forced')).toEqual({ serverId: sid, reboot: 'forced' });
+    expect(rebootStartedOf(ok({ reboot: 'graceful' }), sid, 'graceful')).toEqual({ serverId: sid, reboot: 'graceful' });
+  });
+  it('anything else is no proof (held as unknown)', () => {
+    expect(rebootStartedOf(ok(), sid, 'graceful')).toBeNull();
+    expect(rebootStartedOf(ok({ server_id: ID(8) }), sid, 'forced')).toBeNull();
+    expect(rebootStartedOf(ok({ status: 'pending' }), sid, 'forced')).toBeNull();
+    expect(rebootStartedOf(ok({ reboot: 'reboot-forced' }), sid, 'forced')).toBeNull();
+    expect(rebootStartedOf(ok(), '', 'forced')).toBeNull();
+    expect(rebootStartedOf({ data: null }, sid, 'forced')).toBeNull();
+    expect(rebootStartedOf(null, sid, 'forced')).toBeNull();
   });
 });
 
@@ -90,6 +130,7 @@ describe('refusalOf', () => {
     expect(refusalOf('SERVER_NOT_READY', 409)).toBe('notReady');
     expect(refusalOf('Forbidden', 403)).toBe('generic');
     expect(refusalOf(undefined, undefined)).toBe('generic');
+    expect(refusalOf('SERVER_REBOOT_NOT_STARTED', 409)).toBe('notStarted');
   });
 });
 
@@ -123,14 +164,14 @@ describe('waitParts', () => {
 
 describe('cooldown of a command', () => {
   it('is the API\'s spacing between runs when it is a positive number, otherwise none', () => {
-    const l = commandsOf(list([cmd({ cooldown_seconds: 300 }), cmd({ id: ID(2), slug: 'a', cooldown_seconds: 0 }), cmd({ id: ID(3), slug: 'b', cooldown_seconds: '5' }), cmd({ id: ID(4), slug: 'c' })]));
+    const l = commandsOf(list([cmd({ cooldown_seconds: 300 }), cmd({ id: ID(2), slug: 'a', cooldown_seconds: 0 }), cmd({ id: ID(3), slug: 'b', cooldown_seconds: '5' }), cmd({ id: ID(4), slug: 'c' })]), SID);
     expect(l?.commands.map((c) => c.cooldownS)).toEqual([300, null, null, null]);
   });
 });
 
 describe('commandsOf rate fields', () => {
   it('keeps a whole daily limit above zero and nothing else', () => {
-    const l = commandsOf(list([cmd({ rate_limit_per_day: 1 }), cmd({ id: ID(2), slug: 'b', rate_limit_per_day: null }), cmd({ id: ID(3), slug: 'c', rate_limit_per_day: 0 }), cmd({ id: ID(4), slug: 'd', rate_limit_per_day: 2.5 }), cmd({ id: ID(5), slug: 'e', rate_limit_per_day: '3' }), cmd({ id: ID(6), slug: 'f' })]));
+    const l = commandsOf(list([cmd({ rate_limit_per_day: 1 }), cmd({ id: ID(2), slug: 'b', rate_limit_per_day: null }), cmd({ id: ID(3), slug: 'c', rate_limit_per_day: 0 }), cmd({ id: ID(4), slug: 'd', rate_limit_per_day: 2.5 }), cmd({ id: ID(5), slug: 'e', rate_limit_per_day: '3' }), cmd({ id: ID(6), slug: 'f' })]), SID);
     expect(l?.commands.map((c) => c.perDay)).toEqual([1, null, null, null, null, null]);
   });
 });

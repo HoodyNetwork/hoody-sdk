@@ -6,7 +6,7 @@ import { computerHandle, filterComputer, hostEnv, isFramed, useAgentScopeFacts, 
 import { AgentHint, Button, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
-import { shownOf, useApi, useComputers, useNotes } from './data';
+import { shownOf, useApi, useComputers, useLinkedComputer, useNotes } from './data';
 import { useInFlight, useNotesKept } from './holds';
 import { ID, agentCommand, clean, emptyIsError, emptyKinds, emptyNoneYet, emptyOpenTarget, emptyWays, isDenied, noteLink, noteUrl, type EmptyWay } from './logic';
 import { DeleteNote } from './parts/DeleteNote';
@@ -37,8 +37,21 @@ function NotesBody() {
   // the table and its groups stay the shown computers'.
   const [selParam] = useSearchParam('sel');
   const selCid = selParam?.split('~')[0];
-  const extra = useMemo(() => (selCid && !shown.some((c) => c.id === selCid) ? computers.data?.find((c) => c.id === selCid) : undefined), [selCid, shown, computers.data]);
+  // The list's first page holds at most 100 computers: a linked one past it is found by reading the later pages.
+  const linked = useLinkedComputer(selCid, computers.data);
+  const extra = selCid && !shown.some((c) => c.id === selCid) ? linked.computer : undefined;
   const read = useMemo(() => (extra ? [...shown, extra] : shown), [shown, extra]);
+  // The linked computer as the newest render has it: a Refresh's page 1 can answer after the linked page brought a new row.
+  const extraNow = useRef(extra);
+  extraNow.current = extra;
+  // The computers read for a list `all`: its shown ones, and the linked computer past them (as `read` is built), taken
+  // when that list answers, so the set it names is the one the page shows then.
+  const readOf = (all: readonly Computer[]): Computer[] => {
+    const next = shownOf(all);
+    const x = extraNow.current;
+    if (!x || next.some((c) => c.id === x.id)) return next;
+    return [...next, all.find((c) => c.id === x.id) ?? x];
+  };
   const notes = useNotes(read, api);
   const go = useGo();
   const boardAdd = useBoardAddEntry();
@@ -57,16 +70,22 @@ function NotesBody() {
   // The note Delete was pressed on, captured then (its computer, notebook, id and title): the dialog and the delete are its own.
   const [removing, setRemoving] = useState<RemoveTarget | null>(null);
 
-  const byId = useMemo(() => new Map((computers.data ?? []).map((c) => [c.id, c])), [computers.data]);
+  const byId = useMemo(() => new Map([...(computers.data ?? []), ...(extra ? [extra] : [])].map((c) => [c.id, c])), [computers.data, extra]);
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
     for (const c of shown) {
       const l = notes.loads[c.id];
       if (l?.state !== 'ok') continue;
-      for (const n of l.recent.items) out.push({ id: `${c.id}~${n.id}`, computerId: c.id, computer: c.name, userId: l.me.userId, note: n, title: n.title, section: n.section, at: n.at });
+      for (const n of l.recent.items) {
+        const id = `${c.id}~${n.id}`;
+        // The note this page just proved keeps the person's id its create went out under when a list read then holds
+        // it: a recovered hold may belong to another notebook than the one the computer reports now, and the open
+        // frame (and the row's Open) must not move to that notebook's user.
+        out.push({ id, computerId: c.id, computer: c.name, userId: fresh?.id === id ? fresh.userId : l.me.userId, note: n, title: n.title, section: n.section, at: n.at });
+      }
     }
     return out;
-  }, [shown, notes.loads]);
+  }, [shown, notes.loads, fresh]);
 
   const placeOf = (c: Computer | undefined) => {
     const l = c ? notes.loads[c.id] : undefined;
@@ -371,7 +390,7 @@ function NotesBody() {
         // Notes cannot find the notebook: nothing is known about the note. The computer's notes are read again.
         notes.reload(target.computer);
         showToast({ title: t('toast.deleteNoNotebook', { note }), tone: 'info' });
-      } else if (end === 'there') showToast({ title: t('toast.deleteThere', { note }), tone: 'info' });
+      }
       // A refusal the attempt record judged definite (remove.ts: an unknown answer never ends a record), so it is never
       // shown as "may have gone through" (change: false). Try again opens the question again; it sends nothing itself.
       else showErrorToast(t('toast.deleteFailed', { note }), a.err, { retry: { label: t('action.tryAgain'), onAction: () => { setRemoving(target); } }, change: false });
@@ -403,7 +422,9 @@ function NotesBody() {
     const [cid = '', nid = '', ...rest] = id.split('~');
     const c = byId.get(cid);
     const l = c ? notes.loads[cid] : undefined;
-    const userId = l?.state === 'ok' ? l.me.userId : fresh?.id === id ? fresh.userId : undefined;
+    // A note this page just proved (created, or a held create Check again found) opens with the id its create went out
+    // under, never the computer's current notebook's: a recovered hold may belong to another notebook.
+    const userId = fresh?.id === id ? fresh.userId : l?.state === 'ok' ? l.me.userId : undefined;
     if (rest.length || !c || !ID.test(nid) || userId === undefined) return undefined;
     const title = fresh?.id === id ? fresh.name : '';
     return { id, computerId: cid, computer: c.name, userId, note: { id: nid, title, section: '', at: null, hasBody: false }, title, section: '', at: null };
@@ -415,13 +436,13 @@ function NotesBody() {
   const selComputer = selRow ? byId.get(selRow.computerId) : undefined;
   const detail =
     selRow && selComputer ? (
-      <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} onOpenTab={() => openNote(selRow)} menu={actions(selRow).filter((a) => a === '-' || (a.id !== 'open' && a.id !== 'here'))} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} />
+      <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} projectId={selComputer.projectId} onOpenTab={() => openNote(selRow)} menu={actions(selRow).filter((a) => a === '-' || (a.id !== 'open' && a.id !== 'here'))} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} />
     ) : sel !== undefined ? (
       <NoteMissing
-        list={{ pending: !computers.data && !computers.isError, failed: !computers.data && computers.isError, error: computers.error }}
+        list={{ pending: (!computers.data && !computers.isError) || linked.pending, failed: (!computers.data && computers.isError) || linked.failed, error: !computers.data && computers.isError ? computers.error : linked.error }}
         computer={byId.get(sel.split('~')[0] ?? '')}
         load={notes.loads[sel.split('~')[0] ?? '']}
-        onRetryList={() => void computers.refetch()}
+        onRetryList={() => (!computers.data ? void computers.refetch() : linked.retry())}
         onRetry={() => { const c = byId.get(sel.split('~')[0] ?? ''); if (c) notes.reload(c); }}
       />
     ) : null;
@@ -445,7 +466,10 @@ function NotesBody() {
       label={t('table')}
       columns={columns}
       view={tableView}
-      onRefresh={() => notes.reloadAll()}
+      // Refresh reads the computer list again first: a computer started elsewhere since is read too, not skipped as stopped.
+      // A linked computer past the first page is read again by its own page: once that answers, a change of its state
+      // is a new set of computers, read then.
+      onRefresh={() => { linked.retry(); void notes.refresh(computers.refetch().then((r) => (r.data ? readOf(r.data) : undefined), () => undefined)); }}
       onRetry={() => (view.error ? void computers.refetch() : oneFailed && !failedAll ? notes.reload(oneFailed) : retry())}
       errorBody={view.error ? undefined : oneFailed && !failedAll ? oneLine(oneFailed) : emptyBody}
       {...(noMatch ? { noMatch } : {})}
@@ -506,9 +530,9 @@ function NotesBody() {
           onAdded={() => notes.reload(adding.c)}
           // Proven created, this dialog still on screen: it goes and the note opens beside the list, the way a row's
           // Open here opens one.
-          onCreated={(note) => {
+          onCreated={(note, userId) => {
             const id = `${adding.c.id}~${note.id}`;
-            setFresh({ id, userId: adding.me.userId, name: note.name });
+            setFresh({ id, userId, name: note.name });
             notes.reload(adding.c);
             setAdding(null);
             view.open(id);

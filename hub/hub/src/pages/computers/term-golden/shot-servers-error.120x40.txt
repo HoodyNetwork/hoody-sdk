@@ -7,8 +7,8 @@
  Demo                  │  / Search servers                                                    ↻ Refresh  … More actions
  Vault                 │
                        │
-On atlas ▾             │  ✗ Servers: This didn't load
- Programs              │  Try again
+On atlas ▾             │  ✗ Servers: The server had a problem. Try again in a moment.
+ Programs              │  Try again  ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

@@ -91,7 +91,7 @@ describe('the link tab: the Addresses table', () => {
     expect(within(d).getByRole('heading', { name: strings['connect.kind.openai'] })).toBeInTheDocument();
     expect(within(d).queryByRole('heading', { name: strings['connect.kind.mcp'] })).toBeNull();
     expect(d.textContent).toMatch(/https:\/\/[a-z-]+\.hoody\.bot\/v1\/chat\/completions/);
-    expect(d.textContent).not.toMatch(/hk_live/);
+    expect(d.textContent).not.toMatch(/EXAMPLEnotArealKey/);
     // the links question ends the drawer's one closed Why
     await userEvent.click(within(d).getByRole('button', { name: strings['door.why'] }));
     expect(within(d).getByRole('link', { name: strings['link.any.more'] })).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('the link tab: the Addresses table', () => {
     const shown = KINDS.filter((k) => within(d).queryByRole('heading', { name: strings[`connect.kind.${k}`] }) !== null);
     expect(shown).toEqual(want.examples);
     expect(within(d).queryByRole('button', { name: /QR/ }) !== null).toBe(want.qr);
-    expect(d.textContent).not.toMatch(/hk_live/);
+    expect(d.textContent).not.toMatch(/EXAMPLEnotArealKey/);
   });
 
   it('says there is no address when the link has none, and lists nothing to copy', async () => {

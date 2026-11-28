@@ -22,6 +22,12 @@
   "edit.title": "Edit __TITLE__",
   "edit.name": "Name",
   "edit.save": "Save",
+  "edit.close": "Close",
+  "edit.known": "The answer to this rename never came, so it may have gone through.",
+  "edit.checkLine": "Check again reads the record again. It never sends the rename again.",
+  "edit.resultUnknown": "The record does not show this rename yet.",
+  "edit.resultUnread": "The record could not be read, so nothing is decided yet.",
+  "edit.stopLine": "Stop tracking unlocks the form. If the rename did go through, saving again repeats it.",
   "error.title": "Couldn't read this record",
   "error.body": "Check your connection, then try again."
 }

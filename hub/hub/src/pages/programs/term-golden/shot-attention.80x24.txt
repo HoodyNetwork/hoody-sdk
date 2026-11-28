@@ -10,7 +10,7 @@
  │ At a glance                                                               │█
  │ Kind       Your program                                                   │█
  │ State      Not working                                                    │█
- │ Restarts   Starts again whenever it stops                                 │▀
+ │ Restarts   Starts again whenever it ends                                  │▀
  │ Startup    [■ on ] Start with the computer                                │
  │ Last stop  Couldn't start · 15 minutes ago                                │
  └───────────────────────────────────────────────────────────────────────────┘

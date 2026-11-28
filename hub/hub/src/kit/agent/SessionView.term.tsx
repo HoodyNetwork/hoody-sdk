@@ -41,7 +41,7 @@ import termStrings from './SessionView.term.strings.en.json';
 
 export type { ConvStop, SessionViewProps, TurnMenu } from './SessionView';
 
-interface RowCtx { source: ConversationSource; onTakeBack?: (text: string) => void; takeBackFiles?: boolean; agentUrl?: string }
+interface RowCtx { source: ConversationSource; onTakeBack?: (text: string) => void; takeBackFiles?: boolean }
 const LABEL: Record<RowAction, 'sv.resend' | 'sv.retry' | 'sv.edit' | 'sv.remove' | 'sv.checkAgain'> = { resend: 'sv.resend', retry: 'sv.retry', takeBack: 'sv.edit', editQueued: 'sv.edit', withdraw: 'sv.remove', check: 'sv.checkAgain' };
 /** The source method and capability each row action goes through (the web's table): Edit on a queued message asks the agent to
  *  take it back, as Remove does; Check again only reads the row back. */
@@ -136,7 +136,7 @@ function Block({ b, turnMenu, row, onReview }: { b: ConvBlock; turnMenu?: TurnMe
       // A turn whose outcome is not known: Check again reads the chat again (never sends), on an active source that can.
       const src = row.source;
       const recheck = b.recheck && isActive(src) ? src.recheckOutcome : undefined;
-      const go = b.link ?? (b.agentApp && row.agentUrl ? { label: b.agentApp, href: row.agentUrl } : null);
+      const go = b.link;
       if (!recheck && !go) return line;
       return (
         <Box dir="column" shrink={0}>
@@ -199,7 +199,7 @@ interface View { top: number; h: number; w: number; max: number }
 const READ_MAX: Partial<Record<SessionViewProps['size'], number>> = { xl: 100, xxl: 110 };
 const READ_DEFAULT = 95;
 
-export const SessionView: typeof Web.SessionView = ({ source, size, agentUrl = '', typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop }: SessionViewProps) => {
+export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop }: SessionViewProps) => {
   const t = useStrings(strings);
   const tj = useStrings(jumpStrings);
   const tt = useStrings(termStrings);
@@ -348,13 +348,15 @@ export const SessionView: typeof Web.SessionView = ({ source, size, agentUrl = '
   const phase: TurnPhase = phaseRead.k === 'idle' && stop ? { k: 'working' } : phaseRead;
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const reading = nothing && snap.facts.state === 'loading';
-  const row: RowCtx = { source, onTakeBack, takeBackFiles, agentUrl };
+  const row: RowCtx = { source, onTakeBack, takeBackFiles };
   const gateCard = (g: GateEntry) => {
     const action = g.gate.kind === 'confirm' ? 'decide' : 'answer';
     const cap = source.can(action);
     const unavailable = cap.ok ? undefined : why(cap);
     const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a).ok;
     const checkCap = source.can('check');
+    // The attempt Stop tracking frees: the one there when the card is drawn (engine tok); the card asks first.
+    const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
     return (
       <GateCard
         gate={g.gate}
@@ -366,13 +368,13 @@ export const SessionView: typeof Web.SessionView = ({ source, size, agentUrl = '
         held={g.held}
         helper={g.helper ? { name: g.helperName ?? '' } : false}
         unavailable={unavailable}
-        agentUrl={agentUrl}
         typing={typing}
         onDecide={(choice, reason) => { if (may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
         onAnswer={(a) => { if (may(action)) void (source as ActiveSource).answer(g.ref, a); }}
         onCheck={() => { if (may('check')) void (source as ActiveSource).check({ key: g.key, kind: 'decision' }); }}
         checkUnavailable={checkCap.ok ? undefined : why(checkCap)}
-        onDismiss={active && (source as ActiveSource).canDismiss(g.ref) ? () => { (source as ActiveSource).dismissDecision(g.ref); } : undefined}
+        onDismiss={dismissTok !== false ? () => { (source as ActiveSource).dismissDecision(g.ref, dismissTok); } : undefined}
+        dismissAttempt={dismissTok !== false ? `${g.key}:${dismissTok}` : undefined}
       />
     );
   };

@@ -1,0 +1,17 @@
+{
+  "title": "Trabajo en curso",
+  "label": "Transferencias",
+  "col.item": "Elemento",
+  "col.progress": "Progreso",
+  "col.state": "Estado",
+  "state.running": "Descargando",
+  "state.done": "Listo",
+  "row.photos": "photos-2026.zip",
+  "row.backup": "backup.tar",
+  "row.notes": "notes.md",
+  "row.report": "report-q3.pdf",
+  "row.video": "a-very-long-video-file-name-from-the-trip-to-the-mountains.mp4",
+  "sub.photos": "Desde la computadora de copias de seguridad",
+  "sub.video": "Guardado en Descargas de la computadora compartida del estudio, junto a las copias anteriores del mismo viaje",
+  "sub.notes": "Compartido"
+}

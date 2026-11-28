@@ -1,5 +1,5 @@
 // The footer of a drawer whose change may have gone through: the action is gone, Check again only reads the
-// state back (C9). Nothing is ever sent a second time from here. Any other way out (Stop tracking, Sign in again)
+// state back. Nothing is ever sent a second time from here. Any other way out (Stop tracking, Sign in again)
 // sits on the drawer's pending banner, so the foot holds Close and its one primary only.
 import { Button, useStrings } from '@kit';
 import strings from '../strings.en.json';

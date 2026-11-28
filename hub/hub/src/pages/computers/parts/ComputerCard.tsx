@@ -64,7 +64,7 @@ export function ComputerCard(p: ComputerCardProps) {
   // The one start button the state offers, as the table's Actions column: Restart when failed, Start or Resume when
   // stopped or paused; nothing while a press is held.
   const startOp = held ? undefined : allowedOps(c, p.caps).find((o) => o === 'start' || o === 'resume' || (bad && o === 'restart'));
-  // realm_ids absent: the list did not say which realms (unknown, never "No realm"); [] is a known none (C9).
+  // realm_ids absent: the list did not say which realms (unknown, never "No realm"); [] is a known none.
   const known = Array.isArray(c.realm_ids);
   const ids = c.realm_ids ?? [];
   const realmOf = (id: string) => p.realms?.find((r) => r.id === id);

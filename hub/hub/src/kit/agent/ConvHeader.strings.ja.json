@@ -1,0 +1,18 @@
+{
+  "head.untitled": "新規チャット",
+  "head.back": "チャット一覧に戻る",
+  "head.details": "詳細",
+  "head.detailsClose": "詳細を閉じる",
+  "head.status.loading": "読み込み中",
+  "head.status.idle": "待機中",
+  "head.status.running": "実行中",
+  "head.status.needs": "対応待ち",
+  "head.status.paused": "一時停止中",
+  "head.status.closed": "終了",
+  "head.status.unreachable": "接続できません",
+  "head.runsOn": "実行先",
+  "head.change": "変更",
+  "head.model": "モデル：{{name}}。モデルや思考レベルを変更",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "このチャットの実行場所"
+}

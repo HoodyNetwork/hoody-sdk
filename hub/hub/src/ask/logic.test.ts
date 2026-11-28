@@ -40,74 +40,11 @@ describe('identifiers come from caller-supplied random bytes', () => {
   });
 });
 
-// ── prompt ───────────────────────────────────────────────────────────────────
-describe('the recipes are fixed English plus one language line', () => {
-  const N = 'k3x9q2m7ab';
-  test('dashboard: the agreed snapshot of real computers, exact text', () => {
-    expect(L.prompt('dashboard', { nonce: N, lang: 'de', realm: 'global' })).toBe([
-      'Build a one-page HTML dashboard of my Hoody computers in my account.',
-      'Title it "My computers".',
-      '',
-      'Read my computer list once, now. Embed only these four fields per computer: its',
-      'display name, its current state, its size and its server region. No other field',
-      'goes into the script\'s data or the page: no server or host names, computer, project',
-      'or realm IDs, addresses, links to my computers or their programs, tokens, keys,',
-      'passwords or email addresses. Show the time of this snapshot.',
-      '',
-      'The page must be static HTML: it must not call the Hoody API, read credentials or',
-      'load anything from the network when it is opened.',
-      '',
-      'Publish it with Hoody Exec instance 1 on this computer as a new script at',
-      `api/hoody-start-${N}/dashboard.js, answering at`,
-      `/api/hoody-start-${N}/dashboard. Use the default serverless mode.`,
-      'The script must return the finished page as one string that starts with',
-      '<!DOCTYPE html>; Exec serves that as text/html. Do not return an object such as',
-      '{status, headers, body}: Exec sends any returned object as JSON.',
-      'Do not replace existing files or services, and do not change link permissions.',
-      '',
-      'Check that the link answers with Content-Type text/html and shows the page itself, not JSON.',
-      'If you cannot finish, explain what remains.',
-      'End your final reply with the full HTTPS link on its own line.',
-      'Reply in German.',
-    ].join('\n'));
-  });
-  test('a named realm is never stated: the session is bound to it, and the page must carry no realm id', () => {
-    expect(L.prompt('dashboard', { nonce: N, lang: 'en', realm: R1 })!.split('\n')[0])
-      .toBe("Build a one-page HTML dashboard of my Hoody computers in this session's realm.");
-  });
-  test('no built prompt contains a 24-hex id, for any recipe, realm or language', () => {
-    for (const id of ['dashboard', 'hello']) for (const realm of ['global', R1, R2]) for (const lang of ['en', 'de', 'ar', 'zht']) {
-      const p = L.prompt(id, { nonce: N, lang, realm })!;
-      expect(p, `${id} ${realm} ${lang}`).not.toMatch(/[0-9a-f]{24}/i);
-    }
-  });
-  test('hello: a greeting endpoint with no account data', () => {
-    const p = L.prompt('hello', { nonce: N, lang: 'ar', realm: R1 })!;
-    expect(p).toContain(`/api/hoody-start-${N}/hello. Use the default serverless mode.`);
-    expect(p).toContain('Do not include tokens, keys, passwords, account details, server or host names,');
-    expect(p).toContain('The script must return the finished page as one string that starts with\n<!DOCTYPE html>;');
-    expect(p).toContain('Exec sends any returned object as JSON.');
-    expect(p.endsWith('\nReply in Arabic.')).toBe(true);
-  });
-  test('an unknown locale is English; the language never comes from free text', () => {
-    expect(L.prompt('hello', { nonce: N, lang: 'xx', realm: 'global' })!.endsWith('Reply in English.')).toBe(true);
-    expect(L.prompt('hello', { nonce: N, lang: '__proto__', realm: 'global' })!.endsWith('Reply in English.')).toBe(true);
-    expect(L.prompt('hello', { nonce: N, lang: 'zht', realm: 'global' })!.endsWith('Reply in Traditional Chinese.')).toBe(true);
-  });
-  test('a bad nonce, recipe or realm builds no prompt', () => {
-    expect(L.prompt('dashboard', { nonce: 'ABC', lang: 'en', realm: 'global' })).toBeNull();
-    expect(L.prompt('dashboard', { nonce: N + '/x', lang: 'en', realm: 'global' })).toBeNull();
-    expect(L.prompt('nope', { nonce: N, lang: 'en', realm: 'global' })).toBeNull();
-    expect(L.prompt('hello', { nonce: N, lang: 'en', realm: 'all' })).toBeNull();
-    expect(L.prompt('toString', { nonce: N, lang: 'en', realm: 'global' })).toBeNull();
-  });
+// ── recipes (older stored records) and the custom message ─────────────────────
+describe('the recipe ids of older stored records, and the custom message', () => {
   test('only the dashboard needs the publication acknowledgement', () => {
     expect(L.RECIPES.dashboard.ack).toBe(true);
     expect(L.RECIPES.hello.ack).toBe(false);
-  });
-  test('recipe paths are namespaced by the nonce', () => {
-    expect(L.recipePath('dashboard', N)).toBe(`/api/hoody-start-${N}/dashboard`);
-    expect(L.recipePath('hello', 'bad')).toBeNull();
   });
   test('a custom message: non-blank, at most 4000 code points, otherwise unchanged', () => {
     expect(L.checkText('  ')).toBe('EMPTY');
@@ -152,7 +89,9 @@ describe('readiness: the contract first, then the login', () => {
   });
   test('another account blocks and is never replaced', () => {
     expect(L.readiness(version(), status({ account_id: '9999' }), ACCT).state).toBe('otherAccount');
-    expect(L.readiness(version(), status({ account_id: 9999 }), ACCT).state).toBe('otherAccount');
+    // A numeric id is unreadable (core/agent-status.ts, the agreement in app/agent-login.agreement.test.ts): it still blocks,
+    // as 'identity', and is never offered a sign-in.
+    expect(L.readiness(version(), status({ account_id: 9999 }), ACCT).state).toBe('identity');
     // A rejected login of another account still blocks: bootstrap would be agent_login_conflict.
     expect(L.readiness(version(), status({ account_id: '9999', last_error: { credential_rejected: true } }), ACCT).state).toBe('otherAccount');
   });
@@ -776,13 +715,13 @@ describe('reducer: replay and reload', () => {
 describe('result link: the exact exec host and recipe path, last line only', () => {
   const project = { id: 'p1' };
   const container = { id: 'c-77', server_name: 'n2' };
-  const host = L.execHost(project, container, 'computers.hoody.test', G);
+  const host = L.execHost(project, container, 'computers.cloud.test', G);
   const path = '/api/hoody-start-k3x9q2m7ab/dashboard';
   const url = `https://${host}${path}`;
   const expect_ = { host, path };
   test('the exec-1 host of the captured computer', () => {
-    expect(host).toBe('p1-c-77-exec-1.n2.computers.hoody.test');
-    expect(L.execHost(project, { ...container, server_name: 'n2.evil' }, 'computers.hoody.test', G)).toBe('');
+    expect(host).toBe('p1-c-77-exec-1.n2.computers.cloud.test');
+    expect(L.execHost(project, { ...container, server_name: 'n2.evil' }, 'computers.cloud.test', G)).toBe('');
     expect(L.execHost(project, container, 'localhost', G)).toBe('');
   });
   test('accepted on the last nonempty line, alone or wrapped once', () => {
@@ -878,6 +817,8 @@ describe('error views never invent an outcome', () => {
     for (const reason of ['notThisBox', 'computerLogin', 'refused'] as const) expect(key({ kind: 'refused', reason })).toBe('ask.signFail');
     expect(key({ kind: 'notAllowed', reason: 'shared' })).toBe('ask.signShared');
     expect(key({ kind: 'notAllowed', reason: 'admin' })).toBe('ask.signAdmin');
+    expect(key({ kind: 'notAllowed', reason: 'notOwner' })).toBe('ask.signNotOwner');
+    expect(key({ kind: 'refused', reason: 'ownerUnread' })).toBe('ask.signOwnerUnread');
     expect(key({ kind: 'notAllowed', reason: 'otherAccount' })).toBe('ask.otherAccount');
   });
   test('failure codes', () => {
@@ -1279,5 +1220,55 @@ describe('Approve automatically failure notes promise no asking', () => {
       expect(S[k]).not.toMatch(/\b(asks?|ask you)( you)? (before|first)\b/i);
       expect(S[k]).toMatch(/when an action needs you/);
     }
+  });
+});
+
+describe('the agent is signed in to another account', () => {
+  const REPL = { name: 'replace_dead_login', supported: true, available: true };
+  const withCap = () => { const v = version() as { capabilities: unknown[] }; return { ...v, capabilities: [...v.capabilities, REPL] }; };
+  it('readiness says whether the agent can replace it and whether Hoody refused it', () => {
+    // An agent without the capability (an older agent): today's refusal.
+    expect(L.readiness(version(), status({ account_id: '9999', source: 'stored', last_error: { credential_rejected: true } }), ACCT)).toEqual({ state: 'otherAccount', replace: false, rejected: true });
+    // The capability listed but not available (the agent's sign-in route is switched off): the same.
+    const off = { ...(version() as object), capabilities: [...(version() as { capabilities: unknown[] }).capabilities, { ...REPL, available: false }] };
+    expect(L.readiness(off, status({ account_id: '9999', source: 'stored' }), ACCT)).toMatchObject({ state: 'otherAccount', replace: false });
+    expect(L.readiness(withCap(), status({ account_id: '9999', source: 'stored', last_error: { credential_rejected: true } }), ACCT)).toEqual({ state: 'otherAccount', replace: true, rejected: true });
+    expect(L.readiness(withCap(), status({ account_id: '9999', source: 'stored' }), ACCT)).toEqual({ state: 'otherAccount', replace: true, rejected: false });
+    // A sign-in set on the computer itself (the environment) is never replaced: not offered.
+    expect(L.readiness(withCap(), status({ account_id: '9999', source: 'env' }), ACCT)).toMatchObject({ replace: false });
+    expect(L.readiness(withCap(), status({ account_id: '9999' }), ACCT)).toMatchObject({ replace: false });
+  });
+  it('the view: an old agent, shared access and a shared computer are never offered the replace', () => {
+    const f: L0.OtherFacts = { replace: true, rejected: true, shared: false, offered: true, unsure: false, owner: 'mine' };
+    expect(L.otherLoginView(f)).toBe('dead');
+    expect(L.otherLoginView({ ...f, rejected: false })).toBe('maybe');
+    // Without the platform's word that the computer is this account's, never offered.
+    expect(L.otherLoginView({ ...f, owner: 'unknown' })).toBe('ownerUnread');
+    expect(L.otherLoginView({ ...f, rejected: false, owner: 'unknown' })).toBe('ownerUnread');
+    expect(L.otherLoginView({ ...f, replace: false })).toBe('old');
+    expect(L.otherLoginView({ ...f, shared: true, offered: false })).toBe('token');
+    expect(L.otherLoginView({ ...f, owner: 'other' })).toBe('shared');
+    expect(L.otherLoginView({ ...f, offered: false })).toBe('old');
+    expect(L.otherLoginView({ ...f, unsure: true })).toBe('unsure');
+    for (const v of ['old', 'token', 'shared', 'ownerUnread', 'live', 'notYours', 'computerLogin', 'unsure', 'failed'] as const) expect(L.offersReplace(v)).toBe(false);
+    for (const v of ['dead', 'maybe', 'notChecked'] as const) expect(L.offersReplace(v)).toBe(true);
+  });
+  it('what a press found (unknown is never "could not"; only a proof reopens)', () => {
+    expect(L.replaceView({ kind: 'signedIn' })).toEqual({ reopen: true });
+    expect(L.replaceView({ kind: 'stale' })).toEqual({ drop: true });
+    expect(L.replaceView({ kind: 'unknown' })).toEqual({ view: 'unsure' });
+    expect(L.replaceView({ kind: 'refused', reason: 'liveLogin' })).toEqual({ view: 'live' });
+    expect(L.replaceView({ kind: 'refused', reason: 'notThisBox' })).toEqual({ view: 'notYours' });
+    expect(L.replaceView({ kind: 'refused', reason: 'computerLogin' })).toEqual({ view: 'computerLogin' });
+    expect(L.replaceView({ kind: 'refused', reason: 'notChecked' })).toEqual({ view: 'notChecked' });
+    expect(L.replaceView({ kind: 'refused', reason: 'workRunning' })).toEqual({ view: 'workRunning' });
+    expect(L.offersReplace('workRunning')).toBe(true);
+    expect(L.replaceView({ kind: 'refused', reason: 'ownerUnread' })).toEqual({ view: 'ownerUnread' });
+    expect(L.replaceView({ kind: 'notAllowed', reason: 'notOwner' })).toEqual({ view: 'shared' });
+    expect(L.replaceView({ kind: 'notAllowed', reason: 'otherAccount' })).toEqual({ view: 'failed', why: 'ask.other.why.refused' });
+    expect(L.replaceView({ kind: 'notAllowed', reason: 'shared' })).toEqual({ view: 'token' });
+    expect(L.replaceView({ kind: 'notAllowed', reason: 'admin' })).toEqual({ view: 'failed', why: 'ask.other.why.admin' });
+    expect(L.replaceView({ kind: 'refused', reason: 'disabled' })).toEqual({ view: 'failed', why: 'ask.other.why.disabled' });
+    for (const reason of ['key', 'cancelled', 'busy', 'refused'] as const) expect(L.replaceView({ kind: 'refused', reason })).toMatchObject({ view: 'failed', again: true });
   });
 });

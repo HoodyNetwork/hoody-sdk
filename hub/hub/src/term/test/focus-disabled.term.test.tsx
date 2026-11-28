@@ -45,7 +45,7 @@ test('Tab goes on after a control that turned disabled', async () => {
   expect(log).toEqual(['B']);
   await tab(t);
   await enter(t);
-  // C, the control after B (before the fix: A, the first stop of the screen).
+  // C, the control after B, not A, the first stop of the screen.
   expect(log).toEqual(['B', 'C']);
   await tab(t);
   await enter(t);
@@ -62,7 +62,7 @@ test('Shift-Tab goes back from a control that turned disabled', async () => {
   expect(log).toEqual(['B']);
   await tab(t, true);
   await enter(t);
-  // A, the control before B (before the fix: C, the last stop of the screen).
+  // A, the control before B, not C, the last stop of the screen.
   expect(log).toEqual(['B', 'A']);
   t.renderer.destroy();
 });

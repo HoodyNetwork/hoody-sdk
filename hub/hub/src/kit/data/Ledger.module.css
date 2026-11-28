@@ -43,6 +43,11 @@
   font: var(--t-body-strong);
 }
 
+/* density="relaxed": each row gets a small step of air above and below. */
+.relaxed .row {
+  padding-block: var(--sp-2);
+}
+
 /* ShortcutTable: the keys in one column sized to the widest, so every label starts on one line. */
 .shortcuts {
   display: grid;
@@ -78,6 +83,11 @@
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* A saving row: the amount in the positive colour (its label and minus sign say it, so colour is not the only sign). */
+.ok .amount {
+  color: var(--hx-ok);
 }
 
 /* A shortfall row: the label and the amount in the warning colour, a warning mark before the label. */

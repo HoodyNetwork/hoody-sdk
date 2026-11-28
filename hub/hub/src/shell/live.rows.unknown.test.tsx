@@ -11,7 +11,7 @@ import { useShellData } from './context';
 import { LiveShellData } from './live';
 
 const row = (id: string, realm: string) => ({ id, name: id, status: 'running', project_id: 'p1', server_name: 'n1', realm_ids: [realm] });
-const elsewhereId = 'r-another-realm';
+const elsewhereId = 'e'.repeat(24); // a realm id (24 hex) other than the shown realm
 
 function Probe() {
   const d = useShellData();

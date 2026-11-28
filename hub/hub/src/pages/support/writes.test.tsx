@@ -13,7 +13,7 @@ import { identity, setIdentity } from '@core/ctx';
 import kit from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CREATE_LOCK, closeLock, replyLock } from './data';
+import { CREATE_LOCK, closeLock, replyLock, clearCloseWaits } from './data';
 import { T_OPEN, requestLog } from './fixtures';
 import { putPrefill, resetPrefillForTests } from './links';
 import page from './page';
@@ -24,6 +24,8 @@ const writes = () => requestLog.filter((r) => r.route === 'create' || r.route ==
 const keyOf = (r: (typeof requestLog)[number]) => (r.body as { client_key?: unknown } | undefined)?.client_key;
 
 beforeEach(() => {
+  // A busy close's wait is kept per account and ticket for the module's life: each test starts without one.
+  clearCloseWaits();
   const kept = readChanges();
   if (kept) writeChanges(kept.filter((r) => !r.id.startsWith(ATTEMPT_PREFIX)));
   resetAttempts();

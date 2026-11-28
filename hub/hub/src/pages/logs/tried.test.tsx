@@ -29,9 +29,9 @@ describe('what a row says happened', () => {
 });
 
 const snapOf = (code: string): Snapshot => ({ err: { code }, items: [{ kind: 'changes', k: 'c1', t: 0, row: {} }], v: {} } as unknown as Snapshot);
-const notes = (code: string, agent: string | null = null) => {
+const notes = (code: string) => {
   const onRetry = vi.fn();
-  render(<Notes t={t} snap={snapOf(code)} onRetry={onRetry} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} onAgentUrl={agent} />);
+  render(<Notes t={t} snap={snapOf(code)} onRetry={onRetry} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
   return onRetry;
 };
 
@@ -42,14 +42,9 @@ describe('the band over rows that stayed after a failed read', () => {
     expect(screen.getByText(table['st.updateSome']!)).toBeInTheDocument();
     expect(screen.queryByText(table['st.update']!)).toBeNull();
   });
-  it('private logs: the Agent app, not Try again', () => {
-    notes('private', 'https://agent.example/');
-    expect(screen.getByText(table['st.private'] + ' ' + table['st.restShown'])).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: table['act.agent'] })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: table['act.retry'] })).toBeNull();
-  });
-  it('private logs with no Agent address known: no button that changes nothing', () => {
+  it('private logs: no button that changes nothing (no Try again, no way out of the Hub)', () => {
     notes('private');
+    expect(screen.getByText(table['st.private'] + ' ' + table['st.restShown'])).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
@@ -58,7 +53,7 @@ describe('offline', () => {
   afterEach(cleanup);
   it('offers Try again and promises nothing by itself', async () => {
     const onRetry = vi.fn();
-    render(<StateBox t={t} err={{ code: 'offline' }} onRetry={onRetry} onAgentUrl={null} />);
+    render(<StateBox t={t} err={{ code: 'offline' }} onRetry={onRetry} />);
     expect(table['st.offline']).not.toMatch(/show again/);
     screen.getByRole('button', { name: table['act.retry'] }).click();
     expect(onRetry).toHaveBeenCalledTimes(1);

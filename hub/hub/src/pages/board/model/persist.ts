@@ -31,13 +31,16 @@
 //     of the same Board already has (slot order) gets legacyTid(board, slot): the same on every load, so a Board written
 //     without ids still gives each tile one stable id. A tid on two Boards is left as read (the cross-Board
 //     move resolves it). Recents never keep one. Board.at is kept only as a non-negative integer.
+//   - An Agent app tile an earlier Hub stored ({program: 'agent', project, computer, session, …}) is read as a retired
+//     tile (boards.ts RetiredTile: its view and options are not kept) and written back in that stored shape, so it stays
+//     until the person removes it or starts a conversation in its place. Recents never keep one.
 //   - toStored(state) is what is written: the same shape (less dropped), so read(write(x)) is x less dropped.
 import { botIdOk, botRealmOk } from '@core';
 import { CATALOG as CAT, isTileProgram } from '../embed/catalog';
 import { storableParams } from '../embed/options';
 import { routeOk } from '../links';
 import { parseMode } from '../scroll/mode';
-import { GONE_MAX, MAX_BOARDS, MAX_SLOTS, RECENTS_MAX, TID, cleanName, forKeyOk, freshRealm, isProgramTile, tileWithTid, webUrl, type Board, type BoardFor, type BotTile, type PortTile, type Rand, type RealmBoards, type Tile, type TileRef } from './boards';
+import { GONE_MAX, MAX_BOARDS, MAX_SLOTS, RECENTS_MAX, TID, cleanName, forKeyOk, freshRealm, isProgramTile, isRetiredTile, tileWithTid, webUrl, type Board, type BoardFor, type BotTile, type PortTile, type Rand, type RealmBoards, type RetiredTile, type Tile, type TileRef } from './boards';
 import { RATIO_MAX, RATIO_MIN, slots, type Node } from './tree';
 import { sshOf, type Ssh } from '../sshRules';
 
@@ -68,8 +71,13 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 /** The computer id a stored tile names: `computer` (written now), else `container` (a tile an older Hub wrote). When a
  *  tile carries both, the new spelling wins. */
 const computerOf = (v: Record<string, unknown>): unknown => (v.computer !== undefined ? v.computer : v.container);
-/** A tile as it is written: the id under `computer`, last (the order the stored bytes have always had). */
+/** A tile as it is written: the id under `computer`, last (the order the stored bytes have always had); a retired tile
+ *  in the shape it was stored in ({program: 'agent', …}). */
 const wireTile = <T extends object>(t: T): T => {
+  if (isRetiredTile(t as unknown as Tile)) {
+    const r = t as unknown as RetiredTile;
+    return { project: r.project, program: r.retired, session: r.session, ...(r.name ? { name: r.name } : {}), ...(r.tid ? { tid: r.tid } : {}), computer: r.computer } as unknown as T;
+  }
   if (!('computer' in t)) return t;
   const { computer, ...rest } = t as T & { computer: unknown };
   return { ...rest, computer } as unknown as T;
@@ -118,7 +126,7 @@ export function legacyTid(board: string, slot: string, taken: ReadonlySet<string
 /** One stored tile of any kind (program first, so a program tile carrying a stray url stays a program tile), or null. */
 export function parseTile(v: unknown): Tile | null {
   if (!isObj(v)) return null;
-  if ('program' in v) return parseProgramTile(v);
+  if ('program' in v) return v.program === 'agent' ? parseRetiredTile(v) : parseProgramTile(v);
   if ('url' in v) {
     const url = typeof v.url === 'string' ? webUrl(v.url) : null;
     return url ? { url, ...nameOf(v) } : null;
@@ -141,6 +149,17 @@ export function parseBotTile(v: Record<string, unknown>): BotTile | null {
   if (typeof project !== 'string' || !LABEL.test(project) || typeof computer !== 'string' || !LABEL.test(computer)) return null;
   if (!botRealmOk(realm) || !botIdOk(bot)) return null;
   const t: BotTile = { project, computer, realm, bot };
+  return { ...t, ...nameOf(v) };
+}
+
+/** An Agent app tile an earlier Hub stored ({program: 'agent', project, computer, session, name?}), as a retired tile, or
+ *  null when its computer or session is not one a program tile may name. */
+export function parseRetiredTile(v: Record<string, unknown>): RetiredTile | null {
+  const { project, session } = v;
+  const computer = computerOf(v);
+  if (typeof project !== 'string' || !LABEL.test(project) || typeof computer !== 'string' || !LABEL.test(computer)) return null;
+  if (typeof session !== 'number' || !Number.isInteger(session) || session < 1 || session > 65535) return null;
+  const t: RetiredTile = { project, computer, retired: 'agent', session };
   return { ...t, ...nameOf(v) };
 }
 

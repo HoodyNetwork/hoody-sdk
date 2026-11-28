@@ -28,7 +28,7 @@ import strings from './strings.en.json';
 export function stopFor(snap: Snapshot, onPress: () => void, bar = false): { busy: boolean; unknown?: boolean; onPress: () => void } | null {
   const t0 = C.current(snap.conv);
   if (!t0 || !C.running(t0) || !t0.s.turnId || (bar && snap.catchingUp)) return null;
-  // A Stop whose answer was lost stays held (never sent again), and the bar does not say the turn is stopping (C9).
+  // A Stop whose answer was lost stays held (never sent again), and the bar does not say the turn is stopping.
   return t0.s.stopUnsure ? { busy: true, unknown: true, onPress } : { busy: !!t0.s.stopping, onPress };
 }
 

@@ -8,7 +8,8 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { useEffect, useState } from 'react';
 import { ComputerMark } from '../data/ComputerMark';
-import { CellLines, checkAgainAction, ProgressCell, progressFit, UnknownCell, type Progress } from '../data/cells';
+import { CellLines, checkAgainAction, MarkCell, ProgressCell, progressFit, UnknownCell, type Progress } from '../data/cells';
+import { Icon } from '../icons';
 import { DataTable } from '../data/DataTable';
 import { RowNote, StatusPill, Tag } from '../data/Display';
 import { AnatomySection } from '../layouts/anatomy/Section';
@@ -49,7 +50,8 @@ export function WorkCellsPieces() {
         const id = x.row.original.id;
         return (
           <CellLines>
-            {t(x.row.original.item)}
+            {/* MarkCell: a leading mark in a fixed gutter (the finished row's tick), the name cut after it. */}
+            {id === 'done' ? <MarkCell mark={<Icon name="check" size="sm" />}>{t(x.row.original.item)}</MarkCell> : t(x.row.original.item)}
             {id === 'photos' && <RowNote>{t('sub.photos')}</RowNote>}
             {id === 'video' && <RowNote cut>{t('sub.video')}</RowNote>}
             {id === 'notes' && <Tag>{t('sub.notes')}</Tag>}

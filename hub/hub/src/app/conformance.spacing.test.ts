@@ -23,9 +23,15 @@ const tsx = read((f) => owned(f) && f.endsWith('.tsx') && !/\.(test|spec)\.tsx$/
 const css = read((f) => owned(f) && f.endsWith('.css'));
 
 // Rows: "<file> <what>" (a space between them) as the failure names them, without the line (lines move).
-const ALLOWED_KIT_PAD = new Set<string>([]); // emptied once shell menus used role tokens
+const ALLOWED_KIT_PAD = new Set<string>([
+  // New realm's line keeps room at its end for the Realm limit number that sits over it (a control after the menu's items): the
+  // kit MenuItem has no end slot for a second control.
+  'shell/Switchers.module.css .itemCap padding',
+]);
 const ALLOWED_RAW = new Set([
   'shell/CommandPalette.module.css padding-block-start: 12vh', // the palette sits a fixed share down the screen, as kit Dialog does
+  // The room is the Realm limit number's own width: its character count (--cap-ch) in ch, plus tokens.
+  'shell/Switchers.module.css padding-inline-end: calc(var(--pad-row-x) + var(--cap-ch, 3) * 1ch + var(--sp-3))',
 ]);
 const ALLOWED_INLINE = new Set([
   'pages/logs/parts/LogList.tsx paddingBlockStart', // virtual list spacers: the height of the rows not drawn, above and below

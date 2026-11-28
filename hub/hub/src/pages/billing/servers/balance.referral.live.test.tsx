@@ -2,7 +2,7 @@
 // Renting or reserving a server spends Referral credit first, then the general wallet (the API checks
 // reward + balance), so the Market's "enough / short by"
 // compares the total with general + referral_credit. What is owed is never counted. A missing referral_credit counts
-// as 0, and so does one that is not a D.CC amount (never a guessed amount, C9); a missing general balance stays a
+// as 0, and so does one that is not a D.CC amount (never a guessed amount); a missing general balance stays a
 // failed read whatever Referral credit says. The select also keeps the split (general, referral) for the Detail's
 // two lines. Through the real core and the
 // page's own selector (the page fixtures answer after the selector, so they cannot prove it).
@@ -61,7 +61,7 @@ describe('market balance read: Referral credit', () => {
     expect(cents(await read({ general_balance: '5.00', referral_credit: '0.00', referral_credit_owed: '3.00' }))).toBe(500);
   });
 
-  it('missing_referral_counts_zero: an answer without referral_credit reads the general balance alone', async () => {
+  it('an answer without referral_credit reads the general balance alone', async () => {
     expect(JSON.parse(await read({ general_balance: '5.00' }))).toEqual({ general: 500, referral: 0, cents: 500 });
   });
 

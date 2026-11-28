@@ -7,7 +7,7 @@ import { CATALOG, isTileProgram, oneSession, startView, TILE_PROGRAMS, type Tile
 import type { EmbedValue } from './embed/build';
 import { storableParams, tileUrl } from './embed/options';
 import { SSH_HOST, SSH_USER } from './sshRules';
-import { cleanName, forKeyOk, webUrl, type ConvRef, type UrlTile } from './model/boards';
+import { cleanName, forKeyOk, webUrl, type ConvRef, type NewConvRef, type UrlTile } from './model/boards';
 
 export const links = {
   board: '/board',
@@ -98,6 +98,35 @@ export function parseConvTileUrl(url: string, origin: string): ConvRef | null {
  *  rules when not empty), or null when the reference has no link (convTileUrl). */
 export function convTile(origin: string, r: ConvRef, name?: string): UrlTile | null {
   const url = convTileUrl(origin, r);
+  if (!url) return null;
+  const label = name === undefined ? null : cleanName(name);
+  return { url, ...(label ? { name: label } : {}) };
+}
+
+/** A new conversation's Board tile address (not started yet): the Hub's New chat link for one computer and realm,
+ *  `<origin>/auth/home#/ai/new?computer=<handle>&realm=<realm>`. '' when the origin or a part is one the Board would not
+ *  keep (link nothing then). The tile starts its chat itself (parts/NewConvTile.tsx); it is never framed. */
+export function newConvTileUrl(origin: string, r: NewConvRef): string {
+  if (!originOk(origin) || !CONV_REALM.test(r.realm) || !HANDLE.test(r.computer) || LONE_SURROGATE.test(r.computer)) return '';
+  const url = `${origin}${HUB_PAGE}#/ai/new?${new URLSearchParams({ computer: r.computer, realm: r.realm }).toString()}`;
+  return webUrl(url) === url ? url : '';
+}
+
+/** The computer and realm a stored address names when it is exactly a new conversation's link on `origin`
+ *  (newConvTileUrl), else null. */
+export function parseNewConvTileUrl(url: string, origin: string): NewConvRef | null {
+  const head = `${origin}${HUB_PAGE}#/ai/new?`;
+  if (!originOk(origin) || !url.startsWith(head)) return null;
+  const p = new URLSearchParams(url.slice(head.length));
+  const computer = p.get('computer'), realm = p.get('realm');
+  if (computer === null || realm === null) return null;
+  const r: NewConvRef = { computer, realm };
+  return newConvTileUrl(origin, r) === url ? r : null;
+}
+
+/** A new conversation's Board tile on `origin`: the web tile {url, name?} of its link, or null when it has none. */
+export function newConvTile(origin: string, r: NewConvRef, name?: string): UrlTile | null {
+  const url = newConvTileUrl(origin, r);
   if (!url) return null;
   const label = name === undefined ? null : cleanName(name);
   return { url, ...(label ? { name: label } : {}) };
@@ -249,7 +278,7 @@ function boardKeyOf(k: unknown, label: unknown): BoardKey | null {
 }
 
 /** The Board putting one tile on its active Board, once: `/board?add=terminal-3&cid=<computer id>` (any tile program:
- *  agent-1, files-1, browser-2, notes-1…; a files tile on one folder or file adds `&open=folder|editor&at=<path>`, a
+ *  files-1, browser-2, notes-1…; a files tile on one folder or file adds `&open=folder|editor&at=<path>`, a
  *  notes tile on one page `&open=node&user=<user id>&node=<node id>`), or `/board?add=port-8080&cid=<computer id>&path=<route>` (no path for
  *  `/`), or `/board?add=terminal-new&cid=<computer id>` (a new terminal: the Board gives it the next free number,
  *  addNew.ts). The Board drops it from the address at once, then finds the computer by that exact id in the realm's

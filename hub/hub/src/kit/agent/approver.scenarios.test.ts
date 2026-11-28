@@ -86,6 +86,53 @@ describe('a renew answer for a capability retired meanwhile', () => {
     m.hide(); await flush();
     expect(d.sent.filter((x) => x.op === 'release' && x.keepalive === true && x.header === cap)).toHaveLength(1);
   });
+  it('pagehide then freeze, before the hide\'s own release settles: still ONE keepalive release for the capability', async () => {
+    await open();
+    const cap = capOf();
+    d.net.mode = 'hold';
+    m.hide(); await flush();
+    m.hide(); await flush();                                 // freeze follows pagehide
+    expect(d.sent.filter((x) => x.op === 'release' && x.header === cap)).toHaveLength(1);
+  });
+  it('an earlier ordinary release still gets its one keepalive on pagehide, and none more on the freeze after it', async () => {
+    const h = await open();
+    const cap = capOf();
+    d.net.mode = 'hold';
+    h.close(); await flush();                                // ordinary release in flight
+    m.hide(); await flush();
+    m.hide(); await flush();
+    expect(d.sent.filter((x) => x.op === 'release' && x.keepalive === true && x.header === cap)).toHaveLength(1);
+    expect(count('release', cap)).toBe(2);
+  });
+  it('a keepalive that failed covers nothing: the next page-end event of the same hide sends one again', async () => {
+    const h = await open();
+    const cap = capOf();
+    d.net.mode = 'hold';
+    h.close(); await flush();                                // ordinary release in flight
+    d.net.mode = 'timeout';
+    m.hide(); await flush();                                 // its keepalive goes out and is not answered
+    expect(d.sent.filter((x) => x.op === 'release' && x.keepalive === true && x.header === cap)).toHaveLength(1);
+    m.hide(); await flush();                                 // freeze after it
+    expect(d.sent.filter((x) => x.op === 'release' && x.keepalive === true && x.header === cap)).toHaveLength(2);
+  });
+  it('a later hide after the page came back covers a capability still held again, whatever the first hide sent', async () => {
+    const h = await open();
+    const cap = capOf();
+    d.net.mode = 'hold';
+    h.close(); await flush();                                // ordinary release in flight, never answered here
+    m.hide(); await flush();
+    m.show(); await flush();
+    m.hide(); await flush();
+    expect(d.sent.filter((x) => x.op === 'release' && x.keepalive === true && x.header === cap)).toHaveLength(2);
+  });
+  it('pagehide with a live capability whose release it starts sends ONE keepalive release for it, not two', async () => {
+    await open();
+    const cap = capOf();
+    d.net.mode = 'hold';                                     // the hide's own release stays in flight
+    m.hide(); await flush();
+    expect(count('release', cap)).toBe(1);
+    expect(d.sent.filter((x) => x.op === 'release' && x.header === cap).every((x) => x.keepalive === true)).toBe(true);
+  });
 });
 
 describe('falling demand while an acquire is in flight', () => {

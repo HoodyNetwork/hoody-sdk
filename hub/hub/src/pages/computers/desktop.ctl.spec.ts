@@ -63,7 +63,7 @@ for (const theme of ['light', 'dark'] as const) {
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${width}-${theme}.png` });
       };
       await gotoHub(page, '/computers?sel=atlas.00a1&tab=desktop', { theme });
-      // TRAP 4: the Hub's own theme, read back, not the browser's colour scheme.
+      // The Hub's own theme, read back, not the browser's colour scheme.
       await expect(page.locator('html')).toHaveAttribute('data-hx-theme', theme);
       await expect(page.locator('[data-desktop]')).toHaveAttribute('data-desktop', 'loaded', { timeout: 30_000 });
       await more(page).scrollIntoViewIfNeeded();

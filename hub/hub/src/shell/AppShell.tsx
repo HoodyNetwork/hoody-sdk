@@ -24,7 +24,7 @@ import { LiveShellData, SWITCH_SHOW_MS } from './live';
 import { RenameRealmsProvider } from './RenameRealms';
 import { PagesProvider, segment } from './pageLinks';
 import { focusShownTitle, ShellView, ShownPageWait } from './pageHost';
-import { CoreNotices } from './notices';
+import { CoreNotices, NoticeRow } from './notices';
 import { RealmWait, useRealmParam } from './realmParam';
 import { AlertRunner } from './notify/AlertRunner';
 import { OtpDialog } from './OtpDialog';
@@ -355,6 +355,12 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
         <a className={s.skip} href="#hub-main" inert={sheetOpen || drawerOpen} onClick={(e) => { e.preventDefault(); document.getElementById('hub-main')?.focus(); }}>
           {t('skipToContent')}
         </a>
+        {/* The notice row (announcement bars, else the soft-launch welcome band), drawn as the first row (above the top
+            bar and the sidebar), after the skip link, which stays the first stop; inert like the top bar under a phone's
+            sheet or drawer. */}
+        <div className={s.notice} inert={sheetOpen || drawerOpen}>
+          <NoticeRow hidden={focus} />
+        </div>
         <Sidebar
           pages={pages}
           collapsed={collapsed}

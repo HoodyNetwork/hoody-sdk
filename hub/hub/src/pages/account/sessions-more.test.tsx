@@ -1,4 +1,4 @@
-// Vitest: the Security summary reads the first page of sessions (50) only. Real accounts:
+// Vitest: the Security summary reads the first page of sessions (50) only. For example:
 // "49 other browsers or devices are signed in" beside a sessions list of 266. With more pages it says "N+".
 import { renderPage, screen } from '@app/testing';
 import { describe, expect, it } from 'vitest';

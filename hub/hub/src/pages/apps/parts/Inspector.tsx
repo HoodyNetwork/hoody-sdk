@@ -42,12 +42,13 @@ export interface InspectorProps {
   onCodeGone?: () => void;
 }
 
-/** The C9 banner of an unknown row, by what is unknown: an Open that may have gone through,
+/** The unknown-outcome banner of an unknown row, by what is unknown: an Open that may have gone through,
  *  a Stop that may have, or any other unconfirmed state. A row being read back (checking) shows none: its
  *  sentence says so, and nothing was asked of the computer that could have gone through. */
-function bannerOf(a: Pick<OpenApp, 'state' | 'code'>): 'launch' | 'stop' | 'act' | null {
+function bannerOf(a: Pick<OpenApp, 'state' | 'code'>): 'launch' | 'unread' | 'stop' | 'act' | null {
   if (a.state !== 'unknown' || a.code === 'checking') return null;
-  return a.code === 'start_unconfirmed' ? 'launch' : a.code === 'stop_unconfirmed' ? 'stop' : 'act';
+  // start_unread: no handle, nothing to read back; the banner offers no Check.
+  return a.code === 'start_unconfirmed' ? 'launch' : a.code === 'start_unread' ? 'unread' : a.code === 'stop_unconfirmed' ? 'stop' : 'act';
 }
 
 export function facts(t: T, a: OpenApp): Fact[] {
@@ -149,7 +150,7 @@ export function Inspector({ app: a, v, accessCode, busy, note, href, board, onPr
               {note}
             </p>
           ) : null}
-          {banner ? <OutcomeBanner kind="pending" title={ow && banner !== 'stop' ? ow : t(`outcome.${banner}.title`, { name: a.name })} body={t(`outcome.${banner}.body`)} onCheck={onCheck} checking={busy === 'check'} /> : null}
+          {banner ? <OutcomeBanner kind="pending" title={ow && banner !== 'stop' ? ow : t(`outcome.${banner}.title`, { name: a.name })} body={t(`outcome.${banner}.body`)} onCheck={banner === 'unread' ? undefined : onCheck} checking={busy === 'check'} /> : null}
           <Facts items={facts(t, a)} columns={2} />
           {a.command ? <CodeBlock label={t('insp.command')} code={a.command} lang="shell" prompt /> : null}
           {/* The Board, one row: its link for this app's place, or why the Board can't show it and the new-tab link. */}

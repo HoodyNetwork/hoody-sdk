@@ -12,9 +12,16 @@ export function passwordClasses(pw: string): number {
   return PASSWORD_CLASSES.filter((re) => re.test(pw)).length;
 }
 
+/** The server's lower bound, counted as its request check counts it: in characters (code points), so an emoji is one,
+ *  never in UTF-16 units. The checklist, the form check and the refusal reading (weakPasswordRefusal) all count it here. */
+export const PASSWORD_MIN_CHARS = 12;
+export function passwordLongEnough(pw: string): boolean {
+  return [...pw].length >= PASSWORD_MIN_CHARS;
+}
+
 /** The server rule mirrored for instant feedback: at least 12 characters, 3 of 4 classes. */
 export function isWeakPassword(pw: string): boolean {
-  return pw.length < 12 || passwordClasses(pw) < 3;
+  return !passwordLongEnough(pw) || passwordClasses(pw) < 3;
 }
 
 /** The server's upper bound: at most 72 UTF-8 bytes. Its schema's 128
@@ -53,7 +60,7 @@ export interface PasswordChecks {
 /** The live rules checklist of the password drawer. */
 export function passwordChecks(current: string, next: string, again: string): PasswordChecks {
   return {
-    length: next.length >= 12,
+    length: passwordLongEnough(next),
     classes: passwordClasses(next) >= 3,
     differs: next.length > 0 && next !== current,
     matches: next.length > 0 && next === again,
@@ -170,7 +177,7 @@ export function knownChannel(c: string | null | undefined): DeviceChannel | null
 /** A channel in a person's words: ssh and webssh are both "SSH". */
 const channelWord = (c: DeviceChannel, t: DeviceWords): string => t(`s.ch.${c === 'webssh' ? 'ssh' : c}` as const);
 
-/** Security history's "Through": the channel in the sessions table's words; null when the channel is not known. */
+/** Security history's "Through": the channel in the words used for sessions; null when the channel is not known. */
 export function historyChannel(c: string | null | undefined, t: DeviceWords): string | null {
   const ch = knownChannel(c?.trim());
   return ch ? channelWord(ch, t) : null;
@@ -415,7 +422,7 @@ export function weakPasswordRefusal(
   r: { outcome?: string; status?: number; code?: string },
   sent: { current: string; next: string; hasPassword: boolean | undefined },
 ): boolean {
-  return plainBadRequest(r) && sent.hasPassword === true && possiblePassword(sent.current) && [...sent.next].length >= 12;
+  return plainBadRequest(r) && sent.hasPassword === true && possiblePassword(sent.current) && passwordLongEnough(sent.next);
 }
 
 /** An address as a sentence names it when the whole one is already on the page: its first character and its domain. */
@@ -463,7 +470,7 @@ export function isQrImage(src: string): boolean {
   return /^data:image\/(png|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src);
 }
 
-// ── the lock on a 2FA change whose outcome is unknown (C9) ──────────────────
+// ── the lock on a 2FA change whose outcome is unknown ──────────────────
 
 export type OpState = 'sent' | 'pending';
 
@@ -609,11 +616,11 @@ export const NAME_MAX = 100;
 
 /**
  * Whether a refused display-name change is about the name itself. The change sends the name alone, already trimmed and
- * within its length, so its only 400s without a code are the server's two name refusals: a name with direction or
- * control characters, and a name that reads as an official Hoody identity. The codes are named for an API that sends
- * one (RESERVED_IDENTITY is the code its spec documents for the reserved name).
+ * within its length, so the server's name rule answers 400 NAME_NOT_ALLOWED (invisible or direction characters, a word
+ * mixing look-alike scripts, or a name that reads as Hoody or an official channel), and a plain 400 without a code can
+ * only be about the name too.
  */
-const NAME_CODES: readonly string[] = ['RESERVED_IDENTITY', 'ALIAS_RESERVED', 'ALIAS_INVALID_CHARS'];
+const NAME_CODES: readonly string[] = ['NAME_NOT_ALLOWED'];
 export function nameRefusal(r: { outcome?: string; status?: number; code?: string }): boolean {
   return plainBadRequest(r) || (r.outcome === 'failed' && r.code !== undefined && NAME_CODES.includes(r.code));
 }
@@ -690,6 +697,7 @@ export const KNOWN_EVENTS = [
   'email_changed',
   'email_change_reverted',
   'two_factor_undone',
+  'signup_disowned',
 ] as const;
 
 /** The page's own words for an event it knows, or null (the row then shows the event name as cleaned text). */
@@ -724,4 +732,16 @@ export function keySummary(key: string | null | undefined): KeySummary | null {
   const type = KEY_TYPES[kind];
   if (!type || !/^[A-Za-z0-9+/]+={0,3}$/.test(body)) return { type: '', tail: '', comment: '' };
   return { type, tail: body.replace(/=+$/, '').slice(-8), comment: rest.join(' ') };
+}
+
+// ── security history ────────────────────────────────────────────────────────
+
+const HISTORY_CHOICES = ['signins', 'all'] as const;
+export type HistoryChoice = (typeof HISTORY_CHOICES)[number];
+
+/** Which list the security history loads, read as its view reads its Sign-ins | Everything filter: the view's own URL
+ *  key, else (the filter's default) an older link's `?history=all`, else Sign-ins. */
+export function historyChoice(own: string | undefined, legacy: string | undefined): { which: HistoryChoice; fallback: HistoryChoice } {
+  const fallback: HistoryChoice = legacy === 'all' ? 'all' : 'signins';
+  return { which: HISTORY_CHOICES.includes(own as HistoryChoice) ? (own as HistoryChoice) : fallback, fallback };
 }

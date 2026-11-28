@@ -327,6 +327,7 @@ export function EndpointEdit({ providerId, onSaved }: { providerId: string; onSa
             readOnly={false}
             onCheck={check}
             onDismiss={stop}
+            attempt={shown.id}
             overlayId="ai-endpoint-edit-stop-tracking"
             note={still ? t('ep.stillNot') : undefined}
             inFlight={shown.inFlight}

@@ -248,7 +248,7 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     return d;
   };
 
-  it('(a)(f) a reinstalled computer shows Host reinstalled and the note; a rental-expired one its state, no note', async () => {
+  it('a reinstalled computer shows Host reinstalled and the note; a rental-expired one its state, no note', async () => {
     const d = await openTab('projectExpired');
     const rows = await rowsOf(d);
     expect(rows).toHaveLength(3);
@@ -262,7 +262,7 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     expect(f).not.toHaveTextContent(strings['pp.cx.by.none']);
   }, 40000);
 
-  it('(b) Delete only on the expired rows, for the owner; the live row keeps Access only', async () => {
+  it('Delete only on the expired rows, for the owner; the live row keeps Access only', async () => {
     const d = await openTab('projectExpired');
     const rows = await rowsOf(d);
     const a = byName(rows, 'atlas');
@@ -276,13 +276,13 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     }
   }, 40000);
 
-  it('(b) a member gets no Delete, not even on an expired row', async () => {
+  it('a member gets no Delete, not even on an expired row', async () => {
     const d = await openTab('projectExpiredMember');
     const rows = await rowsOf(d);
     for (const n of ['atlas', 'cedar', 'fjord']) expect((await menuOf(byName(rows, n))).some((x) => x.startsWith(deleteOf(n)))).toBe(false);
   }, 40000);
 
-  it('(c)(e)(h) Delete opens the page\'s one delete dialog, sends one base-host DELETE, and the tab reads again without it', async () => {
+  it('Delete opens the page\'s one delete dialog, sends one base-host DELETE, and the tab reads again without it', async () => {
     // cedar is the default computer and in no realm: neither stops its delete.
     const d = await openTab('projectExpired');
     const reads = projectListReads.length;
@@ -295,14 +295,14 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     await waitFor(async () => expect((await rowsOf(d)).map((r) => r.textContent)).not.toEqual(expect.arrayContaining([expect.stringContaining('cedar')])), SLOW);
   }, 40000);
 
-  it('(f) a rental-expired computer is deleted the same way', async () => {
+  it('a rental-expired computer is deleted the same way', async () => {
     const d = await openTab('projectExpired');
     await pressDelete(byName(await rowsOf(d), 'fjord'), 'fjord');
     await confirmDelete('fjord');
     await waitFor(() => expect(removeSends).toEqual([{ scope: 'base', id: fjord.id }]), SLOW);
   }, 40000);
 
-  it('(g) with another realm shown, the delete still goes to the base host and succeeds', async () => {
+  it('with another realm shown, the delete still goes to the base host and succeeds', async () => {
     const d = await openTab('projectExpired', fixtureWorld.realms[1]!.id);
     await pressDelete(byName(await rowsOf(d), 'cedar'), 'cedar');
     await confirmDelete('cedar');
@@ -331,7 +331,7 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
   };
 
   for (const state of ['projectExpiredLostThere', 'projectExpiredLostDown']) {
-    it(`(d) ${state}: Check again keeps it held (the computer is still there, or its read failed); nothing is resent`, async () => {
+    it(`${state}: Check again keeps it held (the computer is still there, or its read failed); nothing is resent`, async () => {
       const dlg = await lost(state);
       await checkAgain(dlg);
       await new Promise((done) => setTimeout(done, 300));
@@ -341,13 +341,13 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     }, 40000);
   }
 
-  it('(d) a held delete says it once: one pending line, one Check again (the held band; the dialog draws no outcome line beside it)', async () => {
+  it('a held delete says it once: one pending line, one Check again (the held band; the dialog draws no outcome line beside it)', async () => {
     const dlg = await lost('projectExpiredLostThere');
     expect(within(dlg).getAllByText(fill('held.remove', { name: 'cedar' }))).toHaveLength(1);
     expect(within(dlg).getAllByRole('button', { name: strings['held.check'] })).toHaveLength(1);
   }, 40000);
 
-  it('(d) a lost answer, then the computer reads 404: Check again frees it and closes the dialog', async () => {
+  it('a lost answer, then the computer reads 404: Check again frees it and closes the dialog', async () => {
     const dlg = await lost('projectExpiredLost');
     // A fresh realm-list read alone proves nothing here.
     await new Promise((done) => setTimeout(done, 300));

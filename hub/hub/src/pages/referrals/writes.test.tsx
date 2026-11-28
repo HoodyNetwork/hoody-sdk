@@ -1,4 +1,4 @@
-// Vitest: the Referrals writes under C9, through the real core over a recorded
+// Vitest: the Referrals writes whose answer may be lost, through the real core over a recorded
 // fetch (no mocked hook, no stubbed selector): a write whose answer is lost is held until a fresh `me` proves it, a
 // press meanwhile sends nothing, and the hold outlives a reload, a realm switch and another tab. The fake API keeps
 // one account: a "late commit" is the test changing it after the answer was lost.
@@ -7,7 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router for FaqLink (a memory history), not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { useStrings } from '@kit';
 import { CHANGE_STORE_KEY } from '@core/change-store';
@@ -21,6 +21,7 @@ import { selectMe } from './logic';
 import { CodeForm } from './parts/CodeForm';
 import { CreditCard } from './parts/CreditCard';
 import { HeldBanners, NoteBanner } from './parts/Held';
+import { Outcomes } from './parts/Outcomes';
 import { JoinAction } from './parts/JoinCard';
 import { ReleaseButton } from './parts/ReleaseConfirm';
 import strings from './strings.en.json';
@@ -95,7 +96,8 @@ const creates = () => sent('POST', /^\/referrals\/me\/codes$/);
 const releases = () => sent('DELETE', /^\/referrals\/me\/codes\//);
 const meReads = () => sent('GET', /^\/referrals\/me$/).length;
 
-// The page's writes as the view wires them: held banners and the note on top, Join…, Release… on maya-builds, the form.
+// The page's writes as the view wires them: held banners and the note on top (in Outcomes, which brings a new one into
+// view), Join…, Release… on maya-builds, the form.
 const hooks: { join?: ReturnType<typeof useJoin>; create?: ReturnType<typeof useCreateCode>; release?: ReturnType<typeof useReleaseCode> } = {};
 function Writes() {
   const t = useStrings(strings);
@@ -109,10 +111,14 @@ function Writes() {
     hooks.create = create;
     hooks.release = release;
   });
+  const holds = [...join.held, ...create.held, ...release.held].map((r) => r.hold);
+  const shown = note?.note && note.note.kind !== 'held' ? note : null;
   return (
     <div>
-      <HeldBanners t={t} join={join} create={create} release={release} />
-      <NoteBanner t={t} said={note} onClose={() => say(null)} />
+      <Outcomes note={shown} holds={holds}>
+        <HeldBanners t={t} join={join} create={create} release={release} />
+        <NoteBanner t={t} said={note} onClose={() => say(null)} />
+      </Outcomes>
       <span data-testid="me">{read.me ? (read.me.enrolled ? 'enrolled' : 'not-enrolled') : 'none'}</span>
       <JoinAction t={t} rate="5" rateAnswer={pageFaq(t).byId.rate} join={join} onNote={say} />
       <ReleaseButton t={t} code="maya-builds" release={release} onNote={say} />
@@ -281,6 +287,32 @@ describe('create', () => {
     expect(banners()).toBe(1);
   });
 
+  it('a code made keeps a newer draft typed while the create was out; an unchanged draft still empties', async () => {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    onFetch(async (c) => {
+      if (c.method === 'POST' && path(c) === '/referrals/me/codes') await gate;
+      return api(c);
+    });
+    await mount();
+    const box = screen.getByRole('textbox', { name: strings['create.label'] }) as HTMLInputElement;
+    await user().type(box, 'new-code');
+    await user().click(screen.getByRole('button', { name: strings['create.action'] }));
+    await user().clear(box);
+    await user().type(box, 'next-one');
+    await act(async () => {
+      open();
+      await settle();
+    });
+    await waitFor(() => expect(srv.codes).toContain('new-code'));
+    await act(() => settle());
+    expect(box.value).toBe('next-one');
+    // The draft that was sent and is still in the field empties when its code is made.
+    await pressCreate('other-code');
+    expect(srv.codes).toContain('other-code');
+    expect((screen.getByRole('textbox', { name: strings['create.label'] }) as HTMLInputElement).value).toBe('');
+  });
+
   it('create_proof_on_presence_only: absent keeps it held; the late commit listed frees it', async () => {
     srv.create = 'lost';
     await mount();
@@ -375,23 +407,38 @@ describe('create', () => {
     expect(creates()).toHaveLength(0);
   });
 
-  it('another tab resolving one of two holds takes only that banner away, at once', async () => {
+  it('another tab resolving one of two holds takes only that banner away, at once, and does not scroll the page', async () => {
     srv.create = 'lost';
-    await mount();
-    await pressCreate('first-code');
-    // eslint-disable-next-line no-restricted-globals -- the store as another tab will write it: the first hold only
-    const onlyFirst = localStorage.getItem(CHANGE_STORE_KEY);
-    await pressCreate('second-code');
-    expect(screen.getByText(heldCreate('first-code'))).toBeInTheDocument();
-    expect(screen.getByText(heldCreate('second-code'))).toBeInTheDocument();
-    await act(async () => {
-      // eslint-disable-next-line no-restricted-globals -- the other tab proved second-code and wrote the shared store
-      localStorage.setItem(CHANGE_STORE_KEY, onlyFirst!);
-      window.dispatchEvent(new StorageEvent('storage', { key: CHANGE_STORE_KEY }));
-      await settle();
+    // The outcomes scroll into view on a new hold or note only (Outcomes): count the calls.
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const frames = () => act(async () => {
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     });
-    await waitFor(() => expect(screen.queryByText(heldCreate('second-code'))).toBeNull());
-    expect(screen.getByText(heldCreate('first-code'))).toBeInTheDocument();
+    try {
+      await mount();
+      await pressCreate('first-code');
+      // eslint-disable-next-line no-restricted-globals -- the store as another tab will write it: the first hold only
+      const onlyFirst = localStorage.getItem(CHANGE_STORE_KEY);
+      await pressCreate('second-code');
+      expect(screen.getByText(heldCreate('first-code'))).toBeInTheDocument();
+      expect(screen.getByText(heldCreate('second-code'))).toBeInTheDocument();
+      await frames();
+      const before = scrolled.mock.calls.length;
+      expect(before, 'each new hold brought the outcomes into view').toBeGreaterThanOrEqual(2);
+      await act(async () => {
+        // eslint-disable-next-line no-restricted-globals -- the other tab proved second-code and wrote the shared store
+        localStorage.setItem(CHANGE_STORE_KEY, onlyFirst!);
+        window.dispatchEvent(new StorageEvent('storage', { key: CHANGE_STORE_KEY }));
+        await settle();
+      });
+      await waitFor(() => expect(screen.queryByText(heldCreate('second-code'))).toBeNull());
+      expect(screen.getByText(heldCreate('first-code'))).toBeInTheDocument();
+      await frames();
+      // A hold that goes elsewhere scrolls nothing.
+      expect(scrolled.mock.calls.length).toBe(before);
+    } finally {
+      scrolled.mockRestore();
+    }
   });
 
   it('a create refusal shows its words; "can\'t make codes now" hides the form and reads `me` again', async () => {

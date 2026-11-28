@@ -1,5 +1,5 @@
 // Form and FormFooter: a form tied to its mutation's outcome. The form locks its fields while a change is unknown
-// (C9) and the footer shows the outcome line beside Cancel and Save. Use them for every edit that is saved with a
+// and the footer shows the outcome line beside Cancel and Save. Use them for every edit that is saved with a
 // button; an instant-apply control belongs in a SettingRow instead.
 import { type ReactNode, type Ref, useEffect, useId, useMemo, useState } from 'react';
 import { Form as AriaForm } from 'react-aria-components';
@@ -21,7 +21,7 @@ export interface FormProps {
   busy?: boolean;
   /**
    * The last send's outcome (core mutation `outcome`, or a kit OutcomeLike). `pending` locks every
-   * kit field and refuses to submit until a read-back settles it (C9). The FormFooter inside reads
+   * kit field and refuses to submit until a read-back settles it. The FormFooter inside reads
    * it from here.
    */
   outcome?: OutcomeInput;
@@ -47,7 +47,7 @@ export interface FormProps {
  */
 export function Form({ onSubmit, fieldErrors, busy = false, outcome, onCheck, locked, layout = 'stack', ref, className, children }: FormProps) {
   const o = useOutcome(outcome);
-  // A footer given busy/pending itself (not through the Form) locks the Form as well (C9).
+  // A footer given busy/pending itself (not through the Form) locks the Form as well.
   const [footer, setFooter] = useState<FooterLock | null>(null);
   const isLocked = Boolean(locked) || busy || isUnknown(o) || Boolean(footer && (footer.busy || footer.pending));
   const state = useMemo(() => ({ locked: isLocked, busy, outcome: o, onCheck }), [isLocked, busy, o, onCheck]);
@@ -80,7 +80,7 @@ export interface FormFooterProps {
   busy?: boolean;
   /**
    * Outcome of the last submit (defaults to the enclosing Form's). `pending` locks the footer: the
-   * primary becomes Check again (reads only), Cancel becomes Close, Discard goes (C9).
+   * primary becomes Check again (reads only), Cancel becomes Close, Discard goes.
    */
   outcome?: OutcomeInput;
   /** The read-back (defaults to the enclosing Form's). */
@@ -165,7 +165,7 @@ export function FormFooter({
   const onCheck = onCheckProp ?? form.onCheck;
   const [checkBusy, check] = useCheck(onCheck, checking);
   const doneShown = useDoneFlash(o, doneFor);
-  // The footer locks on the kind its line shows: pending facts lock it whatever kind the page passed (C9).
+  // The footer locks on the kind its line shows: pending facts lock it whatever kind the page passed.
   const { info, kind } = useOutcomeFacts(o, error);
   const pending = kind === 'pending';
   // A Check again that is reading counts as busy: Close waits for it, and the drawer is told.
@@ -187,7 +187,7 @@ export function FormFooter({
 
   let state: ReactNode = null;
   if (o && o.kind !== 'done') {
-    // A page's refusal words show only on a refusal (kind failed): a refusal whose facts say pending keeps the C9 words,
+    // A page's refusal words show only on a refusal (kind failed): a refusal whose facts say pending keeps the unknown-outcome words,
     // and not sent / stale keep their own (a stale answer was dropped after its context ended, not refused).
     const detail = o.kind === 'pending' ? pendingDetail : o.kind === 'failed' && !pending ? failedDetail : undefined;
     state = <Outcome outcome={o} detail={detail} error={info} errorWords={errorWords} wrap />;

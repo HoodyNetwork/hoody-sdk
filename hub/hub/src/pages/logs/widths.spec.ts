@@ -32,7 +32,7 @@ for (const width of [360, 390, 1100]) {
         // What the eye sees: a switch's input is visually hidden, so it is measured by its visible label.
         const box = (e: Element) => (e.getAttribute('role') === 'switch' ? e.closest('label') ?? e : e).getBoundingClientRect();
         // Lines by vertical overlap: a control whose middle falls inside a line's span is on that
-        // line. Fixed 16px buckets counted one row as two whenever a row's middles straddled a bucket edge.
+        // line, wherever the row's middles fall.
         const rows: { top: number; bottom: number; members: Element[] }[] = [];
         for (const e of [...ctl].sort((a, b) => box(a).top - box(b).top)) {
           const r = box(e);

@@ -39,6 +39,31 @@ describe('ship artifact check', () => {
     expect(r.native).toBe('libopentui-x.so');
     fs.rmSync(SCRATCH, { recursive: true, force: true });
   });
+  test('a file the build wrote in its own temporary directory is judged by its name, not the caller\'s directories', () => {
+    // scripts/term-bundle.ts puts the build's temporary files inside --out: the directories above them are the
+    // caller's (here named test-utils and scripts) and say nothing of the module.
+    const dir = path.join(SCRATCH, 'own');
+    fs.mkdirSync(dir, { recursive: true });
+    const b = path.join(dir, 'hub-term.js');
+    const own = ['/w/test-utils/bundle/.work-Ab12Cd', path.resolve('../scripts/out/.work-Ef34Gh')];
+    fs.writeFileSync(b, [
+      '// /w/test-utils/bundle/.work-Ab12Cd/hub-term-styles-Q1/css-tables.json', 'var t = {};',
+      '// ../scripts/out/.work-Ef34Gh/hub-term-styles-Q2/css-tables.json', 'var u = {};',
+      '// node_modules/react/index.js', 'var r = 1;',
+    ].join('\n') + '\n');
+    const about = (r: { findings: string[] }): string[] => r.findings.filter((f) => /css-tables\.json/.test(f));
+    expect(about(verifyArtifact(dir, b)).length).toBe(2);
+    expect(about(verifyArtifact(dir, b, { own }))).toEqual([]);
+    // Package paths are judged as written: the React count still reads them.
+    expect(verifyArtifact(dir, b, { own }).copies.react).toBe(1);
+    // The scans of the whole text read the header as it ships too: a parent named __HUB_FIXTURES__ is a name.
+    const fixturesOwn = ['/w/__HUB_FIXTURES__/bundle/.work-Ij56Kl'];
+    fs.writeFileSync(b, ['// /w/__HUB_FIXTURES__/bundle/.work-Ij56Kl/hub-term-styles-Q3/css-tables.json', 'var t = {};', '// node_modules/react/index.js', 'var r = 1;'].join('\n') + '\n');
+    const define = (r: { findings: string[] }): string[] => r.findings.filter((f) => f.includes('__HUB_FIXTURES__'));
+    expect(define(verifyArtifact(dir, b)).length).toBeGreaterThan(0);
+    expect(define(verifyArtifact(dir, b, { own: fixturesOwn }))).toEqual([]);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
 });
 
 describe('fixture folding', () => {
@@ -132,16 +157,16 @@ describe('minification: no class or function name comparisons in shipped hub cod
   });
 });
 
-test('class-style tables: the per-band pack (about 1.21 MB) is within budget; over 1.5 MB is a finding', async () => {
+test('class-style tables: the per-band pack (about 1.74 MB) is within budget; over 2 MB is a finding', async () => {
   const { assetFindings } = await import('./verify');
   const dir = path.join(SCRATCH, 'tables-budget');
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'css-tables-abc123.json');
   fs.writeFileSync(f, '');
-  fs.truncateSync(f, 1_212_599);
+  fs.truncateSync(f, 1_739_681);
   expect(assetFindings(dir)).toEqual([]);
-  fs.truncateSync(f, 1_500_001);
-  expect(assetFindings(dir).join('\n')).toContain('class-style tables budget of 1500000 B');
+  fs.truncateSync(f, 2_000_001);
+  expect(assetFindings(dir).join('\n')).toContain('class-style tables budget of 2000000 B');
   fs.unlinkSync(f);
 });
 

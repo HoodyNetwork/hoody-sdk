@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The production build of hosts.ts. Vitest compiles every file with __HUB_FIXTURES__ = true, so
 // this test compiles hosts.ts the way a production build does (vite's define: __HUB_FIXTURES__ -> false), evaluates
-// that module, and checks it: no proxy domain means no address at all, never the hoody.example fixture stand-in.
+// that module, and checks it: no proxy domain means no address at all, never the cloud.example fixture stand-in.
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -29,7 +29,7 @@ const project = { id: '6a0000000000000000000001' };
 const container = { id: 'c0a7150000000000000000a1', server_name: 'n12' };
 
 describe('hosts.ts as a production build compiles it (fixtures off)', () => {
-  it('no proxy domain: portAddress is empty, with no hoody.example stand-in', () => {
+  it('no proxy domain: portAddress is empty, with no cloud.example stand-in', () => {
     const h = compile(false);
     h.setProxyDomain('');
     expect(h.portAddress(project, container, 3000)).toBe('');
@@ -52,9 +52,9 @@ describe('hosts.ts as a production build compiles it (fixtures off)', () => {
     }
   });
 
-  it('control: the same source compiled for fixtures does fall back to hoody.example (so the test compiles what it claims)', () => {
+  it('control: the same source compiled for fixtures does fall back to cloud.example (so the test compiles what it claims)', () => {
     const h = compile(true);
     h.setProxyDomain('');
-    expect(h.portAddress(project, container, 3000)).toBe(`https://${project.id}-${container.id}-http-3000.n12.hoody.example`);
+    expect(h.portAddress(project, container, 3000)).toBe(`https://${project.id}-${container.id}-http-3000.n12.cloud.example`);
   });
 });

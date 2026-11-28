@@ -8,6 +8,11 @@ export const allow: PageAllow = {
   'std.breakpoint': {
     'parts/parts.module.css': 1,
   }, // the AI page's other style files write the canonical --bp-phone form, so they have no row
+  'literal.hubText': {
+    // The one starter band of Hooks Ask and New workflow: its button words (Send again, Check again, Stop tracking, Open) are the
+    // caller's own t('…') strings passed in `words` / `ready.open` (HookAsk.tsx, auto/workflows/NewAsk.tsx), never data.
+    'settings/rules/StarterBand.tsx': [4, 'button labels are the callers\' t(\'start.again\' | \'check\' | \'stop\' | ready open) strings, passed through words: Hub text only'],
+  },
   'literal.debt': {
     // Done step of a model chooser's trip: "Go back to {origin}" names the chooser.
     'parts/Connect.tsx': 1,

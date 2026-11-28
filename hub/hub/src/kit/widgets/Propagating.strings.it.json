@@ -1,0 +1,4 @@
+{
+  "propagating.created": "I nuovi link possono impiegare circa un minuto a diventare operativi mentre l'indirizzo si propaga nel DNS.",
+  "propagating.row": "Il link risale a meno di un minuto fa. La propagazione DNS potrebbe essere ancora in corso e il link potrebbe non rispondere."
+}

@@ -1,0 +1,14 @@
+{
+  "pane": "Chats",
+  "paneItem": "Fehlschlagende Checkout-Tests reparieren",
+  "addGate": "Weitere Freigabe",
+  "placeholder": "Agent anschreiben",
+  "headerAction": "Mehr",
+  "title": "Fehlschlagende Checkout-Tests reparieren",
+  "turn1": "Durchlauf 1",
+  "turn2": "Durchlauf 2",
+  "askTitle": "Prüfen, wer auf diese Computer zugreifen kann",
+  "askReply": "- **atlas**: Wer die Adresse hat, kann die Programme öffnen.\n- **borealis**: Zugriff nur von deiner IP-Adresse. Projektregeln gelten ebenfalls.\n\n**Risiken**\n\n- Auf **atlas** kann zugreifen, wer die Adresse hat.",
+  "picsSummary": "Ein blau-weißes Checkout-Banner",
+  "picsMessage": "Passe das Checkout-Banner an diesen Entwurf an und ersetze das alte Design."
+}

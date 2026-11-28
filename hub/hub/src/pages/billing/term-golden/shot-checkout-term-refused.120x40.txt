@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
+ Home                  │  Plans & Billin┃ Small · $12.00 / month
+ Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
+ Files                 │                ┃ │ ! That billing term is no longer available. Nothing was charged. Choose   █
+ Bots                  │  ▸ Plans    Bar┃ │   another term.                                                           █
+ Board                 │  ──────────────┃                                                                             █
+ Demo                  │  │ ✗ fra-7: On ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ Vault                 │                ┃ │ YOUR PURCHASE                                                            │█
+                       │  ▸ Buy a new se┃ │ This adds a new server to your account. Your free server ash-3           │█
+On atlas ▾             │                ┃ │ stays as it is.                                                          │█
+ Programs              │                ┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Schedules             │  ┌─────────────┃                                                                             █
+ Scripts               │  │ Free        ┃ Billing term                                                                █
+ Logs                  │  │ $0 / month  ┃ ┃ Monthly ▾                                                                 █
+ Tunnels               │  │ Your free se┃                                                                             █
+ Notes                 │  │ ✓ You keep i┃ Plan                                                                  $12.00█
+ AI                    │  │ Free server ┃ ────────────────────────────────────────────────────────────────────────────█
+ VMs                   │  │ Computers   ┃ Charged now                                                           $12.00█
+                       │  │ Hardware    ┃                                                                             █
+Account                │  │ Free AI     ┃ Wallet balance                                                       $500.00█
+▌Plans & Billing       │  │             ┃                                                                             █
+ Referrals             │  │ Locations   ┃ What you get                                                                █
+ Keys and tokens       │  │ No choice of┃ Computers                                                                  3█
+ API                   │  │ Next: Small.┃ ────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │  │ computers.  ┃ CPU cores                                                                  2█
+ Account               │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
+                       │  │             ┃ Memory                                                                  4 GB█
+ + Rent servers        │  │             ┃ ────────────────────────────────────────────────────────────────────────────█
+ Guide                 │  │             ┃ Disk                                                                   60 GB█
+ Support               │  └─────────────┃ ────────────────────────────────────────────────────────────────────────────▀
+                       │                ┃ Disk speed                                   400 MiB/s read, 200 MiB/s write
+                       │  ┌─────────────┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ Medium      ┃ Network                                                             500 Mbps
+                       │  │ $24.16 / mon┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ $290.00 bill┃ Snapshots per computer                                                     3
+                       │  │ 2 months fre┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ [Choose Medi┃ Custom computer URLs                                                       6
+                       │  │ Computers   ┃ ────────────────────────────────────────────────────────────────────────────
+                       │  │ CPU cores   ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃ Tick the box to agree to the terms first.        [Cancel]   Confirm purchase

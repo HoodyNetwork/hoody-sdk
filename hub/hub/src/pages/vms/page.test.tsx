@@ -23,10 +23,11 @@ describe('the list', () => {
     expect(within(table).getByText('batch')).toBeInTheDocument();
     expect(within(table).getAllByText(strings['state.runFailed']).length).toBe(1);
     expect(within(table).getAllByText(strings['state.createFailed']).length).toBe(1);
-    expect(screen.getByText(strings['host.server.bare'])).toBeInTheDocument();
-    // The KVM fact; the table's Screen column uses the same word.
+    // The computer's facts come from their own read, which may answer after the list: wait for them.
+    expect(await screen.findByText(strings['host.server.bare'], undefined, WAIT)).toBeInTheDocument();
+    expect(await screen.findByText(say('host.budget', { used: 3, max: 16 }), undefined, WAIT)).toBeInTheDocument();
+    // The KVM fact, read once the facts show; the table's Screen column uses the same word.
     expect(screen.getAllByText(strings['host.kvm.on']).length).toBeGreaterThan(0);
-    expect(screen.getByText(say('host.budget', { used: 3, max: 16 }))).toBeInTheDocument();
     expect(asked('caps')).toBeGreaterThan(0);
     expect(asked('vms')).toBeGreaterThan(0);
     // Exactly the VMs of the shown table page are read one by one: never more than one page holds, none for a row

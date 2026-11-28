@@ -1,0 +1,4 @@
+{
+  "term.alerts.reason": "Browser-Benachrichtigungen sind eine Browserfunktion. Sie erscheinen nur, solange der Hub in einem Browser-Tab geöffnet ist. Ein Terminal kann sie daher nicht anzeigen.",
+  "term.alerts.what": "Einstellungen für Hinweise"
+}

@@ -170,7 +170,7 @@ describe('People writes: the drawer (owner)', () => {
     expect(await within(d).findByText(absent, {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).getByText(strings['pp.add.held'])).toBeInTheDocument();
     expect(d).not.toHaveTextContent(/didn't go through|Added carol/);
-    // It lands later: the next read shows it, still held (the request itself may still be on its way, C9).
+    // It lands later: the next read shows it, still held (the request itself may still be on its way).
     memberLate.land = true;
     await userEvent.click(within(d).getByRole('button', { name: strings['pp.held.check'] }));
     const now = interpolate(strings['pp.held.now'], { state: interpolate(strings['pp.held.state.level'], { level: strings['pp.lvl.read'] }) });

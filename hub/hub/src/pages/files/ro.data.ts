@@ -1,10 +1,10 @@
 // The read-only actions' data: a preview's bytes and a search below a folder, all through core.
-// Nothing here changes anything, so nothing is held (C9 has nothing to keep).
+// Nothing here changes anything, so nothing is held (the unknown-outcome rule has nothing to keep).
 //
 // Contract, in plain words:
 //   - usePreview(c, path, name, enabled) reads one file's preview while `enabled` (the preview is open): an image's
 //     thumbnail as bytes (?thumbnail&size=1024, at most 512 KiB) shown as a data: URL, anything else as its first 400
-//     lines (?lines=1-400, at most 256 KiB). Each read starts fresh, and an answer for another file or a closed preview
+//     lines (?lines=1-401, at most 256 KiB: the 401st line only says there is more). Each read starts fresh, and an answer for another file or a closed preview
 //     is dropped. States: loading, image, text, off (thumbnails are off: 403), big (over the byte bound), notImage
 //     (the bytes are no picture the Hub shows), notText (a NUL byte), gone (404), failed (anything else).
 //   - useFind(c, base, q, round, enabled) searches names and paths below `base` (one part deep or more) for `q`
@@ -14,7 +14,7 @@ import { coreSource, download, type SourceTable } from '@core';
 import { useCallback, useEffect, useState } from 'react';
 import type { FilesComputer } from './data';
 import { blockedPath, partsOf } from './logic';
-import { THUMB_BYTES, THUMB_SIZE, TEXT_BYTES, TEXT_LINES, foundOf, imageDataUrl, previewKind, textOf, type Found } from './ro';
+import { THUMB_BYTES, THUMB_SIZE, TEXT_ASK, TEXT_BYTES, TEXT_FIRST, TEXT_LINES, foundOf, imageDataUrl, previewKind, textPreviewOf, type Found } from './ro';
 import { findRoutes, linesRoutes, thumbRoutes } from './ro.routes';
 
 interface At { id: string; project: string; server: string; path: string }
@@ -38,44 +38,57 @@ export function previewProblem(err: unknown, image: boolean): PreviewState {
   return { kind: 'failed', error: err };
 }
 
+const LOADING: PreviewState = { kind: 'loading' };
+
 export function usePreview(c: FilesComputer | undefined, path: string, name: string, enabled: boolean): { state: PreviewState; retry: () => void } {
-  const [state, setState] = useState<PreviewState>({ kind: 'loading' });
+  // The state keeps the key of the read it answers: a render for another file (its effect not run yet) gets loading,
+  // never the last file's bytes under the new file's name.
+  const [got, setGot] = useState<{ of: string; state: PreviewState }>({ of: '', state: { kind: 'loading' } });
   const [round, setRound] = useState(0);
   const p = atOf(c, path);
   const image = previewKind(name) === 'image';
   const key = `${p.id}|${p.project}|${p.server}|${path}|${image}`;
   useEffect(() => {
     if (!enabled) return;
+    const setState = (state: PreviewState) => setGot({ of: key, state });
     const n = partsOf(path).length;
     const route = (image ? thumbRoutes : linesRoutes)[n - 1];
     setState({ kind: 'loading' });
     if (!route || !placed(p) || blockedPath(path)) { setState({ kind: 'failed' }); return; }
     const ac = new AbortController();
     let live = true;
-    download(route, {
+    const read = (lines: string) => download(route, {
       target: target(p), params: params(p), signal: ac.signal,
-      query: image ? { thumbnail: '', size: THUMB_SIZE } : { lines: `1-${TEXT_LINES}` },
+      query: image ? { thumbnail: '', size: THUMB_SIZE } : { lines },
       maxBytes: image ? THUMB_BYTES : TEXT_BYTES,
-    }).then(async (got) => {
-      const bytes = new Uint8Array(await new Blob(got.parts).arrayBuffer());
+    }).then(async (res) => new Uint8Array(await new Blob(res.parts).arrayBuffer()));
+    read(TEXT_ASK).then((bytes) => {
       if (!live) return;
       if (image) {
         const url = imageDataUrl(bytes);
         setState(url ? { kind: 'image', url } : { kind: 'notImage' });
         return;
       }
-      const text = textOf(bytes);
-      if (text === null) { setState({ kind: 'notText' }); return; }
-      const body = text.endsWith('\n') ? text.slice(0, -1) : text;
-      const lines = body === '' ? 0 : body.split('\n').length;
-      setState({ kind: 'text', text: body, lines, more: lines >= TEXT_LINES });
-    }, (err: unknown) => { if (live) setState(previewProblem(err, image)); });
+      const shown = textPreviewOf(bytes);
+      setState(shown === null ? { kind: 'notText' } : { kind: 'text', ...shown });
+    }, (err: unknown) => {
+      if (!live) return;
+      // Too big with the look-ahead line: the shown lines are asked on their own; that the file goes on is then known.
+      if (image || (err as { kind?: unknown } | null)?.kind !== 'too_large') { setState(previewProblem(err, image)); return; }
+      read(TEXT_FIRST).then((bytes) => {
+        if (!live) return;
+        const shown = textPreviewOf(bytes);
+        // The file goes on only if this read still holds every shown line: one that came back shorter is a file that
+        // shrank between the two reads, and says what this read found.
+        setState(shown === null ? { kind: 'notText' } : { kind: 'text', ...shown, more: shown.more || shown.lines >= TEXT_LINES });
+      }, (e: unknown) => { if (live) setState(previewProblem(e, image)); });
+    });
     return () => { live = false; ac.abort(); };
     // key names everything the read depends on; round is Try again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, enabled, round]);
   const retry = useCallback(() => setRound((r) => r + 1), []);
-  return { state: enabled ? state : { kind: 'loading' }, retry };
+  return { state: enabled && got.of === key ? got.state : LOADING, retry };
 }
 
 // ── Find by name ────────────────────────────────────────────────────────────────────────────────────────────

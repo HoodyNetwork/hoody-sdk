@@ -35,11 +35,30 @@ function setOf(raw: unknown): Pick<ClaudeSet, 'models' | 'efforts'> {
   return out;
 }
 
-/** The settled GET /acp/agents read as a ClaudeSet. A failed read is 'unknown' with Claude's default only. */
+/** The settled GET /acp/agents read as a ClaudeSet. A failed read is 'unknown' with Claude's default only, unless the agent says it has no Claude Code (`noClaudeCode`). */
+const isRow = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * GET /acp/agents' envelope, read once for every reader (the AI page's parser pages/ai/acp.ts, the model choosers' Claude
+ * plan offer kit/pickers/claudePlan.ts): the success envelope (status 'ok'), exactly `report.agents` (no second list
+ * `items` beside it), every row an object with a name. null for anything else: unreadable, which is never "no Claude Code".
+ */
+export function acpRows(body: unknown): Record<string, unknown>[] | null {
+  if (!isRow(body) || body.status !== 'ok' || !isRow(body.report) || 'items' in body.report || !Array.isArray(body.report.agents)) return null;
+  const rows: unknown[] = body.report.agents;
+  return rows.every((r) => isRow(r) && typeof r.name === 'string' && r.name !== '') ? (rows as Record<string, unknown>[]) : null;
+}
+
+/** A failed GET /acp/agents by which the agent itself says it has no Claude Code: 404 with its own code `unknown_agent`
+ *  (any letter case). Another 404 (a realm the agent's login does not serve, a missing route) is a failed read. */
+export function noClaudeCode(err: { status: number; code: string }): boolean {
+  return err.status === 404 && err.code.toLowerCase() === 'unknown_agent';
+}
+
 export function claudeSetOf(r: Settled<unknown> | null): ClaudeSet {
   if (!r || !r.ok) {
-    // An agent without the Claude Code routes at all.
-    if (r && !r.ok && r.err.status === 404) return { state: 'absent', models: [], efforts: [] };
+    // Only the agent's own word that it has no Claude Code; another 404 (a realm its login does not serve, a missing route) is unknown.
+    if (r && !r.ok && noClaudeCode(r.err)) return { state: 'absent', models: [], efforts: [] };
     return { state: 'unknown', models: [], efforts: [] };
   }
   const report = obj(r.body) ? r.body.report : null;
@@ -61,4 +80,13 @@ export function claudeModelOf(spec: string): string | null {
   if (!spec.startsWith(CLAUDE + '/')) return null;
   const m = spec.slice(CLAUDE.length + 1);
   return ID_RE.test(m) ? m : null;
+}
+
+/** GET /acp/default's {delegated_agent}: 'claude', '' (Hoody's own agent is the default), or null when the answer is not that shape
+ *  (missing, another type or an unknown value): unreadable, never read as Hoody's own. The ONE decoder of the field: Settings and New
+ *  chat (pages/ai/acp.ts) and the dock's create options (ask/engine.ts dockOpts) read it here. */
+export function delegatedOf(body: unknown): 'claude' | '' | null {
+  if (!obj(body)) return null;
+  const v = body.delegated_agent;
+  return v === 'claude' || v === '' ? v : null;
 }

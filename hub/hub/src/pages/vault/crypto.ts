@@ -1,7 +1,7 @@
 // crypto.ts: the vault's client-side envelope (AES-256-GCM, key from PBKDF2-SHA-512), WebCrypto only.
 //
 // A pinned port of the SDK's lib/vault-crypto.ts (file sha256
-// b5b7d107ba36729e148764c33b2dd5864f29262fd2972fe6989ce0e4829fea37), so values interoperate with the SDK,
+// e680f56240392c742531de6b33c718eeb31eee217964f0566e8f369320e90390), so values interoperate with the SDK,
 // the CLI and the agent in both directions. Kept out of the port on purpose: the
 // pure-JS backend, Node loading and the SDK's pseudo-random fallback. The only randomness is crypto.getRandomValues,
 // in a secure context as the host answers it (hostEnv().secureContext: the browser's isSecureContext on the web, true

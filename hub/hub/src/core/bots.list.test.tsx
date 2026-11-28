@@ -1,4 +1,4 @@
-// bots.list.test.tsx: the Bots-waiting count never reports a number from an unreadable containers list (C9). TanStack keeps the last
+// bots.list.test.tsx: the Bots-waiting count never reports a number from an unreadable containers list. TanStack keeps the last
 // selected rows when a refetch's select throws, so the count checks the read's error, not only that rows exist.
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';

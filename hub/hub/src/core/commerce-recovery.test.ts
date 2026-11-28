@@ -65,7 +65,7 @@ const PLAN = { id: 'v1', family_id: FAM, price_cents_per_month: 900, hold_days: 
 const SUB = 'x1';
 const UPLAN = { id: 'v2', family_id: 'f2f2f2f2f2f2f2f2f2f2f2f2' };
 const jsonLocal = (k: string) => JSON.parse(localStorage.getItem(k) || '[]') as Array<Record<string, unknown>>;
-const quote = (): Reply => ({ status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900, paid_through: '2026-11-01T00:00:00Z' }) });
+const quote = (): Reply => ({ status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900, paid_through: '2026-11-01T00:00:00Z' }) });
 const fail500: Reply = { status: 500, body: { error: 'X' } };
 const netFail: Reply = { status: 0, network: true };
 

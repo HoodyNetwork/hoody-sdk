@@ -1,0 +1,9 @@
+{
+  "dt.date": "Tanggal",
+  "dt.time": "Waktu",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "Gunakan tanggal seperti 2026-10-23.",
+  "dt.timeInvalid": "Gunakan format 24 jam seperti 09:30.",
+  "dt.timeSkipped": "Waktu ini tidak ada pada hari itu karena jam melompatinya. Pilih waktu lain."
+}

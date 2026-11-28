@@ -1,4 +1,4 @@
-// api(): host table, framed lock, context fencing and C9 outcomes over the real shared.js apiCall.
+// api(): host table, framed lock, context fencing and change outcomes over the real shared.js apiCall.
 // Behaviour only, on the real modules.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, onPending, openMutations, outcomeOf, setOtpPrompt, unknownOutcome, type HubError, type PendingNotice } from './api';
@@ -182,7 +182,7 @@ describe('context: nothing is sent for a dead context', () => {
   });
 });
 
-describe('C9 outcomes', () => {
+describe('change outcomes', () => {
   it('a read answered after its context died is dropped as stale', async () => {
     boot({ realm: R1 });
     const d = deferred();

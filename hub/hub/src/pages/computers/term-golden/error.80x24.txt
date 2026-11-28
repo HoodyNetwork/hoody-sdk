@@ -5,8 +5,8 @@
  ──────────────────────────────────────────────────────────────────────────────
  / Search computers     Filters         [ ] Show usage  ↻ Refresh  View options
 
- ✗ Computers: This didn't load
- Try again
+ ✗ Computers: The server had a problem. Try again in a moment.
+ Try again  ▸ Details
 
 
 

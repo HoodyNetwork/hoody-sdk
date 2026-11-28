@@ -22,7 +22,8 @@ export interface HoodyClient {
    *  at boot like realmApiDomain (TERM_PROXY_DOMAIN). The host reads it before the mount (app/hub-config.ts). The
    *  live boot builds every computer address from it; absent: no computer address is built. */
   readonly proxyDomain?: string;
-  /** The realm API domain the client talks to (core builds realm hosts from it). */
+  /** The realm API domain the client talks to (core builds realm hosts from it); '' when the platform has none
+   *  (GET /api/v1/hub/config `realm_api_domain: null`): core then sends every call to the API origin. */
   readonly realmApiDomain: string;
   /** One Hoody API call (path under /api/v1, query included). Resolves with the answer's JSON; rejects with
    *  `{status, code?, data?, retryAfter?, traceId?}` for an answered refusal, `{status: 0, notSent: true}` when nothing
@@ -149,7 +150,9 @@ export interface Receipt {
   /** What went wrong, as allowlisted records: a kind, a fixed code, a standard class name, component names, a page id;
    *  never a message, error object, body or configuration. Traps first, then crash, boot, teardown, console. */
   problems: Array<{ kind: 'page' | 'crash' | 'trap' | 'boot' | 'dispose' | 'console'; code: string; name: string; where?: string[]; page?: string; what?: string }>;
-  lastView: { page: string; screen: string; tab?: string; params: Record<string, string> };
+  /** `realm`: the realm selected when the mount ended (a 24-hex id, or 'all'), for the host's resume record; absent
+   *  when the mount had none it could vouch for. */
+  lastView: { page: string; screen: string; tab?: string; params: Record<string, string>; realm?: string };
   actions: Array<{
     label: string;
     /** The equivalent CLI command; '' for an action with none. */

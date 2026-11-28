@@ -55,17 +55,19 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const [notMade, setNotMade] = useState<string | null>(null);
   // The person changed a field since the form opened (plain flag: closing asks before it drops typed values).
   const [touched, setTouched] = useState(false);
-  // The VM this form made: the drawer stops asking about typed values first (a render), then the VM's screen opens.
-  const [made, setMade] = useState<string | null>(null);
+  // The VM this form made, on the computer it was made on: the drawer stops asking about typed values first (a render),
+  // then the VM's screen opens, only while that computer is still the one shown.
+  const [made, setMade] = useState<{ readonly name: string; readonly computer: string } | null>(null);
   // A held create that left without Stop tracking, waiting for the VM list to show which way it went.
   const [settling, setSettling] = useState<CreateSent | null>(null);
   // The press's own read of the VM list (right before a send): under way, or why it sent nothing.
-  const [preflight, setPreflight] = useState<{ readonly why: 'reading' | 'listUnread' | 'noId'; readonly name: string } | null>(null);
+  const [preflight, setPreflight] = useState<{ readonly why: 'reading' | 'listUnread' | 'noId' | 'copyReplaced'; readonly name: string } | null>(null);
   const reading = preflight?.why === 'reading';
   useEffect(() => {
     if (made === null) return;
-    // After this render's effects: the drawer's own leave guard has let go of the typed values by then.
-    const id = setTimeout(() => onMade(made), 0);
+    // After this render's effects: the drawer's own leave guard has let go of the typed values by then. A VM made on a
+    // computer no longer shown opens nothing (its name may be another VM's here).
+    const id = setTimeout(() => { if (computerRef.current === made.computer && openRef.current) onMade(made.name); }, 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [made]);
@@ -97,12 +99,20 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   computerRef.current = computerId;
   const openRef = useRef(isOpen);
   openRef.current = isOpen;
-  // What the form said about one computer's create is not said about another's.
+  // What the form said about one computer's create is not said about another's, and a VM made there opens nothing here.
   useEffect(() => {
     setNotMade(null);
     setSettling(null);
     setPreflight(null);
+    setMade((m) => (m && m.computer !== computerId ? null : m));
   }, [computerId]);
+  // Another id holds the picked VM's name (it was replaced): the pick is dropped and asked for again, never carried
+  // over to the other VM.
+  useEffect(() => {
+    if (form.copyOf === '' || !rows) return;
+    const row = rows.find((x) => x.name === form.copyOf);
+    if (row && row.vmId !== form.copyOfId) setForm((f) => (f.copyOf === form.copyOf ? { ...f, copyOf: '', copyOfId: null } : f));
+  }, [rows, form.copyOf, form.copyOfId]);
   // The held send this form showed last: what it sent, and whether the person stopped tracking it.
   const was = useRef<{ sent: CreateSent; dismissed: boolean } | null>(null);
   useEffect(() => {
@@ -133,7 +143,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     const verdict = createVerdict(settling, rows ? [rows] : []);
     if (verdict === undefined) return;
     setSettling(null);
-    if (verdict === 'applied') { if (isOpen) setMade(settling.name); }
+    if (verdict === 'applied') { if (isOpen) setMade({ name: settling.name, computer: settling.computer }); }
     else setNotMade(settling.name);
   }, [settling, rows, computerId, isOpen]);
   // The list is read again every few seconds for the first minute after the send (reads only); after that the person's
@@ -181,12 +191,19 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     if (!openRef.current || computerRef.current !== target.container.id) { setPreflight(null); return; }
     if (!got) { setPreflight({ why: 'listUnread', name }); return; }
     const r = check(form, { ...ctx, rows: got.data });
+    if (!r.ok && r.errors.copyOf === 'copyReplaced') {
+      // The VM picked to copy was replaced under its name: nothing is sent, and the pick is asked for again.
+      setForm((f) => ({ ...f, copyOf: '', copyOfId: null }));
+      setPreflight({ why: 'copyReplaced', name });
+      return;
+    }
     if (!r.ok) { setPreflight(null); refuse(r.errors); return; }
     const same = got.data.filter((x) => x.name === name);
     if (same.some((x) => x.vmId === null)) { setPreflight({ why: 'noId', name }); return; }
     setPreflight(null);
     const x = await create.run({ target, name, body: r.body, before: same.map((y) => y.vmId as string), at: Date.now() });
-    if (x.outcome === 'done') setMade(name);
+    // Made on the computer of the press: its screen opens only while the form is open on that computer.
+    if (x.outcome === 'done' && openRef.current && computerRef.current === target.container.id) setMade({ name, computer: target.container.id });
   }
 
   const failedCode = create.outcome?.kind === 'failed' ? ownCode(vmCode({ code: create.outcome.code })) : null;
@@ -261,7 +278,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
         aria-label={t('create.copyOf')}
         placeholder={t('create.copyOf.pick')}
         value={form.copyOf || undefined}
-        onChange={(v) => patch({ copyOf: v })}
+        onChange={(v) => patch({ copyOf: v, copyOfId: (rows ?? []).find((x) => x.name === v)?.vmId ?? null })}
         options={stopped.map((n) => ({ value: n, label: n }))}
         description={stopped.length === 0 ? t('create.copyOf.none') : t('create.copyOf.help')}
         errorMessage={err('copyOf')}
@@ -300,6 +317,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
           text={t('create.held', { vm: heldName ?? '', name: computer })}
           readOnly={!own}
           note={checkNote}
+          attempt={create.hold}
           onCheck={async () => {
             const ok = await create.check();
             if (!ok) setCheckNote(t('create.held.notYet'));

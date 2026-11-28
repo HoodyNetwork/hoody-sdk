@@ -12,10 +12,11 @@ async function hoverPress(page: Page, tileName: string | RegExp, name: string) {
   await page.getByRole('button', { name }).click();
 }
 
-test('Home "Your computer": Put Agent on Board puts atlas\'s agent on the Board', async ({ page }) => {
+test('Home "Your computer": no Agent tile and no Put Agent on Board (a chat goes on the Board from its Add)', async ({ page }) => {
   await gotoHub(page, '/');
-  await hoverPress(page, 'Agent', 'Put Agent on Board');
-  await expect(tile(page, 'agent-1')).toBeAttached();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Desktop', exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Agent', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Put Agent on Board' })).toHaveCount(0);
 });
 
 test('Home "Your computer": the Desktop tile puts the display on the Board', async ({ page }) => {

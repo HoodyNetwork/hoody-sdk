@@ -3,7 +3,7 @@
 // can be behind it; an unverified address has its own refusal sentence; the profile's has_password and
 // support_reply_email are read as booleans or not at all; a mail ask with no answer is unsure, never failed.
 import { describe, expect, it } from 'vitest';
-import { mailAskFrom, profileOf, supportMailAfterSave, supportMailProves, type Profile } from './data';
+import { mailAfterSave, mailAskFrom, profileOf, supportMailAfterSave, supportMailProves, updatesMailProves, type Profile } from './data';
 import { emailErrorKey, isWeakPassword, mailRefusalWords, maskEmail, nameRefusal, passwordChecks, passwordClasses, passwordErrors, weakPasswordRefusal } from './logic';
 
 // The server's symbol class, written out: every character in it counts, and no other does.
@@ -104,6 +104,34 @@ describe('the profile fields', () => {
     // The fixture transport's profile never moves: a saved answer stands there.
     expect(supportMailAfterSave(read(true), false, true)).toBe('proved');
   });
+  it('updates_email is read only as a boolean, and only into its own field', () => {
+    expect(profileOf({ updates_email: false })).toMatchObject({ updatesMail: false });
+    expect(profileOf({ updates_email: true })).toMatchObject({ updatesMail: true });
+    expect('supportMail' in profileOf({ updates_email: false })).toBe(false);
+    expect('updatesMail' in profileOf({ support_reply_email: false })).toBe(false);
+  });
+  it.each([undefined, null, 0, 1, 'false', 'true', {}])('updates_email %j is not known, never "off"', (v) => {
+    expect('updatesMail' in profileOf({ updates_email: v })).toBe(false);
+  });
+  it('a product updates change is proved only by a profile showing the asked value in its own field', () => {
+    expect(updatesMailProves({ on: false }, [[{ updatesMail: false }]])).toBe('applied');
+    expect(updatesMailProves({ on: true }, [[{ updatesMail: true }]])).toBe('applied');
+    expect(updatesMailProves({ on: false }, [[{ updatesMail: true }]])).toBeUndefined();
+    // The other switch's value proves nothing here, and the other way round.
+    expect(updatesMailProves({ on: false }, [[{ supportMail: false }]])).toBeUndefined();
+    expect(supportMailProves({ on: false }, [[{ updatesMail: false }]])).toBeUndefined();
+    expect(updatesMailProves({ on: false }, [[{}]])).toBeUndefined();
+    expect(updatesMailProves({ on: false }, [])).toBeUndefined();
+    expect(updatesMailProves({}, [[{ updatesMail: false }]])).toBeUndefined();
+  });
+  it('a saved product updates change is read back from its own field', () => {
+    const read = (p: Partial<Profile>, isError = false) => ({ isError, data: isError ? undefined : (p as Profile) });
+    expect(mailAfterSave('updatesMail', read({ updatesMail: false }), false, false)).toBe('proved');
+    expect(mailAfterSave('updatesMail', read({ updatesMail: true, supportMail: false }), false, false)).toBe('other');
+    expect(mailAfterSave('updatesMail', read({}), false, false)).toBe('other');
+    expect(mailAfterSave('updatesMail', read({}, true), false, false)).toBe('unknown');
+    expect(mailAfterSave('updatesMail', read({ updatesMail: true }), false, true)).toBe('proved');
+  });
 });
 
 describe('asking for a mail', () => {
@@ -141,9 +169,7 @@ describe('a refused display name', () => {
   it('a plain 400 is about the name: the change sends nothing else', () => {
     expect(nameRefusal({ outcome: 'failed', status: 400 })).toBe(true);
     expect(nameRefusal({ outcome: 'failed', status: 400, code: 'Bad Request' })).toBe(true);
-    expect(nameRefusal({ outcome: 'failed', status: 400, code: 'RESERVED_IDENTITY' })).toBe(true);
-    expect(nameRefusal({ outcome: 'failed', status: 400, code: 'ALIAS_RESERVED' })).toBe(true);
-    expect(nameRefusal({ outcome: 'failed', status: 400, code: 'ALIAS_INVALID_CHARS' })).toBe(true);
+    expect(nameRefusal({ outcome: 'failed', status: 400, code: 'NAME_NOT_ALLOWED' })).toBe(true);
   });
   it('any other refusal, and anything not definite, is not', () => {
     expect(nameRefusal({ outcome: 'failed', status: 400, code: 'VALIDATION_ERROR' })).toBe(false);

@@ -1,0 +1,21 @@
+{
+  "ip.copy": "复制 {{ip}}",
+  "ip.details": "{{ip}} 的详情",
+  "ip.city": "城市",
+  "ip.region": "地域",
+  "ip.country": "国家",
+  "ip.postal": "邮政编码",
+  "ip.timezone": "时区",
+  "ip.loc": "坐标",
+  "ip.hostname": "主机名",
+  "ip.network": "网络",
+  "ip.networkDomain": "网络域名",
+  "ip.networkType": "网络类型",
+  "ip.v4": "IPv4 地址",
+  "ip.v6": "IPv6 地址",
+  "ip.hosting": "托管服务或数据中心",
+  "ip.mobile": "移动网络",
+  "ip.anonymous": "匿名网络（VPN、代理或 Tor）",
+  "ip.satellite": "卫星链路",
+  "ip.anycast": "任播地址"
+}

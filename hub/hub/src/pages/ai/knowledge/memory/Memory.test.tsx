@@ -348,7 +348,7 @@ describe('the realm', () => {
 describe('the library never reads as empty when memory cannot be read', () => {
   const nothing = () => [strings['st.empty.title'], strings['st.off.title']].map((s) => interpolate(s, { realm: word }));
 
-  it('503 (memory not connected here): the agreed sentence in the band and the list, Try again, no rows read', async () => {
+  it('503 (memory not connected here): the fixed sentence in the band and the list, Try again, no rows read', async () => {
     over.status = () => ({ status: 503, body: { error: 'memory unavailable', code: 'service_unavailable' }, headers: { 'Retry-After': '5' } });
     over.host = () => ({ status: 503, body: { error: 'memory unavailable', code: 'service_unavailable' }, headers: { 'Retry-After': '5' } });
     await show();
@@ -482,7 +482,7 @@ const openM1 = async () => {
   await screen.findByRole('heading', { name: 'Deploys go through staging first' });
 };
 
-describe('edit (sent once, C9)', () => {
+describe('edit (sent once)', () => {
   it('a memory edit sends content, type and strength with the realm twice-named (query and expect_realm), once', async () => {
     await openM1();
     await user.click(screen.getByRole('button', { name: strings.edit }));
@@ -758,7 +758,7 @@ describe('observations show what was noted', () => {
   });
 });
 
-describe('delete (sent once, C9)', () => {
+describe('delete (sent once)', () => {
   const del = async () => {
     await user.click(screen.getByRole('button', { name: strings.del }));
     const dlg = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
@@ -1751,7 +1751,7 @@ describe('the whole record can be edited, and a lost answer is read back on ever
   });
 });
 
-describe('New memory (sent once, C9; no idempotency key, so a lost answer is never resent)', () => {
+describe('New memory (sent once, the unknown-outcome rule; no idempotency key, so a lost answer is never resent)', () => {
   const drawer = async () => within(await screen.findByRole('dialog', { name: strings['create.title'] }));
   const openNew = async () => {
     const router = await inProject();
@@ -2150,7 +2150,7 @@ describe('a 2xx edit answer is a finished edit only when it names the record', (
   });
 });
 
-describe('delete selected (sent once, C9)', () => {
+describe('delete selected (sent once)', () => {
   const rowBoxes = () => screen.getAllByRole('checkbox', { name: 'Select row' });
   const pickAll = async () => {
     for (const b of rowBoxes()) await user.click(b);
@@ -3356,13 +3356,14 @@ describe('the relation graph of a project', () => {
     expect(await screen.findByText(strings['rel.unreadBody'])).toBeInTheDocument();
     over.graph = () => ({ status: 500, body: { error: 'boom', code: 'internal' } });
     await user.click(screen.getByRole('button', { name: /try again/i }));
-    expect(await screen.findByText(/could.?n.t reach the server/i)).toBeInTheDocument();
+    // The table's error state says why in the error's mapped words (a 500: the server had a problem).
+    expect(await screen.findByText(/server had a problem/i)).toBeInTheDocument();
     expect(screen.queryByText(strings['rel.unreadBody'])).toBeNull();
     delete over.graph;
     graphExtra = {};
     await user.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('deploy.sh')).toBeInTheDocument();
-    expect(screen.queryByText(/could.?n.t reach the server/i)).toBeNull();
+    expect(screen.queryByText(/server had a problem/i)).toBeNull();
     expect(screen.queryByText(strings['rel.unreadBody'])).toBeNull();
   });
 

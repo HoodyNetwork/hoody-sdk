@@ -1,5 +1,5 @@
 // The source overlay (overlay-preload.ts) survives the test fence's environment scrub, and overlays a read of src.
-// The scrub once dropped OVERLAY_DIR/OVERLAY_SRC, so every overlay "proof" silently ran the live files.
+// If the scrub dropped OVERLAY_DIR/OVERLAY_SRC, every overlay "proof" would silently run the live files.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';

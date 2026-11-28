@@ -1,6 +1,6 @@
 // Extract an archive into a new folder beside it: the dialog, a held extract's
 // line in the held band, and the results kept until the person closes them. Every send goes through data.ts
-// useFilesChange('extract'), core's C9 lock. The files program merges into a folder that is there and replaces its
+// useFilesChange('extract'), core's unknown-outcome lock. The files program merges into a folder that is there and replaces its
 // files, so:
 //   - the folder is always a new one: the send reads the archive's folder fresh and sends nothing when the name is
 //     there now (DEST_TAKEN) or the folder can't be read (DEST_UNREAD); the dialog then offers the next free name;
@@ -172,8 +172,9 @@ export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; p
 }
 
 /** One held extract in the held band: "may or may not have run", Check again (re-reads the folders shown, so the
- *  person can look; it settles nothing) and Stop tracking, warned first (core dismissOne: frees this one hold). */
-export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => Promise<void>; onStop: () => void }) {
+ *  person can look; it settles nothing) and Stop tracking, warned first (core dismissOne: frees this one hold). A hold
+ *  shown without its token gets no Stop tracking: nothing names the send it would free. */
+export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => Promise<void>; onStop?: () => void }) {
   const t = useStrings(strings);
   const [asked, setAsked] = useState(false);
   const dest = leaf(id.dest ?? '');
@@ -187,16 +188,20 @@ export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onChe
         detail={t('held.extract', { name: leaf(id.path), dest })}
         onCheck={onCheck}
       />
-      <TextButton onPress={() => setAsked(true)}>{t('held.stop')}</TextButton>
-      <ConfirmDialog
-        overlayId="files-extract-stop"
-        isOpen={asked}
-        onOpenChange={setAsked}
-        title={t('held.stopTitle')}
-        body={t('held.stopBody', { dest })}
-        confirmLabel={t('held.stop')}
-        onConfirm={() => { setAsked(false); onStop(); }}
-      />
+      {onStop ? (
+        <>
+          <TextButton onPress={() => setAsked(true)}>{t('held.stop')}</TextButton>
+          <ConfirmDialog
+            overlayId="files-extract-stop"
+            isOpen={asked}
+            onOpenChange={setAsked}
+            title={t('held.stopTitle')}
+            body={t('held.stopBody', { dest })}
+            confirmLabel={t('held.stop')}
+            onConfirm={() => { setAsked(false); onStop(); }}
+          />
+        </>
+      ) : null}
     </>
   );
 }

@@ -982,15 +982,15 @@ describe('under the shared alias lock each change key judges only its own locks'
 });
 
 describe('a source change\'s complete() and discard() act only on this key\'s changes; answers are judged in the realm they were read', () => {
-  const restart = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2sol', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
+  const restart = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2shared', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
   const lockKey = (v: { id: string }) => ({ id: v.id });
   const input = (v: { id: string }) => ({ params: { id: v.id }, body: {} });
   it('complete() on a mount that sent nothing never frees another page\'s pending change under the shared lock', async () => {
     boot({ realm: R1 });
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
-    const other = defineMutation<{ id: string }>(restart, { input, lock: 'core2.sol.src.c', lockKey });
-    const src = coreSource('core2sol1', { reads: {}, changes: { restart: { route: restart, input, lock: 'core2.sol.src.c', lockKey } } });
+    const other = defineMutation<{ id: string }>(restart, { input, lock: 'core2.shared.src.c', lockKey });
+    const src = coreSource('core2shared1', { reads: {}, changes: { restart: { route: restart, input, lock: 'core2.shared.src.c', lockKey } } });
     let m!: ReturnType<typeof src.useMutation<unknown, { id: string }>>;
     harness(() => { m = src.useMutation<unknown, { id: string }>('restart'); return null; });
     expect((await other.run({ id: 'web' })).outcome).toBe('pending');
@@ -1002,8 +1002,8 @@ describe('a source change\'s complete() and discard() act only on this key\'s ch
     queryClient.clear();
     let status = 200;
     onFetch((c) => (c.method === 'POST' ? { status, body: {} } : { status: 200, body: {} }));
-    const other = defineMutation<{ id: string }>(restart, { input, lock: 'core2.sol.src.d', lockKey });
-    const src = coreSource('core2sol2', { reads: {}, changes: { restart: { route: restart, input, lock: 'core2.sol.src.d', lockKey } } });
+    const other = defineMutation<{ id: string }>(restart, { input, lock: 'core2.shared.src.d', lockKey });
+    const src = coreSource('core2shared2', { reads: {}, changes: { restart: { route: restart, input, lock: 'core2.shared.src.d', lockKey } } });
     let m!: ReturnType<typeof src.useMutation<unknown, { id: string }>>;
     harness(() => { m = src.useMutation<unknown, { id: string }>('restart'); return null; });
     let r!: SourceResult<unknown>;
@@ -1019,8 +1019,8 @@ describe('a source change\'s complete() and discard() act only on this key\'s ch
     queryClient.clear();
     let status = 200;
     onFetch((c) => (c.method === 'POST' ? { status, body: {} } : { status: 200, body: {} }));
-    const other = defineMutation<{ id: string }>(restart, { input, lock: 'core2.sol.src.d2', lockKey });
-    const src = coreSource('core2sol2b', { reads: {}, changes: { restart: { route: restart, input, lock: 'core2.sol.src.d2', lockKey } } });
+    const other = defineMutation<{ id: string }>(restart, { input, lock: 'core2.shared.src.d2', lockKey });
+    const src = coreSource('core2shared2b', { reads: {}, changes: { restart: { route: restart, input, lock: 'core2.shared.src.d2', lockKey } } });
     let m!: ReturnType<typeof src.useMutation<unknown, { id: string }>>;
     harness(() => { m = src.useMutation<unknown, { id: string }>('restart'); return null; });
     let r!: SourceResult<unknown>;
@@ -1035,7 +1035,7 @@ describe('a source change\'s complete() and discard() act only on this key\'s ch
     boot({ realm: R1 });
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
-    const src = coreSource('core2sol3', { reads: {}, changes: { restart: { route: restart, input } } });
+    const src = coreSource('core2shared3', { reads: {}, changes: { restart: { route: restart, input } } });
     let m!: ReturnType<typeof src.useMutation<unknown, { id: string }>>;
     harness(() => { m = src.useMutation<unknown, { id: string }>('restart'); return null; });
     await act(async () => { await m.mutateAsync({ id: 'a' }); await m.mutateAsync({ id: 'b' }); await flush(); });
@@ -1046,14 +1046,14 @@ describe('a source change\'s complete() and discard() act only on this key\'s ch
   it('a source read that asks another realm explicitly never proves a change of the shown realm; one of its own realm does', async () => {
     for (const [realm, proved] of [[R2, false], [R1, true]] as const) {
       // A route per run: the first run's change stays held (unproven), and is the same lock under one route.
-      const list = defineRoute({ method: 'GET', path: '/core2-sol-src-' + realm, scope: 'agent' });
-      const make = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-sol-src-' + realm, scope: 'agent', body: ['x'], idem: true });
+      const list = defineRoute({ method: 'GET', path: '/core2-shared-src-' + realm, scope: 'agent' });
+      const make = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-shared-src-' + realm, scope: 'agent', body: ['x'], idem: true });
       boot({ realm: R1 });
       queryClient.clear();
       // The read fails while the change is sent (its own read-back proves nothing), then answers for Check again.
       let readOk = true;
       onFetch((c) => (c.method === 'POST' ? { status: 502, body: {} } : readOk ? { status: 200, body: { data: ['done'] } } : { status: 500, body: {} }));
-      const src = coreSource('core2sol4' + realm, { reads: { rows: { route: list, input: () => ({ realm }) } }, changes: {
+      const src = coreSource('core2shared4' + realm, { reads: { rows: { route: list, input: () => ({ realm }) } }, changes: {
         make: { route: make, input: (v: { x: number }) => ({ body: v }), reads: ['rows'], proves: (_id: unknown, a: readonly (readonly unknown[])[]) => ((a[0] || []).length ? 'applied' as const : undefined) },
       } });
       let m!: ReturnType<typeof src.useMutation<unknown, { x: number }>>;
@@ -1096,34 +1096,34 @@ describe('heldBy per definition: a source tells its own held change from another
 });
 
 describe('a source names another page\'s hold; the scripts editor call shapes; off-page reads', () => {
-  const write = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2fix2w', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
-  const restore = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2fix2r', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
+  const write = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2otherw', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
+  const restore = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2otherr', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
   const input = (v: { id: string }) => ({ params: { id: v.id }, body: {} });
-  it('shared locks (b): a press under another page\'s hold answers HELD_BY_OTHER with that page (its pageId)', async () => {
+  it('shared locks: a press under another page\'s hold answers HELD_BY_OTHER with that page (its pageId)', async () => {
     boot({ realm: R1 });
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
     const lockKey = (v: { id: string }) => ({ id: v.id });
-    const computers = coreSource('computers', { reads: {}, changes: { w: { route: write, input, lock: 'core2.fix2.src', lockKey } } });
-    const keys = defineMutation<{ id: string }>(write, { input, lock: 'core2.fix2.src', lockKey, page: 'keys' });
+    const computers = coreSource('computers', { reads: {}, changes: { w: { route: write, input, lock: 'core2.other.src', lockKey } } });
+    const keys = defineMutation<{ id: string }>(write, { input, lock: 'core2.other.src', lockKey, page: 'keys' });
     let m!: ReturnType<typeof computers.useMutation<unknown, { id: string }>>;
     harness(() => { m = computers.useMutation<unknown, { id: string }>('w'); return null; });
     await act(async () => { await m.mutateAsync({ id: 'a' }); await flush(); });
     const r = await keys.run({ id: 'a' });
     expect(r.error?.code).toBe('HELD_BY_OTHER');
     expect(r.heldFrom).toEqual({ page: 'computers', path: '/computers' });
-    expect(heldChanges('core2.fix2.src')[0]!.from).toEqual({ page: 'computers', path: '/computers' });
+    expect(heldChanges('core2.other.src')[0]!.from).toEqual({ page: 'computers', path: '/computers' });
     expect((await keys.run({ id: 'b' })).outcome).toBe('pending');
     let back!: SourceResult<unknown>;
     await act(async () => { back = await m.mutateAsync({ id: 'b' }); await flush(); });
     expect(back).toMatchObject({ outcome: 'not_sent', code: 'HELD_BY_OTHER', heldFrom: { page: 'keys', path: '/keys' } });
   });
-  it('scripts useEditor.ts:85 / NewScript.tsx:232 shape: write.complete() and restore.complete() on an editor that sent no restore never free another editor\'s restore', async () => {
+  it('scripts useEditor.ts / NewScript.tsx shape: write.complete() and restore.complete() on an editor that sent no restore never free another editor\'s restore', async () => {
     boot({ realm: R1 });
     queryClient.clear();
     let status = 502;
     onFetch(() => ({ status, body: {} }));
-    const src = coreSource('core2fix2ed', { reads: {}, changes: { write: { route: write, input }, restore: { route: restore, input } } });
+    const src = coreSource('core2othered', { reads: {}, changes: { write: { route: write, input }, restore: { route: restore, input } } });
     let aW!: ReturnType<typeof src.useMutation<unknown, { id: string }>>, aR!: typeof aW, bW!: typeof aW, bR!: typeof aW;
     harness(() => { aW = src.useMutation<unknown, { id: string }>('write'); aR = src.useMutation<unknown, { id: string }>('restore'); return null; });
     harness(() => { bW = src.useMutation<unknown, { id: string }>('write'); bR = src.useMutation<unknown, { id: string }>('restore'); return null; });
@@ -1141,11 +1141,11 @@ describe('a source names another page\'s hold; the scripts editor call shapes; o
   it('off-page: a source read no page holds is read once for Check again, so its proof can free the change', async () => {
     boot({ realm: R1 });
     queryClient.clear();
-    const list = defineRoute({ method: 'GET', path: '/core2-fix2-src-off', scope: 'agent' });
-    const make = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-fix2-src-off', scope: 'agent', body: ['x'], idem: true });
+    const list = defineRoute({ method: 'GET', path: '/core2-other-src-off', scope: 'agent' });
+    const make = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-other-src-off', scope: 'agent', body: ['x'], idem: true });
     let gets = 0;
     onFetch((c) => (c.method === 'POST' ? { status: 502, body: {} } : (gets++, { status: 200, body: { data: ['done'] } })));
-    const src = coreSource('core2fix2off', { reads: { ended: { route: list } }, changes: {
+    const src = coreSource('core2otheroff', { reads: { ended: { route: list } }, changes: {
       make: { route: make, input: (v: { x: number }) => ({ body: v }), reads: ['ended'], proves: (_id: unknown, a: readonly (readonly unknown[])[]) => ((a[0] || []).length ? 'applied' as const : undefined) },
     } });
     let m!: ReturnType<typeof src.useMutation<unknown, { x: number }>>;
@@ -1160,15 +1160,15 @@ describe('a source names another page\'s hold; the scripts editor call shapes; o
 });
 
 describe('a source\'s explicit-variable frees refuse another page\'s hold', () => {
-  const w = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2fix2v', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
+  const w = defineRoute<unknown, { port: number }>({ method: 'POST', path: '/api/v1/daemon/programs/:id/core2otherv', scope: 'kit', kit: 'daemon', index: 1, body: ['port'], idem: true });
   const input = (v: { id: string }) => ({ params: { id: v.id }, body: {} });
   it('complete/discard/settle(vars) on another page\'s change free nothing, its key kept; heldByOther names the page', async () => {
     boot({ realm: R1 });
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
     const lockKey = (v: { id: string }) => ({ id: v.id });
-    const programs = defineMutation<{ id: string }>(w, { input, lock: 'core2.fix2.srcvars', lockKey, page: 'programs' });
-    const computers = coreSource('computers', { reads: {}, changes: { w: { route: w, input, lock: 'core2.fix2.srcvars', lockKey } } });
+    const programs = defineMutation<{ id: string }>(w, { input, lock: 'core2.other.srcvars', lockKey, page: 'programs' });
+    const computers = coreSource('computers', { reads: {}, changes: { w: { route: w, input, lock: 'core2.other.srcvars', lockKey } } });
     let m!: ReturnType<typeof computers.useMutation<unknown, { id: string }>>;
     harness(() => { m = computers.useMutation<unknown, { id: string }>('w'); return null; });
     const first = await programs.run({ id: 'a' });
@@ -1189,12 +1189,12 @@ describe('an off-page read that does not answer is skipped, never a failed read-
   it('a mounted read proves the change; a second declared read no page holds answers 502: Check again still frees it', async () => {
     boot({ realm: R1 });
     queryClient.clear();
-    const status = defineRoute({ method: 'GET', path: '/core2-fix2-offfail-status', scope: 'agent' });
-    const ended = defineRoute({ method: 'GET', path: '/core2-fix2-offfail-ended', scope: 'agent' });
-    const make = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-fix2-offfail', scope: 'agent', body: ['x'], idem: true });
+    const status = defineRoute({ method: 'GET', path: '/core2-other-offfail-status', scope: 'agent' });
+    const ended = defineRoute({ method: 'GET', path: '/core2-other-offfail-ended', scope: 'agent' });
+    const make = defineRoute<unknown, { x: number }>({ method: 'POST', path: '/core2-other-offfail', scope: 'agent', body: ['x'], idem: true });
     let endedGets = 0;
     onFetch((c) => (c.method === 'POST' ? { status: 502, body: {} } : c.url.includes('offfail-ended') ? (endedGets++, { status: 502, body: {} }) : { status: 200, body: { data: ['off'] } }));
-    const src = coreSource('core2fix2offfail', { reads: { status: { route: status }, ended: { route: ended } }, changes: {
+    const src = coreSource('core2otherofffail', { reads: { status: { route: status }, ended: { route: ended } }, changes: {
       make: { route: make, input: (v: { x: number }) => ({ body: v }), reads: ['status', 'ended'], proves: (_id: unknown, a: readonly (readonly unknown[])[]) => ((a[0] || []).length ? 'applied' as const : undefined) },
     } });
     let m!: ReturnType<typeof src.useMutation<unknown, { x: number }>>;

@@ -1,0 +1,12 @@
+{
+  "path.browse": "浏览",
+  "path.reading": "正在读取……",
+  "path.failed": "无法读取此文件夹。",
+  "path.typeOnly": "此处不会列出文件夹，直接输入路径。",
+  "path.empty": "此文件夹为空。",
+  "path.noFolders": "此处没有文件夹。",
+  "path.noMatch": "无匹配项。",
+  "path.hidden": "输入英文句点即可查看隐藏项的名称。",
+  "path.inside": "路径位于 {{root}} 内。",
+  "path.outside": "仅列出 {{root}} 内的路径。"
+}

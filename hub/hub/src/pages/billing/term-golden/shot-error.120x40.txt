@@ -22,8 +22,8 @@ Account                │  What you pay for, when it renews, and what needs you
  Referrals             │  / Search                   State ▾                                                 ↻ Refresh█
  Keys and tokens       │                                                                                              █
  API                   │                                                                                              █
- Notifications       2 │  ✗ Server subscriptions: This didn't load                                                    █
- Account               │  Try again                                                                                   █
+ Notifications       2 │  ✗ Server subscriptions: No answer from the server. Check your connection, then try again.   █
+ Account               │  Try again  ▸ Details                                                                        █
                        │                                                                                              █
  + Rent servers        │                                                                                              █
  Guide                 │                                                                                              █

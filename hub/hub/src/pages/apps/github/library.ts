@@ -15,7 +15,7 @@
 //     reading), or an address-like text that parseRepo refuses (a scheme, or github.com at the start followed by / : ? # or
 //     nothing: shown as a bad address, never sent anywhere).
 //   - The library pane (Library.tsx) is the one place that shows it.
-import { type Repo, parseRepo } from '../github';
+import { type Repo, parseRepo } from '../github-repo';
 
 export type LibraryKind = 'web' | 'api' | 'terminal';
 export const LIBRARY_KINDS: readonly LibraryKind[] = ['web', 'api', 'terminal'];
@@ -100,7 +100,8 @@ function programOf(v: unknown, categories: ReadonlySet<string>): LibraryProgram 
     license: p.license,
     tags: [...(p.tags as string[])],
     popular: p.popular,
-    homepage: p.homepage as string | null,
+    // Parsed here, at the boundary: a homepage that is not a plain https address is no homepage, in every view.
+    homepage: typeof p.homepage === 'string' ? plainHttps(p.homepage) : null,
   };
 }
 
@@ -148,15 +149,20 @@ export function loadLibrary(): Promise<Library> {
   return loading;
 }
 
-/** A program's project site, only when it is a plain https address (no sign-in, no port); else null. */
-export function homepageOf(p: LibraryProgram): string | null {
-  if (!p.homepage) return null;
+/** An address, only when it is a plain https address (no sign-in, no port), normalised; else null. */
+function plainHttps(v: string): string | null {
+  if (!v) return null;
   try {
-    const u = new URL(p.homepage);
+    const u = new URL(v);
     return u.protocol === 'https:' && !u.username && !u.password && !u.port ? u.href : null;
   } catch {
     return null;
   }
+}
+/** A program's project site, only when it is a plain https address (no sign-in, no port); else null. readLibrary
+ *  already keeps no other; this holds for a program built anywhere else too. */
+export function homepageOf(p: LibraryProgram): string | null {
+  return p.homepage ? plainHttps(p.homepage) : null;
 }
 
 export interface Facet<T extends string = string> {

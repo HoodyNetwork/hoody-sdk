@@ -2,7 +2,7 @@
 // shared sign-in (place "own", the Schedules way) in the notes strip, for the computer the Hub shows (where a sign-in acts), with or
 // without a group row of its own; the failed line with Try again stays, and on another computer, or for any other failure, it is all
 // there is. A sign-in reads that computer's Bots again (the page's own read). A sign-in whose answer was lost holds when the
-// note is drawn again (core's hold, signInUnsure: core/agent-signin.test.ts pins core's side; C9).
+// note is drawn again (core's hold, signInUnsure: core/agent-signin.test.ts pins core's side).
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import signInStrings from '@app/agentSignIn.strings.en.json';
@@ -22,7 +22,6 @@ vi.mock('@core', async (orig) => {
     capture: () => ({ ...real.capture(), account: 'acct1', target: target(), gen: 1 }),
     useCore: () => ({ ...real.useCore(), target: target(), account: 'acct1' }),
     signInOffered: () => true,
-    agentBaseFor: () => 'https://agent.example/',
     // An unknown answer: core then holds the computer for every place (signInUnsure true, its listeners told).
     signInAgent: async () => {
       w.calls.push('signIn');
@@ -96,7 +95,7 @@ describe('a signed-out Bots read in the notes strip', () => {
   });
 });
 
-describe('a sign-in whose answer was lost (C9)', () => {
+describe('a sign-in whose answer was lost', () => {
   it('holds when the note is drawn again (the read again clears the refusal while it runs): never a second sign-in', async () => {
     w.result = { kind: 'unknown' };
     const { rerender } = render(strip([comp('c-shown', { agentOut: true })]));

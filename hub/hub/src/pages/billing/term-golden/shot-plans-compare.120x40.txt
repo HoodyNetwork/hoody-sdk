@@ -6,23 +6,23 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
-                       │  │ $29 / month                               │  ┃ $59 / month                               ┃
-On atlas ▾             │  │ Paid monthly from your wallet             │  ┃ Paid monthly from your wallet             ┃
- Programs              │  │ Computers                               8 │  ┃ Computers                              16 ┃
- Schedules             │  │ CPU cores                               4 │  ┃ CPU cores                               8 ┃
- Scripts               │  │ Memory                               8 GB │  ┃ Memory                              16 GB ┃
- Logs                  │  │ Disk                               160 GB │  ┃ Disk                               320 GB ┃
- Tunnels               │  │ Hardware                  Shared hardware │  ┃ Hardware                  Shared hardware ┃█
- Notes                 │  │ AI allowance                   Pro 10×    │  ┃ AI allowance                   Pro 20×    ┃█
- AI                    │  │                                █████░░░░░ │  ┃                                ██████████ ┃█
- VMs                   │  │ Locations                                 │  ┃ Locations                                 ┃█
-                       │  │ DE Frankfurt, Germany                     │  ┃ DE Frankfurt, Germany                     ┃█
-Account                │  │ FI Helsinki, Finland  SG Singapore        │  ┃ FI Helsinki, Finland  SG Singapore        ┃
-▌Plans & Billing       │  │ Next: Large. When 8 GB of memory or 8     │  ┃ Next: Bare metal, a whole machine of your ┃
- Referrals             │  │ computers get tight.                      │  ┃ own, below.                               ┃
- Keys and tokens       │  │                                           │  ┃                                           ┃
- API                   │  │ [Choose Medium]                           │  ┃  Choose Large                             ┃
- Notifications      26 │  └───────────────────────────────────────────┘  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                       │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
+On atlas ▾             │  │ $29 / month                               │  │ $59 / month                               │
+ Programs              │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
+ Schedules             │  │ [Choose Medium]                           │  │ [Choose Large]                            │
+ Scripts               │  │ Computers                               8 │  │ Computers                              16 │█
+ Logs                  │  │ CPU cores                               4 │  │ CPU cores                               8 │█
+ Tunnels               │  │ Memory                               8 GB │  │ Memory                              16 GB │█
+ Notes                 │  │ Disk                               160 GB │  │ Disk                               320 GB │█
+ AI                    │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │█
+ VMs                   │  │ Free AI                        Pro 10×    │  │ Free AI                        Pro 20×    │
+                       │  │                                █████░░░░░ │  │                                ██████████ │
+Account                │  │ Locations                                 │  │ Locations                                 │
+▌Plans & Billing       │  │ DE Frankfurt, Germany                     │  │ DE Frankfurt, Germany                     │
+ Referrals             │  │ FI Helsinki, Finland  SG Singapore        │  │ FI Helsinki, Finland  SG Singapore        │
+ Keys and tokens       │  │ Next: Large. When 8 GB of memory or 8     │  │ Next: Bare metal, a whole machine of your │
+ API                   │  │ computers get tight.                      │  │ own, below.                               │
+ Notifications      26 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
  Account               │
                        │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  + Rent servers        │  ┃ Bare metal                                                                               ┃

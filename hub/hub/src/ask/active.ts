@@ -4,7 +4,7 @@
 //
 // The engine's methods return nothing (or whether a send was taken); what became of a request shows only in LATER
 // snapshots. So each operation reads its outcome from the snapshots that follow it, and anything the snapshots do not prove
-// is `unknown` (C9): a send still sending when the wait ends, a user row that vanished, an ended engine, a gate that left
+// is `unknown`: a send still sending when the wait ends, a user row that vanished, an ended engine, a gate that left
 // without our decision being recorded as applied. Nothing here mints a key or sends around the engine: the row actions call
 // the engine's own resend, retry and take-back on a row whose outcome is DEFINITE (Not sent; the prompt of a failed turn), and a
 // journaled engine puts a resent row under a NEW key because the old one was refused, never an unknown one. The engine writes
@@ -670,7 +670,7 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
         const at = e.attemptOf(p.key);
         if (at && sameCheck(target, { ...chat, key: p.key, kind: 'decision' })) {
           const rid = at.rid;
-          // Settled only by request-specific proof: a gate that left the snapshot, or an attempt that vanished, proves nothing (C9).
+          // Settled only by request-specific proof: a gate that left the snapshot, or an attempt that vanished, proves nothing.
           const w = until(e, () => {
             const pr = e.decisionProof(rid);
             if (pr === undefined) return e.attemptOf(p.key)?.rid === rid ? null : unknown;
@@ -730,13 +730,13 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     retry,
     takeBack,
     withdraw,
-    dismissDecision(g: GateRef): void {
+    dismissDecision(g: GateRef, tok: number): boolean {
       const k = keyOf(g);
-      if (k !== undefined) eng().dismissDecision(k);
+      return k !== undefined && eng().dismissDecision(k, tok);
     },
-    canDismiss(g: GateRef): boolean {
+    canDismiss(g: GateRef): number | false {
       const k = keyOf(g);
-      return k !== undefined && eng().canDismiss(k);
+      return k === undefined ? false : eng().canDismiss(k);
     },
     ...(deps.jobs ? {
       shellJobs(gate: () => Capability): ShellJobStops | null {
@@ -762,7 +762,7 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     ...active,
     // activateSource asks the table alone; the adapter's own refusals come first here too.
     can: (a) => refusedHere(a) ?? active.can(a),
-    // The Claude Code account's usage-limit reading, straight from the engine's snapshot: activateSource's ops carry
+    // The account's usage-limit reading, straight from the engine's snapshot: activateSource's ops carry
     // only the actions it gates, so this rides beside them. The source's subscribe tells a surface when it moved.
     rateLimit(): RateLimitReading | null {
       return released ? null : eng().getSnapshot().rateLimit ?? null;
@@ -834,7 +834,7 @@ export const askActiveConversations: ActiveConversationProvider = {
 // ---- the starts of new chats: the kit's `Starter` (kit/agent/conversationsActive.ts) on the slot's dock engine ----
 //
 // One place per account + computer + realm holds at most one start. The engine's queueStart sends it (journal entry and record
-// before the create, the same C9 path as Home's quick ask); the place keeps its own busy guard, because the engine replaces a
+// before the create, the same unknown-outcome path as Home's quick ask); the place keeps its own busy guard, because the engine replaces a
 // watched start with a new one. A start is busy from start() until its create key is resolved: `opened` (the session is proven) or
 // `notSent` (nothing left, or the journal's notAdmitted). The engine's own recovery, a check() here, or the journal letting the key
 // go settle it; anything else keeps the key and the door shut while the start is shown. Stop tracking ends it: the door opens and
@@ -935,7 +935,7 @@ function doorOf(p: Place, e: AskEngine | null): StartDoor {
 }
 /** No start runs here: the slot's newest create the journal still holds with no session proven (`unprovenCreate`: a reload while it
  *  was in flight, or a create the dock made while an earlier outcome is still shown) becomes this place's unknown start, over
- *  whatever outcome is shown (C9: the new unknown wins). Nothing is taken up while the journal cannot say (unreadable, another account
+ *  whatever outcome is shown (the new unknown wins). Nothing is taken up while the journal cannot say (unreadable, another account
  *  shown). A key this page is done with is never taken up again, and does not hide an older unproven create behind it. */
 function takeUp(p: Place, e: AskEngine | null): void {
   if (p.run || !e) return;
@@ -1028,7 +1028,7 @@ function told(p: Place, r: Run, o: StartOutcome, row: string | null): void {
   r.unknown = true;
   if (o !== 'unknown' || !r.eng.startRow()) r.watched = false;
   if (!r.k1 && !r.watched) {
-    // No record was made, so the journal holds nothing to recover by; what became of it cannot be told (C9): unknown, not held.
+    // No record was made, so the journal holds nothing to recover by; what became of it cannot be told: unknown, not held.
     endRun(p);
     p.phase = Object.freeze({ k: 'unknown' }) as StartPhase;
     publishIn(p);

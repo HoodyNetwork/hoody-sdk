@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { locks } from './parts/locks';
 import page from './page';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 const core = vi.hoisted(() => ({ dismissed: 0, held: true, dropOnFree: false, rev: 0, subs: new Set<() => void>() }));
@@ -70,6 +71,7 @@ describe('the email drawer held by core', () => {
     expect(banner()).not.toHaveTextContent(strings['check.nothing']);
     await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
     await userEvent.click(await within(d).findByRole('button', { name: strings['check.startOver'] }));
+    await userEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
     await waitFor(() => expect(core.dismissed).toBe(1));
     await waitFor(() => expect(banner()).toHaveTextContent(strings['check.nothing']));
     expect(banner()).toHaveTextContent(strings['check.dismissWarn']);
@@ -85,6 +87,7 @@ describe('the hold goes away while the free runs', () => {
     const d = await openDialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
     await userEvent.click(await within(d).findByRole('button', { name: strings['check.startOver'] }));
+    await userEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
     await waitFor(() => expect(within(d).getByLabelText(strings['e.new'])).not.toBeDisabled());
     expect(within(d).queryByRole('alert')).toBeNull();
     const note = await within(d).findByText(strings['check.nothing']);

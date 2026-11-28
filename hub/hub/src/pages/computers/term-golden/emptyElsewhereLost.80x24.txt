@@ -8,10 +8,10 @@
       ┌──────────────────────────────────────────────────────────────────┐    █
       │ No computers here yet                                            │    █
       │                                                                  │    █
-      │ Create a computer here, or add one you already have. All your    │    █
+      │ Get a computer here, or add one you already have. All your       │    █
       │ computers are listed when you pick All realms in the realm menu. │    █
       │                                                                  │    █
-      │ [+ Create your first computer]  [Add one you already have]       │    █
+      │ [+ Get your first computer]  [Add one you already have]          │    █
       └──────────────────────────────────────────────────────────────────┘    █
                                                                               █
                                                                               █

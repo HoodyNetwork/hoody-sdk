@@ -2,20 +2,21 @@
 // delete closes the chat on its computer and removes its record and history for good. The dialog says that in one line (the
 // longer explanation belongs in the page FAQ once the kit has one).
 //
-// C9: the delete is sent once. A lost answer is "may have gone through": the attempt is a record keyed by the chat's attemptKey
+// The delete is sent once. A lost answer is "may have gone through": the attempt is a record keyed by the chat's attemptKey
 // (deleteAttempts.ts) that outlives the dialog and the menu; only Check again can settle it, by reading the CAPTURED chat through
-// the Api that sent it. Only a 200 {status:'ok', hard:true} is "deleted". A read after a lost answer that finds the chat means it
-// was not deleted; one that cannot find it says only that (a 404 is missing OR hidden from this caller, the gateway does not tell
-// them apart), so it is never worded as "deleted". A 404 on the delete itself is "could not be found for you, nothing was
-// deleted". 409 session_live ("still open somewhere else") is definite and is never retried by itself: the person closes the chat
+// the Api that sent it. Only a 200 {status:'ok', hard:true} is "deleted". A read after a lost answer proves neither way: one that
+// finds the chat sees it at the read's time (the delete may still be finishing, or never applied), one that cannot find it says
+// only that (a 404 is missing OR hidden from this caller, the gateway does not tell them apart). Both keep the attempt unknown and
+// say what was seen; a warned Stop tracking ends THAT attempt (nothing is sent). A 404 on the delete itself is "could not be found
+// for you, nothing was deleted". 409 session_live ("still open somewhere else") is definite and is never retried by itself: the person closes the chat
 // there and presses Delete again. Every end settled by a 404 tells the host (`onDeleted(chat, 'not_found')`) so the list refreshes.
 // A dialog is bound to the chat that opened it: another chat, a lost capability or a lost computer closes it and refuses the confirm.
 // A Rename, Close or Trim of the same chat that has not settled (sending, or an unknown answer waiting for Check again) blocks Delete: the
 // host passes those records' stores as `blockers`, one line says why, and the confirm refuses at press time too. The reverse holds
 // too: RenameDialog, CloseDialog and TrimDialog take the other stores, the delete store included, as their blockers (attemptBlockers.ts).
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { agent } from '@core';
-import { ConfirmDialog, useStrings, type FaqItem, type OutcomeLike } from '@kit';
+import { agent, capture } from '@core';
+import { ConfirmDialog, forgetConversation, TextButton, useStopQuestion, useStrings, type FaqItem, type OutcomeLike } from '@kit';
 import { type ChatId } from './closeAttempts';
 import { type DeleteAttempt, type DeleteAttempts } from './deleteAttempts';
 import { NO_BLOCKERS, useBlockedBy, type AttemptBlocker } from './attemptBlockers';
@@ -82,9 +83,8 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
 
   const held = key ? attempts.get(key) : undefined;
   const busy = shown?.phase === 'sending';
-  const gone = shown?.phase === 'failed' && (shown.failure === 'missing' || shown.failure === 'absent');
-  const failText = shown?.failure === 'live' ? t('delete.live') : shown?.failure === 'missing' ? t('delete.missing') : shown?.failure === 'absent' ? t('delete.absent')
-    : shown?.failure === 'there' ? t('delete.there') : t('delete.refused');
+  const gone = shown?.phase === 'failed' && shown.failure === 'missing';
+  const failText = shown?.failure === 'live' ? t('delete.live') : shown?.failure === 'missing' ? t('delete.missing') : t('delete.refused');
   const out: Ui | undefined = shown?.phase === 'unknown' ? { kind: 'pending' } : shown?.phase === 'failed' ? { kind: 'failed', message: failText } : undefined;
 
   const confirm = () => {
@@ -92,11 +92,16 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
     const { allowed: ok, chat: c, calls: api } = live.current;
     if (!c || !api || live.current.boundKey !== c.key || !ok() || attempts.get(c.key) || live.current.blockers.some((b) => b.get(c.key) !== undefined)) return;
     const a: DeleteAttempt = { key: c.key, chat: { computer: c.computer, realm: c.realm, sid: c.sid, target: c.target }, sid: c.sid, realm: c.realm, calls: api, phase: 'sending' };
+    // The account the delete is sent under: a delete confirmed after another account is shown still forgets ITS saved copy.
+    const acct = capture().account ?? '';
     attempts.set(a);
     setShown(a);
     void a.calls.delete(a.sid, a.realm).then((r) => {
       const res = agent.deleteOf(r);
       if (res.k === 'unknown') { attempts.lost(a); return; } // stays recorded and locked: Check again, never sent again
+      // Deleted: this browser's saved copy of its transcript goes too, whoever holds the attempt now (both the chat and the lists
+      // open it again by its address), for this chat's computer only (a chat of the same id on another computer keeps its copy).
+      if (res.k === 'done') forgetConversation({ computer: a.chat.computer, realm: a.realm, sid: a.sid }, acct || undefined);
       if (attempts.get(a.key) !== a) return;
       if (res.k === 'done') { attempts.end(a, 'done'); live.current.onDeleted?.(a.chat, 'deleted'); return; }
       if (res.k === 'live') { attempts.end(a, 'failed', 'live'); return; }
@@ -111,11 +116,42 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
     if (attempts.get(a.key) !== a) return false; // already settled by another read
     const read = agent.presentOf(await a.calls.read(a.sid, a.realm), a.sid);
     if (attempts.get(a.key) !== a) return false;
-    if (read === 'there') attempts.end(a, 'failed', 'there');
-    else if (read === 'absent') { attempts.end(a, 'failed', 'absent'); live.current.onDeleted?.(a.chat, 'not_found'); }
-    else attempts.lost(a); // the read could not say: still unknown
+    // Neither answer proves the delete's outcome: still there may be a delete still finishing or one that never applied; not
+    // found may be deleted or hidden from this caller. The attempt stays unknown and says what was seen.
+    if (read === 'there') { a.seen = 'there'; attempts.lost(a); }
+    else if (read === 'absent') {
+      a.seen = 'absent';
+      attempts.lost(a);
+      // The list refreshes (claims nothing), once per attempt.
+      if (!a.toldAbsent) { a.toldAbsent = true; live.current.onDeleted?.(a.chat, 'not_found'); }
+    } else attempts.lost(a); // the read could not say: still unknown
     return false;
   };
+  // Stop tracking ONE attempt, the person's warned choice: the record goes, nothing is sent, and Delete can be pressed again (a
+  // second delete of a chat already gone is answered "not found"). Bound to the attempt object, so it never ends a later delete.
+  const stopTracking = (a: DeleteAttempt) => () => {
+    if (attempts.drop(a)) setShown(null);
+  };
+  const unsure = shown?.phase === 'unknown' ? shown : null;
+  const seenText = unsure?.seen === 'there' ? t('delete.seenThere') : unsure?.seen === 'absent' ? t('delete.seenAbsent') : '';
+  // Stop tracking asks first (the kit's one rule, useStopQuestion), bound to the unknown attempt it was opened for: a read that
+  // settles it, or another attempt in its place, drops the question, and its confirm ends that attempt only.
+  const stop = useStopQuestion(unsure, unsure !== null);
+
+  // The question takes the dialog's place while it is open; No (or Escape) brings the delete back as it was.
+  if (stop.open && unsure) {
+    return (
+      <ConfirmDialog
+        overlayId="ai-chat-delete-stop"
+        isOpen={isOpen}
+        onOpenChange={(o) => { if (!o) stop.close(); }}
+        title={t('delete.stopTitle')}
+        body={t('delete.stopEffect')}
+        confirmLabel={t('delete.dismiss')}
+        onConfirm={stop.confirm}
+      />
+    );
+  }
 
   return (
     <ConfirmDialog
@@ -128,6 +164,9 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
       confirmLabel={t('delete.go')}
       busy={busy}
       outcome={out}
+      // What the last read saw, then the warning that describes Stop tracking, so it is heard however focus reaches the button.
+      outcomeDetail={unsure ? (seenText ? `${seenText} ${t('delete.dismissWarn')}` : t('delete.dismissWarn')) : undefined}
+      outcomeActions={unsure ? ({ detailId }) => <TextButton aria-describedby={detailId} onPress={() => stop.ask(stopTracking(unsure))}>{t('delete.dismiss')}</TextButton> : undefined}
       onCheck={shown ? checkOf(shown) : undefined}
       confirmDisabled={unavailable !== '' || held !== undefined || gone || blocked}
       onConfirm={confirm}

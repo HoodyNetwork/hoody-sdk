@@ -55,7 +55,7 @@ if (only)
   it('HUB_CHECK_PAGE names a page folder', () =>
     expect(ALL.includes(`pages/${only}/page.ts`), `no hub/src/pages/${only}/page.ts: check the --page id`).toBe(true));
 
-describe('page keys go through usePageShortcuts (std sweep)', () => {
+describe('page keys go through usePageShortcuts', () => {
   // A window/document keydown listener ignores the shell's key owner (palette, dialogs, the
   // shortcuts sheet). An element's onKeyDown on a focused widget stays allowed.
   const ALLOWED = allowFiles('std.pageKeys');
@@ -86,7 +86,7 @@ describe('pages follow the frame, not the viewport', () => {
   });
 });
 
-describe('every var(--x) exists (std sweep: --z-dialog, --hx-panel)', () => {
+describe('every var(--x) exists (--z-dialog, --hx-panel)', () => {
   // An unknown custom property silently falls back (or to nothing): a misspelt token looks fine in
   // review. Known = declared in any hub/src stylesheet, set from code ({ ['--x' as string]: … },
   // setProperty), or set by a library.
@@ -114,7 +114,7 @@ describe('every var(--x) exists (std sweep: --z-dialog, --hx-panel)', () => {
   });
 });
 
-describe('pages import @core and @kit only (std sweep)', () => {
+describe('pages import @core and @kit only', () => {
   // A deep path (@core/changes, @kit/forms/Secret) couples a page to a file layout that the core and
   // kit owners move freely. Strings tables (*.strings.en.json) are data and stay importable, and so do the named
   // entries @kit/pure and @kit/hooks and @core/pure; kit/entries.closure.test.ts
@@ -151,7 +151,7 @@ describe('no deprecated DataTable props', () => {
     });
     expect(bad, 'use meta.priority, actions (hover: true for hover icons) and noViewMenu').toEqual([]);
   });
-  it('the migrating-page list only names pages that still use them (shrink it, then tell the kit tables owner)', () => {
+  it('the migrating-page list only names pages that still use them', () => {
     const stale = [...ALLOWED_PAGES].filter((p) => (!only || p === only) && !all.some((h) => pageOf(h) === p));
     expect(stale, 'drop std.dataTableDeprecated from these pages\' hub/src/pages/<page>/conformance.allow.ts (the props go from the kit once this list is empty)').toEqual([]);
   });
@@ -1747,7 +1747,7 @@ describe('chat names come with their logo', () => {
   });
   it('the scope reaches root-level and nested strings files, not other json', () => {
     for (const f of ['shell/strings.en.json', 'ask/strings.en.json', 'kit/strings.en.json', 'kit/perf.strings.en.json', 'pages/bots/strings.en.json', 'kit/forms/A.strings.en.json']) expect(CHAT_FILE.test(f), f).toBe(true);
-    for (const f of ['core/listing-facts.en.json', 'pages/bots/other.json', 'kit/xstrings.en.json']) expect(CHAT_FILE.test(f), f).toBe(false);
+    for (const f of ['core/words.en.json', 'pages/bots/other.json', 'kit/xstrings.en.json']) expect(CHAT_FILE.test(f), f).toBe(false);
   });
   it('strings keep at most their listed chat names', () => {
     const counts = countBy(Object.entries(chatJson).filter(([f]) => !chatExcepted(f)).map(([f, text]) => [f, chatCount(text)]));

@@ -81,7 +81,7 @@ function N({ sent, mode }: { sent: number[]; mode: 'host' | 'remount' }) {
 }
 
 // Catches the submit button missing from the Form when NumberField's effect runs: taken out in the commit of a new host,
-// or not yet in after a remount. Enter then found no default button and submitted past a Save that was off.
+// or not yet in after a remount. Enter must then find the default button and never submit past a Save that is off.
 for (const mode of ['host', 'remount'] as const) {
   test(`NumberField Enter in the commit that ${mode === 'host' ? 'makes a new host' : 'remounts Save'}: nothing while Save is off; once on, the number`, async () => {
     const sent: number[] = [];

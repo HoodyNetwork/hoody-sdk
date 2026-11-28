@@ -1,7 +1,7 @@
 // Vitest: a change dialog's Check again (changes.tsx NameDialog,
-// DeletePlanner.tsx, through readBackShown) closes only on core's proof that the shown send applied. A hold the read
-// proves did not apply is freed, and the dialog stays open: opened on that hold, or holding its own pending send
-// (the change answered no), where it says the change did not go through.
+// DeletePlanner.tsx, through readBackShown) closes only on core's proof that the shown send applied. A listing that
+// still shows the old state (no new folder, the file still there) proves nothing: the change may still be waiting on
+// the computer (plan.ts), so the hold stays, the dialog stays pending and never says it did not go through.
 // The change's own answer is lost (a file or folder named `lost`, fixtures.ts), and the folder's listing leaves that
 // name out as unreadable (skipInListingWhile) while it must prove nothing: the listing itself keeps answering, so the
 // page stays usable and no read is left hanging (a lost listing made these tests depend on its error timing).
@@ -12,7 +12,8 @@
 // holds the send in memory, no notice yet): the dialog's own release then answers true but wrote nothing of its own.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { nextVersion, readChanges, writeChanges } from '@core/change-store';
+import { act } from '@testing-library/react';
+import { CHANGE_STORE_KEY, nextVersion, readChanges, writeChanges } from '@core/change-store';
 import { complete, holdOfLock, lockBase, pendingOf, release } from '@core/changes';
 import { addFile, removeItem, seen as asks, resetFiles, skipInListingWhile, slowListingOnce } from './fixtures';
 import { FILES_LOCK } from './data';
@@ -39,8 +40,6 @@ const rowAction = async (name: RegExp, action: string) => {
   await userEvent.click(await screen.findByRole('menuitem', { name: action }));
 };
 const pendingIn = async (d: HTMLElement) => expect(await within(d).findAllByText(/may have gone through/i, undefined, SLOW)).not.toHaveLength(0);
-// Settled either way: closed (the bug for a not-made proof), or the pending outcome gone from the open dialog.
-const settledIn = (d: HTMLElement) => waitFor(() => expect(!d.isConnected || within(d).queryAllByText(/may have gone through/i).length === 0).toBe(true), SLOW);
 
 // Another tab (or a Dismiss) frees the one held send while this dialog's read is out: completed (proved made there)
 // or released (dismissed). The dialog's read then judges nothing.
@@ -65,6 +64,8 @@ const settleInStorageOnly = (how: 'removed' | 'released') => {
   expect(writeChanges(next)).toBe(true);
   expect(pendingOf(lockBase(FILES_LOCK)), 'this tab still holds the send').toHaveLength(1);
 };
+// That tab's write reaching this one (the storage notice it would get).
+const noticeStorage = () => act(() => { window.dispatchEvent(new StorageEvent('storage', { key: CHANGE_STORE_KEY })); });
 // Whether "didn't go through" shows at any moment until stopped (a failure claim shown, then closed, still counts).
 const watchFailure = () => {
   let seen = false;
@@ -77,7 +78,7 @@ const watchFailure = () => {
 beforeEach(() => resetFiles());
 
 describe('the change dialog\'s Check again closes only on a proof', () => {
-  it('a held New folder the listing proves was not made: Check again frees it and the dialog stays open', async () => {
+  it('a held New folder the listing shows absent: Check again proves nothing, it stays held and pending, no failure claim', async () => {
     await renderPage(page, { path: ADA });
     await table();
     // A lost answer: the folder may have been made, and the listing leaves it out, so no read proves it meanwhile.
@@ -90,16 +91,19 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     d = await newFolder('lost');
     await pendingIn(d);
-    // It was not made after all: the listing the read-back reads has no such folder.
+    // The listing the read-back reads has no such folder: the mkdir may still be waiting on the computer.
     removeItem('/home/ada/lost');
     stop();
+    const asked = adaAsked();
+    const seen = watchFailure();
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
-    await settledIn(d);
-    expect(d.isConnected, 'Check again closed the dialog on a change the read proved not made').toBe(true);
-    expect(within(d).getByRole('textbox', { name: strings['name.label'] })).toBeInTheDocument();
+    await waitFor(() => expect(adaAsked()).toBeGreaterThan(asked), SLOW);
+    await pendingIn(d);
+    expect(pendingOf(lockBase(FILES_LOCK)), 'the hold stays').toHaveLength(1);
+    expect(seen(), 'said the change did not go through on a listing that proves nothing').toBe(false);
   }, 60_000);
 
-  it('a New folder sent from this dialog that the read proves not made: it stays open, says so, and can be sent again', async () => {
+  it('a New folder sent from this dialog whose folder the read finds absent: it stays open and pending, held, never sent again', async () => {
     await renderPage(page, { path: ADA });
     await table();
     const stop = skipInListingWhile('/home/ada', 'lost');
@@ -108,13 +112,15 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     await pendingIn(d);
     removeItem('/home/ada/lost');
     stop();
-    // The dialog's own Check again, never closed in between: the not-made proof frees the hold it is showing.
+    // The dialog's own Check again, never closed in between: an absent folder proves nothing.
+    const asked = adaAsked();
+    const seen = watchFailure();
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
-    await settledIn(d);
-    expect(d.isConnected, 'its own Check again closed the dialog on a change the read proved not made').toBe(true);
-    expect(within(d).getAllByText(/didn't go through/i)).not.toHaveLength(0);
-    expect(within(d).getByRole('textbox', { name: strings['name.label'] })).toBeEnabled();
-    expect(within(d).getByRole('button', { name: strings['action.create'] })).toBeEnabled();
+    await waitFor(() => expect(adaAsked()).toBeGreaterThan(asked), SLOW);
+    await pendingIn(d);
+    expect(d.isConnected).toBe(true);
+    expect(pendingOf(lockBase(FILES_LOCK)), 'the hold stays').toHaveLength(1);
+    expect(seen(), 'said the change did not go through on a listing that proves nothing').toBe(false);
   }, 60_000);
 
   it('a New folder sent from this dialog that the read proves made: its own Check again closes it', async () => {
@@ -129,7 +135,7 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     await waitFor(() => expect(d.isConnected).toBe(false), SLOW);
   }, 60_000);
 
-  it('a delete sent from the planner that the read proves not made: the frozen plan stays open and says so', async () => {
+  it('a delete sent from the planner whose file the read still finds: the frozen plan stays open and pending, never sent again', async () => {
     addFile('/home/ada/lost');
     await renderPage(page, { path: ADA });
     await table();
@@ -138,13 +144,16 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     const d = await dialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.delete'] }));
     await pendingIn(d);
-    // Still there after all: the listing the read-back reads shows the file.
+    // The listing the read-back reads shows the file: the delete may still be waiting on the computer.
     addFile('/home/ada/lost');
     stop();
+    const asked = adaAsked();
+    const seen = watchFailure();
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
-    await settledIn(d);
-    expect(d.isConnected, 'its own Check again closed the planner on a delete the read proved not made').toBe(true);
-    expect(within(d).getAllByText(/didn't go through/i)).not.toHaveLength(0);
+    await waitFor(() => expect(adaAsked()).toBeGreaterThan(asked), SLOW);
+    await pendingIn(d);
+    expect(pendingOf(lockBase(FILES_LOCK)), 'the hold stays').toHaveLength(1);
+    expect(seen(), 'said the delete did not go through on a listing that proves nothing').toBe(false);
     // Never sent again from this plan.
     expect(within(d).getByRole('button', { name: strings['action.delete'] })).toBeDisabled();
   }, 60_000);
@@ -209,14 +218,14 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     expect(seen(), 'said the change did not go through on a read that proved nothing').toBe(false);
   }, 60_000);
   for (const how of ['removed', 'released'] as const) {
-    it(`a New folder whose hold another tab settled in storage only (${how}) while its own Check again reads: no failure claim`, async () => {
+    it(`a New folder whose hold another tab settled in storage only (${how}) while its own Check again reads: no failure claim, it closes once that write is seen`, async () => {
       await renderPage(page, { path: ADA });
       await table();
       const stop = skipInListingWhile('/home/ada', 'lost');
       const d = await newFolder('lost');
       await userEvent.click(within(d).getByRole('button', { name: strings['action.create'] }));
       await pendingIn(d);
-      // The read will judge it not made (no such folder), and this tab still holds the send when it does.
+      // The read finds no such folder (no verdict), and this tab still holds the send when it does.
       removeItem('/home/ada/lost');
       stop();
       const asked = adaAsked();
@@ -225,6 +234,7 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
       await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
       await waitFor(() => expect(adaAsked()).toBeGreaterThan(asked), SLOW);
       settleInStorageOnly(how);
+      noticeStorage();
       await waitFor(() => expect(d.isConnected).toBe(false), SLOW);
       expect(seen(), `said the change did not go through when another tab had ${how} it in storage`).toBe(false);
     }, 60_000);
@@ -247,6 +257,7 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
     await waitFor(() => expect(adaAsked()).toBeGreaterThan(asked), SLOW);
     settleInStorageOnly('released');
+    noticeStorage();
     await waitFor(() => expect(d.isConnected).toBe(false), SLOW);
     expect(seen(), 'said the delete did not go through when another tab had dismissed it in storage').toBe(false);
   }, 60_000);

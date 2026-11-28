@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { boot } from '@core/test/env';
 import { Icon } from '../icons';
 import { HoodyLoader } from './HoodyLoader';
+import { HUB_MARK_PARTS } from '../hubMark.pure';
 
 const css = readFileSync(join(__dirname, 'HoodyLoader.module.css'), 'utf8');
 const rule = (sel: string, from = 0) => {
@@ -68,6 +69,9 @@ describe('HoodyLoader', () => {
     const paths = loader!.querySelectorAll('path');
     expect(paths).toHaveLength(4);
     expect(paths[0]!.getAttribute('d')).toBe(icon!.querySelector('path')!.getAttribute('d'));
+    expect(loader!.getAttribute('viewBox')).toBe(icon!.getAttribute('viewBox'));
+    expect(loader!.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect([...paths].slice(1).map((p) => p.getAttribute('d'))).toEqual([...HUB_MARK_PARTS]);
     expect(paths[0]).toHaveAttribute('fill-rule', 'evenodd');
     expect(container.querySelector('[style]')).toBeNull();
   });

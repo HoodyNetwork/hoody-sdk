@@ -5,12 +5,14 @@
 // Contract:
 //   - run(route, target, path, o): a user-script route on exec-<o.index> through a declared run route (path under the
 //     route's own path; omitted, o.index is the route's own one, and a route that takes any folder refuses). Refused framed, on /api/v1…, or when the path is not its normalised form; bodies
-//     ≤1 MiB of JSON, answers ≤256 KiB. o.headers is admitted by the kit (HEADER_NOT_ALLOWED otherwise;
+//     ≤1 MiB: o.body is JSON (null included: an absent body is no o.body), o.text one string sent as it is
+//     (text/plain), never both; answers ≤256 KiB. o.headers is admitted by the kit (HEADER_NOT_ALLOWED otherwise;
 //     Authorization allowed, never shown). Resolves {status, body (text), executionId|null} for any HTTP
 //     answer, stale when the context died first. Never retried.
 //   - download(route, input): a GET through a declared agent or kit route, resolving {parts: [Blob], bytes}.
 //     maxBytes is required; validateEnd(tail of at most 64 KiB) must return true, or the result is too_large.
-//   - save(name, parts, {maxBytes}): a download through an object URL; the name is sanitised. Only on a web page
+//   - save(name, parts, {maxBytes, type}): a download through an object URL; the name is sanitised, `type` is the file's
+//     media type (a plain `type/subtype` only; anything else is left out). Only on a web page
 //     (hostEnv().browserPage): elsewhere (a terminal) it refuses NO_FILES before it reads any browser global.
 //   - postBytes(route, input): one POST through a declared agent route flagged `bytes` (speechRoute: createSpeech), with a
 //     JSON body, resolving {bytes, type}. maxBytes is required and enforced while reading (too_large); input.accept lists
@@ -71,7 +73,10 @@ const own = Object.hasOwn;
 export interface RunOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Record<string, string | number>;
+  /** A JSON body (`null` is the JSON value null). */
   body?: unknown;
+  /** A text body, sent as these characters (text/plain; charset=utf-8). Never with `body`. */
+  text?: string;
   headers?: Record<string, string>;
   ctx?: Ctx;
   signal?: AbortSignal;
@@ -92,7 +97,7 @@ export interface RunAnswer {
 
 /** A user-script route through a declared run route (see the contract). */
 export function run(route: Route, target: Target | null, path: string, o: RunOptions = {}): Promise<RunAnswer> {
-  for (const k of Object.keys(o)) if (!['method', 'query', 'body', 'headers', 'ctx', 'signal', 'index'].includes(k)) return refused('OPTION_UNKNOWN');
+  for (const k of Object.keys(o)) if (!['method', 'query', 'body', 'text', 'headers', 'ctx', 'signal', 'index'].includes(k)) return refused('OPTION_UNKNOWN');
   let hs: unknown;
   try { hs = o.headers; } catch { return refused('HEADER_NOT_ALLOWED'); } // read once; a throwing getter refuses
   if (isFramed()) return refused('FRAMED_ACTION_REFUSED');
@@ -108,17 +113,26 @@ export function run(route: Route, target: Target | null, path: string, o: RunOpt
     qs.push(key + '=' + encodeURIComponent(String(v)));
     query[key] = String(v);
   }
-  let body: unknown = null;
-  if (o.body !== undefined && o.body !== null) {
+  // `as` tells the send which body it carries (kit.ts): JSON (null included) or text as it is; none sends no body.
+  // Each body option is read once (a getter may answer differently the second time, or throw): what is checked is what
+  // is sent, and a read that throws is refused like any other unusable body.
+  let body: unknown = null, as: 'json' | 'text' | undefined;
+  let rawText: unknown, rawBody: unknown;
+  try { rawText = o.text; rawBody = o.body; } catch { return refused('BODY_INVALID'); }
+  if (rawText !== undefined) {
+    if (rawBody !== undefined || typeof rawText !== 'string') return refused('BODY_INVALID');
+    if (utf8Len(rawText) > RUN_BODY) return refused('', 'too_large');
+    body = rawText; as = 'text';
+  } else if (rawBody !== undefined) {
     let text: string | null;
-    try { text = JSON.stringify(o.body); } catch { text = null; }
+    try { text = JSON.stringify(rawBody); } catch { text = null; }
     if (typeof text !== 'string') return refused('BODY_INVALID');
     if (utf8Len(text) > RUN_BODY) return refused('', 'too_large');
-    body = JSON.parse(text);
+    body = JSON.parse(text); as = 'json';
   }
   if (m !== route.method) return refused('ROUTE_NOT_ALLOWED');
   const ctx = o.ctx || capture(target), live = aliveFn(ctx);
-  const built: Built = Object.freeze({ url: path + (qs.length ? '?' + qs.join('&') : ''), path, query: Object.freeze(query), body });
+  const built: Built = Object.freeze({ url: path + (qs.length ? '?' + qs.join('&') : ''), path, query: Object.freeze(query), body, ...(as ? { as } : {}) });
   const plan = admit(route, built, { target: target || ctx.target, index: o.index, headers: hs });
   if ('refused' in plan) return refused(plan.refused);
   return send(plan, { signal: o.signal, alive: live, raw: 'any' }).then((v) => {
@@ -233,7 +247,10 @@ export function safeName(n: unknown): string {
 }
 
 /** Saves parts as a file through an object URL. */
-export function save(name: unknown, parts: unknown, o: { maxBytes?: number } = {}): { ok: true; name: string; bytes: number } | { refused: string } {
+/** A media type a download may carry: `type/subtype`, no parameters. */
+const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
+
+export function save(name: unknown, parts: unknown, o: { maxBytes?: number; type?: string } = {}): { ok: true; name: string; bytes: number } | { refused: string } {
   // The link is clicked in the page's document: a host that is not a web page has none, and in a terminal reading
   // `document` ends the mount even when the caller catches the throw. So it refuses first, having touched nothing.
   if (hostEnv().browserPage !== true) return { refused: 'NO_FILES' };
@@ -246,7 +263,8 @@ export function save(name: unknown, parts: unknown, o: { maxBytes?: number } = {
       : x && typeof x === 'object' && typeof x.byteLength === 'number' ? x.byteLength : 0;
   }
   if (n > max) return { refused: 'TOO_LARGE' };
-  const url = URL.createObjectURL(new Blob(parts as BlobPart[])), a = document.createElement('a'), file = safeName(name);
+  const type = typeof o.type === 'string' && MEDIA_TYPE.test(o.type) ? o.type : '';
+  const url = URL.createObjectURL(new Blob(parts as BlobPart[], type ? { type } : undefined)), a = document.createElement('a'), file = safeName(name);
   a.href = url; a.download = file; a.rel = 'noopener'; a.hidden = true;
   document.body.appendChild(a);
   a.click();

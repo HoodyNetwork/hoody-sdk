@@ -11,19 +11,19 @@ On atlas ▾             │                             Couldn't load what's sh
  Programs              │
  Schedules             │                             [Try again]
  Scripts               │
- Logs                  │
+ Logs                  │                             ▸ Details
  Tunnels               │
- Notes                 │  Questions
- AI                    │  ▸ Can I see a key's secret again?
- VMs                   │  ▸ What is an API key for?
-                       │  ▸ Which realms does a key work in?
-Account                │  ▸ What can a key do, and what does Full mean?
- Plans & Billing       │  ▸ When does a key stop working, and can I limit where it works from?
- Referrals             │  ▸ How does the SSH key work?
-▌Keys and tokens       │  ▸ What does sharing a realm give someone?
- API                   │  ▸ What do I send to the person I share with?
- Notifications      26 │
- Account               │
+ Notes                 │
+ AI                    │
+ VMs                   │  Questions
+                       │  ▸ Can I see a key's secret again?
+Account                │  ▸ What is an API key for?
+ Plans & Billing       │  ▸ Which realms does a key work in?
+ Referrals             │  ▸ What can a key do, and what does Full mean?
+▌Keys and tokens       │  ▸ When does a key stop working, and can I limit where it works from?
+ API                   │  ▸ How does the SSH key work?
+ Notifications      26 │  ▸ What does sharing a realm give someone?
+ Account               │  ▸ What do I send to the person I share with?
                        │
  + Rent servers        │
  Guide                 │

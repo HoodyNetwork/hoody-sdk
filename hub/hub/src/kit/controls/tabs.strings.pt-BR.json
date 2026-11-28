@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Ações da guia: {{name}}",
+  "tabs.rename": "Renomear",
+  "tabs.renameLabel": "Renomear {{name}}",
+  "tabs.moveLeft": "Mover à esquerda",
+  "tabs.moveRight": "Mover à direita",
+  "tabs.moved": "{{name}} foi movido para a posição {{n}} de {{total}}"
+}

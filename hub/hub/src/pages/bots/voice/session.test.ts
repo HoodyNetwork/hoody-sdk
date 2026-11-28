@@ -65,7 +65,7 @@ function world(over: Partial<TalkOptions> = {}, envOver: Partial<TalkEnv> = {}) 
   const pagehide = new Set<() => void>();
   const wakes: { released: number }[] = [];
   const saved: unknown[][] = [];
-  const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [] }), save: (ids) => { saved.push([...ids]); return 'ok'; }, settle: () => 'ok' };
+  const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [] }), save: (ids) => { saved.push([...ids]); return 'ok'; } };
   const state = { hidden: false, phone: false };
   const env: TalkEnv = {
     now: () => t,
@@ -880,7 +880,7 @@ describe('hidden', () => {
   });
   it('a save while hidden keeps what the hide stored, in flight or not', async () => {
     const saved: { utt: number }[][] = [];
-    const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [{ kind: 'maybeSent', conn: 'K', utt: 2, at: 5 }] }), save: (ids) => { saved.push([...ids]); return 'ok'; }, settle: () => 'ok' };
+    const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [{ kind: 'maybeSent', conn: 'K', utt: 2, at: 5 }] }), save: (ids) => { saved.push([...ids]); return 'ok'; } };
     const w = world({ saver });
     await w.goLive();
     w.frame({ type: 'vad.start', utt: 4 });
@@ -892,7 +892,7 @@ describe('hidden', () => {
   });
   it('taken over while hidden, the save is the machine\'s own list: each identity once', async () => {
     const saved: { utt: number }[][] = [];
-    const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [] }), save: (ids) => { saved.push([...ids]); return 'ok'; }, settle: () => 'ok' };
+    const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [] }), save: (ids) => { saved.push([...ids]); return 'ok'; } };
     const w = world({ saver });
     await w.goLive();
     w.frame({ type: 'vad.start', utt: 4 });
@@ -933,7 +933,7 @@ describe('notes', () => {
   const row = (conn: string, utt: number, seq: number) => ({ seq, kind: 'user', voice: { origin: 'ws', durationMs: 1, lang: null, conn, utt } }) as unknown as LogRow;
   it('a stored note comes back marked restored and settles only on a row naming its exact (conn, utt)', () => {
     const saved: unknown[][] = [];
-    const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [{ kind: 'maybeSent', conn: 'K', utt: 2, at: 5 }] }), save: (ids) => { saved.push([...ids]); return 'ok'; }, settle: () => 'ok' };
+    const saver: PendingSaver = { load: () => ({ s: 'ok', notes: [{ kind: 'maybeSent', conn: 'K', utt: 2, at: 5 }] }), save: (ids) => { saved.push([...ids]); return 'ok'; } };
     const w = world({ saver });
     expect(w.session.snapshot().restored.has('K#2')).toBe(true);
     w.session.rows([row('K', 3, 9), row('L', 2, 8)]);
@@ -944,7 +944,7 @@ describe('notes', () => {
     expect(saved).toEqual([[]]);
   });
   it('an unreadable store shows no notes', () => {
-    const saver: PendingSaver = { load: () => ({ s: 'unreadable' }), save: () => 'ok', settle: () => 'ok' };
+    const saver: PendingSaver = { load: () => ({ s: 'unreadable' }), save: () => 'ok' };
     expect(world({ saver }).session.snapshot().voice.notes).toEqual([]);
   });
 });

@@ -104,3 +104,37 @@ describe('HeldBand: what a check said, and a hold whose send is still out', () =
   });
 });
 
+
+describe('HeldBand: a hold no read can settle (dismissOnly)', () => {
+  it('no Check again; the warned Stop tracking is its end and stops exactly this hold', async () => {
+    const stop = vi.fn();
+    render(<HeldBand text={TEXT} readOnly={false} onCheck={() => {}} onDismiss={stop} overlayId="t-held" dismissOnly attempt="h1" />);
+    const band = screen.getByRole('alert');
+    expect(within(band).queryByRole('button', { name: strings['outcome.pending.check'] })).toBeNull();
+    await userEvent.click(within(band).getByRole('button', { name: strings['held.dismiss'] }));
+    const ask = screen.getByRole('alertdialog');
+    expect(within(ask).getByText(strings['held.dismissTitle'])).toBeInTheDocument();
+    expect(stop).not.toHaveBeenCalled();
+    await userEvent.click(within(ask).getByRole('button', { name: strings['held.dismissGo'] }));
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('the question stays bound to its hold: another hold taking the place closes it and its confirm stops nothing', async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<HeldBand text={TEXT} readOnly={false} onCheck={() => {}} onDismiss={first} overlayId="t-held" dismissOnly attempt="h1" />);
+    await userEvent.click(screen.getByRole('button', { name: strings['held.dismiss'] }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    rerender(<HeldBand text={TEXT} readOnly={false} onCheck={() => {}} onDismiss={second} overlayId="t-held" dismissOnly attempt="h2" />);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it("another sender's hold keeps Check again: a band is never left with no action", () => {
+    render(<HeldBand text={TEXT} readOnly onCheck={() => {}} onDismiss={() => {}} overlayId="t-held" dismissOnly />);
+    const band = screen.getByRole('alert');
+    expect(within(band).getByRole('button', { name: strings['outcome.pending.check'] })).toBeInTheDocument();
+    expect(within(band).queryByRole('button', { name: strings['held.dismiss'] })).toBeNull();
+  });
+});

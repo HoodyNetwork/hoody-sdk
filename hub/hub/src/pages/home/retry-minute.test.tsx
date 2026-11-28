@@ -1,9 +1,9 @@
-// Vitest: Home's setup retry and core's retrySetup keep one minute per account: a press on Home starts the minute
-// core reports, a send through core's retrySetup makes Home's next press wait, a request that never went out gives
-// its minute back, and one whose answer was lost keeps it.
+// Vitest: Home's setup retry takes core's one minute per account (claimRetryMinute, also the computers page's): a press
+// on Home starts the minute core reports, a minute another page took makes Home's next press wait, a request that never
+// went out gives its minute back, and one whose answer was lost keeps it.
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retrySetup, retrySetupWait } from '@core';
+import { claimRetryMinute, retrySetupWait } from '@core';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { resetActionHolds } from './data';
 import { sent } from './fixtures';
@@ -52,25 +52,24 @@ async function stalled() {
   await screen.findByText(strings['setup.stalled.title']);
 }
 
-describe('one setup-retry minute for Home and core', () => {
+describe('one setup-retry minute for Home and every other taker', () => {
   it('a press on Home starts the minute core reports for the account', async () => {
     await stalled();
     expect(retrySetupWait()).toBe(0);
     await userEvent.click(screen.getByRole('button', { name: strings['setup.retry'] }));
     await waitFor(() => expect(sent.retry).toBe(1));
     expect(retrySetupWait()).toBeGreaterThan(59000);
-    // core's own retry inside the minute sends nothing
-    expect(await retrySetup()).toMatchObject({ outcome: 'not_sent', reason: 'cooldown' });
+    // another taker inside the minute gets none
+    expect(claimRetryMinute()).toBeNull();
     expect(sent.retry).toBe(1);
   });
 
-  it('a retry sent through core makes the next Home press wait, sending nothing', async () => {
+  it('a minute another page took makes the next Home press wait, sending nothing', async () => {
     await stalled();
-    expect(await retrySetup()).toMatchObject({ outcome: 'done' });
-    expect(sent.retry).toBe(1);
+    expect(claimRetryMinute()).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['setup.retry'] }));
     expect(await screen.findByText(strings['setup.retryWait'])).toBeInTheDocument();
-    expect(sent.retry).toBe(1);
+    expect(sent.retry).toBe(0);
   });
 
   it('a retry that never went out gives the minute back: the next press sends', async () => {
@@ -91,7 +90,7 @@ describe('one setup-retry minute for Home and core', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['setup.retry'] }));
     await waitFor(() => expect(sent.retry).toBe(1));
     expect(retrySetupWait()).toBeGreaterThan(59000);
-    expect(await retrySetup()).toMatchObject({ outcome: 'not_sent', reason: 'cooldown' });
+    expect(claimRetryMinute()).toBeNull();
     expect(sent.retry).toBe(1);
   });
 });

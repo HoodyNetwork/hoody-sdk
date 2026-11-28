@@ -49,3 +49,119 @@
   color: var(--hx-ink);
   font: var(--t-small);
 }
+
+/* ---- Announcement bars (notices.tsx NoticeRow) ---- */
+
+/* The shell's notice row (notices.tsx NoticeRow): the first grid row of the shell, above the top bar and the
+   sidebar. It holds the announcement bars, else the soft-launch band; its height is --shell-notice-h. */
+.annRow {
+  grid-area: notice;
+  min-width: 0;
+}
+
+.annStack {
+  display: grid;
+  min-width: 0;
+}
+
+/* One bar. Leaving, the row closes (its one track goes from 1fr to 0fr) and fades while the bar slides up inside it,
+   as the soft-launch band does. The duration tokens are 0 under reduced motion and Performance mode, where the script
+   closes the bar at once instead. */
+.annItem {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  transition:
+    grid-template-rows var(--dur-3) var(--ease-out),
+    opacity var(--dur-3) var(--ease-out);
+}
+
+/* Stacked bars share one hairline, not two. */
+.annItem + .annItem {
+  margin-block-start: calc(-1 * var(--bw));
+}
+
+/* A bar behind "+N more" (the item's own display would override the hidden attribute). */
+.annItem[hidden] {
+  display: none;
+}
+
+.annClip {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+
+/* Clipped only while it closes: a focus ring inside the bar is never cut while it stays. */
+.annLeaving {
+  grid-template-rows: 0fr;
+  overflow: clip;
+  opacity: 0;
+}
+
+.annLeaving .annClip {
+  transform: translateY(-100%);
+}
+
+/* The time left of a bar that closes by itself: a 2 px line along its bottom edge that drains toward the start edge.
+   The script pauses it (animation-play-state) while the time stops. Not drawn under reduced motion or Performance mode
+   (the words count down instead). */
+.annProgress {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  block-size: 2px;
+  inline-size: 100%;
+  opacity: 0.55;
+  pointer-events: none;
+  animation-name: drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.annIncident {
+  background: var(--hx-danger-fill);
+}
+
+.annMaintenance {
+  background: var(--hx-warn-fill);
+}
+
+.annGoodNews {
+  background: var(--hx-notice-ok-bar);
+}
+
+.annNotice {
+  background: var(--hx-notice-calm-bar);
+}
+
+@keyframes drain {
+  from {
+    inline-size: 100%;
+  }
+
+  to {
+    inline-size: 0;
+  }
+}
+
+/* The operator's sentence, then its link on the same line when it fits. */
+.annText {
+  margin-inline-end: var(--sp-2);
+}
+
+/* Under reduced motion: the seconds left after the sentence, quiet, in figures that keep their width. */
+.annCountdown {
+  margin-inline-start: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Straight after the sentence (no link between): the sentence's own end margin is the gap. */
+.annText + .annCountdown {
+  margin-inline-start: 0;
+}

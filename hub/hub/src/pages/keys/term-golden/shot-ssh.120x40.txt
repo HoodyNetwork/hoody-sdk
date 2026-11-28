@@ -15,7 +15,7 @@ On atlas ▾             │  ┌───────────────�
  Tunnels               │  │                                 ssh-ed25519 …00000000                                    │ █
  Notes                 │  │                                                                                          │ █
  AI                    │  │ Connect                         Connect with                                             │ █
- VMs                   │  │                                 ssh atlas.ssh.hoody.example  ⧉ copy                      │ █
+ VMs                   │  │                                 ssh atlas.ssh.cloud.example  ⧉ copy                      │ █
                        │  │                                                                                          │ █
 Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘ █
  Plans & Billing       │                                                                                               █

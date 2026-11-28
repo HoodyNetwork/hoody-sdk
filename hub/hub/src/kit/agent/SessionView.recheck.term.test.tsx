@@ -93,17 +93,14 @@ test('a failure line with the page of its next step: the line, then a link to th
   } finally { t.renderer.destroy(); }
 });
 
-test('a next step in the Agent app: a link to the address the host gives, none without one', async () => {
-  const snap: ConvSnapshot = { ...SNAP, blocks: [SNAP.blocks[0]!, { k: 'line', key: 'h1', text: 'A hook is holding the agent.', tone: 'info', agentApp: 'Open the Agent app' }] };
+test('a hooks line is drawn alone: no link out of the Hub', async () => {
+  const snap: ConvSnapshot = { ...SNAP, blocks: [SNAP.blocks[0]!, { k: 'line', key: 'h1', text: 'A hook is holding the agent.', tone: 'info' }] };
   const src = { ...source({ active: true, recheck: false }).src, snapshot: () => snap } as ConversationSource;
-  for (const agentUrl of ['https://agent.example', '']) {
-    const t = await drawTest(<FocusRoot><Box dir="column" width={80} height={24}><SessionView source={src} size="l" typing={false} agentUrl={agentUrl} /></Box></FocusRoot>, { width: 80, height: 24 });
-    try {
-      const f = await t.settle();
-      expect(f).toContain('A hook is holding the agent.');
-      const sem = semanticsOf(t.renderer);
-      const n = [...queryAllByRole(sem, 'link', { name: 'Open the Agent app' }), ...queryAllByRole(sem, 'button', { name: 'Open the Agent app' })].length;
-      expect(n, f).toBe(agentUrl ? 1 : 0);
-    } finally { t.renderer.destroy(); }
-  }
+  const t = await drawTest(<FocusRoot><Box dir="column" width={80} height={24}><SessionView source={src} size="l" typing={false} /></Box></FocusRoot>, { width: 80, height: 24 });
+  try {
+    const f = await t.settle();
+    expect(f).toContain('A hook is holding the agent.');
+    const sem = semanticsOf(t.renderer);
+    expect(queryAllByRole(sem, 'link', { name: /Agent app/ }).length, f).toBe(0);
+  } finally { t.renderer.destroy(); }
 });

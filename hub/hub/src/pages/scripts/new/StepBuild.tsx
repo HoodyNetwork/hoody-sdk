@@ -1,7 +1,7 @@
 // Step 3 of the AI way, "Build it". An attempt n runs at its own place
 // (attemptPath) on the bound computer through the draft's BuildApi; the progress list follows the attempt's session frames
 // (replay, then the stream from the replay's cursor) and is display only: the answer decides. Only a readable, usable
-// answer is "written"; a lost or unreadable end is "can't tell yet" with Check again (C9). A late answer of an older
+// answer is "written"; a lost or unreadable end is "can't tell yet" with Check again. A late answer of an older
 // attempt never replaces newer code, and the last usable code stays the draft's until a newer one is usable.
 import { AnatomySection, Band, ConfirmDialog, Disclosure, CodeEditor, InlineActions, ItemList, Meter, Verdict, VerdictMark, useNow, useStrings } from '@kit';
 import { useBuildProgress } from './StepBuild.hooks';
@@ -50,7 +50,7 @@ export function StepBuild(p: StepBuildProps) {
 
   // How the build ended is one calm Verdict, the step's top plate. The one
   // coloured phrase is a broken end only (failed, no usable script); an end it cannot tell, a stop, a refusal or nothing sent
-  // is never coloured (C9). Its one muted line is the reason, or that the answer came before the stop.
+  // is never coloured. Its one muted line is the reason, or that the answer came before the stop.
   const label = t('flow.built.verdict');
   let verdict: React.ReactNode = null;
   // A written script: the assistant's summary and the code follow the plate, before the call rows (what you got, then how).

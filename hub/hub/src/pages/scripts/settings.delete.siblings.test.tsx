@@ -23,12 +23,12 @@ const world = vi.hoisted(() => ({
   hangCreate: false,
   unmount: null as null | (() => void),
   // The links read again from the computer after the resolves (null = core's own read; no page holds it here, so 'none').
-  fresh: null as null | { state: 'fresh' | 'failed'; rows?: unknown[] },
+  fresh: null as null | { state: 'fresh' | 'failed'; rows?: unknown[]; count?: number; body?: unknown },
 }));
 vi.mock('@core', async (orig) => {
   const m = await orig<Record<string, unknown>>();
   const real = m.refreshFresh as (...a: unknown[]) => Promise<unknown>;
-  return { ...m, refreshFresh: (...a: unknown[]) => (world.fresh ? Promise.resolve({ state: world.fresh.state, answers: world.fresh.state === 'fresh' ? [{ key: [], data: { data: { aliases: world.fresh.rows } } }] : [] }) : real(...a)) };
+  return { ...m, refreshFresh: (...a: unknown[]) => (world.fresh ? Promise.resolve({ state: world.fresh.state, answers: world.fresh.state === 'fresh' ? [{ key: [], data: world.fresh.body ?? { data: { aliases: world.fresh.rows, count: world.fresh.count ?? world.fresh.rows?.length } } }] : [] }) : real(...a)) };
 });
 vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: { title: string; tone?: string }) => { world.toasts.push(c); return 'toast-1'; } }));
 vi.mock('./data', async (orig) => ({
@@ -209,6 +209,20 @@ describe("a dynamic script's delete turns off only the links Exec answers with i
     await deleteIt();
     expect(sent()).toEqual([]);
     expect(world.toasts.map((x) => x.title)).toContain(strings['delete.linksUnchecked']);
+  });
+
+  it('a fresh read that is not the whole list stops the delete: no list, a count above the rows, a row with no id (never "no link made since")', async () => {
+    for (const fresh of [{ body: { statusCode: 200, data: {} } }, { body: {} }, { rows: [link('al1', '/users/42')], count: 2 }, { rows: [link('al1', '/users/42'), { target_path: '/users/43', enabled: true }] }, { rows: [], count: 1 }]) {
+      world.answers = { '/users/42': 'default/1/users/[id].ts' };
+      world.fresh = { state: 'fresh', ...fresh };
+      calls.length = 0;
+      world.toasts.length = 0;
+      const r = mount(dyn, 'count' in fresh && fresh.rows?.length === 0 ? [link('al1', '/users/42', false)] : [link('al1', '/users/42')]);
+      await deleteIt();
+      expect([fresh, sent()]).toEqual([fresh, []]);
+      expect(world.toasts.map((x) => x.title)).toContain(strings['delete.linksUnchecked']);
+      r.unmount();
+    }
   });
 
   it('a script the page shows with no enabled link is checked too: a link the fresh read shows stops the delete', async () => {

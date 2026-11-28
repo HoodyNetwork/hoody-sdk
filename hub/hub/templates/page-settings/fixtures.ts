@@ -17,13 +17,19 @@ const settings: Settings = {
 export default defineFixtures({
   default: 'default',
   states: {
-    default: { settings: { data: settings }, delete: { outcome: 'done' } },
+    // The default states answer the page's main action too (done), so a preview can press it.
+    default: { settings: { data: settings }, save: { outcome: 'done' }, delete: { outcome: 'done' } },
     // No notification channels yet: that section shows its compact empty state.
-    empty: { settings: { data: { ...settings, name: 'Acme client', emailAlerts: false, channels: [] } } },
+    empty: { settings: { data: { ...settings, name: 'Acme client', emailAlerts: false, channels: [] } }, save: { outcome: 'done' } },
     error: { settings: { error: 'server' } },
     loading: { settings: { pending: true } },
     // An action whose answer never came: the Outcome line says "This may have gone through".
     'save-unknown': { settings: { data: settings }, save: { outcome: 'pending' } },
+    // The read-back after a lost save that landed: the settings carry what the test sends (name 'renamed').
+    'save-renamed': { settings: { data: { ...settings, name: 'renamed' } }, save: { outcome: 'pending' } },
     'save-failed': { settings: { data: settings }, save: { outcome: 'failed', code: 'bad_request' } },
+    // A delete whose answer never came: the dialog says it may have gone through (a read that answers "not found"
+    // proves it; tests swap that answer in).
+    'delete-unknown': { settings: { data: settings }, save: { outcome: 'done' }, delete: { outcome: 'pending' } },
   },
 });

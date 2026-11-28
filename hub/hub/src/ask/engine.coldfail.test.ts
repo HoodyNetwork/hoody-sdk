@@ -1,7 +1,7 @@
 // A chat opened cold (no record of its turns on this browser, e.g. a seeded or another browser's chat pinned by its id) shows
 // its last turn's failure only when the agent proves it: the agent's turn list names the same failed turn as the newest both
 // before and after the transcript read (no other turn admitted around it), and the transcript ends with the agent's close
-// marker for that code. Anything less claims nothing (C9): no failed line, no "done".
+// marker for that code. Anything less claims nothing: no failed line, no "done".
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from 'vitest';
 import { scripts } from './fake';
@@ -69,7 +69,7 @@ describe('cold open of a chat whose last turn failed', () => {
   });
 
   // The turn list names no code for its newest failed turn, and the transcript ends with an older turn's marker (a trim left it
-  // last): an empty code proves no marker is that turn's, so the last turn reads "Couldn't tell", never failed with the old code.
+  // last): an empty code proves no marker is that turn's, so the last turn reads "Couldn't tell", never failed with an older turn's code.
   for (const [name, entry] of [['missing', (t: any) => ({ turn_id: t.turn_id, state: 'failed' })], ['empty', (t: any) => ({ ...t, error_code: '' })]] as const) {
     it(`the agent names no code (${name}) for its newest failed turn: the marker is not attributed to it`, async () => {
       const bs = await openOld((w) => {

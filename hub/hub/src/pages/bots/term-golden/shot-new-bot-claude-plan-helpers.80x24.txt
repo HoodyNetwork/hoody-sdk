@@ -1,0 +1,24 @@
+┃ ‹ Back to New Bot                                                       Esc ×
+┃ Choose a model
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ [← Back to ready models]                                                    █
+┃                                                                             █
+┃ A Anthropic                                                                 █
+┃                                                                             █
+┃ Needs setup · Claude plan or API key                                        █
+┃                                                                             █
+┃  Set up Anthropic                                                           █
+┃                                                                             █
+┃ │ / Search Anthropic models                                                 █
+┃                                                                             █
+┃ [← Back to models]                                                          █
+┃ Set up Anthropic                                                            █
+┃ How do you want to use Claude on atlas?                                     █
+┃ (•) Use your Claude plan                                                    █
+┃     Runs Claude Code, Anthropic's own app, on atlas. You sign in on         █
+┃     Anthropic's page with your own account.                                 █
+┃ ( ) Use an API key                                                          █
+┃     Pay as you go on your own key.                                          ▀
+┃
+┃ i A Bot's own model is paid with an API key. Its helpers can use your Claude
+┃   plan: once the plan is set up on atlas, allow Claude Code under Helpers in

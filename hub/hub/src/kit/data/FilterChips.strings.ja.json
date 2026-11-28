@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}}ほか{{count}}件",
+  "chip.between": "{{min}}〜{{max}}",
+  "chip.atLeast": "{{min}}以上",
+  "chip.atMost": "{{max}}以下",
+  "range.min": "開始",
+  "range.max": "終了",
+  "range.any": "指定なし",
+  "range.apply": "適用",
+  "clearAll": "すべてクリア"
+}

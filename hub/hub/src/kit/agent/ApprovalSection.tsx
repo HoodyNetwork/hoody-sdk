@@ -9,7 +9,7 @@
 //     belongs to the conversation that opened it: another conversation, or Auto-approve no longer on offer, closes it,
 //     and a confirm from another conversation sends nothing.
 //   - Every change is sent once and is "Saved" only when the approvals read back show it; a lost answer reads "may have
-//     gone through" with Check again (one read), never a resend (C9). That outcome and its Check again show whatever
+//     gone through" with Check again (one read), never a resend. That outcome and its Check again show whatever
 //     hides the control it came from (Strict hiding Auto-approve, approvals that cannot be read): recovery never hides.
 // The data is the caller's useApproval, so the tab's hooks share one lock. It sits inside the caller's "This chat"
 // section (no section of its own: approvals change only while the chat is idle, as the rest there).

@@ -4,14 +4,17 @@
 // says where to look once Hoody took the request. Only a profile that says so counts: one that does not report it
 // (an older API) or could not be read keeps Change password.
 import { Button, StatusPill, useStrings, SettingRow } from '@kit';
-import { useProfile } from '../data';
+import { useChangePassword, useProfile } from '../data';
 import strings from '../strings.en.json';
 import { useOpLock } from './locks';
 import { useMailAsk } from './mailAsk';
 
 export function PasswordSection({ onOpen }: { onOpen: () => void }) {
   const t = useStrings(strings);
-  const held = useOpLock('password') === 'pending';
+  // Core's own hold counts too: after a reload or in another tab the page lock is empty while core still holds the change.
+  const lock = useOpLock('password');
+  const change = useChangePassword();
+  const held = lock === 'pending' || change.pending;
   const me = useProfile().data;
   const mail = useMailAsk('reset');
   if (!held && me?.hasPassword === false && me.email !== '') {

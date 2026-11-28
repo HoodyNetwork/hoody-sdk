@@ -14,12 +14,10 @@
 //   - pollMs is the one refresh cadence: 3 s while something is changing or for a minute after the person's own change,
 //     else 30 s.
 import type { ComputerState } from '@core';
+import { BAD, count, flag, oneOf, opt, rec, text } from './wire';
 
-// ── small readers ────────────────────────────────────────────────────────────────────
+// ── small readers (the shared ones are wire.ts's) ────────────────────────────────────
 
-const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
-/** A whole number from 0 up that JavaScript holds exactly. */
-const count = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null);
 /** A memory byte count, or `unbounded`: "no limit" (a ceiling) and "all of it" (a run's hold). The VM program sends
  *  these as null, or (older programs) as the largest 64-bit number, which JavaScript cannot hold exactly: null and any
  *  whole number from 2^53 bytes (8 PiB) up are `unbounded`, never a size. A missing value is not a reading (null here). */
@@ -30,16 +28,6 @@ const memBytes = (v: unknown): number | 'unbounded' | null =>
 const atLeastOne = (v: unknown): number | null => (count(v) === null || v === 0 ? null : (v as number));
 /** A screen number: the VM program makes screens 1 to 9999 only. */
 const displayNo = (v: unknown): number | null => (count(v) !== null && (v as number) >= 1 && (v as number) <= 9999 ? (v as number) : null);
-const text = (v: unknown, max = 4096): string | null => (typeof v === 'string' && v.length <= max ? v : null);
-const flag = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
-const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | null => (typeof v === 'string' && (all as readonly string[]).includes(v) ? (v as T) : null);
-/** An optional field: absent reads as `none`; present and unreadable is `bad`. */
-const BAD = Symbol('bad');
-function opt<T>(o: Record<string, unknown>, key: string, read: (v: unknown) => T | null): T | null | typeof BAD {
-  if (!Object.hasOwn(o, key) || o[key] === undefined) return null;
-  const v = read(o[key]);
-  return v === null ? BAD : v;
-}
 
 // ── names ────────────────────────────────────────────────────────────────────────────
 

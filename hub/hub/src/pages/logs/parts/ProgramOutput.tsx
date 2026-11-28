@@ -14,6 +14,8 @@ export interface ProgramOutputProps {
   channel: 'stdout' | 'stderr';
   port: number | null;
   find: string;
+  /** The last read failed (the page's band says so): with no output kept, nothing is drawn as still loading. */
+  failed?: boolean;
   onProgram: (id: string) => void;
   onChannel: (c: 'stdout' | 'stderr') => void;
   onPort: (p: number) => void;
@@ -36,7 +38,7 @@ function Marked({ line, q }: { line: string; q: string }) {
   return <>{out.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</>;
 }
 
-export function ProgramOutput({ t, state, channel, port, find, onProgram, onChannel, onPort, onRefresh, onExplain }: ProgramOutputProps) {
+export function ProgramOutput({ t, state, channel, port, find, failed = false, onProgram, onChannel, onPort, onRefresh, onExplain }: ProgramOutputProps) {
   const cur = state && state.current;
   const q = find.trim().toLowerCase();
   const snap = state && state.snap;
@@ -48,7 +50,9 @@ export function ProgramOutput({ t, state, channel, port, find, onProgram, onChan
   }, [snap, q]);
   // The e2e search proofs' settle hook: the root is marked while the snapshot loads.
   const root = useRef<HTMLDivElement>(null);
-  useBusyMark(root, !snap || 'busy' in snap);
+  // A failed read with no output kept is not loading: the band over the page says what failed.
+  const waiting = !snap ? !failed : 'busy' in snap;
+  useBusyMark(root, waiting);
   if (!state || !cur) return <Skeleton variant="detail" immediate />;
   return (
     <div className={s.prog} ref={root}>
@@ -58,10 +62,11 @@ export function ProgramOutput({ t, state, channel, port, find, onProgram, onChan
         {cur.range && <NumberField label={t('prog.port')} value={port ?? cur.range.start} minValue={cur.range.start} maxValue={cur.range.end} formatOptions={{ useGrouping: false, maximumFractionDigits: 0 }} onChange={(v) => { if (Number.isFinite(v)) onPort(v); }} />}
         <SegmentedControl label={t('prog.channel')} value={channel} onChange={onChannel} items={[{ id: 'stdout', label: t('prog.out') }, { id: 'stderr', label: t('prog.err') }]} />
         <Button variant="secondary" icon="reload" onPress={onRefresh}>{t('act.refresh')}</Button>
-        <Button variant="secondary" icon="sparkle" isDisabled={!lines.length} disabledReason={!snap || 'busy' in snap ? t('act.explainWait') : t('act.explainEmpty')} onPress={() => onExplain(lines, cur.name)}>{t('act.explain')}</Button>
+        <Button variant="secondary" icon="sparkle" isDisabled={!lines.length} disabledReason={waiting ? t('act.explainWait') : t('act.explainEmpty')} onPress={() => onExplain(lines, cur.name)}>{t('act.explain')}</Button>
       </div>
       <p className={s.one}>{t('prog.notTimed')}</p>
-      {!snap || 'busy' in snap ? <Skeleton variant="detail" immediate />
+      {waiting ? <Skeleton variant="detail" immediate />
+        : !snap || 'busy' in snap ? null
         : 'big' in snap ? <EmptyState icon="warn" title={t('prog.tooBig')} size="sm" />
         : !lines.length ? <EmptyState icon="logs" title={q ? t('st.noMatch') : t('prog.empty')} size="sm" />
         : (

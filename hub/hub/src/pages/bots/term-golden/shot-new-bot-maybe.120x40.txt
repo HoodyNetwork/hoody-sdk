@@ -11,28 +11,28 @@ On atlas ▾             │                ┃ │ │ The Bot runs here and st
  Programs              │  › C Chief     ┃ │ │ its tasks here.                                                      │ │█
  Schedules             │      Asked you ┃ │ │                                                                      │ │█
  Scripts               │       · Runs th┃ │ │ Name                                                                 │ │█
- Logs                  │       · Model H┃ │ │ Its identifier will be calm-olive-panda.                             │ │█
- Tunnels               │      Telegram S┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
- Notes                 │    L Ledger    ┃ │ │                                                                      │ │█
- AI                    │      Stopped at┃ │ │ Model                           Hoody Free  Included        [Change] │ │█
- VMs                   │       · cinder ┃ │ │ The model that answers you.                                          │ │█
-                       │      Only here ┃ │ │ You can change it later in the                                       │ │█
-Account                │    S Support   ┃ │ │ Bot's Settings, under Model.                                         │ │█
- Plans & Billing       │      … Working ┃ │ │                                                                      │ │█
- Referrals             │       · atlas ·┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
- Keys and tokens       │      Discord   ┃ └──────────────────────────────────────────────────────────────────────────┘█
- API                   │    D Digest    ┃                                                                             █
- Notifications      26 │      2 messages┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Account               │       · atlas ·┃ │ Permissions and access                                                   │█
-                       │      Only here ┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
- + Rent servers        │    S Scout     ┃ │ │                                                                      │ │█
- Guide                 │      Last activ┃ │ │ Allow everything                [■ on ]                              │ │█
- Support               │       · Model g┃ │ │ On: it runs commands and edits                                       │ │▀
-                       │      Telegram  ┃ │ │ files without asking. Change                                         │ │
-                       │    N Notes     ┃ │ │ it on the Bot's page.                                                │ │
-                       │      Last activ┃ │ │                                                                      │ │
-                       │       · Model H┃ │ │ Public link                     [□ off]                              │ │
-                       │      Only here ┃ │ │ Off: you talk to it in the                                           │ │
+ Logs                  │       · Model H┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
+ Tunnels               │      Telegram S┃ │ │                                                                      │ │█
+ Notes                 │    L Ledger    ┃ │ │ Model                           Hoody Free  Included        [Change] │ │█
+ AI                    │      Stopped at┃ │ │ The model that answers you.                                          │ │█
+ VMs                   │       · cinder ┃ │ │ You can change it later in the                                       │ │█
+                       │      Only here ┃ │ │ Bot's Settings, under Model.                                         │ │█
+Account                │    S Support   ┃ │ │                                                                      │ │█
+ Plans & Billing       │      … Working ┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
+ Referrals             │       · atlas ·┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Keys and tokens       │      Discord   ┃                                                                             █
+ API                   │    D Digest    ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ Notifications      26 │      2 messages┃ │ Permissions and access                                                   │█
+ Account               │       · atlas ·┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
+                       │      Only here ┃ │ │                                                                      │ │█
+ + Rent servers        │    S Scout     ┃ │ │ Allow everything                [■ on ]                              │ │█
+ Guide                 │      Last activ┃ │ │ On: it runs commands and edits                                       │ │█
+ Support               │       · Model g┃ │ │ files without asking. Change                                         │ │█
+                       │      Telegram  ┃ │ │ it on the Bot's page.                                                │ │▀
+                       │    N Notes     ┃ │ │                                                                      │ │
+                       │      Last activ┃ │ │ Public link                     [□ off]                              │ │
+                       │       · Model H┃ │ │ Off: you talk to it in the                                           │ │
+                       │      Only here ┃ │ │ Hub. Add one in Link and keys.                                       │ │
                        │                ┃ ─────────────────────────────────────────────────────────────────────────────
                        │  1–20 of 23 ‹ ›┃ │ ◷ The Bot may have been made
                        │                ┃ │   Don't create it again. Check the list; if it's there, you're done.

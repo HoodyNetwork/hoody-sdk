@@ -74,6 +74,8 @@ describe('fixture storage registry', () => {
   it('looks up exact keys and prefixes per area, like authStorageEntry', () => {
     expect(registryEntry('local', 'access_token')).toMatchObject({ purge: true });
     expect(registryEntry('local', 'hub_home_v1')).toMatchObject({ purge: true });
+    // The Apps launch places every tab of the account shares (pages/apps/parts/admit.ts): gone at sign-out.
+    expect(registryEntry('local', 'hub_apps_opening_v1')).toMatchObject({ purge: true });
     expect(registryEntry('local', 'hub_notif:summary')).toMatchObject({ prefix: 'hub_notif:', purge: true });
     expect(registryEntry('session', 'access_token')).toBeNull();
     expect(registryEntry('local', 'not_a_hub_key')).toBeNull();

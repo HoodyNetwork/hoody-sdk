@@ -236,7 +236,7 @@ function SaveForm({ outcome, busy, onSubmit, onCheck, onCancel }: { outcome?: Pa
   );
 }
 
-describe('Form lock and FormFooter (C9)', () => {
+describe('Form lock and FormFooter', () => {
   it('pending locks every field, refuses Enter and turns the primary into Check again', async () => {
     const onSubmit = vi.fn();
     const onCheck = vi.fn();

@@ -1,5 +1,5 @@
 // The instructions requests sent through core's api(), settled (never rejects): an answer is {ok, body} or {ok:false, err} with a
-// C9 outcome (the agents/sourceApi.ts pattern).
+// change outcome (the agents/sourceApi.ts pattern).
 //   - put carries its compare-and-swap in the body (expected_revision, the read's revision); core refuses to send it without one.
 //   - 409 revision_conflict and 409 instructions_overridden are the agent's refusals before anything was written (`notApplied`),
 //     with details.current_revision / details.fields.

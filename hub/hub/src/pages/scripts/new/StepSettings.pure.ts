@@ -1,6 +1,6 @@
 // New script's Settings step, the pure part (split out of StepSettings.tsx so the terminal build shares it; the notes
 // are at the top of StepSettings.tsx): the settings fields, the print reply, edits, the verified text, comments and
-// putInCode. StepSettings.tsx re-exports the public names; labelOf and categoryOf are for StepSettings.tsx.
+// putInCode. StepSettings.tsx re-exports the public names; labelOf and categoryOf are for StepSettings.tsx and the Settings tab's MagicPanel.
 import { sha256Hex, type MutationResult } from '@core';
 import { patchOf, type Draft, type Field, type Problem, type Schema } from '../magic';
 import strings from '../strings.en.json';

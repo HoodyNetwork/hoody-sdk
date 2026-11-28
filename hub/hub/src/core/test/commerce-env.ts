@@ -15,7 +15,7 @@ export const DIRS = [['A→B', UA, UB], ['B→A', UB, UA]] as const;
 
 /** The path of a call without host or /api/v1 prefix. */
 export const path = (c: Call): string => c.url.replace(/^https:\/\/[^/]+/, '').replace(/^\/api\/v1/, '');
-/** The subscription route's own 2xx to the money request `c` made (subserver-subscription.routes.ts accepted():
+/** The subscription route's own 2xx to the money request `c` made (the documented 2xx:
  *  operation, subscription, replayed): a buy admits a 'purchase' and an upgrade an 'upgrade', each of the plan its body
  *  sent; a pay a 'resume'. A buy's new subscription is `buySub`. */
 export function accepted(c: Call, o: { buySub?: string; state?: string; replayed?: boolean; result?: string | null } = {}) {

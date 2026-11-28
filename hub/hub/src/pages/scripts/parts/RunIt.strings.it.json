@@ -1,0 +1,20 @@
+{
+  "run.title": "Esegui da terminale",
+  "run.lede": "Richiama questo script con la CLI hoody o con curl.",
+  "run.code": "Comandi per richiamare lo script",
+  "run.key": "Questo script ha una chiave. Prima di eseguire il comando, sostituisci <your key> con la tua chiave. L'Hub non mostra mai la tua chiave.",
+  "run.note.folder": "La CLI hoody può richiamare solo gli script nella cartella 1. Per questo script trovi il comando curl.",
+  "run.note.typed": "Questo script ha opzioni proprie. Per vedere il suo comando CLI, esegui hoody exec --help.",
+  "run.note.typedKeyed": "La CLI hoody non può ancora inviare una chiave a uno script con opzioni proprie. Usa il comando curl.",
+  "run.note.unknownKeyed": "L'Hub non può stabilire se la CLI hoody può inviare la chiave di questo script. Usa il comando curl.",
+  "run.note.noName": "La CLI hoody non ha un comando per questo indirizzo. Usa il comando curl.",
+  "run.note.clash": "L'indirizzo di un altro script genera lo stesso comando della CLI hoody. Il comando potrebbe richiamare l'altro script. Usa il comando curl.",
+  "run.cliCheck": "L'Hub non vede tutti gli script accessibili dalla CLI hoody. Prima di usare il comando, verifica con hoody exec --help che il nome corrisponda a quello di questo script.",
+  "run.fill": "L'indirizzo ha parti da completare. Prima di eseguire il comando, sostituisci ogni <name> con un valore.",
+  "run.test": "Prova nel terminale",
+  "run.testOpens": "Apre un nuovo terminale su {{computer}}. Copia uno dei comandi qui sopra, incollalo nel terminale e premi Enter.",
+  "run.off": "{{computer}} non è in esecuzione.",
+  "run.noTerminal": "Qui non è noto l'indirizzo del terminale di {{computer}}.",
+  "run.note.unroutable": "Il nome del file dello script contiene caratteri non ammessi in un indirizzo. È impossibile richiamarlo tramite indirizzo.",
+  "run.note.unserved": "Questo file non ha un indirizzo proprio, quindi nulla può richiamarlo tramite indirizzo."
+}

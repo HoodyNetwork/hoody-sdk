@@ -1,5 +1,5 @@
 // AI Models & keys at 80x24: a default-model change that failed or may have gone through shows its outcome in the setting
-// row's value cell, inside the cell (the replayed shot-failed-default was layout-cut: the outcome, which never shrank, stood
+// row's value cell, inside the cell (the layout once cut it: the outcome, which never shrank, stood
 // one cell out of the cell's start edge). The row is the kit SettingRow, which draws the result as its Outcome line: the
 // failed title is the short one ("Didn't go through"), as on the web.
 import { afterEach, expect, test } from 'bun:test';

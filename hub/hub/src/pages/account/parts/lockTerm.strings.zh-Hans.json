@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "终端版 Hub 没有密码锁。",
+  "term.lock.reason": "在网页版 Hub 设置密码后，密码会锁定当前浏览器中的 Hub。",
+  "term.lock.what": "密码锁"
+}

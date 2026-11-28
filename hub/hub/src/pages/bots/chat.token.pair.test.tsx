@@ -1,6 +1,6 @@
-// Vitest (forms-bots): replacing the token of a chat app that takes two tokens (the Bot token and the app token). With
-// only one pasted, "Replace the token" stays off; the empty field now says it is needed too (before: off with no word; only
-// the add flow named the missing token). An app with one token says nothing.
+// Vitest: replacing the token of a chat app that takes two tokens (the Bot token and the app token). With only one
+// pasted, "Replace the token" stays off and the empty field says it is needed, as in the add flow. An app with one token
+// says nothing.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent, within } from '@app/testing';
@@ -10,6 +10,7 @@ import { resetCodesForTests } from './codes';
 import type { BotView, Change, Channel, ChannelChange, ChannelSettings, ChannelVars, Right } from './data';
 import { ChatAppsTab } from './parts/ChatAppsTab';
 import strings from './strings.en.json';
+import K from '@kit/strings.en.json';
 
 afterEach(() => resetCodesForTests());
 
@@ -87,4 +88,16 @@ describe('Replace the token: an app with two tokens', () => {
     expect(within(d).queryByText(strings['chan.replace.needAppToken'])).toBeNull();
     expect(within(d).queryByText(strings['chan.replace.needToken'])).toBeNull();
   });
+});
+
+describe('closing with a token typed', () => {
+  for (const key of ['chan.token', 'chan.appToken'] as const) {
+    // A refused token's step shows the fields in the drawer itself (no row editor whose own Escape cancels it).
+    it(`a replacement ${key} on an existing app asks before it is dropped`, async () => {
+      const { d } = await show(app('slack', 'auth_failed'));
+      await userEvent.type(input(d, key), 'x-typed');
+      await userEvent.keyboard('{Escape}');
+      expect(await screen.findByText(K['drawer.discardAsk'])).toBeInTheDocument();
+    });
+  }
 });

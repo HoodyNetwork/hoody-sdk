@@ -7,18 +7,18 @@
  │ This computer                                                             │█
  │ VMs need a bare-metal server, with KVM on for the computer.               │█
  │                                                                           │█
- │ What this computer can run                                                │█
+ │ KVM                                                                       │█
  │ ┌───────────────────────────────────────────────────────────────────────┐ │█
  │ │                                                                       │ │█
- │ │ Run VMs on this computer (KVM)  [□ off]                               │ │▀
+ │ │ Run VMs on this computer        [□ off]                               │ │▀
  │ │ KVM is off, so no VM can                                              │ │
  │ │ start. VMs can still be made                                          │ │
  │ │ and changed.                                                          │ │
  │ │                                                                       │ │
  │ └───────────────────────────────────────────────────────────────────────┘ │
- │ Server  Bare metal                                                        │
  │                                                                           │
  │ Room for VMs                                                              │
- │ Memory for VMs          ░░░░░░░░░░ 0 B of 16 GB in use                    │
- │ Largest VM that can     16 GB                                             │
+ │ Server          Bare metal                                                │
+ │ Memory for VMs  ░░░░░░░░░░ 0 B of 16 GB in use                            │
+ │ Free disk       410 GB                                                    │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,4 @@
-// Vitest: a computer list the Hub does not know never reads as "no computer" (C9, the knc rule). Loading reads as
+// Vitest: a computer list the Hub does not know never reads as "no computer" (the knc rule). Loading reads as
 // loading, a failed read as not loaded with Try again, and "No computer selected" only once the list is known.
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

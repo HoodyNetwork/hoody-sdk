@@ -19,7 +19,7 @@ const READ_CODES = ['ABUSE_NOTICE_FIELD_INVALID', 'ABUSE_NOTICE_NOT_FOUND', 'INS
 export const abuseRoutes = {
   list: defineRoute({ method: 'GET', path: '/abuse-notices', scope: 'base', query: ['page', 'limit'], codes: [...READ_CODES] }),
   get: defineRoute({ method: 'GET', path: '/abuse-notices/:id', scope: 'base', codes: [...READ_CODES] }),
-  /** 201 {message}. JWT only (a token, Basic or impersonation is refused 403). */
+  /** 201 {message}. JWT only: the account's own sign-in (a token or Basic is refused 403). */
   reply: defineRoute({
     method: 'POST',
     path: '/abuse-notices/:id/messages',
@@ -67,7 +67,12 @@ export interface NoticeList {
  *  whole list (never a silently short list); until the last page is in, the list is loading. */
 export function useAbuseNotices() {
   const enabled = useAbuseAccount();
-  const [want, setWant] = useState(1);
+  // How many pages to read belongs to the account that walked them: another account starts again from page one, in
+  // the very render that shows it (never the old account's page count).
+  const shown = useCore().account;
+  const [walked, setWalked] = useState({ shown, want: 1 });
+  if (walked.shown !== shown) setWalked({ shown, want: 1 });
+  const want = walked.shown === shown ? walked.want : 1;
   const qs = listSource.useQueries<AbuseNoticePage, number>('list', pagesUpTo(want), { enabled });
   // A failed page fails the list; the pages read so far are a stable array while every page is the same object.
   const failed = qs.find((q) => q.isError);
@@ -93,8 +98,8 @@ export function useAbuseNotices() {
   const next = !failed && walk.kind === 'next';
   // Keyed on `want` too: a next page already cached answers at once, and the walk goes on.
   useEffect(() => {
-    if (next) setWant((w) => Math.min(MAX_PAGES, w + 1));
-  }, [next, want]);
+    if (next) setWalked((w) => (w.shown === shown ? { shown, want: Math.min(MAX_PAGES, w.want + 1) } : w));
+  }, [next, want, shown]);
   return {
     data: !failed && walk.kind === 'done' ? walk.list : undefined,
     isPending: enabled && !failed && walk.kind !== 'done',

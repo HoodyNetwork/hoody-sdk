@@ -4,7 +4,7 @@ import { accountContainersRoute, answers, realmsFixture, routingNode, computerLi
 import { routes } from './routes';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { accessRoutes, egressRoutes } from './data';
-import { resetSnapshotTakes, snapshotRules } from './snapshots/fixtures';
+import { resetSnapshotTakes, snapshotReceipts, snapshotRules } from './snapshots/fixtures';
 import { filesRules } from './snapshots/files-fixtures';
 import { shareRules, storageRules } from '../files/fixtures.links';
 import { kvmSetRoute } from '../vms/fixtures.links';
@@ -26,7 +26,7 @@ const SCOPES = ['computer', 'both', 'none'] as const;
 // Computer colours are API data the page shows, not Hub colours (an allowed exception, exceptions.ts).
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'] as const;
 
-// What the API says about each world server on a computer row (container-server-projection.ts): n12 is a whole machine
+// What the API says about each world server on a computer row: n12 is a whole machine
 // rented through its subscription, fra-7 a paid slice whose subscription is overdue, ash-3 the free slice.
 // An active subscription is paid ahead: the world's date moves on by whole 30-day periods until it is after today, so
 // a paid server never reads "Was paid until" in a shot taken later (an overdue one keeps its past date on purpose).
@@ -64,12 +64,14 @@ function fromWorld(w: WorldComputer, i: number): Computer {
     realm_ids: [...w.realm_ids],
     has_proxy_permissions: scope !== 'none',
     proxy_permissions_scope: scope,
-    ssh_hostname: `${w.name}.ssh.hoody.example`,
+    ssh_hostname: `${w.name}.ssh.cloud.example`,
     ssh_public_key: key ? 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 ada@laptop' : '',
     ssh_key_fingerprint: key ? FINGERPRINT : null,
     ssh_key_installed_at: key ? w.created_at : null,
-    snapshot_count: i === 0 ? 3 : i % 3,
-    last_used_snapshot: null,
+    last_restored_snapshot: null,
+    last_restored_at: null,
+    last_restore_operation_id: null,
+    last_restore_request_id: null,
     proxy_domains_count: i === 0 ? 1 : 0,
     ai: true,
     hoody_kit: true,
@@ -191,22 +193,31 @@ const desktopSessions = [
   { terminal_id: '1603', desktop_mode: true, display_id: 1603, command_history: [], incarnation: 'fedcba9876543210fedcba9876543210' },
 ];
 
-/** The daemon's overview, in its wire shape (what the page reads through programsOf). */
+/** The daemon's overview, in its wire shape (what the page reads through programsOf): each program's
+ * states are known and the daemon advertises restart and the boot switch, as a current daemon does. */
 const overview = {
   programs: [
-    { id: 1, name: 'web', hoody_kit: false, status: 'running', boot: true, uptime_s: 266400, instances: [{ port: 3000, status: 'running', uptime_s: 266400 }] },
-    { id: 2, name: 'worker', hoody_kit: false, status: 'fatal', boot: true, instances: [] },
-    { id: 3, name: 'cron-sync', hoody_kit: false, status: 'stopped', boot: false, instances: [] },
-    { id: 4, name: 'hoody-terminal', hoody_kit: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 7681, status: 'running', uptime_s: 900000 }] },
-    { id: 5, name: 'hoody-agent', hoody_kit: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 45, status: 'running', uptime_s: 900000 }] },
-    { id: 6, name: 'hoody-files', hoody_kit: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 8081, status: 'running', uptime_s: 900000 }] },
+    { id: 1, name: 'web', hoody_kit: false, states_known: true, status: 'running', boot: true, uptime_s: 266400, instances: [{ port: 3000, status: 'running', uptime_s: 266400 }] },
+    { id: 2, name: 'worker', hoody_kit: false, states_known: true, status: 'fatal', boot: true, instances: [] },
+    { id: 3, name: 'cron-sync', hoody_kit: false, states_known: true, status: 'stopped', boot: false, instances: [] },
+    { id: 4, name: 'hoody-terminal', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 7681, status: 'running', uptime_s: 900000 }] },
+    { id: 5, name: 'hoody-agent', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 45, status: 'running', uptime_s: 900000 }] },
+    { id: 6, name: 'hoody-files', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 8081, status: 'running', uptime_s: 900000 }] },
   ],
+  features: ['restart', 'boot_switch'],
 };
 
 const aliasRows = [{ id: 'al1', alias: 'shop', url: 'https://shop.example.test', index: 3000, created_at: '2026-10-20T10:00:00Z' }];
 
 const cidOf = (r: FixtureRequest): string => /\/computers\/([^/?]+)/.exec(r.path)?.[1] ?? '';
 const ok = (body: unknown = {}): FixtureAnswer => answers.ok(body);
+const sidOf = (r: FixtureRequest): string => /\/servers\/([^/?]+)/.exec(r.path)?.[1] ?? '';
+/** The server control list a rented dedicated server answers (available-commands), in the API's shape. */
+const SERVER_COMMANDS = [
+  { id: '6d0000000000000000000001', name: 'Uptime', slug: 'check-uptime', description: 'How long the server has been running.', risk_level: 'low', requires_confirmation: false, cooldown_seconds: null, rate_limit_per_day: null, parameter_schema: null },
+  { id: '6d0000000000000000000002', name: 'Graceful reboot', slug: 'reboot-graceful', description: 'Stops your running computers cleanly, then restarts the server.', risk_level: 'critical', requires_confirmation: true, cooldown_seconds: 1500, rate_limit_per_day: 10, parameter_schema: null },
+  { id: '6d0000000000000000000003', name: 'Forced reboot', slug: 'reboot-forced', description: 'Restarts the server immediately; running computers are not stopped first.', risk_level: 'critical', requires_confirmation: true, cooldown_seconds: 600, rate_limit_per_day: 10, parameter_schema: null },
+];
 // cwd: the folder the terminal program reports it ran in (it echoes the folder it used); left out when undefined.
 const run = (o: { code: number; out: string; err: string; ms: number; cwd?: string }) =>
   ok({ mode: 'raw', completion: 'exited', exit_code: o.code, signal: '', duration_ms: o.ms, stdout_b64: btoa(o.out), stderr_b64: btoa(o.err), stdout_truncated: false, stderr_truncated: false, ...(o.cwd === undefined ? {} : { cwd: o.cwd }) });
@@ -335,6 +346,8 @@ export const removeSends: { scope: string; id: string }[] = [];
 export type ProjectRow = Computer & { server_expired?: boolean; server_expired_reason?: string; is_default?: boolean };
 /** Realm changes as they were sent (computer id, body), in the import states only, for tests. */
 export const realmSends: { id: string; body: unknown }[] = [];
+/** Realm changes the API refused on their precondition (412 REALM_IDS_CHANGED: nothing saved), as sent. */
+export const realmRefused: { id: string; body: unknown }[] = [];
 // An empty realm whose account has computers elsewhere. The account-wide list answers every realm's
 // computers (setup's one-row check reads it too, so "elsewhere" holds), fjord in no realm (it shows in every realm, so
 // it is never offered); `importList` replaces only the picker's 100-row read. The realm change is recorded and
@@ -344,7 +357,10 @@ export const realmSends: { id: string; body: unknown }[] = [];
 // sent realms (core's read-back proves it). Before that, both show it as it was. `read` overrides the computer's own
 // read in every import state: 'fail' answers 500, 'malformed' a realm list with a non-id in it, a list is the
 // computer's realms as moved since, `slow` that list after `ms` (tests set it).
-export const importLanded: { shown: boolean; read?: 'fail' | 'malformed' | string[] | { slow: string[]; ms: number } } = { shown: true };
+// `stored`: the realms the API holds when a realm write arrives, where they differ from what the computer's own read
+// answered (someone changed them in between): a write naming another `expected_realm_ids` is refused 412
+// REALM_IDS_CHANGED and nothing is saved; the next read answers `stored`.
+export const importLanded: { shown: boolean; read?: 'fail' | 'malformed' | string[] | { slow: string[]; ms: number }; stored?: string[] } = { shown: true };
 const landedRealms = (id: string, was: string[]): string[] => {
   const s = realmSends.at(-1);
   return importLanded.shown && s && s.id === id ? ((s.body as { realm_ids?: string[] } | undefined)?.realm_ids ?? []) : was;
@@ -368,7 +384,19 @@ const importState = (importList?: FixtureAnswer | ((r: FixtureRequest) => Fixtur
     return c ? ok({ data: { id, realm_ids: o.landed ? landedRealms(id, c.realm_ids ?? []) : c.realm_ids } }) : answers.refused(404, 'NOT_FOUND');
   }),
   reply(accountContainersRoute, ok({ data: { computers: computers.map((c) => (c.name === 'fjord' ? { ...c, realm_ids: [] } : c)), pagination: { totalPages: 1 } } })),
-  reply(routes.setRealms, (r: FixtureRequest) => (realmSends.push({ id: decodeURIComponent(r.path.split('/')[2] ?? ''), body: r.body }), setRealms)),
+  reply(routes.setRealms, (r: FixtureRequest) => {
+    realmSends.push({ id: decodeURIComponent(r.path.split('/')[2] ?? ''), body: r.body });
+    // The API's precondition (order ignored): judged only where a test says what is stored (importLanded.stored).
+    const expected = (r.body as { expected_realm_ids?: unknown } | null)?.expected_realm_ids;
+    const stored = importLanded.stored;
+    if (stored && Array.isArray(expected) && (new Set(stored).size !== new Set(expected).size || stored.some((x) => !expected.includes(x)))) {
+      importLanded.read = stored;
+      realmSends.pop();
+      realmRefused.push({ id: decodeURIComponent(r.path.split('/')[2] ?? ''), body: r.body });
+      return answers.refused(412, 'REALM_IDS_CHANGED');
+    }
+    return setRealms;
+  }),
   ...base({ computers: [], zero: 'empty' }),
 ];
 const mutations = (over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] =>
@@ -380,7 +408,7 @@ const mutations = (over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[
 /** The realm list reads state listEmptyThenMalformed answered since the last reset (the first is the empty list); a test
  *  using the state sets n = 0 before it renders. */
 export const listReads = { n: 0 };
-interface Opts { desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
+interface Opts { rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
 // Each computer's access rules, by its place in the list (as its proxy_permissions_scope): 0 the drawer's own
 // "only my IP" document, 1 rules set elsewhere (a password group and a hook; its project has rules too), 2 none
 // yet (the open default, version 0). The password is in the answer, as the API gives it: the page must drop it.
@@ -911,7 +939,17 @@ const reads = (o: Opts = {}): FixtureRule[] => [
     const id = cidOf(r);
     if (o.computerRead === 'down') return answers.refused(500, 'SERVER_ERROR');
     return projectRowsOf(o).some((c) => c.id === id) ? ok({ data: { id } }) : answers.refused(404, 'NOT_FOUND');
-  })] : []),
+  })] : [
+    // The computer's own read on the base host otherwise: its realms as the state's list holds them (the Realms
+    // drawer's read just before Save) and the receipt of its last restore (the Backups tab's Check again), 404 for a
+    // computer the state does not hold.
+    reply(routes.read, (r: FixtureRequest) => {
+      const id = cidOf(r);
+      const c = (o.computers ?? computers).find((x) => x.id === id);
+      return c ? ok({ data: { id, realm_ids: c.realm_ids ?? [], ...snapshotReceipts.get(id) } }) : answers.refused(404, 'NOT_FOUND');
+      // Only that read itself: the runtime read shares its path (GET /computers/:id) and keeps its own answers.
+    }, { when: (r: FixtureRequest) => r.route === routes.read && r.query.runtime === undefined }),
+  ]),
   // A project's people: `members` names a ROSTERS entry (with the people writes taken since); 'fail' answers 500.
   reply(routes.members, (r: FixtureRequest) => {
     const pid = r.path.split('/')[2] ?? '';
@@ -1001,6 +1039,17 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   // the dedicated-server shape runtimeOf reads.
   reply(serverDetailRoutes.rows, ok({ data: rentals(o.servers ?? servers) })),
   reply(serverDetailRoutes.runtime, ok({ data: { scope: 'server', uptime_s: 1036800, cpu: { busy_pct: 37 }, mem: { pct: 61 }, storage: { pct: 48 } } })),
+  // Server control: a rented dedicated server (kind metal, not free) lists the two readings and the two reboots, with
+  // the API's limits (a graceful reboot waits 25 minutes before the next, a forced one 10, ten a day for both); any
+  // other server lists none (commands_available false). rebootLost: a reboot's answer is lost (502), so it is held.
+  reply(serverDetailRoutes.commands, (r) => {
+    const sid = sidOf(r), sv = (o.servers ?? servers).find((x) => x.id === sid);
+    const eligible = !!sv && sv.kind === 'metal' && !sv.free;
+    return ok({ data: { commands: eligible ? SERVER_COMMANDS : [], server_info: { id: sid, name: sv?.name ?? '', is_ready: true, rental_status: eligible ? 'rented' : 'available', commands_available: eligible } } });
+  }),
+  reply(serverDetailRoutes.execute, ok({ data: { status: 'completed', output: '{"uptime_seconds": 1036800}', exit_code: 0 } })),
+  reply(serverDetailRoutes.rebootGraceful, (r) => (o.rebootLost ? answers.refused(502, 'SERVER_REBOOT_OUTCOME_UNKNOWN') : ok({ data: { server_id: sidOf(r), reboot: 'graceful', status: 'started', command_log_id: '6c0000000000000000000001', started_at: new Date(Date.now()).toISOString() } }))),
+  reply(serverDetailRoutes.rebootForced, (r) => (o.rebootLost ? answers.refused(502, 'SERVER_REBOOT_OUTCOME_UNKNOWN') : ok({ data: { server_id: sidOf(r), reboot: 'forced', status: 'started', command_log_id: '6c0000000000000000000002', started_at: new Date(Date.now()).toISOString() } }))),
   reply(programRoutes.overview, ok(overview)),
   // The terminal program's sessions: a plain terminal, desktops 1 and 3 (with a history the page never keeps).
   // A session whose DELETE was answered 200 leaves the list, as on a real program.
@@ -1018,9 +1067,9 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   reply(accessRoutes.clear, accessClears(o)),
   ...[accessRoutes.person, accessRoutes.key, accessRoutes.grant, accessRoutes.deny, accessRoutes.drop].map((route) => reply(route, accessSteps(o))),
   reply(routes.myIp, () => (myIpServer.fail ? answers.refused(500, 'SERVER_ERROR') : ok({ data: { ip: myIpServer.ip ?? o.myIp ?? '203.0.113.7', ip_info: { city: 'Singapore', region: 'Singapore', country: 'SG', asn: { asn: 'AS64500', name: 'Example Net' } } } }))),
-  reply(routes.aliases, (r) => ok({ data: { aliases: computers.findIndex((c) => c.id === r.query.computer_id) % 2 === 0 ? aliasRows : [] } })),
+  reply(routes.aliases, (r) => { const aliases = computers.findIndex((c) => c.id === r.query.computer_id) % 2 === 0 ? aliasRows : []; return ok({ data: { aliases, count: aliases.length } }); }),
   // Setup's server read (reinstalled's room) is core's serversRoute, answered above by the page's servers rule.
-  ...setupFixtures(o.zero ?? 'provisioning', o.failedSetup ? { signupCodeFailed: false } : {}),
+  ...setupFixtures(o.zero ?? 'provisioning', { ...(o.failedSetup ? { signupCodeFailed: false } : {}), ...(o.zeroHold ?? {}) }),
   ...snapshotRules(),
   ...filesRules(),
   // The Storage tab's files-program answers: last, so the error and loading states that drop base()[0] keep working.
@@ -1083,8 +1132,27 @@ export default defineFixtures({
     emptyLimited: [fixtureSession({ kind: 'token', caps: ['computers.actions.start', 'computers.read', 'projects.read'] }), ...base({ computers: [], zero: 'empty' })],
     /** No computer and the setup read still out (the free-tier status answers late). */
     emptySetupSlow: [reply(freeTierRoute, answers.slow({ data: { gate_enabled: false, claim_blocked_reason: 'none' } }, 60000)), ...base({ computers: [], zero: 'empty' })],
+    /** On the list for a free server: one comes by itself and an email says so (the Guide, and paid plans to buy). */
+    emptyWaiting: base({ computers: [], zero: 'waiting' }),
     /** No room on the free servers: rent one or see plans. */
     emptyCapacity: base({ computers: [], zero: 'capacity' }),
+    /** The free server's state (pending, then declined): Home holds what to do. */
+    emptyReview: base({ computers: [], zero: 'review' }),
+    emptyReviewDenied: base({ computers: [], zero: 'review', zeroHold: { denied: true } }),
+    /** The free server is on hold for a while after sign-up (waiting, then ended: Home claims it). */
+    emptyHeld: base({ computers: [], zero: 'held' }),
+    emptyHeldClaim: base({ computers: [], zero: 'held', zeroHold: { claim: true } }),
+    /** The account email was changed recently: the free server waits until that change can no longer be undone. */
+    emptyEmailChange: base({ computers: [], zero: 'emailChange' }),
+    /** The free-server check (Home starts it): not invited yet, invited (with stock, ahead of stock), the phone step, a
+     *  pass, a review, a refusal. */
+    emptyCheckWaiting: base({ computers: [], zero: 'checkWaiting' }),
+    emptyCheckRequired: base({ computers: [], zero: 'checkRequired' }),
+    emptyCheckAhead: base({ computers: [], zero: 'checkRequired', zeroHold: { ahead: true } }),
+    emptyCheckPhone: base({ computers: [], zero: 'checkPhone' }),
+    emptyCheckPassed: base({ computers: [], zero: 'checkPassed' }),
+    emptyCheckReview: base({ computers: [], zero: 'checkReview' }),
+    emptyCheckRefused: base({ computers: [], zero: 'checkRefused' }),
     /** Access ended: renew. */
     emptyExpired: base({ computers: [], zero: 'expired' }),
     /** host_reinstalled: the server of the account's expired computers was reinstalled: delete them in Projects. The
@@ -1309,6 +1377,8 @@ export default defineFixtures({
       execute: answers.refused(422, 'COMMAND_REFUSED'),
       projectCreate: answers.refused(409, 'DUPLICATE_ALIAS'),
     }),
+    /** Server control: a reboot's answer is lost (502), so the reboot is held as "may have run". */
+    rebootLost: base({ rebootLost: true }),
     /** A long Servers list (18 rented servers). */
     serversMany: base({ servers: manyServers }),
     /** Free, Subservers, Bare metal and one server whose kind is not known. */
@@ -1520,7 +1590,7 @@ export default defineFixtures({
 export function resetFixtureServer(): void {
   resetAccess();
   resetSnapshotTakes();
-  for (const log of [aiReads, desktopSends, projectSends, projectTrace, projectCalls, sshKeySends, colourSends, copySends, removeSends, realmSends, projectRulesReads, memberReads, memberPages, memberSends, countReads]) log.length = 0;
+  for (const log of [aiReads, desktopSends, projectSends, projectTrace, projectCalls, sshKeySends, colourSends, copySends, removeSends, realmSends, realmRefused, projectRulesReads, memberReads, memberPages, memberSends, countReads]) log.length = 0;
   desktopEnded.clear();
   Object.assign(lostReads, { desktops: 0, programs: 0, desktopsDown: 0, programsDown: 0 });
   Object.assign(desktopReads, { delayNext: 0, inc: {}, status: {}, asked: 0 });

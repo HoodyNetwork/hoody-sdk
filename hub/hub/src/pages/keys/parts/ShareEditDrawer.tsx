@@ -7,7 +7,7 @@
 import { DateTimeField, Drawer, Outcome, SettingGroup, SettingRow, TextField, useStrings } from "@kit";
 import { useEffect, useRef, useState } from "react";
 import type { Change } from "../data";
-import { shareFieldEditBody, shareLimitsProblems, utc, whoOf, type ShareField, type ShareFieldBody } from "../share-logic";
+import { effectiveIps, shareFieldEditBody, shareLimitsProblems, utc, whoOf, type ShareField, type ShareFieldBody } from "../share-logic";
 import strings from "../strings.en.json";
 import type { RawToken } from "../types";
 import { IpAllowlistField } from "./IpAllowlistField";
@@ -33,7 +33,7 @@ const FIELDS: readonly ShareField[] = ["who", "ends", "ips"];
 function valuesOf(r: RawToken) {
   const end = typeof r.expires_at === "string" ? Date.parse(r.expires_at) : NaN;
   const at = Number.isFinite(end) ? end : null;
-  const ips = Array.isArray(r.ip_whitelist) ? r.ip_whitelist.filter((x) => x !== "*") : [];
+  const ips = effectiveIps(r.ip_whitelist);
   return { who: whoOf(r.alias) ?? "", at, ips: ips.join(", "), ends: at === null ? "" : utc(new Date(at).toISOString()) };
 }
 

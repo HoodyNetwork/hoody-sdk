@@ -4,7 +4,7 @@
 import { BOARD_BROWSER_IDS, inRunBand, type RealmColor, type RealmRow } from '@core';
 import type { Catalog } from '../embed/catalog';
 import type { BoardComputer, ExpiredComputers } from '../computers';
-import { isBotTile, isProgramTile, isUrlTile, type ConvRef, type Tile } from '../model/boards';
+import { isBotTile, isProgramTile, isRetiredTile, isUrlTile, type ConvRef, type NewConvRef, type Tile } from '../model/boards';
 import type { SlotState } from '../model/tiles';
 import type { EmbedValue } from '../embed/build';
 import { TERM_THEMES } from '../options/themes';
@@ -13,7 +13,7 @@ import type { ShellTarget } from './shellChange';
 import type { T } from './text';
 
 /** Programs whose kits take parent_keys (Ctrl+Alt+B posts a message): the header hint follows it. */
-export const PARENT_KEY_PROGRAMS: ReadonlySet<string> = new Set(['terminal', 'display', 'agent']);
+export const PARENT_KEY_PROGRAMS: ReadonlySet<string> = new Set(['terminal', 'display']);
 
 export type TileState = SlotState | 'unknown';
 
@@ -41,6 +41,8 @@ export interface TileInfo {
   readonly realm: TileRealm | null;
   /** A conversation tile's reference; absent for every other tile. */
   readonly conv?: ConvRef;
+  /** A new conversation tile's computer (by handle) and realm; absent for every other tile. */
+  readonly newConv?: NewConvRef;
 }
 
 /** A tile's realm, shown as text in All realms. */
@@ -93,20 +95,20 @@ export interface InfoCtx {
   /** The page's own origin: a program frame's parent for the parent keys (tileUrl). Never the origin of conversation
    *  links: infoFor reads those on the Hub site (links.ts hubOrigin()). */
   readonly origin: string;
-  /** The Hub's light or dark look: terminal and agent tiles follow it unless their own theme is set. */
+  /** The Hub's light or dark look: terminal tiles follow it unless their own theme is set. */
   readonly scheme: HubScheme;
   readonly t: T;
 }
 
 /**
- * The Board's defaults for options a tile did not set: terminal and agent tiles get the Hoody palette that
- * matches the Hub's look, and a terminal hides its own toolbar (the tile bar carries its actions). Never stored and
- * never in a share link; a kept value always wins (tileUrl).
+ * The Board's defaults for options a tile did not set: terminal tiles get the Hoody palette that matches the Hub's
+ * look and hide their own toolbar (the tile bar carries its actions). Never stored and never in a share link; a kept
+ * value always wins (tileUrl).
  */
 export function boardDefaults(program: string, scheme: HubScheme): Readonly<Record<string, EmbedValue>> {
-  if (program !== 'terminal' && program !== 'agent') return {};
+  if (program !== 'terminal') return {};
   const theme = (scheme === 'dark' ? TERM_THEMES.hoodyDark : TERM_THEMES.hoodyLight) as unknown as Readonly<Record<string, string>>;
-  return program === 'terminal' ? { theme, 'hide-toolbar': true } : { theme };
+  return { theme, 'hide-toolbar': true };
 }
 
 /** The host of a web address (its name when the person gave none). */
@@ -118,15 +120,15 @@ export function tileName(tile: Tile, t: T): string {
   if (isProgramTile(tile)) return t('tile.name', { program: tile.program, session: tile.session });
   if (isUrlTile(tile)) return hostOf(tile.url);
   if (isBotTile(tile)) return tile.bot;
+  if (isRetiredTile(tile)) return t('tile.name', { program: tile.retired, session: tile.session });
   return tile.protocol === 'exec' ? tile.path || t('tile.script') : t('tile.port', { port: tile.port });
 }
 
 /**
  * A live terminal tile's own tools on its kit: the screenshot (save=false: nothing is kept on the
  * computer) and the raw output as a page or a download, on the tile's own origin. Opened in a new tab, never
- * fetched by the Hub: a terminal frame takes no sign-in token (only agent frames are signed, SignedFrame), so the
- * new tab is admitted the same way the frame is, and these addresses never carry a token. null for anything else
- * (agent terminals included: their host is the agent's).
+ * fetched by the Hub: a terminal frame takes no sign-in token, so the new tab is admitted the same way the frame is,
+ * and these addresses never carry a token. null for anything else.
  */
 export function terminalTools(i: TileInfo): { screenshot: string; rawPage: string; rawDownload: string } | null {
   if (!isProgramTile(i.tile) || i.tile.program !== 'terminal' || i.state !== 'live' || !i.url) return null;

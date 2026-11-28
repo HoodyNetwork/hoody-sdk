@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "فترة 5 ساعات",
+  "rl.window.seven_day": "الفترة الأسبوعية",
+  "rl.window.seven_day_opus": "فترة Opus الأسبوعية",
+  "rl.window.seven_day_sonnet": "فترة Sonnet الأسبوعية",
+  "rl.window.seven_day_overage_included": "فترة Fable الأسبوعية",
+  "rl.window.overage": "رصيد الاستخدام",
+  "rl.used": "{{window}} {{percent}}%",
+  "rl.usedResets": "{{window}} {{percent}}%، تتجدد {{at}}",
+  "rl.resets": "{{window}}، تتجدد {{at}}",
+  "rl.usedUp": "استنفد حد {{window}}",
+  "rl.usedUpResets": "استنفد حد {{window}}، ويتجدد {{at}}"
+}

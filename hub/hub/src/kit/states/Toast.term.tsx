@@ -159,12 +159,13 @@ export const Toaster: typeof Web.Toaster = () => {
     return true;
   });
   // Paused while the keyboard is in the stack or the pointer is over it (the web pauses on hover and on focus within).
-  // Resumed only after a pause: the queue's resume restarts a running timer a second time.
+  // While held, every change of the shown toasts pauses again: a toast that shows during the hold started its timer in
+  // its own effect (which runs before this one), and must wait for the hold to end too. Resumed only after a pause.
   const paused = useRef(false);
   const hold = any && (entered || hover);
   useEffect(() => {
-    if (hold && !paused.current) { toastQueue().pauseAll(); paused.current = true; }
-    else if (!hold && paused.current) { toastQueue().resumeAll(); paused.current = false; }
+    if (hold) { toastQueue().pauseAll(); paused.current = true; }
+    else if (paused.current) { toastQueue().resumeAll(); paused.current = false; }
   }, [hold, shown]);
   // The place against the open overlays' controls (toastSpot), measured after each layout pass while toasts show; a
   // changed result moves the stack (one more pass, which measures the same and stops). Held while the keyboard is in

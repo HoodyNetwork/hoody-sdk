@@ -1,14 +1,13 @@
 // socket.ts: the voice WebSocket's admission, budget slot, outcomes and
 // generation fence, over the fixture socket (transport.ts fixtureSocket) and the real leg (hostEnv().webSocket).
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bump, capture, startLoggingOut } from './ctx';
 import { botVoiceRoute, openSocket, type SocketHandlers, type SocketInput, type SocketOutcome } from './socket';
 import { createStreamBudget, type StreamBudget } from './stream-budget';
 import { fixtureSocket, fixtureTransport, installTransport, type FixtureRule, type FixtureSocketServer, type Transport } from './transport';
 import { boot, PROXY, R1, TARGET } from './test/env';
-import { monorepoPath } from './test/monorepo';
+import { siblingPath } from './test/monorepo';
 import { installWebLocks, type WebLocks } from './test/web-locks';
 
 const COMP = 'p1/c1';
@@ -62,9 +61,8 @@ describe('admission', () => {
     expect(legCalls[0]!.protocols).toEqual(['hoody.voice.v1']);
   });
   it('declares exactly the query keys the agent publishes for getBotVoice', (ctx) => {
-    const kits = monorepoPath(process.env.HUB_LIMITS_KITS, 'hoody-kit');
-    if (kits === null) return ctx.skip();
-    const spec = join(kits, 'hoody-agent/internal/httpapi/openapi.json');
+    const spec = siblingPath(process.env.HUB_LIMITS_KITS, 'kits', 'agent-spec');
+    if (spec === null) return ctx.skip();
     if (!existsSync(spec)) return;
     const op = JSON.parse(readFileSync(spec, 'utf8')).paths['/api/v1/agent/bots/{id}/voice'].get as { parameters: Array<{ in: string; name: string }>; 'x-websocket': { subprotocol: string } };
     const published = op.parameters.filter((p) => p.in === 'query' && p.name !== 'realm').map((p) => p.name).sort();

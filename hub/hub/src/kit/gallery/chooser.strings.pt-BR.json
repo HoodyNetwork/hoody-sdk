@@ -1,0 +1,19 @@
+{
+  "tab": "Configurar modelo",
+  "title": "Seletor de modelo com configuração",
+  "desc": "Um estado por página. Escolha um estado ou abra esse estado com ?tab=chooser&ch=<state>. O computador de exemplo usa respostas fictícias. Nada é enviado.",
+  "states": "Estados",
+  "frame": "Exemplo de seletor de modelo com configuração",
+  "chosen": "Seleção: {{what}}",
+  "chosen.none": "Nenhuma seleção ainda",
+  "chosen.inherit": "o padrão do agente",
+  "ch.key": "Chave de API",
+  "ch.chatgpt": "Login no ChatGPT",
+  "ch.openrouter": "Login no OpenRouter",
+  "ch.endpoint": "Chave do endpoint",
+  "ch.confirming": "Confirmando",
+  "ch.unconfirmed": "Falha na confirmação",
+  "ch.still": "Ainda requer configuração",
+  "computer": "atlas",
+  "origin": "Página de exemplo"
+}

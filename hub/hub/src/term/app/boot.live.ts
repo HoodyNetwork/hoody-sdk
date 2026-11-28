@@ -13,7 +13,7 @@ import { filterRows, pin, pinnedRealm } from '../../core/realm';
 import { RE24 } from '../../core/realm-id';
 import { installShared, shared } from '../../core/session';
 import { installTransport } from '../../core/transport';
-import { setTarget } from '../../core/ctx';
+import { realm as selectedRealm, setTarget } from '../../core/ctx';
 import { setProxyDomain } from '../../core/hosts';
 import { localStore } from '../../core/host-env';
 import { clientShared, type TermCallOpts } from '../env/client-shared';
@@ -22,7 +22,7 @@ import type { TermBoot } from './lifecycle';
 import { bootFailure } from './boot-code';
 import { createFence, guardBody } from './fence';
 import { api } from '../../core/api';
-import { containersRoute } from '../../core/computer';
+import { computerChoiceRev, containersRoute } from '../../core/computer';
 import { pageAt } from '../../core/power';
 import { seamPlaces } from './live-seam';
 import { liveWire, type LiveWire, type LiveWiring } from './live-wire';
@@ -57,8 +57,13 @@ export function liveBoot(client: HoodyClient, context: HubTermContext, herePath:
   let offLifecycle: (() => void) | null = null;
   let place: PlaceState = 'none';
   /** Reads the session's computer list (page by page, PLACE_PAGES_MAX at most, through the fence) for the host's place;
-   *  sets the target only when the list holds it. Absent from a complete list: 'absent'; unreadable or past the cap: 'unknown'. */
+   *  sets the target only when the list holds it. Absent from a complete list: 'absent'; unreadable or past the cap: 'unknown'.
+   *  The read is not awaited by the boot: a choice the person made meanwhile (a computer, All computers, another realm)
+   *  wins, and the late answer only records the place, never the target. */
   const verifyPlace = async (containerId: string, projectId: string | undefined): Promise<void> => {
+    const rev = computerChoiceRev();
+    const inRealm = selectedRealm();
+    const stillOurs = (): boolean => computerChoiceRev() === rev && selectedRealm() === inRealm;
     for (let page = 1; page <= PLACE_PAGES_MAX; page++) {
       if (fence.tripped()) return;
       const got = pageAt(await fenced(api(containersRoute, { query: { page, limit: 100 } })), page);
@@ -67,7 +72,7 @@ export function liveBoot(client: HoodyClient, context: HubTermContext, herePath:
       const row = filterRows(got.rows.filter((r) => r.id === containerId), context.realmId)[0];
       if (row) {
         if (projectId !== undefined && row.project_id !== projectId) { place = 'absent'; return; }
-        setTarget({ project: { id: projectId ?? (typeof row.project_id === 'string' ? row.project_id : '') }, container: { id: containerId } } as Parameters<typeof setTarget>[0]);
+        if (stillOurs()) setTarget({ project: { id: projectId ?? (typeof row.project_id === 'string' ? row.project_id : '') }, container: { id: containerId } } as Parameters<typeof setTarget>[0]);
         place = 'member';
         return;
       }

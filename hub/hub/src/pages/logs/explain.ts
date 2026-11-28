@@ -9,7 +9,7 @@
 //     instructions verbatim.
 //   - Model choice: the saved pick if listed, else the configured default agent's own model,
 //     else Hoody Free. No other agent's model is ever used and nothing picks a paid model by itself.
-//   - run(spec) sends once and never resends (C9). A 200 is the answer (max_tokens: cut short; refusal
+//   - run(spec) sends once and never resends. A 200 is the answer (max_tokens: cut short; refusal
 //     or content_filter: declined). 400 and 422 were refused before the model ran: choose another
 //     model. A 5xx, no answer, an abort after the send or an unusable 2xx is "lost": the outcome is
 //     unknown and the model may have run. Another 4xx sent nothing to the model.
@@ -155,6 +155,19 @@ export function realmOf(target: { container?: { realm_ids?: unknown } } | null |
   const ids = c && Array.isArray(c.realm_ids) ? (c.realm_ids as unknown[]).filter((r): r is string => typeof r === 'string' && REALM.test(r)) : null;
   if (!ids) return REALM.test(selected || '') ? (selected as string) : null;
   return ids.length < 2 ? ids[0] || 'global' : ids.indexOf(selected as string) !== -1 ? (selected as string) : null;
+}
+
+/**
+ * The realm the Explain drawer's Claude Code read names, from the realm at the top and the computer's row of the shown
+ * realm's computer list (core's Target carries no realm_ids, so the row is where they are). One realm at the top: that
+ * realm. Global at the top: 'global'. All realms: the computer's own by realmOf (its one realm, 'global' for none, null
+ * for several); a computer the rows do not hold, or a row whose realm_ids is not a list, is not told (null: nothing is read).
+ */
+export function claudeRealmOf(selected: string | null | undefined, computerId: string, rows: readonly unknown[] | undefined): string | null {
+  if (selected === 'global') return 'global';
+  if (REALM.test(selected || '')) return selected as string;
+  const row = rows?.find((r) => isRecord(r) && r.id === computerId);
+  return isRecord(row) && Array.isArray(row.realm_ids) ? realmOf({ container: { realm_ids: row.realm_ids } }, null) : null;
 }
 
 // ── model rows ─────────────────────────────────────────────────────────────

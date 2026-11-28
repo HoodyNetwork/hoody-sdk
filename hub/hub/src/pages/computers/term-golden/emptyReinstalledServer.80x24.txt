@@ -11,7 +11,7 @@
      │ The computers on it are gone. Delete them in Projects, then create │   █
      │ a new computer.                                                    │   █
      │                                                                    │   █
-     │ [Open Projects]  [+ Create your first computer]                    │   █
+     │ [Open Projects]  [+ Get your first computer]                       │   █
      └────────────────────────────────────────────────────────────────────┘   █
                                                                               █
                                                                               █

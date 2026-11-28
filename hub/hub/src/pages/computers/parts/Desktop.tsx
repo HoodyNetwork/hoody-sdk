@@ -5,13 +5,15 @@
 // the desktop opens). What it shows is only what the Hub can know: a stopped computer shows no frame; until the frame's
 // load event a skeleton covers it (a cross-origin frame cannot be read, so "loaded" means only that something loaded);
 // with no load event in 20 s it says so and offers the new tab. A frame holding focus keeps the keys (Hub shortcuts and
-// Esc included), so a Leave desktop button sits right after it.
+// Esc included), so a Leave desktop button sits right after it. The frame may read this device's clipboard only on a
+// computer of the signed-in account's own project (core display-frame.ts): on a computer another account shares, or
+// when the project's owner is not known, copying from the desktop to this device still works, pasting into it does not.
 //
 // Stop desktop (and switching the environment of a running desktop, which is a stop and a new start): asked first, the
 // frame is taken away, then display 1600 + N is stopped and desktop N's session ended (only the shell the session list
 // shows now). Both steps are needed: the desktop's address starts a desktop only with its session, so a session left
 // behind would make the next open wait for a display nobody starts. A display already gone counts as stopped; busy
-// and refused stop nothing; a lost answer stays unknown (C9), and nothing is sent again until the person presses Stop
+// and refused stop nothing; a lost answer stays unknown, and nothing is sent again until the person presses Stop
 // again, which the banner says is safe (a stopped display answers that it is not running). The environment a desktop
 // runs is never guessed: the picker says "Not reported" until the Hub opened the desktop with a choice.
 import { reachOf, useChangesVersion, type Outcome } from '@core';
@@ -58,7 +60,10 @@ const lost = (): Sent => ({ outcome: 'pending' });
 // A refusal proves a fact only with the program's own code: a 404 or 409 from anything in between proves nothing.
 const refused = (r: Sent, status: number, code: string): boolean => r.outcome === 'failed' && r.status === status && r.code === code;
 
-export function Desktop({ c, canStart, onStart }: { c: Computer; canStart: boolean; onStart: () => void }) {
+/** `own`: the computer's project is known to be the signed-in account's own (DetailView). Only then may the desktop
+ *  read this device's clipboard: a computer in a project another account shares runs a page that account controls.
+ *  Not known counts as not own. */
+export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boolean; canStart: boolean; onStart: () => void }) {
   const t = useStrings(strings);
   const running = bucket(c.status) === 'running';
   const desktopsQ = useDesktops(c, running);
@@ -293,9 +298,10 @@ export function Desktop({ c, canStart, onStart }: { c: Computer; canStart: boole
       ) : null}
       {listDown ? <Band tone="neutral" size="table">{t('desktop.env.listDown')}</Band> : null}
       {phase.k === 'live' ? (
-        // Keyed on the address and the reload count: another desktop, environment or a reload is a new frame with its
-        // own loading and slow states.
-        <DesktopFrame key={`${url}#${phase.gen}`} url={url} allow={desktopFrameAllow([url, desktopViewerUrl(c, n)])} title={t('desktop.frame', { name: c.name, n })} />
+        // Keyed on the address, the reload count and the clipboard grant: another desktop, environment or a reload is a
+        // new frame with its own loading and slow states, and a frame's allow list counts only when it loads, so a grant
+        // that changes (the project's owner read late, or changed) is a new frame too.
+        <DesktopFrame key={`${url}#${phase.gen}#${own ? 'own' : 'other'}`} url={url} allow={desktopFrameAllow([url, desktopViewerUrl(c, n)], { clipboardRead: own })} title={t('desktop.frame', { name: c.name, n })} />
       ) : phase.k === 'stopping' ? (
         <Row wrap>
           <Spinner />

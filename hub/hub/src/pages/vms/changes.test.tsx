@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 // fixtures.ts first: it imports fixtures.power and calls its states(), so it must start the cycle.
 import { requestLog } from './fixtures';
 import { VM_LOCK } from './changes';
-import { changeLog, failPowerDetail, failPowerList, replacePowerVm, resetPowerFixtures } from './fixtures.power';
+import { changeLog, failPowerDetail, failPowerList, replacePowerVm, resetPowerFixtures, restartPowerVm } from './fixtures.power';
 import page from './page';
 import { isVmUnsure } from './parts/unsure';
 import strings from './strings.en.json';
@@ -373,7 +373,26 @@ describe('one VM\'s screen', () => {
     expect(await button(strings['power.start'])).toBeInTheDocument();
   });
 
-  it('a reset whose answer is lost is held with its own words and no read frees it', async () => {
+  it.each([
+    ['forceStop', 'power.ask.forceStop.title'],
+    ['reset', 'power.ask.reset.title'],
+  ] as const)('%s asked, then the VM is stopped and started elsewhere (same id, a new run): the question closes and nothing is sent', async (op, title) => {
+    const r = await renderPage(page, { state: 'power-ok', path: '/vms/web-1' });
+    await screen.findByRole('heading', { level: 1, name: 'web-1' }, WAIT);
+    await waitFor(async () => expect(isOff(await button(strings['power.stop']))).toBe(false), WAIT);
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings[`power.${op}`]}`) }, WAIT));
+    const dialog = await dialogOf(say(title, { vm: 'web-1' }));
+    restartPowerVm('web-1');
+    await act(async () => { await r.queryClient.invalidateQueries(); });
+    await waitFor(() => expect(screen.queryByText(say(title, { vm: 'web-1' }))).toBeNull(), WAIT);
+    // A confirm left over from the closed question sends nothing either.
+    await userEvent.click(within(dialog).queryByRole('button', { name: strings[`power.${op}`] }) ?? document.body);
+    await settle();
+    expect(changeLog).toEqual([]);
+  }, 30000);
+
+  it('a reset whose answer is lost is held with its own words, offers no Check again (no read can tell) and only the warned Stop tracking', async () => {
     await open('power-lost', 'web-1');
     await button(strings['power.stop']);
     await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
@@ -381,7 +400,8 @@ describe('one VM\'s screen', () => {
     const dialog = await dialogOf(say('power.ask.reset.title', { vm: 'web-1' }));
     await userEvent.click(within(dialog).getByRole('button', { name: strings['power.reset'] }));
     expect(await screen.findByText(say('power.held.reset', { vm: 'web-1' }), undefined, WAIT)).toBeInTheDocument();
-    await userEvent.click(await button(CHECK));
+    expect(screen.queryByRole('button', { name: CHECK })).toBeNull();
+    expect(screen.getByRole('button', { name: STOP_TRACKING })).toBeInTheDocument();
     await settle();
     expect(screen.getByText(say('power.held.reset', { vm: 'web-1' }))).toBeInTheDocument();
     expect(changeLog).toEqual([{ op: 'reset', name: 'web-1' }]);

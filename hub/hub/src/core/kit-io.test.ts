@@ -397,6 +397,23 @@ describe('download and save', () => {
       URL.createObjectURL = realCreate;
     }
   });
+  it('save: the file carries the media type asked for; a malformed one is left out', () => {
+    page();
+    const blobs: Blob[] = [];
+    const realClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = () => undefined;
+    const realCreate = URL.createObjectURL;
+    URL.createObjectURL = (b: Blob | MediaSource) => { blobs.push(b as Blob); return 'blob:x'; };
+    try {
+      expect(save('a.json', ['{}'], { maxBytes: 10, type: 'application/json' })).toMatchObject({ ok: true });
+      expect(save('b.txt', ['x'], { maxBytes: 10, type: 'text/html; charset=x\nInjected: 1' })).toMatchObject({ ok: true });
+      expect(save('c.txt', ['x'], { maxBytes: 10 })).toMatchObject({ ok: true });
+      expect(blobs.map((b) => b.type)).toEqual(['application/json', '', '']);
+    } finally {
+      HTMLAnchorElement.prototype.click = realClick;
+      URL.createObjectURL = realCreate;
+    }
+  });
 });
 
 // ---- run ----
@@ -423,6 +440,11 @@ describe('run', () => {
       [runGet, '/a//b', {}, 'PATH_INVALID'],
       [runGet, '/a%2fb', {}, 'PATH_INVALID'],
       [runPost, '/a', { method: 'POST', body: 'x'.repeat((1 << 20) + 1) }, 'too_large'],
+      // A text body: one string within 1 MiB of UTF-8 (a 3-byte character counts 3), never beside a JSON body.
+      [runPost, '/a', { method: 'POST', text: 'x'.repeat((1 << 20) + 1) }, 'too_large'],
+      [runPost, '/a', { method: 'POST', text: '\u20ac'.repeat(349526) }, 'too_large'],
+      [runPost, '/a', { method: 'POST', text: 7 }, 'BODY_INVALID'],
+      [runPost, '/a', { method: 'POST', text: 'x', body: null }, 'BODY_INVALID'],
       [health, '/a', {}, 'ROUTE_NOT_ALLOWED'],
       [runGet, '/a', { method: 'PUT' }, 'ROUTE_NOT_ALLOWED'],
       [runGet, '/a', { header: {} }, 'OPTION_UNKNOWN'],
@@ -433,6 +455,41 @@ describe('run', () => {
       expect([path, r.e.code, r.e.notSent]).toEqual([path, code, true]);
     }
     expect(reqs.length).toBe(0);
+  });
+  it('a text body at exactly 1 MiB is sent as it is, text/plain; body null is the JSON value null', async () => {
+    page();
+    answer = () => ({ status: 200, body: '', headers: {} });
+    const t = 'x'.repeat(1 << 20);
+    await run(runPost, TARGET, '/a', { method: 'POST', text: t });
+    await run(runPost, TARGET, '/a', { method: 'POST', body: null });
+    expect(reqs.map((r) => [typeof r.init.body === 'string' ? r.init.body.length : r.init.body, (r.init.headers as Record<string, string>)['Content-Type']]))
+      .toEqual([[1 << 20, 'text/plain; charset=utf-8'], [4, 'application/json']]);
+    expect(reqs[1]!.init.body).toBe('null');
+  });
+  it('each body option is read once: the text that was checked is the text sent, and a read that throws is refused unsent', async () => {
+    page();
+    answer = () => ({ status: 200, body: '', headers: {} });
+    // A getter that answers a small text for the checks and an oversized one afterwards.
+    let reads = 0;
+    const flip = { method: 'POST', get text() { reads += 1; return reads <= 3 ? 'ok' : 'x'.repeat((1 << 20) + 1); } };
+    await run(runPost, TARGET, '/a', flip as never);
+    expect(reads).toBe(1);
+    expect(reqs.map((r) => r.init.body)).toEqual(['ok']);
+    // The same for a JSON body that changes between reads.
+    let bodyReads = 0;
+    const flipBody = { method: 'POST', get body() { bodyReads += 1; return bodyReads === 1 ? { a: 1 } : 'x'.repeat((1 << 20) + 1); } };
+    await run(runPost, TARGET, '/a', flipBody as never);
+    expect(bodyReads).toBe(1);
+    expect(reqs[1]!.init.body).toBe('{"a":1}');
+    // A getter that throws is a refusal (a rejected promise, never a throw out of run), with nothing sent.
+    for (const key of ['text', 'body']) {
+      const bad = Object.defineProperty({ method: 'POST' }, key, { enumerable: true, get() { throw new Error('no'); } });
+      let p: Promise<unknown> | undefined;
+      expect(() => { p = run(runPost, TARGET, '/a', bad as never); }).not.toThrow();
+      const r = await settled(p!);
+      expect([key, r.e.code, r.e.notSent]).toEqual([key, 'BODY_INVALID', true]);
+    }
+    expect(reqs.length).toBe(2);
   });
   it('framed: refused unsent', async () => {
     page({ framed: true });

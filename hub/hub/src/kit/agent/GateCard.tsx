@@ -2,13 +2,16 @@
 // card with the accent bar; Allow once is the only accent while it is open (key Y on the focused card, N for
 // Deny). A decision stays pending until the agent answers; a lost answer replaces the buttons with "may have
 // gone through · Check again" and nothing can be decided again meanwhile; once the gate no longer waits and no evidence
-// says what happened, it says the answer was lost and offers only Check again or Dismiss (3.6). A helper's
+// says what happened, it says the answer was lost and offers only Check again or Dismiss. A helper's
 // approval is answered here and says who asked; it covers one call only. A gate the Hub cannot answer (approver lease,
 // policy changed, a host without helper approvals) sends the person to the Agent. Decided cards fold to one muted line.
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { GateAllowAll } from './gateAllowAll';
 import { Button, cx } from '../controls/Button';
-import { Link, TextButton } from '../controls/Link';
+import { ConfirmDialog } from '../overlays/Dialog';
+import { useStopQuestion } from '../states/stopQuestion';
+import kitStrings from '../strings.en.json';
+import { TextButton } from '../controls/Link';
 import { Tag } from '../data/Display';
 import { Checkbox, TextField } from '../forms/fields';
 import { RadioGroup } from '../forms/more';
@@ -142,11 +145,10 @@ function Lost({ question, sent, onCheck, checkUnavailable, onDismiss, t }: { que
   );
 }
 
-function InAgent({ agentUrl, t }: { agentUrl: string; t: T }) {
+function InAgent({ t }: { t: T }) {
   return (
     <p className={s.cardUnknown}>
       <span>{t('agent.continueInAgent')}</span>
-      {agentUrl && <Link href={agentUrl} target="_blank" rel="noopener noreferrer" iconEnd="external">{t('agent.openAgent')}</Link>}
     </p>
   );
 }
@@ -158,7 +160,7 @@ export interface CardProps {
   /** Reported by the agent before its answerable identity: shown, not answerable yet. */
   addressing?: boolean;
   /** A helper's gate. `{ name }`: answered here, for this one call only, saying who asked ('' when unnamed). `true`: a host
-   *  that cannot answer helpers at all; the card sends the person to the Agent. */
+   *  that cannot answer helpers at all; the card says so. */
   helper?: boolean | { name: string };
   /** With `unknown`: the gate no longer waits and no evidence settled the decision: the answer was lost. */
   gone?: boolean;
@@ -168,7 +170,6 @@ export interface CardProps {
   held?: 'claiming' | 'full' | null;
   /** The words for why this source cannot decide (read-only, a missing lease): the buttons wait and the line says why. */
   unavailable?: string;
-  agentUrl: string;
   /** The person is typing in the composer: the card does not take focus. */
   typing: boolean;
   onDecide: (c: GateChoice, reason?: string) => void;
@@ -177,8 +178,12 @@ export interface CardProps {
   /** Why Check again cannot run (the source refuses the check): the control is disabled and the line says why. */
   checkUnavailable?: string;
   /** The person gives up on a decision no read could settle: the card is answerable again, nothing is sent. Only an
-   *  active source offers it; without it the card has no Dismiss. */
+   *  active source offers it; without it the card has no Dismiss. The card asks the kit Stop question first (a
+   *  warned Stop tracking), and runs it only on the yes. */
   onDismiss?: () => void;
+  /** The attempt onDismiss frees (a primitive identity, e.g. its key and tok): the question belongs to it and is dropped
+   *  when another attempt takes the card (kit/states/stopQuestion.ts). */
+  dismissAttempt?: unknown;
 }
 
 /** The open gate's card. */
@@ -195,12 +200,18 @@ export function GateCard(p: CardProps) {
     if (p.typing || !ref.current) return;
     focusCard(ref.current, windowLeft() ? 'card' : 'control');
   }, [p.typing]);
+  const kt = useStrings(kitStrings);
   const blocked = p.gate.blocked === 'policy' || p.gate.invalid || p.helper === true;
   const busy = p.pending || p.unknown;
+  // Stop tracking is a warned question, bound to the attempt the card was drawn for (dismissAttempt).
+  const stop = useStopQuestion(p.dismissAttempt, !!p.onDismiss);
+  const dismiss = p.onDismiss;
+  const asked = { ...p, onDismiss: dismiss ? () => stop.ask(dismiss) : undefined };
   // Not answerable yet: the buttons wait (as for a decision on its way) and a line says why. `unavailable` (the source
   // cannot decide) disables the controls without a spinner: nothing is on its way.
-  const q = p.addressing || p.held ? { ...p, pending: true } : p;
+  const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
   return (
+    <>
     <section ref={ref} className={s.card} aria-label={p.gate.kind === 'confirm' ? t('agent.needsApproval') : t('agent.needsAnswer')} data-ask-gate>
       <span className={s.needsYou}>{t(p.helper ? 'agent.helperGate' : 'agent.needsYou')}</span>
       {p.gate.kind === 'confirm' ? <Approval {...q} blocked={!!blocked} t={t} /> : <Question {...q} blocked={!!blocked} t={t} />}
@@ -208,6 +219,15 @@ export function GateCard(p: CardProps) {
       {!p.addressing && p.held === 'full' && !blocked && <p className={s.cardUnknown}>{t('agent.gateHeldFull')}</p>}
       {p.unavailable && !p.addressing && !p.held && !busy && !blocked && <p className={s.cardUnknown}>{p.unavailable}</p>}
     </section>
+    <ConfirmDialog
+      isOpen={stop.open}
+      onOpenChange={(o) => !o && stop.close()}
+      title={kt('held.dismissTitle')}
+      body={kt('held.dismissBody')}
+      confirmLabel={kt('held.dismissGo')}
+      onConfirm={stop.confirm}
+    />
+    </>
   );
 }
 
@@ -218,7 +238,7 @@ function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
   return <p className={s.cardUnknown}>{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</p>;
 }
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, agentUrl, onDecide, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onDecide, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState('');
   // The choice this card sent: while it is on its way that button is the busy one (it keeps focus), the others wait disabled.
@@ -295,7 +315,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, age
         )}
       </div>
       {/* A lost answer stays in front: a gate this Hub cannot decide now still owes the person what happened to the earlier decision. */}
-      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent agentUrl={agentUrl} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <>
           {marked && !blind && <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} />}
           <div className={s.cardActions}>
@@ -316,7 +336,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, age
 
 // A radio's value names the choice without ever equalling another (questionChoices.ts). The picks and typed texts are Maps
 // keyed by question id: a question id is any string, `constructor` included, and a plain object would answer it from its prototype.
-function Question({ gate, pending, unknown, gone, helper, unavailable, agentUrl, onAnswer, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
@@ -361,7 +381,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, agentUrl,
         ))}
         <AskedBy helper={helper} t={t} />
       </div>
-      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent agentUrl={agentUrl} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <div className={s.cardActions}>
           <Button variant="primary" busy={pending} isDisabled={!ready || busy} onPress={send}>{t('agent.sendAnswer')}</Button>
         </div>

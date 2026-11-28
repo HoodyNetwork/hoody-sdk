@@ -1,5 +1,5 @@
 // Confirmations and one-field decisions: stop / restart, make current, rename, colour, delete. Each is a centred dialog
-// that stays open while the change runs and shows the C9 outcome inside it.
+// that stays open while the change runs and shows the change outcome inside it.
 import { computerColor } from '@core';
 import { ColorPicker, ComputerMark, ConfirmDialog, DangerConfirm, TextField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
@@ -62,6 +62,25 @@ export function RenameDialog({ c, onClose, onDone }: { c: Computer | null; onClo
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id]);
+  // A shown hold that ends other than by the person's own Dismiss (a read-back or Check again proved it, or another
+  // page settled it) closes the dialog, as the colour dialog does: its field still holds the old name, which the
+  // proved rename's new row would turn into a live rename back. After the person's own Dismiss the form stays.
+  const cbs = useRef({ onDone, onClose });
+  useEffect(() => { cbs.current = { onDone, onClose }; });
+  const [watch] = useState(() => holdWatch({
+    release: () => undefined,
+    judge: () => { cbs.current.onDone(); cbs.current.onClose(); },
+  }));
+  useEffect(() => () => watch.drop(), [watch]);
+  const heldComputer = rename.held ? String(rename.held.computer ?? '') : '';
+  const heldName = rename.held ? String(rename.held.name ?? '') : '';
+  const heldKey = rename.held ? JSON.stringify([heldComputer, rename.hold ?? null, heldName]) : '';
+  useEffect(() => {
+    // ShownHold's list holds the sent name (it names what the hold sent).
+    const shown: ShownHold | null = rename.held ? { computer: heldComputer, realms: [heldName], hold: rename.hold } : null;
+    watch.seen(shown, c?.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heldKey, c?.id]);
   const clean = cleanRename(name);
   return (
     <ConfirmDialog overlayId="computers-dialogs-rename"
@@ -85,7 +104,7 @@ export function RenameDialog({ c, onClose, onDone }: { c: Computer | null; onClo
       }}
     >
       {rename.held ? (
-        <Held kind="rename" name={String(rename.held.name ?? '')} dismissOnly onCheck={() => undefined} onDismiss={rename.dismiss} />
+        <Held kind="rename" name={String(rename.held.name ?? '')} dismissOnly onCheck={() => undefined} onDismiss={() => watch.dismiss(rename.dismiss)} />
       ) : (
         // The dialog opens on the name to type, on the web and in a terminal (a terminal confirm opens on a field only
         // when the field asks for it, else on Cancel, where typing went nowhere and Enter cancelled).
@@ -151,7 +170,7 @@ export function ColourDialog({ c, onClose, onDone }: { c: Computer | null; onClo
       }}
     >
       {save.held ? (
-        <Held kind="colour" name={c?.name ?? ''} dismissOnly onCheck={() => undefined} onDismiss={() => watch.dismiss(() => save.dismiss())} />
+        <Held kind="colour" name={c?.name ?? ''} dismissOnly onCheck={() => undefined} onDismiss={() => watch.dismiss(save.dismiss)} />
       ) : (
         <ColorPicker label={t('colour.label')} value={value} onChange={setValue} />
       )}
@@ -172,13 +191,12 @@ export function DeleteComputer({ c, expired = false, onClose, onDone }: { c: Com
     if (c) remove.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id]);
-  // A live delete is proved by its declared read (the list, remove.check below); an expired one only by the computer's
-  // own 404 on the base host (check() has no proof for it). A computer still there, or no answer, keeps it held.
+  // Every delete is proved only by the computer's own 404 on the base host (computerGone): a computer missing from
+  // the realm's list may only have moved out of that realm. A live delete reads the list again first (its declared
+  // read, which proves nothing by itself). A computer still there, or no answer, keeps it held.
   const checkLive = async () => {
-    if (await remove.check()) {
-      onDone();
-      onClose();
-    }
+    await remove.check().catch(() => false);
+    await checkExpired();
   };
   const checkExpired = async () => {
     if (c && (await remove.prove(async () => (await computerGone(c.id)) === true))) {

@@ -1,0 +1,20 @@
+{
+  "close": "Tutup",
+  "cancel": "Batal",
+  "confirm": "Konfirmasi",
+  "more": "Tindakan lainnya",
+  "menuActions": "Tindakan menu",
+  "back": "Kembali ke {{title}}",
+  "discardAsk": "Buang perubahan?",
+  "keepEditing": "Lanjutkan edit",
+  "discard": "Buang",
+  "busyHint": "Tunggu jawaban sebelum menutup",
+  "typeToConfirm": "Ketik {{text}} untuk mengonfirmasi",
+  "copied": "Tersalin",
+  "copyFailed": "Gagal menyalin. Pilih teks secara langsung.",
+  "busyLeave": "Tunggu hingga proses selesai sebelum keluar.",
+  "checkingHint": "Pemeriksaan masih berlangsung. Anda dapat menutup ini setelah pemeriksaan selesai.",
+  "pendingHint": "Tindakan ini mungkin berhasil. Pilih tindakan untuk menutup ini.",
+  "resize": "Ubah ukuran panel",
+  "resizeValue": "Lebar {{width}} piksel"
+}

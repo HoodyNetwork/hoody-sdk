@@ -21,7 +21,7 @@
 //     rows null: no answer yet. complete: one page, so a computer missing from it is in no list. Later pages are not
 //     read: a list of several pages never proves absence (core useComputersAll's rule: offset pages read at different
 //     moments can skip a row), so past 100 rows a computer on no page stays "couldn't check" either way.
-import { commerce, computersPage, computersPageOf, containersRoute, defineQuery, proxyDomain, routingNode, stringOrEmpty as str } from '@core';
+import { commerce, computerByHandle, computerHandle, computersPage, computersPageOf, containersRoute, defineQuery, proxyDomain, realmSetOf, routingNode, stringOrEmpty as str } from '@core';
 import type { PageLink } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComputerRow } from '@core';
@@ -58,7 +58,8 @@ export function computerOf(raw: unknown): BoardComputer | null {
   const c = obj(raw);
   const id = str(c.id);
   if (!id) return null;
-  const realms = Array.isArray(c.realm_ids) ? c.realm_ids.filter((x): x is string => typeof x === 'string') : undefined;
+  // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
+  const realms = Array.isArray(c.realm_ids) ? (realmSetOf(c.realm_ids) ?? []) : undefined;
   return { id, name: str(c.name) || id.slice(-4), project_id: str(c.project_id), server_name: routingNode(c), status: str(c.status), vm: vmSupportOf(raw), ...(realms ? { realm_ids: realms } : {}), ...(typeof c.color === 'string' ? { color: c.color } : {}) };
 }
 
@@ -135,14 +136,15 @@ export function useExpiredComputers(missing: string): ExpiredComputers {
   );
 }
 
-/** `name.abcd`: the name and the last four characters of the id. */
-export const handleOf = (c: Pick<BoardComputer, 'id' | 'name'>): string => `${c.name}.${c.id.slice(-4)}`;
+/** `name.abcd`: the name and the last four characters of the id (core computerHandle, the one Computers uses). */
+export const handleOf = (c: Pick<BoardComputer, 'id' | 'name'>): string => computerHandle(c);
 
+/** The listed computer with this handle, only while no other listed computer has it (a computer recreated under the
+ *  same name): a handle two computers share names neither, so a tile never opens the wrong one (as Files' findByHandle). */
 export function findByHandle(list: readonly BoardComputer[], handle: string): BoardComputer | undefined {
-  const dot = handle.lastIndexOf('.');
-  if (dot < 1) return undefined;
-  const name = handle.slice(0, dot), tail = handle.slice(dot + 1);
-  return tail.length === 4 ? list.find((c) => c.name === name && c.id.endsWith(tail)) : undefined;
+  // Core's one lookup (computerByHandle, as Files'): the handle as handleOf writes it, exactly; a text that is not one
+  // (no name, a shorter tail) names none.
+  return computerByHandle(list, handle);
 }
 
 /** The Computers page link with the computer selected (`?sel=` its handle), so it opens on that computer. */

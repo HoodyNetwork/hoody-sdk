@@ -1,0 +1,15 @@
+{
+  "conv.needs": "İşlem gerekli",
+  "conv.running": "Çalışıyor",
+  "conv.opening": "Konuşma açılıyor",
+  "conv.placeholder": "Ajanınıza mesaj gönderin",
+  "conv.send.notSent": "Gönderilmedi. Hiçbir şey çalıştırılmadı.",
+  "conv.send.again": "Şimdi gönder",
+  "conv.send.unknown": "Bu mesaj zaten gönderilmiş olabilir. Tekrar göndermeden önce sohbeti kontrol edin.",
+  "conv.send.dismiss": "Takibi bırak",
+  "conv.send.dismissed": "Mesaj gönderildiyse sohbette görünür.",
+  "conv.send.held": "Önce sohbeti kontrol edin. Son mesajınız gönderilmiş olabilir",
+  "conv.send.unresolved": "Bu sohbette daha önceki bir mesajın durumu hâlâ belirsiz. Önce o mesajı kontrol edin.",
+  "conv.stop.unknown": "Durdurma işlemi gerçekleşmiş olabilir. Turun ne zaman bittiği sohbette görünür.",
+  "conv.stop.refused": "Ajanın turu durdurulmadı."
+}

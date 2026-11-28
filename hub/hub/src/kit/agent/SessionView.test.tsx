@@ -1,7 +1,7 @@
 // Vitest: SessionView reads a ConversationSource. It draws the snapshot's transcript and gates; a read-only
 // source's gate card cannot be decided and says why; an active source decides through source.decide with the gate the
 // card was drawn for.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { can, type Action, type CapFacts } from './capability';
 import type { ActiveSource, ConvSnapshot, ConversationSource } from './source';
@@ -34,7 +34,7 @@ function activeSource(s: ConvSnapshot): ActiveSource & { decide: ReturnType<type
   return {
     ...readSource({ ...s, facts: { ...s.facts, mode: 'active' } }),
     can: (a: Action) => can(a, { ...s.facts, mode: 'active' }),
-    send: vi.fn(), stop: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn(() => true), decide,
+    send: vi.fn(), stop: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn((): number | false => 3), decide,
   } as unknown as ActiveSource & { decide: ReturnType<typeof vi.fn> };
 }
 
@@ -95,14 +95,14 @@ describe('SessionView draws the snapshot', () => {
     expect(screen.getByText('Nothing yet')).toBeTruthy();
     expect(screen.queryByText('Reading this chat…')).toBeNull();
   });
-  // Triage 9a: a chat still being read is never drawn as an empty chat (the host's first-use state).
+  // A chat still being read is never drawn as an empty chat (the host's first-use state).
   it('nothing yet while the source still reads the chat: reading words and a skeleton, never the empty state', () => {
     const { container } = render(<SessionView source={readSource(snap({ blocks: [] }, { state: 'loading', turn: false, gate: 'none' }))} size="s" empty={<p>Nothing yet</p>} />);
     expect(screen.getByText('Reading this chat…')).toBeTruthy();
     expect(container.querySelector('[data-skeleton]')).not.toBeNull();
     expect(screen.queryByText('Nothing yet')).toBeNull();
   });
-  // Triage 9b: a saved copy says so once, in the kit's band, above its blocks.
+  // A saved copy says so once, in the kit's band, above its blocks.
   it('a saved copy draws its blocks under one "saved copy" band; a live transcript has no band', () => {
     const { container, rerender } = render(<SessionView source={readSource(snap({ saved: { at: Date.now() - 5 * 60_000 } }, { state: 'loading' }))} size="s" />);
     expect(screen.getByText(/^Showing a saved copy from .*\. Reading the latest from the computer…$/)).toBeTruthy();
@@ -133,11 +133,8 @@ describe('a failure line with the page of its next step', () => {
     render(<SessionView source={activeSource(snap({ blocks: [{ k: 'line', key: 'o2', text: 'Stopped.', tone: 'muted' }] }))} size="l" />);
     expect(screen.queryByRole('link')).toBeNull();
   });
-  it('a next step in the Agent app links to the address the host gives; with none, the line alone', () => {
-    const held = snap({ blocks: [{ k: 'line', key: 'h1', text: 'A hook is holding the agent.', tone: 'info', agentApp: 'Open the Agent app' }] });
-    render(<SessionView source={activeSource(held)} size="l" agentUrl="https://agent.example" />);
-    expect(screen.getByRole('link', { name: 'Open the Agent app' }).getAttribute('href')).toBe('https://agent.example');
-    cleanup();
+  it('a hooks line is drawn alone: no link out of the Hub', () => {
+    const held = snap({ blocks: [{ k: 'line', key: 'h1', text: 'A hook is holding the agent.', tone: 'info' }] });
     render(<SessionView source={activeSource(held)} size="l" />);
     expect(screen.getByText('A hook is holding the agent.')).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
@@ -345,12 +342,14 @@ describe('a replacement gate starts with fresh answer state', () => {
 
 describe('Stop tracking on a "not sure" decision (engine.dismissDecision)', () => {
   const unsure = { ...gate, decision: 'unknown' as const };
-  it('an active source: Stop tracking hands the gate the card was drawn for to dismissDecision, and sends nothing', () => {
+  it('an active source: Stop tracking asks first; the yes hands dismissDecision the gate and the attempt (tok) the card was drawn for, and sends nothing', () => {
     const src = activeSource(snap({ gates: [unsure] }));
     render(<SessionView source={src} size="l" typing />);
     fireEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    expect(src.dismissDecision, 'one press frees nothing').not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stop tracking anyway' }));
     expect(src.dismissDecision).toHaveBeenCalledTimes(1);
-    expect(src.dismissDecision).toHaveBeenCalledWith(unsure.ref);
+    expect(src.dismissDecision).toHaveBeenCalledWith(unsure.ref, 3);
     expect(src.decide).not.toHaveBeenCalled();
     expect(src.send).not.toHaveBeenCalled();
   });

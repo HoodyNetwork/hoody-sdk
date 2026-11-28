@@ -1,4 +1,4 @@
-// The held operation of one schedule (C9): working, "may have gone through" with a read-back
+// The held operation of one schedule: working, "may have gone through" with a read-back
 // button, or a definite failure. Compact in a table cell, a full banner in the inspector.
 import { Outcome, OutcomeBanner, Spinner, useStrings, type StringKey } from '@kit';
 import strings from '../strings.en.json';
@@ -28,6 +28,8 @@ export interface OpNoteProps {
 export function OpNote({ op, compact, narrow, onCheck, onDismiss }: OpNoteProps) {
   const t = useStrings(strings);
   const unknownText = t(UNKNOWN[op.act] ?? 'u.saved');
+  // The held attempt's identity: an open Stop tracking question closes when another attempt takes this note's place.
+  const attempt = `${op.act}:${op.hold ?? ''}:${op.earlier ? 'earlier' : ''}`;
   const code = op.code ?? '';
   const failText = (NO_CODES as readonly string[]).includes(code) ? t(`no.${code}` as Key) : t('no.generic');
 
@@ -55,12 +57,13 @@ export function OpNote({ op, compact, narrow, onCheck, onDismiss }: OpNoteProps)
   if (op.status === 'unknown' && op.earlier) {
     // Only cron's pause shares its lock's sender with saves; any other action's earlier send is the same action.
     const earlierText = `${unknownText} ${t(op.act === 'pause' ? 'op.earlierShared' : 'op.earlier')}`;
-    return <OutcomeBanner kind="pending" body={earlierText} onDismiss={onDismiss} />;
+    return <OutcomeBanner kind="pending" attempt={attempt} body={earlierText} onDismiss={onDismiss} />;
   }
   if (op.status === 'unknown') {
     return (
       <OutcomeBanner
         kind="pending"
+        attempt={attempt}
         body={op.stuck ? `${unknownText} ${RAN.has(op.act) ? t('op.stuck.run') : t('op.stuck')}` : unknownText}
         onCheck={onCheck}
         checking={op.checking}

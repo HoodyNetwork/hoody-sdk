@@ -1,7 +1,7 @@
 // Computers offers a purchase (Upgrade, See plans, Pay now, Renew) only to a
 // session that may buy (financial.subscriptions.purchase, core/routePerms.ts) on an unframed page (a framed page refuses
-// every change, core/api.ts). Before, the billing page being served was enough, so a token without the leaf was shown
-// Upgrade and refused at checkout. Controls that only read or browse (Rent a server, Browse market) are not gated here.
+// every change, core/api.ts), so a token without the leaf is never shown
+// Upgrade only to be refused at checkout. Controls that only read or browse (Rent a server, Browse market) are not gated here.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code

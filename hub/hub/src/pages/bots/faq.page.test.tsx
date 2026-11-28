@@ -1,4 +1,4 @@
-// Vitest: where the Bots questions show up. The list pane lists all nine under "Questions", on the empty list and beside a Bot; the
+// Vitest: where the Bots questions show up. The list pane lists all ten under "Questions", on the empty list and beside a Bot; the
 // empty list opens its question in the list; the link drawers (an address's How to use it among them), the chat-app setup and
 // Settings open single answers over the drawer (an overlay, so they peek).
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -11,7 +11,7 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 
-const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'models'] as const;
+const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'models', 'saveHtml'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
 const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -26,7 +26,7 @@ const listed = async () => {
 };
 
 describe('bots questions in the list pane', () => {
-  it('the empty list lists the nine questions, and its line opens what a Bot is', async () => {
+  it('the empty list lists the ten questions, and its line opens what a Bot is', async () => {
     await renderPage(page, { state: 'empty' });
     await listed();
     await userEvent.click(screen.getByRole('link', { name: strings['empty.more'] }));

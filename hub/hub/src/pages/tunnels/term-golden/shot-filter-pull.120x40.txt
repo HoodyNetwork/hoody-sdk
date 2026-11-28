@@ -5,13 +5,13 @@
  Bots                  │
  Board                 │  / Search by address or…    Shared as: Inside this computer ×             3 entries  ↻ Refresh
  Demo                  │
- Vault                 │      Shared as                   Address                                           Port ↑
+ Vault                 │      Shared as                         Address                                     Port ↑
                        │  ▾ Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024 · 1
-On atlas ▾             │  ▌   Inside this computer        127.0.0.1:5432                                      5432    ⋯
+On atlas ▾             │  ▌   Inside this computer              127.0.0.1:5432                                5432    ⋯
  Programs              │
  Schedules             │  ▾ Session 9b1d7e… · from 192.0.2.x · 0 streams of 1024 · 2
- Scripts               │      Inside this computer        127.0.0.2:5432                                      5432    ⋯
- Logs                  │      Inside this computer        127.0.0.1:6379                                      6379    ⋯
+ Scripts               │      Inside this computer              127.0.0.2:5432                                5432    ⋯
+ Logs                  │      Inside this computer              127.0.0.1:6379                                6379    ⋯
 ▌Tunnels               │
  Notes                 │
  AI                    │

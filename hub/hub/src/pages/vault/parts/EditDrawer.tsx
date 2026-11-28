@@ -208,7 +208,7 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
       <Form onSubmit={() => void submit()} busy={busy} outcome={outcome} onCheck={check} locked={left > 0 || saved !== null}>
         <Stack gap={3}>
           {(pendingLines || refusal) && (
-            <Band tone="warn">
+            <Band tone="warn" error={!pendingLines && result?.outcome === 'failed' ? result.error : undefined}>
               {pendingLines ? (
                 <Stack gap={1}>
                   {pendingLines.map((l, i) => (i === 0 ? <strong key={i}>{l}</strong> : <span key={i}>{l}</span>))}

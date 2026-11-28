@@ -9,7 +9,7 @@
                        │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
 On atlas ▾             │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
  Programs              │  │ i │   device?                                                │               [Review] │█
- Schedules             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
+ Schedules             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘
  Scripts               │      │ │ ✗ Check Billing first                                  │
  Logs                  │  ┌───│ │   A payment made on this device has no final answer    │────────────────────────┐
  Tunnels               │  │ Pr│ │   yet. Check it in Billing first; local data can be    │                        │

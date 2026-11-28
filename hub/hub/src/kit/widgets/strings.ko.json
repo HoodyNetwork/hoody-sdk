@@ -1,0 +1,7 @@
+{
+  "progress": "전체 {{total}}개 중 {{done}}개",
+  "progressLabel": "전체 {{total}}개 중 {{done}}개 완료",
+  "meterValue": "{{pct}}%",
+  "meterHigh": "{{pct}}%, 높음",
+  "meterVeryHigh": "{{pct}}%, 매우 높음"
+}

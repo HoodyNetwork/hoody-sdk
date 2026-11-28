@@ -22,14 +22,9 @@ import { IS_MAC } from "./TopBar";
 import strings from "./strings.en.json";
 import s from "./AskDock.module.css";
 import { dialogOpen } from "./keygate";
-import { shownPageRoot } from "./pageHost";
+import { focusPage } from "./focusPage";
 
-/** Move focus back to the page: its title, else the content area. */
-export function focusPage(): void {
-  const main = document.getElementById("hub-main");
-  const h1 = shownPageRoot()?.querySelector<HTMLElement>("h1[data-hub-title]");
-  (h1 ?? main)?.focus({ preventScroll: true });
-}
+export { focusPage };
 
 export interface AskDockProps {
   width: number;
@@ -64,7 +59,11 @@ export function AskDock({ width, max = DOCK_MAX, sheet = false, onNew, recent, c
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     drag.current = null;
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+  // A cancelled or lost pointer ends the drag too, or the next move with no button down would still resize.
+  const stopDrag = () => {
+    drag.current = null;
   };
   const onGripKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const k = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
@@ -124,6 +123,8 @@ export function AskDock({ width, max = DOCK_MAX, sheet = false, onNew, recent, c
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={stopDrag}
+        onLostPointerCapture={stopDrag}
         onKeyDown={onGripKey}
         onDoubleClick={() => ask.setWidth(undefined)}
       />

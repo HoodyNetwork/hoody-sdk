@@ -1,7 +1,6 @@
 // Vitest: a followed link download is read every 2 s for the first minute after it
-// began, then every 10 s, judged by the clock when the band draws. Before, the band judged by a moment it
-// kept and moved only at the newest download's minute, so a download followed by Check again more than a minute after
-// its press, or one left alone when a newer one ended first, stayed at 2 s. Only the speed is under test: the reads
+// began, then every 10 s, judged by the clock when the band draws (also for a download
+// followed by Check again more than a minute after its press, or one left alone when a newer one ended first). Only the speed is under test: the reads
 // answer nothing here, so every line stays running. A wall clock set back while the minute timer waits re-arms the timer
 // (a clock jump between draws).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

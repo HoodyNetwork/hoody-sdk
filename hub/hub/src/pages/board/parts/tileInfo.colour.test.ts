@@ -22,7 +22,7 @@ const raw = (id: string, name: string, color: unknown, realm_ids: string[]) => (
 const atlas = computerOf(raw('c1', 'atlas', '#3b82f6', [R1]))!;
 const borealis = computerOf(raw('c2', 'borealis', '#abc', ['ffffffffffffffffffffffff', R2]))!;
 const hostile = computerOf(raw('c3', 'cedar', 'red;x:url()', [R1]))!;
-const ctx: InfoCtx = { computers: [atlas, borealis, hostile], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+const ctx: InfoCtx = { computers: [atlas, borealis, hostile], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
 const one: RealmCtx = { selected: R1, rows };
 const all: RealmCtx = { selected: 'all', rows };
 const tile = (computer: string): TileRef => ({ project: 'p1', computer, program: 'terminal', session: 1 });

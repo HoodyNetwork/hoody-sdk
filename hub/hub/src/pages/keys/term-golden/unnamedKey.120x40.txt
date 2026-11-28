@@ -8,10 +8,10 @@
  Vault                 │
                        │  / Search                   Access ▾  State: Active ×  Ends ▾  3 keys  ↻ Refresh  View options
 On atlas ▾             │
- Programs              │    Name ↑                Key            Works in          Ends (UTC)      State
- Schedules             │  ▌ ci-deploy             hdy_9e37…      Personal          Jan 20, 2027    ● Active           ⋯
- Scripts               │    hoody-agent auto 7f3a hdy_77c1…      All realms        No end date     ● Active           ⋯
- Logs                  │    Unnamed key           hdy_b3e5…      Personal          No end date     ● Active           ⋯
+ Programs              │    Name ↑                        Works in             Ends (UTC)       State
+ Schedules             │  ▌ ci-deploy                     Personal             Jan 20, 2027     ● Active              ⋯
+ Scripts               │    hoody-agent auto 7f3a         All realms           No end date      ● Active              ⋯
+ Logs                  │    Unnamed key                   Personal             No end date      ● Active              ⋯
  Tunnels               │
  Notes                 │
  AI                    │

@@ -1,5 +1,5 @@
 // stream-resume.ts: a stream that reconnects with backoff and resumes from the last frame id, on top of
-// kit-io stream(). Red-first.
+// kit-io stream().
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bump, capture } from './ctx';
 import { defineRoute } from './routes';
@@ -46,6 +46,8 @@ const tinyRoute = defineRoute({ method: 'GET', path: '/sessions/:id/stream', sco
 
 const frame = (seq: number, inc = 'inc1', pad = 0) => `id: ${seq}\ndata: {"seq":${seq},"incarnation":"${inc}","p":"${'x'.repeat(pad)}"}\n\n`;
 const queryOf = (r: Req) => Object.fromEntries(new URL(r.url).searchParams.entries());
+/** The cursor keys of a request's query (since, incarnation), the realm and the rest left out. */
+const cursorOf = (r: Req) => { const q = queryOf(r); return Object.fromEntries(['since', 'incarnation'].filter((k) => k in q).map((k) => [k, q[k]])); };
 
 function setup() {
   boot({ realm: R1 });
@@ -177,6 +179,60 @@ describe('resumableStream: resync signals', () => {
     expect(s.events.map((e) => e[0])).toContain('lagged');
     // the ring replays from min_seq: ids below the old cursor are not duplicates after a gap
     expect(s.events.filter((e) => e[2]).map((e) => e[2])).toEqual(['9', '3', '4']);
+    s.h.close();
+  });
+  it('a replay_gap whose connection ends before any replay frame: the reconnect drops the old cursor and asks for the gap\'s incarnation', async () => {
+    setup();
+    script = [{ status: 200, headers: SSE, chunks: [frame(9, 'A'), 'event: lagged\ndata: {"code":"replay_gap","incarnation":"B","min_seq":3}\n\n'] }];
+    const s = open();
+    await adv(10);
+    expect(s.resyncs).toEqual([['replay_gap', { since: undefined, incarnation: 'B' }]]);
+    expect(s.h.cursor()).toEqual({ since: undefined, incarnation: 'B' });
+    await adv(1100);
+    expect(reqs.length).toBe(2);
+    const q = queryOf(reqs[1]!);
+    expect(q.since).toBeUndefined();
+    expect(q.incarnation).toBe('B');
+    s.h.close();
+  });
+  it('a replay_gap frame that carries an SSE id: the next connection still asks for the whole ring, not that id', async () => {
+    setup();
+    script = [{ status: 200, headers: SSE, chunks: [frame(9, 'A'), 'id: 42\nevent: lagged\ndata: {"code":"replay_gap","incarnation":"B"}\n\n'] }];
+    const s = open();
+    await adv(10);
+    // Delivered with its id, as every frame, but not the cursor.
+    expect(s.events.map(([n, , id]) => [n, id])).toEqual([['message', '9'], ['lagged', '42']]);
+    expect(s.h.cursor()).toEqual({ since: undefined, incarnation: 'B' });
+    await adv(1100);
+    expect(reqs.length).toBe(2);
+    expect(cursorOf(reqs[1]!)).toEqual({ incarnation: 'B' });
+    s.h.close();
+  });
+  it('a since and incarnation in input.query are the cursor\'s keys: never sent beside it, never back after a gap', async () => {
+    setup();
+    script = [{ status: 200, headers: SSE, chunks: [frame(9, 'A'), 'event: lagged\ndata: {"code":"replay_gap","incarnation":"B"}\n\n'] }];
+    const s = open({ query: { since: '3', incarnation: 'Z' } });
+    await adv(10);
+    // The first open: no cursor yet (no input.from), so neither key is sent.
+    expect(cursorOf(reqs[0]!)).toEqual({});
+    await adv(1100);
+    expect(cursorOf(reqs[1]!)).toEqual({ incarnation: 'B' });
+    s.h.close();
+    // With a cursor, the cursor's values ride instead of the query's.
+    setup();
+    const t = open({ query: { since: '3', incarnation: 'Z' }, from: { since: '7', incarnation: 'A' } });
+    await adv(10);
+    expect(cursorOf(reqs[0]!)).toEqual({ since: '7', incarnation: 'A' });
+    t.h.close();
+  });
+  it('a replay_gap with no usable incarnation keeps the cursor\'s incarnation and still drops its since', async () => {
+    setup();
+    script = [{ status: 200, headers: SSE, chunks: [frame(9, 'A'), 'event: lagged\ndata: {"code":"replay_gap","incarnation":"bad\\"q"}\n\n'] }];
+    const s = open();
+    await adv(1100);
+    const q = queryOf(reqs[1]!);
+    expect(q.since).toBeUndefined();
+    expect(q.incarnation).toBe('A');
     s.h.close();
   });
   it('a gap and an incarnation change on one connection are one resync', async () => {

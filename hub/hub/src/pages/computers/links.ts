@@ -41,10 +41,9 @@ export interface KitProgram {
 }
 
 /** Every Hoody Kit program a computer's Connect tab links to, in the order shown. The Guide's Every link reads the same
- *  list. Left out on purpose: the control plane (daemon), plumbing (run, tunnel, logs, egress, cdp, d-tcp) and the
- *  desktop alias (the Desktop tab opens desktops). */
+ *  list. Left out on purpose: the control plane (daemon), plumbing (run, tunnel, logs, egress, cdp, d-tcp), the
+ *  desktop alias (the Desktop tab opens desktops) and the agent's own page (a conversation is the Hub's: AI). */
 export const KIT_PROGRAMS = [
-  { key: 'agent', slug: 'agent', use: 'open' },
   { key: 'terminal', slug: 'terminal', use: 'open' },
   { key: 'screen', slug: 'display', use: 'open' },
   { key: 'files', slug: 'files', use: 'open' },

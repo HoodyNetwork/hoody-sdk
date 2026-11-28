@@ -1,4 +1,4 @@
-// The Programs tab's held actions (C9, and one shared restart lock): a restart is proved only by its own
+// The Programs tab's held actions (and one shared restart lock): a restart is proved only by its own
 // receipt, never by a fresh list (a program that kept running proves nothing); a restart this tab cannot read a
 // receipt for (another page's send) stays held; any other action reads back only its own change.
 import { act, renderHook } from '@testing-library/react';
@@ -68,7 +68,7 @@ describe('programs tab: what proves a held action', () => {
     const hook = await held(s, 'stop');
     await act(async () => { await hook.result.current.settled(C.id, '7'); });
     expect(s.readBack).toHaveBeenCalledTimes(1);
-    expect(s.readBack).toHaveBeenCalledWith('stop');
+    expect(s.readBack).toHaveBeenCalledWith('stop', 'h1');
     expect(hook.result.current.busy[`${C.id}:7`]).toBeUndefined();
   });
 

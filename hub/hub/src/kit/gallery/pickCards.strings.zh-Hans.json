@@ -1,0 +1,22 @@
+{
+  "title": "选择卡片",
+  "grid": "示例程序",
+  "gridNote": "标记有 lg 和 xl 两种尺寸，分别展示普通样式和带底色样式。整个网格只有一个 Tab 焦点。方向键移动焦点，按字母键跳到对应名称，按 Enter 选择卡片并标记进入网格时所在的卡片。单独使用时，每张卡片都是一个按钮。",
+  "here": "你打开了此项",
+  "web": "网页",
+  "api": "API",
+  "terminal": "终端",
+  "kuma.line": "可用性监控，带状态页",
+  "kuma.why": "通过警报和可分享的状态页，了解你的网站何时中断。",
+  "gitea.line": "支持议题管理和代码审查的代码托管",
+  "gitea.why": "面向私有仓库的轻量自托管代码服务。",
+  "ollama.line": "在电脑上运行 AI 模型",
+  "ollama.why": "供 Open WebUI 等聊天应用连接的模型服务器。",
+  "lazygit.line": "在带面板的终端界面中使用 Git",
+  "memos.line": "按时间排列的便签",
+  "memos.why": "可在任意设备上记下简短笔记，笔记保存在你自己的小型数据库中。",
+  "own": "自备许可证",
+  "unknown": "库中没有此项",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

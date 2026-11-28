@@ -169,13 +169,8 @@ export class Records {
     const r = (this.docSure() ?? {})[recordId(h, realm, null, k1)];
     return r && !isMark(r) ? { ...this.attach(h, r), h } : null;
   }
-  /** The record of create key k1, wherever it is now: create:<k1>, or at the session its create made. */
-  byK1(h: string, realm: string, k1: string): JRec | null {
-    const r = Object.values(this.docSure() ?? {}).find((x) => x.h === h && x.r === realm && x.k1 === k1 && !isMark(x));
-    return r ? { ...this.attach(h, r), h } : null;
-  }
   /** The record of create key k1 in three states, never a guess: found; missing (the document was read and holds none); unreadable (it
-   *  could not be read, or the shown account is not `acct`). Every decision that depends on "there is no record" reads this, not byK1. */
+   *  could not be read, or the shown account is not `acct`). Every decision that depends on "there is no record" reads this. */
   lookupK1(h: string, realm: string, k1: string, acct: string): K1Lookup {
     if (!acct || currentAccount() !== acct) return { t: 'unreadable' };
     const d = this.docSure();
@@ -484,7 +479,9 @@ export class Records {
       return r === 'ok' || (r === 'same' && !refused);
     }, expectAcct);
   }
-  private dropSid(h: string, sid: string): Promise<boolean> {
+  /** Removes the records at one chat's address whose create key is one of `k1s` (the ones the dropping view read), under the record
+   *  lock: a record another tab put there since (a replacement under another key) stays. */
+  private dropSid(h: string, realm: string, sid: string, k1s: ReadonlySet<string>): Promise<boolean> {
     return this.locked(false, (acct) => {
       let refused = false;
       const r = updateStore(JOURNAL_KEY, (cur) => {
@@ -494,7 +491,7 @@ export class Records {
         const d = parseDoc(cur.v);
         if (d === null) { refused = true; return null; }
         let hit = false;
-        for (const k of Object.keys(d)) if ((d[k] as JRec).h === h && (d[k] as JRec).s === sid) { delete d[k]; hit = true; }
+        for (const k of Object.keys(d)) if ((d[k] as JRec).h === h && (d[k] as JRec).r === realm && (d[k] as JRec).s === sid && k1s.has((d[k] as JRec).k1)) { delete d[k]; hit = true; }
         if (!hit) return null;
         return Object.keys(d).length ? { set: d } : { remove: true };
       }, { keepOthers: true });
@@ -635,7 +632,7 @@ export class Records {
         if (!rec) return null;
         if (rec.t !== null) { outcome = 'taken'; return null; }
         const dk = [...(rec.dk ?? [])];
-        // The key the claim moves or dismisses was read under the chat lock with no turn and no entry (R4/R6): it never left, and no gate
+        // The key the claim moves or dismisses was read under the chat lock with no turn and no entry: it never left, and no gate
         // can send it from now on. That, not the dismissal, is what the record's `na` says.
         const na = [...(rec.na ?? [])];
         const old = rec.k2;
@@ -682,18 +679,23 @@ export class Records {
   }
   /** The turn `key` was fenced or refused (it never ran and never will): when the record has no known turn and `key` is its current
    *  first key, `key` joins the dismissed keys. `TurnKept` ('fence') iff the record has a known turn, or the key is dismissed, or
-   *  the record does not depend on the key. A missing or unreadable record keeps nothing. */
+   *  the record does not depend on the key, or there is no record of the chat at all (neither at its session nor at its create
+   *  address: nothing depends on the key). An unreadable store keeps nothing. */
   turnFenced(h: string, r: string, sid: string, k1: string, key: string, alive?: () => boolean): Promise<TurnKept | null> {
     const id = recordId(h, r, sid, k1);
     return this.locked<TurnKept | null>(null, (acct) => {
       let there = false;
       const res = updateStore(JOURNAL_KEY, (cur) => {
         there = false;
-        if (currentAccount() !== acct || cur.s === 'missing') return null;
+        if (currentAccount() !== acct) return null;
+        // No stored record at all: nothing depends on the key either.
+        if (cur.s === 'missing') { there = sid !== null; return null; }
         const d = parseDoc(cur.v);
         if (d === null) return null;
         const rec = d[id];
-        if (!rec) return null;
+        // No record at the session address and none at the create address: no record depends on the key (an unstored pinned
+        // chat sends its first message under its derived create key, engine.ts proceed), so the refused entry may go.
+        if (!rec) { if (sid !== null && !d[recordId(h, r, null, k1)]) there = true; return null; }
         if (rec.t !== null || ((rec.dk ?? []).includes(key) && (rec.na ?? []).includes(key)) || rec.k2 !== key) { there = true; return null; }
         d[id] = { ...rec, dk: [...(rec.dk ?? []), key].slice(-L.K3_MAX), na: [...(rec.na ?? []).filter((k) => k !== key), key].slice(-L.K3_MAX) };
         there = true;
@@ -704,15 +706,20 @@ export class Records {
     }, undefined, alive);
   }
 
-  /** The store as the engine reads it for ONE conversation: only the record of `sid` (with its evidence), as an AskStore. A write
-   *  upserts that record's state and removes it when the engine dropped it. */
-  view(h: string, sid: string): WriteStore {
+  /** The store as the engine reads it for ONE conversation: only the record of (`realm`, `sid`) (with its evidence), as an AskStore.
+   *  A write upserts that record's state and removes it when the engine dropped it. A session id is the agent's per realm
+   *  (recover.ts): the same id in another realm is another chat, so the view never reads, writes or drops it. */
+  view(h: string, realm: string, sid: string): WriteStore {
+    // The create keys of the records the last read returned: the snapshot a drop was computed on (engine.ts storeOp reads, applies
+    // its op and writes in one task).
+    let seen: ReadonlySet<string> = new Set();
     return {
       // A view answers for the account it was made for and the one currently shown, never a mix: another account's reads are empty and
       // its writes are refused before anything is stored.
       read: (account: string): AskStore => {
         if (!account || account !== currentAccount()) return { v: 1, a: {} };
-        const recs = this.list().filter((r) => r.h === h && r.s === sid);
+        const recs = this.list().filter((r) => r.h === h && r.r === realm && r.s === sid);
+        seen = new Set(recs.map((r) => r.k1));
         return { v: 1, a: recs.length && account ? { [account]: recs.map(({ h: _h, ...r }) => r as AskRecord) } : {} };
       },
       // A write is a put/drop under the record lock, so it is ASYNC: the answer is a promise of "kept", never a bare true. A caller that
@@ -720,8 +727,9 @@ export class Records {
       write: (account: string, st: AskStore | null, opts?: PutOpts): Promise<boolean> | boolean => {
         if (!account || account !== currentAccount()) return false;
         const list = st && L.own(st.a, account) ? st.a[account] ?? [] : [];
-        const mine = list.find((r) => r.s === sid);
-        if (!mine) return this.dropSid(h, sid);
+        const mine = list.find((r) => r.s === sid && r.r === realm);
+        // A drop removes only what that read returned, never a record of the chat stored since under another create key.
+        if (!mine) return this.dropSid(h, realm, sid, seen);
         return this.put(h, mine, opts).then((r) => r === 'ok');
       },
     };

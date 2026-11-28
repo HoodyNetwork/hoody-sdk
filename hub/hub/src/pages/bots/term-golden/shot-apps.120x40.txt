@@ -5,7 +5,7 @@
 ▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │    Activity    Link and keys  ▸ Chat apps 2    Work 2
+ Vault                 │    Activity    Link and keys  ▸ Chat apps 2 waiting    Work 2 open
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
  Programs              │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -18,10 +18,10 @@ On atlas ▾             │
  VMs                   │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │    │ Chat apps                                        [‖ Pause all]  + Add a chat app  [⋯] │
 Account                │    │ Let people talk to this Bot from the chat apps they already use.                      │
- Plans & Billing       │    │  App              Kind        State          People Needs you                         │
- Referrals             │    │› Support chat      Telegram   ● Running           3 Privacy on          [How to fix] ⋯│
- Keys and tokens       │    │  Team workspace    Slack      ● Needs an…         0 No owner yet        [Owner code] ⋯│
- API                   │    │  Community server  Discord    ● Paused            1 Nothing                 [Manage] ⋯│
+ Plans & Billing       │    │  App                Kind        State        People Needs you                         │
+ Referrals             │    │› Support chat        Telegram   ● Running         3 Privacy on          [How to fix] ⋯│
+ Keys and tokens       │    │  Team workspace      Slack      ● No owner        0 No owner yet        [Owner code] ⋯│
+ API                   │    │  Community server    Discord    ● Paused          1 Nothing                 [Manage] ⋯│
  Notifications      26 │    └───────────────────────────────────────────────────────────────────────────────────────┘
  Account               │
                        │

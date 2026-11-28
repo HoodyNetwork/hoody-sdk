@@ -28,7 +28,7 @@ describe('board broadcast: a link renew', () => {
           sent.push({ method: r.method, path: r.path, body: r.body });
           return answers.ok({});
         }),
-        reply(aliasRoutes.list, answers.ok({ data: { aliases: [] } })),
+        reply(aliasRoutes.list, answers.ok({ data: { aliases: [], count: 0 } })),
       ],
     });
     render(<QueryClientProvider client={queryClient}><Probe /></QueryClientProvider>);

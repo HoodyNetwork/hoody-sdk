@@ -21,7 +21,7 @@ function host(f: Partial<CapFacts> = {}, ready: Partial<Readiness> = {}) {
   };
   const fork = vi.fn(async () => opened);
   const ops: SourceOps = {
-    send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn(() => true), fork,
+    send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn((): number | false => 1), fork,
   } as unknown as SourceOps;
   const deps: ActivationDeps = { read, ops, readiness: () => ({ ...READY, ...ready }), onReadiness: () => () => undefined };
   return { src: activateSource(deps), fork };

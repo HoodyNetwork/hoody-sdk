@@ -20,7 +20,7 @@ const t = (k: string, v: Record<string, unknown> = {}) => (S[k] ?? k).replace(/\
 const R1 = 'f1f1f1f1f1f1f1f1f1f1f1f1';
 const rows: RealmRow[] = [{ id: R1, name: { kind: 'alias', text: 'Acme' }, tint: 'teal', computers: null }];
 const comps = [computerOf({ id: 'c1', name: 'atlas', status: 'stopped', project_id: 'p1', server_name: 'n12', realm_ids: [R1], color: '#3B82F6' })!];
-const ctx: InfoCtx = { computers: comps, failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+const ctx: InfoCtx = { computers: comps, failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
 const one: RealmCtx = { selected: R1, rows };
 const info = (): TileInfo => infoFor('s-c1', { project: 'p1', computer: 'c1', program: 'terminal', session: 1 }, ctx, one);
 

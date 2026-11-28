@@ -52,7 +52,7 @@ export default [
   { name: 'apps-empty', state: 'no-open', path: '?tab=apps', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'apps-error', state: 'open-error', path: '?tab=apps', extra: ['1350-light', '1350-dark', '390-dark'] },
   // A JupyterLab copy whose Open is not read back: the held row and its details.
-  { name: 'apps-held', state: 'held', path: '?tab=apps&appsel=a1b2c3', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'apps-held', state: 'open-held', path: '?tab=apps&appsel=a1b2c3', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'apps-detail-board', state: 'board', path: '?tab=apps&appsel=b2c3d4' },
   { name: 'apps-detail-web', path: '?tab=apps&appsel=a1b2c3', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'apps-detail-terminal', path: '?tab=apps&appsel=b2c3d4' },

@@ -98,7 +98,7 @@ describe('ComputerRequired', () => {
 });
 
 
-// C9: the none state says "No computer selected" (and offers the pick) only once the shell's computer
+// The none state says "No computer selected" (and offers the pick) only once the shell's computer
 // list is known. While it loads: loading. When its read failed: not loaded, with the shell's Try again.
 const box = { id: 'c1', name: 'box-1' };
 

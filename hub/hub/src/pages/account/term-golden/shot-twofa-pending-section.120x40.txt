@@ -14,7 +14,7 @@ On atlas ▾             │  │ Two-step sign-in                ● On · Back
  Logs                  │  │                                 │   it again: check the current state first.          │█
  Tunnels               │  │                                 │   [Check again]                                     │█
  Notes                 │  │                                                                                       │█
- AI                    │  │ Ask for a code when API keys    [■ on ] Ask for a code                                │▀
+ AI                    │  │ Ask for a code when API keys    [■ on ] Ask for a code                                │
  VMs                   │  │ change                                                                                │
                        │  │ Creating an API key, or                                                               │
 Account                │  │ changing its access settings,                                                         │

@@ -1,13 +1,14 @@
 // Vitest: the Bots page's questions. The builder is the one list the list pane's Questions section and the single-answer
-// links (empty list, Link tab, link drawers, chat-app setup and groups, Settings) read: nine questions in a fixed order, each answered from its own
+// links (empty list, Link tab, link drawers, chat-app setup and groups, Settings) read: ten questions in a fixed order, each answered from its own
 // strings. The numbers in the answers are written in the text (the FAQ contract takes no vars) and pinned here to the ones the code
 // enforces (KEYS_MAX, LIMITS), so a change to a limit fails here until the answer says it too.
-import { describe, expect, it } from 'vitest';
+import { hostEnv } from '@core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pageFaq } from './faq';
 import { KEYS_MAX, LIMITS } from './logic';
 import strings from './strings.en.json';
 
-const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'groupChats', 'models'] as const;
+const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'groupChats', 'models', 'saveHtml'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 const range = (name: string) => {
   const l = LIMITS.find((x) => x.name === name)!;
@@ -17,7 +18,7 @@ const range = (name: string) => {
 describe('bots pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the nine questions in order, each id once, each read from its own strings', () => {
+  it('lists the ten questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
@@ -67,6 +68,17 @@ describe('bots pageFaq', () => {
     expect(byId.models.a).toMatch(/A change applies when the Bot's conversation next restarts/);
   });
 
+  it('the saved-file answer says what the file is, when the key is in it, and that only a revoke stops a key', () => {
+    expect(byId.saveHtml.a).toMatch(/^A small file that opens this Bot's chat page in its own tab\./);
+    expect(byId.saveHtml.a).toContain('It holds no conversation, and nothing runs from it');
+    expect(byId.saveHtml.a).toContain('A key is in it only if you saved the version with the key');
+    expect(byId.saveHtml.a).toContain('To stop a key, revoke it under Link and keys; deleting copies of the file is not enough.');
+    // The names it uses are the ones on screen: the Link tab's name and the chat page's own box.
+    expect(byId.saveHtml.a).toContain(strings['tab.link']);
+    expect(byId.saveHtml.a).toContain('Include my key');
+    expect(byId.saveHtml.q).toContain(strings['link.any.save.chat']);
+  });
+
   it('the shortened lines keep their own point in place', () => {
     expect(strings['giveLink.corsHelp']).toMatch(/another website/);
     expect(strings['empty.body']).toMatch(/^A Bot is an assistant/);
@@ -83,5 +95,30 @@ describe('bots pageFaq', () => {
 
   it('the pairing time is per app, so the answer names no minute count', () => {
     expect(byId.chatOwner.a).not.toMatch(/\d+ minutes/);
+  });
+});
+
+describe('bots pageFaq where there is no browser page (the terminal)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps all ten questions; the saved-file answer points to the web Hub, where Save as HTML is', () => {
+    vi.spyOn(hostEnv(), 'browserPage', 'get').mockReturnValue(false);
+    const { items, byId } = pageFaq(t as never);
+    expect(items.map((i) => i.id)).toEqual([...IDS]);
+    expect(byId.saveHtml.a).toBe(strings['faq.saveHtml.a.terminal']);
+    expect(byId.saveHtml.a).toContain('in the web Hub while a new key is on screen');
+    expect(byId.saveHtml.a).not.toContain('here while');
+    // The rest of what the file is stays the same; the other answers do not change by host.
+    expect(byId.saveHtml.a.replace('in the web Hub', 'here')).toBe(strings['faq.saveHtml.a']);
+    for (const i of items.slice(0, 9)) expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
+  });
+
+  it('a browser page gets the answer that says here (control)', () => {
+    vi.spyOn(hostEnv(), 'browserPage', 'get').mockReturnValue(true);
+    const { byId } = pageFaq(t as never);
+    expect(byId.saveHtml.a).toBe(strings['faq.saveHtml.a']);
+    expect(byId.saveHtml.a).toContain('here while a new key is on screen');
   });
 });

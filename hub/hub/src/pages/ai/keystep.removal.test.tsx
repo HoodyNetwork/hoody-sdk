@@ -69,7 +69,8 @@ beforeEach(() => {
   reads = 0;
   keyPut = vi.fn(() => Promise.resolve(lost));
   const auth = () => { reads++; return Promise.resolve(ok({ auth: { api_key_stored: stored, api_key_fingerprint: 'fp-old' } })); };
-  const over = { keyPut, auth } as Partial<Api>;
+  // The built-in provider's own read (its revision; none here): the key is sent only after it reads.
+  const over = { keyPut, auth, provider: () => Promise.resolve(ok({ provider: { id: 'openai' } })) } as Partial<Api>;
   api = new Proxy({ ...over } as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : () => Promise.resolve(lost)) });
 });
 afterEach(() => {

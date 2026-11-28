@@ -41,7 +41,8 @@ describe('Add a program: each computer row shows its Hoody programs', () => {
   it('every computer tile, stopped too, names the step-2 Kit programs in order, in one plain line: the tile\'s note, part of its name', () => {
     render(picker({}));
     expect(OFFERED.length).toBeGreaterThan(3);
-    const line = OFFERED.map((p) => S['program.' + p]).join(' · ');
+    // Agent first (its row opens the computer's conversations), then the Kit programs as the step lists them.
+    const line = [S['program.agent'], ...OFFERED.map((p) => S['program.' + p])].join(' · ');
     for (const name of ['atlas', 'borealis', 'cedar']) {
       const r = row(name);
       const el = within(r).getByText(line);

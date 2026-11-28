@@ -1,5 +1,6 @@
-// Jump to leaves out Account's places the view does not draw: on a token session
-// the passcode lock, on a suspended account all but Sign-in sessions, and its sheet commands. Read against the real
+// Jump to leaves out Account's places the view does not draw: on a token session every place and
+// command (the view draws only the shared-access notice), on a suspended account all but Sign-in sessions and
+// Security history, and its sheet commands. Read against the real
 // deep index, and through the reader the shell loads (manifest searchHide) in the page's own context.
 import { renderPage, screen } from '@app/testing';
 import type * as Core from '@core';
@@ -22,22 +23,30 @@ const mine = DEEP.filter((e) => e.page === 'account');
 const shown = (h: ReturnType<typeof accountHide>) => mine.filter((e) => !hidesTail(h, e.to));
 const passcode = mine.filter((e) => e.to === '?section=passcode');
 const sessions = mine.filter((e) => e.to === '?section=sessions');
+const readable = mine.filter((e) => e.to.startsWith('?section=sessions') || e.to.startsWith('?section=history'));
 
 describe('Account in Jump to', () => {
   it('an ordinary account on an account session, two-step off: every place', () => {
     expect(accountHide({ suspended: false, token: false, twoStep: 'off' })).toBeNull();
   });
 
-  it('a token session: every place but the passcode lock and its rows', () => {
+  it('a token session: no place and no command that opens a part of the settings (the view draws only its notice)', () => {
     expect(passcode.length).toBeGreaterThan(1); // the section and its rows are in the index
-    const h = accountHide({ suspended: false, token: true, twoStep: 'off' });
-    expect(shown(h)).toEqual(mine.filter((e) => !passcode.includes(e)));
+    for (const suspended of [false, true]) {
+      for (const twoStep of ['off', 'on', 'unknown'] as const) {
+        const h = accountHide({ suspended, token: true, twoStep });
+        expect(shown(h)).toEqual([]);
+        expect(h?.commands).toEqual(['password', 'twofa', 'sessions']);
+      }
+    }
   });
 
-  it('a suspended account: Sign-in sessions and its rows only, no question, on either session', () => {
+  it('a suspended account: Sign-in sessions and Security history with their rows only, no question', () => {
     expect(sessions.some((e) => e.kind === 'section')).toBe(true);
+    expect(mine.some((e) => e.to === '?section=history' && e.kind === 'section')).toBe(true);
     expect(mine.some((e) => e.kind === 'faq')).toBe(true);
-    for (const token of [false, true]) expect(shown(accountHide({ suspended: true, token, twoStep: 'off' }))).toEqual(sessions);
+    expect(shown(accountHide({ suspended: true, token: false, twoStep: 'off' }))).toEqual(readable);
+    expect(readable.some((e) => e.kind === 'faq')).toBe(false);
   });
 
   it('a suspended account: the commands whose sheet it never opens are named, and they are the manifest\'s', () => {
@@ -47,19 +56,15 @@ describe('Account in Jump to', () => {
     for (const id of named) expect(ids).toContain(id);
     const tos = (page.commands ?? []).filter((c) => named.includes(c.id)).map((c) => c.to);
     expect(tos).toEqual(['/account?sheet=password', '/account?sheet=setup']);
-    expect(accountHide({ suspended: false, token: true, twoStep: 'off' })?.commands).toBeUndefined();
   });
 
   // Set up opens only while two-step reads off (logic.ts openableSheet): with it on, or its status unknown, the
-  // command is left out, on either session. Every place stays (the two-step section holds Turn off).
+  // command is left out. Every place stays (the two-step section holds Turn off).
   it('two-step on or unknown: the Set up command is left out, every place kept', () => {
     for (const twoStep of ['on', 'unknown'] as const) {
       const h = accountHide({ suspended: false, token: false, twoStep });
       expect(h?.commands).toEqual(['twofa']);
       expect(shown(h)).toEqual(mine);
-      const ht = accountHide({ suspended: false, token: true, twoStep });
-      expect(ht?.commands).toEqual(['twofa']);
-      expect(shown(ht)).toEqual(mine.filter((e) => !passcode.includes(e)));
     }
     expect(mine.some((e) => e.to.startsWith('?section=two-step'))).toBe(true);
   });
@@ -72,9 +77,9 @@ describe('Account in Jump to', () => {
     ['twofa-off', false, 'null'],
     ['', false, JSON.stringify({ hide: [], commands: ['twofa'] })],
     ['twofa-unreadable', false, JSON.stringify({ hide: [], commands: ['twofa'] })],
-    ['suspended', false, JSON.stringify({ only: ['?section=sessions'], commands: ['password', 'twofa'] })],
-    ['twofa-off', true, JSON.stringify({ hide: ['?section=passcode'] })],
-    ['', true, JSON.stringify({ hide: ['?section=passcode'], commands: ['twofa'] })],
+    ['suspended', false, JSON.stringify({ only: ['?section=sessions', '?section=history'], commands: ['password', 'twofa'] })],
+    ['twofa-off', true, JSON.stringify({ only: [], commands: ['password', 'twofa', 'sessions'] })],
+    ['', true, JSON.stringify({ only: [], commands: ['password', 'twofa', 'sessions'] })],
   ])('the reader answers in state "%s" (token %s): %s', async (state, token, want) => {
     as.token = token;
     await renderPage(probe, state ? { state } : {});

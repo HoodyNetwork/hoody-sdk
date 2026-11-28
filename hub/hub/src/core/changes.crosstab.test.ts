@@ -96,7 +96,7 @@ describe('cross-tab holds: two tabs, one send', () => {
   });
   // The request's own record rewritten without its sending stamp is a hold
   // released while the request was out (a warned Dismiss, or a proof read in a tab that adopted a stale stamp). A late
-  // 'pending' never makes it pending again; an earlier version of this test expected the opposite.
+  // 'pending' never makes it pending again.
   it('a late pending outcome does not make a hold released meanwhile in another tab pending again', async () => {
     const a = held();
     const first = guarded('s', 'd', a.send, META);

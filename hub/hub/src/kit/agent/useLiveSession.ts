@@ -7,10 +7,10 @@
 //   - every request captures the hook's generation, and an answer from another generation is dropped. A new
 //     computer or conversation starts a new generation;
 //   - a change is sent once. "Saved" needs the read-back to show it. A lost answer, or a read-back that does not show
-//     it, is "may have gone through" with Check again (one read, nothing sent), never a resend (C9).
+//     it, is "may have gone through" with Check again (one read, nothing sent), never a resend.
 // Attempts bind to their target (as useApproval). A change's attempt is captured at send (the
 // computer, the realm the caller shows, the conversation and the change) and kept outside the render, in this module, by
-// its key: computer|realm|conversation (the realm as the link names it, not a label that can change). Until it is proven (the read-back shows it) or definitely refused it stays there
+// its key: account|computer|realm|conversation (the account signed in at send; the realm as the link names it, not a label that can change). Until it is proven (the read-back shows it) or definitely refused it stays there
 // across another conversation, an unmount and a remount (another Details tab, Details closed), and its own answer settles
 // it whenever it comes. Meanwhile that conversation's model and agent offer only Check again, which reads the captured
 // target; no second change is sent. Another conversation, computer or realm never sees it.
@@ -22,8 +22,8 @@
 // afterwards. Each finished operation re-arms the schedule, so a refresh that fails at once keeps the schedule going.
 // A background read never replaces a known conversation with a failed read.
 // The change's answer (`persisted`, `defaultChanged`) is kept through "may have gone through" and every Check again.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { agent, hostEnv, type Target } from '@core';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { agent, capture, hostEnv, onBump, type Target } from '@core';
 
 export type LiveChangeState = {
   kind: 'running' | 'done' | 'pending' | 'busy' | 'failed' | 'not_sent';
@@ -48,12 +48,23 @@ export interface LiveData {
   retry(): void;
   save(change: agent.LiveChange): void;
   check(): Promise<boolean>;
+  /** The conversation's model or agent change whose outcome is unknown, as the identity a Stop tracking question is
+   *  bound to; null when there is none (or it is being sent or read back now). */
+  held: unknown;
+  /** Stop tracking: ends `held` only while it is still this conversation's change and its outcome still unknown; nothing
+   *  is sent or read. True when it ended. The one way out of a change no read will ever prove, which otherwise holds every
+   *  control of the conversation. */
+  stopTracking(held: unknown): boolean;
 }
 
 // ── The unproven attempts, by target ──────────────────────────────────────────────────
 
 interface Attempt {
+  /** The account signed in at send: only its session reads the attempt back. */
+  account: string;
   target: Target;
+  /** The conversation's realm as its link names it: the read-back and Check again carry it. */
+  realm: string;
   session: string;
   change: agent.LiveChange;
   /** running: sent, or read back, now; pending: its outcome is unknown until a read shows it. */
@@ -86,10 +97,18 @@ export function forgetLiveAttempts() {
   notify();
 }
 
-const keyOf = (target: Target | null, realm: string, session: string | null) =>
-  target && session ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${session}` : '';
+/** The account signed in now ('' before core holds a session: a host that mounts the tab without one). */
+const accountNow = (): string => {
+  try { return capture().account ?? ''; } catch { return ''; }
+};
+/** Every account change moves core's generation: the hook reads the account again then. */
+const onAccount = (f: () => void) => onBump(() => f());
+/** The attempt's account is still the one signed in (core's context now, not a render's). */
+const owned = (a: Attempt) => accountNow() === a.account;
+const keyOf = (account: string, target: Target | null, realm: string, session: string | null) =>
+  target && session ? `${account}|${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${session}` : '';
 
-type State = Omit<LiveData, 'retry' | 'save' | 'check' | 'ops' | 'active'>;
+type State = Omit<LiveData, 'retry' | 'save' | 'check' | 'ops' | 'active' | 'held' | 'stopTracking'>;
 const EMPTY: State = { phase: 'none', live: null, liveError: null, change: null, running: false };
 
 /** The waits (ms) between reads of a busy chat; the last repeats until it is idle. */
@@ -100,12 +119,15 @@ const shows = (live: agent.Live | null, c: agent.LiveChange) => live !== null &&
 
 /** `realm`: the conversation's realm as its link names it (the wire value, never a display name); part of the attempt's key. */
 export function useLiveSession(target: Target | null, session: string | null, onSaved?: () => void, paused = false, realm = ''): LiveData {
-  const key = keyOf(target, realm, session);
+  // An attempt belongs to the account that sent it: another account in this process never sees it.
+  const account = useSyncExternalStore(onAccount, accountNow, accountNow);
+  const key = keyOf(account, target, realm, session);
   const keyRef = useRef(key);
   keyRef.current = key;
   const where = target ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}` : '';
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `where` is the target's identity
-  const api = useMemo(() => (target ? agent.liveApi(target) : null), [where]);
+  // Every call carries the conversation's realm, so a chat opened from All realms is read and changed in its own realm.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `where` and the realm are the target's identity
+  const api = useMemo(() => (target ? agent.liveApi(target, realm || undefined) : null), [where, realm]);
   const gen = useRef(0);
   const live = useRef(true);
   const running = useRef(false);
@@ -260,9 +282,10 @@ export function useLiveSession(target: Target | null, session: string | null, on
    * hook it runs as, when it still belongs to the hook's target (else it settles the attempt alone).
    */
   const readBack = async (k: string, a: Attempt, g: number, deferred: boolean): Promise<boolean> => {
-    const r = await agent.readLive(agent.liveApi(a.target), a.session);
+    // Another account signed in meanwhile: it neither reads this attempt back nor settles it (unknown, as stale).
+    const r = owned(a) ? await agent.readLive(agent.liveApi(a.target, a.realm || undefined), a.session) : null;
     const here = current(g) && keyRef.current === k;
-    if (r.stale) {
+    if (!r || r.stale || !owned(a)) {
       // The page moved on: unknown. The attempt stays, and the hook (if it is still here) reads once more.
       const pending: Attempt = { ...a, kind: 'pending' };
       settle(k, a, pending);
@@ -294,7 +317,7 @@ export function useLiveSession(target: Target | null, session: string | null, on
     const now = st.live;
     if (!api || !session || !key || !now || running.current || attempts.has(key)) return;
     const k = key;
-    const a: Attempt = { target: target!, session, change: c, kind: 'running', persisted: null, defaultChanged: null };
+    const a: Attempt = { account, target: target!, realm, session, change: c, kind: 'running', persisted: null, defaultChanged: null };
     settle(k, null, a);
     const g = start();
     setSt((x) => ({ ...x, change: null }));
@@ -329,7 +352,7 @@ export function useLiveSession(target: Target | null, session: string | null, on
   // Check again: one read of the captured target, nothing sent.
   const check = async (): Promise<boolean> => {
     const a = key ? attempts.get(key) : undefined;
-    if (!api || !session || !a || a.kind !== 'pending' || running.current) return false;
+    if (!api || !session || !a || a.kind !== 'pending' || running.current || !owned(a)) return false;
     // The check is the attempt's operation now, for every mount: no second check or change meanwhile.
     const reading: Attempt = { ...a, kind: 'running' };
     settle(key, a, reading);
@@ -345,6 +368,17 @@ export function useLiveSession(target: Target | null, session: string | null, on
     } else read();
   };
 
+  const stopTracking = (h: unknown): boolean => {
+    const k = keyRef.current;
+    const a = k ? attempts.get(k) : undefined;
+    if (!a || a !== h || a.kind !== 'pending') return false;
+    settle(k, a, null);
+    return true;
+  };
+
   const change: LiveChangeState = attempt ? { kind: attempt.kind, change: attempt.change, persisted: attempt.persisted, defaultChanged: attempt.defaultChanged } : st.change;
-  return { ...st, change, running: st.running || inFlight, ops, active: () => running.current || attempts.get(keyRef.current)?.kind === 'running', retry, save, check };
+  return {
+    ...st, change, running: st.running || inFlight, ops, active: () => running.current || attempts.get(keyRef.current)?.kind === 'running', retry, save, check,
+    held: attempt?.kind === 'pending' ? attempt : null, stopTracking,
+  };
 }

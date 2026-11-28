@@ -1,0 +1,21 @@
+{
+  "cp.hex": "16進カラーコード",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "任意の色",
+  "cp.hexInvalid": "#4ECDC4や#4CCのように、16進カラーコードを入力してください。",
+  "cp.c.FF6B6B": "コーラル",
+  "cp.c.4ECDC4": "ターコイズ",
+  "cp.c.45B7D1": "空色",
+  "cp.c.96CEB4": "セージ",
+  "cp.c.FFEAA7": "クリーム",
+  "cp.c.DDA0DD": "プラム",
+  "cp.c.98D8C8": "ミント",
+  "cp.c.F7DC6F": "ひまわり色",
+  "cp.c.BB8FCE": "ラベンダー",
+  "cp.c.85C1E9": "ライトブルー",
+  "cp.c.82E0AA": "ライトグリーン",
+  "cp.c.F8C471": "アプリコット",
+  "cp.c.F1948A": "サーモン",
+  "cp.c.AED6F1": "パウダーブルー",
+  "cp.c.A9DFBF": "淡い緑"
+}

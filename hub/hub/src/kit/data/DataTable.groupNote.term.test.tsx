@@ -1,7 +1,7 @@
 // A group note that is plain content is one calm notice: a grey bar on its start side, inset from the rows (the web's
 // `.groupNote:not(:has(> [data-band-flush]))`: notice border, calm bar, calm fill). A note made of flush Bands
-// (GroupNotes) draws each Band as its own callout and gets no second frame. Before, a plain note was indented text
-// that read like one more row.
+// (GroupNotes) draws each Band as its own callout and gets no second frame. A plain note never reads
+// like one more row.
 import { expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

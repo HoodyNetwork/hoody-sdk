@@ -1,6 +1,6 @@
 // The toolbar's computer control: the kit ComputerPicker over the shell's computers.
 // Shown while there is another computer to pick (more than one listed) or while the shell does not know its list yet:
-// an unknown list is never read as "no other computer" (C9). Loading: the picker's trigger says so and is disabled.
+// an unknown list is never read as "no other computer". Loading: the picker's trigger says so and is disabled.
 // Could not be read: the trigger says so and its panel offers the shell's Try again. Listed computers win over a read
 // running again. A known list of one or none: nothing.
 import { ComputerPicker, type ComputerChoice, type ShellData } from '@kit';

@@ -1,0 +1,8 @@
+{
+  "term.reason": "Boardは、実行中のプログラムとウェブページをブラウザーのフレームに並べて表示します。ターミナルではこの表示ができません。",
+  "term.what": "Board",
+  "term.local": "Boardは作成したウェブブラウザーごとに保存されるため、このターミナルで表示できるBoardはありません。",
+  "term.view.reason": "このプログラムはウェブ版Boardのブラウザーフレーム内で実行されます。ターミナルではこの表示ができません。",
+  "term.view.what": "プログラム",
+  "term.view.title": "{{computer}}の{{name}}"
+}

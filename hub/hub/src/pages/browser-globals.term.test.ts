@@ -43,6 +43,8 @@ const KNOWN: Readonly<Record<string, number>> = {
   'board/parts/Chips.tsx': 1,
   'board/parts/ConvTile.tsx': 1,
   'board/parts/Frame.tsx': 1,
+  // useMoreBelow: its effect returns on `hostEnv().browserPage !== true` before the observers and the frame calls.
+  'board/parts/FrameBody.tsx': 4,
   'board/parts/NotesNew.tsx': 2,
   'board/parts/Picker.tsx': 7,
   'board/parts/Strip.tsx': 17,
@@ -59,7 +61,6 @@ const KNOWN: Readonly<Record<string, number>> = {
   'keys/parts/words.ts': 1,
   'scripts/parts/TestTab.tsx': 2,
   'tunnels/view.tsx': 2,
-  'vault/exportVault.ts': 2,
 };
 
 function walk(dir: string, out: string[]): string[] {

@@ -1,4 +1,4 @@
-// The engine keeps the Claude Code account's usage-limit reading from event.rate_limit and
+// The engine keeps the account's usage-limit reading from event.rate_limit and
 // from event.replay's rate_limit, live or read back through /replay. A reading replaces the one held only when it supersedes it
 // (protocol.RateLimitSupersedes: another epoch, or a greater rev in the same one), so an older frame never puts an older reading
 // back; a replay without the field says nothing; and the reading is account state, kept across a new incarnation and a lagged
@@ -116,7 +116,7 @@ describe('AskEngine usage-limit reading', () => {
     expect(util(t.held())).toBe(0.88);
   });
 
-  it('a replay read in one incarnation, answered after the next one’s live frame, never puts the older reading back (1b)', async () => {
+  it('a replay read in one incarnation, answered after the next one’s live frame, never puts the older reading back', async () => {
     const t = await setup({ parked: true }); // a turn running: a finished one reads nothing again
     const fake = t.agent as unknown as { replay(sid: string): Promise<unknown>; inc: string; seq: number; ring: unknown[] };
     const orig = fake.replay.bind(t.agent);

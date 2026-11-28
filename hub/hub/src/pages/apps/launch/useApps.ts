@@ -1,6 +1,6 @@
 // The launcher's state and actions for one computer: Open (send once), Stop, Check, Restart, Forget or Dismiss, and
 // the dialogs they ask through. One hook for every place that launches apps (the Programs Apps tab, a Board tile's
-// Launch an app step), so the C9 rules are written once:
+// Launch an app step), so the unknown-outcome rules are written once:
 //   - One request per press. A second Open of an app while a copy of it is starting or unknown is held: the
 //     store is read (not the render), and the store and the recent list are module state, so a launch from the
 //     Board holds an Open of the same app on Programs and the other way round.
@@ -100,7 +100,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   async function launch(item: Item, op: OpenOpts = {}, reopen = false) {
     const opensIn = op.opensIn ?? (item.opensIn === 'unknown' ? undefined : item.opensIn);
     if (!opensIn) return setOptions(item, reopen);
-    // C9: never a second copy over one whose outcome is not read back (read from the store, not this render).
+    // Never a second copy over one whose outcome is not read back (read from the store, not this render).
     // Live: the recent list is read again first, so a copy another tab stored holds this Open too.
     if (LIVE) relistStored(live);
     const now = merge(opened.data, ops.get()).filter((r) => !LIVE || r.computer === cid);
@@ -165,7 +165,8 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   };
 
   async function check(r: OpenApp) {
-    if (busyNow(r.key)) return;
+    // Live, a row with no handle names nothing to read: no Check is offered for it (start_unread), and none runs.
+    if (busyNow(r.key) || (LIVE && !ops.get().runs.get(r.key))) return;
     const same = sameSession();
     ops.patch(r.key, { busy: 'check' });
     ops.unset(r.key, 'note');
@@ -221,7 +222,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
               kept = out !== 'freed' && out !== 'none';
             }
           }
-          // The original row keeps its own outcome. An unconfirmed stop is said first (C9); then a reservation kept.
+          // The original row keeps its own outcome. An unconfirmed stop is said first; then a reservation kept.
           const note =
             done === 'unconfirmed' ? 'restartUnconfirmed'
             : kept ? 'restartKept'
@@ -271,7 +272,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
       const res = await stopM.mutateAsync({ key: r.key });
       if (!same()) return;
       if (res.outcome === 'done') ops.patch(r.key, { state: 'stopped', code: '' });
-      // Only an outcome that may have gone through is unconfirmed (C9); a definite failure or an unsent stop
+      // Only an outcome that may have gone through is unconfirmed; a definite failure or an unsent stop
       // leaves the row as it was, with a note.
       else if (res.outcome === 'failed' || res.outcome === 'not_sent') ops.patch(r.key, { note: 'stopFailed' });
       else ops.patch(r.key, { state: 'unknown', code: 'stop_unconfirmed' });
@@ -285,7 +286,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   }
 
   /** Remove of a row whose terminal may still be open: only its DELETE (live.ts liveRemove). Unconfirmed, the row stays
-   *  with a note (C9). */
+   *  with a note. */
   async function remove(r: OpenApp) {
     if (!LIVE || busyNow(r.key, true)) return;
     const same = sameSession();
@@ -343,7 +344,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   }
 
   /** Forget, or for a row whose Open may still be going through, a Dismiss that warns first: the row is what
-   *  holds a second Open of its app, so removing it could start a second copy (C9). */
+   *  holds a second Open of its app, so removing it could start a second copy. */
   function askForget(r: OpenApp) {
     if (heldOpen(r)) return void setDismissing(r);
     forget(r);

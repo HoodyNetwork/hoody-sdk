@@ -95,8 +95,8 @@ for (const [label, size, touch] of [
       await expect(first).toContainText('Mintplex-Labs/anything-llm');
       expect(await inView(first), 'the address result is in view with nothing scrolled').toBe(true);
       await field.press('Enter');
-      await expect(d.getByRole('heading', { name: /^(About |AnythingLLM)/ }).first()).toBeVisible();
-      await expect(d.getByRole('button', { name: /^(Start|Install)/ }).first()).toBeVisible();
+      await expect(d.getByRole('heading', { name: /^(About |AnythingLLM)/ }).first()).toBeVisible(); // reason: the detail draws the project's name and its About heading; either proves it opened
+      await expect(d.getByRole('button', { name: /^(Start|Install)/ }).first()).toBeVisible(); // reason: the detail offers Start, Install or both by the agent's answer; either is the way in
     });
   });
 }

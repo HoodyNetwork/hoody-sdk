@@ -9,7 +9,7 @@ import { logsLinkFor } from '../../logs/links';
 import { links as programsLinks } from '../../programs/links';
 import { subjectOf, usePrograms } from '../data';
 import type { useProgramOps, ProgramAct } from './programOps';
-import { PROGRAM_ATTENTION, bucket, handleOf, programCan, uptimeParts } from '../logic';
+import { PROGRAM_ATTENTION, bucket, handleOf, uptimeParts } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Program, ProgramState } from '../types';
 import s from './parts.module.css';
@@ -18,7 +18,7 @@ const col = createColumnHelper<Program>();
 
 const GROUPS = ['attention', 'running', 'stopped'] as const;
 const groupOf = (p: Program) => (p.system ? 'system' : PROGRAM_ATTENTION.has(p.state) ? 'attention' : p.state === 'running' ? 'running' : 'stopped');
-const TONE: Record<string, Tone> = { running: 'ok', starting: 'info', stopped: 'neutral', idle: 'neutral', restarting: 'warn', failed: 'danger', unknown: 'warn' };
+const TONE: Record<string, Tone> = { running: 'ok', starting: 'info', stopping: 'info', stopped: 'neutral', idle: 'neutral', restarting: 'warn', failed: 'danger', ended: 'danger', off: 'neutral', unknown: 'warn' };
 
 function Uptime({ seconds }: { seconds: number | null }) {
   const t = useStrings(strings);
@@ -55,7 +55,7 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
   const [askRaw, setAsk] = useState<{ cid: string; p: Program; act: 'stop' | 'restart' } | null>(null);
   // A confirmation belongs to the computer it was opened on: after a switch it is closed.
   const ask = askRaw && askRaw.cid === c.id ? askRaw : null;
-  // The warned Dismiss of a held action this tab sent (C9): asked first, on the computer it was opened on.
+  // The warned Dismiss of a held action this tab sent: asked first, on the computer it was opened on.
   const [dropRaw, setDrop] = useState<{ cid: string; p: Program; hold: string | undefined } | null>(null);
   const drop = dropRaw && dropRaw.cid === c.id ? dropRaw : null;
   const busy = useMemo(() => {
@@ -188,20 +188,22 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
   // failed program's Restart, Check for a lost answer, Check on Programs for a change sent from there), and the rest
   // are in its ⋯ menu (no Actions column of fix buttons).
   const rowActions = (p: Program): RowActionEntry[] => {
-    const can = programCan(p.state, !!p.range);
+    // What it can do is the shared program model's, as on the Programs page (data.ts programsOf).
+    const can = p.can;
     const held = busy[p.id] === 'busy' || busy[p.id] === 'pending';
     const k = `${c.id}:${p.id}`;
     const pending = busy[p.id] === 'pending';
     const away = pending && (ops.elsewhere[k] || ops.foreign[k]);
-    // A failed port-range program restarts per port only (programCan): no whole-program Restart then.
-    const restartFix = p.state === 'failed' && !busy[p.id] && can.restart;
+    // A program that failed or ended has its fix as the one inline button: Start again, as the Programs page offers
+    // it (Restart is for a running program; a port-range program starts per port only, so it has no whole Start).
+    const fix = (p.state === 'failed' || p.state === 'ended') && !busy[p.id];
     const out: RowActionEntry[] = [];
     if (away && programsLink) out.push({ id: 'programs', label: t('op.checkOnPrograms'), icon: 'programs', inline: true, onAction: openPrograms });
     if (pending && !away) {
       out.push({ id: 'check', label: t('outcome.check'), inline: true, onAction: () => { void list.refetch().then((r) => { if (!r.isError) void ops.settled(c.id, p.id, c); }); } });
     }
-    if (can.start) out.push({ id: 'start', label: t('prog.start'), icon: 'play', isDisabled: held, onAction: () => request(p, 'start') });
-    if (can.restart) out.push({ id: 'restart', label: t('prog.restart'), icon: 'reload', isDisabled: held, ...(restartFix ? { inline: true } : {}), onAction: () => request(p, 'restart') });
+    if (can.start) out.push({ id: 'start', label: t('prog.start'), icon: 'play', isDisabled: held, ...(fix ? { inline: true } : {}), onAction: () => request(p, 'start') });
+    if (can.restart) out.push({ id: 'restart', label: t('prog.restart'), icon: 'reload', isDisabled: held, ...(fix && !can.start ? { inline: true } : {}), onAction: () => request(p, 'restart') });
     if (can.stop) out.push({ id: 'stop', label: t('prog.stop'), icon: 'stop', isDisabled: held, onAction: () => request(p, 'stop') });
     if (pending && !ops.elsewhere[k] && !ops.foreign[k] && ops.canDismiss) {
       out.push({ id: 'dismiss', label: t('held.dismiss'), icon: 'x', onAction: () => setDrop({ cid: c.id, p, hold: ops.holdShown(c.id, p.id) }) });

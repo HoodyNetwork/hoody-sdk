@@ -59,7 +59,7 @@ describe('Proxy', () => {
     expect(d).toHaveTextContent(name('proxy.limits'));
     expect(d).toHaveTextContent(name('proxy.what'));
     expect(d).toHaveTextContent(name('proxy.check'));
-    // Exit IP and destination rules hold only without an upstream (kit/egress.mdx): the text says so, in the
+    // Exit IP and destination rules hold only without an upstream: the text says so, in the
     // panel's own word for an upstream, "another exit" (never "upstream" or "egress program").
     expect(name('proxy.what')).toMatch(/unless you set another exit/);
     expect(name('proxy.limits')).toMatch(/^Without another exit, it reaches public IPv4 addresses only\. Private and local addresses are refused\./);

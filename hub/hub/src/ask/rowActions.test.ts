@@ -1,4 +1,4 @@
-// Which row actions a conversation row offers, in ONE place. The rule (C9): Send again, Retry and Edit only on a DEFINITE
+// Which row actions a conversation row offers, in ONE place. The rule: Send again, Retry and Edit only on a DEFINITE
 // outcome (a message the agent did not take; the prompt of a failed turn). A row that is sending, queued, unknown, sent, refused
 // or superseded offers none. The dock's column and the kit block read the same predicates (a pin below keeps Column from growing
 // its own copy again).

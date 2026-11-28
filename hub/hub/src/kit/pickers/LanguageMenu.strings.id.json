@@ -1,0 +1,8 @@
+{
+  "language.title": "Bahasa",
+  "language.named": "Bahasa: {{name}}",
+  "language.note": "Untuk saat ini, Hub menggunakan bahasa Inggris. Bahasa lain akan segera tersedia.",
+  "language.fileTitle": "Ubah bahasa ke {{name}}?",
+  "language.fileBody": "Hub ini dibuka sebagai file, jadi Hub akan dimuat ulang untuk mengubah bahasa dan Anda akan otomatis keluar. Setelah itu, masuk lagi.",
+  "language.fileConfirm": "Ubah dan muat ulang"
+}

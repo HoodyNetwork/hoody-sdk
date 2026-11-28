@@ -9,7 +9,7 @@ import { Box } from '../../term/prim';
 import { useStrings } from '../strings';
 import { TextField } from './fields';
 import { normalizeTime } from './more.pure';
-import { TIME_24, compose, dayOf, normalizeDate, partsOf, stepDay, stepTimeGrid } from './DateTimeField.pure';
+import { TIME_24, compose, dayOf, normalizeDate, partsOf, skippedTime, stepDay, stepTimeGrid } from './DateTimeField.pure';
 import { FieldFrame } from './termField';
 import { useFieldLock } from './lock';
 import strings from './DateTimeField.strings.en.json';
@@ -47,6 +47,8 @@ export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange
   };
   const dateBad = editing !== 'date' && dateText !== '' && !dayOf(dateText);
   const timeBad = editing !== 'time' && timeText !== '' && !TIME_24.test(timeText);
+  // A time the clock skips that day (daylight saving) reads, but makes no value: say so on the time.
+  const timeSkipped = editing !== 'time' && !dateBad && !timeBad && skippedTime(dateText, timeText);
   const whole = errorMessage ? { isInvalid: true } : {};
   const pageValidation = errorMessage ? 'aria' : 'native';
   return (
@@ -95,7 +97,7 @@ export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange
             placeholder={t('dt.timePlaceholder')}
             mono
             width="xs"
-            errorMessage={timeBad ? t('dt.timeInvalid') : undefined}
+            errorMessage={timeBad ? t('dt.timeInvalid') : timeSkipped ? t('dt.timeSkipped') : undefined}
             validationBehavior={pageValidation}
             isDisabled={isDisabled}
             isRequired={isRequired}

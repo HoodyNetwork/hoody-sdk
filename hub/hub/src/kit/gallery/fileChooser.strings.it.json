@@ -1,0 +1,23 @@
+{
+  "title": "Selettore di file",
+  "about": "Scegli un file, più file o una cartella su un computer. Qui ci sono solo dati di esempio, salvati in questa pagina.",
+  "open.file": "Scegli un file",
+  "open.files": "Scegli più file",
+  "open.folder": "Scegli una cartella",
+  "open.any": "Scegli un file o una cartella",
+  "open.one": "Un solo percorso, senza computer",
+  "open.failed": "Una cartella che non si può leggere",
+  "picked": "Ultima scelta: {{last}}",
+  "nothing": "Ancora nessuna scelta.",
+  "running": "In esecuzione",
+  "stopped": "Fermo",
+  "startFirst": "Computer fermo. Avvialo per leggerne i file.",
+  "place.projects": "Progetti",
+  "place.logs": "Log",
+  "tooBig": "Troppo grande (max 1 MB)",
+  "limit": "Fino a tre file, ciascuno di massimo 1 MB.",
+  "noPreview": "Nessuna anteprima per questo tipo di file.",
+  "onlyTs": "Qui puoi scegliere solo file .ts",
+  "pickedOne": "{{from}}, scritto come {{written}}",
+  "findOff": "Apri prima una cartella per cercare al suo interno."
+}

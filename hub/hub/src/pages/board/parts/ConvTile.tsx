@@ -80,9 +80,18 @@ export const ConvTile = forwardRef<FrameHandle, ConvTileProps>(function ConvTile
     element: () => root.current,
   }), []);
   return (
-    // The tile's own key owner: the shell's and the Board's keys stand aside for anything typed in here (keygate).
-    <div ref={root} className={s.root} data-hub-keys="frame" data-conv-tile="" tabIndex={-1}>
+    <ChatTileRoot ref={root} kind="conv">
       {hidden ? null : source ? <ChatLinkHost value={{ chat: at, realm: conv.realm, openHub: go, boardAdd, ask }}><Live source={source} conv={conv} inside={inside} t={t} /></ChatLinkHost> : opening ? <div className={s.opening}><Spinner size="lg" label={t('conv.opening')} /></div> : fallback}
+    </ChatTileRoot>
+  );
+});
+
+/** A chat tile's root, a conversation tile's and a new conversation tile's (NewConvTile) alike: the tile's own key owner, so
+ *  the shell's and the Board's keys stand aside for anything typed in here (data-hub-keys="frame", shell keygate). */
+export const ChatTileRoot = forwardRef<HTMLDivElement, { kind: 'conv' | 'new'; children: ReactNode }>(function ChatTileRoot({ kind, children }, ref) {
+  return (
+    <div ref={ref} className={s.root} data-hub-keys="frame" data-conv-tile={kind === 'conv' ? '' : undefined} data-new-conv-tile={kind === 'new' ? '' : undefined} tabIndex={-1}>
+      {children}
     </div>
   );
 });

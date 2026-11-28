@@ -9,32 +9,32 @@
                        │  / Search      ┃ │ │ its tasks here.                                                      │ │█
 On atlas ▾             │                ┃ │ │                                                                      │ │█
  Programs              │  › C Chief     ┃ │ │ Name                                                                 │ │█
- Schedules             │      Asked you ┃ │ │ Its identifier will be calm-olive-panda.                             │ │█
- Scripts               │       · Runs th┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
- Logs                  │       · Model H┃ │ │                                                                      │ │█
- Tunnels               │      Telegram S┃ │ │ Model                                                                │ │█
- Notes                 │    L Ledger    ┃ │ │ The model that answers you. You can change it later in the Bot's     │ │█
- AI                    │      Stopped at┃ │ │ Settings, under Model.                                               │ │█
- VMs                   │       · cinder ┃ │ │ Hoody Free  Not offered here                                [Change] │ │█
-                       │      Only here ┃ │ │ ! Hoody Free is no longer on atlas. Choose another model.            │ │█
-Account                │    S Support   ┃ │ │                                                                      │ │█
- Plans & Billing       │      … Working ┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
- Referrals             │       · atlas ·┃ └──────────────────────────────────────────────────────────────────────────┘█
- Keys and tokens       │      Discord   ┃                                                                             █
- API                   │    D Digest    ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
- Notifications      26 │      2 messages┃ │ Permissions and access                                                   │█
- Account               │       · atlas ·┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
+ Schedules             │      Asked you ┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
+ Scripts               │       · Runs th┃ │ │                                                                      │ │█
+ Logs                  │       · Model H┃ │ │ Model                                                                │ │█
+ Tunnels               │      Telegram S┃ │ │ The model that answers you. You can change it later in the Bot's     │ │█
+ Notes                 │    L Ledger    ┃ │ │ Settings, under Model.                                               │ │█
+ AI                    │      Stopped at┃ │ │ Hoody Free  Not offered here                                [Change] │ │█
+ VMs                   │       · cinder ┃ │ │ ! Hoody Free is no longer on atlas. Choose another model.            │ │█
                        │      Only here ┃ │ │                                                                      │ │█
- + Rent servers        │    S Scout     ┃ │ │ Allow everything                [■ on ]                              │ │█
- Guide                 │      Last activ┃ │ │ On: it runs commands and edits                                       │ │█
- Support               │       · Model g┃ │ │ files without asking. Change                                         │ │█
-                       │      Telegram  ┃ │ │ it on the Bot's page.                                                │ │█
-                       │    N Notes     ┃ │ │                                                                      │ │█
-                       │      Last activ┃ │ │ Public link                     [□ off]                              │ │█
-                       │       · Model H┃ │ │ Off: you talk to it in the                                           │ │█
-                       │      Only here ┃ │ │ Hub. Add one in Link and keys.                                       │ │█
-                       │                ┃ │ │                                                                      │ │█
-                       │  1–20 of 23 ‹ ›┃ │ └──────────────────────────────────────────────────────────────────────┘ │
-                       │                ┃ └──────────────────────────────────────────────────────────────────────────┘
+Account                │    S Support   ┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
+ Plans & Billing       │      … Working ┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Referrals             │       · atlas ·┃                                                                             █
+ Keys and tokens       │      Discord   ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ API                   │    D Digest    ┃ │ Permissions and access                                                   │█
+ Notifications      26 │      2 messages┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
+ Account               │       · atlas ·┃ │ │                                                                      │ │█
+                       │      Only here ┃ │ │ Allow everything                [■ on ]                              │ │█
+ + Rent servers        │    S Scout     ┃ │ │ On: it runs commands and edits                                       │ │█
+ Guide                 │      Last activ┃ │ │ files without asking. Change                                         │ │█
+ Support               │       · Model g┃ │ │ it on the Bot's page.                                                │ │█
+                       │      Telegram  ┃ │ │                                                                      │ │█
+                       │    N Notes     ┃ │ │ Public link                     [□ off]                              │ │█
+                       │      Last activ┃ │ │ Off: you talk to it in the                                           │ │█
+                       │       · Model H┃ │ │ Hub. Add one in Link and keys.                                       │ │█
+                       │      Only here ┃ │ │                                                                      │ │█
+                       │                ┃ │ └──────────────────────────────────────────────────────────────────────┘ │█
+                       │  1–20 of 23 ‹ ›┃ └──────────────────────────────────────────────────────────────────────────┘█
+                       │                ┃
                        │  Questions     ┃ ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands┃                                                         [Cancel]  Create Bot

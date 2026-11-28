@@ -1,5 +1,5 @@
-// Vitest: the "Being built in this browser" rows stack (one column) below 720 px of content. From 640 to about 720 px the
-// one-line grid's fixed columns (pill and step, computer, age, up to three buttons) left the description no room at all.
+// Vitest: the "Being built in this browser" rows stack (one column) below 720 px of content, so the description keeps
+// room beside the one-line grid's fixed columns (pill and step, computer, age, up to three buttons).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

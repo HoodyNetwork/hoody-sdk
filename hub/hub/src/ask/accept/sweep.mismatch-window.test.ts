@@ -33,7 +33,7 @@ function plant(rec: any, sid: string | null = rec.s): void {
 const at = (sid: string | null, k1 = K1) => doc()[sid === null ? `${HANDLE}|${REALM}|create:${k1}` : `${HANDLE}|${REALM}|${sid}`];
 const refuse = (sid = 'sess-9') => recordsForTests(w!.j).refuseCreate(HANDLE, REALM, K1, sid);
 
-describe('A accepts answers true, false or the literal refuse', () => {
+describe('accepts answers true, false or the literal refuse', () => {
   const ctx = { acct: ACCOUNT, h: HANDLE, k: K1, route: 'create' as const };
   const body = { session_id: 'sess-9' };
   const run = (accepts: any) => classifyReply({ ...ctx, ...(accepts ? { accepts } : {}) }, { ok: true, b: body });
@@ -47,7 +47,7 @@ describe('A accepts answers true, false or the literal refuse', () => {
   });
 });
 
-describe('P a refusal\'s Kept and a handoff\'s Kept prove only their own create', () => {
+describe('a refusal\'s Kept and a handoff\'s Kept prove only their own create', () => {
   const ctx = { acct: ACCOUNT, h: HANDLE, k: K1, route: 'create' as const };
   const body = { session_id: 'sess-9' };
   const made = classifyReply({ ...ctx, accepts: () => true }, { ok: true, b: body });
@@ -69,7 +69,7 @@ describe('P a refusal\'s Kept and a handoff\'s Kept prove only their own create'
   });
 });
 
-describe('R Records.refuseCreate', () => {
+describe('Records.refuseCreate', () => {
   it('removes the create record', async () => {
     w = world();
     plant(chat(1));
@@ -170,7 +170,7 @@ function watchWrites(): string[] {
   return seen;
 }
 
-describe('D a refused create never reaches the session address', () => {
+describe('a refused create never reaches the session address', () => {
   it('no durable write of the journal document ever names the refused session', async () => {
     w = world();
     const made = rewriteCreate(OTHER_OWNER);
@@ -221,7 +221,7 @@ describe('D a refused create never reaches the session address', () => {
   });
 });
 
-describe('D2 an owed refusal whose entry has gone is repeated all the same', () => {
+describe('an owed refusal whose entry has gone is repeated all the same', () => {
   it('the entries cannot be read when the refusal settles, and another tab removes the entry meanwhile: the retry still removes the record', async () => {
     w = world();
     plant({ ...chat(1), k1: K1 });
@@ -238,7 +238,7 @@ describe('D2 an owed refusal whose entry has gone is repeated all the same', () 
   });
 });
 
-describe('E records.drop of a session address removes only this chat\'s record', () => {
+describe('records.drop of a session address removes only this chat\'s record', () => {
   it('another chat\'s record at the address stays and the drop reports done', async () => {
     w = world();
     plant(chat(7, { s: 'sess-9', t: 'turn-7' }));

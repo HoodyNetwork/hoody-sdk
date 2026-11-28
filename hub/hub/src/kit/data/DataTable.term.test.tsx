@@ -217,7 +217,9 @@ test('states: loading, error with Try again, no match with Clear filters, nothin
   t.renderer.destroy();
   let retried = 0;
   t = await draw(<Table data={undefined} error={new Error('x')} onRetry={() => retried++} />);
-  expect(t.captureCharFrame()).toMatch(/✗ Things: This didn't load/);
+  // The error's mapped reason (a thrown Error reads as no answer from the server) and its Details beside Try again.
+  expect(t.captureCharFrame()).toMatch(/✗ Things: No answer from the server/);
+  expect(t.captureCharFrame()).toMatch(/Try again {2}▸ Details/);
   const ry = t.captureCharFrame().split('\n').findIndex((l) => l.includes('Try again'));
   await t.mockMouse.click(t.captureCharFrame().split('\n')[ry]!.indexOf('Try again') + 1, ry);
   await t.settle();
@@ -798,9 +800,9 @@ test('an open row closed while its row action follow is pending is not opened ag
     const [open, setOpen] = useState<string | undefined>('r0');
     close = () => setOpen(undefined);
     const view = {
-      rows: gRows, hasData: true, isLoading: false, isRefreshing: false, error: undefined, searchable: false, chips: [], q: '', setQ: () => {},
+      rows: gRows, matchedRows: gRows, rowOffset: 0, hasData: true, isLoading: false, isRefreshing: false, error: undefined, searchable: false, chips: [], q: '', setQ: () => {},
       sort: undefined, setSort: () => {}, matched: gRows.length, total: gRows.length, canShowMore: false, showMore: () => {},
-      selected: new Set<string>(), setSelected: () => {}, activeId: open, open: (id: string | undefined) => setOpen(id), getRowId: (r: Row) => r.id,
+      selected: new Set<string>(), selectedRows: [], setSelected: () => {}, activeId: open, open: (id: string | undefined) => setOpen(id), getRowId: (r: Row) => r.id,
       contextKey: 'k', groups: undefined, groupOf: undefined,
     };
     return <DataTable label="Things" view={view as never} columns={gColumns} onRowAction={(r) => acted.push(r.id)} />;

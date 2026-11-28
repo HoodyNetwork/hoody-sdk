@@ -4,6 +4,7 @@
 // "lostApplied" applies it and loses the answer. Every text here is the kind of thing a person writes; the hostile
 // thread carries markup, a bidi override and a javascript: link, which the page must show as plain text.
 import { answers, defineFixtures, fixtureSession, fixtureWorld, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { cleanText } from './logic';
 import { routes } from './routes';
 
 const AT = Date.UTC(2026, 10, 2, 14, 0);
@@ -172,7 +173,8 @@ function world(o: WorldOpts = {}): FixtureRule[] {
       const b = (r.body ?? {}) as Row;
       return write(o.create, () => {
         const t = ticket(100 + tickets.length, { subject: String(b.subject ?? ''), category: String(b.category ?? 'other'), created_at: new Date().toISOString(), last_message_at: new Date().toISOString() });
-        const m = msg(1, 'you', String(b.body ?? ''), 0);
+        // The server stores the cleaned text and answers it (the Hub's send proof compares it with the draft).
+        const m = msg(1, 'you', cleanText(String(b.body ?? ''), false), 0);
         m.created_at = new Date().toISOString();
         tickets = [t, ...tickets];
         threads[String(t.id)] = [m];
@@ -187,7 +189,7 @@ function world(o: WorldOpts = {}): FixtureRule[] {
       const b = (r.body ?? {}) as Row;
       return write(o.reply, () => {
         const list = threads[id] ?? (threads[id] = []);
-        const m = msg(list.length + 1, 'you', String(b.body ?? ''), 0);
+        const m = msg(list.length + 1, 'you', cleanText(String(b.body ?? ''), false), 0);
         m.created_at = new Date().toISOString();
         list.push(m);
         t.status = 'open';
@@ -280,7 +282,7 @@ export default defineFixtures({
     closeLostOpen: world({ close: 'lost' }),
     closeBusy: world({ close: [503, 'SUPPORT_BUSY'] }),
     banned: world({ limits: { ...LIMITS_OK, tier: 'banned', open: { used: 1, max: 1 } }, create: [409, 'SUPPORT_QUOTA_REACHED', { limit: 'open', tier: 'banned' }] }),
-    /** A staff account: support tickets are for member accounts. */
+    /** An account that cannot use support tickets. */
     member: deny(403, 'SUPPORT_NOT_FOR_ACCOUNT'),
     /** A token without resources.support. */
     noPermission: deny(403, 'INSUFFICIENT_PERMISSIONS'),

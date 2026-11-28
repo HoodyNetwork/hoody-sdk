@@ -13,10 +13,10 @@
  │ Kind      Your program                                                    │
  │ State     Running                                                         │
  │ Up        3 days                                                          │
- │ Restarts  Starts again whenever it stops                                  │
+ │ Restarts  Starts again whenever it ends                                   │
  │ Startup   [■ on ] Start with the computer                                 │
  │                   Waiting until the last action on this program is        │
- │                   settled.                                                │
+ │                   confirmed.                                              │
  └───────────────────────────────────────────────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐

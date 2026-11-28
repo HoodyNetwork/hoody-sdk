@@ -1,0 +1,21 @@
+{
+  "ip.copy": "{{ip}}をコピー",
+  "ip.details": "{{ip}}の詳細",
+  "ip.city": "市区町村",
+  "ip.region": "地域",
+  "ip.country": "国",
+  "ip.postal": "郵便番号",
+  "ip.timezone": "タイムゾーン",
+  "ip.loc": "座標",
+  "ip.hostname": "ホスト名",
+  "ip.network": "ネットワーク",
+  "ip.networkDomain": "ネットワークドメイン",
+  "ip.networkType": "ネットワークの種類",
+  "ip.v4": "IPv4アドレス",
+  "ip.v6": "IPv6アドレス",
+  "ip.hosting": "ホスティングまたはデータセンター",
+  "ip.mobile": "モバイルネットワーク",
+  "ip.anonymous": "匿名接続（VPN、プロキシ、Tor）",
+  "ip.satellite": "衛星回線",
+  "ip.anycast": "エニーキャストアドレス"
+}

@@ -1,7 +1,7 @@
 // Vitest at the part: the shared agent sign-in in its own-button shape (place "own", no send: Schedules). Real: the hook and the
 // box. Replaced in '@core': the sign-in (signInAgent), Check again (checkAgentLogin), the session check (signInOffered) and the
 // context (a fixed computer and account). Pinned: "signed in" shows only while the page's own read shows the agent signed in; a
-// later signed-out page takes it back to the agent's word with Check again, never the sign-in button again (C9).
+// later signed-out page takes it back to the agent's word with Check again, never the sign-in button again.
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as Core from '@core';
@@ -24,7 +24,6 @@ vi.mock('@core', async (orig) => {
     capture: () => ({ account: 'acct1', target: target(), gen: 1 }),
     useCore: () => ({ target: target(), account: 'acct1' }),
     signInOffered: () => true,
-    agentBaseFor: () => 'https://agent.example/',
     signInAgent: async () => { w.calls.push('signIn'); return { kind: 'signedIn' }; },
     checkAgentLogin: async () => { w.calls.push('check'); return 'ready'; },
     watchComputer: () => () => {},

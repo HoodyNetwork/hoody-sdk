@@ -1,0 +1,8 @@
+{
+  "ipf.add": "Tambah IP saya",
+  "ipf.failed": "Alamat Anda tidak dapat dibaca. Ketik alamatnya.",
+  "ipf.private": "Alamat Anda tampaknya privat, jadi tidak dapat digunakan di sini. Ketik alamat yang terlihat oleh server Anda.",
+  "ipf.added": "Ditambahkan",
+  "ipf.have": "Sudah ada dalam daftar:",
+  "ipf.v6": "Daftar ini hanya menerima IPv4. Alamat Anda berupa IPv6:"
+}

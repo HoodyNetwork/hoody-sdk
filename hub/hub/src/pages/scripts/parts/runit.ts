@@ -11,7 +11,7 @@
 //   resolver (foo.ts before foo/index.ts, .ts before .js) and on files the listing may leave out, so the Hub can't prove a line
 //   reaches this script alone. The person reads the lines, copies one and runs it.
 import { cliCommand, maskId, type PlatformHosts } from '@kit';
-import { execOf, inFolder, isCatchAll, isScript, routeOf } from '../logic';
+import { execOf, inFolder, isCatchAll, isScript, routeOf, servedAt } from '../logic';
 
 export const KEY_PLACEHOLDER = '<your key>';
 const MAX_NAME = 64;
@@ -80,7 +80,7 @@ function nameClash(path: string, name: string, rows: readonly { path: string }[]
   });
 }
 
-export type RunNote = 'folder' | 'typed' | 'typedKeyed' | 'unknownKeyed' | 'noName' | 'clash' | 'unroutable';
+export type RunNote = 'folder' | 'typed' | 'typedKeyed' | 'unknownKeyed' | 'noName' | 'clash' | 'unroutable' | 'unserved';
 export interface RunLine { code: string; copy: string }
 export interface RunLines {
   /** The CLI command, or null with a note saying why only curl is shown. */
@@ -107,6 +107,8 @@ export function runLines(
   const params = paramsOf(item.route);
   const fill = [...item.route.matchAll(ANY_PARAM)].length > 0;
   const shownRoute = item.route.replace(ANY_PARAM, (_m, a?: string, b?: string, c?: string) => `<${a ?? b ?? c}>`);
+  // A file hoody-exec does not serve (middleware) answers no address of its own: no line claims it can be called.
+  if (!servedAt(item.path)) return { cli: null, curl: null, note: 'unserved', fill: false };
   if (!ROUTABLE.test(item.route.replace(ANY_PARAM, 'x'))) return { cli: null, curl: null, note: 'unroutable', fill: false };
   const keyH = item.keyed ? ` -H ${q(`X-Token: ${KEY_PLACEHOLDER}`)}` : '';
   // -g: curl reads [] and {} in an address as ranges and lists, even quoted; the line means the one address it shows.

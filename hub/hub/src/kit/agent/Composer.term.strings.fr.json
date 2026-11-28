@@ -1,0 +1,11 @@
+{
+  "keys": "Enter envoyer · Alt+Enter ou Ctrl+J nouvelle ligne · / commandes · @ fichiers · PgUp défiler",
+  "attach": "Joindre un fichier",
+  "pathLabel": "Chemin du fichier :",
+  "remove": "Retirer",
+  "file.not_found": "{{path}} : fichier introuvable.",
+  "file.not_file": "{{path}} n’est pas un fichier.",
+  "file.too_big": "{{path}} est trop volumineux pour être joint.",
+  "file.unreadable": "Impossible de lire {{path}}.",
+  "file.unsupported": "Impossible de joindre des fichiers par leur chemin ici."
+}

@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
 
-test('phone, a Bot waiting: the Bots tab is named by the words it draws first, and axe finds no mismatch (954)', async ({ page }) => {
+test('phone, a Bot waiting: the Bots tab is named by the words it draws first, and axe finds no mismatch', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // The home 'attention' state: a running computer has a Bot waiting at a gate.
   await gotoHub(page, '/home', { state: 'attention' });

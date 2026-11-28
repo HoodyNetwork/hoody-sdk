@@ -1,0 +1,7 @@
+{
+  "trim.item": "Eliminar lo que sigue",
+  "trim.itemDesc": "Conserva esta respuesta y todo lo anterior. Los mensajes posteriores se eliminan de forma definitiva.",
+  "trim.noChat": "No hay ningún chat que recortar.",
+  "trim.noComputer": "La computadora de este chat no se muestra, así que no se le puede enviar nada.",
+  "trim.done": "Se eliminó todo lo que sigue a la respuesta {{n}}."
+}

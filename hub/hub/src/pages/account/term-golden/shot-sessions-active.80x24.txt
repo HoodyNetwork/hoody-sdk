@@ -8,8 +8,8 @@
  │ Each browser or device signed in to your account. End one you do not      │
  │ recognise.                                                                │
  │                                                                           │
- │ This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)        │▄
- │ / Search              Filters                                             │█
+ │ This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)        │█
+ │ / Search              Filters                                             │▀
  │ 12 sessions  [End all other sessions]  ↻ Refresh                          │
  │   Device                 Signed in with     Last seen ↓    Keys made      │
  │ ›•Chrome on macOS        Password           19 days ago            2      │

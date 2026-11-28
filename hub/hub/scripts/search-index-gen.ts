@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DeepEntry } from '../src/shell/search/types.ts';
+import type { DeepEntry, DeepRef } from '../src/shell/search/types.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SRC_DIR = path.join(HERE, '../src');
@@ -30,6 +30,8 @@ export const HOSTS: Readonly<Record<string, string>> = {
   'pages/bots/view.tsx': '',
   'pages/computers/view.tsx': '',
   'pages/files/view.tsx': '',
+  // Home: its one FAQ (the free-server check's phone step) is drawn only while that step is on screen.
+  'pages/home/view.tsx': '',
   // The API keys tab (the page path); Frame draws the same FAQ on the SSH and Shared tabs too.
   'pages/keys/parts/KeysTab.tsx': '',
   'pages/keys/parts/Frame.tsx': '',
@@ -137,6 +139,8 @@ interface Source {
   src: string;
   /** translator name → its strings table */
   tables: Map<string, Record<string, string>>;
+  /** translator name → its table's file (relative to src) */
+  files: Map<string, string>;
   /** imported name → module path (relative to src, no extension) */
   imports: Map<string, string>;
 }
@@ -146,11 +150,13 @@ function loadSource(rel: string, read: Read, cache: Map<string, Source>): Source
   if (hit) return hit;
   const src = read(rel) ?? fail(`cannot read ${rel}`);
   const jsons = new Map<string, Record<string, string>>();
+  const jsonFiles = new Map<string, string>();
   const imports = new Map<string, string>();
   for (const m of src.matchAll(/import\s+(?:type\s+)?(\w+)\s+from\s+['"]([^'"]+\.json)['"]/g)) {
     const file = resolveImport(rel, m[2]!);
     if (!file || !file.endsWith('strings.en.json')) continue;
     jsons.set(m[1]!, JSON.parse(read(file) ?? fail(`${rel}: cannot read ${file}`)) as Record<string, string>);
+    jsonFiles.set(m[1]!, file);
   }
   for (const m of src.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"](\.[^'"]+)['"]/g)) {
     const file = resolveImport(rel, m[2]!)!;
@@ -160,13 +166,20 @@ function loadSource(rel: string, read: Read, cache: Map<string, Source>): Source
     }
   }
   const tables = new Map<string, Record<string, string>>();
+  const files = new Map<string, string>();
   for (const m of src.matchAll(/(?:const|let)\s+(\w+)\s*=\s*(?:useStrings|makeT)\s*(?:<[^>]*>)?\s*\(\s*(\w+)\s*\)/g)) {
     const table = jsons.get(m[2]!);
-    if (table) tables.set(m[1]!, table);
+    if (table) {
+      tables.set(m[1]!, table);
+      files.set(m[1]!, jsonFiles.get(m[2]!)!);
+    }
   }
   // A file handed its translator (faq.ts: pageFaq(t: T)) reads with its one table.
-  if (!tables.has('t') && jsons.size === 1) tables.set('t', [...jsons.values()][0]!);
-  const out: Source = { rel, src, tables, imports };
+  if (!tables.has('t') && jsons.size === 1) {
+    tables.set('t', [...jsons.values()][0]!);
+    files.set('t', [...jsonFiles.values()][0]!);
+  }
+  const out: Source = { rel, src, tables, files, imports };
   cache.set(rel, out);
   // A translator another module exports (ai's logic.ts: `export const tk = (key, vars) => t(key, vars)`): its table.
   for (const [name, base] of imports) {
@@ -176,7 +189,10 @@ function loadSource(rel: string, read: Read, cache: Map<string, Source>): Source
     const mod = loadSource(file, read, cache);
     const def = new RegExp(String.raw`export\s+const\s+${name}\s*=\s*\([^)]*\)\s*(?::\s*\w+\s*)?=>\s*(\w+)\(`).exec(mod.src);
     const table = def ? mod.tables.get(def[1]!) : undefined;
-    if (table) tables.set(name, table);
+    if (table) {
+      tables.set(name, table);
+      files.set(name, mod.files.get(def![1]!)!);
+    }
   }
   return out;
 }
@@ -186,8 +202,15 @@ function keyText(s: Source, tr: string, key: string, where: string): string {
   // A counted key is read as its plural form (the words are the same for every count).
   const value = table[key] ?? table[`${key}_other`];
   if (typeof value !== 'string') fail(`${s.rel}: ${where}: key "${key}" is not in its strings table`);
+  // Where the text came from, so the palette can read it in the language in use (refOf).
+  if (!refs.has(value as string)) refs.set(value as string, [s.files.get(tr)!, table[key] === undefined ? `${key}_other` : key]);
   return value as string;
 }
+
+/** Each text keyText gave while the page in hand was read → its strings file and key (the first that gave it). */
+let refs = new Map<string, DeepRef>();
+const refOf = (text: string): DeepRef => refs.get(text) ?? fail(`"${text}" came from no strings table`);
+const refsOf = (texts: readonly string[]): { words?: DeepRef[] } => (texts.length > 0 ? { words: [...new Set(texts)].map(refOf) } : {});
 
 /** The end of the parenthesised group that opens at `open` (src[open] === '('). Counts parentheses only. */
 function parenEnd(src: string, open: number): number {
@@ -359,12 +382,16 @@ function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>,
     const to = `${tail}${tail.includes('?') ? '&' : '?'}section=${m[1]}`;
     const span = s.src.slice(m.index, end);
     const description = new RegExp(String.raw`description:\s*${CALL}\s*\)`).exec(span);
-    const section: DeepEntry = { page, kind: 'section', label: title, to, words: wordsOf(description ? keyText(s, description[1]!, description[2]!, 'section description') : '') };
+    const told = description ? [keyText(s, description[1]!, description[2]!, 'section description')] : [];
+    const section: DeepEntry = { page, kind: 'section', label: title, to, words: wordsOf(...told), refs: { label: refOf(title), ...refsOf(told) } };
     out.push(section);
     for (const r of rowsOf(s, span, read, cache, path.posix.join('pages', page))) {
       // A row named as its section (Password in Password) is the section: its words join the section's.
-      if (fold(r.label) === fold(title)) section.words = wordsOf(section.words, ...r.words);
-      else out.push({ page, kind: 'setting', label: r.label, to, under: title, words: wordsOf(...r.words) });
+      if (fold(r.label) === fold(title)) {
+        section.words = wordsOf(section.words, ...r.words);
+        told.push(...r.words);
+        section.refs = { label: refOf(title), ...refsOf(told) };
+      } else out.push({ page, kind: 'setting', label: r.label, to, under: title, words: wordsOf(...r.words), refs: { label: refOf(r.label), under: refOf(title), ...refsOf(r.words) } });
     }
   }
   if (spans.length === 0) fail(`${rel}: a SettingsPage whose sections this script cannot read`);
@@ -388,7 +415,8 @@ function tabs(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, pag
   for (const m of items.matchAll(rx)) {
     const tail = tails[m[1]!] ?? fail(`${rel}: tab "${m[1]}" has no tail in TAB_HOSTS`);
     found.add(m[1]!);
-    out.push({ page, kind: 'tab', label: keyText(s, m[2]!, m[3]!, `tab ${m[1]}`), to: tail, words: '' });
+    const label = keyText(s, m[2]!, m[3]!, `tab ${m[1]}`);
+    out.push({ page, kind: 'tab', label, to: tail, words: '', refs: { label: refOf(label) } });
   }
   for (const id of Object.keys(tails)) if (!found.has(id)) fail(`${rel}: TAB_HOSTS names tab "${id}", which the file does not draw as a literal item`);
   // An item left after the read ones are taken out is one this script could not read: fail, never skip.
@@ -418,8 +446,9 @@ function faq(h: Hosts, page: string, files: readonly string[], read: Read, cache
   for (const m of s.src.matchAll(rx)) {
     n++;
     const where = `faq ${m[1]}`;
-    const words = m[4] !== undefined ? wordsOf(keyText(s, m[4], m[5]!, where)) : wordsOf(keyText(s, m[6]!, m[7]!, where), keyText(s, m[8]!, m[9]!, where));
-    out.push({ page, kind: 'faq', label: keyText(s, m[2]!, m[3]!, where), to: `${tail}#faq-${m[1]}`, words });
+    const answers = m[4] !== undefined ? [keyText(s, m[4], m[5]!, where)] : [keyText(s, m[6]!, m[7]!, where), keyText(s, m[8]!, m[9]!, where)];
+    const label = keyText(s, m[2]!, m[3]!, where);
+    out.push({ page, kind: 'faq', label, to: `${tail}#faq-${m[1]}`, words: wordsOf(...answers), refs: { label: refOf(label), ...refsOf(answers) } });
   }
   const questions = [...s.src.matchAll(/\bq:\s/g)].length;
   if (questions !== n) fail(`${rel}: ${questions} questions, ${n} read (each item as { id: '…', q: t('…'), a: t('…') }, or a: cond ? t('…') : t('…'))`);
@@ -445,6 +474,7 @@ export function searchIndex(files: readonly string[], read: Read, h: Hosts = LIS
   const out: DeepEntry[] = [];
   const pages = [...new Set(files.filter((f) => /^pages\/[^/]+\/page\.ts$/.test(f)).map((f) => f.split('/')[1]!))].sort();
   for (const page of pages) {
+    refs = new Map();
     for (const rel of files.filter((f) => f.startsWith(`pages/${page}/`))) {
       const src = read(rel) ?? '';
       if (/<SettingsPage\b/.test(src)) sections(h, rel, read, cache, page, out);
@@ -461,9 +491,21 @@ export function checkHosts(files: readonly string[]): void {
     if (!files.includes(f)) fail(`${f} is named here but is gone`);
 }
 
-/** The virtual module's text: plain JavaScript, one frozen array. */
+/** The virtual module's text: plain JavaScript, one frozen array. A strings file is named once (F) and each entry's
+ *  refs hold its place in that list until the module is read. */
 export function searchIndexModule(entries: readonly DeepEntry[]): string {
-  return `export const DEEP = Object.freeze(${JSON.stringify(entries)});\n`;
+  const files: string[] = [];
+  const at = ([file, key]: DeepRef): [number, string] => {
+    if (!files.includes(file)) files.push(file);
+    return [files.indexOf(file), key];
+  };
+  const short = entries.map((e) => (e.refs ? { ...e, refs: { label: at(e.refs.label), ...(e.refs.under ? { under: at(e.refs.under) } : {}), ...(e.refs.words ? { words: e.refs.words.map(at) } : {}) } } : e));
+  return [
+    `const F = ${JSON.stringify(files)};`,
+    'const f = (r) => [F[r[0]], r[1]];',
+    `export const DEEP = Object.freeze(${JSON.stringify(short)}.map((e) => (e.refs ? { ...e, refs: { label: f(e.refs.label), ...(e.refs.under ? { under: f(e.refs.under) } : {}), ...(e.refs.words ? { words: e.refs.words.map(f) } : {}) } } : e)));`,
+    '',
+  ].join('\n');
 }
 
 export function readSrc(rel: string): string | undefined {

@@ -4,7 +4,6 @@
 // a sibling or scenario file IN MEMORY (fs.readFileSync is wrapped; never on disk; the TypeScript host reads Buffers) the way a hurried author would silence a failure.
 import './netns-first'; // the OS boundary before anything else (netns.term.test.ts 'every entry')
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 interface Edit { file: string; from: string; to: string }

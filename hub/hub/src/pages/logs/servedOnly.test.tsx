@@ -150,7 +150,7 @@ describe('the hand-off on screen', () => {
 
   it('the list area says where the records open, with one way to the served Hub and no Try again', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    render(<StateBox t={t} err={{ code: 'servedOnly', route: '/logs?computer=atlas.00a1&src=visits' }} onRetry={() => {}} onAgentUrl={null} />);
+    render(<StateBox t={t} err={{ code: 'servedOnly', route: '/logs?computer=atlas.00a1&src=visits' }} onRetry={() => {}} />);
     expect(screen.getByText(TITLE)).toBeTruthy();
     expect(screen.getByText(table['st.servedOnlyWhy']!)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
@@ -162,7 +162,7 @@ describe('the hand-off on screen', () => {
   });
 
   it('blocked keeps its own words and its Why?', () => {
-    render(<StateBox t={t} err={{ code: 'blocked' }} onRetry={() => {}} onAgentUrl={null} />);
+    render(<StateBox t={t} err={{ code: 'blocked' }} onRetry={() => {}} />);
     expect(screen.getByText("The Hub could not reach this computer's logs.")).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Why?' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open your Hoody Hub' })).toBeNull();

@@ -13,7 +13,7 @@ const VIEWS = [
 ];
 const aux = (el: Element, button: number) => fireEvent(el, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button }));
 
-describe('Tabs, middle-click and drop target (S-strip)', () => {
+describe('Tabs, middle-click and drop target', () => {
   it('a middle-click on an enabled tab calls onMiddleClick with its id; its press is held off', () => {
     const onMiddleClick = vi.fn();
     render(<Tabs label="Board" items={VIEWS} value="a" edit={{ onMiddleClick }} />);

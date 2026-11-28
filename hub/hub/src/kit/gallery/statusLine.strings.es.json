@@ -1,0 +1,8 @@
+{
+  "title": "Línea de estado",
+  "next": "Siguiente paso",
+  "s.starting": "Iniciando la ejecución…",
+  "s.reading": "Leyendo la lista de pendientes…",
+  "s.done": "La ejecución se inició.",
+  "again": "Volver a empezar"
+}

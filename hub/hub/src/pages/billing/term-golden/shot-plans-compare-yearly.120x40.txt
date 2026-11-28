@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                                  + Add funds
+ Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Files                 │
+ Bots                  │  ▸ Plans    Bare metal    Wallet & usage
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
+ Vault                 │
+                       │  │ $290.00 billed yearly                     │  │ Paid monthly from your wallet             │
+On atlas ▾             │  │ 2 months free                 Save $58.00 │  │ Monthly only                              │
+ Programs              │  │ [Choose Medium]                           │  │ [Choose Large]                            │
+ Schedules             │  │ Computers                               8 │  │ Computers                              16 │
+ Scripts               │  │ CPU cores                               4 │  │ CPU cores                               8 │▄
+ Logs                  │  │ Memory                               8 GB │  │ Memory                              16 GB │█
+ Tunnels               │  │ Disk                               160 GB │  │ Disk                               320 GB │█
+ Notes                 │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │█
+ AI                    │  │ Free AI                        Pro 10×    │  │ Free AI                        Pro 20×    │█
+ VMs                   │  │                                █████░░░░░ │  │                                ██████████ │▀
+                       │  │ Locations                                 │  │ Locations                                 │
+Account                │  │ DE Frankfurt, Germany                     │  │ DE Frankfurt, Germany                     │
+▌Plans & Billing       │  │ FI Helsinki, Finland  SG Singapore        │  │ FI Helsinki, Finland  SG Singapore        │
+ Referrals             │  │ Next: Large. When 8 GB of memory or 8     │  │ Next: Bare metal, a whole machine of your │
+ Keys and tokens       │  │ computers get tight.                      │  │ own, below.                               │
+ API                   │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+ Notifications      26 │
+ Account               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                       │  ┃ Bare metal                                                                               ┃
+ + Rent servers        │  ┃ A whole machine for you alone                                                            ┃
+ Guide                 │  ┃ From $30 a month                                                                         ┃
+ Support               │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
+                       │  ┃ Cores                                  4–32   Memory                        32 GB–512 GB ┃
+                       │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
+                       │  ┃                                                                                          ┃
+                       │  ┃ [Browse machines →]                                                                      ┃
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                       │
+                       │
+                       │
+                       │  Compare plans
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

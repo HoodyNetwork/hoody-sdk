@@ -22,7 +22,7 @@
 //     tab's write of the source, or the other way round) stays only on the Board with the newer change stamp (`at`); on
 //     a tie, on a Board that did not hold it in base (the move's target), else the first in order. The other copies'
 //     slots are closed (closeSlot), and those Boards count as changed (their undo steps go). Concurrent two-tab edits
-//     can still leave no copy or an older one: accepted as a known limit.
+//     can still leave no copy, or an older one: the merge does not coordinate edits made at the same moment.
 import { GONE_MAX, MAX_BOARDS, closeSlot, findTileSlot, isRefusal, type Board, type RealmBoards } from './boards';
 import { keepDropped, storedBoard, storedRecents } from './persist';
 

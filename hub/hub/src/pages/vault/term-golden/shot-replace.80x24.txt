@@ -18,7 +18,7 @@
  │ │ No encryption i┃ ▸ What can a value hold, and what do encrypting and
  │ │ this entry. To ┃   metadata do?
  │ │ value with a pa┃
- │ │ Replace value a┃
- │ │ with a password┃
- │ │                ┃ ─────────────────────────────────────────────────────────
+ │ │ Encrypt.       ┃
+ │ │                ┃
+ │ └────────────────┃ ─────────────────────────────────────────────────────────
  Tab move · Enter op┃ [Cancel]  Save

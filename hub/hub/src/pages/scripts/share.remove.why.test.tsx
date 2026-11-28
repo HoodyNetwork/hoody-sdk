@@ -1,6 +1,5 @@
 // Vitest: a public link's remove confirm that is open when the links go off (the ownership read starts again, or a
-// change to the links is held elsewhere) stays open with Remove off and says why. Before, Remove closed the confirm
-// and sent nothing without a word. Once the links are back, the same confirm removes.
+// change to the links is held elsewhere) stays open with Remove off and says why. Once the links are back, the same confirm removes.
 import { act, fireEvent, render, screen, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OverviewTab } from './parts/OverviewTab';
@@ -47,7 +46,7 @@ describe('scripts: a link remove confirm whose links went off says why', () => {
     expect(confirm(ask)).not.toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(confirm(ask));
     await flush();
-    expect(h.removes).toEqual([{ id: 'al1' }]);
+    expect(h.removes).toEqual([{ id: 'al1', compId: 'c1' }]);
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 

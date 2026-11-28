@@ -1,4 +1,4 @@
-// C9: a held start, stop or restart can be dismissed only by the page that sent it. Core names the sender per
+// A held start, stop or restart can be dismissed only by the page that sent it. Core names the sender per
 // page (computerLifecycle.forPage / use({page})): the Computers page and the Home widget (which Home mounts) each
 // own their own sends; any other page's hold is read-only here (no Dismiss, no second press), with a link to the
 // page that sent it.

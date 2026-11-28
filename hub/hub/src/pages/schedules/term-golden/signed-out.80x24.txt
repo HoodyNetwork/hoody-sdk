@@ -3,7 +3,7 @@
  At least 13 schedules on atlas · next: ping-api in 3 minutes · 3 failed today
  Computers › · 9 programs running ›
 
-   The agent on this computer is signed out, so its schedules can't be shown.
+   The agent on this computer is signed out, so its loops can't be shown.
 
    [Sign the agent in]
 
@@ -13,10 +13,10 @@
  / Search schedules     Filters           13 schedules  ↻ Refresh  View options
    Name                                  Next run ↑   Last result        On
  ▌   ping-api   Web request              in 3 minutes ● Worked      [■ on ]  ⋯█
-   ! queue-drain   Script                in 4 minutes ● Failed               ⋯█
+   ! queue-drain   Script                in 4 minutes ● Failed            −  ⋯█
    ! sync-photos   Command               in 8 minutes ● Failed      [■ on ]  ⋯█
      Nightly backup   Command            in 9 hours   ● Worked      [■ on ]  ⋯█
-     nightly-digest   Script             in 13 hours  ● Worked               ⋯█
+     nightly-digest   Script             in 13 hours  ● Worked            −  ⋯█
      morning-check   Agent timer         in 15 hours  ● In chat     [■ on ]  ⋯█
    ! POST hooks.example.org              in 20 hours  ● Failed      [■ on ]  ⋯░
      rotate-logs   Command               in 2 days    ● Worked      [■ on ]  ⋯░

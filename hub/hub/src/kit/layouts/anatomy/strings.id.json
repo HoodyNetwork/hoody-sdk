@@ -1,0 +1,11 @@
+{
+  "stillReading": "Masih membaca",
+  "notRead": "Baca daftar dulu",
+  "noMatch": "Tidak ada yang cocok",
+  "partial": "Beberapa item gagal dibaca.",
+  "stale": "Menampilkan data terakhir yang berhasil dibaca. Pembacaan terbaru gagal.",
+  "glance.title": "Sekilas",
+  "glance.reading": "Membaca...",
+  "glance.cantTell": "Tidak pasti",
+  "glance.atLeast": "Setidaknya {{value}}"
+}

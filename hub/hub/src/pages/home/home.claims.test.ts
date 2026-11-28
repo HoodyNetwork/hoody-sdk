@@ -94,14 +94,18 @@ describe('onboarding', () => {
     expect(observesOnboarding({ mode: 'setup', setup: 'provisioning', shared: true })).toBe(false);
   });
 
-  it('shows the Welcome when asked or while onboarding and not hidden, never in setup or for a shared session', () => {
+  it('shows the Welcome when asked or while onboarding and not hidden, setup included, never for a shared session', () => {
     const base = { account: true, mode: 'ready' as const, onboarding: false, introHidden: false, asked: false };
     expect(welcomeVisible(base)).toBe(false);
     expect(welcomeVisible({ ...base, asked: true })).toBe(true);
     expect(welcomeVisible({ ...base, onboarding: true })).toBe(true);
     expect(welcomeVisible({ ...base, onboarding: true, introHidden: true })).toBe(false);
     expect(welcomeVisible({ ...base, asked: true, introHidden: true })).toBe(true);
-    expect(welcomeVisible({ ...base, asked: true, mode: 'setup' })).toBe(false);
+    // Setup (no computer on the whole account): the Welcome shows map-only under the setup panel.
+    expect(welcomeVisible({ ...base, asked: true, mode: 'setup' })).toBe(true);
+    expect(welcomeVisible({ ...base, onboarding: true, mode: 'setup' })).toBe(true);
+    expect(welcomeVisible({ ...base, onboarding: true, introHidden: true, mode: 'setup' })).toBe(false);
+    expect(welcomeVisible({ ...base, asked: true, mode: 'shared-empty' })).toBe(false);
     expect(welcomeVisible({ ...base, asked: true, account: false })).toBe(false);
   });
 

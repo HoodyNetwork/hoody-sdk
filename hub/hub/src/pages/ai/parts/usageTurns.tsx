@@ -23,5 +23,5 @@ export function usageTurnsOf(usage: ConvSnapshot['usage'], turnLabel: (n: number
 export function UsageTurns({ source, store }: { source: ConversationSource; store: UsageStore }) {
   const t = useStrings(strings);
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
-  return <UsageTab store={store} turns={usageTurnsOf(snap.usage, (n) => t('conv.usage.turn', { n: String(n) }))} />;
+  return <UsageTab store={store} turns={usageTurnsOf(snap.usage, (n) => t('conv.usage.turn', { n: String(n) }))} rev={snap.usageRev} />;
 }

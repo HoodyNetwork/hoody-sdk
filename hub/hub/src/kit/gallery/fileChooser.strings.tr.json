@@ -1,0 +1,23 @@
+{
+  "title": "Dosya seçici",
+  "about": "Bilgisayardan bir dosya, birden çok dosya veya klasör seçin. Buradakilerin tümü bu sayfada tutulan örnek verilerdir.",
+  "open.file": "Tek dosya seç",
+  "open.files": "Birden çok dosya seç",
+  "open.folder": "Klasör seç",
+  "open.any": "Dosya veya klasör seç",
+  "open.one": "Tek konum, bilgisayar yok",
+  "open.failed": "Okunamayan klasör",
+  "picked": "Son seçilen: {{last}}",
+  "nothing": "Henüz seçim yapılmadı.",
+  "running": "Çalışıyor",
+  "stopped": "Durduruldu",
+  "startFirst": "Durduruldu. Dosyalarını okumak için bilgisayarı başlatın.",
+  "place.projects": "Projeler",
+  "place.logs": "Loglar",
+  "tooBig": "Burada kullanılamayacak kadar büyük (en çok 1 MB)",
+  "limit": "En çok üç dosya seçin. Her biri en çok 1 MB olabilir.",
+  "noPreview": "Bu dosya türünün önizlemesi yok.",
+  "onlyTs": "Burada yalnızca .ts dosyaları seçilebilir",
+  "pickedOne": "{{from}}, {{written}} olarak yazıldı",
+  "findOff": "İçinde arama yapmak için önce bir klasör açın."
+}

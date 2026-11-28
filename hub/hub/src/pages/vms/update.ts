@@ -124,11 +124,11 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version is core's held-change signal
   }, [version, computer, target?.project.id, vm?.vmId, vm?.name]);
 
-  const finish = useCallback((op: HeldOp, name: string, r: MutationResult<unknown>) => {
+  const finish = useCallback((op: HeldOp, v: VmVars, r: MutationResult<unknown>) => {
     out.current = false;
     setSending(null);
-    // The VM's own read again, so the tab shows what was saved.
-    if (r.outcome === 'done') void vmQ.fetch(name).catch(() => undefined);
+    // The VM's own read again, on the computer the change went to (never one shown since), so the tab shows what was saved.
+    if (r.outcome === 'done') void vmQ.fetch({ name: v.name, target: v.target }).catch(() => undefined);
     if (r.outcome === 'pending') { setHeldError(r.error); return; }
     setResult({ op, outcome: r.outcome, ...(r.error ? { error: r.error } : {}), ...(r.data !== undefined ? { data: r.data } : {}) });
   }, []);
@@ -150,7 +150,7 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
       out.current = true;
       setSending(op);
       setResult(null);
-      void vmUpdate.run({ ...v, op, body }).then((r) => finish(op, v.name, r));
+      void vmUpdate.run({ ...v, op, body }).then((r) => finish(op, v, r));
       return true;
     },
     swap(slot: number, source: string): boolean {
@@ -159,7 +159,7 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
       out.current = true;
       setSending('swap');
       setResult(null);
-      void discSwap.run({ ...v, slot, source }).then((r) => finish('swap', v.name, r));
+      void discSwap.run({ ...v, slot, source }).then((r) => finish('swap', v, r));
       return true;
     },
     eject(slot: number): boolean {
@@ -168,7 +168,7 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
       out.current = true;
       setSending('eject');
       setResult(null);
-      void discEject.run({ ...v, slot }).then((r) => finish('eject', v.name, r));
+      void discEject.run({ ...v, slot }).then((r) => finish('eject', v, r));
       return true;
     },
     /** Reads the VM again for the held change the band SHOWS (never a resend), on the computer it was sent to.
@@ -180,7 +180,7 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
       const i = shown.change.identity as Record<string, unknown>;
       // One read of this VM, asked now: a read already under way may have been asked before the change, so it is cancelled,
       // never joined. A failed read proves nothing.
-      const got = await vmQ.readFresh(vars.name).catch(() => null);
+      const got = await vmQ.readFresh({ name: vars.name, target: vars.target }).catch(() => null);
       if (!got) return false;
       const read = got.data;
       // A disc swapped in place: no read proves it (the program saves it before the running VM is asked).

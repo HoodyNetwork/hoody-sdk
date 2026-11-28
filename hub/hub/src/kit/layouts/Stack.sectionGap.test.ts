@@ -16,7 +16,7 @@ describe('Sections in a Stack', () => {
   });
 
   it('a Section after a Section keeps only what the gap leaves of the step between Sections, never less than nothing', () => {
-    const body = /\.stack > :global\(\[data-hub-section=''\]\) \+ :global\(\[data-hub-section=''\]\) \{([^}]*)\}/.exec(css)?.[1];
+    const body = /\.stack > \[data-hub-section\]:where\(:not\(\[data-hub-section=sub\]\)\) \+ \[data-hub-section\]:where\(:not\(\[data-hub-section=sub\]\)\) \{([^}]*)\}/.exec(css)?.[1];
     expect(body, 'no Section rule in Stack.module.css').toBeDefined();
     expect(body).toContain('margin-block-start: max(0px, calc(var(--gap-between-sections) - var(--form-gap, 0px)));');
   });

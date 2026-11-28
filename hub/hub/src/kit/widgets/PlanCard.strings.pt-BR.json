@@ -1,0 +1,7 @@
+{
+  "planCard.more_one": "Mostrar {{count}} detalhe",
+  "planCard.more_many": "Mostrar todos os {{count}} detalhes",
+  "planCard.more_other": "Mostrar todos os {{count}} detalhes",
+  "planCard.fullSuffix": ", completo",
+  "planCard.was": "Normalmente"
+}

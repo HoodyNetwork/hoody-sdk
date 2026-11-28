@@ -1,0 +1,11 @@
+{
+  "title": "Sélecteur d’ordinateurs",
+  "picked": "Ordinateur d’exemple",
+  "none": "Ordinateur d’exemple, aucune sélection",
+  "loading": "Ordinateur d’exemple, liste en cours de chargement",
+  "long": "Ordinateur d’exemple dans un espace au nom long",
+  "running": "En marche",
+  "stopped": "À l’arrêt",
+  "paused": "En pause",
+  "startFirst": "Démarrez-le pour le sélectionner ici"
+}

@@ -1,4 +1,4 @@
-// The top-up that may have gone through, kept on the page whatever drawer or dialog is open (C9: a hold stays visible
+// The top-up that may have gone through, kept on the page whatever drawer or dialog is open (a hold stays visible
 // until a fresh answer or a warned Dismiss). The band shows core's own record (useTopUpHeld: synchronous, owner-bound,
 // announced on every change), so it is there from the first render and after every drawer closes, and no read of the page
 // can show, hide or bring back a hold. A machine is mounted only to ACT (Check again, the confirmed resend, Dismiss): those are offered when

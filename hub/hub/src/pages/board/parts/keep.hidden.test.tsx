@@ -1,7 +1,6 @@
 // Vitest: a Board kept loaded on another page sits in a
-// hidden React Activity, so its effects stop and run again when it shows. What a tile holds must survive that: the
-// agent frame is not signed in again (1), a loaded frame does not read "loading" or a false "slow", a new src that
-// loaded while hidden included (2), a Start, a Connect over SSH or its Check again that settles while hidden lands on
+// hidden React Activity, so its effects stop and run again when it shows. What a tile holds must survive that: a
+// loaded frame does not read "loading" or a false "slow", a new src that loaded while hidden included (2), a Start, a Connect over SSH or its Check again that settles while hidden lands on
 // return, only for the attempt the form still holds (3). The shell's hold says hidden while the Activity is.
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,21 +12,7 @@ import type { BoardComputer } from '../computers';
 import { SESSIONS_PATH } from '../termSessions';
 import { Frame, SLOW_MS, type FrameState } from './Frame';
 import { useBoardPower } from './lifecycle';
-import { SignedFrame } from './SignedFrame';
 import { resetSshAttempts, SshForm } from './SshForm';
-
-const ask = vi.hoisted(() => ({ fn: null as null | (() => Promise<string>), calls: 0 }));
-vi.mock('@core', async (orig) => {
-  const core = await orig<Record<string, unknown>>();
-  return {
-    ...core,
-    agentBootToken: (...a: unknown[]) => {
-      if (!ask.fn) return (core.agentBootToken as (...x: unknown[]) => Promise<string>)(...a);
-      ask.calls += 1;
-      return ask.fn();
-    },
-  };
-});
 
 // The sticky notices, as shown and closed (with their Check again), for the notice hand-offs below.
 const T = vi.hoisted(() => ({ shown: [] as Array<{ id: string; check?: () => unknown }>, closed: [] as string[] }));
@@ -41,7 +26,7 @@ vi.mock('@kit/states/Toast', async (orig) => {
 });
 const openToasts = () => T.shown.filter((x) => !T.closed.includes(x.id));
 
-const SRC = 'https://p-c-agent-1.n12.fixture.invalid/?parent_keys=true';
+const SRC = 'https://p-c-terminal-1.n12.fixture.invalid/?parent_keys=true';
 const frame = () => document.querySelector('iframe');
 // One hold, as the shell's: hidden() reads the page's state when it is read (pageHost reads refs).
 const page = { shown: true };
@@ -51,37 +36,9 @@ const Shown = ({ on, children }: { on: boolean; children: ReactNode }) => {
   return <PageNavHoldContext value={hold}><Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity></PageNavHoldContext>;
 };
 
-afterEach(() => { cleanup(); ask.fn = null; ask.calls = 0; page.shown = true; T.shown.length = 0; T.closed.length = 0; vi.useRealTimers(); });
+afterEach(() => { cleanup(); page.shown = true; T.shown.length = 0; T.closed.length = 0; vi.useRealTimers(); });
 
-describe('kept Board: the agent frame is not signed in again on return (precondition 1)', () => {
-  it('hidden and shown again, the frame keeps its first token and core is asked once', async () => {
-    let n = 0;
-    ask.fn = () => Promise.resolve(`tok-${++n}`);
-    const props = { src: SRC, title: 'agent-1 on atlas', inTabOrder: true, onState: () => {}, register: () => {}, name: 'agent-1', agent: true };
-    const v = render(<Shown on><SignedFrame {...props} /></Shown>);
-    await waitFor(() => expect(frame()?.getAttribute('src')).toContain('hdy_token=tok-1'));
-    const el = frame();
-    v.rerender(<Shown on={false}><SignedFrame {...props} /></Shown>);
-    v.rerender(<Shown on><SignedFrame {...props} /></Shown>);
-    await act(async () => { await Promise.resolve(); });
-    expect(ask.calls).toBe(1);
-    expect(frame()).toBe(el);
-    expect(frame()?.getAttribute('src')).toContain('hdy_token=tok-1');
-  });
-
-  it('a new address still signs in again (the effect is not skipped for another src)', async () => {
-    let n = 0;
-    ask.fn = () => Promise.resolve(`tok-${++n}`);
-    const props = { title: 'agent-1 on atlas', inTabOrder: true, onState: () => {}, register: () => {}, name: 'agent-1', agent: true };
-    const v = render(<Shown on><SignedFrame {...props} src={SRC} /></Shown>);
-    await waitFor(() => expect(frame()?.getAttribute('src')).toContain('hdy_token=tok-1'));
-    v.rerender(<Shown on><SignedFrame {...props} src={SRC + '&theme=dark'} /></Shown>);
-    await waitFor(() => expect(frame()?.getAttribute('src')).toContain('hdy_token=tok-2'));
-    expect(ask.calls).toBe(2);
-  });
-});
-
-describe('kept Board: a loaded frame stays loaded on return (precondition 2)', () => {
+describe('kept Board: a loaded frame stays loaded on return', () => {
   const props = (onState: (s: FrameState) => void) => ({ src: SRC, title: 'terminal-1 on atlas', inTabOrder: true, onState, register: () => {} });
 
   it('loaded, hidden and shown again: "loaded", never "loading" or a false "slow"', () => {

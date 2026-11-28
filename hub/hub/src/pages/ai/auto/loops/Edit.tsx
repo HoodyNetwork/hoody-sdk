@@ -1,4 +1,4 @@
-// Changing loops (C9 outcomes). In a loop's detail header (useLoopActions): Pause / Resume / Start
+// Changing loops (change outcomes). In a loop's detail header (useLoopActions): Pause / Resume / Start
 // again (a stopped loop: with the limits it has, counted from zero) as the primary, Run now beside it, and Change end time,
 // Change timing or prompt (delete, then a new one in its chat) and Delete under ⋯, each as offered for the loop's state
 // (edit.ts actionsFor). In the list's header: New loop in a chat.
@@ -18,7 +18,7 @@
 import { chatListRoutes, coreSource, providers, versionRoute } from '@core';
 import {
   ActionBar, Band, Button, DetailBody, DetailHeader, Facts, Verdict, Checkbox, ConfirmDialog, Drawer, FaqLink, ItemList, LinkButton, Outcome, ReasonButton, Row, Select, Stack, StatusLine, TextButton, TextField, Why,
-  formatDateTime, useStrings, type ActionSpec, type Fact, type MenuList, type Translate,
+  byLocale, formatDateTime, useStrings, type ActionSpec, type Fact, type MenuList, type Translate,
 } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { pageFaq } from '../../faq';
@@ -182,12 +182,13 @@ function ChangeOutcome({ store, computer, intervalText }: { store: ChangeStore; 
 
 // A limit is shown as it is kept, to 6 decimals of a dollar (cents at least: $0.004 stays $0.004) and to the millisecond (90 s stays 90 seconds).
 const usd = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6 });
-const secs = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
+const secs = byLocale((l) => new Intl.NumberFormat(l, { maximumFractionDigits: 3 }));
 
-/** A running-time limit in words: whole hours or minutes when it is one, else seconds (to the millisecond). */
-function wallText(t: T, ms: number): string {
+/** A running-time limit in words: whole hours or minutes when it is one, else seconds (to the millisecond). Every count
+ *  is a number in the Hub's language. */
+export function wallText(t: T, ms: number): string {
   const e = everyOf(ms);
-  return e.unit === 's' ? `${secs.format(ms / 1000)} ${t('u.s')}` : `${e.n} ${t(`u.${e.unit}` as 'u.min')}`;
+  return e.unit === 's' ? `${secs().format(ms / 1000)} ${t('u.s')}` : `${secs().format(e.n)} ${t(`u.${e.unit}` as 'u.min')}`;
 }
 
 /** The limits a start again keeps, in words. */
@@ -199,12 +200,15 @@ function limitsText(t: T, row: LoopRow): string {
   return parts.length > 0 ? t('restart.limits', { limits: parts.join(t('restart.and')) }) : t('restart.noLimits');
 }
 
+/** An interval in words, in its largest whole unit (seconds said as seconds), its count in the Hub's language. */
+export function everyText(t: T, ms: number): string {
+  const e = everyOf(ms);
+  return `${secs().format(e.n)} ${t(`u.${e.unit}` as 'u.min')}`;
+}
+
 const useEvery = () => {
   const t = useStrings(strings);
-  return (ms: number) => {
-    const e = everyOf(ms);
-    return `${e.n} ${t(`u.${e.unit === 's' ? 'min' : e.unit}` as 'u.min')}`;
-  };
+  return (ms: number) => everyText(t, ms);
 };
 
 // ---- the form ----
@@ -234,10 +238,10 @@ function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired
         <Select<End>
           width="sm"
           label={t('f.ends')}
-          value={draft.ends}
+          value={draft.ends ?? undefined}
           onChange={(e) => set({ ends: e })}
           options={(Object.keys(ENDS) as End[]).map((e) => ({ value: e, label: t(`end.${e}`) }))}
-          errorMessage={shown === 'endsShort' ? t('p.endsShort') : undefined}
+          errorMessage={shown === 'endsShort' ? t('p.endsShort') : shown === 'endsPick' ? t('p.endsPick') : undefined}
         />
         <TextField className={s.every} label={t('f.maxRuns')} inputMode="numeric" value={draft.maxRuns} onChange={(v) => set({ maxRuns: v })} errorMessage={shown === 'maxRuns' ? t('p.maxRuns') : undefined} />
       </Row>
@@ -472,8 +476,14 @@ function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () =>
   const open = (chats.data ?? []).filter((c) => c.state !== 'closed');
   const [pick, setPick] = useState<string | undefined>(undefined);
   const chat = open.find((c) => `${c.realm}/${c.id}` === pick);
+  // The chat a create was sent for: its store stays bound to it until another chat is picked, so a list refresh that no
+  // longer shows that chat keeps the create's outcome and its Check again.
+  const [sent, setSent] = useState<{ id: string; realm: string } | null>(null);
+  const at = sent ?? (chat ? { id: chat.id, realm: chat.realm } : null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-  const store = useKept(`new\n${pick ?? ''}`, (ctx) => createChangeStore({ api: loopsApi(chat?.id ?? '', chat?.realm ?? '', ctx), loopId: null, ctx }));
+  // Keyed by the chat as resolved, never the pick alone: a pick whose chat is not (yet) listed gets no store bound to an
+  // empty session, so once the list shows it the store is made for its own id and realm.
+  const store = useKept(`new\n${at ? `${at.realm}/${at.id}` : ''}`, (ctx) => createChangeStore({ api: loopsApi(at?.id ?? '', at?.realm ?? '', ctx), loopId: null, ctx }));
   const v = useView(store);
   const busy = v.phase === 'running' || v.phase === 'unsure';
   useEffect(() => {
@@ -507,6 +517,8 @@ function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () =>
             isDisabled={busy || !chat || 'problem' in b}
             onPress={() => {
               if (!chat || 'problem' in b) return;
+              if (sent && (sent.id !== chat.id || sent.realm !== chat.realm)) return;
+              setSent({ id: chat.id, realm: chat.realm });
               void store.replace(b.body, b.intervalMs);
             }}
           >
@@ -533,7 +545,11 @@ function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () =>
             value={pick}
             isRequired
             isDisabled={busy || v.phase === 'done'}
-            onChange={setPick}
+            onChange={(p) => {
+              // Another chat: the earlier create (settled, refused) lets go of its chat.
+              setSent(null);
+              setPick(p);
+            }}
             options={open.map((c) => ({ value: `${c.realm}/${c.id}`, label: titleOf(c) || c.id.slice(0, 8) }))}
           />
         )}

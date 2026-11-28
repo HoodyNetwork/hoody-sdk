@@ -39,7 +39,7 @@ describe('pages show a moment with the kit When', () => {
     expect(ownWhens(['a.tsx', 'b.tsx'], read)).toEqual({ [relative(PAGES, 'a.tsx')]: 2 });
   });
 
-  it('no page builds its own hover date, beyond the files still to convert', () => {
+  it('no page builds its own hover date, beyond the listed exceptions', () => {
     const found = ownWhens(sources(PAGES), (f) => readFileSync(f, 'utf8'));
     expect(found, 'show the moment with kit <When at={…} text?={…} />; lower or delete a KNOWN row for a file that is clean now').toEqual(KNOWN);
   });

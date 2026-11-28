@@ -122,7 +122,7 @@ for (const theme of ['light', 'dark'] as const)
       expect(e.scrolled, `a far press stops short of the end: ${JSON.stringify(e)}`).toBeLessThan(e.max - 1);
     });
 
-// :1806: the chevrons follow overflow that changes inside a scroller of the same width. With the strip at its end, the
+// The chevrons follow overflow that changes inside a scroller of the same width. With the strip at its end, the
 // tabs grow (a test style; a rename or a late font does the same): nothing scrolls and the scroller keeps its width, yet
 // there is now more beyond the end, so the end chevron shows beside the start one.
 const toEdge = (page: Page, side: 'start' | 'end') =>

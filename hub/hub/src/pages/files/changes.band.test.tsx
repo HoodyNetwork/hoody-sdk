@@ -1,5 +1,5 @@
 // Vitest: the held-changes band. Each change on this computer that may have gone through gets its own line with
-// Check again, which only reads; there is no Dismiss (the kit offers none on "may have gone through", C9).
+// Check again, which only reads; there is no Dismiss (the kit offers none on "may have gone through").
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent, within } from '@app/testing';
 import type * as Data from './data';

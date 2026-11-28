@@ -6,7 +6,7 @@
 //   - A new query aborts the old one: its rows, groups, marks and Live go.
 //   - Reads go through LogsApi only (declared routes); the Hub never asks the person to loosen a
 //     computer's access rules.
-//   - C9: an export or an Explain request that was sent is never resent; Live never reconnects blindly.
+//   - an export or an Explain request that was sent is never resent; Live never reconnects blindly.
 import { formatNumber } from '@kit/pure';
 import type { LogsApi } from './api';
 import * as X from './export';
@@ -138,6 +138,10 @@ export interface Logs {
 
 interface Mark { k: string; at: number; div: 'gap' | 'reset' | 'overflow' }
 
+/** A failed read that has nothing to keep beside it: the page shows its error alone (no summary sentence). Programs whose
+ *  inventory is kept show it with the failure in a band over it, so their subtitle stays. */
+export const errorAlone = (s: Snapshot): boolean => !!s.err && !s.items.length && !(s.v.source === 'programs' && !!s.programs);
+
 export function createLogs(d: Deps): Logs {
   const { api, computer } = d;
   const clock = d.clock || R.defaultClock();
@@ -175,11 +179,17 @@ export function createLogs(d: Deps): Logs {
   let olderBusy = false;
   let progs: ProgramEntry[] | null = null;
   let programs: ProgramsState | null = null;
-  let wantProg: string | null = null;
+  // A program the opening view names (a link) is an explicit request: a missing one says so, never falls back silently.
+  let wantProg: string | null = v.source === 'programs' && v.program ? v.program : null;
   let outs: Record<string, OutState> = {};
   let exporting: ExportState = { status: 'idle' };
   let exportAc: AbortController | null = null;
   let jump = 0;
+  /** Live is wanted on this query (the ticket) but its list has not answered: the stream starts once the window is
+   *  ready (Jump to newest from a held window, or Live turned on during the read). Turning Live off drops it. */
+  let liveAfter: number | null = null;
+  /** This query's list has answered and the window holds its rows: Live may resume from it. */
+  let ready = false;
   // Live
   let live: L.Live | null = null;
   let liveOn = false;
@@ -188,6 +198,8 @@ export function createLogs(d: Deps): Logs {
   let asOf: number | null = null;
   let reading = false;
   let buffered: R.Row[] = [];
+  /** The gap divider for live rows the held buffer had no room for (one per buffer; it moves up as more are left out). */
+  let bufGap: Mark | null = null;
   const fresh = new Map<string, number>();
   let freshTimer: unknown = null;
   let snap: Snapshot | null = null;
@@ -224,6 +236,7 @@ export function createLogs(d: Deps): Logs {
     liveOn = false;
     held = false;
     buffered = [];
+    bufGap = null;
   }
 
   function run(): void {
@@ -239,6 +252,7 @@ export function createLogs(d: Deps): Logs {
     side = []; sideMore = false; sideCut = false; sidePage = 0; more = null; marks = []; outs = {};
     stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; tooBig = false; chgFailed = false; olderBusy = false; asOf = null;
     programs = view.source === 'programs' ? programs : null;
+    ready = false;
     P = null;
     const pr = view.source === 'programs' ? { ok: true as const, P: null } : R.predicate({ source: view.source, severity: view.severity, window: view.window, search: view.search }, now());
     if (!pr.ok) { loading = false; err = { code: pr.code === 'search_too_long' ? 'tooLong' : 'failed' }; emit(); return; }
@@ -250,12 +264,13 @@ export function createLogs(d: Deps): Logs {
     const job = isKit(view.source) ? loadKit(my, sig) : view.source === 'changes' ? loadSide(my, 'changes') : view.source === 'account' ? loadSide(my, 'account')
       : view.source === 'programs' ? loadPrograms(my, sig) : view.source === 'scripts' ? loadScripts(my, sig) : loadHelper(my, sig);
     // A kit source's job rejects only from its logs-service list read (loadKit keeps a failed Changes read as chgFailed).
-    job.then(() => { if (alive(my)) { loading = false; emit(); } }, (e) => fail(my, e, isKit(view.source)));
+    job.then(() => { if (alive(my)) { loading = false; if (liveAfter === my) liveAfter = null; emit(); } }, (e) => fail(my, e, isKit(view.source)));
   }
 
   /** `logsRead`: the failed read was the computer's logs service's (only that can be the served-Hub hand-off). */
   function fail(my: number, e: unknown, logsRead = false): void {
     if (!alive(my)) return;
+    if (liveAfter === my) liveAfter = null;
     const c = errOf(e, running);
     if (!c) return;
     loading = false;
@@ -268,10 +283,20 @@ export function createLogs(d: Deps): Logs {
     parts = R.parts(p);
     const list = R.readPage((l) => kget('logs', 'list', R.kitPath(p, null, l), sig), PAGE).then((r) => {
       if (!alive(my)) return;
-      if (r.skipped) { tooBig = true; return; }
-      const reply = r.reply as R.KitReply;
-      (win as R.LogWindow).reset(reply.entries, { limit: r.limit, ...(typeof reply.total === 'number' ? { total: reply.total } : {}) });
+      if (r.skipped) { tooBig = true; if (liveAfter === my) liveAfter = null; return; }
+      const reply = r.reply as R.KitReply | null;
+      const entries = R.entriesOf(reply);
+      // Not a list answer (no `entries` list), or one that counts rows in the range and lists none: an unreadable read
+      // (Retry), never "nothing happened".
+      if (!entries || (!entries.length && typeof reply?.total === 'number' && reply.total > 0)) { liveAfter = null; err = { code: 'failed' }; emit(); return; }
+      const got = (win as R.LogWindow).reset(entries, { limit: r.limit, ...(typeof reply?.total === 'number' ? { total: reply.total } : {}) });
+      // Rows came back but none could be read: the window has nothing to anchor Older on, and the range is not empty.
+      // That is an incomplete read (Retry), never "nothing happened".
+      if (got.malformed > 0 && !(win as R.LogWindow).rows().length) { liveAfter = null; err = { code: 'failed' }; emit(); return; }
+      ready = true;
       emit();
+      // Live resumes from the loaded window: a row it brings is never wiped by this reset.
+      if (liveAfter === my) { liveAfter = null; startLive(); }
     });
     chgFailed = false;
     const chg = parts.parts.includes('changes') ? loadSide(my, 'changes').then(undefined, (e) => {
@@ -312,19 +337,18 @@ export function createLogs(d: Deps): Logs {
     const path = kind === 'changes' ? R.changesPath(p, cid, { limit: PAGE, offset: page * PAGE }) : R.accountPath(p, { page: page + 1, limit: 100 });
     return aget(kind === 'changes' ? 'realm' : 'base', path, qac ? qac.signal : undefined).then((r) => {
       if (!alive(my)) return;
-      const w = r as { data?: unknown } | null;
-      const dd = (w && w.data !== undefined ? w.data : r) as unknown;
-      const rows: R.Row[] = Array.isArray(dd) ? dd : dd && Array.isArray((dd as { events?: R.Row[] }).events) ? (dd as { events: R.Row[] }).events
-        : dd && Array.isArray((dd as { activities?: R.Row[] }).activities) ? (dd as { activities: R.Row[] }).activities : [];
+      const rows = R.sideList(kind, r);
+      if (!rows) throw { code: 'failed' };
       const seen = new Set<unknown>(side.map((x) => x.id));
       for (const raw of rows) {
-        if (!raw || raw.id == null || seen.has(raw.id) || side.length >= MAX_SIDE) continue;
+        if (!raw || raw.id == null || seen.has(raw.id)) continue;
+        if (side.length >= MAX_SIDE) { sideCut = true; continue; }
         seen.add(raw.id);
         const x = R.norm(raw);
         const t = Date.parse(String(x.created_at));
         if (t === t) side.push({ k: (kind === 'changes' ? 'c' : 'a') + String(raw.id), kind, row: x, t, id: raw.id as string | number });
       }
-      sideMore = rows.length >= (kind === 'changes' ? PAGE : 100) && side.length < MAX_SIDE;
+      sideAt(rows.length >= (kind === 'changes' ? PAGE : 100));
       sidePage = page + 1;
       emit();
     });
@@ -337,12 +361,16 @@ export function createLogs(d: Deps): Logs {
     const from = (logsRead: boolean) => (e: unknown): Promise<never> => Promise.reject({ e, logsRead });
     olderBusy = true;
     emit();
-    if (isKit(src) && win && win.state().moreOlder) {
-      const anchor = win.beforeId();
-      jobs.push(R.readPage((l) => kget('logs', 'older', R.kitPath(P as R.Predicate, { beforeId: anchor as number }, l), sig), PAGE).then((r) => {
+    const anchor = win ? win.beforeId() : null;
+    // An older page needs a row to read before: a window with no valid row asks nothing (never beforeId=null).
+    if (isKit(src) && win && win.state().moreOlder && anchor !== null) {
+      jobs.push(R.readPage((l) => kget('logs', 'older', R.kitPath(P as R.Predicate, { beforeId: anchor }, l), sig), PAGE).then((r) => {
         if (!alive(my)) return;
         if (r.skipped) { tooBig = true; return; }
-        (win as R.LogWindow).older((r.reply as R.KitReply).entries, { limit: r.limit, anchor });
+        // Not a list answer: a failed read (what is shown stays, Older stays offered), never the end of the list.
+        const entries = R.entriesOf(r.reply);
+        if (!entries) throw { code: 'failed' };
+        (win as R.LogWindow).older(entries, { limit: r.limit, anchor });
       }).then(undefined, from(true)));
     }
     if (sideMore) jobs.push((src === 'scripts' ? loadScripts(my, sig) : src === 'helper' ? loadHelper(my, sig) : loadSide(my, src === 'account' ? 'account' : 'changes')).then(undefined, from(false)));
@@ -354,23 +382,33 @@ export function createLogs(d: Deps): Logs {
     const my = q, a = win.afterId();
     R.readPage((l) => kget('logs', 'list', R.kitPath(P as R.Predicate, { afterId: a as number }, l), (qac as AbortController).signal), PAGE).then((r) => {
       if (!alive(my) || r.skipped) return;
-      (win as R.LogWindow).newer((r.reply as R.KitReply).entries, { limit: r.limit, anchor: a });
+      const entries = R.entriesOf(r.reply);
+      if (!entries) throw { code: 'failed' };
+      (win as R.LogWindow).newer(entries, { limit: r.limit, anchor: a });
       emit();
     }, (e) => fail(my, e, true));
   }
 
   // ── programs, scripts, the AI helper ───────────────────────────────────────────────
   function loadPrograms(my: number, sig: AbortSignal): Promise<void> {
-    const list = progs ? Promise.resolve(progs) : kget('daemon', 'list', '/api/v1/daemon/programs', sig).then((r) => {
+    // null: an answer that is not an inventory (no `programs` list, or rows none of which can be read). It is a failed
+    // read, kept from the cache: only a list that is really empty says the last program is gone.
+    const list: Promise<ProgramEntry[] | null> = progs ? Promise.resolve(progs) : kget('daemon', 'list', '/api/v1/daemon/programs', sig).then((r) => {
       const rr = r as { programs?: unknown } | null;
-      return (progs = (rr && Array.isArray(rr.programs) ? (rr.programs as Record<string, unknown>[]) : []).filter((x) => x && (typeof x.id === 'number' || typeof x.id === 'string') && R.plain(String(x.id))).map((x) => {
+      if (!rr || !Array.isArray(rr.programs)) return null;
+      const rows = (rr.programs as Record<string, unknown>[]).filter((x) => x && (typeof x.id === 'number' || typeof x.id === 'string') && R.plain(String(x.id)));
+      if (rr.programs.length && !rows.length) return null;
+      return (progs = rows.map((x) => {
         const pr = x.port_range as { start?: unknown; end?: unknown } | undefined;
         return { id: String(x.id), name: R.norm({ n: String(x.name || x.id) }).n.slice(0, 80), range: pr && typeof pr.start === 'number' && typeof pr.end === 'number' ? { start: pr.start, end: pr.end } : null, system: x.hoody_kit === true };
       }));
     });
     return list.then((l) => {
       if (!alive(my)) return;
-      if (!l.length) { err = { code: 'noPrograms' }; return; }
+      // Not an inventory: the read failed, and what was shown stays (it is not proof the program was removed).
+      if (l === null) { err = { code: 'failed' }; return; }
+      // An empty inventory clears the program and its output: a removed program's last output is never shown as current.
+      if (!l.length) { programs = null; err = { code: 'noPrograms' }; return; }
       // The exact ID wins. A name is a fallback only for a choice kept from before, never for a hand-off.
       const want = v.program;
       const cur = l.find((x) => x.id === want) || (wantProg === null ? l.find((x) => x.name === want) : null) || (l[0] as ProgramEntry);
@@ -378,22 +416,32 @@ export function createLogs(d: Deps): Logs {
       v = { ...v, program: cur.id };
       if (cur.range && !(v.port !== null && v.port >= cur.range.start && v.port <= cur.range.end)) v = { ...v, port: cur.range.start };
       if (!cur.range) v = { ...v, port: null };
-      programs = { list: l, current: cur, snap: null };
+      // The output shown stays until the new read answers; snapshotOf keeps it on a failure only for the same request.
+      programs = { list: l, current: cur, snap: programs ? programs.snap : null };
       return snapshotOf(my, sig, cur, SNAP_LINES);
     });
   }
 
-  function snapshotOf(my: number, sig: AbortSignal, cur: ProgramEntry, lines: number): Promise<void> {
+  // The request the shown output answered (program, channel, port): a failed read keeps that output only for the same one.
+  let snapFor = '';
+  function snapshotOf(my: number, sig: AbortSignal, cur: ProgramEntry, lines: number, kept?: SnapState): Promise<void> {
+    const key = JSON.stringify([cur.id, v.chan, v.port]);
+    const shown = programs ? programs.snap : null;
+    const before: SnapState = kept !== undefined ? kept : shown && 'text' in shown && snapFor === key ? shown : null;
     programs = { list: programs ? programs.list : progs || [], current: cur, snap: { busy: true } };
     emit();
     return kget('daemon', 'list', R.programPath({ id: cur.id, channel: v.chan, lines, port: v.port }), sig).then((r) => {
       if (!alive(my)) return;
       const text = S.stripSnapshot(String((r as { logs?: unknown } | null)?.logs || ''));
       programs = { list: (programs as ProgramsState).list, current: cur, snap: { text, at: now() } };
+      snapFor = key;
       emit();
     }, (e) => {
-      if (!alive(my) || R.problem(e).code !== 'too_large') throw e;
-      if (lines > 500) return snapshotOf(my, sig, cur, Math.floor(lines / 4));
+      if (!alive(my)) throw e;
+      // A failed read is not still loading: the last output of this same request stays (or none), and the error is shown
+      // over it, never a skeleton that waits for nothing.
+      if (R.problem(e).code !== 'too_large') { programs = { list: (programs as ProgramsState).list, current: cur, snap: before }; throw e; }
+      if (lines > 500) return snapshotOf(my, sig, cur, Math.floor(lines / 4), before);
       programs = { list: (programs as ProgramsState).list, current: cur, snap: { big: true } };
       emit();
     });
@@ -407,17 +455,19 @@ export function createLogs(d: Deps): Logs {
       const w = r as { data?: { executions?: unknown; next?: unknown } } | { executions?: unknown; next?: unknown } | null;
       const dd = ((w && 'data' in w && w.data ? w.data : w) || {}) as { executions?: unknown; next?: unknown };
       const rows = Array.isArray(dd.executions) ? (dd.executions as R.Row[]) : [];
+      const seen = new Set(side.map((x) => x.k));
       for (const raw of rows) {
-        if (!raw || typeof raw.executionId !== 'string') continue;
+        if (!raw || typeof raw.executionId !== 'string' || seen.has('x' + raw.executionId)) continue;
         const x = R.norm(raw);
         const t = Date.parse(String(x.receivedAt));
         if (t !== t) continue;
-        // A run the list has no room for is remembered as left out: the paging goes on, and nothing may call the list complete.
+        // A run the list has no room for is remembered as left out: nothing may call the list (or its export) complete.
         if (side.length >= MAX_SIDE) { sideCut = true; continue; }
+        seen.add('x' + raw.executionId);
         side.push({ k: 'x' + raw.executionId, kind: 'script', row: x, t, id: raw.executionId });
       }
       more = typeof dd.next === 'string' && dd.next ? dd.next : null;
-      sideMore = more !== null;
+      sideAt(more !== null);
       emit();
     }, (e) => {
       const c = R.problem(e);
@@ -433,16 +483,26 @@ export function createLogs(d: Deps): Logs {
     return api.helper(path, { signal: sig }).then((r) => {
       if (!alive(my)) return;
       const rr = r as { entries?: unknown } | null;
+      const seen = new Set(side.map((x) => x.k));
       for (const raw of rr && Array.isArray(rr.entries) ? (rr.entries as R.Row[]) : []) {
-        if (!raw || typeof raw.seq !== 'number' || side.length >= MAX_SIDE) continue;
+        if (!raw || typeof raw.seq !== 'number' || seen.has('h' + raw.seq)) continue;
         const x = R.norm(raw);
         const t = Date.parse(String(x.time || x.ts));
-        if (t === t) side.push({ k: 'h' + raw.seq, kind: 'helper', row: x, t, id: raw.seq });
+        if (t !== t) continue;
+        if (side.length >= MAX_SIDE) { sideCut = true; continue; }
+        seen.add('h' + raw.seq);
+        side.push({ k: 'h' + raw.seq, kind: 'helper', row: x, t, id: raw.seq });
       }
       more = R.helperNext(rr, PAGE);
-      sideMore = more !== null;
+      sideAt(more !== null);
       emit();
     });
+  }
+
+  /** Paging of a cursor source stops at the list's cap: more pages behind a full list are left out, and the list says so. */
+  function sideAt(hasMore: boolean): void {
+    if (hasMore && side.length >= MAX_SIDE) sideCut = true;
+    sideMore = hasMore && side.length < MAX_SIDE;
   }
 
   /** One run's recent output, read when its row opens: scrubbed by rules.execOutput and always labelled "may be incomplete". */
@@ -477,13 +537,26 @@ export function createLogs(d: Deps): Logs {
   }
   function onLiveRows(rows: R.Row[]): void {
     if (!alive() || !win) return;
-    if (reading) buffered = buffered.concat(rows).slice(-HELD_MAX);
-    else flushRows(rows);
+    if (reading) {
+      const all = buffered.concat(rows);
+      if (all.length > HELD_MAX) {
+        // The oldest held rows are left out: they are never shown, so a gap divider stands where they were.
+        let top = bufGap ? bufGap.at : 0;
+        for (const r of all.slice(0, all.length - HELD_MAX)) if (typeof r.id === 'number' && r.id > top) top = r.id;
+        if (bufGap) bufGap.at = top;
+        else { bufGap = { k: 'd' + ++seq, at: top, div: 'gap' }; marks.push(bufGap); }
+        itemsMemo = null;
+      }
+      buffered = all.slice(-HELD_MAX);
+    } else flushRows(rows);
     emit();
   }
 
   function startLive(): void {
     if (!alive() || !isKit(v.source) || !win || liveOn || !P) return;
+    // Before the list has answered there is no window to resume from: the wish is kept, and the stream starts once
+    // the rows are in (a stream opened now would be wiped by the reset, or start from nothing).
+    if (!ready) { if (loading && !err) { liveAfter = q; emit(); } return; }
     const my = q;
     liveOn = true; liveNote = null; asOf = null;
     emit();
@@ -509,6 +582,8 @@ export function createLogs(d: Deps): Logs {
   }
   function stopLive(why?: Snapshot['liveNote']): void {
     const was = liveOn;
+    // A stop also drops a start still waiting for the list: it is never reversed when the list answers.
+    liveAfter = null;
     if (live) { live.stop(); live = null; }
     liveOn = false;
     held = false;
@@ -592,7 +667,8 @@ export function createLogs(d: Deps): Logs {
       const line: TextLine = sideCut ? { key: 'done.capped', vars: { n: formatNumber(MAX_SIDE) } } : { key: part ? 'done.loaded' : 'done.complete' };
       return keep(w.finish({ partial: part }), X.filename(src, o.format, at), [line]);
     }
-    const EP = o.all ? (R.predicate({ source: 'everything', window: v.window }, at) as { P: R.Predicate }).P : (P as R.Predicate);
+    // Everything is offered for the logs kit's sources and Changes only (the Export dialog); never for account activity.
+    const EP = o.all && (isKit(src) || src === 'changes') ? (R.predicate({ source: 'everything', window: v.window }, at) as { P: R.Predicate }).P : (P as R.Predicate);
     const pp = R.parts(EP);
     const lines: TextLine[] = [];
     let gap = false, partial = false;
@@ -627,26 +703,36 @@ export function createLogs(d: Deps): Logs {
     const out: ListItem[] = [];
     let m = 0;
     let day = '';
+    // Just below the oldest kit row shown: where a loss older than every retained row is marked.
+    let edge = 0;
     for (const it of all) {
       while (m < ms.length && it.kind === 'kit' && (it.row.id as number) <= (ms[m] as Mark).at) { out.push({ kind: 'div', k: (ms[m] as Mark).k, div: (ms[m] as Mark).div }); m++; }
       const dk = new Date(it.t).toDateString();
       if (day && dk !== day) out.push({ kind: 'div', k: 'day' + it.t, div: 'day', t: it.t });
       day = dk;
       out.push(fresh.has(it.k) ? { ...it, fresh: true } : it);
+      if (it.kind === 'kit') edge = out.length;
     }
+    // A mark no retained kit row is at or below (the left-out rows were older than all of them, or the window is
+    // empty) still shows, at the window's boundary: it is never dropped.
+    if (m < ms.length) out.splice(edge, 0, ...ms.slice(m).map((x): ListItem => ({ kind: 'div', k: x.k, div: x.div })));
+    // The list stopped at its cap: the end of the list says older entries were left out (Show older is gone).
+    if (sideCut) out.push({ kind: 'div', k: 'cap', div: 'cap' });
     return out;
   }
 
   function build(): Snapshot {
-    const key = [win && win.rows().length, win && win.afterId(), side.length, marks.length, fresh.size, held];
+    const key = [win && win.rows().length, win && win.afterId(), side.length, marks.length, fresh.size, held, sideCut];
     if (!itemsMemo || itemsMemo.key === null || (itemsMemo.key as unknown[]).some((x, i) => x !== key[i])) itemsMemo = { key, items: buildItems() };
     const items = itemsMemo.items;
-    const ws = win ? win.state() : null;
+    const ws0 = win ? win.state() : null;
+    // "Older" exists only where a row can anchor the read.
+    const ws = ws0 && win ? { ...ws0, moreOlder: ws0.moreOlder && win.beforeId() !== null } : null;
     const rows = items.filter(isData).length;
     const p = prefs();
     return {
       v, items, loading, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
-      liveOn, liveNote, held, asOf, newCount: buffered.length,
+      liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: buffered.length,
       moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy,
       rows, moreRows: sideMore || !!(ws && ws.moreOlder),
       programs, outs, exporting, jump,
@@ -673,7 +759,7 @@ export function createLogs(d: Deps): Logs {
       run();
     },
     // Try again after a quota stop sends a new read: the stopped bucket is let go first.
-    refresh() { for (const k of ['logs', 'exec', 'daemon']) SCHED.resume(cid + '|' + k); run(); },
+    refresh() { for (const k of ['logs', 'exec', 'daemon']) SCHED.resume(cid + '|' + k); progs = null; run(); },
     around(ms) {
       if (!alive()) return;
       v = normalizeView({ ...v, window: { around: Math.max(0, Math.round(ms)) }, source: v.source === 'programs' ? 'everything' : v.source });
@@ -682,17 +768,27 @@ export function createLogs(d: Deps): Logs {
     older, newer,
     startLive,
     stopLive: (why) => stopLive(why),
-    toggleLive() { if (liveOn) stopLive(); else startLive(); },
+    // The switch shows Live as wanted: on while a start waits for the list, so a press then turns it off.
+    toggleLive() { if (liveOn || liveAfter === q) stopLive(); else startLive(); },
     setReading(r) {
       if (reading === r) return;
       reading = r;
-      if (!r && buffered.length && win) { const b = buffered; buffered = []; flushRows(b); emit(); }
+      if (!r && buffered.length && win) { const b = buffered; buffered = []; bufGap = null; flushRows(b); emit(); }
     },
     jumpToNewest() {
       if (!alive()) return;
-      if (held) { const was = liveOn; run(); if (was) startLive(); jump++; return; }
+      if (held) {
+        const was = liveOn;
+        jump++;
+        run();
+        // Live restarts once the list read answers; a run that ended at once (offline, stopped, a search it refused)
+        // has no read to wait for, so Live is not shown on.
+        if (was && loading && !err) { liveAfter = q; emit(); }
+        return;
+      }
       const b = buffered;
       buffered = [];
+      bufGap = null;
       if (b.length && win) flushRows(b);
       jump++;
       emit();

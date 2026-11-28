@@ -1,0 +1,55 @@
+Hoody patch hidden-select-named-only.
+
+What: React Aria's HiddenSelect (useSelect, used by react-aria-components Select) renders its native <select> only when
+the Select has a `name` or an `autoComplete` (a form or autofill can use it). Without either it renders nothing, as
+upstream already does for a list over 300 items without a name. Built files .mjs, .js and .cjs; nothing else touched.
+
+Why: WebKit (Safari) reports a CSP `style-src-attr` violation for every <select> a page creates, even one never put in
+the document: its user-agent shadow tree for <select> carries an inline style that WebKit checks against the page's
+policy. The Hub's CSPs (served /auth/home and the one-file Hub) allow no inline style, so each kit Select drew one
+violation in Safari. The refusal changes nothing on screen (pixel-identical), but it is noise for any CSP report
+collection. The Hub never names a Select and never submits a native form (form-action 'none').
+Guard: hub/src/kit/forms/Select.hidden.test.tsx (no <select> in a kit Select) and the one-file Hub spec
+(src/standalone/onefile.file.spec.ts, the CSP test counts <select> elements).
+Drop this patch when upstream renders HiddenSelect only for forms/autofill, or when the Hub names a Select (then that
+Select shows the WebKit report again).
+
+diff --git a/dist/private/select/HiddenSelect.cjs b/dist/private/select/HiddenSelect.cjs
+index 9d436059b40a4b87188ca134422260a529340f02..b33dfdc262a83060a3e2ee98bfc94950d8f999e4 100644
+--- a/dist/private/select/HiddenSelect.cjs
++++ b/dist/private/select/HiddenSelect.cjs
+@@ -106,7 +106,7 @@ function $1263937900375392$export$cbd84cdb2e668835(props) {
+     // If used in a <form>, use a hidden input so the value can be submitted to a server.
+     // If the collection isn't too big, use a hidden <select> element for this so that browser
+     // autofill will work. Otherwise, use an <input type="hidden">.
+-    if (state.collection.size <= 300) return /*#__PURE__*/ (0, ($parcel$interopDefault($jeuL3$react))).createElement("div", {
++    if (state.collection.size <= 300 && (name || props.autoComplete)) return /*#__PURE__*/ (0, ($parcel$interopDefault($jeuL3$react))).createElement("div", {
+         ...containerProps,
+         "data-testid": "hidden-select-container"
+     }, /*#__PURE__*/ (0, ($parcel$interopDefault($jeuL3$react))).createElement("label", null, label, /*#__PURE__*/ (0, ($parcel$interopDefault($jeuL3$react))).createElement("select", {
+diff --git a/dist/private/select/HiddenSelect.js b/dist/private/select/HiddenSelect.js
+index 39c46d8d6384f83f93850a625c169573f961d2ff..491ea81e89c2831174a59aa44ec6218c77c15f61 100644
+--- a/dist/private/select/HiddenSelect.js
++++ b/dist/private/select/HiddenSelect.js
+@@ -99,7 +99,7 @@ function $2c3250e665e5dea4$export$cbd84cdb2e668835(props) {
+     // If used in a <form>, use a hidden input so the value can be submitted to a server.
+     // If the collection isn't too big, use a hidden <select> element for this so that browser
+     // autofill will work. Otherwise, use an <input type="hidden">.
+-    if (state.collection.size <= 300) return /*#__PURE__*/ (0, $70gZr$react).createElement("div", {
++    if (state.collection.size <= 300 && (name || props.autoComplete)) return /*#__PURE__*/ (0, $70gZr$react).createElement("div", {
+         ...containerProps,
+         "data-testid": "hidden-select-container"
+     }, /*#__PURE__*/ (0, $70gZr$react).createElement("label", null, label, /*#__PURE__*/ (0, $70gZr$react).createElement("select", {
+diff --git a/dist/private/select/HiddenSelect.mjs b/dist/private/select/HiddenSelect.mjs
+index 10065bb15bd9eec5e4171fd108232030ae4fd5fb..adb35d03729f2ff12a71d288be9c9bb1411df8dc 100644
+--- a/dist/private/select/HiddenSelect.mjs
++++ b/dist/private/select/HiddenSelect.mjs
+@@ -95,7 +95,7 @@ function $b046d185a4525d56$export$cbd84cdb2e668835(props) {
+     // If used in a <form>, use a hidden input so the value can be submitted to a server.
+     // If the collection isn't too big, use a hidden <select> element for this so that browser
+     // autofill will work. Otherwise, use an <input type="hidden">.
+-    if (state.collection.size <= 300) return /*#__PURE__*/ (0, $8AqU6$react).createElement("div", {
++    if (state.collection.size <= 300 && (name || props.autoComplete)) return /*#__PURE__*/ (0, $8AqU6$react).createElement("div", {
+         ...containerProps,
+         "data-testid": "hidden-select-container"
+     }, /*#__PURE__*/ (0, $8AqU6$react).createElement("label", null, label, /*#__PURE__*/ (0, $8AqU6$react).createElement("select", {

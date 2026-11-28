@@ -1,7 +1,7 @@
 // Vitest: Guide Tools, Put on Board on the program cards and the More programs card. With a Board this
-// load serves and a computer whose addresses build, Agent, Terminal, Display, Files and Browser each offer "Put <program>
+// load serves and a computer whose addresses build, Terminal, Display, Files and Browser each offer "Put <program>
 // on Board", and the More programs card offers "Put Code on Board" and "Put SQLite on Board" as text buttons; each opens
-// the Board's Add link for that program on this computer; the Board and Bots cards never do; without a served Board (or
+// the Board's Add link for that program on this computer; the Agent (a New chat link), Board and Bots cards never do; without a served Board (or
 // only the classic one), without a computer, or with one whose addresses cannot be built, none shows. After a switch to
 // another computer, the button adds that computer's program.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,14 +23,14 @@ afterEach(() => { hidden.clear(); classic.clear(); });
 
 const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar')!;
-const PROGRAMS = ['agent', 'terminal', 'screen', 'files', 'browser'] as const;
+const PROGRAMS = ['terminal', 'screen', 'files', 'browser'] as const;
 const tools = () => screen.findByRole('region', { name: strings['tools.title'] });
 const puts = (r: HTMLElement) => within(r).queryAllByRole('button', { name: /^Put .* on Board$/ });
 const MORE = [['code', 'code-1'], ['sqlite', 'sqlite-1']] as const;
 const moreCard = (r: HTMLElement) => within(r).getByText(strings['tool.moreBody']).parentElement as HTMLElement;
 
 describe('guide Tools: Put on Board on the program cards', () => {
-  it('each program card offers Put <program> on Board; the Board and Bots cards do not', async () => {
+  it('each program card offers Put <program> on Board; the Agent, Board and Bots cards do not', async () => {
     await renderPage(page, { path: '/guide#tools' });
     // The first render of a file loads the page cold: up to 30 s for it to appear (the cold load can be slow on a busy machine).
     const r = await screen.findByRole('region', { name: strings['tools.title'] }, { timeout: 30_000 });
@@ -38,7 +38,7 @@ describe('guide Tools: Put on Board on the program cards', () => {
       const card = within(r).getByText(strings[`tool.${p}`]).parentElement as HTMLElement;
       expect(await within(card).findByRole('button', { name: `Put ${strings[`program.${p}`]} on Board` })).toBeInTheDocument();
     }
-    for (const id of ['tool.board', 'tool.bots'] as const) {
+    for (const id of ['tool.agent', 'tool.board', 'tool.bots'] as const) {
       const card = within(r).getByText(strings[id]).parentElement as HTMLElement;
       expect(puts(card)).toHaveLength(0);
     }
@@ -67,7 +67,7 @@ describe('guide Tools: Put on Board on the program cards', () => {
     });
   }
 
-  const goes: Array<[(typeof PROGRAMS)[number], string]> = [['terminal', 'terminal-1'], ['screen', 'display-1'], ['files', 'files-1'], ['agent', 'agent-1'], ['browser', 'browser-1']];
+  const goes: Array<[(typeof PROGRAMS)[number], string]> = [['terminal', 'terminal-1'], ['screen', 'display-1'], ['files', 'files-1'], ['browser', 'browser-1']];
   for (const [p, add] of goes) {
     it(`Put ${p} on Board opens the Board adding ${add} of this computer`, async () => {
       const user = userEvent.setup();

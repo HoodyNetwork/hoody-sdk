@@ -1,0 +1,15 @@
+{
+  "title": "Percayai hook ini?",
+  "body": "Setelah Anda menandainya sebagai tepercaya, hook ini berjalan dengan hak akses Anda di {{computer}} setiap kali pemicunya terjadi.",
+  "off": "{{when}} · nonaktif",
+  "none": "Agen tidak mencantumkan perintah hook dalam kumpulan ini.",
+  "risk": "Agen tidak dapat memeriksa file atau alamat ini. Apa pun isinya saat hook berjalan akan ikut dijalankan.",
+  "agree": "Saya juga memercayai ini",
+  "hidden": "Ada perintah atau alamat di sini yang memuat karakter yang tidak terlihat atau berubah saat ditampilkan di layar. Setiap karakter itu ditandai, misalnya ⟨ESC⟩ atau ⟨U+200B⟩. Periksa teks persisnya di atas sebelum menandainya tepercaya, karena teks itulah yang akan dijalankan.",
+  "hiddenSeen": "Saya sudah membaca teks persisnya, termasuk tanda",
+  "toolong": "Ada perintah atau alamat yang terlalu panjang untuk ditampilkan utuh, sehingga kumpulan ini tidak dapat ditandai tepercaya di halaman ini.",
+  "hash": "Kumpulan yang ditinjau",
+  "confirm": "Percayai hook ini",
+  "confirmRisk": "Percayai, termasuk file yang belum diperiksa",
+  "target": "File atau alamat"
+}

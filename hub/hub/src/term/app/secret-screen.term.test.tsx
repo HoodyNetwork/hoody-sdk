@@ -1,4 +1,4 @@
-// When a secret may be shown and copied in the terminal (admission row 7).
+// When a secret may be shown and copied in the terminal.
 //
 // | # | Behaviour | Test |
 // |---|---|---|

@@ -1,0 +1,12 @@
+{
+  "path.browse": "Göz at",
+  "path.reading": "Okunuyor…",
+  "path.failed": "Bu klasör okunamadı.",
+  "path.typeOnly": "Burada klasörler listelenmez. Yolu yazın.",
+  "path.empty": "Bu klasör boş.",
+  "path.noFolders": "Burada klasör yok.",
+  "path.noMatch": "Eşleşme yok.",
+  "path.hidden": "Gizli adları görmek için nokta yazın.",
+  "path.inside": "Yollar {{root}} içinde yer alır.",
+  "path.outside": "Yalnızca {{root}} içindeki yollar listelenir."
+}

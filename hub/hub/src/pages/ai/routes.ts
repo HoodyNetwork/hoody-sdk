@@ -33,5 +33,7 @@ export const routes = {
   termCreate: defineRoute({ method: 'POST', path: `${T}/create`, scope: 'kit', kit: 'terminal', index: (n: number) => inRunBand(n), query: ['terminal_id'], body: ['terminal_id', 'exclusive', 'user', 'wait_until_display'] }),
   termWait: defineRoute({ method: 'POST', path: `${T}/wait`, scope: 'kit', kit: 'terminal', index: term, body: ['mode', 'debounce_ms', 'timeout_ms'] }),
   termWrite: defineRoute({ method: 'POST', path: `${T}/write`, scope: 'kit', kit: 'terminal', index: term, body: ['input', 'enter'] }),
+  // The terminal's own byte output (the sign-in link is read from it): a read, at most RAW_TAIL lines from its end.
+  termRaw: defineRoute({ method: 'GET', path: `${T}/raw`, scope: 'kit', kit: 'terminal', index: term, query: ['terminal_id', 'format', 'tail'] }),
   termDelete: defineRoute({ method: 'DELETE', path: `${T}/:n`, scope: 'kit', kit: 'terminal', index: term, query: ['incarnation'] }),
 } as const;

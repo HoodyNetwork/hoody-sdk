@@ -18,12 +18,12 @@ On atlas ▾             │  │ Days signed in                  │ 90        
  VMs                   │  │ / Search                 Filters                                 9 entries  ↻ Refresh │
                        │  │                                                                                       │
 Account                │  │   Event                When ↓            From                       Through           │
- Plans & Billing       │  │ › Signed in            19 days ago       203.0.113.24 · SG          Browser           │▄
+ Plans & Billing       │  │ › Signed in            19 days ago       203.0.113.24 · SG          Browser           │█
  Referrals             │  │   Signed in            20 days ago       192.0.2.88 · US            Browser           │█
  Keys and tokens       │  │   Signed in            20 days ago       198.51.100.130 · GB        Browser           │█
  API                   │  │   Signed in            20 days ago       203.0.113.24 · SG          Browser           │█
  Notifications      26 │  │   Signed in            21 days ago       192.0.2.88 · US            Hoody CLI         │█
-▌Account               │  │   Signed in            21 days ago       198.51.100.130 · GB        Browser           │█
+▌Account               │  │   Signed in            21 days ago       198.51.100.130 · GB        Browser           │
                        │  │   Signed in            22 days ago       203.0.113.24 · SG          Browser           │
  + Rent servers        │  │   Signed in            22 days ago       192.0.2.88 · US            Browser           │
  Guide                 │  │   Signed in            22 days ago       198.51.100.130 · GB        Browser           │

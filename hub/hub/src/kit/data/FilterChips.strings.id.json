@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "{{min}}-{{max}}",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "Dari",
+  "range.max": "Hingga",
+  "range.any": "Apa saja",
+  "range.apply": "Terapkan",
+  "clearAll": "Hapus semua"
+}

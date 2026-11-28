@@ -1,0 +1,20 @@
+{
+  "pager.range": "전체 {{total}}개 중 {{start}}~{{end}}",
+  "pager.rangeNamed": "전체 {{count}} 중 {{start}}~{{end}}",
+  "pager.prev": "이전 페이지",
+  "pager.next": "다음 페이지",
+  "pager.label": "페이지",
+  "showing.newest": "전체 {{total}}개 중 최신 {{shown}}개 표시",
+  "showing.first": "전체 {{total}}개 중 {{shown}}개 표시",
+  "select.start": "행 선택",
+  "select.stop": "선택 모드 종료",
+  "select.clearHint": "선택 해제(Esc)",
+  "sort.label": "{{name}} 기준 정렬",
+  "expand.show": "표시",
+  "expand.hide": "숨기기",
+  "filters.title": "필터",
+  "filters.done": "완료",
+  "refreshing": "새로고침 중",
+  "more": "더 보기",
+  "refresh": "새로고침"
+}

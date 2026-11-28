@@ -4,15 +4,15 @@
  [Hoody Free]
 ─────┌────────────────────────────────────────────────────────────────────┐─────
      │ Attach a web page                                            Esc × │
-     │ ────────────────────────────────────────────────────────────────── │
- │ Yo│ The page is read on this chat's computer, not by the Hub, and      │
- │ Ru│ added to your message as a file. Nothing is sent yet.              │
-     │                                                                    │
- ✦ Ag│ Web address                                                        │
- ▸ 3 │ ┃  https://example.com/article                                     │
-     │                                                                    │    █
- ✗ Th│ Attach it                                                          │    █
- mode│ (•) As Markdown                                                    │    █
+ │ Yo│ ────────────────────────────────────────────────────────────────── │
+ │ Ru│ The page is read on this chat's computer, not by the Hub, and      │
+     │ added to your message as a file. Nothing is sent yet.              │
+ ✦ Ag│                                                                    │
+ ▸ 3 │ Web address                                                        │
+     │ ┃  https://example.com/article                                     │
+ ✗ Th│                                                                    │    █
+ mode│ Attach it                                                          │    █
+ [Ope│ (•) As Markdown                                                    │    █
      │     The page's main text, cleaned up by a hidden browser on this   │    █
  i Ho│     computer. Best for articles and docs.                          │    █
  trus│ ( ) As it is                                                       │    █

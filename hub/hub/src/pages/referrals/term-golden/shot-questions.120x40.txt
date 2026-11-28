@@ -3,10 +3,10 @@
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you earn Referral
  Files                 │  credit.
  Bots                  │
- Board                 │  │ │ arrive later; refunds can reduce or     │  │ month it was activated.                 │ │
- Demo                  │  │ │ reverse credit.                         │  │ Credit already earned never changes     │ │
- Vault                 │  │ │                                         │  │ with your level.                        │ │
-                       │  │ └─────────────────────────────────────────┘  └─────────────────────────────────────────┘ │
+ Board                 │  │ │ purchases and renewals activated in a month you're a Creator; a prepaid term keeps   │ │
+ Demo                  │  │ │ the share of the month it was activated.                                             │ │
+ Vault                 │  │ │ Credit already earned never changes with your level.                                 │ │
+                       │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │
 On atlas ▾             │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Programs              │
  Schedules             │
@@ -27,7 +27,7 @@ Account                │
                        │  │                                                                                          │
  + Rent servers        │  │  Month                                Earned                   Reversed                  │
  Guide                 │  │› Oct 2026                             $6.40                    $0.00                     │
- Support               │  │  Sept 2026                            $9.00                    $0.00                     │█
+ Support               │  │  Sep 2026                             $9.00                    $0.00                     │█
                        │  │  Jul 2026                             $5.00                    $0.00                     │█
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                              █

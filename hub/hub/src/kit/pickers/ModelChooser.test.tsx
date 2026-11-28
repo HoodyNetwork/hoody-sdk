@@ -969,8 +969,8 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
 });
 
 // While the key step's save is in flight or its outcome is unknown, nothing leaves the
-// step: Back waits, and a catalogue change cannot turn it into another kind of setup (C9: its answer would be lost).
-describe('ModelChooser: the setup step holds while its key save is open (C9)', () => {
+// step: Back waits, and a catalogue change cannot turn it into another kind of setup (its answer would be lost).
+describe('ModelChooser: the setup step holds while its key save is open', () => {
   const PENDING: Settled<unknown> = { ok: false, err: { kind: 'pending', code: '', status: 0, retryAfter: null, details: {} } };
   const back = () => screen.getByRole('button', { name: strings['setup.back'] });
   async function openWith(keyPut: () => Promise<Settled<unknown>>, auth?: () => Promise<Settled<unknown>>) {
@@ -1167,7 +1167,7 @@ describe('ModelChooser: the setup step holds while its key save is open (C9)', (
 // The sign-in capability read (GET /version) can answer after OpenAI setup is already
 // up as a key form. ProviderSetup then adds its choice above the key step; the key step keeps its place, so what was
 // typed, and a save already sent, stay.
-describe('ModelChooser: the sign-in capability answers after the key form is up (:500)', () => {
+describe('ModelChooser: the sign-in capability answers after the key form is up', () => {
   /** A version read held until `land`; the chooser reads it once per computer. */
   const lateVersion = () => {
     let answer: ((v: Settled<unknown>) => void) | undefined;

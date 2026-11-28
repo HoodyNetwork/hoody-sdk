@@ -1,5 +1,5 @@
 // The Agent tools editor's reads and its one change, on core. The catalogue is the agent's (no realm); the save goes
-// through the agents list's source (data.ts agentsSource), held under its lock when its answer is lost (C9): only a fresh list
+// through the agents list's source (data.ts agentsSource), held under its lock when its answer is lost: only a fresh list
 // that shows what it wrote frees it, or the person stopping the wait after a warning.
 import { coreSource, isRealmOrGlobal, refreshFresh, useCurrentComputer, useRunner, type HeldChange, type Target } from '@core';
 import { useCallback, useMemo } from 'react';

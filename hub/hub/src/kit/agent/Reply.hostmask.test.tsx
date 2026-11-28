@@ -8,7 +8,7 @@ import { Prose } from './Reply';
 
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
-const HOST = `${P}-${C}-http-3000.sg1.computers.hoody.test`;
+const HOST = `${P}-${C}-http-3000.sg1.computers.cloud.test`;
 let unmount: (() => void) | null = null;
 afterEach(() => {
   unmount?.();

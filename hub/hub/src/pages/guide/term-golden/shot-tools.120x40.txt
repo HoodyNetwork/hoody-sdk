@@ -5,7 +5,7 @@
  Bots                  │  │ Skills                    │ on the computer picked in the top bar: atlas.                │
  Board                 │  │ Build your own            │ Agent                                                        │
  Demo                  │  │ Every link                │ Your AI next to your files. Watch it, steer it.              │
- Vault                 │  │ Bots                      │ Open  [Put Agent on Board]  Docs                             │
+ Vault                 │  │ Bots                      │ New conversation  Docs                                       │
                        │  │▌Tools                     │                                                              │
 On atlas ▾             │  │ Try this                  │ Terminal                                                     │
  Programs              │  │ Realms                    │ A full shell in a tab, shared with your agent.               │
@@ -21,10 +21,10 @@ Account                │                              │ Open  [Put Files on 
  Plans & Billing       │                              │                                                              │
  Referrals             │                              │ Browser                                                      │
  Keys and tokens       │                              │ A real browser your agent can drive.                         │
- API                   │                              │ Open  [Put Browser on Board]  Docs                           │
+ API                   │                              │ Open  [Put Browser on Board]  Docs                           │ █
  Notifications      26 │                              │                                                              │ █
  Account               │                              │ Board                                                        │ █
-                       │                              │ Your own grid of tools, side by side.                        │ █
+                       │                              │ Your own grid of tools, side by side.                        │
  + Rent servers        │                              │ Open                                                         │
 ▌Guide                 │                              │                                                              │
  Support               │                              │ Bots                                                         │

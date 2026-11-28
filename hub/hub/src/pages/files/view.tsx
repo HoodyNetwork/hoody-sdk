@@ -1,7 +1,7 @@
 // The Files page: browse the folders of any computer of the realm, two panes side by
 // side when the page region has room for both at a usable width, otherwise one with a From / To switch. The choice
 // follows the room the page has (the sidebar and the Ask dock take width too), never the viewport alone. Changes
-// (New folder, Rename, Delete, Copy / Move to the other side) go through data.ts useFilesChange (core's C9 lock).
+// (New folder, Rename, Delete, Copy / Move to the other side) go through data.ts useFilesChange (core's unknown-outcome lock).
 //
 // Each pane picks a computer of the selected realm (its handle in `a` / `b`) and a folder (`ap` / `bp`). Its table
 // is the kit data view under the pane's letter, so its search, Kind filter, sort, page and open row stay in the URL
@@ -10,7 +10,7 @@
 // name core cannot send yet.
 import {
   ActionMenu, AgentHint, Band, Button, ComputerPicker, ComputerRequired, DataTable, DropArea, EmptyState, ErrorState, Icon, IconButton, SegmentedControl, Skeleton, Stack, TablePage, TextButton, ToolbarScope, UnreachableState,
-  Tabs, Breadcrumbs, copyKeyName, countryFlag, createColumnHelper, followPageLink, formatBytes, formatDateTime, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useShellData, useStrings,
+  Tabs, Breadcrumbs, compareNatural, copyKeyName, countryFlag, createColumnHelper, followPageLink, formatBytes, formatDateTime, formatNumber, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useShellData, useStrings,
   type ComputerChoice, type DropTarget, type Presentation, type RowActionEntry, type RowDrag, type ShellRealm,
 } from '@kit';
 import { ALL_PAGES_MAX, computerHandle, useAgentScopeFacts, useCurrentComputer } from '@core';
@@ -19,8 +19,8 @@ import { useFolderKeys } from './folderKeys';
 import { useBoardAddEntry } from '../board/links';
 import { useShareEntry } from './shares/entry';
 import { links as computersLinks } from '../computers/links';
-import { hasAddress, stateOf, useCanChange, useFilesComputers, useFolder, type ChangeIdentity, type FilesComputer, type FilesComputers } from './data';
-import { HeldBand, NameDialog } from './changes';
+import { hasAddress, stateOf, useCanChange, useFilesComputers, useFolder, useKnownMounts, type ChangeIdentity, type FilesComputer, type FilesComputers } from './data';
+import { HeldBand, HeldUnnamed, NameDialog } from './changes';
 import { DeletePlanner } from './DeletePlanner';
 import { BAR_WIDTHS } from './bar';
 import { pageFaq } from './faq';
@@ -150,6 +150,7 @@ export default function FilesPage() {
           {t('list.stale')}
         </Band>
       ) : null}
+      {loading ? null : <HeldUnnamed />}
       {strip(
         loading ? (
           <Skeleton variant="table" rows={8} columns={4} />
@@ -280,7 +281,7 @@ function Pane({ pane, computers, single = false }: { pane: PaneKey; computers: F
     const twinName = twins && url.handle ? url.handle.slice(0, url.handle.lastIndexOf('.')) : '';
     body = !twins && url.handle && !computers.complete && !reading
       ? <EmptyState size="sm" icon="warn" title={t('pick.unknown')}
-          body={computers.more ? t('pick.unknownMore') : computers.failed ? t('pick.unknownFailed') : computers.capped ? t('pick.unknownCapped', { max: (ALL_PAGES_MAX * 100).toLocaleString('en') }) : t('pick.unknownUnproven')}
+          body={computers.more ? t('pick.unknownMore') : computers.failed ? t('pick.unknownFailed') : computers.capped ? t('pick.unknownCapped', { max: formatNumber(ALL_PAGES_MAX * 100) }) : t('pick.unknownUnproven')}
           action={!computers.more && !computers.failed && !computers.capped ? <TextButton onPress={computers.retry}>{t('action.checkAgain')}</TextButton> : undefined} />
       : <EmptyState size="sm" icon={reading ? 'clock' : 'computer'}
           title={twins ? t('pick.twins', { name: twinName }) : t(reading ? 'pick.readingId' : url.handle ? 'pick.gone' : 'pick.title')}
@@ -333,7 +334,14 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
   const folder = useFolder(computer, path, running && address && !blocked);
   const atTop = path === '/';
   const canChange = useCanChange();
-  const [dialog, setDialog] = useState<{ kind: 'mkdir' } | { kind: 'rename'; entry: Entry } | { kind: 'delete'; items: readonly DeleteItem[] } | { kind: 'transfer'; how: TransferKind; entry: Entry; dest: string; from?: string } | { kind: 'several'; how: TransferKind; items: readonly DeleteItem[]; dest: string; blocked: string | null } | { kind: 'upload'; files: readonly File[]; folder: string } | { kind: 'rest'; id: ChangeIdentity } | { kind: 'link' } | null>(null);
+  // A dialog that acts in the folder shown (New folder, Rename, Download from link, Copy / Move of one row) keeps the
+  // folder it was opened on (`at`): it sends there only, and closes when the pane shows another folder of the same
+  // computer (Back, Forward, a crumb), so it never acts on a folder or an entry it was not opened on (AGENTS.md
+  // "Attempts bind to their target"). Delete, several, Upload and Held carry whole paths or ids of their own.
+  const [opened, setDialog] = useState<{ kind: 'mkdir'; at: string } | { kind: 'rename'; entry: Entry; at: string } | { kind: 'delete'; items: readonly DeleteItem[] } | { kind: 'transfer'; how: TransferKind; entry: Entry; dest: string; from?: string; at: string } | { kind: 'several'; how: TransferKind; items: readonly DeleteItem[]; dest: string; blocked: string | null } | { kind: 'upload'; files: readonly File[]; folder: string } | { kind: 'rest'; id: ChangeIdentity } | { kind: 'link'; at: string } | null>(null);
+  const moved = !!opened && 'at' in opened && opened.at !== path;
+  const dialog = moved ? null : opened;
+  useEffect(() => { if (moved) setDialog(null); }, [moved]);
   // The other side's folder on this same computer, read (its names) only when an item could go there.
   const otherSame = other.computer?.id === computer.id && stateOf(computer) === 'running' && other.path !== null && !blockedPath(other.path);
   const otherFolder = useFolder(computer, other.path ?? '/', otherSame);
@@ -355,6 +363,9 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
   const boardAdd = useBoardAddEntry();
   // Share with another computer: none while the Shared folders switch is off or the session cannot change shares.
   const shareEntry = useShareEntry();
+  // Its connected storage as already known (no read of its own: Share a folder reads it fresh), so a folder on it is
+  // shown off with why.
+  const shareMounts = useKnownMounts(computer, false);
   // Show: each pane's own List / Icons choice, remembered on this device.
   const [show, setShow] = usePresentation(`files-${pane}`, 'list', SHOW);
   const icons = show === 'icons';
@@ -392,7 +403,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
     col.accessor((e) => (e.dir ? 0 : 1), { id: 'kind', header: t('col.kind'), cell: (x) => t(x.row.original.dir ? 'kind.folder' : 'kind.file'), meta: { width: '96px', size: 'fit', fitText: (e) => t(e.dir ? 'kind.folder' : 'kind.file'), priority: 4 } }),
   ], [t, path, icons]);
 
-  const sorted = useMemo(() => (folder.data ? [...folder.data.entries].sort((a, b) => a.name.localeCompare(b.name)) : undefined), [folder.data]);
+  const sorted = useMemo(() => (folder.data ? [...folder.data.entries].sort((a, b) => compareNatural(a.name, b.name)) : undefined), [folder.data]);
   const hidden = folder.data?.hidden ?? 0;
   const view = useDataView<Entry>({
     rows: sorted,
@@ -412,7 +423,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
   const trail = crumbsOf(path);
   const folded = trail.length > CRUMBS_MAX ? [trail[0]!, { ...trail[trail.length - 3]!, more: true }, ...trail.slice(-2)] : trail;
   const crumbs = <Breadcrumbs items={folded.map((x, i, all) => ({ label: 'more' in x ? t('crumbs.more') : x.name === '/' ? '/' : displayName(x.name), ...('more' in x ? { name: t('crumbs.moreName', { path: displayName(x.path) }) } : x.name === '/' ? { name: t('crumbs.top', { name: computer.name }) } : {}), ...(i < all.length - 1 ? { href: hrefOf(x.path) } : {}) }))} />;
-  const newFolder = () => setDialog({ kind: 'mkdir' });
+  const newFolder = () => setDialog({ kind: 'mkdir', at: path });
   // Upload: picked with the button, or files dropped on the folder; the dialog plans them first.
   const upload = (files: readonly File[], into: string | null = null) => setDialog({ kind: 'upload', files, folder: into ?? path });
   // A drop on a folder's row goes into that folder; on a file's row, or a folder core can't open, into this one.
@@ -429,13 +440,13 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
   // none where the Board cannot keep the path. The menu is its pane's, so its items need not name the pane.
   const runItems = listed ? read.runHereItems() : [];
   const linkOff = atTop ? tl('off.top') : !canChange ? t('changes.off') : null;
-  const linkItem: RowActionEntry = { id: 'link', label: tl('action'), icon: 'download', opens: true, isDisabled: linkOff !== null, ...(linkOff ? { disabledReason: linkOff } : {}), onAction: () => setDialog({ kind: 'link' }) };
+  const linkItem: RowActionEntry = { id: 'link', label: tl('action'), icon: 'download', opens: true, isDisabled: linkOff !== null, ...(linkOff ? { disabledReason: linkOff } : {}), onAction: () => setDialog({ kind: 'link', at: path }) };
   const moreItems: RowActionEntry[] = [
     ...runItems,
     ...(runItems.length > 0 ? ['-' as const] : []),
     ...(listed ? [linkItem] : []),
     ...(listed ? boardAdd(boardComputer(computer), { program: 'files', open: { view: 'folder', path } }) : []),
-    ...(listed ? shareEntry(computer, path, 'bar', computers.rows ?? []) : []),
+    ...(listed ? shareEntry(computer, path, 'bar', computers.rows ?? [], shareMounts) : []),
   ];
   // Why the bar's New folder and Upload are off (both add to the folder shown).
   const barOff = !canChange ? t('changes.off') : !listed ? t('bar.notListed') : null;
@@ -557,7 +568,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
       const how: TransferKind = judged;
       const one = p.items.length === 1 ? p.items[0]! : null;
       setDialog(one
-        ? { kind: 'transfer', how, entry: { name: one.name, dir: one.dir, size: one.size, modified: one.modified, lossy: false }, dest, from: p.folder }
+        ? { kind: 'transfer', how, entry: { name: one.name, dir: one.dir, size: one.size, modified: one.modified, lossy: false }, dest, from: p.folder, at: path }
         : { kind: 'several', how, items: p.items, dest, blocked: null });
     },
   };
@@ -568,7 +579,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
   const upKey = useRef<() => void>(() => undefined);
   upKey.current = () => { if (!atTop) onMove(parentOf(path)); };
   const newKey = useRef<() => void>(() => undefined);
-  newKey.current = () => { if (canChange && listed) setDialog({ kind: 'mkdir' }); };
+  newKey.current = () => { if (canChange && listed) setDialog({ kind: 'mkdir', at: path }); };
   useFolderKeys(box, upKey, newKey);
 
   let content;
@@ -595,15 +606,15 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
         // read or a folder core cannot address; the Board hides it where it cannot keep the path.
         ...(entryOk(e) && !why ? boardAdd(boardComputer(computer), { program: 'files', open: { view: e.dir ? 'folder' : 'editor', path: child } }) : []),
         { id: 'copy-path', label: t('action.copyPath'), icon: 'copy' as const, isDisabled: !entryOk(e), ...(entryOk(e) ? { copy: child } : { disabledReason: t('name.lossy') }), onAction: () => undefined },
-        ...(e.dir && entryOk(e) ? shareEntry(computer, child, 'row', computers.rows ?? []) : []),
+        ...(e.dir && entryOk(e) ? shareEntry(computer, child, 'row', computers.rows ?? [], shareMounts) : []),
         '-' as const,
         ...(['copy', 'move'] as const).map((how) => {
           // A folder copy walks the folder in its dialog first: the row offers it like a file's.
           const why = !changeable(e) ? null : transferBlock({ computer: computer.id, path: child, dir: e.dir }, side);
           const off = !changeable(e) ? offWhy(e) : why === 'noOther' && other.hidden ? t('view.twoFirst') : why ? tt(`block.${why}`) : null;
-          return { id: how, label: tt(`action.${how}`), icon: how === 'copy' ? ('copy' as const) : ('arrow-right' as const), isDisabled: off !== null, ...(off ? { disabledReason: off } : {}), onAction: () => setDialog({ kind: 'transfer', how, entry: e, dest: side.path ?? '/' }) };
+          return { id: how, label: tt(`action.${how}`), icon: how === 'copy' ? ('copy' as const) : ('arrow-right' as const), isDisabled: off !== null, ...(off ? { disabledReason: off } : {}), onAction: () => setDialog({ kind: 'transfer', how, entry: e, dest: side.path ?? '/', at: path }) };
         }),
-        { id: 'rename', label: t('action.rename'), icon: 'pen' as const, key: 'F2', isDisabled: !changeable(e), ...(changeable(e) ? {} : { disabledReason: offWhy(e) }), onAction: () => setDialog({ kind: 'rename', entry: e }) },
+        { id: 'rename', label: t('action.rename'), icon: 'pen' as const, key: 'F2', isDisabled: !changeable(e), ...(changeable(e) ? {} : { disabledReason: offWhy(e) }), onAction: () => setDialog({ kind: 'rename', entry: e, at: path }) },
         { id: 'delete', label: t('action.delete'), icon: 'trash' as const, key: 'Delete', tone: 'danger' as const, isDisabled: !changeable(e), ...(changeable(e) ? {} : { disabledReason: offWhy(e) }), onAction: () => setDialog({ kind: 'delete', items: [itemOf(e)] }) },
       ];
     };
@@ -661,14 +672,14 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf 
         <LinkBand key={`link:${computer.id}`} c={computer} />
         {content}
       </Stack>
-      {dialog?.kind === 'mkdir' && <NameDialog c={computer} parent={path} taken={folder.data?.entries.map((e) => e.name) ?? []} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'rename' && <NameDialog c={computer} parent={path} entry={dialog.entry} taken={folder.data?.entries.map((e) => e.name) ?? []} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'mkdir' && <NameDialog c={computer} parent={dialog.at} taken={folder.data?.entries.map((e) => e.name) ?? []} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'rename' && <NameDialog c={computer} parent={dialog.at} entry={dialog.entry} taken={folder.data?.entries.map((e) => e.name) ?? []} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && <DeletePlanner c={computer} items={dialog.items} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'several' && <SeveralDialog kind={dialog.how} c={computer} items={dialog.items} destFolder={dialog.dest} blocked={dialog.blocked} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'rest' && <RestDialog c={computer} id={dialog.id} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'link' && <LinkDialog c={computer} folder={path} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'link' && <LinkDialog c={computer} folder={dialog.at} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'upload' && <UploadDialog c={computer} folder={dialog.folder} files={dialog.files} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'transfer' && <TransferDialog kind={dialog.how} c={computer} folder={dialog.from ?? path} entry={dialog.entry} destFolder={dialog.dest} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'transfer' && <TransferDialog kind={dialog.how} c={computer} folder={dialog.from ?? dialog.at} entry={dialog.entry} destFolder={dialog.dest} onClose={() => setDialog(null)} />}
       {read.overlay}
       </DropArea>
     </div>

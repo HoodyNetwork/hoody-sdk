@@ -1,5 +1,7 @@
 // changed.ts: what a change touches, for `check.ts --changed` (no version control needed: content hashes).
-//   treeHashes()        content hash of every source file under src/ and scripts/term/ (code, styles, JSON)
+//   treeHashes()        content hash of every source file under src/ and scripts/term/ (code, styles, JSON), of
+//                       scripts/term-bundle.ts (the bundle-only entry beside scripts/term) and of every lockfile the
+//                       goldens count as a global input (global-inputs.ts LOCKFILES): a lockfile-only change is a change
 //   changedFiles(a, b)  the files whose hash differs between two such maps (added and removed included)
 //   scopeOf(changed)    the changed files, their importers (two levels, never through a barrel), and the terminal
 //                       tests among them or beside them
@@ -9,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { HUB, termResolver } from './resolve';
+import { LOCKFILES } from './global-inputs';
 
 const SOURCE = /\.(tsx?|mts|cts|js|mjs|cjs|css|scss|json)$/;
 const CODE = /\.(tsx?|mts|cts|js|mjs|cjs)$/;
@@ -28,18 +31,25 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
+/** The bundle-only entry: a terminal script that lives beside scripts/term, not in it. */
+export const BUNDLE_ENTRY = 'scripts/term-bundle.ts';
+
+/** Whether a hub-relative file is terminal script code (scripts/term/, or the bundle-only entry beside it). */
+export const isTermScript = (f: string): boolean => f.startsWith('scripts/term/') || f === BUNDLE_ENTRY;
+
 /** Every source file of the hub that the gates read, relative to hub/. */
 export function sourceFiles(hub: string = HUB): string[] {
   const out: string[] = [];
   walk(path.join(hub, 'src'), out);
   walk(path.join(hub, 'scripts', 'term'), out);
+  if (fs.existsSync(path.join(hub, BUNDLE_ENTRY))) out.push(path.join(hub, BUNDLE_ENTRY));
   return out.map((f) => path.relative(hub, f).split(path.sep).join('/')).sort();
 }
 
 export function treeHashes(hub: string = HUB): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const f of sourceFiles(hub)) {
-    try { out[f] = Bun.hash(fs.readFileSync(path.join(hub, f))).toString(36); } catch { /* vanished mid-walk */ }
+  for (const f of [...sourceFiles(hub), ...LOCKFILES]) {
+    try { out[f] = Bun.hash(fs.readFileSync(path.join(hub, f))).toString(36); } catch { /* vanished mid-walk, or no such lockfile */ }
   }
   return out;
 }

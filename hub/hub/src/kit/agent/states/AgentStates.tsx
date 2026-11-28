@@ -13,8 +13,9 @@ import { Button } from '../../controls/Button';
 import { TextButton } from '../../controls/Link';
 import { Band, type BandProps } from '../../states/Band';
 import { EmptyState } from '../../states/States';
-import { formatCompact } from '../../format';
-import { LOCALE, useStrings } from '../../strings';
+import { formatCompact, formatTime } from '../../format';
+import { byLocale } from '../../lang';
+import { useStrings } from '../../strings';
 import strings from './AgentStates.strings.en.json';
 
 type Act = () => void;
@@ -58,8 +59,7 @@ export interface AgentStateProps {
   className?: string;
 }
 
-const clock = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const shortTime = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const clock = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
 
 export function AgentState({ state: v, size = 'table', className }: AgentStateProps) {
   const t = useStrings(strings);
@@ -103,7 +103,7 @@ export function AgentState({ state: v, size = 'table', className }: AgentStatePr
         </>
       ));
     case 'reconnecting':
-      return band('warn', t('st.reconnecting', { time: clock.format(v.until) }), act(t('st.retryNow'), v.onRetry));
+      return band('warn', t('st.reconnecting', { time: clock().format(v.until) }), act(t('st.retryNow'), v.onRetry));
     case 'keptWaiting':
       return band('neutral', t('st.keptWaiting'), act(t('st.show'), v.onShow));
     case 'sendUnknown':
@@ -129,7 +129,7 @@ export function AgentState({ state: v, size = 'table', className }: AgentStatePr
     case 'githubPartly':
       return band(
         'warn',
-        t('st.githubPartly', { time: shortTime.format(v.fetchedAt) }),
+        t('st.githubPartly', { time: formatTime(v.fetchedAt) }),
         v.recover.checkGitHub ? act(t('st.checkGitHub'), v.recover.checkGitHub, { primary: true }) : act(t('st.openBranch'), v.recover.openBranch),
       );
     case 'githubUnknown':

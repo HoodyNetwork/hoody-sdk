@@ -198,7 +198,7 @@ test('StatStrip: the detail goes under the number, wide and narrow, never on the
   }
 });
 
-test('Facts in a wrapping row (beside a pill, as the Scripts test answer): takes a row of its own and shows its values', async () => {
+test('Facts in a wrapping row (beside a pill): takes a row of its own and shows its values', async () => {
   const t = await drawTest(
     <Box dir="row" wrap gap={1} width={60}>
       <Text>Passed</Text>

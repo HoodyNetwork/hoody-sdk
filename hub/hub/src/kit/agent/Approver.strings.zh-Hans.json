@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "此聊天的审批由另一个窗口控制。",
+  "approver.takeOver": "接管",
+  "approver.stillHeld": "审批仍由另一个窗口控制。等它关闭或空闲几分钟后再重试。",
+  "approver.required": "此窗口需先接管此聊天的审批。",
+  "approver.invalid": "此聊天的审批已由另一个窗口控制。",
+  "approver.expired": "此窗口对此聊天的审批控制权已到期，需重新接管。"
+}

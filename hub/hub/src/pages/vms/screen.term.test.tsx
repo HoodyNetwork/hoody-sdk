@@ -90,24 +90,22 @@ test('a VM made without a screen: the tab says so, with no keys and no hand-off'
   expect(all('button', CAD).length).toBe(0);
 }, 180_000);
 
-// The sibling repeats four small helpers of Screen.tsx (that file imports a stylesheet, so a terminal cannot load it
-// for them). Every statement of the web helpers is in the sibling,
-// so a change of the web rule that is not carried over fails here.
-test('the helpers the sibling repeats say what the web file says', async () => {
+// The tab's rules (display numbers, the screen address, why a screen cannot be shown, the keys and their notices) live
+// once in parts/ScreenTab.tsx, which imports no stylesheet: both siblings draw ScreenSection and add only the screen's
+// own place (the web's frame, the terminal's hand-off).
+test('both Screen siblings take the tab rules from ScreenTab.tsx: one copy of the display, block and key rules', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const web = fs.readFileSync(path.join(import.meta.dir, 'parts/Screen.tsx'), 'utf8');
-  const term = fs.readFileSync(path.join(import.meta.dir, 'parts/Screen.term.tsx'), 'utf8');
-  const from = web.indexOf('export const DISPLAY_MAX');
-  const to = web.indexOf('export function Screen(');
-  expect(from).toBeGreaterThan(0);
-  expect(to).toBeGreaterThan(from);
-  const squeeze = (x: string): string => x.replace(/\s+/g, ' ');
-  // The statements: every indented line of the helpers, without a leading `return` (the sibling writes one as an arrow's body).
-  const statements = web.slice(from, to).split('\n').filter((l) => /^  \S/.test(l)).map((l) => squeeze(l.trim().replace(/^return /, '')));
-  expect(statements.length).toBe(7);
-  const flatTerm = squeeze(term);
-  for (const st of statements) expect(flatTerm).toContain(st);
-  expect(squeeze(term)).toContain('DISPLAY_MAX: typeof Web.DISPLAY_MAX = 9999;');
-  expect(web).toContain('export const DISPLAY_MAX = 9999;');
+  const term = await import('./parts/Screen.term');
+  const shared = await import('./parts/ScreenTab');
+  expect(term.displayOk).toBe(shared.displayOk);
+  expect(term.screenAddress).toBe(shared.screenAddress);
+  expect(term.screenBlock).toBe(shared.screenBlock);
+  expect(term.DISPLAY_MAX).toBe(shared.DISPLAY_MAX);
+  expect(shared.DISPLAY_MAX).toBe(9999);
+  for (const f of ['Screen.tsx', 'Screen.term.tsx']) {
+    const src = fs.readFileSync(path.join(import.meta.dir, 'parts', f), 'utf8');
+    expect(src, f).toContain('<ScreenSection');
+    expect(src, f).not.toMatch(/isVmUnsure|useSendKeys|function displayOk|displayOk[^,]*= \(/);
+  }
 });

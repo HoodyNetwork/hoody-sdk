@@ -2,7 +2,7 @@
 // "not listed" (a field left out); the AI row is on every plan, with the tier word alone below ×2, core's rule.
 import { describe, expect, it } from 'vitest';
 import { commerceRules } from '@core';
-import { COMPARE_GROUPS, checkoutPlan, columnMode, comparison, isOwnColumn, ownCatalogue, planByHandle, planRows, plansForSubs, priceShort, serversOn, subLabels, upgradeDelta, type CompareCell } from './logic';
+import { COMPARE_GROUPS, checkoutPlan, columnMode, comparison, isOwnColumn, ownCatalogue, planByHandle, planRows, plansForSubs, priceShort, serversOn, subLabels, type CompareCell } from './logic';
 import strings from './strings.en.json';
 import type { RawPlan } from './types';
 
@@ -136,33 +136,12 @@ describe('the plan column helpers', () => {
     expect(serversOn(card, [sub({ plan_id: 'pro', plan: { family_id: 'pro' } })])).toBe(0);
     expect(serversOn(card, [sub({ plan_id: 'pro-v2', plan: { family_id: 'pro' } }), sub({ plan_id: 'pro-v1', plan: { family_id: 'pro' } })])).toBe(1);
   });
-  it('"Plans for" offers only the servers that can upgrade now', () => {
+  it('Upgrade a server offers only the servers that can upgrade now', () => {
     const ok = sub();
     expect(plansForSubs([ok, sub({ state: 'held' }), sub({ active_operation_id: 'op-1' }), sub({ paid_through: new Date(Date.now() - 1000).toISOString() })])).toEqual([ok]);
     expect(plansForSubs(undefined)).toEqual([]);
   });
-  it('the upgrade difference comes from the two catalogue prices, only when it is above 0', () => {
-    const cat = [{ id: 'p-small', family: 'small', priceCents: 1200 }];
-    expect(upgradeDelta(sub(), { priceCents: 2900 }, cat)).toBe(1700);
-    expect(upgradeDelta(sub(), { priceCents: 1200 }, cat)).toBeNull();
-    expect(upgradeDelta(sub(), { priceCents: 900 }, cat)).toBeNull();
-    expect(upgradeDelta(sub(), { priceCents: null }, cat)).toBeNull();
-    expect(upgradeDelta(sub({ plan: { family_id: 'small' }, plan_id: 'unknown' }), { priceCents: 2900 }, cat)).toBeNull();
-  });
-  it('the server\'s own price is the catalogue\'s, never its recorded terms', () => {
-    // Recorded $10, its catalogue version $12, the plan $25: the note says +$13, the checkout quote's own arithmetic.
-    const rec = sub({ plan_id: 'p-small', plan: { family_id: 'small', price_cents_per_month: 1000 } });
-    expect(upgradeDelta(rec, { priceCents: 2500 }, [{ id: 'p-small', family: 'small', priceCents: 1200 }])).toBe(1300);
-    // Its version is not on sale: no difference, even with a price on record and another version of the family listed.
-    expect(upgradeDelta(rec, { priceCents: 2500 }, [{ id: 'p-small-v2', family: 'small', priceCents: 1200 }])).toBeNull();
-    expect(upgradeDelta(rec, { priceCents: 2500 }, [])).toBeNull();
-    // plan_id naming a family names no version: no difference, even with one plan of the family listed (the
-    // server may run another version of it, off sale).
-    const fam = sub({ plan_id: 'small', plan: { family_id: 'small', price_cents_per_month: 1000 } });
-    expect(upgradeDelta(fam, { priceCents: 2500 }, [{ id: 'p-small-v2', family: 'small', priceCents: 1500 }])).toBeNull();
-    expect(upgradeDelta(fam, { priceCents: 2500 }, [{ id: 'p-small-v2', family: 'small', priceCents: 1500 }, { id: 'p-small-v3', family: 'small', priceCents: 1600 }])).toBeNull();
-  });
-  it('"Plans for" labels never read the same: a shared name adds the id ending, a shared ending the whole id', () => {
+  it('the server choice\'s labels never read the same: a shared name adds the id ending, a shared ending the whole id', () => {
     const a = { id: 'aaaaaaaaaaaaaaaa11112222', server_name: 'web' };
     const b = { id: 'bbbbbbbbbbbbbbbb11112222', server_name: 'web' };
     const c = { id: 'cccccccccccccccc33334444', server_name: 'web' };
@@ -218,7 +197,6 @@ describe('ownCatalogue: the catalogue entry of the server\'s own plan', () => {
     expect(ownCatalogue(on('pro'), cat)).toBeNull();
     for (const c of cat) expect(isOwnColumn(c, on('pro', 'pro'), cat)).toBe(false);
     expect(columnMode(cat[1]!, on('pro', 'pro'), new Set(), cat)).toBe('notUp');
-    expect(upgradeDelta(on('pro', 'pro'), { priceCents: 9900 }, cat.map((c) => ({ ...c, priceCents: 100 })))).toBeNull();
   });
   it('the version found is of another family than the record says: none', () => {
     expect(ownCatalogue(on('pro', 'pro'), [{ id: 'pro', family: 'other' }])).toBeNull();
@@ -251,8 +229,6 @@ describe('ownCatalogue: the catalogue entry of the server\'s own plan', () => {
     expect(ownCatalogue(on('pro-v1', 'pro'), cat, [v1, { id: 'pro-v1', family_id: 'pro' }])).toBeNull();
     expect(isOwnColumn(cat[0]!, on('pro-v1', 'pro'), cat, [v1, free])).toBe(false);
     expect(columnMode(cat[0]!, on('pro-v1', 'pro'), new Set(['pro-v1']), cat, [v1, free])).toBe('notUp');
-    expect(upgradeDelta(on('pro-v1', 'pro'), { priceCents: 2500 }, cat, [v1])).toBe(1500);
-    expect(upgradeDelta(on('pro-v1', 'pro'), { priceCents: 2500 }, cat, [v1, free])).toBeNull();
   });
 });
 

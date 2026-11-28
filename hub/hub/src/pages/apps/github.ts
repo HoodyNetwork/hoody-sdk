@@ -12,42 +12,13 @@
 //               none: the agent finished without saying, which the card shows as unknown, never as failed.
 import { cleanAlertText } from '@core';
 import { scrubSecrets } from '@kit';
+import type { Repo } from './github-repo';
 
-export interface Repo { owner: string; name: string; ref?: string; path?: string }
-export type Parsed = { ok: true; repo: Repo } | { ok: false };
+export { parseRepo, type Parsed, type Repo } from './github-repo';
+
 export type Result = { kind: 'web'; port: number } | { kind: 'terminal'; terminal: number } | { kind: 'failed'; why: string } | { kind: 'none' };
 
-const MAX_INPUT = 600;
-const MAX_PATH = 400;
 export const WHY_MAX = 300;
-const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-const NAME = /^[A-Za-z0-9._-]{1,100}$/;
-const REF = /^(?![-.])(?!.*\.\.)[A-Za-z0-9._-]{1,100}$/;
-const SEGMENT = /^[A-Za-z0-9._-]{1,100}$/;
-const HEAD = /^(?:https:\/\/)?github\.com\//i;
-
-const NO: Parsed = { ok: false };
-
-export function parseRepo(input: string): Parsed {
-  const s = input.trim();
-  if (!s || s.length > MAX_INPUT || !HEAD.test(s)) return NO;
-  const rest = s.replace(HEAD, '').replace(/\/$/, '');
-  // Only path characters a repository address uses: this refuses sign-ins (@), ports (:), queries, fragments,
-  // percent escapes and spaces in one place.
-  if (!/^[A-Za-z0-9._/-]+$/.test(rest)) return NO;
-  const parts = rest.split('/');
-  const [owner, rawName, tree, ref, ...path] = parts;
-  if (!owner || !rawName || !OWNER.test(owner)) return NO;
-  const name = rawName.endsWith('.git') ? rawName.slice(0, -4) : rawName;
-  if (!NAME.test(name) || name === '.' || name === '..') return NO;
-  if (parts.length === 2) return { ok: true, repo: { owner, name } };
-  if (tree !== 'tree' || !ref || !REF.test(ref) || rawName !== name) return NO;
-  if (!path.length) return { ok: true, repo: { owner, name, ref } };
-  if (path.some((p) => !SEGMENT.test(p) || p === '.' || p === '..')) return NO;
-  const joined = path.join('/');
-  if (joined.length > MAX_PATH) return NO;
-  return { ok: true, repo: { owner, name, ref, path: joined } };
-}
 
 export const cloneUrl = (r: Repo) => `https://github.com/${r.owner}/${r.name}.git`;
 

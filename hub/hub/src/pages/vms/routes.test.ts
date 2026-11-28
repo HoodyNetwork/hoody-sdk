@@ -9,7 +9,7 @@ const VM_HOST = () => portAddress(TARGET.project, TARGET.container, 1, 'vm');
 const kit = Object.entries(routes).filter(([k]) => k !== 'kvmSet');
 
 describe('VM program routes', () => {
-  it('declares the planned routes (29 of the VM program, and the KVM switch of the Hoody API), each once', () => {
+  it('declares the routes (29 of the VM program, and the KVM switch of the Hoody API), each once', () => {
     expect(Object.keys(routes).sort()).toEqual([
       'caps', 'cdChange', 'cdEject', 'consoleWrite', 'dlDelete', 'dlStart', 'dls', 'inventory', 'isoDelete', 'isos', 'kvmSet', 'log', 'osinfo',
       'snapCreate', 'snapDelete', 'snapRestore', 'snaps', 'templates', 'vm', 'vmCreate', 'vmDelete', 'vmForceStop', 'vmKeys', 'vmPause',

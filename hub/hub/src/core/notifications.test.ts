@@ -304,7 +304,7 @@ describe('token sessions and refusals', () => {
 });
 
 describe('readUnreadSince', () => {
-  const wireRow = (i: number) => ({ id: 'n' + i, title: 't' + i, message: 'm', severity: i % 2 ? 'WARNING' : 'LOUD', created_at: 't', is_read: false });
+  const wireRow = (i: number) => ({ id: 'n' + i, title: 't' + i, message: 'm', severity: i % 2 ? 'WARNING' : 'LOUD', created_at: '2026-10-23T08:00:00Z', is_read: false });
   it('pages newest first until older(row), deduping rows that moved between pages', async () => {
     boot();
     onFetch((c) => {

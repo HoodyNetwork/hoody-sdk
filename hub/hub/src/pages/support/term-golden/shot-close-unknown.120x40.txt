@@ -15,7 +15,7 @@ On atlas ▾             │  │   again.
  Tunnels               │   You Nov 2, 2026, 12:00 PM
  Notes                 │   The invoice for October lists Germany, but my billing address is in Austria.
  AI                    │
- VMs                   │  We'll answer here. You'll get a notice when we reply.
+ VMs                   │
                        │
 Account                │
  Plans & Billing       │
@@ -28,8 +28,8 @@ Account                │
  + Rent servers        │
  Guide                 │
 ▌Support               │
-                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  We'll answer here. You'll get a notice when we reply.
                        │  Your reply
                        │  │
                        │

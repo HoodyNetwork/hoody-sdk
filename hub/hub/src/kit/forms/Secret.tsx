@@ -288,6 +288,8 @@ export function SecretField({
     const n = ++attempt.current;
     setTried(null);
     void run().then((a) => {
+      // A written copy is a successful Copy, whichever press it was (the unread box's included).
+      if (a.wrote) onCopy?.();
       if (n !== attempt.current) return;
       setTried(a.wrote ? { n, state: 'copied' } : a.reason === 'refused' ? { n, state: 'failed' } : null);
     });
@@ -353,12 +355,11 @@ export function SecretField({
     if (load) {
       // The exact stored text, whatever the view shows (formatted JSON included).
       tryCopy(async () => ((await copyText(v)) ? { wrote: true } : { wrote: false, reason: 'refused' }));
-      onCopy?.();
       return;
     }
     copiedFor.current = held;
-    copy(format === 'lines' ? items.join('\n') : v);
-    onCopy?.();
+    // onCopy only once the clipboard took it (a refused write is no copy).
+    copy(format === 'lines' ? items.join('\n') : v, onCopy);
   };
 
   const copyWord = copyLabel ?? t('secret.copy');
@@ -459,15 +460,15 @@ export function SecretField({
                 <Button size="sm" variant="ghost" icon={shown ? 'eye-off' : 'eye'} aria-pressed={shown} onPress={toggleShown}>
                   {shown ? t('secret.hideCodes') : t('secret.showCodes')}
                 </Button>
-                <Button size="sm" variant={copyPrimary ? 'primary' : 'secondary'} icon={copied === 'copied' ? 'check' : 'copy'} onPress={doCopy}>
-                  {copied === 'copied' ? t('secret.copied') : copied === 'failed' ? t('secret.copyFailed') : t('secret.copyCodes')}
+                <Button size="sm" variant={copyPrimary ? 'primary' : 'secondary'} icon={copyState === 'copied' ? 'check' : 'copy'} onPress={doCopy}>
+                  {copyState === 'copied' ? t('secret.copied') : copyState === 'failed' ? t('secret.copyFailed') : t('secret.copyCodes')}
                 </Button>
               </>
             ) : (
               <>
                 <IconButton size="sm" icon={shown ? 'eye-off' : 'eye'} label={shown ? hideWord : showWord} aria-pressed={shown} isDisabled={load?.disabled} onPress={toggleShown} />
                 {copyPrimary ? (
-                  <Button size="sm" variant="primary" icon={copied === 'copied' ? 'check' : 'copy'} onPress={doCopy}>
+                  <Button size="sm" variant="primary" icon={copyState === 'copied' ? 'check' : 'copy'} onPress={doCopy}>
                     {copyNow}
                   </Button>
                 ) : (
@@ -576,7 +577,7 @@ export interface SecretInputProps {
   autoFocus?: boolean;
   /** Move focus into the field when `errorMessage` appears (the one field a refusal is about), as TextField's. */
   focusOnError?: boolean;
-  /** false: no Show toggle at all (provider API keys, KA-E). Default true. */
+  /** false: no Show toggle at all (provider API keys). Default true. */
   reveal?: boolean;
   /** A textarea for a secret of several lines (resizable vertically); masked the same way while hidden. */
   multiline?: boolean;
@@ -584,13 +585,42 @@ export interface SecretInputProps {
   rows?: number;
   /** The keyboard a touch device offers ('numeric': digits, e.g. a numbers-only passcode). A hint, never a check. */
   inputMode?: 'numeric' | 'text';
+  /** One small action on the label's line, at its end ("Generate" on a new password). Outside the label, in the tab
+   *  order after it; wraps under the label when the line is short. Only with a visible `label`. */
+  labelAction?: ReactNode;
+  /** The field is wrong without an error line of its own: the sentence that says why stands elsewhere (a band over the
+   *  form), named by `aria-describedby`. Default: invalid while `errorMessage` is set. */
+  isInvalid?: boolean;
+  /** Ids of text outside the field that describes it (a band that names this field's refusal); the field's own
+   *  description and error are added by the kit. */
+  'aria-describedby'?: string;
+  /** A change masks what Show revealed, in the same render, without clearing the value (unlike `resetKey`): the page
+   *  wrote a new value into the field (a generated password) and it must not appear in clear. */
+  maskKey?: unknown;
 }
 
 /** A password-style input for entering a secret (API key, token, password). */
-export function SecretInput({ kind = 'secret', label, description: text, promises, errorMessage, className, value, onChange, placeholder, isDisabled, resetKey, reveal = true, multiline, rows = 4, focusOnError, ...rest }: SecretInputProps) {
+export function SecretInput({ kind = 'secret', label, description: text, promises, errorMessage, className, value, onChange, placeholder, isDisabled, resetKey, reveal = true, multiline, rows = 4, focusOnError, labelAction, isInvalid, maskKey, ...rest }: SecretInputProps) {
   const description = withPromises(text, promises);
   const t = useStrings(strings);
   const [shownState, setShown] = useState(false);
+  // maskKey: a new key hides the value in this very render (state set while rendering re-renders before the commit),
+  // so a value the page wrote is never painted in clear for a frame. Boxed state, not a ref: a render React throws
+  // away drops its state updates, and a ref moved in it would skip the mask on the retry. `remask` also masks the
+  // render that sees the change, whatever happens to the queued update.
+  const [maskSeen, setMaskSeen] = useState<{ key: unknown }>(() => ({ key: maskKey }));
+  const remask = !Object.is(maskSeen.key, maskKey);
+  if (remask) {
+    setMaskSeen({ key: maskKey });
+    if (shownState) setShown(false);
+  }
+  const invalid = isInvalid ?? (errorMessage ? true : undefined);
+  const labelRow = label && (labelAction ? (
+    <div className={s.labelLine}>
+      <Label className={f.label}>{label}</Label>
+      {labelAction}
+    </div>
+  ) : <Label className={f.label}>{label}</Label>);
   const disabled = useFieldLock(isDisabled);
   const fill = FILL[kind];
   // What was shown masks again once cleared (a submit), locked or the tab hidden; derived here too
@@ -599,7 +629,7 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
   const prevValue = useRef(value);
   const ownValue = useRef<string | null>(null);
   const cleared = multiline ? value === '' && prevValue.current !== '' && ownValue.current !== '' : value === '';
-  const shown = shownState && !disabled && !cleared;
+  const shown = shownState && !disabled && !cleared && !remask;
   useEffect(() => {
     if (disabled || cleared) setShown(false);
     // The person's own edit is known only until a value from outside replaces it.
@@ -762,11 +792,11 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
         spellCheck="false"
         isDisabled={disabled}
         isReadOnly={masked}
-        isInvalid={errorMessage ? true : undefined}
-        {...pageErrorProps(errorMessage)}
+        isInvalid={invalid}
+        {...pageErrorProps(invalid)}
         className={cx(f.field, className)}
       >
-        {label && <Label className={f.label}>{label}</Label>}
+        {labelRow}
         <div className={f.control}>
           <TextArea
             ref={area}
@@ -813,11 +843,11 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
       autoComplete={fill.autoComplete}
       spellCheck="false"
       isDisabled={disabled}
-      isInvalid={errorMessage ? true : undefined}
-      {...pageErrorProps(errorMessage)}
+      isInvalid={invalid}
+      {...pageErrorProps(invalid)}
       className={cx(f.field, className)}
     >
-      {label && <Label className={f.label}>{label}</Label>}
+      {labelRow}
       <div className={f.control}>
         <Input ref={line} className={cx(b.box, f.input, f.mono, reveal && s.inputWithAction)} placeholder={placeholder} data-secret-input="" {...fill.hints} />
         {reveal && <IconButton

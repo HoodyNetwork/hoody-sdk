@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "5 saatlik dönem",
+  "rl.window.seven_day": "Haftalık dönem",
+  "rl.window.seven_day_opus": "Haftalık Opus dönemi",
+  "rl.window.seven_day_sonnet": "Haftalık Sonnet dönemi",
+  "rl.window.seven_day_overage_included": "Haftalık Fable dönemi",
+  "rl.window.overage": "Kullanım kredisi",
+  "rl.used": "{{window}} %{{percent}}",
+  "rl.usedResets": "{{window}} %{{percent}}, sıfırlanma: {{at}}",
+  "rl.resets": "{{window}}, sıfırlanma: {{at}}",
+  "rl.usedUp": "{{window}} tükendi",
+  "rl.usedUpResets": "{{window}} tükendi, sıfırlanma: {{at}}"
+}

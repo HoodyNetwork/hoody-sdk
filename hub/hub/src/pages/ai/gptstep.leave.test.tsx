@@ -1,5 +1,5 @@
 // The AI page's ChatGPT step, left while its job runs, reads its cancel's
-// answer, as the kit's ChatGptSetup does. Neither the cancel nor the job's end known: the C9 unknown toast, whose Check
+// answer, as the kit's ChatGptSetup does. Neither the cancel nor the job's end known: the unknown-outcome toast, whose Check
 // again only reads the job's end. A sign-in that won the race re-reads the page, so it shows connected without a reload.
 // Nothing once the scope the step ran in (account, realm, computer) ended.
 import type * as Kit from '@kit';

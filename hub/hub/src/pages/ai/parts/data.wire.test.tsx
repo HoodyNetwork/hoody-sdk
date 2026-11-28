@@ -31,6 +31,8 @@ let gates: Array<Record<string, unknown>> = [];
 let pinned = false;
 let gatesDown = false;
 let sessionsDown = false;
+/** GET /sessions answers the agent's platform login gone (503 restriction_unknown). */
+let sessionsSignedOut = false;
 let tokens = { sessions: 't1', gates: 't1' };
 let changesDelay = 0;
 let sessionsDelay = 0;
@@ -64,6 +66,7 @@ function handle(c: Call): Reply {
   if (pinned && realm === 'all' && (p === '/sessions' || p === '/gates')) return { status: 400, body: { error: 'pinned', code: 'realm_scope_unsupported' } };
   if (p === '/sessions') {
     if (sessionsDown) return { status: 500, body: { error: 'boom', code: 'internal' } };
+    if (sessionsSignedOut) return { status: 503, body: { error: 'platform login gone', code: 'restriction_unknown' } };
     const all = second(c) ? [] : sessions;
     const q = new URL(c.url).searchParams;
     const limit = Number(q.get('limit') || 50), page = Number(q.get('page') || 1);
@@ -123,6 +126,7 @@ beforeEach(() => {
   pinned = false;
   gatesDown = false;
   sessionsDown = false;
+  sessionsSignedOut = false;
   tokens = { sessions: 't1', gates: 't1' };
   changesDelay = 0;
   sessionsDelay = 0;
@@ -739,4 +743,53 @@ describe('the AI page leaves gates page 1 to the shell observer only for the pla
       vi.useRealTimers();
     }
   }, 60_000);
+});
+
+describe('a refresh of loaded pages', () => {
+  it('a failed refresh keeps the loaded rows and reports the sessions read failed', async () => {
+    await mount(R1);
+    expect(got!.rows?.map((r) => r.sid).sort()).toEqual(['s-1', 's-2']);
+    sessionsDown = true;
+    await act(async () => { got!.refetch(); });
+    await flush();
+    expect(got!.rows?.map((r) => r.sid).sort()).toEqual(['s-1', 's-2']);
+    expect(got!.sources.some((x) => x.kind === 'sessions' && x.state === 'failed')).toBe(true);
+  });
+
+  it('in All realms, a same-size refresh that swaps a folder updates the folder options', async () => {
+    sessions = [row('s-1', { cwd: '/home/ada/a' }), row('s-2', { cwd: '/home/ada/b' })];
+    await mount('all');
+    expect([...got!.folders].sort()).toEqual(['/home/ada/a', '/home/ada/b']);
+    sessions = [row('s-1', { cwd: '/home/ada/a' }), row('s-3', { cwd: '/home/ada/c' })];
+    await act(async () => { got!.refetch(); });
+    await flush();
+    expect([...got!.folders].sort()).toEqual(['/home/ada/a', '/home/ada/c']);
+  });
+});
+
+describe('a refresh after a loaded list', () => {
+  it('a failed refresh keeps the rows; the agent\'s login gone keeps none (the sign-in takes the list\'s place)', async () => {
+    await mount(R1);
+    expect(got!.rows?.length).toBe(2);
+    sessionsDown = true;
+    await act(async () => { got!.refetch(); });
+    await flush();
+    expect(got!.error).not.toBeNull();
+    expect(got!.rows?.length).toBe(2);
+    sessionsDown = false;
+    sessionsSignedOut = true;
+    await act(async () => { got!.refetch(); });
+    await flush();
+    expect(got!.error?.code).toBe('restriction_unknown');
+    expect(got!.rows).toBeUndefined();
+    expect(got!.total).toBeNull();
+  });
+});
+
+describe('the folder choices', () => {
+  it('a folder whose name holds a newline is one choice, its own path', async () => {
+    sessions = [row('s-1', { cwd: '/home/ada/a\nb' }), row('s-2', { cwd: '/srv' })];
+    await mount(R1);
+    expect([...got!.folders].sort()).toEqual(['/home/ada/a\nb', '/srv']);
+  });
 });

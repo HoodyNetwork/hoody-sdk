@@ -120,7 +120,7 @@ const scriptAsks = (text: string): boolean => {
     && Object.entries(m).every(([acct, list]) => str(acct, 128) && Array.isArray(list) && list.length <= max && list.every(row));
   return per(o.accounts, SCRIPT_ASKS_MAX, validScriptAsk) && (o.v === 1 || per(o.drafts, DRAFTS_MAX, validDraftRecord));
 };
-// ---- the AI journal (ask/journal: storage.ts, entries.ts, records.ts, leases.ts) ----
+// ---- the AI journal (ask/journal: storage.ts, entries.ts, records.ts; the lease id store's adapter is journal/testing.ts) ----
 // Each key is a core kit-io `partitioned()` document, {v: 1, a: {<account id>: value}}. The values hold identities
 // only (handles, realm and session ids, request keys, phases, times): never a prompt, a reply or a hash of one.
 /** A partitioned document of an account-scoped key, every account's value passing `value`. */
@@ -169,7 +169,7 @@ const aiEntry = (name: string, v: unknown): boolean => isObj(v) && only(v, ['k',
 const aiRequests = (text: string): boolean => partitionedDoc(text, (m) => isObj(m) && Object.keys(m).length <= 1024 && Object.entries(m).every(([name, e]) => aiEntry(name, e)), rowHandles);
 /** A lease's name, "<h>:<sid>": a handle and a session id may each hold ':', so any split that gives both is the name. */
 const leaseName = (name: string): boolean => { for (let at = name.indexOf(':'); at >= 0; at = name.indexOf(':', at + 1)) if (okHandle(name.slice(0, at)) && seg(name.slice(at + 1))) return true; return false; };
-/** hub_ai_lease_v1: {"<h>:<sid>": lease id} (leases.ts). */
+/** hub_ai_lease_v1: {"<h>:<sid>": lease id} (a store kept for reading only; journal/testing.ts Leases). */
 const aiLeases = (text: string): boolean => partitionedDoc(text, (m) => isObj(m) && Object.keys(m).length <= 1024
   && Object.entries(m).every(([name, id]) => typeof id === 'string' && AI_ID.test(id) && leaseName(name)), leaseHandles);
 /** The journal's own fields on a record (records.ts JRec); every other field is the dock record's (logic.ts AskRecord). */

@@ -1,7 +1,7 @@
 // Bots, a fresh key's codes in the terminal: the code with the key is drawn only after Show, and hides again by the
 // rules a SecretField follows here (kit useRevealGuard): when the terminal loses focus (focus reporting, the renderer's
-// "blur"), and when no key is pressed for the reveal idle time. It used to hide only on the host's visibility change,
-// which a terminal never sends, so a scannable key stayed on screen.
+// "blur"), and when no key is pressed for the reveal idle time (a terminal never sends a visibility
+// change, so that alone would leave a scannable key on screen).
 import { afterEach, expect, test } from 'bun:test';
 import '../../../term/env/router-globals';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

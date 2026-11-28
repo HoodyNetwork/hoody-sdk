@@ -5,14 +5,16 @@
 //
 // Steps: vite build with vite.single.config.mts (one JS chunk, one CSS file, the upload worker inline) into a stage
 // folder, then this script writes dist/hub-single/hoody-hub.html with
-//   - a meta Content-Security-Policy carrying the sha256 of every inline script and style (no 'unsafe-inline');
+//   - a meta Content-Security-Policy carrying the sha256 of every inline script and style (no 'unsafe-inline'), with
+//     the plain-http loopback sources only when shared.js lists an alternative Hoody (listsAlternative);
 //   - first the memory-only guard for a page opened as a file (src/standalone/fileMemory.ts: on file:// nothing is
 //     stored on the computer), then
 //   - the auth scripts the served Hub loads from /auth/ inline, in their served order: fouc.js, shared.js, then the two
 //     the Hub needs that the served page loads on demand (token-auth.js, hub-boot-token.js). Each goes through Bun's
 //     transpiler first (no comments, no spare white space; `'use strict'` kept by keepStrict), as the API does for the
 //     copies it serves: the source comments name server files and are over half of these scripts;
-//   - the Hub fonts (hub-fonts.css with each woff2 as a data: URL) and the icon as data: URLs;
+//   - the Hub fonts (hub-fonts.css with each woff2 as a data: URL) and the icons (SVG, and the 96 px PNG the page's
+//     browser alerts carry) as data: URLs;
 //   - the CSS as one <style>, the bundle as one <script type="module">, each voice worklet as a blob: URL made in the page;
 //   - one comment after the CSP meta with the notices the file must carry (noticeFiles): the package's
 //     THIRD-PARTY-NOTICES.md beside hub/ (what the file bundles, the MIT and ISC texts), the Apache License 2.0 and the
@@ -24,17 +26,32 @@
 // The served build (hub:build) is separate and unchanged.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fixtureScanProblems, scanFixtureMarkers } from '../e2e-live/fixture-markers';
-import { API_ROOT, HUB, parseArgs, runTool, str } from './lib';
+import { API_ROOT, HUB, cacheBase, parseArgs, runTool, str } from './lib';
 
 const PUBLIC_AUTH = path.join(API_ROOT, 'public', 'auth');
 const OUT_DIR = path.join(API_ROOT, 'dist', 'hub-single');
-const STAGE = path.join(OUT_DIR, '.stage');
-/** The file must stay usable as a package asset: about 9 MB today. */
-export { SIZE_BUDGET, INLINE_SCRIPTS, rawTextProblem, inlineFonts, buildCsp, assemble, externalRefs, minifyPlainCss, keepStrict, type Assembled } from './build-single-assemble';
-import { SIZE_BUDGET, INLINE_SCRIPTS, FONT_LICENSES, assemble, inlineFonts, keepStrict, minifyPlainCss } from './build-single-assemble';
+
+/**
+ * Where one build stages vite's output and keeps vite's cache. The stage is this invocation's own (a fresh
+ * `<outDir>/.stage-XXXXXX`, removed by `done()` after assembly): vite empties its outDir, so two builds sharing one stage
+ * (the docs say the build takes no lock) would read each other's half-written assets. HUB_SINGLE_STAGE names a stage
+ * instead (kept: the caller owns it). The cache defaults through cacheBase, never into a node_modules outside the repo.
+ */
+export function singleBuildPlaces(env: Readonly<Record<string, string | undefined>> = process.env, outDir: string = OUT_DIR, root: string = API_ROOT): { stage: string; cacheDir: string; done: () => void } {
+  const cacheDir = env.HUB_CACHE_DIR ?? cacheBase('.vite-hub-single', root);
+  if (env.HUB_SINGLE_STAGE) return { stage: env.HUB_SINGLE_STAGE, cacheDir, done: () => {} };
+  fs.mkdirSync(outDir, { recursive: true });
+  const stage = fs.mkdtempSync(path.join(outDir, '.stage-'));
+  return { stage, cacheDir, done: () => { fs.rmSync(stage, { recursive: true, force: true }); } };
+}
+/** The file must stay usable as a package asset (the limit and today's size: build-single-assemble.ts). */
+export { SIZE_BUDGET, INLINE_SCRIPTS, rawTextProblem, inlineFonts, buildCsp, listsAlternative, assemble, externalRefs, minifyPlainCss, keepStrict, type Assembled } from './build-single-assemble';
+import { SIZE_BUDGET, INLINE_SCRIPTS, FONT_LICENSES, assemble, inlineFonts, keepStrict, languageBlocks, listsAlternative, minifyPlainCss, type LanguageEncoding } from './build-single-assemble';
+import { languageTables, languageTags } from './lang-tables';
 
 /** The notices the file carries, as [name shown in the file, path]: the package's THIRD-PARTY-NOTICES.md (hub/ sits in
  *  the hoody-sdk package, so it is one level up), the Hub's LICENSE (Apache-2.0, also the text for its Apache-2.0
@@ -54,6 +71,27 @@ function walk(dir: string): string[] {
   });
 }
 
+/**
+ * What the package's release scan finds in the assembled file, where that scan is present: one line per finding, []
+ * when it is clean, null where it is not present (a Hub built outside the SDK package). The scan reads the language blocks as the text inside them. Host names of a build that is
+ * not a release are not counted.
+ */
+export async function releaseScanProblems(html: string, packageRoot = path.join(API_ROOT, '..')): Promise<string[] | null> {
+  const scanner = path.join(packageRoot, 'scripts', 'release', 'scan-tree.ts');
+  if (!fs.existsSync(scanner)) return null;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-single-scan-'));
+  const file = path.join(dir, 'hoody-hub.html');
+  try {
+    fs.writeFileSync(file, html);
+    const mod = (await import(scanner)) as { scanTree: (o: { root: string; sidecarRoot: string; inventory: string[] }) => { findings: Array<{ line: number; category: string; pattern: string; fingerprint: string }> } };
+    const found = mod.scanTree({ root: dir, sidecarRoot: packageRoot, inventory: ['hoody-hub.html'] }).findings;
+    return found.filter((f) => f.category !== 'dev-domain').map((f) => `line ${f.line}: ${f.category} ${f.pattern} #${f.fingerprint}`);
+  } finally {
+    fs.unlinkSync(file);
+    fs.rmdirSync(dir);
+  }
+}
+
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
   if (args.api !== undefined) {
@@ -61,16 +99,37 @@ async function main(): Promise<number> {
     return 2;
   }
   const out = path.resolve(str(args.out) ?? path.join(OUT_DIR, 'hoody-hub.html'));
-  const stage = process.env.HUB_SINGLE_STAGE ?? STAGE;
+  return runSingleBuild(out, args);
+}
 
-  // NODE_ENV production, always (the API's .env sets development; see build.ts).
-  const code = await runTool('vite', ['build', '--config', path.join(HUB, 'vite.single.config.mts'), '--logLevel', 'warn'], {
-    HUB_CACHE_DIR: process.env.HUB_CACHE_DIR ?? path.join(API_ROOT, 'node_modules', '.vite-hub-single'),
+/** The two steps of one build: vite into the build's own stage, then the assembly of the file from that stage. */
+export interface SingleBuildSteps {
+  vite: (stage: string, cacheDir: string) => Promise<number>;
+  assemble: (out: string, stage: string, args: ReturnType<typeof parseArgs>) => Promise<number>;
+}
+const STEPS: SingleBuildSteps = {
+  // NODE_ENV production, always (an inherited development value is overridden; see build.ts).
+  vite: (stage, cacheDir) => runTool('vite', ['build', '--config', path.join(HUB, 'vite.single.config.mts'), '--logLevel', 'warn'], {
+    HUB_CACHE_DIR: cacheDir,
     HUB_SINGLE_STAGE: stage,
     NODE_ENV: 'production',
-  });
-  if (code !== 0) return code;
+  }),
+  assemble: (out, stage, args) => assembleFrom(out, stage, args),
+};
 
+/** One build: its own stage (singleBuildPlaces), vite into it, the assembly from it, and the stage removed whatever
+ *  happened (a failed vite or a throwing assembly too). `steps` and `places` are seams for tests. */
+export async function runSingleBuild(out: string, args: ReturnType<typeof parseArgs>, steps: SingleBuildSteps = STEPS, places: ReturnType<typeof singleBuildPlaces> = singleBuildPlaces()): Promise<number> {
+  try {
+    const code = await steps.vite(places.stage, places.cacheDir);
+    if (code !== 0) return code;
+    return await steps.assemble(out, places.stage, args);
+  } finally {
+    places.done();
+  }
+}
+
+async function assembleFrom(out: string, stage: string, args: ReturnType<typeof parseArgs>): Promise<number> {
   const htmlPath = path.join(stage, 'src', 'standalone', 'hub.html');
   const assets = new Map<string, string>();
   for (const f of walk(path.join(stage, 'assets'))) assets.set(path.basename(f), fs.readFileSync(f, 'utf8'));
@@ -83,27 +142,54 @@ async function main(): Promise<number> {
     if ('problem' in kept) minifyProblems.push(kept.problem);
     return [n, 'text' in kept ? kept.text : src] as const;
   });
+  // Whether the file lists an alternative Hoody (shared.js as written, not its minified copy): only then does the CSP
+  // carry the plain-http loopback sources a link may choose.
+  const listed = listsAlternative(fs.readFileSync(path.join(PUBLIC_AUTH, 'shared.js'), 'utf8'));
   const fontsCss = inlineFonts(minifyPlainCss(fs.readFileSync(path.join(PUBLIC_AUTH, 'hub-fonts.css'), 'utf8')), (rel) => fs.readFileSync(path.join(PUBLIC_AUTH, rel)));
   const files = noticeFiles();
   // A missing file is read as empty, which assemble() refuses by name; its path is named here.
   const noticeProblems = files.filter(([, file]) => !fs.existsSync(file)).map(([, file]) => `notices: ${file} not found`);
   const notices = files.map(([name, file]) => [name, fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''] as const);
+  // Every translation on disk, as data blocks: the keys once, then each language's values (src/standalone/language.ts
+  // decodes the keys and the chosen language).
+  // --languages none leaves them out (an English-only file).
+  const how = str(args.languages) ?? 'gzip';
+  if (how !== 'gzip' && how !== 'none') {
+    console.error('hub:build-single: --languages takes gzip or none');
+    return 2;
+  }
+  const src = path.join(HUB, 'src');
+  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(languageTables(src, tag))] as const);
+  const blocks = languageBlocks(tongues, 'gzip' satisfies LanguageEncoding, (text) => zlib.gzipSync(text, { level: 9, memLevel: 9 }));
   const { html, problems } = assemble({
     stageHtml: fs.readFileSync(htmlPath, 'utf8'),
     assets,
     scripts,
     fontsCss,
     faviconSvg: fs.readFileSync(path.join(PUBLIC_AUTH, 'favicon.svg')),
+    faviconPng: fs.readFileSync(path.join(PUBLIC_AUTH, 'favicon-96x96.png')),
+    loopback: 'alt' in listed && listed.alt,
     notices,
+    languages: blocks.html,
   });
+  problems.push(...blocks.problems);
   problems.push(...minifyProblems);
+  if ('problem' in listed) problems.push(listed.problem);
   problems.push(...noticeProblems);
-  // The bundle's own files (the scan counts .js files) and the assembled page, which also holds the inline auth scripts.
-  problems.push(...fixtureScanProblems(scanFixtureMarkers([...assets, [path.basename(out), html]])));
+  // The bundle's own files (the scan counts .js files), the assembled page, which also holds the inline auth scripts,
+  // and each language's tables as text (in the page they are compressed, which a pattern cannot read).
+  problems.push(...fixtureScanProblems(scanFixtureMarkers([...assets, [path.basename(out), html], ...tongues.map(([tag, json]) => [`languages.${tag}.json`, json] as const)])));
   const bytes = Buffer.byteLength(html, 'utf8');
   if (bytes > SIZE_BUDGET) problems.push(`${bytes} bytes, over the ${SIZE_BUDGET} budget`);
   if (problems.length > 0) {
     console.error(`hub:build-single: refused:\n  ${problems.join('\n  ')}`);
+    return 1;
+  }
+  // The release's own scan, now, on the file as it will ship: a finding shows at build time, not at publish.
+  const leaks = await releaseScanProblems(html);
+  if (leaks === null) console.log('hub:build-single: release scan not run (its scanner is not beside this Hub)');
+  else if (leaks.length > 0) {
+    console.error(`hub:build-single: refused by the release scan:\n  ${leaks.join('\n  ')}`);
     return 1;
   }
   fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -1,0 +1,23 @@
+{
+  "sj.list": "Job shell",
+  "sj.unnamed": "Job shell",
+  "sj.startedNow": "Berjalan · baru saja dimulai",
+  "sj.running_other": "Berjalan selama {{count}} menit",
+  "sj.maybeRunning": "Mungkin masih berjalan",
+  "sj.ended": "Berakhir",
+  "sj.notListed": "Sudah tidak tercantum",
+  "sj.stops": "Berhenti saat Anda memilih Hentikan di chat ini",
+  "sj.stop": "Hentikan",
+  "sj.stopJob": "Hentikan {{name}}",
+  "sj.stopping": "Menghentikan...",
+  "sj.stopped": "Berhenti",
+  "sj.notRunning": "Saat ini tidak berjalan",
+  "sj.stillRunning": "Masih berjalan karena gagal dihentikan",
+  "sj.unsafe": "Tidak dihentikan karena agen tidak dapat menangani tugas ini dengan aman",
+  "sj.notSent": "Tak dikirim, tak ada yang dihentikan",
+  "sj.gone": "Tugas ini sudah tidak ada",
+  "sj.unknown": "Tindakan ini mungkin berhasil.",
+  "sj.checking": "Memeriksa...",
+  "sj.checkAgain": "Periksa lagi",
+  "sj.checkHint": "Memeriksa hasil tanpa pernah mengirim ulang."
+}

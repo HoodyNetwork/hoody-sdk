@@ -1,0 +1,11 @@
+{
+  "title": "Computerauswahl",
+  "picked": "Beispielcomputer",
+  "none": "Beispielcomputer, noch keiner ausgewählt",
+  "loading": "Beispielcomputer, Liste wird geladen",
+  "long": "Beispielcomputer mit langem Realm-Namen",
+  "running": "Läuft",
+  "stopped": "Gestoppt",
+  "paused": "Pausiert",
+  "startFirst": "Zum Auswählen erst starten"
+}

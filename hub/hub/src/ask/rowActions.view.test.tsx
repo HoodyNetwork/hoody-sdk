@@ -63,7 +63,7 @@ describe('a queued follow-up, drawn from the real adapter', () => {
   ])('wd %s: its own words, no Edit or Remove', (wd, key) => {
     expect(noteOf(q({ wd }))).toEqual({ note: S[key], actions: undefined });
   });
-  it('wd unknown: its words and Check again only (C9: a read, never another take-back); it counts as something Check can read', () => {
+  it('wd unknown: its words and Check again only (a read, never another take-back); it counts as something Check can read', () => {
     expect(noteOf(q({ wd: 'unknown' }))).toEqual({ note: S['ask.withdrawUnknown'], actions: ['check'] });
     expect(S['ask.withdrawUnknown'], 'the words do not repeat the button').not.toMatch(/check/i);
     const f = (m: C.UserMsg) => checkableRows({ [m.id]: m });

@@ -59,7 +59,7 @@ for (const [label, size, touch] of [
         // A search: every kind's hits and the search sources, each in a card on the same edges.
         if (kind === 'all') await d.getByRole('searchbox').fill('jupyter');
         const body = d.getByRole('region', { name: S['browse.tab.' + kind], exact: true });
-        await expect(body.getByRole('row').first()).toBeVisible();
+        await expect(body.getByRole('row').first()).toBeVisible(); // reason: any row proves this tab's list drew; which one is first does not matter
         // The apps' cards come as the agents' check answers: wait for the second card (Not listed?).
         if (kind === 'apps') await expect(body.locator('section').nth(1)).toBeVisible();
         // Every source has answered: no chip still searching.

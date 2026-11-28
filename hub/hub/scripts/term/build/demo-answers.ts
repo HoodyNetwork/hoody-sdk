@@ -169,7 +169,7 @@ function projectRules(_now: number, p: string) {
 function serverCommands(_now: number, p: string) {
   const id = segOf(p, 2);
   const name = id === N12 ? 'n12' : id === FRA7 ? 'fra-7' : id === ASH3 ? 'ash-3' : null;
-  return name ? { commands: [], server_info: { id, name, is_ready: true, rental_status: 'active' } } : undefined;
+  return name ? { commands: [], server_info: { id, name, is_ready: true, rental_status: 'rented' } } : undefined;
 }
 /** A server's live usage (GET /rentals/:id/runtime; ServerDetail.logic.ts runtimeOf): n12 is a whole bare-metal
  *  server (scope server), fra-7 and the free ash-3 are slices (scope subserver). Sizes are each server's listed specs. */
@@ -235,7 +235,7 @@ const noticeSummary = (now: number) => ({ unread_count: 0, is_capped: false, unr
 // the API checks it: its spelling (4 to 20 lowercase letters or digits, single hyphens between), a few of the words it
 // keeps back, and the codes that exist (the sample account's own: the recorded /referrals/me lists them).
 export const DEMO_REFERRAL_CODES: readonly string[] = ['k7m2q9xa', 'maya-builds'];
-// Each word kept back is matched as the API matches that word, against the code's comparison forms: as written, without
+// Each word kept back is matched against the code's comparison forms: as written, without
 // its trailing digits, with its digits read as letters (0 o, 1 i, 3 e, 4 a, 5 s, 7 t, 8 b), and both; for the whole
 // code, its hyphens removed. Two kinds:
 //   - refused anywhere in the code: 'staffordshire', 'ho-ody-fan' and 's7aff-fan' are kept back;
@@ -1098,29 +1098,29 @@ type DemoBlock =
 type DemoChatMessage = readonly [role: 'user' | 'assistant', blocks: readonly DemoBlock[]];
 interface DemoChat { id: string; name?: string; cwd: string; agoMin: number; acp?: true; fromBot?: true; gate?: true; messages: readonly DemoChatMessage[] }
 const say = (text: string): DemoBlock => ({ kind: 'text', text });
-const use = (tool_id: string, tool_name: string, input: Record<string, unknown>): DemoBlock => ({ kind: 'tool_use', tool_id, tool_name, input });
+const call = (tool_id: string, tool_name: string, input: Record<string, unknown>): DemoBlock => ({ kind: 'tool_use', tool_id, tool_name, input });
 const got = (tool_id: string, output: string, is_error = false): DemoBlock => ({ kind: 'tool_result', tool_id, output, is_error });
 export const DEMO_WAIT_ASK = 'Deploy the shop to the staging site and send me its address.';
 export const DEMO_CHATS: readonly DemoChat[] = [
   { id: 's-today', cwd: '/home/ada/projects/shop', agoMin: 2, messages: [
     ['user', [say('Fix the failing checkout tests')]],
-    ['assistant', [say('I will run the checkout tests first.'), use('tu-1', 'bash', { command: 'npm test -- checkout' })]],
+    ['assistant', [say('I will run the checkout tests first.'), call('tu-1', 'bash', { command: 'npm test -- checkout' })]],
     ['user', [got('tu-1', 'Tests: 2 failed, 12 passed, 14 total\n  x total rounds the tax once\n  x discount and tax together', true)]],
     ['assistant', [say('Both failures round the tax on every line instead of once on the total. I changed that and ran the tests again.'),
-      use('tu-2', 'edit_file', { path: 'src/cart/total.ts', old_string: 'lines.reduce((sum, l) => sum + round(l.price * TAX), 0)', new_string: 'round(lines.reduce((sum, l) => sum + l.price, 0) * TAX)' }),
-      use('tu-3', 'bash', { command: 'npm test -- checkout' })]],
+      call('tu-2', 'edit_file', { path: 'src/cart/total.ts', old_string: 'lines.reduce((sum, l) => sum + round(l.price * TAX), 0)', new_string: 'round(lines.reduce((sum, l) => sum + l.price, 0) * TAX)' }),
+      call('tu-3', 'bash', { command: 'npm test -- checkout' })]],
     ['user', [got('tu-2', 'Edited src/cart/total.ts'), got('tu-3', 'Tests: 14 passed, 14 total')]],
     ['assistant', [say('All 14 checkout tests pass now. The tax is rounded once, on the order total (src/cart/total.ts).')]],
   ] },
   { id: 's-claude', cwd: '/home/ada', agoMin: 3 * 60, acp: true, messages: [
     ['user', [say('Review the release notes')]],
-    ['assistant', [use('tu-1', 'read_file', { path: 'notes/release-1.4.md' })]],
+    ['assistant', [call('tu-1', 'read_file', { path: 'notes/release-1.4.md' })]],
     ['user', [got('tu-1', DEMO_FILE_TEXT['release-1.4.md']!)]],
     ['assistant', [say('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow checkout on phones (for example "checkout loads twice as fast").')]],
   ] },
   { id: 's-wait', name: 'Deploy the staging site', cwd: '/home/ada/projects/shop', agoMin: 40 * 24 * 60, gate: true, messages: [
     ['user', [say(DEMO_WAIT_ASK)]],
-    ['assistant', [say('I will build the shop first, then deploy it.'), use('tu-1', 'bash', { command: 'npm run build' })]],
+    ['assistant', [say('I will build the shop first, then deploy it.'), call('tu-1', 'bash', { command: 'npm run build' })]],
     ['user', [got('tu-1', 'Build finished in 41 s.')]],
     ['assistant', [say('The build passed. Deploying to staging needs your OK.')]],
   ] },

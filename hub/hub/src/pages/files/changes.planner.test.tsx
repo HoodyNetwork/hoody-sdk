@@ -1,4 +1,4 @@
-// Vitest: the delete planner's own rules, with its reads and sends stubbed (C9). One confirmed
+// Vitest: the delete planner's own rules, with its reads and sends stubbed. One confirmed
 // plan sends once: after a partial run nothing is sent again from the same dialog; the sent plan stays frozen when a
 // later read changes or fails; a delete still held on an item shows that outcome instead of a plan; and a dialog
 // whose changes were turned off while open keeps Delete off. The Shared folders switch is on, so the planner reads

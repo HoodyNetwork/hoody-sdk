@@ -13,6 +13,7 @@ import { cx } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { Icon } from '../icons';
 import { FaqLink, type FaqItem } from '../layouts/Faq';
+import { HUB_SOURCE_LANGUAGE, hubLanguage } from '../lang';
 import { useStrings } from '../strings';
 import { useIsPhone } from './shared';
 import strings from './InfoTip.strings.en.json';
@@ -58,7 +59,8 @@ export function plainText(node: ReactNode): string {
 }
 
 export function InfoTip({ text, subject, faq, children, name: termName, link }: InfoTipProps) {
-  if (import.meta.env.DEV && text.length > INFO_TIP_MAX) {
+  // The limit is on the English a page writes; a translation of it may run longer.
+  if (import.meta.env.DEV && hubLanguage() === HUB_SOURCE_LANGUAGE && text.length > INFO_TIP_MAX) {
     throw new Error(`hub InfoTip: the text for "${subject}" is ${text.length} characters; an InfoTip takes at most ${INFO_TIP_MAX}`);
   }
   const t = useStrings(strings);

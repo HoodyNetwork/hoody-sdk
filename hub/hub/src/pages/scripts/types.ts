@@ -115,7 +115,7 @@ export interface CompScripts {
   /** Idea records by path; null = ownership could not be read (unknown, never "unmanaged"). */
   instances: Record<string, Instance> | null;
   /** With instances null, why: the read is still going, or it failed with this kind (core/source SourceErrorKind) and this
-   *  rejection (its Details, conformance.errors E1). Unset = read. */
+   *  rejection (its Details). Unset = read. */
   ownerRead?: { k: 'reading' } | { k: 'failed'; kind: string; error: unknown };
   aliases: Alias[];
   /** False when the links could not be read at all (unset counts as read): then no link is known to exist or not. */

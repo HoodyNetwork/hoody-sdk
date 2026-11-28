@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
 import page from '../page';
 import strings from '../strings.en.json';
+import '../testWaits';
 
 const CSS = fs.readFileSync(path.join(__dirname, 'home.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const block = (sel: string) => {

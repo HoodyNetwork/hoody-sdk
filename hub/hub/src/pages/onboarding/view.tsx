@@ -1,9 +1,9 @@
-// Onboarding: a new account's loading screen. The kit LoadScreen draws it; this view only says what the reads proved
-// (logic.ts stageOf / stepsOf) and offers the way out. It never traps: Skip is always there, and when the computer runs
-// the one accent button opens it. It sends nothing; a state that needs the person hands over to Home, which holds the
-// action.
-import { useCan } from '@core';
-import { Band, CanvasPage, CHAT_SLOTS, ChatNames, ItemList, LinkButton, LoadScreen, TextButton, usePageLink, useStrings, type IconName, type ItemProps, type LoadCard, type LoadStage, type PageLink } from '@kit';
+// Onboarding: a new account's setup page ("Getting started"). The kit LoadScreen's tour variant draws it;
+// this view only says what the reads proved (logic.ts stageOf / stepsOf) and offers the way out. It never traps: Skip
+// is always there, and when the computer runs the one accent button opens it. Setup sends nothing; a state that needs
+// the person hands over to Home, which holds the action. The optional questions are the only writes (ask.ts).
+import { proxyDomain, useCan } from '@core';
+import { Band, CanvasPage, CHAT_SLOTS, ChatNames, LinkButton, LoadScreen, TextButton, usePageLink, useStrings, type IconName, type LoadStage, type LoadTopic, type PageLink, type TourAction, type TourChip, type TourTile } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { useAsking } from './ask';
 import { useAskBlock } from './askCard';
@@ -15,27 +15,41 @@ import { links as keys } from '../keys/links';
 import { links as programs } from '../programs/links';
 import { links as support } from '../support/links';
 import { useOnboarding } from './data';
-import { CARDS, endLine, nextActions, pollDelay, shownSteps, stageOf, waitNote, type CardId, type NextId, type Stage } from './logic';
+import { CARDS, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, hazardOf, nextActions, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, waitNote, type CardId, type NextId, type Stage } from './logic';
 import strings from './strings.en.json';
+
+type Key = keyof typeof strings;
 
 const CARD_ICON: Readonly<Record<CardId, IconName>> = {
   computers: 'computer',
-  programs: 'link',
+  programs: 'hoody-services',
   files: 'files',
-  agent: 'hoody-ai-agent',
+  agent: 'sparkle',
   bots: 'bot',
-  scripts: 'schedules',
+  scripts: 'scripts',
   realms: 'realm',
   keys: 'key',
 };
 
+/** The two chips of each topic's picture: what the idea plugs into the computer. */
+const CARD_CHIPS = {
+  computers: [{ label: 'tour.terminal', icon: 'terminal' }, { label: 'tour.desktop', icon: 'display' }],
+  programs: [{ label: 'tour.webApp', icon: 'hoody-services' }, { label: 'tour.webLink', icon: 'link' }],
+  files: [{ label: 'tour.upload', icon: 'upload' }, { label: 'tour.download', icon: 'download' }],
+  agent: [{ label: 'card.agent', icon: 'hoody-ai-agent' }, { label: 'card.files', icon: 'files' }],
+  bots: [{ label: 'card.bots', icon: 'bot' }, { label: 'tour.telegram', icon: 'telegram' }],
+  scripts: [{ label: 'tour.script', icon: 'terminal' }, { label: 'tour.schedule', icon: 'schedules' }],
+  realms: [{ label: 'tour.realm', icon: 'realm' }, { label: 'tour.project', icon: 'files' }],
+  keys: [{ label: 'tour.apiKey', icon: 'key' }, { label: 'tour.permissions', icon: 'lock' }],
+} as const satisfies Record<CardId, readonly { label: Key; icon: IconName }[]>;
+
 const NEXT_ICON: Readonly<Record<NextId, IconName>> = {
-  program: 'hoody-services',
+  program: 'programs',
   bot: 'bot',
-  chat: 'hoody-bots',
-  terminal: 'computer',
+  chat: 'telegram',
+  terminal: 'terminal',
   key: 'key',
-  guide: 'hoody-docs',
+  guide: 'guide',
 };
 
 export default function OnboardingPage() {
@@ -44,9 +58,10 @@ export default function OnboardingPage() {
   const stage = stageOf(reads);
   const [polls, setPolls] = useState(0);
   // The count is of reads that changed nothing: a stage that moved starts its own wait (5 s reads again, no "slow" note).
-  const [counted, setCounted] = useState(stage.kind);
-  if (counted !== stage.kind) {
-    setCounted(stage.kind);
+  const moved = stage.kind === 'making' ? `making.${stage.computer.work ?? 'start'}.${stage.computer.id}` : stage.kind;
+  const [counted, setCounted] = useState(moved);
+  if (counted !== moved) {
+    setCounted(moved);
     setPolls(0);
   }
 
@@ -68,16 +83,40 @@ export default function OnboardingPage() {
   // A page this load does not serve gets no button.
   const to = (link: PageLink | null, hubPath: string): string | null => (link ? hubPath : null);
 
-  const stages: LoadStage[] = shownSteps(stage, polls).map((x) => ({ id: x.id, state: x.state, label: t(`step.${x.id}`) }));
-  const items = useMemo<LoadCard[]>(
-    () => CARDS.map((id) => ({ id, icon: CARD_ICON[id], title: t(`card.${id}`), body: id === 'bots' ? <ChatNames text={t('card.bots.body', CHAT_SLOTS)} /> : t(`card.${id}.body`) })),
-    [t],
+  const steps = shownSteps(stage, polls);
+  const stages: LoadStage[] = steps.map((x) => ({ id: x.id, state: x.state, label: t(`step.${x.id}`) }));
+  const hazard = hazardOf(stage);
+
+  // The optional questions, in the card: before the buttons while setup runs, after them otherwise; folded at Ready.
+  const asking = useAsking(stage.kind === 'ready');
+  const firstGoal = asking.saved.get('first_goal');
+  const picks = useMemo(() => (firstGoal?.state === 'answered' ? firstGoal.options : []), [firstGoal]);
+  const order = useMemo(() => promoted<CardId>(CARDS, picks, FIRST_GOAL_TOPICS), [picks]);
+
+  const exampleHost = programsExampleHost(proxyDomain());
+  const topics = useMemo<LoadTopic[]>(
+    () =>
+      CARDS.map((id) => ({
+        id,
+        icon: CARD_ICON[id],
+        title: t(`card.${id}`),
+        body: id === 'bots' ? <ChatNames text={t('card.bots.body', CHAT_SLOTS)} /> : t(`card.${id}.body`),
+        chips: CARD_CHIPS[id].map(
+          (c, i): TourChip => ({
+            // The chat-app chip's ChatNames draws its own mark: no second icon beside it.
+            ...(c.label === 'tour.telegram' ? {} : { icon: c.icon }),
+            label: c.label === 'tour.telegram' ? <ChatNames text={t('tour.telegram', CHAT_SLOTS)} /> : t(c.label),
+            ...(id === 'programs' && i === 1 && exampleHost ? { detail: exampleHost } : {}),
+          }),
+        ),
+      })),
+    [t, exampleHost],
   );
 
-  // The last screen: what to do next, each a link into the page that holds it. The tour itself sends nothing.
+  // What next: only once the computer runs, each a link into the page that holds it. The tour itself sends nothing.
   const links: Readonly<Record<string, PageLink | null>> = { computers: computersLink, guide: guideLink, bots: usePageLink('bots'), programs: usePageLink('programs'), keys: usePageLink('keys') };
   const account = useCan('account');
-  const nextIds = nextActions({ stage, served: (p) => !!links[p], account });
+  const nextIds = promoted<NextId>(nextActions({ stage, served: (p) => !!links[p], account }), picks, FIRST_GOAL_NEXT);
   const nextHref: Readonly<Record<NextId, string>> = {
     program: programs.list,
     bot: bots.newBot(),
@@ -86,14 +125,18 @@ export default function OnboardingPage() {
     key: keys.create,
     guide: guide.guide,
   };
-  const nextItems: ItemProps[] = nextIds.map((id) => ({ id, leading: NEXT_ICON[id], title: t(`next.${id}`), href: nextHref[id] }));
+  const nextItems: TourAction[] = nextIds.map((id) => ({
+    id,
+    icon: NEXT_ICON[id],
+    label: t(`next.${id}`),
+    href: nextHref[id],
+    ...(id === 'chat' ? { description: <ChatNames text={t('tour.telegram', CHAT_SLOTS)} /> } : {}),
+  }));
 
-  // The optional questions: last in the card, under the buttons, so they never move or hold the way out.
-  const asking = useAsking();
-  const ask = useAskBlock(asking, { accent: !((stage.kind === 'ready' || stage.kind === 'failed') && computersLink), aiServed: !!usePageLink('ai') });
+  const settled = stage.kind === 'ready';
+  const ask = useAskBlock(asking, { accent: !((settled || stage.kind === 'failed') && computersLink) });
 
   const note = waitNote(stage, polls);
-  const line = endLine(stage);
   const helpHref = to(supportLink, support.list);
   const again = () => {
     setPolls(0);
@@ -108,43 +151,64 @@ export default function OnboardingPage() {
       <Band tone="warn" error={staleError} actions={<TextButton onPress={again}>{t('note.again')}</TextButton>}>
         {t('note.stale')}
       </Band>
-    ) : note ? (
-      <Band
-        tone="warn"
-        // noDetails: a wait that runs long is no rejection; the band says what the page read and offers Check again.
-        actions={
-          <>
-            {note === 'paused' ? <TextButton onPress={again}>{t('note.again')}</TextButton> : null}
-            {helpHref !== null ? (
-              <LinkButton variant="ghost" size="sm" href={helpHref}>
-                {t('note.help')}
-              </LinkButton>
-            ) : null}
-          </>
-        }
-      >
-        {t(`note.${note}`)}
-      </Band>
     ) : undefined;
+  // A long wait is said in the status line itself (one line says where setup is), with Get help and, once the page
+  // stopped reading, Check again under it.
+  const waitShown = note !== null && !stale && stage.kind !== 'unread';
+  const statusActions =
+    waitShown ? (
+      <>
+        {note === 'paused' ? <TextButton onPress={again}>{t('note.again')}</TextButton> : null}
+        {helpHref !== null ? (
+          <LinkButton variant="ghost" size="sm" iconEnd="chevron-right" href={helpHref}>
+            {t('note.help')}
+          </LinkButton>
+        ) : null}
+      </>
+    ) : undefined;
+
+  // The picture's computer: the row the reads proved, the step it is at, and Open once it runs.
+  const row = 'computer' in stage ? stage.computer : undefined;
+  const active = steps.find((x) => x.state === 'now' || x.state === 'stuck');
+  const computerHref = to(computersLink, row ? computers.item(row.handle) : computers.list);
+  const tile: TourTile = {
+    ...(row ? { name: row.name, ...(row.place ? { place: row.place } : {}) } : {}),
+    ...(settled
+      ? { status: { label: t('tour.running'), tone: 'complete' as const } }
+      : active
+        ? { status: { label: t(`step.${active.id}`), tone: active.id === hazard ? ('hazard' as const) : active.state === 'stuck' ? ('attention' as const) : ('running' as const) } }
+        : {}),
+    ...(settled && computerHref !== null ? { open: <LinkButton variant="secondary" size="sm" href={computerHref}>{t('action.open')}</LinkButton> } : {}),
+  };
 
   return (
     <CanvasPage title={t('title')}>
       <LoadScreen
         title={t('started')}
         intro={name ? t('head.named', { name }) : t('head')}
-        status={statusOf(stage, t)}
+        status={waitShown ? t(`note.${note}`) : statusOf(stage, t)}
         stages={stages}
         stagesLabel={t('steps.label')}
         waiting={stage.kind === 'loading'}
-        items={items}
         itemsLabel={t('cards.label')}
         notice={notice}
-        nextTitle={t('next.title')}
-        next={nextItems.length > 0 ? <ItemList label={t('next.label')} items={nextItems} /> : undefined}
-        nextPending={line === 'pending' ? t('next.pending') : line === 'below' ? t('next.below') : undefined}
-        ask={ask}
-        // Once What next lists the Guide, the button row leaves it out (one link per place).
-        actions={<Actions stage={stage} computersHref={to(computersLink, stage.kind === 'ready' || stage.kind === 'stopped' || stage.kind === 'failed' || stage.kind === 'unknown' ? computers.item(stage.computer.handle) : computers.list)} homeHref={to(homeLink, home.home)} guideHref={nextIds.includes('guide') ? null : to(guideLink, guide.guide)} />}
+        ask={ask.ask}
+        actions={<Actions stage={stage} computersHref={to(computersLink, stage.kind === 'ready' || stage.kind === 'stopped' || stage.kind === 'failed' || stage.kind === 'unknown' ? computers.item(stage.computer.handle) : computers.list)} homeHref={to(homeLink, home.home)} guideHref={settled ? null : to(guideLink, guide.guide)} />}
+        tour={{
+          hero: t('intro.promise'),
+          play: playOf(stage),
+          ...(hazard ? { hazardStepId: hazard } : {}),
+          topics,
+          playOrder: order,
+          playKey: picks.join('|'),
+          tile,
+          ...(nextItems.length > 0 ? { next: { title: t('next.title'), label: t('next.label'), actions: nextItems } } : {}),
+          statusActions,
+          askFirst: stage.kind === 'looking' || stage.kind === 'making' || stage.kind === 'loading',
+          ...(ask.answers ? { answers: ask.answers } : {}),
+          playLabel: t('tour.play'),
+          pauseLabel: t('tour.pause'),
+        }}
       />
     </CanvasPage>
   );
@@ -174,22 +238,22 @@ function Actions({ stage, computersHref, homeHref, guideHref }: { stage: Stage; 
   return (
     <>
       {settled && computersHref !== null ? (
-        <LinkButton variant="primary" icon="computer" href={computersHref}>
+        <LinkButton variant="primary" href={computersHref}>
           {t('action.open')}
         </LinkButton>
       ) : null}
       {toComputers && computersHref !== null ? (
-        <LinkButton variant={stage.kind === 'failed' ? 'primary' : 'secondary'} icon="computer" href={computersHref}>
+        <LinkButton variant={stage.kind === 'failed' ? 'primary' : 'secondary'} href={computersHref}>
           {t('action.computers')}
         </LinkButton>
       ) : null}
       {homeHref !== null ? (
-        <LinkButton variant={toHome ? 'secondary' : 'ghost'} iconEnd="arrow-right" href={homeHref}>
+        <LinkButton variant="secondary" href={homeHref}>
           {settled || toHome || toComputers ? t('action.home') : t('action.skip')}
         </LinkButton>
       ) : null}
       {guideHref !== null ? (
-        <LinkButton variant="ghost" icon="guide" href={guideHref}>
+        <LinkButton variant="ghost" iconEnd="chevron-right" href={guideHref}>
           {t('action.guide')}
         </LinkButton>
       ) : null}

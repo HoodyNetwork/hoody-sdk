@@ -17,7 +17,12 @@
 //   - Resync: the stream cannot say what it missed in two cases, and the caller then reads replay, transcript and
 //     state itself. onResync('replay_gap') on a `lagged` frame with code replay_gap; onResync('incarnation') when a
 //     frame names another incarnation than the cursor's. At most once per connection, before that frame is delivered.
-//     After either, ids are not compared with the old cursor (the ring replays from its own start).
+//     A replay_gap drops the old `since` and takes the incarnation the gap names (when it carries a valid one) first,
+//     so a reconnect before the replay's first frame never resumes from the cursor the gap made worthless.
+//     After either, ids are not compared with the old cursor (the ring replays from its own start). The gap frame is a
+//     control frame: its own SSE id (if any) is delivered with it but never becomes the cursor.
+//   - The cursor keys are this stream's own: a since or incarnation in input.query is dropped, and only the cursor
+//     (input.from, then the frames) fills them, on the first open and on every reconnect.
 //   - Dedupe: inside one incarnation a frame whose numeric id is not above the last one is dropped.
 //   - States: connecting, open, gap {frame_too_large} (kit-io's), reconnecting {attempt, inMs, cause, status?, code?}
 //     (no live stream until the next open: the keep-alive lease rule reads this), paused {hidden}, closed {reason}.
@@ -123,6 +128,9 @@ export function resumableStream(route: Route, input: ResumeInput): Resumable {
 
   function query(): Record<string, string | number | boolean | null | undefined> {
     const q: Record<string, string | number | boolean | null | undefined> = { ...(input.query || {}) };
+    // The cursor keys belong to the cursor: a caller's own value there would resurface after a gap dropped the cursor.
+    delete q[keys.since];
+    if (keys.incarnation) delete q[keys.incarnation];
     if (lastId !== undefined) q[keys.since] = lastId;
     if (keys.incarnation && inc !== undefined) q[keys.incarnation] = inc;
     return q;
@@ -135,10 +143,24 @@ export function resumableStream(route: Route, input: ResumeInput): Resumable {
   function onEvent(name: string, data: string, id: string | undefined) {
     if (ended) return;
     attempt = 0;
+    let control = false;
     if (name === 'lagged') {
       let code = '';
-      try { const d = JSON.parse(data) as { code?: unknown }; code = typeof d.code === 'string' ? d.code : ''; } catch { code = ''; }
-      if (code === 'replay_gap') { resync('replay_gap'); compare = false; }
+      let gapInc: string | undefined;
+      try {
+        const d = JSON.parse(data) as { code?: unknown; incarnation?: unknown };
+        code = typeof d.code === 'string' ? d.code : '';
+        if (typeof d.incarnation === 'string' && /^[^"\\]{1,64}$/.test(d.incarnation)) gapInc = d.incarnation;
+      } catch { code = ''; }
+      if (code === 'replay_gap') {
+        // The old cursor is gone with the gap (as stream-mux does): a reconnect before the replay's first frame asks
+        // for the whole ring of the incarnation the gap named, never the old cursor. Recorded before the caller hears it.
+        lastId = undefined;
+        if (gapInc !== undefined && keys.incarnation) inc = gapInc;
+        compare = false;
+        control = true;
+        resync('replay_gap');
+      }
     } else {
       const m = INC.exec(data.length > 512 ? data.slice(0, 512) : data);
       if (m && keys.incarnation) {
@@ -148,7 +170,8 @@ export function resumableStream(route: Route, input: ResumeInput): Resumable {
       }
     }
     if (ended) return;
-    if (id !== undefined) {
+    // A gap frame's own id is not a place in the replay: the cursor stays dropped until a replayed frame names one.
+    if (id !== undefined && !control) {
       const n = numeric(id), p = numeric(lastId);
       if (compare && n !== null && p !== null && n <= p) return;
       lastId = id;

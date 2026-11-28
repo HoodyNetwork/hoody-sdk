@@ -1,10 +1,10 @@
 // Images and text files in the AI tab's composer, through the dock's own rules (@ask/io
 // attach, readFiles) and the source's own send (Draft.images and Draft.files, each text file its own part; ask/active.ts attaches them
 // under the send's key). The bytes live in this composer's
-// memory only, never in conversationAttempts (its record has no field for them: ChatAttempts is the draft text and two outcomes). Each C9 branch of the send's outcome decides the chips:
+// memory only, never in conversationAttempts (its record has no field for them: ChatAttempts is the draft text and two outcomes). Each unknown-outcome branch of the send's outcome decides the chips:
 //   done            -> they leave (the message was taken with them; their thumbnails are let go);
 //   refused/notSent -> they stay, and Send again sends the same bytes (nothing went out);
-//   unknown / throw -> they leave the composer and are never put on another send (the row's own key holds them, C9).
+//   unknown / throw -> they leave the composer and are never put on another send (the row's own key holds them).
 // While a turn runs or an approval waits nothing stops the next message being prepared: files are added as at any time, and Send
 // queues a message with an image (kit/agent/queuedSend.ts) and sends it once when the turn is over.
 import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply } from '@core';

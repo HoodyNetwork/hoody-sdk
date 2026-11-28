@@ -1,18 +1,18 @@
 // core/run-open: the Hub drives the SHARED run-open core (byte-identical to the SDK's) and every request it sends
-// passes the kit allowlist (route()). The machine's own behaviour is proven by the SDK's 1300-line suite
-// (hoody-sdk/tests/unit/run-open-core.test.ts); here: the copy is the same bytes, the facade loads it, the C9
+// passes the kit allowlist (route()). The machine's own behaviour is proven by the SDK's run-open-core test suite;
+// here: the copy is the same bytes, the facade loads it, the unknown-outcome
 // replay rules hold through the facade, and the allowlist admits exactly what the machine emits.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '../test/monorepo';
+import { siblingPath } from '../test/monorepo';
 import copy from './run-open-core.js?raw';
 import served from '../../../../public/auth/hub-run-open-core.js?raw';
 import { FakeKits, type Sent } from './fakeKits';
 import { carried, SDK_CARRY } from './sdk-carry';
 import { createRunOpen, formatRunHandle, parseRunTarget, route, runOpenCodes, scrubResolveAnswer, type RunSend } from './index';
 
-// HUB_RUNOPEN_SDK points the drift tests at another SDK file (red proofs in a scratch copy).
-const SDK = monorepoPath(process.env.HUB_RUNOPEN_SDK, 'hoody-sdk-generator', 'hoody-sdk', 'lib', 'run-open-core.js') ?? '';
+// HUB_RUNOPEN_SDK points the drift tests at another SDK file (for checking that the drift tests fail).
+const SDK = siblingPath(process.env.HUB_RUNOPEN_SDK, 'sdk-run-open') ?? '';
 const count = (text: string, part: string): number => text.split(part).length - 1;
 const COMPUTER = { project: 'p1', computer_id: 'c0ffee' };
 

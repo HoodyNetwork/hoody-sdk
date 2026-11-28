@@ -1,5 +1,5 @@
-// Keys page: the API keys and Shared access tabs carry their count badges whichever tab is open. Before, each tab
-// knew only its own count, so the other badges vanished when the person switched tabs.
+// Keys page: the API keys and Shared access tabs carry their count badges whichever tab is open, so no badge
+// vanishes when the person switches tabs.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent } from '@app/testing';
 import page from './page';

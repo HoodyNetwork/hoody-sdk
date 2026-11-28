@@ -1,0 +1,20 @@
+{
+  "realm": "レルム{{realm}}",
+  "sep": "・",
+  "loading": "このレルムのメモリの保存先を検索中…",
+  "leader": "{{host}}に保存（このレルムのメモリホスト）",
+  "follower": "{{host}}に保存（このレルムのメモリホスト）",
+  "electing": "このレルムのメモリホストを選択中…",
+  "unavailable": "現在、メモリホストを利用できません",
+  "stuck": "メモリホストの選択が進んでいません",
+  "not_realm_member": "{{computer}}はレルム{{realm}}に属していません",
+  "fleet_disabled": "{{computer}}では共有メモリがオフのため、メモリはローカルにあります",
+  "realm_blocked": "レルム{{realm}}のメモリはブロックされています",
+  "cold": "現在、{{computer}}はレルム{{realm}}のメモリに接続していません。{{computer}}でレルムを使っている間は接続します。",
+  "unreachable": "現在、メモリに接続できません",
+  "on": "メモリ：オン",
+  "off": "メモリ：オフ",
+  "retry": "再試行",
+  "details": "詳細",
+  "hideDetails": "詳細を非表示"
+}

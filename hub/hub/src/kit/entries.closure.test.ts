@@ -16,8 +16,8 @@ const SRC = join(HUB, 'src');
 /** The membership: a name joins an entry only together with this list, and only if the closure stays clean. */
 const MEMBERS: Record<string, readonly string[]> = {
   'kit/pure.ts': [
-    'LOCALE', 'agentSignedOut', 'bytesToGb', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage',
-    'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
+    'agentSignedOut', 'bytesToGb', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
+    'hubDir', 'hubLocale', 'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
     // Bots voice: the Talk machine, for pages/bots/voice (pending.ts, runner.ts).
     'VOICE_NOTES_CAP', 'VOICE_NOTE_TTL_MS', 'voiceInitial', 'voicePendingOf', 'voiceRestorePending', 'voiceStep',
     'type MaybeSent', 'type PendingIdentity', 'type VoiceEffect', 'type VoiceEvent', 'type VoiceMode', 'type VoiceState',
@@ -25,12 +25,22 @@ const MEMBERS: Record<string, readonly string[]> = {
     'voiceConnectQuery', 'voiceDecodeOutputAudio', 'voiceEncodeClientFrame', 'voiceEncodeInputAudio', 'voiceParseServerFrame',
     // The type-or-browse path rule, for pages/ai/new/logic.ts.
     'pathSplit',
+    // The Welcome map's land cells, for pages/home/mapPins.test.ts.
+    'introMapHasLand',
     // The cron preset model, for pages/schedules/logic.ts and pages/scripts (schedule words and picker).
     'CRON_EVERY', 'cronNextRuns', 'cronRecognise', 'cronToExpr', 'type CronField', 'type CronKit', 'type CronPreset', 'type CronPreview',
+    // The usage rollup parser, for pages/ai/logic.ts (spendTable).
+    'rollupOf',
+    // The chat title rule, for pages/ai/parts/chats.logic.ts (the same title as the Board's picker and Recent).
+    'chatTitle',
+    // The id mask (never a full 24-hex id on screen), for pages/realms/logic.ts.
+    'maskId',
+    // The API's text cleaning and size rules, for pages/support/logic.ts and pages/notifications/abuseLogic.ts.
+    'MAX_CLEAN_PASSES', 'cleanOnce', 'cleanText', 'cleanedBodySize', 'textSize',
   ],
   'kit/hooks.ts': ['useNow', 'useShellData', 'useStrings'],
   // @core/pure: Node-loaded code (Playwright specs, the links.ts files they import) uses it.
-  'core/pure.ts': ['isRealmId', 'isRealmOrGlobal', 'utf8Bytes'],
+  'core/pure.ts': ['OTHER_PUBLIC_KEY_TYPES', 'TOKEN_ID', 'checkSshKey', 'hash53', 'isRealmId', 'isRealmOrGlobal', 'secretLike', 'startsLikePublicKey', 'tokenListOf', 'type SshCheck', 'utf8Bytes'],
 };
 
 /** Packages the closures may load. Any other package is a problem until someone audits it and adds it here. */
@@ -195,8 +205,8 @@ describe('the closure check sees what it bans (fixtures laid over the tree)', ()
 
   it('known-bad kit files', () => {
     expect(closureProblems('kit/forms/ColorPicker.tsx').some((p) => p.includes('package react-aria-components'))).toBe(true);
-    // (DataTableLayout.ts and agentHints.ts were the known-bad global readers; both read through hostEnv() now, so the
-    // global reads are pinned with fixtures instead.)
+    // DataTableLayout.ts and agentHints.ts read through hostEnv(), so the global reads
+    // are pinned with fixtures instead.
     red('export const w = () => document.title;', 'global document');
     red('export const h = () => location.host;', 'global location');
   });

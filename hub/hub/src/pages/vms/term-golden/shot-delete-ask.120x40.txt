@@ -7,17 +7,17 @@
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
                        │ ┌────────────────────────────────────────────────────────────────────┐                       │
-On atlas ▾             │ │ ! Delete win11?                                              Esc × │                       │
- Programs              │ │ ────────────────────────────────────────────────────────────────── │                       │
- Schedules             │ │ This deletes the VM win11 inside atlas.                            │                       │
- Scripts               │ │                                                                    │                       │
+On atlas ▾             │ │ ! Delete win11?                                              Esc × │ VirtIO                │
+ Programs              │ │ ────────────────────────────────────────────────────────────────── │ On                    │
+ Schedules             │ │ This deletes the VM win11 inside atlas.                            │ 0                     │
+ Scripts               │ │                                                                    │ No                    │
  Logs                  │ │ • Its disk and everything on it are deleted.                       │                       │
- Tunnels               │ │ • Its snapshots are deleted.                                       │                       │
- Notes                 │ │ • This cannot be undone.                                           │                       │
- AI                    │ │                                                                    │                       │
-▌VMs                   │ │ Type win11 to confirm                                              │                       │
-                       │ │ ┌────────────────────────────────────────────────────────────────┐ │                       │
-Account                │ │ │                                                                │ │───────────────────────┘
+ Tunnels               │ │ • Its snapshots are deleted.                                       │───────────────────────┘
+ Notes                 │ │ • This cannot be undone.                                           │
+ AI                    │ │                                                                    │
+▌VMs                   │ │ Type win11 to confirm                                              │
+                       │ │ ┌────────────────────────────────────────────────────────────────┐ │
+Account                │ │ │                                                                │ │
  Plans & Billing       │ │ └────────────────────────────────────────────────────────────────┘ │
  Referrals             │ │                                                                    │
  Keys and tokens       │ │                                              [Cancel]  [Delete VM] │

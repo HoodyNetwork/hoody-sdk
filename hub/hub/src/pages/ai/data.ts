@@ -1,16 +1,16 @@
 // The ai page's data: reads and changes behind the `Api` the flows use. A real page goes through coreApi
 // (core's declared routes); under the fixture transport (hub:dev, hub:shots, tests) the same calls answer from
-// fixtures.ts. A read is a fresh refetch (never a cached answer), a change is one mutateAsync and never retried (C9).
+// fixtures.ts. A read is a fresh refetch (never a cached answer), a change is one mutateAsync and never retried.
 // Fixtures reach this live module only through the core fixture seam (never the app fixture module: the terminal ship build
 // refuses a fixture module as an input, and the web build folds the seam away).
 import { commerce, coreSource, fixtureErrorKind, fixtureLatency, pageFixtures, defineRoute, isRealmId, providers, readLanes, realmsView, useCurrentComputer, type LaneReading, type Target } from '@core';
 import { useShellData } from '@kit';
-import { useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GONE, type Api } from './api';
 import { coreApi } from './coreApi';
 import { checkerWireRealm } from './flows-checker';
 import { routes } from './routes';
-import { catalogue as buildCatalogue, membershipOf, parseVersion, realmOf, CAPS, cap } from './logic';
+import { catalogue as buildCatalogue, membershipOf, parseVersion, realmOf, since, CAPS, cap, type Period } from './logic';
 import type { AuthBody, Catalogue, Outcome, Settled } from './types';
 
 const fixtures = pageFixtures('ai');
@@ -22,7 +22,7 @@ const rec = (x: unknown): Record<string, unknown> => (x && typeof x === 'object'
 const realmInput = (realm: string | null) => ({ realm: realm ?? undefined });
 
 // The page's one data source: live on a real page (every read names its declared route), the page's own
-// fixtures under the fixture transport. Changes go through coreApi (below), which keeps C9's read-back.
+// fixtures under the fixture transport. Changes go through coreApi (below), which keeps the unknown-outcome read-back.
 const source = coreSource('ai', {
   reads: {
     version: { route: routes.version },
@@ -173,6 +173,7 @@ function useFixtureAiApi(): Api {
     termCreate: source.useMutation<unknown, unknown>('termCreate'),
     termWait: source.useMutation<unknown, unknown>('termWait'),
     termWrite: source.useMutation<unknown, unknown>('termWrite'),
+    termRaw: source.useMutation<unknown, unknown>('termRaw'),
     termDelete: source.useMutation<unknown, unknown>('termDelete'),
   };
   const ref = useRef({ q, m });
@@ -182,6 +183,8 @@ function useFixtureAiApi(): Api {
     const M = () => ref.current.m;
     const per = (key: 'provider' | 'auth') => (pid: string) => read(Q()[key], (b) => (b as PerProvider)[pid]);
     const w = (k: keyof ReturnType<typeof M>) => (...a: unknown[]) => write(M()[k] as never, a);
+    // The terminals this fixture made (termCreate answered): termSessions lists them as attached.
+    const madeTerms = new Set<number>();
     const api: Api = {
       version: () => read(Q().version),
       providers: () => read(Q().providers),
@@ -223,10 +226,23 @@ function useFixtureAiApi(): Api {
       acpDefaultPut: (realm, agent) => write(M().acpDefaultPut as never, { realm, agent }),
       jevPut: (realm, guard, body) => write(M().jevPut as never, { realm, guard, body }),
       termCaps: w('termCaps') as Api['termCaps'],
-      termSessions: w('termSessions') as Api['termSessions'],
-      termCreate: (n, user) => write(M().termCreate as never, { n, user }),
+      // The fixture plays the kit: a terminal this fixture made is listed with a screen attached (flows-claude attachedOf),
+      // so the setup types its command at once, as it does when the real frame attaches.
+      termSessions: () => (w('termSessions') as Api['termSessions'])().then((r) => {
+        const body = r.ok ? (r.body as { items?: unknown } | null) : null;
+        if (!r.ok || !madeTerms.size || !body || typeof body !== 'object' || !Array.isArray(body.items)) return r;
+        return { ...r, body: { ...body, items: [...body.items, ...[...madeTerms].map((n) => ({ terminal_id: String(n), client_count: 1, cols: 100, rows: 30 }))] } };
+      }),
+      // The fixture plays the kit: its receipt names the terminal asked for (flows-claude createReceipt checks that).
+      termCreate: (n, user) => write(M().termCreate as never, { n, user }).then((r) => {
+        if (!(r.ok && r.body !== null && typeof r.body === 'object')) return r;
+        madeTerms.add(n);
+        return { ...r, body: { ...(r.body as object), terminal_id: String(n) } };
+      }),
       termWait: (o) => write(M().termWait as never, o),
-      termWrite: (o, input) => write(M().termWrite as never, { o, input }),
+      // The fixture never sees what is typed (a sign-in code): only that something was.
+      termWrite: (o, input, enter = true) => write(M().termWrite as never, { o, typed: input !== '', enter }),
+      termRaw: (o) => write(M().termRaw as never, o) as Promise<providers.Settled<string>>,
       termDelete: (o) => write(M().termDelete as never, o),
     };
     return api;
@@ -264,11 +280,53 @@ function useFixtureSpend(period: string) {
   return { ...q, data: q.data ? q.data[period] : undefined };
 }
 function useLiveSpend(period: string) {
-  const days = period === 'd7' ? 7 : period === 'd30' ? 30 : 0;
-  const since = useMemo(() => (days ? Math.floor(Date.now() / 1000) - days * 86_400 : null), [days]);
+  const per: Period = period === 'd7' || period === 'd30' ? period : 'all';
+  // The cutoff is taken when the period is chosen and again on every refresh (`taken`), so a view left open for days
+  // never reloads from its first cutoff: a refresh with a newer cutoff is a read under its own key, and its promise
+  // settles with that read's result (never the old cutoff's).
+  const [taken, setTaken] = useState<{ per: Period; at: number | null } | null>(null);
+  // Another period chosen: its cutoff is taken now, never one a refresh of it took earlier in this mount (d7 refreshed,
+  // then d30, then d7 again). Cleared during the render, so the discarded render's cutoff is never read.
+  const [perSeen, setPerSeen] = useState(per);
+  if (perSeen !== per) {
+    setPerSeen(per);
+    setTaken(null);
+  }
+  // A period chosen anew takes its cutoff now; a refresh sets `taken`.
+  const cutoff = useMemo(() => (taken && taken.per === per ? taken.at : since(per, Date.now())), [per, taken]);
   // Usage is the computer's own (agent scope): with no computer shown it is not read.
   const on = useCurrentComputer() !== null;
-  return gated(source.useQuery<unknown, number | null>('spend', since, { refetchInterval: false, enabled: on }), on);
+  const q = gated(source.useQuery<unknown, number | null>('spend', cutoff, { refetchInterval: false, enabled: on }), on);
+  // Refreshes waiting for the read under a new cutoff: once the read under the newest one is no longer in flight, each
+  // settles with it (an earlier refresh overtaken by a later cutoff too).
+  const waiting = useRef<Array<{ at: number | null; done: (r: typeof q) => void }>>([]);
+  useEffect(() => {
+    if (q.isFetching || q.isPending || !waiting.current.some((w) => w.at === cutoff)) return;
+    const due = waiting.current;
+    waiting.current = [];
+    for (const w of due) w.done(q);
+  }, [q, cutoff]);
+  // A refresh still waiting when another period is chosen settles with the read shown then (its cutoff is gone, so its
+  // read would never come; it is not kept).
+  const shownQ = useRef(q);
+  shownQ.current = q;
+  const lastPer = useRef(per);
+  useEffect(() => {
+    if (lastPer.current === per) return;
+    lastPer.current = per;
+    const due = waiting.current;
+    waiting.current = [];
+    for (const w of due) w.done(shownQ.current);
+  }, [per]);
+  const refetch = useCallback(() => {
+    const next = since(per, Date.now());
+    if (!on || next === cutoff) return q.refetch();
+    return new Promise<typeof q>((done) => {
+      waiting.current.push({ at: next, done });
+      setTaken({ per, at: next });
+    });
+  }, [on, per, cutoff, q]);
+  return { ...q, refetch } as typeof q;
 }
 export const useSpend = LIVE ? useLiveSpend : useFixtureSpend;
 

@@ -61,6 +61,15 @@ describe('the dialog', () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 
+  it('the address cannot change while its page is read, so the page attached is the address shown', async () => {
+    const { type, press, onAdd, dialog } = open();
+    type('https://example.com/notes?token=abc');
+    press(S['conv.add.attach']!);
+    const field = within(dialog).getByLabelText(S['conv.add.url.address']!);
+    expect(field).toBeDisabled();
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+  });
+
   it('attaches the page as one Markdown file that knows where it came from', async () => {
     const { type, press, onAdd, onClose } = open();
     type('https://example.com/notes?token=abc');

@@ -1,0 +1,22 @@
+{
+  "edit.menu": "Editar",
+  "edit.title": "Editar {{name}}",
+  "edit.lede": "Cambia el nombre del alias o el puerto al que apunta.",
+  "edit.name": "Alias",
+  "edit.rule": "Usa de 3 a 61 caracteres entre letras minúsculas, números y guiones. El nombre no puede empezar ni terminar con un guion.",
+  "edit.reserved": "Ese nombre está reservado para la plataforma. Elige otro.",
+  "edit.port": "Puerto de destino",
+  "edit.portRule": "Escribe un número de puerto del 1 al 65535.",
+  "edit.kit": "Hoody usa el puerto {{port}}, así que ningún alias puede apuntar a él.",
+  "edit.program": "Este alias apunta a un programa de Hoody ({{program}}) en lugar de a un puerto. Aquí solo puedes cambiarle el nombre.",
+  "edit.go": "Guardar cambios",
+  "edit.same": "Aún no hay cambios.",
+  "edit.reason.name": "Corrige el nombre del alias para guardar.",
+  "edit.reason.port": "Corrige el puerto para guardar.",
+  "edit.reason.wait": "Revisando qué puertos usa Hoody en esta computadora.",
+  "edit.rename": "La dirección cambia con el nombre. En cuanto guardes, {{old}} dejará de funcionar, al igual que los enlaces que la usen.",
+  "edit.cname": "Si un dominio tuyo apunta a {{old}}, cambia su registro DNS para que apunte al nombre nuevo. El nombre anterior queda disponible y otra persona puede registrarlo.",
+  "edit.taken": "Ya se usa ese nombre de alias. Elige otro.",
+  "edit.gone": "Este alias ya no está en la lista. Cierra esta ventana y revisa la tabla Alias.",
+  "edit.held": "Es posible que ya se haya aplicado un cambio al alias {{name}}. Revisa la lista antes de volver a intentarlo."
+}

@@ -15,6 +15,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'auth_return_to', purge: false },
   { area: 'local', key: 'auth_self_pkce_verifier', purge: false },
   { area: 'session', key: 'auth_flow_nonce', purge: false },
+  { area: 'session', key: 'auth_2fa_step', purge: true },
+  { area: 'session', key: 'auth_signup_email', purge: true },
   { area: 'local', prefix: 'hub_boot_token:', purge: true },
   { area: 'local', prefix: 'hub_boot_token_epoch:', purge: false, advance: true },
   { area: 'local', key: 'hub_boot_token_probe', purge: false },
@@ -36,7 +38,7 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   // sending stamps, never variables or secrets; they leave with the account.
   { area: 'local', key: 'hub.v3.changes', purge: false, forget: true },
   // Scripts' unsettled asks (pages/scripts writer): per-account ids, idempotency keys and phases, never prompt,
-  // reply or script text; kept like hub.v3.changes (C9: no purge drops an ask whose outcome is unknown; only the
+  // reply or script text; kept like hub.v3.changes (no purge drops an ask whose outcome is unknown; only the
   // writer drops its own asks, and Forget this browser the whole key).
   { area: 'local', key: 'hub.v3.script-asks', purge: false, forget: true },
   // The Hub passcode (core/applock.ts): one verifier + try count per account, removed only by Remove and Forget this
@@ -45,6 +47,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', prefix: 'hub_lock_now:', purge: false, forget: true },
   { area: 'local', key: 'hub_theme_v1', purge: false },
   { area: 'local', key: 'hub_hl_v1', purge: false },
+  // The Hub's language (kit/lang.ts): a tag such as 'fr', chosen in the language menu. A device preference like the
+  // theme: it names no account, so sign-out keeps it.
+  { area: 'local', key: 'hub.v3.lang', purge: false },
+  // The language a link asked for (?lang=, read and stored by public/auth/fouc.js): used until a choice is made in
+  // the menu.
+  { area: 'local', key: 'hub.v3.lang_link', purge: false },
   { area: 'local', key: 'hub_perf_v1', purge: false },
   { area: 'local', key: 'hub_realm_colors', purge: false },
   { area: 'local', key: 'hub_prog_opts_v1', purge: true },
@@ -62,6 +70,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   // account, at most 20 and 24 h; this tab only, gone at sign-out.
   { area: 'session', key: 'hub_ai_attn_v1', purge: true },
   { area: 'local', key: 'hub_apps_recent_v2', purge: true },
+  // Apps launch places reserved across tabs (pages/apps/parts/admit.ts): {id, exp} only, per account, gone at sign-out.
+  { area: 'local', key: 'hub_apps_opening_v1', purge: true },
   { area: 'local', key: 'hub_apps_recent_v1', purge: true },
   { area: 'local', key: 'hub_notes_v1', purge: true },
   // AI page UI state and its endpoint plan hold, per account; purged at sign-out.
@@ -106,6 +116,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'session', key: 'hub_prefs_band_hidden', purge: true },
   // A model chooser's trip to the AI page and back (core/handoff.ts): per account and computer, 30 minutes, never a secret.
   { area: 'session', key: 'hub_model_handoff_v1', purge: true },
+  // The announcement bars this tab session has shown (core/announcements.ts): ids and revisions of the account, no
+  // text. Equal to shared.js.
+  { area: 'session', key: 'hub_bar_session_v1', purge: true },
+  // The soft-launch welcome band at the top of the shell (shell/SoftLaunchNotice.tsx) was shown in this browser: "1"
+  // only, no account data, no expiry. Purged at sign-out, so the next sign-in here sees it once too. Equal to shared.js.
+  { area: 'local', key: 'hub.v3.softlaunch_seen', purge: true },
   { area: 'local', key: 'hub_boot_mode', purge: false },
   { area: 'local', prefix: 'hub_tour_v1:', purge: false },
   { area: 'local', key: 'hub_guide_v1', purge: false },

@@ -1,7 +1,7 @@
 // HubLogsScrub: the browser port of the agent's own scrub
 // (the agent's memory scrubber). Everything the Logs
 // section shows, copies, sends to Explain or exports from a non-agent source passes through it.
-// scrub.test.ts holds it byte-equal to the agent's Go-generated golden when the agent's source tree is
+// scrub.test.ts holds it byte-equal to a Go-generated golden of the agent's scrub when that golden file is
 // present: a change to the agent's rules is a change here, in the same order.
 //
 // The patterns below are the agent's RE2 sources; `re2` compiles each one to a JavaScript RegExp
@@ -131,6 +131,16 @@ function jwtSpans(s: string, embed: boolean): Span[] {
   return spans;
 }
 
+// The long credential stems of the quoted-key and config-line rules.
+const LONG = 'api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase';
+// One line of a credential-key YAML block scalar: any blank lines, then an indented line that does not read as the
+// next mapping key or list item. A blank line belongs to the block only when an indented line follows it.
+const YAML_LINE = String.raw`(?:\r?\n[\t ]*\r?$)*\r?\n[\t ]+(?:[^\s\w-][^\r\n]*|-[^\s][^\r\n]*|[\w.-]+(?:[^\w.:\r\n-][^\r\n]*|:[^\s][^\r\n]*)?)\r?$`;
+// A YAML block scalar under a credential key (`password: |-`, the value on the indented lines below; the indicator may
+// carry a `# comment`). At most 64 non-blank lines; when a 65th indented line follows, the rest of the text is
+// redacted (fail closed).
+const YAML_BLOCK = String.raw`(?im)^([\t\f\r ]*(?:-[\t ]+)?["']?(?:[\w.-]*(?:${LONG})|[\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["']?[\t ]*:[\t ]*)[|>][-+0-9]{0,2}(?:[\t ]+(?:#[^\r\n]*)?)?` +
+  '(?:' + YAML_LINE + '){1,63}(?:' + YAML_LINE + String.raw`(?:(?:\r?\n[\t ]*\r?$)*\r?\n[\t ]+\S[\s\S]*)?)?`;
 // The agent's secret patterns, in order.
 const KEYS = 'api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|secret|token|password|passwd|pass[_-]?phrase|credential';
 const PATTERNS: Rule[] = [
@@ -156,14 +166,16 @@ const PATTERNS: Rule[] = [
   P('npm_[A-Za-z0-9]{36}', R),
   P('glpat-[A-Za-z0-9\\-_]{20,}', R),
   P('dop_v1_[A-Za-z0-9]{64}', R),
-  // A .env name whose stem starts in its first 64 characters, or any name of 65+ (fail closed).
+  // A .env name whose stem starts in its first 64 characters (the stem may start the name: PASSWORD_DB, export SECRET),
+  // or any name of 65+ (fail closed).
   // A cookie name is matched whole here and in the key rules below (cookie, cookies, and those after set, http, session
   // or auth), never as a stem after a free prefix: fortune_cookie and cookie_consent keep their values.
-  P('(?m)^([\\t\\f\\r ]*(?:export\\s+)?(?:[A-Z](?:[A-Z0-9_]{0,63}(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL)[A-Z0-9_]*|[A-Z0-9_]{0,63}_(?:PASS|PWD|PAT|AUTH)|[A-Z0-9_]{64,})|(?:(?:SET|HTTP|SESSION|AUTH)_?)?COOKIES?)\\s*=\\s*)(?:"(?:[^"\\\\\\r\\n]|\\\\.)*"?\\S*|\'[^\'\\r\\n]*\'?\\S*|\\S+)', '$1' + R),
+  P('(?m)^([\\t\\f\\r ]*(?:export\\s+)?(?:(?:[A-Z][A-Z0-9_]{0,63})?(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL)[A-Z0-9_]*|[A-Z](?:[A-Z0-9_]{0,63}_(?:PASS|PWD|PAT|AUTH)|[A-Z0-9_]{64,})|(?:(?:SET|HTTP|SESSION|AUTH)_?)?COOKIES?)\\s*=\\s*)(?:"(?:[^"\\\\\\r\\n]|\\\\.)*"?\\S*|\'[^\'\\r\\n]*\'?\\S*|\\S+)', '$1' + R),
   // URL credentials; the scheme is the last 1–32 scheme characters before "://".
   P('(?i)([a-z0-9+.-]{1,32}://[^/\\s:@]*):([^\\s/?#]+)@([^@\\s/?#,;]+)', '$1:' + R + '@${3}'),
   // Folded continuation lines (a line that starts with a space or a tab) belong to the header.
-  P('(?i)\\b((?:proxy-)?authorization)\\s*:\\s*[^\\r\\n]+(?:\\r?\\n[\\t ][^\\r\\n]*)*', '$1: ' + R),
+  // A complete quoted header word after a header option keeps the rest of the command.
+  P('(?i)(-(?:[a-z]*h[\\t ]*|-?header(?:[\\t ]+|=))"(?:proxy-)?authorization)[\\t ]*:[\\t ]*(?:\\[REDACTED\\]|\\$[a-z_][a-z0-9_]*|\\$\\{[a-z_][a-z0-9_]*\\}|[a-z][a-z0-9._~+/-]*[\\t ]+(?:[^"\'\\\\$`\\s%]|\\\\[^\\r\\n]|\\$[a-z_]|\\$\\{[a-z_][a-z0-9_]*\\})+)[\\t ]*("(?:[;&|<>)]|[\\t ]+\\S|[\\t ]*\\z))|(-(?:[a-z]*h[\\t ]*|-?header(?:[\\t ]+|=))\'(?:proxy-)?authorization)[\\t ]*:[\\t ]*(?:\\[REDACTED\\]|[a-z][a-z0-9._~+/-]*[\\t ]+[^\'\\s%]+)[\\t ]*(\'(?:[;&|<>)]|[\\t ]+\\S|[\\t ]*\\z))|\\b((?:proxy-)?authorization)\\s*:\\s*[^\\r\\n]+(?:\\r?\\n[\\t ][^\\r\\n]*)*', '${1}${3}${5}: ' + R + '${2}${4}'),
   P('(?i)\\b(set-cookie|cookie)\\s*:\\s*[^\\r\\n]+(?:\\r?\\n[\\t ][^\\r\\n]*)*', '$1: ' + R),
   P('(?i)\\b((?:session|sess|sid|csrf|xsrf)[_-]?(?:id|token)?=)[^;&\\s"\']+', '$1' + R),
   P('(?i)\\b((?:access|refresh)[_-]token=)[^;&\\s"\']+', '$1' + R),
@@ -178,12 +190,19 @@ const PATTERNS: Rule[] = [
   P('\\bhv[sbr]\\.[A-Za-z0-9_-]{24,}', R),
   P('(?i)\\b(AccountKey=)[A-Za-z0-9+/=]{40,}', '$1' + R),
   P('(?i)("(?:[\\w.-]*(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase)|(?:[\\w.-]*[._-])?(?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)"\\s*:\\s*)"(?:[^"\\\\]|\\\\.)*(?:"|\\\\?\\z)', '$1"' + R + '"'),
+  // A JSON number under a quoted long-stem credential key becomes a redacted JSON string; the short stems pass, pwd
+  // and pat keep a number (a test count), as shortStemKeeps does.
+  P(String.raw`(?i)("(?:[\w.-]*(?:${LONG})|(?:(?:set|http|session|auth)[_-]?)?cookies?)"\s*:\s*)-?\d[\w.+-]*`, '$1"' + R + '"'),
+  // A YAML block scalar under a credential key (YAML_BLOCK).
+  P(YAML_BLOCK, '$1' + R),
   P('(?im)^([\\t\\f\\r ]*(?:[\\w.-]*(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase)|[\\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)\\s*[:=]\\s*)\\S[^\\r\\n]*', '$1' + R),
   P('(?i)((?:password|passwd|client[_-]?secret|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|secret[_-]?access[_-]?key|secret[_-]?key|(?:^|[^A-Za-z0-9])pass[_-]?phrase)\\s*[:=]\\s*)("(?:[^"\\\\\\r\\n]|\\\\.)*"?|\'(?:[^\'\\\\\\r\\n]|\\\\.)*\'?|[^\\s"\',;]+)', '$1' + R),
   // --- escaped backslash runs ---
   // A JSON document inside a JSON string (`\"password\":\"…\"`): the quoted-key rule with `\"` for each quote; runs of
   // backslashes are read in groups of four, so each run parses one way.
   P('(?i)(\\\\"(?:[\\w.-]*(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase)|(?:[\\w.-]*[._-])?(?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)\\\\"\\s*:\\s*)\\\\"(?:[^"\\\\]|(?:\\\\{4})+[^"\\\\]|(?:\\\\{4})*(?:\\\\[^"\\\\]|\\\\{2}[^"\\\\]|\\\\{3}[^\\\\]))*(?:(?:\\\\{4})*\\\\"|\\\\*\\z)', '$1\\"' + R + '\\"'),
+  // The escaped form's number under a long-stem key (`{\"password\":123456}` inside a JSON string).
+  P(String.raw`(?i)(\\"(?:[\w.-]*(?:${LONG})|(?:(?:set|http|session|auth)[_-]?)?cookies?)\\"\s*:\s*)-?\d[\w.+-]*`, '$1\\"' + R + '\\"'),
   // Vendor tokens with no credential word near them: Slack app-level, whsec_ webhook signing secrets, Telegram bot
   // (bare or in a Bot API path, `bot` prefix included), Discord bot; incoming-webhook URL secrets (ids kept).
   P('xapp-\\d-[A-Za-z0-9]{1,15}-\\d{6,}-[A-Za-z0-9]{20,}', R),
@@ -304,7 +323,7 @@ function goStrip(input: unknown): string {
 }
 
 // The credential formats (WHOLE) found inside a word: after any character but a letter or digit (after '_', '-',
-// '.', where the agent's scrub's \b fails: copy_AKIA…), case ignored, and no guard after the match (AWS wants no
+// '.': copy_AKIA…), case ignored, and no guard after the match (AWS wants no
 // [0-9A-Z] after its key). TAIL is such a guard: a final group that may end the text ('…|$)'), a lookahead, or
 // a final '$' or '\z'. A key glued to a letter or digit (xAKIA…) is not looked for, so kebab-case names such as
 // desk-booking-service-production stay as they are. The JWT format is found by
@@ -337,7 +356,7 @@ function redactEmbedded(input: unknown): string {
   return replaceSpans(s, jwtSpans(s, true));
 }
 // Every Logs output of log text (rows, program output, Explain, export, copy) is scrubbed by strip, stripDeep
-// or stripSnapshot: each is the agent's scrub's port (goStrip, byte-equal with Go) plus redactEmbedded.
+// or stripSnapshot: each is the shared scrub rules' port (goStrip) plus redactEmbedded.
 function strip(s: unknown): string { return redactEmbedded(goStrip(s)); }
 
 // Inserts '_' at each ASCII lower/digit → upper hump, so camelCase keys meet the key rule.
@@ -435,8 +454,8 @@ function deepWith(strip: (s: unknown) => string): (v: unknown, depth?: number) =
 }
 const stripDeep = deepWith(strip), goStripDeep = deepWith(goStrip);
 
-// A snapshot as plain text, before any rule sees it: sanitize.Label's pass with the lines kept.
-// Escape sequences are dropped as sanitize.skipEscape scans them (CSI to a final 0x40-0x7e,
+// A snapshot as plain text, before any rule sees it, with the lines kept.
+// Escape sequences are dropped as they are scanned (CSI to a final 0x40-0x7e,
 // OSC/DCS/SOS/PM/APC to BEL or ESC \, otherwise ESC plus one; an unterminated run goes to the
 // end), \t becomes a space, other C0, DEL, C1, bidi controls and lone surrogates are dropped;
 // \n stays. A secret an escape split in two, even over a line break, is whole again before
@@ -675,7 +694,7 @@ function cut(input: unknown, max: number): { text: string; cut: boolean } {
   return { text: s.slice(0, n) + '…', cut: true };
 }
 
-/** The scrubber Logs shows, copies, exports and sends to Explain through (its `go` ports are byte-equal with the agent's own scrub; the display pass adds redactEmbedded). */
+/** The scrubber Logs shows, copies, exports and sends to Explain through (the display pass adds redactEmbedded). */
 export const HubLogsScrub = {
   REDACTED: R,
   strip,

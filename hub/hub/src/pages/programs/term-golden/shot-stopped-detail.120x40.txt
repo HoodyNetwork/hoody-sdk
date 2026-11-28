@@ -8,7 +8,7 @@
  Vault                 │  │ At a glance                                                                              │█
                        │  │ Kind      Your program                                                                   │█
 On atlas ▾             │  │ State     Stopped                                                                        │█
-▌Programs              │  │ Restarts  Starts again whenever it stops                                                 │█
+▌Programs              │  │ Restarts  Starts again whenever it ends                                                  │█
  Schedules             │  │ Startup   [■ on ] Start with the computer                                                │█
  Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Logs                  │                                                                                              █

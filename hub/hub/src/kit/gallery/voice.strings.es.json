@@ -1,0 +1,18 @@
+{
+  "tab": "Voz",
+  "sec.mic": "Botón para hablar",
+  "sec.micDesc": "Activa la voz en una conversación con un Bot. Si no puede activarla aquí, el botón sigue admitiendo el foco e indica el motivo.",
+  "sec.live": "Barra de voz en vivo",
+  "sec.liveDesc": "Controles para mantener pulsado y hablar, cambiar el modo, ver el nivel, silenciar, detener y elegir dispositivos. Mantén pulsado el botón o, con el foco en él, mantén pulsada la tecla Space o Enter. Suelta para enviar.",
+  "sec.phases": "Barra de voz en las demás fases",
+  "sec.phasesDesc": "Cada fase se muestra en una franja con la acción para seguir.",
+  "sec.captions": "Subtítulos",
+  "sec.captionsDesc": "Lo que se oye aparece al instante. Solo se anuncian las líneas definitivas.",
+  "sample.device": "Micrófono de escritorio",
+  "sample.speaker": "Auriculares",
+  "sample.stage": "proveedor de voz",
+  "sample.bot": "Juno",
+  "sample.you": "reserva el vuelo para el viernes",
+  "sample.kitButton": "Botón del Kit",
+  "sample.reply": "Iniciaré una tarea para eso"
+}

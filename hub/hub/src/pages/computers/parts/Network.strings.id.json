@@ -1,0 +1,21 @@
+{
+  "network.tab": "Jaringan",
+  "glance.title": "Sekilas",
+  "glance.access": "Akses internet",
+  "glance.access.tip": "Menunjukkan apakah {{name}} dapat membuka koneksi baru ke internet. Ubah di bagian Akses internet di bawah.",
+  "glance.exit": "Asal trafik keluar",
+  "glance.exit.tip": "Alamat yang dilihat situs saat {{name}} membuat koneksi keluar. Ubah di bagian Asal trafik keluar Anda di bawah.",
+  "glance.exit.direct": "Alamat {{name}} sendiri",
+  "glance.exit.down": "{{proxy}}, tidak dapat dijangkau saat ini",
+  "glance.exit.unsure": "{{proxy}}, belum ada laporan apakah berfungsi",
+  "glance.exit.unnamed": "Alamat keluar yang tidak dapat dibaca",
+  "glance.exit.stopped": "Tidak dibaca saat {{name}} mati",
+  "glance.exit.noAddress": "Belum diketahui",
+  "glance.fw": "Firewall",
+  "glance.fw.tip": "Aturan untuk trafik masuk dan keluar {{name}}. Lihat daftarnya di bagian Firewall di bawah.",
+  "glance.fw.count_other": "{{count}} aturan",
+  "glance.fw.max": "{{count}} dari {{max}}",
+  "glance.fw.meter": "{{count}} dari {{max}} aturan firewall digunakan",
+  "glance.cantTell": "Tidak pasti",
+  "glance.reading": "Membaca..."
+}

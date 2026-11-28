@@ -1,4 +1,4 @@
-// Vitest: a rent or reserve core never heard back on (C9) shows once, in the banner of Plans & billing, in the Bare
+// Vitest: a rent or reserve core never heard back on shows once, in the banner of Plans & billing, in the Bare
 // metal view too (one UnknownBands list; the Market has no bands of its own). Read from core's own records with
 // the real core and Billing's live reader: one band per purchase with Check again opening its checkout in check mode;
 // another account's records show none; another tab's end clears it; a failed list still shows it.

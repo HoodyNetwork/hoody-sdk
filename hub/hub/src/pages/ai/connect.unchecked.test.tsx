@@ -17,7 +17,9 @@ const ON = { computer: { id: 'c1', name: 'atlas' }, target: { project: { id: 'p1
 function drawer(check: string) {
   const none = () => Promise.resolve(err('failed', 'unexpected', 500));
   const keyPut = () => Promise.resolve(ok({ check }));
-  const api = new Proxy({ keyPut } as unknown as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : none) });
+  // The built-in provider's own read (its revision; none here): the key is sent only after it reads.
+  const provider = (pid: string) => Promise.resolve(ok({ provider: { id: pid } }));
+  const api = new Proxy({ keyPut, provider } as unknown as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : none) });
   const env: providers.Env = {
     sleep: () => Promise.resolve(),
     now: () => 0,

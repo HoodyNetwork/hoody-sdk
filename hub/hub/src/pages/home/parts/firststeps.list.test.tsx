@@ -48,7 +48,7 @@ const steps = (computerStep: Partial<Step>, keyStep: Partial<Step>): Step[] => [
 
 const rowOf = (list: HTMLElement, text: string) => within(list).getAllByRole('listitem').find((li) => li.textContent?.includes(text))!;
 
-describe('First steps on the kit widget list (19c)', () => {
+describe('First steps on the kit widget list', () => {
   it('the milestones are a kit widget list named First steps, one kit row per step, under the kept progress bar', () => {
     const row = kitRow();
     render(<FirstStepsBody steps={steps({ done: true }, {})} tries={[]} />);

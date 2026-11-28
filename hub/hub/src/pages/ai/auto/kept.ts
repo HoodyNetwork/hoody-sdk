@@ -4,6 +4,7 @@
 // and is not shown is dropped; one whose context moved on is replaced by a fresh one.
 import { alive, capture, type Ctx } from '@core';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { liveTarget } from '../liveTarget';
 
 export interface KeptStore<V> {
   readonly ctx: Ctx;
@@ -17,7 +18,19 @@ interface Kept {
   mounted: number;
 }
 const kept = new Map<string, Kept>();
+// A store's context names its computer by ids; its calls take the computer's current routing node (liveTarget), so a
+// node move keeps the store and its outstanding change.
+const liveCtx = (): Ctx => {
+  const c = capture();
+  return c.target ? { ...c, target: liveTarget(c.target) } : c;
+};
 const ctxKey = (c: Ctx) => [c.account ?? '', c.gen, c.target?.project.id ?? '', c.target?.container.id ?? ''].join('\n');
+
+/** The full name useKept files `key` under now (the context, then the key): a confirm bound to it is discarded when the
+ *  computer, the account, the realm generation or the key moves. */
+export function keptTarget(key: string): string {
+  return `${ctxKey(capture())}\n${key}`;
+}
 
 /** The kept store for `key` under the current context, made with `make` when there is none alive. */
 export function useKept<S extends KeptStore<unknown>>(key: string, make: (ctx: Ctx) => S): S {
@@ -25,7 +38,7 @@ export function useKept<S extends KeptStore<unknown>>(key: string, make: (ctx: C
   const entry = useMemo(() => {
     const had = kept.get(full);
     if (had && alive(had.store.ctx)) return had;
-    const fresh: Kept = { store: make(capture()), mounted: 0 };
+    const fresh: Kept = { store: make(liveCtx()), mounted: 0 };
     kept.set(full, fresh);
     return fresh;
     // make is the caller's recipe for this key.

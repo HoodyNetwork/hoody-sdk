@@ -1,5 +1,5 @@
 // power.list.test.tsx: the containers list read (computersList / computersPage) never reads an unreadable list as "no computers"
-// and says whether the one page it read is the whole list (C9: an unknown list is never none).
+// and says whether the one page it read is the whole list (an unknown list is never none).
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';

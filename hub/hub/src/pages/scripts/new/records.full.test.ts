@@ -2,7 +2,7 @@
 // store full makes room by dropping the oldest record that holds no build: an ended one first (it is only kept for other tabs),
 // then the oldest open draft that never reserved an attempt and has no stored ask, never a draft with an ask, a reserved
 // attempt or one under a deploy (its outcome may be unknown,
-// C9). Dropping an open draft is never silent: a notice says so. Nothing droppable: the store stays full and nothing is dropped.
+// the unknown-outcome rule). Dropping an open draft is never silent: a notice says so. Nothing droppable: the store stays full and nothing is dropped.
 import { DRAFTS_MAX, dropDraftRecord, dropScriptAsks, putDraftRecord, putScriptAsk, readDraftRecords, readScriptAsks, type DraftRecord, type ScriptAsk } from '@core';
 import { boot, R1, TARGET } from '@core/test/env';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

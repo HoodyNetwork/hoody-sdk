@@ -144,7 +144,7 @@ describe('focus', () => {
     h.mockReturnValue(true);
     await act(async () => { window.dispatchEvent(new Event('focus')); await new Promise((r) => setTimeout(r, 0)); });
   };
-  it('a gate arriving while the window is in the background leaves focus in the field, and Y on return decides nothing [:2537]', async () => {
+  it('a gate arriving while the window is in the background leaves focus in the field, and Y on return decides nothing', async () => {
     width(1000);
     const { src, set, decide } = live(base([]));
     render(<Host src={src} open setOpen={() => {}} />);
@@ -160,7 +160,7 @@ describe('focus', () => {
     fireEvent.keyDown(field, { key: 'y' });
     expect(decide).not.toHaveBeenCalled();
   });
-  it('with no field focused, a gate arriving while the window is away is focused as a card, where no key decides [:2537]', () => {
+  it('with no field focused, a gate arriving while the window is away is focused as a card, where no key decides', () => {
     width(1000);
     const { src, set } = live(base([]));
     render(<Host src={src} open setOpen={() => {}} />);
@@ -169,7 +169,7 @@ describe('focus', () => {
     const on = document.activeElement as HTMLElement;
     expect(on.matches('[data-ask-gate]')).toBe(true);
   });
-  it('the kept flag never sticks: back in the window with focus off the field, the next gate takes focus as usual [:2537]', async () => {
+  it('the kept flag never sticks: back in the window with focus off the field, the next gate takes focus as usual', async () => {
     width(1000);
     const { src, set } = live(base([]));
     render(<Host src={src} open setOpen={() => {}} />);

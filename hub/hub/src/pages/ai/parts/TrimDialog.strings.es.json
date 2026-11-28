@@ -1,0 +1,11 @@
+{
+  "trim.title": "¿Eliminar lo que sigue?",
+  "trim.go": "Eliminar",
+  "trim.body": "Se conservan esta respuesta y todo lo anterior. Todo lo que sigue se elimina y no se puede recuperar.",
+  "trim.blocked": "Resuelve primero el cambio de nombre, el cierre o la eliminación del chat.",
+  "trim.busy": "Hay una respuesta en curso. Vuelve a intentarlo cuando termine.",
+  "trim.cannot": "No se puede recortar este chat aquí.",
+  "trim.gone": "Este chat no está abierto en su computadora, así que no se eliminó nada.",
+  "trim.failed": "No se eliminó nada.",
+  "trim.refused": "El agente no eliminó nada."
+}

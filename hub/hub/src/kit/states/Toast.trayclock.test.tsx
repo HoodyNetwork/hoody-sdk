@@ -1,5 +1,5 @@
 // Vitest (timers, case t6): while an open phone tray leaves no band for even one toast, the toasts
-// queue and a timed one is paused, not dismissed (C9: nothing is dropped unseen); when the tray closes it shows again and
+// queue and a timed one is paused, not dismissed (nothing is dropped unseen); when the tray closes it shows again and
 // runs out only its remaining time. A fake clock drives the toast timers and the once-a-frame placement. The tray here is
 // the bare `[data-hub-tray]` Toaster measures; traytoast.spec.ts is the browser check.
 import { act, cleanup, render } from '@testing-library/react';

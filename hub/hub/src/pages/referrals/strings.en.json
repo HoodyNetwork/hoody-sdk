@@ -202,8 +202,6 @@
   "tip.active": "People you referred who earned you credit this month or last.",
   "withdraw.action": "Withdraw…",
   "withdraw.title": "Withdraw Referral credit",
-  "withdraw.referrer": "Only Creators can ask Hoody support about withdrawing Referral credit. You're a Referrer now.",
-  "withdraw.referrerN": "Only Creators can ask Hoody support about withdrawing Referral credit. You're a Referrer; the Creator number is {{n}}.",
   "withdraw.creator": "You're a Creator this month, so you can ask: contact support and say you would like to withdraw your Referral credit.",
   "withdraw.more": "How withdrawal works",
   "withdraw.label": "Withdrawal",

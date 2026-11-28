@@ -41,6 +41,8 @@ export interface FrameProps {
   /** No FIELD_MIN: the control is a button whose width is its content (a Select's trigger), not a text input. It
    *  shrinks with the room it is given and cuts its text with "…". */
   fit?: boolean;
+  /** A control on the label's own row, after the label (SecretInput's labelAction: the sign-up card's Generate). */
+  labelEnd?: ReactNode;
   children: ReactNode;
 }
 
@@ -83,7 +85,7 @@ function useRevealError(box: { current: BoxRenderable | null }, hasError: boolea
   }, [hasError, box, focus]);
 }
 
-export function FieldFrame({ label, required, disabled, readOnly, description, error, reserveError, width, className, fit, children }: FrameProps) {
+export function FieldFrame({ label, required, disabled, readOnly, description, error, reserveError, width, className, fit, labelEnd, children }: FrameProps) {
   const t = useStrings(ts);
   const resolve = useStyleResolver();
   const classes = typeof className === 'string' ? className.split(/\s+/).filter(Boolean) : [];
@@ -106,13 +108,16 @@ export function FieldFrame({ label, required, disabled, readOnly, description, e
     // that ran past the row's end was cut there (the VM ports drawer at 80 columns: "…is already used by the VM web-1.
     // Pic"); held to the row, it wraps under its mark.
     <Box dir="column" shrink={cells || fit ? 0 : 1} {...(cells && hasError ? { maxWidth: '100%' } : {})} boxRef={frameRef} {...(cells || fit ? {} : { minWidth: FIELD_MIN })} {...(grow ? { grow } : {})}>
-      {label !== undefined && label !== null && label !== '' && (
-        <Text colour={disabled ? 'faint' : 'ink'} truncate>
-          {label}
-          {required ? <Text colour="danger"> *</Text> : null}
-          {marks.length > 0 ? <Text colour="faint">{` (${marks.join(', ')})`}</Text> : null}
-        </Text>
-      )}
+      {label !== undefined && label !== null && label !== '' && (() => {
+        const line = (
+          <Text colour={disabled ? 'faint' : 'ink'} truncate>
+            {label}
+            {required ? <Text colour="danger"> *</Text> : null}
+            {marks.length > 0 ? <Text colour="faint">{` (${marks.join(', ')})`}</Text> : null}
+          </Text>
+        );
+        return labelEnd ? <Box dir="row" gap={2}><Box shrink={1}>{line}</Box><Box shrink={0}>{labelEnd}</Box></Box> : line;
+      })()}
       {cells ? <Box dir="row"><Box width={cells} maxWidth="100%" shrink={1}>{children}</Box></Box> : children}
       {hasError ? (
         // Hanging indent: a wrapped error continues under its text, not under the mark.

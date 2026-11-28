@@ -10,7 +10,7 @@
 // | 3 | a held boot-token mint record stays on the disk as it was (the only trace of a token that may exist; the recovery
 // |   | revokes it by its name, and the lock's forget keeps it too), and the seam never shows it, so the wipe's read-back
 // |   | finds nothing left; a value that cannot be read is never removed | 'the wipe keeps a held boot-token mint record' |
-// | 4 | after the wipe, `hoody logout` still revokes the kept boot key (term.boot_keys, which the wipe never touches) and
+// | 4 | after the wipe, `hoody logout` still revokes the kept boot key (which the wipe never touches) and
 // |   | still counts the open mint, so it answers 'kept', never 'done' | 'after the wipe, hoody logout still revokes' |
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import fs from 'node:fs';

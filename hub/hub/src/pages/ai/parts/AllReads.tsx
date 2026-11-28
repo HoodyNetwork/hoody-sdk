@@ -27,7 +27,7 @@ const REFUSED: ReadonlySet<FeedWhy | undefined> = new Set<FeedWhy | undefined>([
 /** What a computer's part shows (exported for its test): a change of it wakes the list. */
 export function digest(p: Part): string {
   const r = p.read;
-  const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.bot, x.group, x.claude, x.cwd].join('\u0001')).join('\u0002') ?? '-';
+  const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.when, x.bot, x.group, x.claude, x.cwd].join('\u0001')).join('\u0002') ?? '-';
   return [p.feed.why, p.feed.live, rows, r ? coverage(r.sources) : '-', r ? settled(r.sources) : '-', r?.isPending, r?.error?.code, r?.shown, r?.total, !!r?.loadMore, r?.loadingMore].join('|');
 }
 
@@ -107,10 +107,28 @@ export interface AllChatsRead {
   readers: ReactNode;
 }
 
+/** The query cache's events as useListBusy hears them. An answer or a removed entry (`updated`, `removed`) wakes it at
+ *  once. Every other event (an entry the cache builds, an observer's options or result, an observer gained or lost) is
+ *  told after the caller has finished: the cache sends those while a component that reads a query renders, and waking a
+ *  listener then updates this component inside another one's render (React: "Cannot update a component while rendering
+ *  a different component"; core's useComputersAll filters the same way). They are not dropped: an observer going stale
+ *  changes `busy` with no answer. Returns the unsubscribe. */
+export function onListCacheChange(cb: () => void): () => void {
+  let on = true;
+  let queued = false;
+  const later = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; if (on) cb(); });
+  };
+  const off = queryClient.getQueryCache().subscribe((e) => { if (e.type === 'updated' || e.type === 'removed') cb(); else later(); });
+  return () => { on = false; off(); };
+}
+
 /** The computer list has no answer of now (core's useComputersAll keeps `complete` while it refreshes a whole answer):
  *  a watched containers-list query in flight, paused, or stale. An observer going stale notifies the cache. */
 function useListBusy(): boolean {
-  const subscribe = useCallback((cb: () => void) => queryClient.getQueryCache().subscribe(cb), []);
+  const subscribe = useCallback((cb: () => void) => onListCacheChange(cb), []);
   const busy = () =>
     queryClient
       .getQueryCache()

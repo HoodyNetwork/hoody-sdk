@@ -99,8 +99,20 @@ describe('the design values, as given (light)', () => {
   for (const [name, value] of given) it(`${name} is ${value}`, () => expect(hex(colour(light, name))).toBe(value));
 });
 
+// TextField appearance="line" (a field written on a blank ticket): its one edge is the field line, and a blank ticket
+// has no fill, so the line stands on the ground under the ticket: 3:1 (WCAG 1.4.11) on each of them, the line laid
+// over the ground first (the dark line is a translucent white).
+for (const [label, theme] of [['light', light], ['dark', dark]] as const)
+  it(`the line field's edge reads at 3:1 on the background, the card, a card's body and a raised layer (${label})`, () => {
+    for (const g of ['--hx-bg', '--hx-card', '--card-body', '--hx-raised']) {
+      const ground = colour(theme, g);
+      expect(ratio(over(colour(theme, '--ctl-line-field'), ground), ground), `--ctl-line-field on ${g}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
 const TEXT = ['--hx-ink', '--hx-code-blue', '--hx-code-purple', '--hx-muted', '--hx-muted-text', '--hx-faint', '--hx-danger', '--hx-danger-text', '--hx-warn', '--hx-warn-text', '--hx-ok', '--hx-heading', '--hx-code-pink'];
-const GROUNDS = ['--hx-bg', '--hx-card', '--hx-sec-bg', '--hx-raised', '--hx-fill', '--hx-input-bg'];
+// The onboarding card (--hx-tour-plate) and its learning stage (--hx-tour-stage) carry body text too, as do the referral ticket's face and stub.
+const GROUNDS = ['--hx-bg', '--hx-card', '--hx-sec-bg', '--hx-raised', '--hx-fill', '--hx-input-bg', '--hx-tour-plate', '--hx-tour-stage', '--hx-ticket-face', '--hx-ticket-stub'];
 
 for (const [label, theme] of [['light', light], ['dark', dark]] as const) {
   describe(`text tokens read at 4.5:1 (${label})`, () => {
@@ -118,10 +130,19 @@ for (const [label, theme] of [['light', light], ['dark', dark]] as const) {
         });
     // A band laid over a frame or a tile (Band `over`) paints the card under its fill: its words on each tone's fill
     // over the card. The warn and danger fills are see-through, so this is the pair a person reads.
-    for (const fill of ['--hx-notice-calm', '--hx-acc-soft', '--hx-notice-warn', '--hx-notice-danger'])
+    for (const fill of ['--hx-notice-calm', '--hx-acc-soft', '--hx-notice-warn', '--hx-notice-danger', '--hx-notice-ok'])
       it(`--hx-notice-text on ${fill} over --hx-card`, () => {
         const ground = over(colour(theme, fill), colour(theme, '--hx-card'));
         expect(ratio(over(colour(theme, '--hx-notice-text'), ground), ground)).toBeGreaterThanOrEqual(4.5);
+      });
+    // The ok band (an announcement's good news): its link reads at 4.5:1, its icon and its start bar at 3:1 (non-text),
+    // on its fill over the page and over the card.
+    for (const g of ['--hx-bg', '--hx-card'])
+      it(`the ok band's link, icon and bar on --hx-notice-ok over ${g}`, () => {
+        const ground = over(colour(theme, '--hx-notice-ok'), colour(theme, g));
+        expect(ratio(colour(theme, '--hx-link'), ground)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(colour(theme, '--hx-ok'), ground)).toBeGreaterThanOrEqual(3);
+        expect(ratio(colour(theme, '--hx-notice-ok-bar'), ground)).toBeGreaterThanOrEqual(3);
       });
     it('the primary text on the accent fill', () => {
       expect(ratio(colour(theme, '--hx-acc-text-on'), colour(theme, '--hx-acc'))).toBeGreaterThanOrEqual(4.5);

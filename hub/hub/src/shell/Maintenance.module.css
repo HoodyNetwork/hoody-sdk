@@ -1,0 +1,48 @@
+.screen[data-hub-maintenance] {
+  display: block;
+  overflow: auto;
+  padding: 0;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 100%;
+  padding: var(--sp-7) var(--sp-4);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  inline-size: min(100%, var(--auth-card-w));
+  min-inline-size: 0;
+  margin: auto;
+}
+
+.brand { align-self: center; }
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-6);
+  padding: var(--sp-7) var(--sp-6);
+  overflow-wrap: anywhere;
+}
+
+.art {
+  display: block;
+  inline-size: 100%;
+  max-block-size: calc(var(--sp-9) * 2);
+}
+
+.message {
+  display: grid;
+  gap: var(--sp-3);
+  text-wrap: pretty;
+}
+
+.reason { margin: 0; }

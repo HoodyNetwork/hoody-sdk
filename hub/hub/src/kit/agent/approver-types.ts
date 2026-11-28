@@ -35,7 +35,7 @@ export interface ApproverManager {
   stamp(): number;
   noteEpoch(ref: ApproverRef, epoch: string, stamp: number): void;
   gap(): void;
-  /** pagehide / pageshow, and the account listener (rows 3, 4, 26). */
+  /** pagehide / pageshow, and the account listener. */
   hide(): void; show(): void; accountChanged(): void;
   releaseAll(): void; resume(): void; reset(): void;
 }

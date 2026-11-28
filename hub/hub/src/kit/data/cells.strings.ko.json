@@ -1,0 +1,10 @@
+{
+  "progress.of": "{{pct}}%(전체 {{total}}개 중 {{done}}개)",
+  "progress.some": "현재까지 {{done}}개",
+  "progress.start": "시작 중",
+  "progress.meter": "{{name}}: {{words}}",
+  "unknown": "결과 확인 불가",
+  "check.again": "다시 확인",
+  "check.busy": "확인 중…",
+  "check.busyWhy": "응답을 다시 확인하고 있어요. 요청을 다시 보내지는 않아요."
+}

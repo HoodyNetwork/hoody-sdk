@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
 import { act, render, screen, userEvent, within } from '@app/testing';
+import { interpolate } from '@kit';
 import type { Subscription } from './types';
 import { ServersView } from './parts/ServersView';
 import strings from './strings.en.json';
@@ -54,5 +55,21 @@ describe('Servers subscriptions: Pay now is a row action', () => {
     await userEvent.click(within(subsTable()).getByRole('button', { name: strings['sub.payNow'] }));
     await screen.findByText('billing page');
     expect(router.state.location.pathname).toBe('/billing');
+  });
+});
+
+// An owed row renews nothing on its past paid_through date (Pay now starts a new month from the day it is paid): its
+// Renews cell says since when it is unpaid, as Billing does, with the plan's monthly price when the answer carries it.
+describe('Servers subscriptions: an owed row says since when it is unpaid', () => {
+  it('overdue and unpaid hold say "Unpaid since", with the monthly price or without it; the active row keeps its renewal date', async () => {
+    const held: Subscription = { id: 's3', state: 'held', server_name: 'node-9', paid_through: '2026-10-20T00:00:00.000Z', delete_at: '2026-10-27T00:00:00.000Z', auto_renew: true, plan: { title: 'Small', price_cents_per_month: 1500 } };
+    await servers([owed, paid, held]);
+    await screen.findByText('node-7');
+    const table = subsTable();
+    const cell = (name: string) => within(table).getByText(name).closest('tr')!;
+    expect(cell('node-7')).toHaveTextContent(interpolate(strings['sub.unpaidSince'], { date: 'Oct 20, 2026' }));
+    expect(cell('Small')).toHaveTextContent(interpolate(strings['sub.unpaidSincePrice'], { date: 'Oct 20, 2026', price: '$15.00' }));
+    expect(cell('node-8')).toHaveTextContent(interpolate(strings['sub.renews'], { date: 'Dec 20, 2026' }));
+    expect(within(table).queryByText(interpolate(strings['sub.renews'], { date: 'Oct 20, 2026' }))).toBeNull();
   });
 });

@@ -5,9 +5,9 @@
 //
 // Rules:
 //   - typed text lives in memory only (UserMsg.text); the store holds references (putConv: session, keys, phase);
-//   - a send whose outcome is unknown keeps its key and text, and Check status repeats exactly that (C9);
+//   - a send whose outcome is unknown keeps its key and text, and Check status repeats exactly that;
 //   - only the text after a turn's last tool call is its reply; earlier text is a Note row in the trail.
-import { parseAskMessage } from '@kit/ask';
+import { chatTitle } from '@kit/ask';
 import type { Img, TextFile } from './attach';
 import { addEdit, editOf, settleEdit, turnFiles } from './edits';
 import * as L from './logic';
@@ -189,13 +189,16 @@ export function addDecided(c: Conv, d: Omit<Decided, 'step'>): Conv {
   return { ...c, turns: [...c.turns.slice(0, -1), nt] };
 }
 
-/** The frame's command fields, for event.command_committed / event.command_settled (the reducer ignores them). */
+/** The frame's command fields, for event.command_committed / event.command_settled (the reducer ignores them). A committed frame
+ *  is a settlement only with the fields a commit carries (the turn it reached and how): one that lacks either is not read (null), so
+ *  neither the row nor the journal treats it as settled, and the row stays recoverable by its id. */
 export function commandFrame(name: string, data: unknown): { kind: 'committed' | 'settled'; ids: string[]; turnId: string; how: string; state: string; reason: string } | null {
   if (name !== 'command_committed' && name !== 'command_settled') return null;
   if (!L.isObj(data) || !L.isObj(data.event) || data.event.type !== 'event.' + name) return null;
   const d = L.isObj(data.event.data) ? data.event.data : {};
   const ids = Array.isArray(d.command_ids) ? (d.command_ids as unknown[]).filter((x): x is string => L.seg(x)) : [];
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  if (name === 'command_committed' && (!L.seg(d.turn_id) || (d.how !== 'next_step' && d.how !== 'new_turn'))) return null;
   return { kind: name === 'command_committed' ? 'committed' : 'settled', ids, turnId: L.seg(d.turn_id) ? d.turn_id : '', how: str(d.how), state: str(d.state), reason: str(d.reason) };
 }
 
@@ -243,7 +246,8 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
   // The compaction summary waiting for the turn it is drawn above (the next one that starts).
   let summary: string | null = null;
   // The last message read as the summary, until the next message shows it was one (see COMPACTION_SUMMARY_PREFIX).
-  let pend: { i: number; blocks: Record<string, unknown>[]; said: string; before: string | null; t: TurnBlock | null } | null = null;
+  type Pending = { i: number; blocks: Record<string, unknown>[]; said: string; before: string | null; t: TurnBlock | null };
+  let pend: Pending | null = null;
   // A message of the person's at index i: a new turn, or a follow-up inside the current one.
   const person = (i: number, blocks: Record<string, unknown>[], said: string): void => {
     const raw = withoutCommandHeader(said);
@@ -289,7 +293,7 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
       continue;
     }
     // The agent answered the "summary": it was the person's message with those words, drawn as theirs (the answer joins its turn).
-    if (m.role === 'assistant' && pend) { const p = pend; pend = null; summary = p.before; t = p.t; person(p.i, p.blocks, p.said); }
+    if (m.role === 'assistant' && pend) { const p: Pending = pend; pend = null; summary = p.before; t = p.t; person(p.i, p.blocks, p.said); }
     if (m.role !== 'assistant' || !t) continue;
     for (const b of blocks) {
       if (b.kind === 'text' && typeof b.text === 'string') {
@@ -412,7 +416,8 @@ export function blocks(c: Conv, now: number): Block[] {
       t.decided.forEach((d, di) => {
         const from = m.dec !== undefined ? di >= m.dec : d.step >= m.step;
         const to = !next ? true : next.dec !== undefined ? di < next.dec : d.step < stepEnd;
-        if (from && to) out.push({ k: 'decided', key: 'd' + ti + ':' + d.step + ':' + d.kind, d });
+        // Keyed by the decision's own place in the turn (decided only grows): two cards decided the same way at the same step are two blocks.
+        if (from && to) out.push({ k: 'decided', key: 'd' + ti + ':' + di + ':' + d.kind, d });
       });
       const raw = replyIdx >= m.seg ? t.s.segs[replyIdx] ?? '' : '';
       const text = lastChunk && (t.s.terminal?.state === 'failed' || !!t.s.error?.code) ? failedClose(raw).text : raw;
@@ -469,6 +474,13 @@ export function usageTurns(c: Conv): UsageEntry[] {
     out.push({ key, turn: ti + 1, asked: prompt?.text ?? '', ...(t.noPrompt ? { promptless: true as const } : {}), responses: t.s.responses });
   });
   return out;
+}
+/** How many foreground responses finished in the turns shown (event.stream_done), whatever their counts: it moves on every finished
+ *  response, also one that lists no usage row (a cost-only frame), so Details > Usage knows to read again. */
+export function usageRev(c: Conv): number {
+  let n = 0;
+  for (const t of c.turns) n += t.s.streamDone ?? 0;
+  return n;
 }
 /**
  * `kept` (what an earlier view of the same session listed, or several views' merged lists) brought up to date with `now` (C.usageTurns of
@@ -550,9 +562,9 @@ export function statusOf(c: Conv, conn: { lost: boolean; reconnecting: boolean }
   return ph === 'waiting' ? 'waiting' : ph === 'stopping' ? 'stopping' : 'working';
 }
 
-/** A title for Recent: the first message (an action's message: its one-line request), cut to 48 code points. */
+/** A title for Recent: the chat's title by the one rule (kit chatTitle: an unnamed chat's first message), cut to 48 code points. */
 export function titleOf(text: string): string {
-  const one = (parseAskMessage(text).title ?? text).replace(/\s+/g, ' ').trim();
+  const one = chatTitle(null, text);
   const cps = Array.from(one);
   return cps.length > 48 ? cps.slice(0, 47).join('') + '…' : one;
 }
@@ -572,7 +584,7 @@ function cloneStore(store: AskStore | null): AskStore {
 const LIVE: Readonly<Record<string, 1>> = { opening: 1, sending: 1, working: 1, waiting: 1, stopping: 1, finishing: 1, unknown: 1 };
 export function isLivePhase(ph: string): boolean { return L.own(LIVE, ph); }
 
-/** A Recent row's state. A send whose outcome is unknown is its own state: never Running, Failed or Done (C9). */
+/** A Recent row's state. A send whose outcome is unknown is its own state: never Running, Failed or Done. */
 export type RowState = 'Waiting' | 'Unknown' | 'Running' | 'Failed' | 'Stopped' | 'Interrupted' | 'Gone' | 'Done';
 export function rowState(ph: string): RowState {
   if (ph === 'waiting') return 'Waiting';
@@ -587,7 +599,7 @@ export function rowState(ph: string): RowState {
 
 /** The phase Recent shows for a stored conversation: its turn's own, except that a turn that ended while a message
  *  after it is still unsettled (a queued or maybe-sent follow-up, a pending turn key, one another tab's newer key
- *  replaced) reads as unknown until fresh proof or Dismiss settles it (C9: never Done over an unsettled message). */
+ *  replaced) reads as unknown until fresh proof or Dismiss settles it (never Done over an unsettled message). */
 export function recentPhase(rec: Pick<AskRecord, 'ph' | 'k3' | 'w' | 'kw'> & Partial<Pick<AskRecord, 't' | 'u'>>): string {
   if (isLivePhase(rec.ph) || rec.ph === 'gone') return rec.ph;
   // A turn whose failure the turn list could not confirm reads unknown too.

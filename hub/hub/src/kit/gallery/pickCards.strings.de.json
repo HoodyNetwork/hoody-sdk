@@ -1,0 +1,22 @@
+{
+  "title": "Auswahlkarten",
+  "grid": "Beispielprogramme",
+  "gridNote": "Symbole in lg und xl, neutral oder eingefärbt. Das Raster ist ein einziger Tab-Stopp. Mit den Pfeiltasten bewegst du dich, mit einem Buchstaben springst du zu einem Namen. Enter wählt und markiert die Karte, von der du gekommen bist. Eine einzelne Karte ist eine Schaltfläche.",
+  "here": "Von dir geöffnet",
+  "web": "Webseite",
+  "api": "API",
+  "terminal": "Terminal",
+  "kuma.line": "Verfügbarkeit überwachen, mit Statusseite",
+  "kuma.why": "Erhalte Warnungen, wenn eine deiner Websites ausfällt, und nutze eine Statusseite, die du teilen kannst.",
+  "gitea.line": "Code-Hosting mit Issues und Reviews",
+  "gitea.why": "Schlankes, eigenes Code-Hosting für private Repositorys.",
+  "ollama.line": "Führt KI-Modelle auf dem Computer aus",
+  "ollama.why": "Der Modellserver, mit dem Chat-Apps wie Open WebUI kommunizieren.",
+  "lazygit.line": "Git im Terminal, mit Panels",
+  "memos.line": "Kurze Notizen in einer Zeitleiste",
+  "memos.why": "Schreib kurze Notizen auf jedem Gerät. Sie bleiben in einer kleinen Datenbank, die dir gehört.",
+  "own": "eigene Lizenz",
+  "unknown": "Nicht in der Bibliothek",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

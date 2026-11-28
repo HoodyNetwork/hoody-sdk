@@ -1,0 +1,17 @@
+{
+  "kept": "Sauvegardes conservées",
+  "kept.value": "3 sur 10",
+  "kept.meter": "3 sauvegardes conservées sur 10",
+  "newest": "Dernière",
+  "space": "Espace utilisé",
+  "space.value": "40 GB",
+  "access": "Accès à Internet",
+  "access.value": "Autorisé",
+  "access.tip": "Indique si les programmes de cet ordinateur ont accès à Internet. Les règles de pare-feu ci-dessous déterminent cet accès.",
+  "used": "Dernière utilisation",
+  "rules": "Règles de pare-feu",
+  "rules.value": "4",
+  "rules.max": "4 sur 10",
+  "rules.meter": "4 règles de pare-feu sur 10",
+  "rules.tip": "Nombre de règles de pare-feu de cet ordinateur par rapport au maximum autorisé."
+}

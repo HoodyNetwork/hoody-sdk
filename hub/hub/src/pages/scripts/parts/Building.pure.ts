@@ -14,7 +14,7 @@ type Records = { drafts: readonly DraftRecord[]; asks: readonly ScriptAsk[] } | 
 export interface BuildIO {
   records: () => Records;
   reads: StoredBuildReads;
-  /** Stop one turn on the build's computer (stopStoredBuild). 'unknown': it may have been taken (C9). */
+  /** Stop one turn on the build's computer (stopStoredBuild). 'unknown': it may have been taken. */
   stop: (b: Binding, sid: string, turnId: string) => Promise<boolean | 'unknown'>;
   /** discardDraft: `removed` is each ask as the discard removed it (it may hold a turn stored after the row was read).
    *  `mayBeDeployed`: a draft under a deploy nobody answered for, discarded after the warning that it may be live. */

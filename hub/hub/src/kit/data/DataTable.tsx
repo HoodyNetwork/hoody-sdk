@@ -24,6 +24,7 @@ import { useFieldLock } from '../forms/lock';
 import { Icon, type IconName } from '../icons';
 import { useSearchParam } from '../nav';
 import { CardEdge, CardScope, TABLE_CUT, useCardCut } from '../layouts/CardEdge';
+import { CutFrame } from '../layouts/CutFrame';
 import { toolbarSizeProps, type ToolbarSize } from '../layouts/PageHeader';
 import { useListPane } from '../layouts/pane';
 import { useMedia, useRowFit } from '../media';
@@ -34,7 +35,10 @@ import { Tooltip } from '../overlays/Popover';
 import { ActionMenu, runMenuAction, type MenuEntry } from '../overlays/Overlays';
 import { EmptyPlace, EmptyState, ErrorState, LoadingNote, Skeleton, TableSkeletonBody } from '../states/States';
 import { NoMatchState } from '../states/Recipes';
+import { ErrorDetails, errorSentenceNode, useErrorInfo } from '../states/ErrorDetails';
+import stateStrings from '../states/strings.en.json';
 import { motionOff } from '../perf';
+import { byLocale } from '../lang';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import tableStrings from './DataTable.strings.en.json';
@@ -45,7 +49,8 @@ import { CELL_PAD as FIT_CELL_PAD, CHIP_FACETS_MAX, type ColumnSpec, EDGE_PAD, t
 export { CHIP_FACETS_MAX } from './DataTableLayout';
 import { type DataView } from './DataTableView';
 import { busyMark } from './busy';
-import { flattenItems, groupParents, itemKey, type Item, type TableGroup } from './DataTableItems';
+import { decodeTablePrefs, tablePrefsKey, type TablePrefs } from './tablePrefs';
+import { bulkPicks, drawnMember, flattenItems, groupParents, itemKey, type Item, type TableGroup } from './DataTableItems';
 
 export type { TableGroup } from './DataTableItems';
 import { splitActions, type RowAction, type RowActionEntry, type RowActionState } from './DataTableActions';
@@ -57,6 +62,9 @@ import { FILTER_CONTROL, FilterChips, FiltersButton, isSegmentedFilter, type Fil
 import { type Presentation, type PresentationItem, PresentationFitContext, PresentationSwitch, useCardsOrList } from './Presentation';
 import { CELL_PAD, HOVER_W, MENU_W, inlineWidth } from './rowControlMetrics';
 import s from './DataTable.module.css';
+
+/** The pager's numbers, grouped as the language in use writes them (1.201 in German). */
+const pagerNumber = byLocale((l) => new Intl.NumberFormat(l));
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -187,6 +195,10 @@ export interface DataTableProps<T> {
   errorBody?: ReactNode;
   /** Nothing exists yet: this EmptyState replaces the toolbar and the table. */
   empty?: ReactNode;
+  /** `ticket`: an embedded table's nothing-yet state drawn as a blank ticket (a slot not filled yet: quiet line, an
+   *  empty stub behind a tear line) inside its section. A list pane's or a bare table's empty state keeps its place;
+   *  a table with rows, filtered, loading or failed is unchanged. */
+  emptyAppearance?: 'ticket';
   /** "No <items> match" text for the no-match state (defaults to the kit's). */
   noMatch?: string;
   /** Search box: true, or its placeholder. URL-kept under `searchParam`. With a `view` the box
@@ -267,8 +279,6 @@ export interface DataTableProps<T> {
   cardShape?: 'stack' | 'rail' | 'band';
   /** Groups rows into collapsible sections; rows without a group come first. */
   groupBy?: (row: T) => string | undefined;
-  /** A "Group by …" switch in the view menu (remembered with `storageKey`). Off = one flat list. */
-  groupToggle?: { label: string; defaultOn?: boolean };
   groups?: readonly TableGroup[];
   /** How a group's header row is laid out. 'inline' (default): the title, count, `text` and `extra` on one line
    *  (`text` under the name on a narrow header). 'stacked': the title and count on the first line, the `extra` across the whole second line (its
@@ -364,29 +374,12 @@ function listOnlyIds<T>(columns: ColumnDef<T, unknown>[], out = new Set<string>(
   return out;
 }
 
-interface Stored {
-  density?: 'normal' | 'compact';
-  hidden?: string[];
-  shown?: string[];
-  collapsed?: string[];
-  grouped?: boolean;
-}
+type Stored = TablePrefs;
 
 function readStored(key: string | undefined): Stored {
   if (!key) return {};
   try {
-    const v: unknown = JSON.parse(window.localStorage.getItem(`hub.v3.table.${key}`) ?? '{}');
-    if (!v || typeof v !== 'object') return {};
-    // Fails closed: anything malformed reads as not stored.
-    const o = v as Record<string, unknown>;
-    const ids = (x: unknown) => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : undefined);
-    return {
-      density: o.density === 'compact' || o.density === 'normal' ? o.density : undefined,
-      hidden: ids(o.hidden),
-      shown: ids(o.shown),
-      collapsed: ids(o.collapsed),
-      grouped: typeof o.grouped === 'boolean' ? o.grouped : undefined,
-    };
+    return decodeTablePrefs(window.localStorage.getItem(tablePrefsKey(key)));
   } catch {
     return {};
   }
@@ -395,7 +388,7 @@ function readStored(key: string | undefined): Stored {
 function writeStored(key: string | undefined, v: Stored): void {
   if (!key) return;
   try {
-    window.localStorage.setItem(`hub.v3.table.${key}`, JSON.stringify(v));
+    window.localStorage.setItem(tablePrefsKey(key), JSON.stringify(v));
   } catch {
     /* storage refused: the view just isn't remembered */
   }
@@ -426,6 +419,28 @@ function headerLabel<T>(c: ColumnDef<T, unknown>): string {
  * and `render` is just called, so the cell's hooks live in this host and a new function keeps them. The host is keyed
  * by its column (a list, card or tile slot that a different column takes over mounts afresh) and by ColumnMeta.cellKey
  * (the way a column asks for a fresh mount itself). */
+/** Kept rows under a failed refresh: the warning band says the rows may be old, then why (the error's mapped
+ *  sentence), Try again, and the error's Details with "Copy details for support" (AGENTS.md "Errors"). */
+function StaleBand({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const t = useStrings(kitStrings);
+  const ts = useStrings(stateStrings);
+  const info = useErrorInfo(error);
+  const why = info ? errorSentenceNode(info, undefined, ts) : undefined;
+  return (
+    <div className={s.staleBand} role="alert">
+      <Icon name="warn" size="sm" />
+      <span>{t('table.staleData')}</span>
+      {why && <span>{why}</span>}
+      {onRetry && (
+        <Button variant="ghost" size="sm" onPress={onRetry}>
+          {t('action.retry')}
+        </Button>
+      )}
+      {info && <ErrorDetails error={error} mode="button" />}
+    </div>
+  );
+}
+
 function CellHost<T>({ render, ctx }: { render: (ctx: CellContext<T, unknown>) => ReactNode; ctx: CellContext<T, unknown> }) {
   return <>{render(ctx)}</>;
 }
@@ -475,6 +490,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     onRetry,
     errorBody,
     empty,
+    emptyAppearance,
     noMatch,
     searchParam = 'q',
     searchText,
@@ -497,7 +513,6 @@ export function DataTable<T>(props: DataTableProps<T>) {
     cardRender,
     cardShape = 'stack',
     groupBy: ownGroupBy,
-    groupToggle,
     groups: ownGroups,
     groupHeader = 'inline',
     stickyGroups = false,
@@ -525,7 +540,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
   // A view supplies the data and every piece of state; the plain props stay for simple tables.
   // hasData: rows of this context exist; after a context switch there are none (loading or error).
   const data = view ? (view.hasData && (view.rows.length > 0 || !view.isLoading) ? view.rows : undefined) : props.data;
-  const getRowId = props.getRowId ?? view?.getRowId ?? ((r: T) => String((r as { id?: unknown }).id));
+  // One row identity: with a view, the view's (its picks, its open row and its selectedRows read the same ids the
+  // checkboxes write); a plain table takes its own, else the rows' `id`.
+  const getRowId = view ? view.getRowId : (props.getRowId ?? ((r: T) => String((r as { id?: unknown }).id)));
   const isLoading = view ? view.isLoading : props.isLoading;
   const error = view ? view.error : props.error;
   const search = view ? (props.search === false || !view.searchable ? false : (props.search ?? true)) : props.search;
@@ -606,13 +623,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const collapsed = useMemo(() => (collapsedGroups ? new Set(collapsedGroups) : ownCollapsed), [collapsedGroups, ownCollapsed]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [listSelecting, setListSelecting] = useState(false);
-  const [groupedPref, setGroupedPref] = useState<boolean>(stored.grouped ?? groupToggle?.defaultOn ?? true);
-  const grouped = groupToggle ? groupedPref : true;
   useEffect(() => {
     const hidden = Object.entries(visibility).filter(([, v]) => !v).map(([k]) => k);
     const shown = Object.entries(visibility).filter(([, v]) => v).map(([k]) => k);
-    writeStored(storageKey, { density, hidden, shown, collapsed: [...ownCollapsed], grouped: groupToggle ? groupedPref : undefined });
-  }, [storageKey, density, visibility, ownCollapsed, groupToggle, groupedPref]);
+    writeStored(storageKey, { density, hidden, shown, collapsed: [...ownCollapsed] });
+  }, [storageKey, density, visibility, ownCollapsed]);
 
   const rows = useMemo(() => (data ?? []) as T[], [data]);
 
@@ -849,14 +864,14 @@ export function DataTable<T>(props: DataTableProps<T>) {
     // pads it --group-indent (24 px, the chevron's lead column and gap) more than its own start (every
     // grouped table, stacked or not). And an expandable table's row chevron: a 20 px button (or its 20 px gap) and
     // .firstCell's --sp-1 gap, 24 px. The planner gives them to the columns at the ends.
-    const indent = groupBy && groups?.length && grouped ? (parents ? 2 * GROUP_INDENT : GROUP_INDENT) : 0;
+    const indent = groupBy && groups?.length ? (parents ? 2 * GROUP_INDENT : GROUP_INDENT) : 0;
     const edges: Edges = { start: selectable ? 0 : EDGE_PAD, end: hasActions ? 0 : EDGE_PAD, lead: indent + (renderExpanded ? 24 : 0) };
     const p = planColumns(specs, width - reserved, edges);
     const statusId = table.getAllLeafColumns().find((c) => c.columnDef.meta?.list === 'status')?.id;
     return { ...p, dropped: [...legacyHidden, ...p.dropped], fits: tableFits(specs, width - reserved, statusId, edges) };
     // `columns` re-plans when the page swaps its column set (the table instance stays the same).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, columns, visibility, width, selectable, actionsWidth, hasActions, groupBy, groups, grouped, renderExpanded, coarse, coarsePointer, contentWidths, parents, endWidth]);
+  }, [table, columns, visibility, width, selectable, actionsWidth, hasActions, groupBy, groups, renderExpanded, coarse, coarsePointer, contentWidths, parents, endWidth]);
   const dropped = useMemo(() => new Set(plan.dropped), [plan.dropped]);
   // Two-line list beside a detail, or once the name, status and one more column no longer fit.
   // Cards share the list's toolbar, view menu and selection rules; only the rows are drawn as cards. Beside a fill-mode
@@ -911,8 +926,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   };
 
   const items = useMemo<Item<T, Row<T>>[]>(
-    () => flattenItems<T, Row<T>>({ rows: visibleRows, groupBy, groups, grouped, isCollapsed, expanded, renderExpanded: Boolean(renderExpanded), viewGroups: Boolean(viewGroups), parents }),
-    [visibleRows, groupBy, groups, grouped, isCollapsed, expanded, renderExpanded, viewGroups, parents],
+    () => flattenItems<T, Row<T>>({ rows: visibleRows, groupBy, groups, isCollapsed, expanded, renderExpanded: Boolean(renderExpanded), viewGroups: Boolean(viewGroups), parents }),
+    [visibleRows, groupBy, groups, isCollapsed, expanded, renderExpanded, viewGroups, parents],
   );
   const rowItems = useMemo(() => items.filter((x): x is Extract<Item<T, Row<T>>, { kind: 'row' }> => x.kind === 'row'), [items]);
 
@@ -1093,7 +1108,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
     ) : (
       <Checkbox aria-label={t('table.selectRow')} isSelected={on} onChange={() => toggle(id)} />
     );
-  const allIds = visibleRows.map((r) => r.id);
+  // Select all takes the rows this page draws: a row of a group the table does not list is never drawn, never picked.
+  const isDrawn = drawnMember<T>({ groupBy, groups, viewGroups: Boolean(viewGroups), parents });
+  const allIds = visibleRows.filter((r) => isDrawn(r.original)).map((r) => r.id);
   const allSelected = allIds.length > 0 && allIds.every((id) => selected.has(id));
   const someSelected = !allSelected && allIds.some((id) => selected.has(id));
   const toggleExpanded = (id: string) =>
@@ -1209,8 +1226,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
       case 'ArrowRight':
       case 'ArrowLeft':
         // Cards and tiles sit side by side: left and right move between them (a card opens its parts with its chevron).
+        // The arrow names a side of the screen: right to left, the tile on the left is the next one.
         if (asTiles) {
-          focusRow(i + (e.key === 'ArrowRight' ? 1 : -1));
+          focusRow(i + ((e.key === 'ArrowRight') !== (getComputedStyle(e.currentTarget).direction === 'rtl') ? 1 : -1));
           break;
         }
         if (!renderExpanded || (canExpand && !canExpand(row.original))) return;
@@ -1282,6 +1300,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const matchedCount = view ? view.matched : filteredRows.length;
   const allCount = view ? view.total : rows.length;
   const selectedRows = rows.filter((r) => selected.has(getRowId(r)));
+  // The bulk bar's count and payload, in the order the person sees the picks (page by page, then as each page draws
+  // them under the table's own groups), never a row the table does not draw. A view that owns the picks gives them over
+  // every page (its selectedRows: the matched rows, so a pick a filter hides is left out); a page's own selectedIds
+  // keep the table's rows, in its sorted and filtered order first.
+  const groupsDrawn = { groupBy, groups, viewGroups: Boolean(viewGroups), parents, getId: getRowId };
+  const bulkRows =
+    view && props.selectedIds === undefined
+      ? bulkPicks(view.selectedRows, { ...groupsDrawn, order: view.matchedRows, ...(view.pageSize && !view.more && !view.serverMode ? { pageSize: view.pageSize } : {}) })
+      : bulkPicks(selectedRows, { ...groupsDrawn, order: filteredRows.map((r) => r.original), ...(slice && pageSize ? { pageSize } : {}) });
   const dnd = useTableDrag(
     rowDrag,
     drop,
@@ -1338,7 +1365,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const staleKept = data !== undefined && data.length > 0;
   let state: ReactNode = null;
   if (error && !staleKept) {
-    state = <ErrorState onRetry={onRetry} size="sm" body={errorBody} />;
+    state = <ErrorState onRetry={onRetry} size="sm" body={errorBody} error={error} />;
   } else if (isLoading && !data) {
     // A column table draws its loading lines in its own body, one per column (columnSkeleton); list rows keep the block.
     state = asList ? <Skeleton variant="table" rows={8} /> : <LoadingNote />;
@@ -1389,16 +1416,27 @@ export function DataTable<T>(props: DataTableProps<T>) {
     tbActions.map((a) => `${a.id}:${a.label}`).join('|'),
     countLabel ? 'c' : '',
   ].join('\n');
-  const stepIndex = useRowFit(toolbarRef, steps.length - 1, fitKey, !bare && !(selectable && selectedRows.length > 0 && bulkActions));
+  const stepIndex = useRowFit(toolbarRef, steps.length - 1, fitKey, !bare && !(selectable && bulkRows.length > 0 && bulkActions));
   const fit = steps[stepIndex] ?? steps[0];
 
   // Nothing exists yet: the page-area EmptyState, no toolbar. A page's own list (a ListDetailPage list pane, never a
   // bare or embedded table) gives its empty card the table frame's place.
   if (nothingYet && !filtered && !switched) {
     const nothing = empty ?? <EmptyState title={t('state.emptyTitle')} />;
+    // A blank ticket: the sentence in the body, an empty stub (decoration) behind the tear line it marks.
+    const ticket = emptyAppearance === 'ticket' && !pane.list && !bare;
     return (
-      <div className={cx(s.nothing, className)} ref={wrapRef} tabIndex={-1} {...dataViewMarks} {...busy} data-dataview-empty="" {...dnd.frameProps}>
-        {pane.list && !bare ? <EmptyPlace place="frame">{nothing}</EmptyPlace> : nothing}
+      <div className={cx(s.nothing, ticket && s.nothingTicket, className)} ref={wrapRef} tabIndex={-1} {...dataViewMarks} {...busy} data-dataview-empty="" {...dnd.frameProps}>
+        {ticket ? (
+          <CutFrame ticket={{ kind: 'blank' }} innerClassName={s.emptyTicket}>
+            <div className={s.emptyTicketBody}>{nothing}</div>
+            <span className={s.emptyTicketStub} data-ticket-seam="" aria-hidden="true" />
+          </CutFrame>
+        ) : pane.list && !bare ? (
+          <EmptyPlace place="frame">{nothing}</EmptyPlace>
+        ) : (
+          nothing
+        )}
         {dnd.hint}
       </div>
     );
@@ -1588,7 +1626,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       : undefined;
   const viewPager =
     view && view.pages > 1 && view.pageSize
-      ? { page: view.page, pages: view.pages, start: (view.page - 1) * view.pageSize, end: (view.page - 1) * view.pageSize + view.rows.length }
+      ? { page: view.page, pages: view.pages, start: view.rowOffset, end: view.rowOffset + view.rows.length }
       : null;
   const pager = viewPager ?? (slice && slice.pages > 1 ? slice : null);
   const pagerTotal = view ? view.matched : filteredRows.length;
@@ -1598,7 +1636,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const showFooter = !bare && (state === null || serverMore) && (footerNote !== undefined || pager !== null || canLoadMore);
   const showSearch = Boolean(search);
   const hasFilters = Boolean(filters && filters.length > 0);
-  const showBulk = Boolean(selectable && selectedRows.length > 0 && bulkActions);
+  const showBulk = Boolean(selectable && bulkRows.length > 0 && bulkActions);
   // A toolbar with nothing in it is not drawn.
   // A table this narrow with only a count has nothing worth a row.
   const showToolbar = !bare && (showBulk || showSearch || hasFilters || showViewMenu || Boolean(toolbarEnd) || Boolean(onRefresh) || tbActions.length > 0 || presentShown || width >= NARROW_TOOLBAR_BELOW);
@@ -1633,8 +1671,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         <div className={cx(s.toolbar, stacked && s.toolbarStacked, tier && !showBulk && s.toolbarTiered)} ref={toolbarRef} data-fit={lastFit ? 'last' : undefined} {...toolbarSizeProps(toolbarSize)}>
           {showBulk && bulkActions ? (
             <div className={s.bulk}>
-              <span className={s.bulkCount}>{t('table.selected', { count: selectedRows.length })}</span>
-              {bulkActions(selectedRows)}
+              <span className={s.bulkCount}>{t('table.selected', { count: bulkRows.length })}</span>
+              {bulkActions(bulkRows)}
               <Button
                 variant="ghost"
                 size="sm"
@@ -1695,7 +1733,6 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       }
                       sortBy(k);
                       if (k === 'density:normal' || k === 'density:compact') setDensity(k === 'density:compact' ? 'compact' : 'normal');
-                      if (k === 'group') setGroupedPref((v) => !v);
                       if (k === 'select') {
                         setListSelecting((v) => !v);
                         if (listSelecting) setSelected(new Set());
@@ -1779,17 +1816,6 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       </MenuSection>
                     )}
                     {selectCommand && <Separator className={s.menuSep} />}
-                    {showViewMenu && groupToggle && groupBy && groups?.length ? (
-                      <>
-                        <MenuSection>
-                          <MenuItem id="group" className={s.menuItem}>
-                            <span className={s.menuCheck}>{grouped && <Icon name="check" size="sm" />}</span>
-                            {groupToggle.label}
-                          </MenuItem>
-                        </MenuSection>
-                        <Separator className={s.menuSep} />
-                      </>
-                    ) : null}
                     {showViewMenu && (
                     <MenuSection>
                       <Header className={s.menuHead}>{t('table.density')}</Header>
@@ -1859,17 +1885,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         </div>
       )}
       {!bare && toolbarNote !== undefined && toolbarNote !== null && toolbarNote !== false && <div className={s.toolbarNote}>{toolbarNote}</div>}
-      {Boolean(error) && staleKept && (
-        <div className={s.staleBand} role="alert">
-          <Icon name="warn" size="sm" />
-          <span>{t('table.staleData')}</span>
-          {onRetry && (
-            <Button variant="ghost" size="sm" onPress={onRetry}>
-              {t('action.retry')}
-            </Button>
-          )}
-        </div>
-      )}
+      {Boolean(error) && staleKept && <StaleBand error={error} onRetry={onRetry} />}
       {/* data-plan-width: the scroll box width (whole px) this render's plan was made for, written in the same commit as the
           plan, so a test can tell the drawn columns and presentation are the ones for the box's current width. */}
       <div className={cx(s.scroll, maxHeight !== undefined && s.capped)} style={maxHeight !== undefined ? ({ '--dt-cap': `${maxHeight}px` } as CSSProperties) : undefined} ref={scrollCallback} data-plan-width={Number.isFinite(width) ? Math.round(width) : undefined} data-x={xFit}>
@@ -2075,7 +2091,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   // Enter/click opens the row (dataview-pages.spec.ts expects an effect only then).
                   'data-row-opens': opens(row) && !pick ? '' : undefined,
                   'aria-describedby': !pick && openDescOf(row) !== undefined ? `${openDescId}-${row.index}` : undefined,
-                  'aria-rowindex': (slice?.start ?? 0) + index + 2,
+                  'aria-rowindex': (view ? view.rowOffset : (slice?.start ?? 0)) + index + 2,
                   'aria-selected': selectable ? isSelected : isActive || undefined,
                   tabIndex: index === focusIndex ? 0 : -1,
                   className: cx(s.tr, (opens(row) || listChecks || pick) && s.clickable, isActive && s.active, isSelected && s.selected),
@@ -2336,8 +2352,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
             <nav className={s.pager} aria-label={tt('pager.label')}>
               <span className={s.count}>
                 {pagerNamed && countLabel
-                  ? tt('pager.rangeNamed', { start: pager.start + 1, end: pager.end, count: countLabel(pagerTotal) })
-                  : tt('pager.range', { start: pager.start + 1, end: pager.end, total: pagerTotal })}
+                  ? tt('pager.rangeNamed', { start: pagerNumber().format(pager.start + 1), end: pagerNumber().format(pager.end), count: countLabel(pagerTotal) })
+                  : tt('pager.range', { start: pagerNumber().format(pager.start + 1), end: pagerNumber().format(pager.end), total: pagerNumber().format(pagerTotal) })}
               </span>
               <IconButton
                 icon="chevron-left"

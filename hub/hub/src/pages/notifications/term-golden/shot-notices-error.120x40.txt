@@ -10,8 +10,8 @@
 On atlas ▾             │  │/ Search                  Status ▾                                  ↻ Refresh  View options│
  Programs              │  │                                                                                           │
  Schedules             │  │                                                                                           │
- Scripts               │  │✗ Notices about your servers: This didn't load                                             │
- Logs                  │  │Try again                                                                                  │
+ Scripts               │  │✗ Notices about your servers: The server had a problem. Try again in a moment.             │
+ Logs                  │  │Try again  ▸ Details                                                                       │
  Tunnels               │  │                                                                                           │
  Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  AI                    │

@@ -47,7 +47,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { badgeCount, nextStep, setupSteps, waitingOf, type Waiting } from '../chatFlow';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode } from '../codes';
 import { NAME_MAX, effectiveOf, tooLong } from '../chatSettings';
-import { freshOwnerIds, ownerCodeOff, ownerless, useChannelSetup } from '../data';
+import { heldAttempt, freshOwnerIds, ownerCodeOff, ownerless, useChannelSetup } from '../data';
 import type { BotView, Change, Channel, ChannelChange, ChannelKind, ChannelSettings, ChannelVars } from '../data';
 import strings from '../strings.en.json';
 import { dialogOutcome } from './Bits';
@@ -227,10 +227,10 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
   // Only the notices in force: an empty fragment would still open the section's notice band.
   const notices: ReactNode[] = [];
   if (paused) notices.push(<Band key="paused" size="table" /* noDetails: the Bot's own setting, not a rejection */>{t('chan.pausedAll')}</Band>);
-  if (pause.outcome === 'pending') notices.push(<OutcomeBanner key="pause-maybe" kind="pending" title={t(paused ? 'chan.resume.maybe' : 'chan.pause.maybe')} body={t('chan.pause.maybeBody')} onCheck={() => pause.readBack()} onDismiss={() => pause.dismiss()} />);
+  if (pause.outcome === 'pending') notices.push(<OutcomeBanner key="pause-maybe" kind="pending" title={t(paused ? 'chan.resume.maybe' : 'chan.pause.maybe')} body={t('chan.pause.maybeBody')} attempt={heldAttempt(pause)} onCheck={() => pause.readBack()} onDismiss={() => pause.dismiss()} />);
   if (pause.outcome === 'failed') notices.push(<OutcomeBanner key="pause-failed" kind="failed" title={t('chan.failed')} />);
   // A change sent from a dialog (the Bot-wide settings, a row's Remove) is held here when no drawer is open: its Check again and warned Dismiss.
-  if (!drawerOpen && removing === null && change.outcome === 'pending') notices.push(<OutcomeBanner key="change-maybe" kind="pending" title={t('chan.maybe')} body={t('chan.maybeBody')} onCheck={() => change.readBack()} onDismiss={() => change.dismiss()} />);
+  if (!drawerOpen && removing === null && change.outcome === 'pending') notices.push(<OutcomeBanner key="change-maybe" kind="pending" title={t('chan.maybe')} body={t('chan.maybeBody')} attempt={heldAttempt(change)} onCheck={() => change.readBack()} onDismiss={() => change.dismiss()} />);
 
   return (
     <div className={s.tabBody}>
@@ -546,7 +546,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
       onOpenChange={(o) => !o && onClose()}
       title={adding ? t('chan.addTitle', { name: bot.name }) : t('chan.manageTitle', { name: channel.label })}
       subtitle={adding ? t('chan.addDesc') : <KindName kind={channel.kind} />}
-      dirty={asksToClose || draftDirty(draft) || draftDirty(chatDraft) || (adding ? token !== '' || label !== '' : name.trim() !== channel.label)}
+      dirty={asksToClose || draftDirty(draft) || draftDirty(chatDraft) || token !== '' || appToken !== '' || (adding ? label !== '' : name.trim() !== channel.label)}
       discardText={asksToClose ? t('secret.closeAsk') : undefined}
       discardLabel={asksToClose ? t('secret.closeNow') : undefined}
       sections={[
@@ -565,7 +565,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
           : {})}
     >
       <div className={s.settingsBody}>
-        {change.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('chan.maybe')} body={t('chan.maybeBody')} onCheck={() => change.readBack()} onDismiss={() => change.dismiss()} />}
+        {change.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('chan.maybe')} body={t('chan.maybeBody')} attempt={heldAttempt(change)} onCheck={() => change.readBack()} onDismiss={() => change.dismiss()} />}
         <ChangeFailed change={change} />
         {section === 'setup' && adding && (
           <section ref={addTrack} className={s.settingsSection} aria-label={t('chan.rail.setup')}>
@@ -668,7 +668,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
             {/* The code, once issued, sits under the steps' first row (its SecretField); until then that row's control makes one. */}
             <OwnerSteps
               channel={channel}
-              code={code ? <IssuedCodeField issued={code} label={t('chan.codeTitle')} note={t('chan.codeNote')} /> : undefined}
+              code={code ? <IssuedCodeField issued={code} label={t('chan.codeTitle')} note={t('chan.codeNote')} onWipe={() => clearCode(bot.uid, channel.id)} /> : undefined}
               get={
                 <Button
                   size="sm"

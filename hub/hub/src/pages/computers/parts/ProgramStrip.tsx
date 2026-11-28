@@ -1,4 +1,4 @@
-// The Home card's launch strip ("Your computer"): the five programs as joined cells, each a head (icon over name, a
+// The Home card's launch strip ("Your computer"): the four programs as joined cells, each a head (icon over name, a
 // new-tab mark) over its actions band (copy, QR, Put on Board). Its own file so the terminal can draw it its own way
 // (ProgramStrip.term.tsx); the markup and classes are the card's as they were (parts.module.css .tiles).
 import { CopyButton, Icon, QrButton, useStrings, type IconName, openOutside, qrReachOf } from '@kit';
@@ -10,7 +10,7 @@ import type { Computer } from '../types';
 import { programUrl } from '../urls';
 import s from './parts.module.css';
 
-const ICON: Record<ProgramLink, IconName> = { agent: 'agent', terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
+const ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
 
 export function ProgramStrip({ computer: c, running }: { computer: Computer; running: boolean }) {
   const t = useStrings(strings);

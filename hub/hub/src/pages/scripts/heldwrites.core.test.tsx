@@ -366,7 +366,6 @@ describe('settleAnswerFor: only an answer for exactly the op asked, with what it
   it.each([
     [{ opId: 'o', state: 'committed', revision: 'r2', at: 'x' }, { state: 'done', revision: 'r2' }],
     [{ opId: 'o', state: 'committed', revision: null, at: 'x' }, { state: 'done', revision: null }],
-    [{ opId: 'o', outcome: 'committed', revision: 'r2', at: 'x' }, { state: 'done', revision: 'r2' }],
     [{ opId: 'o', state: 'committed', outcome: 'committed', revision: 'r2', at: 'x' }, { state: 'done', revision: 'r2' }],
     [{ opId: 'o', state: 'refused', code: 'REVISION_MISMATCH', at: 'x' }, { state: 'failed', code: 'REVISION_MISMATCH' }],
     [{ opId: 'o', state: 'fenced', at: 'x' }, { state: 'not_sent' }],
@@ -381,7 +380,21 @@ describe('settleAnswerFor: only an answer for exactly the op asked, with what it
     [{ opId: 'o', state: 'fenced' }], [{ opId: 'o', state: 'committed', revision: 'r2' }], [{ opId: 'o', state: 'refused', code: 'X' }],
     [{ opId: 'o', state: 'unknown', outcome: 'fenced', at: 'x' }], [{ opId: 'o', state: 'in_progress', outcome: 'forgotten' }],
     [{ opId: 'o', state: 'fenced', at: '' }],
+    // hoody-exec always sends `state`: an answer that names its state only as `outcome` is not its answer.
+    [{ opId: 'o', outcome: 'committed', revision: 'r2', at: 'x' }], [{ opId: 'o', outcome: 'fenced', at: 'x' }],
+    [{ opId: 'o', outcome: 'refused', code: 'X', at: 'x' }],
   ])('%j proves nothing', (raw) => { expect(settleAnswerFor(raw, 'o')).toEqual(nothing); });
+  it('a deploy\'s committed answer must name the path it reserved', () => {
+    const ok = { opId: 'o', state: 'committed', revision: 'r1', at: 'x', path: 'default/1/a.ts' };
+    expect(settleAnswerFor(ok, 'o', { path: 'default/1/a.ts' })).toEqual({ state: 'done', revision: 'r1' });
+    expect(settleAnswerFor({ ...ok, path: 'default/1/b.ts' }, 'o', { path: 'default/1/a.ts' })).toEqual(nothing);
+    expect(settleAnswerFor({ ...ok, path: '' }, 'o', { path: 'default/1/a.ts' })).toEqual(nothing);
+    expect(settleAnswerFor({ opId: 'o', state: 'committed', revision: 'r1', at: 'x' }, 'o', { path: 'default/1/a.ts' })).toEqual(nothing);
+    // A path that was never reserved proves nothing either.
+    expect(settleAnswerFor({ ...ok, path: '' }, 'o', { path: '' })).toEqual(nothing);
+    // Other states carry no path to compare: fenced frees as before.
+    expect(settleAnswerFor({ opId: 'o', state: 'fenced', at: 'x' }, 'o', { path: 'default/1/a.ts' })).toEqual({ state: 'not_sent' });
+  });
 });
 
 describe('the notice', () => {

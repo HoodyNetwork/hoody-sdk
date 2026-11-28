@@ -1,11 +1,11 @@
 // The question card of the onboarding page: one question at a time in the load screen's question block, with kit
-// choice controls. A single choice is a radio group; several is a check group that says its limit in words. Next
-// sends the picks and Skip sends a skip; both show the next question at once and say nothing about the send.
-import { Button, Checkbox, CheckboxGroup, LinkButton, RadioGroup, useStrings, type LoadAsk } from '@kit';
-import { useState } from 'react';
-import { links as ai } from '../ai/links';
+// choice controls, or, once they are all answered (or the computer runs), the folded answers with Edit. A single choice
+// is a radio group; several is a check group that says its limit in words. Next sends the picks and Skip a skip; both
+// show the next question at once.
+import { Button, Checkbox, CheckboxGroup, RadioGroup, hubLocale, useStrings, type LoadAsk } from '@kit';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asking } from './ask';
-import { canPick, pick, type Question, type Suggestion } from './questions';
+import { canPick, pick, type Question } from './questions';
 import strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -13,67 +13,142 @@ type Key = keyof typeof strings;
 // The words of a question are looked up by its key and version: questions.ts lists only those this file holds.
 const word = (t: T, q: Question, part: string): string => t(`q.${q.key}.v${q.version}.${part}` as Key);
 
-const SUGGEST_HREF: Readonly<Record<Suggestion, string>> = {
-  claude: ai.section('claude'),
-  accounts: ai.section('accounts'),
-  key: ai.connect(),
-  allowance: ai.section('allowance'),
-};
+/** The folded block: what the answers say, in one line. */
+export interface AnswersLine {
+  label: string;
+  value: string;
+  edit: ReactNode;
+}
+
+/** The line of the folded answers: question 1's picks when it is answered, else the first answered question's; Skipped
+ *  when every question is skipped; else that the questions can still be answered. */
+export function answersValue(asking: Pick<Asking, 'questions' | 'saved'>, t: T): string {
+  const named = (q: Question) => {
+    const row = asking.saved.get(q.key);
+    return row?.state === 'answered' ? q.options.filter((o) => row.options.includes(o)).map((o) => word(t, q, `o.${o}`)) : [];
+  };
+  for (const q of asking.questions) {
+    const picks = named(q);
+    if (picks.length > 0) return new Intl.ListFormat(hubLocale(), { style: 'short', type: 'unit' }).format(picks);
+  }
+  // Every question the page asks is skipped (one the API does not serve is not asked, so it is not left to answer).
+  const allSkipped = asking.questions.length > 0 && asking.questions.every((q) => asking.saved.get(q.key)?.state === 'skipped');
+  return allSkipped ? t('ask.skipped') : t('ask.incomplete');
+}
 
 /**
- * The load screen's question block for what is asked now, or undefined when there is nothing to show.
+ * The load screen's question block for what is asked now, the folded answers, or neither.
  * `accent`: Next is the page's accent button; false once the page has its own (Open my computer), so there is one.
  */
-export function useAskBlock(asking: Asking, o: { accent: boolean; aiServed: boolean }): LoadAsk | undefined {
+export function useAskBlock(asking: Asking & { total: number }, o: { accent: boolean }): { ask?: LoadAsk; answers?: AnswersLine } {
   const t = useStrings(strings);
   const { question: q } = asking;
-  // The picks belong to one question: another question starts empty.
-  const [held, setHeld] = useState<{ key: string; picked: readonly string[] }>({ key: '', picked: [] });
-  const picked = q && held.key === q.key ? held.picked : [];
+  // The picks belong to one question (and one pass of Edit): another question starts from what it has stored.
+  const [held, setHeld] = useState<{ key: string; mode: string; picked: readonly string[] }>({ key: '', mode: '', picked: [] });
+  const picked = q && held.key === q.key && held.mode === asking.mode ? held.picked : asking.prefill;
+  const forget = () => setHeld({ key: '', mode: '', picked: [] });
+  // Edit's own press opens the questions with the focus on the first one (the kit block takes it).
+  const [opened, setOpened] = useState(false);
+  // The person folds the questions themselves (Close, or Next / Skip on the last one) while the focus was in them: it
+  // goes to Edit, never to the page's top. The fold Ready makes on its own moves no focus (the person may be reading).
+  const editButton = useRef<HTMLButtonElement>(null);
+  const pressed = useRef(false);
+  const was = useRef(asking.mode);
+  // The focus stays on the pressed button, in the block: the question shown after it is in progress too (a focus
+  // event does not come again for a button that keeps it).
+  const own = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => {
+    pressed.current = true;
+    f(...a);
+    asking.touch();
+  };
+  useEffect(() => {
+    const from = was.current;
+    const theirs = pressed.current;
+    was.current = asking.mode;
+    // One press, one change: the next question (or the fold) it caused uses it up.
+    pressed.current = false;
+    if (!theirs || asking.mode !== 'summary' || (from !== 'ask' && from !== 'edit')) return;
+    // The button's own document (no page global: a terminal has none); no button, nothing to focus.
+    const doc = editButton.current?.ownerDocument;
+    if (!doc) return;
+    const lost = !doc.activeElement || doc.activeElement === doc.body;
+    if (lost) editButton.current?.focus();
+  }, [asking.mode, q?.key]);
 
-  if (!q) {
-    const s = asking.suggestion;
-    if (!s || !o.aiServed) return undefined;
+  if (asking.mode === 'summary') {
     return {
-      label: t('suggest.label'),
-      place: t('suggest.place'),
-      title: t(`suggest.${s}.title`),
-      actions: (
-        <LinkButton variant="secondary" iconEnd="arrow-right" href={SUGGEST_HREF[s]}>
-          {t(`suggest.${s}.go`)}
-        </LinkButton>
-      ),
+      answers: {
+        label: t('ask.summary'),
+        value: answersValue(asking, t),
+        edit: (
+          <Button
+            ref={editButton}
+            variant="secondary"
+            size="sm"
+            chip={false}
+            onPress={() => {
+              // A draft that Close left behind is not brought back: Edit opens on what is stored.
+              forget();
+              setOpened(true);
+              asking.edit();
+            }}
+          >
+            {t('ask.edit')}
+          </Button>
+        ),
+      },
     };
   }
+  if (!q) return {};
 
-  const set = (next: readonly string[]) => setHeld({ key: q.key, picked: next });
+  const set = (next: readonly string[]) => {
+    asking.touch();
+    setHeld({ key: q.key, mode: asking.mode, picked: next });
+  };
   const none = picked.length === 0;
   return {
-    label: t('ask.label'),
-    place: t('ask.place', { n: asking.at, total: asking.total }),
-    steps: { at: asking.at, total: asking.total },
-    title: word(t, q, 'title'),
-    hint: q.max === 1 ? undefined : q.max < q.options.length ? t('ask.upTo', { max: q.max }) : t('ask.any'),
-    children: (ids) =>
-      q.max === 1 ? (
-        <RadioGroup aria-labelledby={ids.title} options={q.options.map((o) => ({ value: o, label: word(t, q, `o.${o}`) }))} value={picked[0]} onChange={(v) => set([v])} />
-      ) : (
-        <CheckboxGroup aria-labelledby={ids.title} aria-describedby={ids.hint} value={[...picked]} onChange={(next) => set(pick(q, picked, next))}>
-          {q.options.map((o) => (
-            <Checkbox key={o} value={o} label={word(t, q, `o.${o}`)} isDisabled={!canPick(q, picked, o)} />
-          ))}
-        </CheckboxGroup>
+    ask: {
+      label: t('ask.label'),
+      place: t('ask.place', { n: asking.at, total: asking.total }),
+      steps: { at: asking.at, total: asking.total },
+      title: word(t, q, 'title'),
+      hint: q.max === 1 ? undefined : q.max < q.options.length ? t('ask.upTo', { max: q.max }) : t('ask.any'),
+      children: (ids) =>
+        q.max === 1 ? (
+          <RadioGroup aria-labelledby={ids.title} options={q.options.map((x) => ({ value: x, label: word(t, q, `o.${x}`) }))} value={picked[0]} onChange={(v) => set([v])} />
+        ) : (
+          <CheckboxGroup aria-labelledby={ids.title} aria-describedby={ids.hint} value={[...picked]} onChange={(next) => set(pick(q, picked, next))}>
+            {q.options.map((x) => (
+              <Checkbox key={x} value={x} label={word(t, q, `o.${x}`)} isDisabled={!canPick(q, picked, x)} />
+            ))}
+          </CheckboxGroup>
+        ),
+      actions: (
+        <>
+          <Button variant={o.accent ? 'primary' : 'secondary'} size="sm" onPress={own(() => asking.answer(picked))} isDisabled={none || asking.busy} disabledReason={none ? t('ask.pickFirst') : undefined}>
+            {t('ask.next')}
+          </Button>
+          <Button variant="ghost" size="sm" onPress={own(asking.skip)} isDisabled={asking.busy}>
+            {t('ask.skip')}
+          </Button>
+          {asking.mode === 'edit' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={own(() => {
+                forget();
+                asking.close();
+              })}
+            >
+              {t('ask.close')}
+            </Button>
+          ) : null}
+        </>
       ),
-    actions: (
-      <>
-        <Button variant={o.accent ? 'primary' : 'secondary'} onPress={() => asking.answer(picked)} isDisabled={none} disabledReason={none ? t('ask.pickFirst') : undefined}>
-          {t('ask.next')}
-        </Button>
-        <Button variant="ghost" onPress={asking.skip}>
-          {t('ask.skip')}
-        </Button>
-      </>
-    ),
-    note: t('ask.note'),
+      note: t('ask.note'),
+      focusTitle: asking.mode === 'edit' && opened,
+      // Focus in the question is a question in progress, as a pick is: Ready leaves it open until its Next or Skip.
+      onFocusIn: asking.touch,
+    },
   };
 }

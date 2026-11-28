@@ -1,6 +1,6 @@
 // Vitest, model picker: the AI page's key step for a custom endpoint (`endpoint`) sends
-// the key only with the definition revision it read when it opened. Before, a failed read left the revision empty and
-// the key went without one (the agent accepts that, so a changed endpoint would be overwritten). A built-in provider's
+// the key only with the definition revision it read when it opened; a failed read sends no key without one (the agent
+// would accept that, so a changed endpoint would be overwritten). A built-in provider's
 // key is unchanged. The connect drawer marks an endpoint's step from the catalogue, a Replace key from the account, and
 // a just-created endpoint itself.
 import type { providers } from '@core';
@@ -126,6 +126,27 @@ describe('the AI page key step for a built-in provider is unchanged', () => {
     await userEvent.click(save());
     await waitFor(() => expect(f.onSaved).toHaveBeenCalledWith({ how: 'valid' }));
     expect(sent).toEqual([{ api_key: 'sk-1', check: true }]);
+  });
+  it('a built-in provider\'s revision rides the save as if_definition_rev', async () => {
+    const sent: Body[] = [];
+    const f = setup({ provider: () => Promise.resolve(ok({ provider: { id: 'anthropic', definition_rev: 'rev-b' } })), keyPut: (_p: string, b: Body) => { sent.push({ ...b }); return Promise.resolve(ok({ check: 'valid' })); } } as Partial<Api>, false, 'anthropic', 'Anthropic');
+    await userEvent.type(screen.getByLabelText(/Anthropic API key/), 'sk-1');
+    await userEvent.click(save());
+    await waitFor(() => expect(f.onSaved).toHaveBeenCalledWith({ how: 'valid' }));
+    expect(sent).toEqual([{ api_key: 'sk-1', check: true, if_definition_rev: 'rev-b' }]);
+  });
+  it('a failed read, another provider\'s answer or an unusable revision sends no key; the typed key stays', async () => {
+    for (const answer of [err('failed', 'unexpected', 500), ok({ provider: { id: 'openai', definition_rev: 'rev-b' } }), ok({ provider: { id: 'anthropic', definition_rev: 7 } })]) {
+      const sent: Body[] = [];
+      const f = setup({ provider: () => Promise.resolve(answer), keyPut: (_p: string, b: Body) => { sent.push({ ...b }); return Promise.resolve(ok({ check: 'valid' })); } } as Partial<Api>, false, 'anthropic', 'Anthropic');
+      await userEvent.type(screen.getByLabelText(/Anthropic API key/), 'sk-1');
+      await userEvent.click(save());
+      expect(await screen.findByText(strings['key.revUnread'].replace('{{provider}}', 'Anthropic'))).toBeInTheDocument();
+      expect(sent).toEqual([]);
+      expect(f.onSaved).not.toHaveBeenCalled();
+      expect(screen.getByLabelText(/Anthropic API key/)).toHaveValue('sk-1');
+      f.view.unmount();
+    }
   });
 });
 

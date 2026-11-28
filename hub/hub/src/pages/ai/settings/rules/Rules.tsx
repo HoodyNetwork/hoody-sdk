@@ -6,7 +6,7 @@
 import { errorInfo, isRealmOrGlobal, type Target } from '@core';
 import {
   AnatomySection, Band, Button, cleanAgentText, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, errorSentence, Facts, FaqLink, OutcomeBanner,
-  FormSection, Select, Stack, StatusPill, TextField, useDataView, useStrings, type OutcomeLike, type RowActionEntry, type SectionState,
+  FormSection, Select, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, type OutcomeLike, type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -74,9 +74,9 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
   const [res, setRes] = useState<Res | null>(null);
   const [saved, setSaved] = useState<SavedMark | null>(null);
   // Stop tracking asks first; the ask is an overlay beside the card, never inside its notices.
-  const [stopAsked, setStopAsked] = useState(false);
-  const held = !!change.held;
-  useEffect(() => { if (!held) setStopAsked(false); }, [held]);
+  // The warning belongs to the hold it was opened for (the kit's one rule, useStopQuestion): a hold that went or was
+  // replaced takes the warning with it, and its confirm frees that hold only.
+  const stop = useStopQuestion(change.held?.hold, !!change.held);
   // What belonged to another place is not shown under this one.
   const placeKey = at ? `${at.realm}\u0000${at.cwd ?? ''}` : '';
   useEffect(() => { setRes(null); setSaved(null); }, [placeKey]);
@@ -107,7 +107,7 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
         id="ai-rules"
         title={t('title')}
         description={t('description')}
-        notices={<HeldNotice change={change} t={t} onStop={() => setStopAsked(true)} />}
+        notices={<HeldNotice change={change} t={t} onStop={() => { const shown = change.held; if (shown) stop.ask(() => change.stopWaiting(shown)); }} />}
         state={state}
         note={capsNote}
       >
@@ -130,12 +130,12 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
         )}
       </AnatomySection>
       <ConfirmEffect
-        isOpen={stopAsked && held}
-        onOpenChange={setStopAsked}
+        isOpen={stop.open}
+        onOpenChange={(o) => { if (!o) stop.close(); }}
         title={t('stop.title')}
         effects={[t('stop.effect')]}
         confirmLabel={t('stop.confirm')}
-        onConfirm={() => { setStopAsked(false); void change.stopWaiting(); }}
+        onConfirm={stop.confirm}
       />
     </>
   );
@@ -402,7 +402,7 @@ function resText(res: Res, t: T): string | undefined {
 
 function ResBanner({ res, t, onDismiss }: { res: Res; t: T; onDismiss: () => void }) {
   const body = resText(res, t);
-  return <OutcomeBanner kind={res.outcome} error={res} body={body} onDismiss={onDismiss} />;
+  return <OutcomeBanner kind={res.outcome} error={res} attempt={res} body={body} onDismiss={onDismiss} />;
 }
 
 interface DialogProps {

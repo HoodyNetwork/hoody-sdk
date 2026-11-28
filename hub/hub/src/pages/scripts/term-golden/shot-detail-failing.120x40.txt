@@ -12,7 +12,7 @@ On atlas ▾             │  ┌───────────────�
  Schedules             │  │                                                                                          │█
 ▌Scripts               │  │ Address pattern                                                                          │█
  Logs                  │  │ People and programs call your script at this address.                                    │█
- Tunnels               │  │ https://atlas-exec-1.hoody.example.test/orders/:id ⧉ copy                                │█
+ Tunnels               │  │ https://atlas-exec-1.cloud.example.test/orders/:id ⧉ copy                                │█
  Notes                 │  │ The exec-1 part is this computer's script program, where the script runs.                │█
  AI                    │  │                                                                                          │█
  VMs                   │  │ Computer  atlas                               Schedule  None                             │█

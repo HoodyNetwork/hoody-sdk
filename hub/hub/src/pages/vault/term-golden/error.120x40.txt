@@ -10,8 +10,8 @@
 On this computer       │  / Search                   Encryption ▾  Kind ▾                       ↻ Refresh  View options
  Programs              │
  Schedules             │
- Scripts               │  ✗ Vault: This didn't load
- Logs                  │  Try again
+ Scripts               │  ✗ Vault: The server had a problem. Try again in a moment.
+ Logs                  │  Try again  ▸ Details
  Tunnels               │
  Notes                 │
  AI                    │

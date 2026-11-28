@@ -22,9 +22,21 @@
 //     and on where it resolves, is typed and marked `shared`.
 //   - storageIn(path, real, mounts): the open storage at or under a folder (either spelling), for delete and rename.
 //   - mkdirProved / renameProved / deleteProved: what a fresh listing of the parent folder proves about a change that
-//     may have gone through (core `proves`): 'applied', 'not_applied', or undefined (no verdict: it stays held).
+//     may have gone through (core `proves`): 'applied', or undefined (no verdict: it stays held).
 //     A listing of another folder or another computer proves nothing, and neither does an entry whose version the
 //     listing cannot establish (size and modified time for a file, modified time for a folder).
+//     No change here is ever proven not done by a listing that still shows the old state: the files program makes
+//     every mkdir, rename, move, delete and copy wait for its structural lock, which a folder delete or a folder
+//     copy holds for its whole run, up to hours (routes.ts), and a request whose answer was lost may still be
+//     waiting there and land later. Whether a cut client ends that waiting request depends on every hop between the
+//     page and the program, which the page cannot know. So the old state seen again gives no verdict: the change
+//     stays held, with Check again and the warned Stop tracking (changes.tsx).
+//     A file still at the name with another version proves no delete either: a program writing to it, or someone
+//     making it again, looks the same.
+//     One stated exception, deleteProved: a delete is 'applied' once the name is absent from a whole listing, or holds
+//     the other kind (a folder where a file was, or the reverse). That does not prove THIS delete removed the item
+//     (another program may have), but the folder is then in the state the person asked for, and holding the change
+//     would only block every Files change on the computer while proving nothing more.
 import { blockedPath, joinPath, nameIn, parentOf, partsOf, type Entry } from './logic';
 import { compareTrees, walkTree, type Manifest } from './tree';
 
@@ -159,8 +171,8 @@ export function mkdirProved(identity: unknown, answers: readonly (readonly unkno
   if (!l) return undefined;
   const e = nameIn(l, leaf(String(id.path)));
   if (e === 'unknown') return undefined;
-  if (e === 'absent') return 'not_applied';
-  return e.dir ? 'applied' : undefined;
+  // Nothing at the name yet: the mkdir may still be waiting on the computer (see the contract), so no verdict.
+  return typeof e === 'object' && e.dir ? 'applied' : undefined;
 }
 
 export function renameProved(identity: unknown, answers: readonly (readonly unknown[])[]): Verdict {
@@ -169,8 +181,8 @@ export function renameProved(identity: unknown, answers: readonly (readonly unkn
   if (!l) return undefined;
   const from = nameIn(l, leaf(String(id.path)));
   const to = typeof id.to === 'string' ? nameIn(l, id.to) : 'unknown';
+  // The old name still holding the item proves nothing: the rename may still be waiting on the computer (see the contract).
   if (typeof to === 'object' && from === 'absent' && versionOf(to, id) === 'same') return 'applied';
-  if (typeof from === 'object' && to === 'absent' && versionOf(from, id) === 'same') return 'not_applied';
   return undefined;
 }
 
@@ -180,12 +192,15 @@ export function deleteProved(identity: unknown, answers: readonly (readonly unkn
   if (!l) return undefined;
   const e = nameIn(l, leaf(String(id.path)));
   if (e === 'unknown') return undefined;
-  // Gone, or something else has the name now: the approved item is not there (not proven to be this delete).
+  // Gone, or the other kind has the name now: the approved item is not there. Not proven to be this delete, but the
+  // state the person asked for (the contract's stated exception).
   if (e === 'absent') return 'applied';
-  // A folder still there was not deleted: its own time moves with its contents, so it is no version proof here.
-  if (e.dir && id.dir === true) return 'not_applied';
-  const v = versionOf(e, id);
-  return v === 'same' ? 'not_applied' : v === 'other' ? 'applied' : undefined;
+  // A folder still there proves nothing: a recursive delete keeps it listed until its last item goes, and the delete
+  // goes on on the computer after a lost answer (routes.ts), so it may yet be removed. It stays held.
+  if (e.dir && id.dir === true) return undefined;
+  // Another kind at the name: the approved item is gone. A file still there, the same version or another, proves
+  // nothing (see the contract): the delete may still be waiting, and a writer or a new file looks the same.
+  return typeof id.dir === 'boolean' && e.dir !== id.dir ? 'applied' : undefined;
 }
 
 // ── Copy / Move to the other side, on one computer ─────────────────
@@ -198,7 +213,8 @@ export function deleteProved(identity: unknown, answers: readonly (readonly unkn
 //   - placeOf(real, mounts): the place a resolved path is on (its innermost open storage, a mount root's entry, or
 //     this computer's own disk, key ''). A move between two places is refused before it is sent.
 //   - copyProved / moveProved: what a fresh read proves (core `proves`). A file copy: the destination's SHA-256
-//     equal to the source's, both read now, other bytes → not applied, a folder there → no verdict (a file that
+//     equal to the source's, both read now, other bytes → no verdict (the source or the copy may have changed since), nothing there or a folder there → no verdict
+//     (the copy may still be running; a file that
 //     became a folder may have been copied in part); a folder copy is copyJudge's (below); a move: the
 //     approved version at the destination and none at the source. presentAt: whether a fresh listing shows a path.
 
@@ -306,13 +322,18 @@ export function copyProved(identity: unknown, answers: readonly (readonly unknow
   if (!l) return undefined;
   const e = nameIn(l, leaf(dest));
   if (e === 'unknown') return undefined;
-  if (e === 'absent') return 'not_applied';
+  // Nothing at the name proves nothing: the files program writes a copy under a hidden name and names it only once
+  // complete, and the copy goes on after a lost answer (routes.ts), so it may still land. It stays held.
+  if (e === 'absent') return undefined;
   // A folder at a file copy's name proves nothing: the item may have become a folder before the send, and a cut
   // folder copy leaves part of it.
   if (e.dir) return undefined;
   const a = hashAt(id, dest, answers), b = hashAt(id, String(id.path), answers);
   if (a === undefined || b === undefined) return undefined;
-  return a === b ? 'applied' : 'not_applied';
+  // Other bytes prove nothing either way: the source may have changed since the press, or the copy landed and was
+  // changed since. Create-only only says the copy can no longer land on this name, not that it did not. It stays
+  // held, for Check again or the warned Stop tracking.
+  return a === b ? 'applied' : undefined;
 }
 
 // ── A folder copy, proved by comparing both trees ──────────────────────────────────────────────
@@ -329,8 +350,8 @@ const treeAt = (id: Record<string, unknown>, answers: readonly (readonly unknown
 };
 
 /** What a fresh read proves about a held copy, and for a folder copy how many items it found missing or different.
- *  A file copy: copyProved. A folder copy: nothing at the name → not applied; a file there while the source is a
- *  folder → not applied (another item, never replaced); the source walked and both trees compared, read now: equal →
+ *  A file copy: copyProved. A folder copy: nothing at the name → no verdict (the copy may still be running); a file there → no verdict (the copy
+ *  can still be waiting on the computer and land once that file is gone); the source walked and both trees compared, read now: equal →
  *  applied; missing or different items → no verdict, with their count: the copy may still be running (its answer
  *  was lost, or the program stopped it part way), so it stays held and is checked again; anything not read, refused,
  *  failed or unchecked → no verdict. */
@@ -343,11 +364,12 @@ export function copyJudge(identity: unknown, answers: readonly (readonly unknown
   if (!l) return { verdict: undefined };
   const e = nameIn(l, leaf(dest));
   if (e === 'unknown') return { verdict: undefined };
-  if (e === 'absent') return { verdict: 'not_applied' };
+  // Nothing at the name yet: the copy may still be running (it goes on after a lost answer), so no verdict.
+  if (e === 'absent') return { verdict: undefined };
   if (!e.dir) {
-    // A file at the name: another item, unless the source became a file (then the program copied a file).
-    const s = listingAt(id, parentOf(src), answers)?.entries.find((x) => x.name === leaf(src));
-    return { verdict: s?.dir ? 'not_applied' : undefined };
+    // A file at the name proves nothing: the copy can still be waiting on the computer's structural lock and land once that
+    // file is gone, and a source that became a file was copied as one.
+    return { verdict: undefined };
   }
   const at = treeAt(id, answers);
   const w = walkTree(src, dest, at);
@@ -375,7 +397,7 @@ export function moveProved(identity: unknown, answers: readonly (readonly unknow
   if (!ls || !ld) return undefined;
   const from = nameIn(ls, leaf(src));
   const to = nameIn(ld, leaf(dest));
+  // The source still holding the item proves nothing: the move may still be waiting on the computer (see the contract).
   if (typeof to === 'object' && from === 'absent' && versionOf(to, id) === 'same') return 'applied';
-  if (typeof from === 'object' && to === 'absent' && versionOf(from, id) === 'same') return 'not_applied';
   return undefined;
 }

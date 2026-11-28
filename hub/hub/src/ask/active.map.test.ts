@@ -1,5 +1,5 @@
 // The outcome mapping of the adapter over a SCRIPTED engine, for the paths the FakeAgent cannot reach: a decision the agent
-// refused after it left, a stop it refused, a row that vanished, an engine that ended. The rule under test (C9): `done` only on
+// refused after it left, a stop it refused, a row that vanished, an engine that ended. The rule under test: `done` only on
 // proof it was taken, `refused` only when nothing reached the agent, everything else `unknown`; the engine is never asked twice.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -206,7 +206,7 @@ describe('decide', () => {
     expect(await q).toEqual({ k: 'unknown' });
   });
 
-  it('ask-decide-overlap-attribution: a second call on a card whose first claim still waits is answered for itself, never with the first call\'s outcome', async () => {
+  it('a second call on a card whose first claim still waits is answered for itself, never with the first call\'s outcome', async () => {
     // A second card (not the lead, so the lead's held state does not refuse the call up front). The first call's claim waits for
     // the cross-tab lock (the engine returns its request id); the second finds the card claiming and the engine takes nothing (no
     // id). The first then lands and is applied: only the first is done.
@@ -253,7 +253,7 @@ describe('decide', () => {
     }
   });
 
-  it('ask-decide-overlap-attribution: a flag an earlier call left never answers a later call the engine took; the later call\'s own proof does', async () => {
+  it('a flag an earlier call left never answers a later call the engine took; the later call\'s own proof does', async () => {
     // An earlier decision left notKept; the later one is taken (id r2), and its own outcome is a refusal by the agent.
     const f: ReturnType<typeof fake> = fake(parkedSnap(card(), { decision: { pending: false, unknown: false, notKept: true } }), { decide: () => { f.att.set('c1', { rid: 'r2', status: 'sending' }); f.put(parkedSnap(card({ decision: 'sending' }), { decision: { pending: false, unknown: false, notKept: true } })); return 'r2'; } });
     const p = open(f).decide(ref, { choice: 'once' });
@@ -406,13 +406,13 @@ describe('check: an interrupt is not offered; message / turn / create / stop liv
 
 describe('dismiss', () => {
   it('names the engine’s card key, and only a journaled unknown decision can be dismissed', () => {
-    const f = fake({ gates: [card({ key: 'card-9', decision: 'unknown' })], gate: gate(), decision: { pending: true, unknown: true } }, { canDismiss: () => true });
+    const f = fake({ gates: [card({ key: 'card-9', decision: 'unknown' })], gate: gate(), decision: { pending: true, unknown: true } }, { canDismiss: () => 7 });
     const src = open(f);
-    expect(src.canDismiss({ id: 'g1', generation: 1 })).toBe(true);
-    src.dismissDecision({ id: 'g1', generation: 1 });
-    expect(f.calls.dismissDecision).toEqual([['card-9']]);
+    expect(src.canDismiss({ id: 'g1', generation: 1 })).toBe(7);
+    src.dismissDecision({ id: 'g1', generation: 1 }, 7);
+    expect(f.calls.dismissDecision).toEqual([['card-9', 7]]);
     expect(f.calls.canDismiss![0]).toEqual(['card-9']);
-    src.dismissDecision({ id: 'gone', generation: 1 });
+    src.dismissDecision({ id: 'gone', generation: 1 }, 7);
     expect(f.calls.dismissDecision).toHaveLength(1);
   });
 });

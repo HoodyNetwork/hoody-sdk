@@ -1,4 +1,4 @@
-// The outcome of a send (C9). Only a definite answer is `done` or `failed`; a send the server may
+// The outcome of a send. Only a definite answer is `done` or `failed`; a send the server may
 // have applied without confirming is `pending` ("this may have gone through": never resend it,
 // read back instead); `not_sent` was refused before leaving the browser; `stale` arrived after
 // its context ended and was not applied. core/ produces these; the kit only shows them.
@@ -26,7 +26,7 @@ export interface OutcomeLike {
   kind: OutcomeKind;
   /** Server code or short reason, already scrubbed by core. */
   code?: string;
-  /** Optional detail text (already a resolved string). Under `pending` it is the page's own C9 guidance ("the computer did
+  /** Optional detail text (already a resolved string). Under `pending` it is the page's own unknown-outcome guidance ("the computer did
    *  not confirm…"), shown as the body: never put refusal words there (a refusal is `failed`). */
   message?: string;
 }
@@ -46,7 +46,7 @@ export function toOutcome(o: OutcomeInput): OutcomeLike | null {
   return KINDS.has(o.kind) ? o : null;
 }
 
-/** C9: an unknown outcome locks the form and its action until a read-back settles it. */
+/** An unknown outcome locks the form and its action until a read-back settles it. */
 export function isUnknown(o: OutcomeInput): boolean {
   return toOutcome(o)?.kind === 'pending';
 }

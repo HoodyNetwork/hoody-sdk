@@ -1,4 +1,4 @@
-// One change at a time per place (C9): a second press while the first is out sends nothing, and an answer that
+// One change at a time per place: a second press while the first is out sends nothing, and an answer that
 // may have gone through stays "pending" until the page reads the script back. Never resends.
 import type { HeldRow } from '@core';
 import type { OutcomeKind } from '@kit';
@@ -55,10 +55,12 @@ export function forScript<M extends Holdable & { readBack(): Promise<boolean> }>
 /**
  * The holds of one script path on one computer: the lock identity of write, restore, comments, remove, envUpdate and testsPut is
  * the path, and the row records the computer the send was made on (target.container.id). A row that records no computer, or
- * another one, is never this view's: it is not shown and its Dismiss never frees it.
+ * another one, is never this view's: it is not shown and its Dismiss never frees it. With `projectId`, the row's project must be
+ * that one too: another project may have a container of the same id with a script at the same path.
  */
-export const ofPath = (path: string, computerId: string) => (row: HeldOf): boolean =>
-  !!row.identity && typeof row.identity === 'object' && (row.identity as { path?: unknown }).path === path && row.target?.container.id === computerId;
+export const ofPath = (path: string, computerId: string, projectId?: string) => (row: HeldOf): boolean =>
+  !!row.identity && typeof row.identity === 'object' && (row.identity as { path?: unknown }).path === path && row.target?.container.id === computerId
+  && (projectId === undefined || row.target?.project.id === projectId);
 
 /**
  * The hold a send just made: the send's own (the pending answer's `hold`, which core records for the press's own send), else
@@ -66,9 +68,12 @@ export const ofPath = (path: string, computerId: string) => (row: HeldOf): boole
  * `holdOf(vars)` after an await: it scopes by the computer the shell shows by then, and a lock keyed by path alone would name
  * another computer's hold of the same path.
  */
-export function ownHoldOf(m: { held?(): readonly HeldRow[] }, path: string, computerId: string, own?: string): string | undefined {
+export function ownHoldOf(m: { held?(): readonly HeldRow[] }, path: string, computerId: string, own?: string, opId?: string): string | undefined {
   if (own) return own;
-  const rows = (m.held?.() ?? []).filter(ofPath(path, computerId));
+  // `opId`: where the row's identity records an op id (write, restore), only a row of that very op is this send's, never the
+  // one held row of another op of the same path. A change whose identity is the path alone has nothing more to compare.
+  const opOf = (row: HeldRow): unknown => (row.identity && typeof row.identity === 'object' ? (row.identity as { opId?: unknown }).opId : undefined);
+  const rows = (m.held?.() ?? []).filter(ofPath(path, computerId)).filter((row) => opId === undefined || opOf(row) === undefined || opOf(row) === opId);
   return rows.length === 1 ? rows[0]?.hold : undefined;
 }
 
@@ -138,7 +143,7 @@ export function useChange(scope: string, ...held: Holdable[]) {
     setSt({ scope: pressScope, out: { kind: 'busy' } });
     try {
       const got = await send().catch((): Answer<T> => ({ outcome: 'pending' }));
-      // READ_BACK_FIRST is a hold, not a refusal to send: the earlier change may have gone through (C9).
+      // READ_BACK_FIRST is a hold, not a refusal to send: the earlier change may have gone through.
       const refused = got.outcome === 'not_sent' && got.code !== undefined && HELD_CODES.includes(got.code);
       const r: Answer<T> = refused ? { ...got, outcome: 'pending' } : got;
       if (!mine()) return r;
@@ -186,7 +191,7 @@ export function useChange(scope: string, ...held: Holdable[]) {
 
 /**
  * Check again for a change that may have gone through: the change's own read-back (core's, a request sent now) and
- * unlocks only when every one answered true. A false, a failure or an unanswered read leaves it pending (C9).
+ * unlocks only when every one answered true. A false, a failure or an unanswered read leaves it pending.
  */
 export function readBack(settle: () => void, ...checks: Array<Promise<boolean> | boolean>): Promise<void> {
   return Promise.all(checks.map((c) => Promise.resolve(c).then((v) => v === true, () => false))).then((ok) => {

@@ -15,7 +15,7 @@ On atlas ▾             │  ┌───│ ! Remove the SSH key from atlas?  
  Tunnels               │  │   │                                   [Cancel]  [Remove key] │                           │ █
  Notes                 │  │   └──────────────────────────────────────────────────────────┘                           │ █
  AI                    │  │ Connect                         Connect with                                             │ █
- VMs                   │  │                                 ssh atlas.ssh.hoody.example  ⧉ copy                      │ █
+ VMs                   │  │                                 ssh atlas.ssh.cloud.example  ⧉ copy                      │ █
                        │  │                                                                                          │ █
 Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘ █
  Plans & Billing       │                                                                                               █

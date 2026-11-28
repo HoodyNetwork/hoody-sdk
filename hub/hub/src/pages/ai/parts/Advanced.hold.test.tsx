@@ -31,7 +31,7 @@ let api: Api;
 function ctx(): AiCtx {
   const m = {
     computer: { id: 'c1', name: 'atlas' }, target: TARGET, realm: R1, realmIds: [R1],
-    caps: { jev_realm_settings: true }, defaults: null, models: [], accounts: [], guarded: {},
+    caps: { jev_realm_settings: true }, defaults: null, models: [], named: [], accounts: [], guarded: {},
     checker: checkerOf(eff(false), { realm: R1, realmSettings: true }), checkerChoices: { models: [] }, loads: { checker: 'ok' },
   };
   return { m, api, env: {}, reload, connect: () => undefined, goto: () => undefined } as unknown as AiCtx;

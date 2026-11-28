@@ -1,0 +1,6 @@
+{
+  "planCard.more_one": "{{count}} Detail anzeigen",
+  "planCard.more_other": "Alle {{count}} Details anzeigen",
+  "planCard.fullSuffix": ", voll",
+  "planCard.was": "Normalpreis"
+}

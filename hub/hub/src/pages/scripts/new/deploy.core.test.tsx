@@ -281,7 +281,7 @@ describe('the one release: a fresh read of the bound computer showing the script
     readReply = { status: 200, body: { data: { path: PATH, content: 'export default 1;\n', revision: 'r1' } } };
     // The lost send landed: the journal settles its op committed (a fenced or refused op found another writer's file: below).
     const op = (readDraftRecord(ID) as DraftRecord).deploy!.opId;
-    settleReply = { status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1' } };
+    settleReply = { status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1', at: '2026-11-09T00:00:00.000Z' } };
     calls.length = 0;
     expect(await again(view)).toEqual({ outcome: 'done', live: 'consumed' });
     expect(calls.filter(isRead)).toHaveLength(1);
@@ -354,8 +354,8 @@ describe("hoody-exec's own \"Script not found\" frees the deploy's own send, key
         // is fenced by the settle, and refused 409 OP_FENCED if it arrives after.
         if (isSettle(c)) {
           const k = c.body.opId as string;
-          if (!bodies.has(k)) { fenced.add(k); return { status: 200, body: { opId: k, state: 'fenced' } }; }
-          return { status: 200, body: made.get(PATH) === k ? { opId: k, state: 'committed', path: PATH, revision: 'r1' } : { opId: k, state: 'in_progress', path: PATH } };
+          if (!bodies.has(k)) { fenced.add(k); return { status: 200, body: { opId: k, state: 'fenced', at: '2026-11-09T00:00:00.000Z' } }; }
+          return { status: 200, body: made.get(PATH) === k ? { opId: k, state: 'committed', path: PATH, revision: 'r1', at: '2026-11-09T00:00:00.000Z' } : { opId: k, state: 'in_progress', path: PATH } };
         }
         if (isWrite(c) && fenced.has(keyOf(c)!)) return { status: 409, body: { error: 'x', code: 'ERROR_409', details: { code: 'OP_FENCED' } } };
         if (isWrite(c) || isInst(c)) {
@@ -507,14 +507,19 @@ describe("hoody-exec's own \"Script not found\" frees the deploy's own send, key
     ['in progress', (op: string) => ({ status: 200, body: { opId: op, state: 'in_progress', path: PATH } }), false],
     ['unknown', (op: string) => ({ status: 200, body: { opId: op, state: 'unknown', path: PATH } }), false],
     ['forgotten', (op: string) => ({ status: 200, body: { opId: op, state: 'forgotten' } }), false],
-    ['fenced for another op', () => ({ status: 200, body: { opId: 'op-other-0000-0001', state: 'fenced' } }), false],
-    ['fenced with no op id', () => ({ status: 200, body: { state: 'fenced' } }), false],
+    ['fenced for another op', () => ({ status: 200, body: { opId: 'op-other-0000-0001', state: 'fenced', at: '2026-11-09T00:00:00.000Z' } }), false],
+    ['fenced with no op id', () => ({ status: 200, body: { state: 'fenced', at: '2026-11-09T00:00:00.000Z' } }), false],
     ['committed with no path', (op: string) => ({ status: 200, body: { opId: op, state: 'committed' } }), false],
+    ['committed naming another path', (op: string) => ({ status: 200, body: { opId: op, state: 'committed', path: 'default/1/other.ts', revision: 'r1', at: '2026-11-09T00:00:00.000Z' } }), false],
+    ['committed with an empty path', (op: string) => ({ status: 200, body: { opId: op, state: 'committed', path: '', revision: 'r1', at: '2026-11-09T00:00:00.000Z' } }), false],
+    ['committed without its time', (op: string) => ({ status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1' } }), false],
+    ['fenced named only as outcome (no state)', (op: string) => ({ status: 200, body: { opId: op, outcome: 'fenced', at: '2026-11-09T00:00:00.000Z' } }), false],
+    ['refused named only as outcome (no state)', (op: string) => ({ status: 200, body: { opId: op, outcome: 'refused', path: PATH, code: 'X', at: '2026-11-09T00:00:00.000Z' } }), false],
     ['a state it never answers', (op: string) => ({ status: 200, body: { opId: op, state: 'done' } }), false],
     ['in progress with a conflicting outcome fenced', (op: string) => ({ status: 200, body: { opId: op, state: 'in_progress', outcome: 'fenced', path: PATH } }), false],
     ['a 5xx', () => ({ status: 503, body: { error: 'x', code: 'ERROR_503' } }), false],
     ['no answer', () => ({ status: 0, network: true }), false],
-    ['refused (never applied)', (op: string) => ({ status: 200, body: { opId: op, state: 'refused', path: PATH, code: 'ROUTE_EFFECT_CHANGED' } }), true],
+    ['refused (never applied)', (op: string) => ({ status: 200, body: { opId: op, state: 'refused', path: PATH, code: 'ROUTE_EFFECT_CHANGED', at: '2026-11-09T00:00:00.000Z' } }), true],
   ] as Array<[string, (op: string) => Reply, boolean]>) {
     it(`write proven absent, the journal answers ${name}: ${frees ? 'freed, Deploy again under a fresh op id' : 'nothing freed or moved (ABSENT_KEPT)'}`, async () => {
       const view = mount();
@@ -585,7 +590,7 @@ describe("hoody-exec's own \"Script not found\" frees the deploy's own send, key
     await act(async () => { await deploy(view); await flush(); });
     const op = opOf();
     readReply = execAbsent();
-    settleReply = { status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1' } };
+    settleReply = { status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1', at: '2026-11-09T00:00:00.000Z' } };
     expect(await again(view)).toEqual({ outcome: 'not_sent', code: 'ABSENT_REMOVED' });
     expect(await held(view, 'write', op)).toBeUndefined();
     expect(readDraftRecord(ID)).toMatchObject({ state: 'deploying', deploy: { phase: 'didnt' } });
@@ -607,7 +612,7 @@ describe("hoody-exec's own \"Script not found\" frees the deploy's own send, key
       const op = opOf();
       let landed = false;
       onFetch((c: Call): Reply => {
-        if (isSettle(c)) { landed = true; return { status: 200, body: { opId: c.body.opId, state: 'committed', path: PATH, revision: 'r1' } }; }
+        if (isSettle(c)) { landed = true; return { status: 200, body: { opId: c.body.opId, state: 'committed', path: PATH, revision: 'r1', at: '2026-11-09T00:00:00.000Z' } }; }
         if (isRead(c)) return !landed ? execAbsent() : late === 'found' ? { status: 200, body: { data: { path: PATH, content: 'export default 1;\n', revision: 'r1' } } } : { status: 503, body: { code: 'unavailable', message: 'x' } };
         if (c.url.includes('/exec/health')) return { status: 200, body: { now: 1_700_000_000_000, data: { now: 1_700_000_000_000 } } };
         return { status: 200, body: { data: {} } };
@@ -635,7 +640,7 @@ describe("hoody-exec's own \"Script not found\" frees the deploy's own send, key
     const fenced = new Set<string>();
     let made = false;
     onFetch((c: Call): Reply => {
-      if (isSettle(c)) { fenced.add(c.body.opId); return { status: 200, body: { opId: c.body.opId, state: 'fenced' } }; }
+      if (isSettle(c)) { fenced.add(c.body.opId); return { status: 200, body: { opId: c.body.opId, state: 'fenced', at: '2026-11-09T00:00:00.000Z' } }; }
       if (isWrite(c)) { if (fenced.has(c.body.opId)) return { status: 409, body: { error: 'x', code: 'ERROR_409', details: { code: 'OP_FENCED' } } }; made = true; return { status: 200, body: { data: { revision: 'r1' } } }; }
       if (isRead(c)) return made ? { status: 200, body: { data: { path: PATH, content: 'export default 1;\n', revision: 'r1' } } } : execAbsent();
       if (c.url.includes('/exec/health')) return { status: 200, body: { now: 1_700_000_000_000, data: { now: 1_700_000_000_000 } } };
@@ -863,7 +868,7 @@ describe('the script found at the path frees the write\'s own hold; the write cr
       const op = opOf();
       expect(await view.result.current.heldOf('write', PATH, op)).toBeDefined();
       readReply = found;
-      settleReply = { status: 200, body: { opId: op, state, ...extra } };
+      settleReply = { status: 200, body: { opId: op, state, at: '2026-11-09T00:00:00.000Z', ...extra } };
       calls.length = 0;
       expect(await again(view)).toEqual({ outcome: 'done', live: 'consumed' });
       expect(await view.result.current.heldOf('write', PATH, op)).toBeUndefined();
@@ -886,7 +891,7 @@ describe('the script found at the path frees the write\'s own hold; the write cr
       const before = readDraftRecord(ID) as DraftRecord;
       expect(await view.result.current.heldOf('write', PATH, op)).toBeDefined();
       readReply = found;
-      settleReply = { status: 200, body: { opId: op, state, ...extra } };
+      settleReply = { status: 200, body: { opId: op, state, at: '2026-11-09T00:00:00.000Z', ...extra } };
       calls.length = 0;
       expect(await again(view)).toEqual({ outcome: 'failed', code: 'REVISION_MISMATCH' });
       const now = readDraftRecord(ID) as DraftRecord;
@@ -905,7 +910,7 @@ describe('the script found at the path frees the write\'s own hold; the write cr
       const op = opOf();
       const before = readDraftRecord(ID) as DraftRecord;
       readReply = found;
-      settleReply = { status: 200, body: { opId: op, state, ...extra } };
+      settleReply = { status: 200, body: { opId: op, state, at: '2026-11-09T00:00:00.000Z', ...extra } };
       let tried = 0;
       let r: unknown;
       await act(async () => { r = await confirmDeployed({ sends: { ...view.result.current, release: async () => { tried++; return false; } } }, ID); await flush(); });
@@ -931,7 +936,7 @@ describe('the script found at the path frees the write\'s own hold; the write cr
       return seen;
     } };
     readReply = found;
-    settleReply = { status: 200, body: { opId: op, state: 'fenced' } };
+    settleReply = { status: 200, body: { opId: op, state: 'fenced', at: '2026-11-09T00:00:00.000Z' } };
     let r: unknown;
     await act(async () => { r = await confirmDeployed({ sends }, ID); await flush(); });
     expect(r).toEqual({ outcome: 'pending', code: 'RECORD_MOVED' });
@@ -939,43 +944,49 @@ describe('the script found at the path frees the write\'s own hold; the write cr
   });
 
   // The file found may be another writer's, and this op's send may still be on its way (delayed before
-  // admission); were the hold freed, that send could create the draft's script after the other file is deleted or moved. Only a
-  // journal answer that ends the op frees it; every other answer keeps core's hold, so its recovery stays.
+  // admission); were the hold freed, that send could create the draft's script after the other file is deleted or moved. And
+  // the file proves nothing of this deploy: only a committed answer for this op and this path makes the draft live. Every other
+  // answer moves nothing: the draft stays held, core keeps its hold, and the Check says it may have gone through.
   for (const [name, reply] of [
     ['in progress', (op: string) => ({ status: 200, body: { opId: op, state: 'in_progress', path: PATH } })],
     ['unknown', (op: string) => ({ status: 200, body: { opId: op, state: 'unknown', path: PATH } })],
     ['forgotten', (op: string) => ({ status: 200, body: { opId: op, state: 'forgotten' } })],
     ['malformed (no state)', (op: string) => ({ status: 200, body: { opId: op } })],
     ['in progress with a conflicting outcome committed', (op: string) => ({ status: 200, body: { opId: op, state: 'in_progress', outcome: 'committed', path: PATH } })],
-    ['fenced for another op', () => ({ status: 200, body: { opId: 'op-other-0000-0001', state: 'fenced' } })],
+    ['fenced for another op', () => ({ status: 200, body: { opId: 'op-other-0000-0001', state: 'fenced', at: '2026-11-09T00:00:00.000Z' } })],
     ['committed with no path', (op: string) => ({ status: 200, body: { opId: op, state: 'committed' } })],
+    ['committed for another path (another writer made the file)', (op: string) => ({ status: 200, body: { opId: op, state: 'committed', path: 'other/route.ts', revision: 'r9', at: '2026-11-09T00:00:00.000Z' } })],
     ['a 5xx', () => ({ status: 503, body: { error: 'x', code: 'ERROR_503' } })],
     ['no answer', () => ({ status: 0, network: true })],
   ] as Array<[string, (op: string) => Reply]>) {
-    it(`write: found, but the journal answers ${name}: still live, core keeps its hold (its recovery stays), nothing sent again`, async () => {
+    it(`write: found, but the journal answers ${name}: never live, the draft stays held, core keeps its hold, nothing sent again`, async () => {
       const view = mount();
       write = [{ status: 0, network: true }];
       await act(async () => { await deploy(view); await flush(); });
       const op = opOf();
+      const before = readDraftRecord(ID) as DraftRecord;
       readReply = found;
       settleReply = reply(op);
       calls.length = 0;
-      expect(await again(view)).toEqual({ outcome: 'done', live: 'consumed' });
+      expect(await again(view)).toEqual({ outcome: 'pending', code: 'NOT_KNOWN' });
+      expect(readDraftRecord(ID)).toEqual(before);
       expect(await view.result.current.heldOf('write', PATH, op)).toBeDefined();
       expect(calls.filter((c) => isWrite(c) || isInst(c))).toEqual([]);
     });
   }
 
-  it('write: found while the computer is no longer shown: no settle is sent and the hold stays', async () => {
+  it('write: found while the computer is no longer shown: no settle is sent, the draft stays held and the hold stays', async () => {
     const view = mount();
     write = [{ status: 0, network: true }];
     await act(async () => { await deploy(view); await flush(); });
     const op = opOf();
+    const before = readDraftRecord(ID) as DraftRecord;
     readReply = found;
     const sends = { ...view.result.current, settle: async () => null };
     let r: unknown;
     await act(async () => { r = await confirmDeployed({ sends }, ID); await flush(); });
-    expect(r).toEqual({ outcome: 'done', live: 'consumed' });
+    expect(r).toEqual({ outcome: 'pending', code: 'NOT_KNOWN' });
+    expect(readDraftRecord(ID)).toEqual(before);
     expect(await view.result.current.heldOf('write', PATH, op)).toBeDefined();
   });
 
@@ -985,7 +996,7 @@ describe('the script found at the path frees the write\'s own hold; the write cr
     await act(async () => { await deploy(view); await flush(); });
     const op = opOf();
     readReply = found;
-    settleReply = { status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1' } };
+    settleReply = { status: 200, body: { opId: op, state: 'committed', path: PATH, revision: 'r1', at: '2026-11-09T00:00:00.000Z' } };
     expect(await again(view)).toEqual({ outcome: 'done', live: 'consumed' });
     for (const reply of [
       { status: 409, body: { error: 'x', code: 'ERROR_409', details: { code: 'REVISION_MISMATCH' } } },
@@ -1021,7 +1032,7 @@ describe('the script found at the path frees the write\'s own hold; the write cr
     write = [{ status: 0, network: true }];
     await act(async () => { await deploy(view); await flush(); });
     readReply = found;
-    settleReply = { status: 200, body: { opId: opOf(), state: 'committed', path: PATH, revision: 'r1' } };
+    settleReply = { status: 200, body: { opId: opOf(), state: 'committed', path: PATH, revision: 'r1', at: '2026-11-09T00:00:00.000Z' } };
     let tried = 0;
     let r: unknown;
     await act(async () => { r = await confirmDeployed({ sends: { ...view.result.current, release: async () => { tried++; return false; } } }, ID); await flush(); });

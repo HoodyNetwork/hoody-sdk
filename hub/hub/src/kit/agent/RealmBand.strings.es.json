@@ -1,0 +1,20 @@
+{
+  "realm": "Reino {{realm}}",
+  "sep": " · ",
+  "loading": "Buscando dónde se guarda la memoria de este reino…",
+  "leader": "guardada en {{host}} (servidor de memoria de este reino)",
+  "follower": "guardada en {{host}} (servidor de memoria de este reino)",
+  "electing": "Eligiendo el servidor de memoria de este reino…",
+  "unavailable": "Servidor de memoria no disponible ahora",
+  "stuck": "La selección del servidor de memoria no avanza",
+  "not_realm_member": "{{computer}} no pertenece al reino {{realm}}",
+  "fleet_disabled": "La memoria compartida está desactivada en {{computer}}. La memoria es local",
+  "realm_blocked": "La memoria del reino {{realm}} está bloqueada",
+  "cold": "La memoria del reino {{realm}} no está conectada ahora en {{computer}}. Se conecta mientras el reino está en uso en {{computer}}.",
+  "unreachable": "Ahora no se puede acceder a la memoria",
+  "on": "memoria activada",
+  "off": "memoria desactivada",
+  "retry": "Reintentar",
+  "details": "Detalles",
+  "hideDetails": "Ocultar detalles"
+}

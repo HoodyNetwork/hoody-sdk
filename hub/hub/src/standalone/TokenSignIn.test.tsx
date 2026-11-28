@@ -24,7 +24,7 @@ function installGlobals() {
   g.installTokenSession = (rec: unknown) => { installs.push(rec); return { ok: true }; };
   g.readAuthRev = () => 'r0';
   g.classifyStoredAuth = () => 'none';
-  g.realmApiDomain = () => 'api.hoody.test';
+  g.realmApiDomain = () => 'api.cloud.test';
   g.standaloneApiHeld = () => true;
   g.isFramedPage = () => false;
   /** Answers every request sent so far, then lets the awaiting code run. */
@@ -216,5 +216,47 @@ describe('TokenSignIn', () => {
     // No confirm card (its button opens the Hub). Not /Open/: the pick's own label says "Open everything, or one realm?".
     expect(screen.queryByRole('button', { name: /^Open the Hub/ })).toBeNull();
     expect(document.activeElement).toBe(realmField());
+  });
+
+  /** A key for the whole account, checked: the pick asks "Everything, or one realm?". */
+  async function wholeAccountPick() {
+    const h = installGlobals();
+    const g = globalThis as unknown as Record<string, unknown>;
+    const one = (g.parseTokenIntrospection as () => Record<string, unknown>)();
+    g.parseTokenIntrospection = () => ({ ...one, realmIds: [], allowNoRealm: true });
+    render(<TokenSignIn onSignedIn={() => {}} onBack={() => {}} />);
+    pasteAndCheck();
+    await h.answerAll();
+    const user = userEvent.setup();
+    const choose = async (name: RegExp) => {
+      await user.click(screen.getByRole('button', { name: /This key opens your whole account/ }));
+      await user.click(screen.getByRole('option', { name }));
+    };
+    return { h, choose };
+  }
+
+  it('a pick changed while its check is out drops that check: no confirm card for the earlier choice', async () => {
+    const { h, choose } = await wholeAccountPick();
+    await choose(/Everything/);
+    fireEvent.click(screen.getByRole('button', { name: /^Continue$/ }));
+    // The person changes the pick while "Everything" is being checked; then that check answers.
+    await choose(/One realm/);
+    await h.answerAll();
+    expect(screen.queryByRole('button', { name: /^Open the Hub/ })).toBeNull();
+    expect(h.installs).toEqual([]);
+    // The pick shown now is what a new Continue checks.
+    fireEvent.change(screen.getByLabelText(/^Realm ID/), { target: { value: R1 } });
+    expect(screen.getByRole('button', { name: /^Continue$/ })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('"One realm" with no ID typed: Continue says what is missing and sends nothing', async () => {
+    const { choose } = await wholeAccountPick();
+    await choose(/One realm/);
+    const go = screen.getByRole('button', { name: /^Continue$/ });
+    expect(go).toHaveAttribute('aria-disabled', 'true');
+    expect(go).toHaveAccessibleDescription('Type the realm ID first.');
+    // Spaces only are still no ID.
+    fireEvent.change(screen.getByLabelText(/^Realm ID/), { target: { value: '   ' } });
+    expect(screen.getByRole('button', { name: /^Continue$/ })).toHaveAttribute('aria-disabled', 'true');
   });
 });

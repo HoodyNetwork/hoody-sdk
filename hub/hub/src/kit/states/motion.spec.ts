@@ -1,4 +1,4 @@
-// Playwright (:429): the kit's two busy spinners (Spinner and a busy Button) hold still when the person asks for
+// Playwright: the kit's two busy spinners (Spinner and a busy Button) hold still when the person asks for
 // reduced motion. Their dots stop pulsing and sit at stepped shades, so busy still reads as busy; with motion
 // welcome they pulse as before. The CSS-wide guard is kit/motion.test.ts.
 import { expect, test, type Page } from '@playwright/test';

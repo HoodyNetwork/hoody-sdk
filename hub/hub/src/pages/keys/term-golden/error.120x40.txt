@@ -9,8 +9,8 @@
                        │  / Search                   Access ▾  State ▾  Ends ▾                  ↻ Refresh  View options
 On this computer       │
  Programs              │
- Schedules             │  ✗ Keys and tokens: This didn't load
- Scripts               │  Try again
+ Schedules             │  ✗ Keys and tokens: The server had a problem. Try again in a moment.
+ Scripts               │  Try again  ▸ Details
  Logs                  │
  Tunnels               │
  Notes                 │

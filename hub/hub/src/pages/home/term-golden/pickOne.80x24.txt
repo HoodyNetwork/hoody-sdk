@@ -12,7 +12,6 @@
  │ Your computer                                                  View all › │
  │ atlas ● Stopped SG n12 [▷ Start]                                          │
  │                                                                           │
- │ Agent ⇗                                                                   │
  │ Terminal ⇗                                                                │
  │ Desktop ⇗                                                                 │
  │ Files ⇗                                                                   │
@@ -21,4 +20,5 @@
  │ Start atlas to open its programs.                           All computers │
  └───────────────────────────────────────────────────────────────────────────┘
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ Start something                    │ │ Bots                    View all › │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

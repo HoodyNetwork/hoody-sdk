@@ -1,0 +1,22 @@
+{
+  "edit.menu": "Editar",
+  "edit.title": "Editar {{name}}",
+  "edit.lede": "Altere o nome do alias ou a porta de destino.",
+  "edit.name": "Alias",
+  "edit.rule": "Use de 3 a 61 caracteres: letras minúsculas, números e hífens. O nome não pode começar nem terminar com hífen.",
+  "edit.reserved": "Esse nome é reservado para a plataforma. Escolha outro.",
+  "edit.port": "Porta de destino",
+  "edit.portRule": "Digite um número de porta de 1 a 65535.",
+  "edit.kit": "O Hoody usa a porta {{port}}, então o alias não pode apontar para ela.",
+  "edit.program": "Este alias aponta para um programa do Hoody ({{program}}), não para uma porta. Aqui só dá para mudar o nome.",
+  "edit.go": "Salvar alterações",
+  "edit.same": "Nada mudou ainda.",
+  "edit.reason.name": "Corrija o nome do alias para salvar.",
+  "edit.reason.port": "Corrija a porta para salvar.",
+  "edit.reason.wait": "Verificando quais portas o Hoody usa neste computador.",
+  "edit.rename": "O endereço muda com o nome. Assim que você salvar, {{old}} e os links que usam esse endereço deixam de funcionar.",
+  "edit.cname": "Se um domínio seu aponta para {{old}}, aponte o registro DNS para o novo nome. O antigo fica disponível e outra pessoa pode usá-lo.",
+  "edit.taken": "Esse nome de alias já está em uso. Escolha outro.",
+  "edit.gone": "Este alias não está mais na lista. Feche esta tela e confira a tabela Aliases.",
+  "edit.held": "Uma alteração no alias {{name}} pode já ter sido aplicada. Confira a lista antes de tentar de novo."
+}

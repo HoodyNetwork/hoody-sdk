@@ -9,27 +9,25 @@
                        │  │ This computer                                                                                                                                                            │█
 On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                                                                                                              │█
  Programs              │  │                                                                                                                                                                          │█
- Schedules             │  │ What this computer can run                                                                                                                                               │█
- Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐ │█
- Logs                  │  │ │                                                                                                                                                                      │ │█
- Tunnels               │  │ │ Run VMs on this computer (KVM)  [■ on ]                                                                                                                              │ │█
- Notes                 │  │ │ KVM is on for this computer.                                                                                                                                         │ │█
- AI                    │  │ │                                                                                                                                                                      │ │█
-▌VMs                   │  │ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │█
-                       │  │ Server  Bare metal                                                                                                                                                       │█
-Account                │  │                                                                                                                                                                          │█
- Plans & Billing       │  │ Room for VMs                                                                                                                                                             │█
- Referrals             │  │ Memory for VMs          █████░░░░░                       Free disk               410 GB                           VM CPUs in use          8 of 64                        │█
- Keys and tokens       │  │                         7.8 GB of 16 GB in use           Running VMs             3 of 16                                                                                 │█
- API                   │  │ Largest VM that can     8 GB                                                                                                                                             │█
- Notifications      26 │  │ start                                                                                                                                                                    │█
- Account               │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
- + Rent servers        │  │ VMs                                                                                                                                                                      │█
- Guide                 │  │/ Search                        State ▾                                                                                                    17 VMs  ↻ Refresh  View options│█
- Support               │  │                                                                                                                                                                          │█
-                       │  │  Name                                 State ↑                            Memory          CPUs               Disk  Screen                Ports                            │█
-                       │  │› batch                                ● Failed                            32 GB             8              20 GB  Off                       0                   [Start] ⋯│█
+ Schedules             │  │ KVM                                                                                                                                                                      │█
+ Scripts               │  │ ┌────────────────────────────────────────────────────────────────────────────────────────┐                                                                               │█
+ Logs                  │  │ │                                                                                        │                                                                               │█
+ Tunnels               │  │ │ Run VMs on this computer        [■ on ]                                                │                                                                               │█
+ Notes                 │  │ │ KVM is on for this computer.                                                           │                                                                               │█
+ AI                    │  │ │                                                                                        │                                                                               │█
+▌VMs                   │  │ └────────────────────────────────────────────────────────────────────────────────────────┘                                                                               │█
+                       │  │                                                                                                                                                                          │█
+Account                │  │ Room for VMs                                                                                                                                                             │█
+ Plans & Billing       │  │ Server               Bare metal                                                       Running VMs          ██░░░░░░░░ 3 of 16                                            │█
+ Referrals             │  │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                                VM CPUs in use       ██░░░░░░░░ 8 of 64                                            │█
+ Keys and tokens       │  │ Largest VM to start  8 GB                                                             Free disk            410 GB                                                        │█
+ API                   │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
+ Notifications      26 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
+ Account               │  │ VMs                                                                                                                                                                      │█
+                       │  │/ Search                        State ▾                                                                                                    17 VMs  ↻ Refresh  View options│█
+ + Rent servers        │  │                                                                                                                                                                          │█
+ Guide                 │  │  Name                                 State ↑                            Memory          CPUs               Disk  Screen                Ports                            │█
+ Support               │  │› batch                                ● Failed                            32 GB             8              20 GB  Off                       0                   [Start] ⋯│█
                        │  │  import-1                             ● Not created                                                                                                [Remove from the list]│█
                        │  │  ghost                                ● Needs repair                       2 GB             2              20 GB  Off                       0                            │█
                        │  │  build                                ● Creating                                                                                                                         │█
@@ -43,8 +41,10 @@ Account                │  │                                                 
                        │  │1–10 of 17 ‹ ›                                                                                                                                                            │█
                        │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                                                                                                              █
-                       │  Questions
-                       │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
+                       │  Questions                                                                                                                                                                   █
+                       │  ▸ What is a VM?                                                                                                                                                             █
+                       │  ▸ Why can't my computer run VMs?                                                                                                                                            █
+                       │  ▸ How do I see a VM's screen?                                                                                                                                               █
+                       │  ▸ How do I install Windows?
+                       │  ▸ How do I reach a website that runs in a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

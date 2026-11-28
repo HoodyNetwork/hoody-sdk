@@ -1,6 +1,6 @@
 // Chat apps, Settings: the agent's settings of one chat app (the five main controls, then All settings by group) and of one chat.
 // Values start from what the agent reports as effective; a change is held in a draft until Save sends it as one change, and a
-// lost answer holds the form (C9). The agent validates; the form checks only a number's range and a value's shape before a send.
+// lost answer holds the form. The agent validates; the form checks only a number's range and a value's shape before a send.
 import { key, has, emptyDraft, draftDirty, draftSendable, draftAfterSave, useRefusal, withRefusal } from './ChatSettings.pure';
 import type { Key } from './ChatSettings.pure';
 export { emptyDraft, draftDirty, draftSendable, draftAfterSave, useRefusal, withRefusal } from './ChatSettings.pure';
@@ -49,7 +49,7 @@ export interface RefusedPress {
 export function PressRefused({ refused, onHide }: { refused: RefusedPress | null; onHide: () => void }) {
   const t = useStrings(strings);
   if (!refused) return null;
-  return <OutcomeBanner kind="not_sent" title={t(refused.kind === 'cancel' ? 'chan.press.cancelNotSent' : 'chan.press.issueNotSent')} error={{ outcome: 'not_sent', code: refused.code }} onDismiss={onHide} />;
+  return <OutcomeBanner kind="not_sent" title={t(refused.kind === 'cancel' ? 'chan.press.cancelNotSent' : 'chan.press.issueNotSent')} error={{ outcome: 'not_sent', code: refused.code }} attempt={refused} onDismiss={onHide} />;
 }
 
 /** The refusal line on a failed outcome's line in a dialog, with each chat app it names carrying its mark (rule 19). */

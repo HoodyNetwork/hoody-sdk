@@ -19,7 +19,7 @@ On atlas ▾             │  ┌───────────────�
                        │  │ │ Use Claude Code                 [Go back to my models]                            │ │█
 Account                │  │ │ New chats use Claude Code                                                         │ │█
  Plans & Billing       │  │ │                                                                                   │ │█
- Referrals             │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │▀
+ Referrals             │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │█
  Keys and tokens       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
  API                   │  │ │                                                                                   │ │
  Notifications      26 │  │ │ Sign-in on other computers      [Copy sign-in…]                                   │ │

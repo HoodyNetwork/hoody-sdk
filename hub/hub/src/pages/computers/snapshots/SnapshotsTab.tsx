@@ -10,30 +10,35 @@
 //     holds the change under its lock (computer.snapshot): the form is replaced by the held band until a fresh
 //     snapshots read shows that name (Check again, reads only) or the person dismisses exactly the shown hold.
 //   - "New computer from this" opens the copy form for that snapshot in a drawer (the API's copy with
-//     source_snapshot). Its lost answer is held the same way (computer.copy_snapshot) and proved only by the sent
-//     name in the sent project in a fresh computers list. The tab shows a held copy above the list, and the drawer,
-//     opened again or remounted, shows the held change, never a fresh form.
+//     source_snapshot and the snapshot's created time). Its lost answer is held the same way (computer.copy_snapshot)
+//     until a fresh computers list shows a new row naming exactly that origin, handed to the host (logic.ts
+//     copyFromProved), or the person dismisses it. The tab shows a held copy above the list, and the drawer, opened
+//     again or remounted, shows the held change, never a fresh form.
 //   - Delete asks first, naming the snapshot, then sends one DELETE (computer.snapshot_delete). A lost answer is held
 //     the same way and proved only by a fresh list without that name. At the cap Take is off, with the reason and a
 //     pointer to Delete.
-//   - Restore asks first, saying what is lost, then sends one PATCH (computer.snapshot_restore). A lost answer is held
-//     the same way and proved only by the snapshot's last_used_at having moved since the send.
+//   - Restore asks first, saying what is lost, then sends one PATCH (computer.snapshot_restore) with a fresh request
+//     id. A lost answer is held the same way until the computer's receipt names that request id (Check again reads
+//     the computer: logic.ts restoreProved) or the person dismisses it.
+//   - Restore, Rename and New computer send the snapshot's created time as the list returned it: the API answers
+//     SNAPSHOT_REPLACED when the name now holds another snapshot (nothing done); the tab says so and reads the list.
 //   - Rename opens a small form for the snapshot's label (the API's alias; empty removes it) and sends one PATCH
 //     (computer.snapshot_rename); held and proved by the new label in a fresh list.
 //   - Take can name how many days to keep the snapshot (optional, 1 to 3650).
-//   - Refusals keep their code's sentence; an unknown outcome is never shown as failed (core's runner, C9).
+//   - Refusals keep their code's sentence and their Details; an unknown outcome is never shown as failed (core's
+//     runner).
 //   - A session without the snapshots permission sees why, and nothing is read or sent. `canWrite` (the page's
 //     account right) gates making a computer.
 import { AnatomySection, Band, ConfirmDialog, countryFlag, createColumnHelper, DataTable, Drawer, EmptyState, formatBytes, formatDateTime, FormFooter, HeldBand, Outcome, Select, Tag, TextField, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
 import { useCan } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pressBefore, pressRealm, useComputers, useHostRealm, useProjects, useServers, useShownRealm } from '../data';
-import { offered, validName } from '../logic';
+import { copyRoom, validName } from '../logic';
 import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
 import { refusal, useRunner } from '../parts/runner';
 import type { Computer } from '../types';
-import { COPY_FROM_LOCK, DROP_LOCK, RENAME_LOCK, RESTORE_LOCK, SNAP_LOCK, type CopyFromVars, type TakeVars, useCopyFromSnapshot, useDropSnapshot, useRenameSnapshot, useRestoreSnapshot, useSnapshots, useTakeSnapshot } from './data';
-import { MAX_LABEL, canTakeNow, cleanExpiry, cleanLabel, copyNameFrom, defaultSnapName, freeName, validSnapName, type Snapshot } from './logic';
+import { COPY_FROM_LOCK, DROP_LOCK, RENAME_LOCK, RESTORE_LOCK, SNAP_LOCK, newRequestId, type CopyFromVars, type RenameVars, type RestoreVars, type TakeVars, useCopyFromSnapshot, useDropSnapshot, useRenameSnapshot, useRestoreReceipt, useRestoreSnapshot, useSnapshots, useTakeSnapshot } from './data';
+import { MAX_LABEL, canTakeNow, restoreOvertaken, cleanExpiry, cleanLabel, copyNameFrom, defaultSnapName, freeName, validSnapName, type Snapshot } from './logic';
 import { SnapshotsGlance } from './Glance';
 import { ZipBackup } from './ZipBackup';
 import strings from './strings.en.json';
@@ -41,7 +46,8 @@ import s from './snapshots.module.css';
 
 const CODES = [
   'COMPUTER_SNAPSHOT_LIMIT', 'SNAPSHOT_OPERATION_IN_PROGRESS', 'SNAPSHOT_INVENTORY_UNAVAILABLE', 'COMPUTER_NAME_IN_USE',
-  'COMPUTER_NETWORK_POLICY_MISSING', 'COMPUTER_OPERATION_IN_PROGRESS', 'COMPUTER_QUARANTINED',
+  'COMPUTER_NETWORK_POLICY_MISSING', 'COMPUTER_OPERATION_IN_PROGRESS', 'COMPUTER_QUARANTINED', 'SNAPSHOT_REPLACED',
+  'COMPUTER_CHANGED_DURING_REQUEST',
 ] as const;
 type Code = (typeof CODES)[number];
 const isCode = (c: unknown): c is Code => (CODES as readonly unknown[]).includes(c);
@@ -59,23 +65,20 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   const computers = useComputers();
   const projects = useProjects();
   const shownRealm = useShownRealm();
-  // The realm a new computer lands in, as the page's own create and copy (data.ts useHostRealm): a token session's
-  // pinned realm, else the realm shown; undefined is the base host ('all' in the held change).
   const hostRealm = useHostRealm();
-  const servers = useServers().data;
+  const serverRead = useServers();
+  const servers = serverRead.data;
   const take = useRunner(useTakeSnapshot(), {
     lock: SNAP_LOCK,
     change: 'take',
     pick: (i) => i.computer === id,
     vars: (i): TakeVars => ({ id: String(i.computer ?? ''), name: String(i.name ?? '') }),
   });
-  // Typed by the copy's own variables: inferred from `vars` alone it would take only the five sent keys, and the press
-  // passes `before` and `realm` too (CopyFromVars, never sent).
   const copy = useRunner<CopyFromVars>(useCopyFromSnapshot(), {
     lock: COPY_FROM_LOCK,
     change: 'copyFrom',
     pick: (i) => i.computer === id,
-    vars: (i) => ({ id: String(i.computer ?? ''), snapshot: String(i.snapshot ?? ''), name: String(i.name ?? ''), project: String(i.project ?? ''), server: '' }),
+    vars: (i) => ({ id: String(i.computer ?? ''), snapshot: String(i.snapshot ?? ''), createdAt: String(i.createdAt ?? ''), name: String(i.name ?? ''), project: String(i.project ?? ''), server: '' }),
   });
   const drop = useRunner(useDropSnapshot(), {
     lock: DROP_LOCK,
@@ -83,17 +86,22 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     pick: (i) => i.computer === id,
     vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? '') }),
   });
-  const restore = useRunner(useRestoreSnapshot(), {
+  const restore = useRunner<RestoreVars>(useRestoreSnapshot(), {
     lock: RESTORE_LOCK,
     change: 'restore',
     pick: (i) => i.computer === id,
-    vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? ''), before: typeof i.before === 'string' ? i.before : null }),
+    vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? ''), requestId: String(i.requestId ?? ''), createdAt: String(i.createdAt ?? '') }),
   });
-  const rename = useRunner(useRenameSnapshot(), {
+  // A held restore's computer row: Check again reads its receipt (data.ts restoreComputer). Read only while one is held.
+  const receipt = useRestoreReceipt(id, canSnap && restore.held !== null);
+  // The receipt names another restore (the API moves it only forward): this one can never be confirmed here, and the
+  // band says so. The hold stays until the warned Stop tracking.
+  const overtaken = restoreOvertaken(restore.held, receipt.data);
+  const rename = useRunner<RenameVars>(useRenameSnapshot(), {
     lock: RENAME_LOCK,
     change: 'rename',
     pick: (i) => i.computer === id,
-    vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? ''), alias: typeof i.alias === 'string' ? i.alias : null }),
+    vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? ''), alias: typeof i.alias === 'string' ? i.alias : null, createdAt: String(i.createdAt ?? '') }),
   });
   // The snapshot the delete or restore question names: confirming acts on exactly it, never a row that moved under it.
   const [asking, setAsking] = useState<Snapshot | null>(null);
@@ -123,12 +131,29 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   const [from, setFrom] = useState<Snapshot | null>(null);
   const [copyName, setCopyName] = useState('');
   const [project, setProject] = useState('');
-  const [server, setServer] = useState('');
+  // The picked server; the one shown and sent is derived from the room below (`server`).
+  const [picked, setServer] = useState('');
   // The copy form was changed from its suggestion: closing it asks before the change is lost.
   const [edited, setEdited] = useState(false);
-  const room = useMemo(() => offered(servers), [servers]);
+  // A rename or a copy reads the list first (`formReading`) and sends only for the snapshot its form was opened on:
+  // what stopped it, in words (nothing was sent).
+  const [formStop, setFormStop] = useState<{ form: 'rename' | 'from'; kind: 'missing' | 'changed' | 'unread'; name: string } | null>(null);
+  const [formReading, setFormReading] = useState(false);
+  // Only the computer's own server: a new computer from a snapshot stays on its machine (copyRoom).
+  const room = useMemo(() => copyRoom(servers, c), [servers, c]);
+  // Only a server the room offers NOW is shown and sent: a refresh that fills or drops the source's server leaves
+  // nothing to send, and a list that arrives after the drawer opened picks its one server (copyRoom offers at most one).
+  const server = room.some((x) => x.id === picked) ? picked : (room[0]?.id ?? ''); // always in the room, or ''
+  // The room at the moment of sending, read after the snapshot recheck (an answer that arrives in between counts).
+  const roomNow = useRef(room);
+  roomNow.current = room;
   // A proved change moves the page's computers list (a count, a new row): read it again.
   const done = () => void computers.refetch();
+  // A new computer also moves its server's room (computer_capacity), as the page's own create and copy (view.tsx reload).
+  const made = () => {
+    done();
+    void serverRead.refetch();
+  };
 
   // Nothing kept from another computer: the suggested name, the closed copy form, the last outcome.
   useEffect(() => {
@@ -150,6 +175,8 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     setTakeStop(null);
     setChecking(null);
     setTakeReading(false);
+    setFormStop(null);
+    setFormReading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   // The computer the tab shows now (null once it is gone): a list read that answers after the tab moved to another
@@ -169,9 +196,10 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     const sug = copyNameFrom(c.name, snap.name);
     setCopyName(validName(sug) ? sug : '');
     setProject(c.project_id);
-    setServer(room.find((x) => x.id === c.server_id)?.id ?? room[0]?.id ?? '');
+    setServer(room[0]?.id ?? '');
     copy.reset();
     setEdited(false);
+    setFormStop(null);
     setFrom(snap);
   };
 
@@ -183,16 +211,22 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     done();
   };
   const closeCopyProved = () => {
-    done();
+    made();
     setFrom(null);
   };
 
+  // The API refused because the name now holds another snapshot (nothing was done): the list is read again.
+  const replaced = (r: { outcome: string; code?: string }) => r.outcome === 'failed' && r.code === 'SNAPSHOT_REPLACED';
   const shown = (o: Shown): Shown => (o && o.kind === 'failed' && isCode(o.code) ? { ...o, message: t(`err.${o.code}`) } : o);
   // The new computer is made in this realm, which refuses a project it does not hold (ProjectPick); a realm's refusal
   // also gets the note naming its possible rules. A refusal without the tab's own sentence keeps the kit's words.
   const pick = realmProject(projects.data, projects.isError ? (projects.error ?? true) : undefined, projects.isFetching, project, shownRealm, c.project_id);
   const copyRealm = realmRefused(copy.outcome, shownRealm);
-  const copyError = copy.outcome?.kind === 'failed' && isCode(copy.outcome.code) ? undefined : refusal(copy.outcome);
+  // Every refusal passes its facts to error= (Details, "Copy details for support"); one the tab has its own sentence for
+  // shows that sentence in place of the kit's mapped one (`said`: the line's detail, the form's failedDetail).
+  const errorOf = (o: Parameters<typeof refusal>[0]) => refusal(o);
+  const said = (o: Shown) => (o?.kind === 'failed' && isCode(o.code) ? t(`err.${o.code}`) : undefined);
+  const copyError = errorOf(copy.outcome);
 
 
   const snapAllowed = canTakeNow(c.status);
@@ -201,8 +235,9 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   const takeValid = validSnapName(name) && snapAllowed && !full && expiry !== undefined;
   const copyValid = from !== null && validName(copyName) && pick.state === 'ok' && server !== '';
   const heldSnap = copy.held ? String(copy.held.snapshot ?? '') : (from?.name ?? '');
+  // Check again reads the computers list: a new row naming exactly the sent origin, handed to the host, proves it.
   const copyBand = copy.held ? (
-    <HeldBand overlayId="computers-snapshots-tab-held-dismiss-copy" elsewhere={null} text={t('held.copyFrom', { name: String(copy.held.name ?? '') })} readOnly={copy.elsewhere !== null} onCheck={async () => { if (await copy.check()) closeCopyProved(); }} onDismiss={copy.dismiss} />
+    <HeldBand overlayId="computers-snapshots-tab-held-dismiss-copy" elsewhere={null} text={t('held.copyFrom', { name: String(copy.held.name ?? '') })} readOnly={copy.elsewhere !== null} attempt={copy.hold} onCheck={async () => { if (await copy.check()) closeCopyProved(); }} onDismiss={copy.dismiss} />
   ) : null;
   const canRestore = canWrite && canSnap;
   const rowsBusy = copy.held !== null || drop.held !== null || drop.busy || restore.held !== null || restore.busy || rename.held !== null || rename.busy || checking !== null;
@@ -211,8 +246,36 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   const openRename = (snap: Snapshot) => {
     rename.reset();
     setLabel(snap.alias ?? '');
+    setFormStop(null);
     setRenaming(snap);
   };
+  // A rename and a copy go by the snapshot's name, and the form was opened on a list that may be older than the
+  // server's: send only for a snapshot a fresh, complete read still shows as the one the form was opened on (same
+  // created time), never one replaced under that name since.
+  const recheck = (form: 'rename' | 'from', snap: Snapshot, send: (cur: Snapshot) => void) => {
+    setFormStop(null);
+    setFormReading(true);
+    const since = Date.now();
+    void list.refetch().then(
+      (res) => {
+        if (shownId.current !== id) return;
+        setFormReading(false);
+        const fresh = res.status === 'success' && res.dataUpdatedAt >= since && res.data?.complete ? res.data : undefined;
+        const cur = fresh?.items.find((x) => x.name === snap.name);
+        if (!fresh) return setFormStop({ form, kind: 'unread', name: snap.name });
+        if (!cur) return setFormStop({ form, kind: 'missing', name: snap.name });
+        if (cur.createdAt !== snap.createdAt) return setFormStop({ form, kind: 'changed', name: snap.name });
+        send(cur);
+      },
+      () => {
+        if (shownId.current !== id) return;
+        setFormReading(false);
+        setFormStop({ form, kind: 'unread', name: snap.name });
+      },
+    );
+  };
+  const stopBand = (form: 'rename' | 'from') =>
+    formStop?.form === form ? <Band size="table" onDismiss={() => setFormStop(null)}>{t(`${form}.${formStop.kind}`, { name: formStop.name })}</Band> : null;
   const restoreNow = (snap: Snapshot) => {
     setRestoring(null);
     if (restore.held || restore.busy || checking) return;
@@ -237,11 +300,11 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
           setChecking(null);
         } else {
           setChecking(null);
-          void restore.run({ id, name: cur.name, before: cur.lastUsedAt }).then((r) => {
+          void restore.run({ id, name: cur.name, requestId: newRequestId(), createdAt: cur.createdAt }).then((r) => {
             if (r.outcome === 'done') {
               done();
               void list.refetch();
-            }
+            } else if (replaced(r)) void list.refetch();
           });
         }
       },
@@ -380,19 +443,20 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     <Band size="table">{t('snap.noAccess')}</Band>
   ) : (
     <>
-      {take.held && !taking ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-take" elsewhere={null} text={t('held.take', { name: String(take.held.name ?? '') })} readOnly={take.elsewhere !== null} onCheck={async () => { if (await take.check()) done(); }} onDismiss={take.dismiss} /> : null}
+      {take.held && !taking ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-take" elsewhere={null} text={t('held.take', { name: String(take.held.name ?? '') })} readOnly={take.elsewhere !== null} attempt={take.hold} onCheck={async () => { if (await take.check()) done(); }} onDismiss={take.dismiss} /> : null}
       {from === null ? copyBand : null}
-      {restore.held ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-restore" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.restore', { name: String(restore.held.name ?? '') })} readOnly={restore.elsewhere !== null} onCheck={async () => { if (await restore.check()) { done(); void list.refetch(); } }} onDismiss={restore.dismiss} /> : null}
-      {drop.held ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-drop" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.drop', { name: String(drop.held.name ?? '') })} readOnly={drop.elsewhere !== null} onCheck={async () => { if (await drop.check()) done(); }} onDismiss={drop.dismiss} /> : null}
-      {rename.held && renaming === null ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-rename" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.rename', { name: String(rename.held.name ?? '') })} readOnly={rename.elsewhere !== null} onCheck={async () => { if (await rename.check()) void list.refetch(); }} onDismiss={rename.dismiss} /> : null}
+      {/* Check again reads the computer: its receipt naming this restore's request id proves it. */}
+      {restore.held ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-restore" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.restore', { name: String(restore.held.name ?? '') })} {...(overtaken ? { note: t('held.restoreOvertaken') } : {})} readOnly={restore.elsewhere !== null} attempt={restore.hold} onCheck={async () => { if (await restore.check()) { done(); void list.refetch(); } }} onDismiss={restore.dismiss} /> : null}
+      {drop.held ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-drop" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.drop', { name: String(drop.held.name ?? '') })} readOnly={drop.elsewhere !== null} attempt={drop.hold} onCheck={async () => { if (await drop.check()) done(); }} onDismiss={drop.dismiss} /> : null}
+      {rename.held && renaming === null ? <HeldBand overlayId="computers-snapshots-tab-held-dismiss-rename" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.rename', { name: String(rename.held.name ?? '') })} readOnly={rename.elsewhere !== null} attempt={rename.hold} onCheck={async () => { if (await rename.check()) void list.refetch(); }} onDismiss={rename.dismiss} /> : null}
       {checking ? <Band size="table">{t(`${checking}.checking`)}</Band> : null}
       {stopped ? <Band size="table" onDismiss={() => setStopped(null)}>{t(`restore.${stopped.kind}`, { name: stopped.name })}</Band> : null}
       {list.data?.listed && !list.data.complete && list.isError ? <Band tone="warn" size="table" /* noDetails: rows the older read could not take, not a rejection; the stale state shows the newest read's error */>{t('snap.partialOld')}</Band> : null}
       {full && !take.held ? <Band tone="warn" size="table" /* noDetails: a count the list read, not a rejection */>{t('snap.full', { max: list.data?.max ?? 0 })}</Band> : null}
-      {!taking && !take.held ? <Outcome outcome={shown(take.outcome)} doneText={t('take.done')} /* noDetails: the runner keeps only the outcome and its code; the send's mutation, with its error, is reset at settle */ /> : null}
-      {restore.held ? null : <Outcome outcome={shown(restore.outcome)} doneText={t('restore.done')} /* noDetails: the runner keeps only the outcome and its code; the send's mutation, with its error, is reset at settle */ />}
-      {drop.held ? null : gone ? <Band size="table" onDismiss={() => setGone(null)}>{t('drop.gone', { name: gone })}</Band> : dropStop ? <Band size="table" onDismiss={() => setDropStop(null)}>{t(`drop.${dropStop.kind}`, { name: dropStop.name })}</Band> : <Outcome outcome={shown(drop.outcome)} doneText={t('drop.done')} /* noDetails: the runner keeps only the outcome and its code; the send's mutation, with its error, is reset at settle */ />}
-      {rename.held || renaming !== null ? null : <Outcome outcome={shown(rename.outcome)} doneText={t('rename.done')} /* noDetails: the runner keeps only the outcome and its code; the send's mutation, with its error, is reset at settle */ />}
+      {!taking && !take.held ? <Outcome outcome={shown(take.outcome)} doneText={t('take.done')} detail={said(take.outcome)} error={errorOf(take.outcome)} /> : null}
+      {restore.held ? null : <Outcome outcome={shown(restore.outcome)} doneText={t('restore.done')} detail={said(restore.outcome)} error={errorOf(restore.outcome)} />}
+      {drop.held ? null : gone ? <Band size="table" onDismiss={() => setGone(null)}>{t('drop.gone', { name: gone })}</Band> : dropStop ? <Band size="table" onDismiss={() => setDropStop(null)}>{t(`drop.${dropStop.kind}`, { name: dropStop.name })}</Band> : <Outcome outcome={shown(drop.outcome)} doneText={t('drop.done')} detail={said(drop.outcome)} error={errorOf(drop.outcome)} />}
+      {rename.held || renaming !== null ? null : <Outcome outcome={shown(rename.outcome)} doneText={t('rename.done')} detail={said(rename.outcome)} error={errorOf(rename.outcome)} />}
     </>
   );
 
@@ -434,7 +498,8 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
               busy={take.busy || takeReading}
               busyLabel={t('take.busy')}
               outcome={shown(take.outcome)}
-              /* noDetails: the runner keeps only the outcome and its code; the send's mutation, with its error, is reset at settle */
+              error={errorOf(take.outcome)}
+              failedDetail={said(take.outcome)}
               onCheck={async () => { if (await take.check()) closeTakeProved(); }}
               submitLabel={t('take.go')}
               onSubmit={() => {
@@ -476,7 +541,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         }
       >
         {take.held ? (
-          <HeldBand overlayId="computers-snapshots-tab-held-dismiss-take-form" elsewhere={null} text={t('held.take', { name: String(take.held.name ?? '') })} readOnly={take.elsewhere !== null} onCheck={async () => { if (await take.check()) closeTakeProved(); }} onDismiss={take.dismiss} />
+          <HeldBand overlayId="computers-snapshots-tab-held-dismiss-take-form" elsewhere={null} text={t('held.take', { name: String(take.held.name ?? '') })} readOnly={take.elsewhere !== null} attempt={take.hold} onCheck={async () => { if (await take.check()) closeTakeProved(); }} onDismiss={take.dismiss} />
         ) : (
           <div className={s.stack}>
             <TextField label={t('field.snapName')} value={name} onChange={(v) => { setTyped(true); setName(v); }} description={t('field.snapRule')} errorMessage={(name ? !validSnapName(name) : typed) ? t('field.snapRule') : undefined} />
@@ -512,7 +577,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
       />
       <Drawer overlayId="computers-snapshots-tab-rename" resizeKey="computers-snapshot-rename"
         isOpen={renaming !== null}
-        onOpenChange={(o) => !o && !rename.busy && setRenaming(null)}
+        onOpenChange={(o) => !o && !rename.busy && !formReading && setRenaming(null)}
         title={t('rename.title', { name: renaming?.name ?? '' })}
         subtitle={t('rename.lede', { name: renaming?.name ?? '' })}
         size="sm"
@@ -523,19 +588,23 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
               dirty={labelChanged}
               requireDirty={false}
               submitDisabled={!labelChanged}
-              busy={rename.busy}
+              busy={rename.busy || formReading}
               busyLabel={t('rename.busy')}
               outcome={shown(rename.outcome)}
-              /* noDetails: the runner keeps only the outcome and its code; the send's mutation, with its error, is reset at settle */
+              error={errorOf(rename.outcome)}
+              failedDetail={said(rename.outcome)}
               onCheck={async () => { if (await rename.check()) void list.refetch(); }}
               submitLabel={t('rename.go')}
               onSubmit={() => {
-                if (!renaming || !labelChanged || newLabel === undefined || rename.held) return;
-                void rename.run({ id, name: renaming.name, alias: newLabel }).then((r) => {
-                  if (r.outcome === 'done') {
-                    void list.refetch();
-                    setRenaming(null);
-                  }
+                if (!renaming || !labelChanged || newLabel === undefined || rename.held || formReading) return;
+                const alias = newLabel;
+                recheck('rename', renaming, (cur) => {
+                  void rename.run({ id, name: cur.name, alias, createdAt: cur.createdAt }).then((r) => {
+                    if (r.outcome === 'done') {
+                      void list.refetch();
+                      setRenaming(null);
+                    } else if (replaced(r)) void list.refetch();
+                  });
                 });
               }}
             />
@@ -543,16 +612,17 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         }
       >
         {rename.held ? (
-          <HeldBand overlayId="computers-snapshots-tab-held-dismiss-rename-form" elsewhere={null} text={t('held.rename', { name: String(rename.held.name ?? '') })} readOnly={rename.elsewhere !== null} onCheck={async () => { if (await rename.check()) { void list.refetch(); setRenaming(null); } }} onDismiss={rename.dismiss} />
+          <HeldBand overlayId="computers-snapshots-tab-held-dismiss-rename-form" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.rename', { name: String(rename.held.name ?? '') })} readOnly={rename.elsewhere !== null} attempt={rename.hold} onCheck={async () => { if (await rename.check()) { void list.refetch(); setRenaming(null); } }} onDismiss={rename.dismiss} />
         ) : (
           <div className={s.stack}>
             <TextField label={t('field.label')} value={label} onChange={setLabel} maxLength={MAX_LABEL * 2} description={t('field.labelRule')} errorMessage={newLabel === undefined ? t('field.labelRule') : undefined} />
+            {stopBand('rename')}
           </div>
         )}
       </Drawer>
       <Drawer overlayId="computers-snapshots-tab-from" resizeKey="computers-snapshot-from"
         isOpen={from !== null && (canCopy || copy.held !== null)}
-        onOpenChange={(o) => !o && !copy.busy && setFrom(null)}
+        onOpenChange={(o) => !o && !copy.busy && !formReading && setFrom(null)}
         title={t('from.title', { snap: heldSnap })}
         subtitle={t('from.lede', { snap: heldSnap, name: c.name })}
         size="sm"
@@ -563,26 +633,27 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
               dirty={copyValid}
               requireDirty={false}
               submitDisabled={!copyValid}
-              busy={copy.busy}
+              busy={copy.busy || formReading}
               busyLabel={t('from.busy')}
               outcome={shown(copy.outcome)}
-              /* noDetails: the tab's own coded refusals show their sentence (the code); every other refusal passes error= */
               error={copyError}
+              failedDetail={said(copy.outcome)}
               onCheck={async () => { if (await copy.check()) closeCopyProved(); }}
               submitLabel={t('from.go')}
               onSubmit={() => {
-                if (!from || !copyValid || copy.held) return;
-                // Every computer the page's list shows now: a read-back proves the new computer only by a row not among
-                // them (data.ts listMadeNew), so a copy to a taken name, refused, is never read as made, nor is one whose
-                // name a listed computer takes later. With no list read yet, or a list that may not be the whole list (a
-                // full page: data.ts pressBefore), there is none, and no read proves it. The realm: pressRealm ('all'
-                // when the page names no realm API domain, as core then sends the copy to the base host).
-                const before = pressBefore(computers.data);
-                void copy.run({ id, snapshot: from.name, name: copyName, project: pick.dest, server, realm: pressRealm(hostRealm), ...(before ? { before } : {}) }).then((r) => {
-                  if (r.outcome === 'done') {
-                    done();
-                    setFrom(null);
-                  }
+                if (!from || !copyValid || copy.held || formReading) return;
+                // Every computer the list shows now: only a row not among them proves a lost answer (copyFromProved).
+                // And the realm it is sent under: only a row in it proves the copy (copyFromProved).
+                const sent = { name: copyName, project: pick.dest, server, before: pressBefore(computers.data), realm: pressRealm(hostRealm) };
+                recheck('from', from, (cur) => {
+                  // The source's server left the room during the recheck: nothing is sent, the field shows why.
+                  if (!roomNow.current.some((x) => x.id === sent.server)) return;
+                  void copy.run({ id, snapshot: cur.name, createdAt: cur.createdAt, ...sent }).then((r) => {
+                    if (r.outcome === 'done') {
+                      made();
+                      setFrom(null);
+                    } else if (replaced(r)) void list.refetch();
+                  });
                 });
               }}
             />
@@ -597,6 +668,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
             <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: `${countryFlag(x.cc)} ${x.name}`.trim(), description: x.place }))} description={room.length ? undefined : t('field.noRoom')} />
             <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} />
             {copyRealm ? <RealmRefusedNote text={t('from.realmRefused')} /> : null}
+            {stopBand('from')}
           </div>
         )}
       </Drawer>

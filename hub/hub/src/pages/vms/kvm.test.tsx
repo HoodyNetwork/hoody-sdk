@@ -7,7 +7,8 @@ import { computerLifecycle, computersList, fixtureWorld, heldChanges, lifecycleL
 import { beforeEach, describe, expect, it } from 'vitest';
 // fixtures.ts first: it imports fixtures.kvm and calls its states(), so it must start the cycle.
 import './fixtures';
-import { changeKvmComputer, kvmLog, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
+import { changeKvmComputer, kvmLog, kvmReadGate, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
+import { kvmSet } from './kvm';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -121,6 +122,32 @@ describe('This computer: the switch', () => {
     await waitFor(() => expect(screen.queryByText(say('kvm.held.on', atlas))).toBeNull(), WAIT);
     expect(heldChanges(lifecycleLock.lock)).toEqual([]);
     await waitFor(() => expect(screen.getByRole('switch', { name: strings['kvm.switch'] })).toBeChecked(), WAIT);
+    expect(kvmLog).toHaveLength(1);
+  });
+
+  it('a lost answer that did arrive, for a computer past the list\'s first page: Check again reads that computer and frees it', async () => {
+    await renderPage(page, { state: 'kvm-lost-applied-far' });
+    await userEvent.click(await theSwitch());
+    expect(await screen.findByText(say('kvm.held.on', atlas), undefined, WAIT)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /check again/i }));
+    await waitFor(() => expect(screen.queryByText(say('kvm.held.on', atlas))).toBeNull(), WAIT);
+    expect(heldChanges(lifecycleLock.lock)).toEqual([]);
+    expect(kvmLog).toHaveLength(1);
+  });
+
+  it('a hold stopped tracking (another tab) before Check again read is never taken as proved: Start computer is not offered', async () => {
+    await renderPage(page, { state: 'kvm-lost-applied' });
+    await userEvent.click(await theSwitch());
+    expect(await screen.findByText(say('kvm.held.on', atlas), undefined, WAIT)).toBeInTheDocument();
+    const h = heldChanges(lifecycleLock.lock)[0]!;
+    let open = (): void => undefined;
+    kvmReadGate.wait = new Promise<void>((r) => { open = r; });
+    await userEvent.click(screen.getByRole('button', { name: /check again/i }));
+    // Another tab's Stop tracking of exactly this hold, while this tab's Check again is still reading.
+    expect(await kvmSet.dismiss({ id: ATLAS, kvm: true }, h.hold!)).toBe(true);
+    open();
+    await new Promise((r) => setTimeout(r, 500));
+    expect(screen.queryByRole('button', { name: strings['kvm.start'] })).toBeNull();
     expect(kvmLog).toHaveLength(1);
   });
 

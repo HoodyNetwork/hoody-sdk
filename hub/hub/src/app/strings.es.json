@@ -1,0 +1,13 @@
+{
+  "dev.label": "Controles de prueba",
+  "dev.short": "FX",
+  "dev.open": "Mostrar controles de prueba",
+  "dev.close": "Ocultar controles de prueba",
+  "dev.hide": "Ocultar",
+  "dev.page": "página: {{id}}",
+  "dev.noPage": "sin página",
+  "dev.state": "Estado de prueba",
+  "dev.latency": "Latencia",
+  "dev.light": "Claro",
+  "dev.dark": "Oscuro"
+}

@@ -1,0 +1,18 @@
+{
+  "head.untitled": "Yeni sohbet",
+  "head.back": "Sohbetlere dön",
+  "head.details": "Ayrıntılar",
+  "head.detailsClose": "Ayrıntıları kapat",
+  "head.status.loading": "Yükleniyor",
+  "head.status.idle": "Boşta",
+  "head.status.running": "Çalışıyor",
+  "head.status.needs": "İşlem gerekli",
+  "head.status.paused": "Duraklatıldı",
+  "head.status.closed": "Kapalı",
+  "head.status.unreachable": "Ulaşılamıyor",
+  "head.runsOn": "Çalıştığı yer",
+  "head.change": "Değiştir",
+  "head.model": "Model: {{name}}. Modeli veya akıl yürütme düzeyini değiştirin",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "Sohbetin çalıştığı yer"
+}

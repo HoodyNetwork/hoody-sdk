@@ -6,7 +6,7 @@ import { resetLifecycle } from './lifecycle';
 import { resetRealm, setAlias } from './realm';
 import { bootLive, configureLifecycle, FIXTURE_REALM, initLive, loadRealms, logout, onRealmNotice, realmCount, realmList, startFixtureMode, switchRealm, type RealmNotice } from './shell';
 import { coreFixtures, FIXTURE_REALM_2 } from './index.fixtures';
-import { readSetupState, redeemInvite, resetSetup, retrySetup } from './setup';
+import { readSetupState, resetSetup } from './setup';
 import { installTransport } from './transport';
 import { boot, calls } from './test/env';
 
@@ -72,15 +72,14 @@ describe('dev shell on core fixtures', () => {
 describe('setup states on core fixtures', () => {
   it.each([
     ['default', { kind: 'empty', freeSetup: false }], ['setupInvite', { kind: 'invite', signupCodeFailed: false }], ['setupInviteFailed', { kind: 'invite', signupCodeFailed: true }],
-    ['setupCapacity', { kind: 'capacity' }], ['setupMailbox', { kind: 'mailbox' }], ['setupExpired', { kind: 'expired' }],
+    ['setupWaiting', { kind: 'waiting' }], ['setupCapacity', { kind: 'capacity' }], ['setupMailbox', { kind: 'mailbox' }], ['setupExpired', { kind: 'expired' }],
+    ['setupReview', { kind: 'review', denied: false }], ['setupHeld', { kind: 'held', claim: false, releaseAt: '2030-01-02T15:04:00.000Z' }], ['setupEmailChange', { kind: 'emailChange' }],
     ['setupEmpty', { kind: 'empty', freeSetup: true }],
   ] as const)('%s', async (state, want) => {
     dev(state);
     await bootLive();
     expect(await readSetupState()).toEqual(want);
     resetSetup();
-    expect(await redeemInvite('code')).toEqual({ outcome: 'done', data: 'refresh' });
-    expect(await retrySetup()).toEqual({ outcome: 'done', data: 'queued' });
     expect(calls).toEqual([]);
   });
 });

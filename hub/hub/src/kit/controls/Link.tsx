@@ -3,9 +3,9 @@
 // link drawn as a button. There is no muted-grey link: text that does not look clickable must not be clickable.
 //
 // Id masking (holdsId/safeShown and the DOM check below) is a heuristic safeguard, not a guarantee: a 24-hex program
-// id can still reach the page through other paths (a //host href, portals, input values, late naming targets, other
-// renderers). A never-expose guarantee needs an opaque secret-address value from API/core with its own
-// display/open/copy components. Never rely on Link alone to hide an id.
+// id is masked where this component draws it, and can still reach the page by other means.
+// Never rely on Link alone
+// to hide an id.
 import { Fragment, type ReactNode, type Ref, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {

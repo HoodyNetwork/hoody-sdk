@@ -20,7 +20,13 @@ export interface OptionsDrawerProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   computer: string;
+  /** The computer the choices are for: the folder field is that computer's (a typed path and its pending choice are never
+   *  re-chosen on another computer, whose home folder may read it otherwise). */
+  computerId: string;
   choices: Pick<Choices, 'folder' | 'approvals' | 'runsWith'>;
+  /** No approvals choice is in force yet (the saved one still opens, or does not open on this browser, and none was picked
+   *  here): the Approvals control shows no segment, so pressing Default is a pick (shown as chosen, it could not be pressed). */
+  approvalsUnset?: boolean;
   /** What a chat started now does about approvals (logic approvalsStart): the Approvals row says that, never more. */
   approvalsStart: ApprovalsStart;
   folders: FoldersRead;
@@ -70,13 +76,14 @@ export function OptionsDrawer(p: OptionsDrawerProps) {
     >
       <SettingGroup variant="field" label={t('options.group')}>
         <SettingRow label={t('folder.legend')} help={t('folder.fixed')}>
-          <FolderField computer={computer} folders={p.folders} value={choices.folder} onChange={p.onFolder} bare />
+          <FolderField key={p.computerId} computer={computer} folders={p.folders} value={choices.folder} onChange={p.onFolder} bare />
         </SettingRow>
         <SettingRow label={t('approvals.legend')} help={approvalsLine}>
           {(ids) => (
             <SegmentedControl<Approvals>
               label={t('approvals.legend')}
-              value={choices.approvals}
+              // A value naming no item selects none (kit SegmentedControl): every segment can be pressed, Default too.
+              value={p.approvalsUnset ? ('unset' as Approvals) : choices.approvals}
               onChange={p.onApprovals}
               items={[{ id: 'default', label: t('approvals.default') }, { id: 'strict', label: t('approvals.strict') }]}
               {...(ids.helpId ? { 'aria-describedby': ids.helpId } : {})}

@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Mati. Nyalakan komputer untuk membaca filenya.",
+  "chooser.off.starting": "Komputer sedang dinyalakan. File dapat dibaca setelah komputer berjalan.",
+  "chooser.off.attention": "Statusnya perlu diperiksa di Komputer, sehingga file belum dapat dibaca.",
+  "chooser.off.noAddress": "File belum dapat diakses.",
+  "chooser.place.home": "Folder pengguna",
+  "chooser.place.root": "Folder administrator",
+  "chooser.place.tmp": "File sementara",
+  "chooser.lossy": "Nama ini berisi karakter yang tidak dapat diteruskan persis seperti aslinya.",
+  "chooser.findTop": "Buka folder terlebih dahulu: direktori teratas komputer tidak dapat ditelusuri sekaligus.",
+  "chooser.preview.empty": "File ini kosong.",
+  "chooser.preview.off": "Pratinjau gambar tidak tersedia di komputer ini.",
+  "chooser.preview.big": "Terlalu besar untuk dipratinjau di sini.",
+  "chooser.preview.notImage": "Gambar ini tidak dapat ditampilkan di sini.",
+  "chooser.preview.notText": "File ini bukan file teks, sehingga tidak dapat dipratinjau.",
+  "chooser.preview.gone": "File ini sudah tidak ada."
+}

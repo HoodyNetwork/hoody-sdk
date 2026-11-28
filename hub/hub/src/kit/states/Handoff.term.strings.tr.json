@@ -1,0 +1,18 @@
+{
+  "handoff.open": "Aç",
+  "handoff.opened": "Açıldı",
+  "handoff.openFailed": "Tarayıcı açılamadı. Adresi kopyalayın",
+  "handoff.copy": "Bağlantıyı kopyala",
+  "handoff.copied": "Kopyalandı",
+  "handoff.copyFailed": "Kopyalanamadı. Adresi seçin",
+  "handoff.copyFailedQr": "Kopyalanamadı. QR kodu için r tuşuna basın",
+  "handoff.copyFailedOpen": "Kopyalanamadı. Açmak için o tuşuna basın",
+  "handoff.copyFailedBare": "Kopyalanamadı",
+  "handoff.qr": "QR kodu",
+  "handoff.openThing": "{{what}} öğesini web'de açın:",
+  "handoff.openIt": "Web'de açın:",
+  "handoff.noOrigin": "(Hub'ınızın web adresinde)",
+  "handoff.qrName": "web'de {{what}}",
+  "handoff.qrNameIt": "web'de bu öğe",
+  "handoff.actions": "Web'de devam et"
+}

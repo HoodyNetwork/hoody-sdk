@@ -1,4 +1,4 @@
-// Vitest: unknown outcomes of the Ask engine (C9).
+// Vitest: unknown outcomes of the Ask engine.
 // A Stop whose cancellation got no answer, and whose turn never showed it ended in the reads after it, is unknown: the turn is no longer
 // said to be stopping, Stop stays held (no second cancellation), and the chat offers Check again, which only reads the turn's receipt.
 // A session read answering 404 while a message sent to the chat is unsettled proves nothing: the chat is not called gone.

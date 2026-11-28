@@ -463,7 +463,7 @@
   "share.start.act": "Start and stop",
   "share.start.work": "Work on computers",
   "share.start.all": "All permissions",
-  "share.start.allH": "Everything a share can hold, for this realm only. It can add and delete computers and projects, run commands inside computers (anything on them, secrets included, is reachable this way), see their logs and environment values, add SSH keys that keep working after the share ends, and change their features and network settings. Program addresses, storage shares and Bot links it sets up can let other people in, and keep working after you stop the share. It can add computers and turn on AI and Hoody Kit, which cost money. It still leaves out your billing and wallet, your vault, your email and account history, your sign-in history, and your staff tools. Until an update ships, it can also see your project invitations and the people in your projects.",
+  "share.start.allH": "Everything a share can hold, for this realm only. It can add and delete computers and projects, run commands inside computers (anything on them, secrets included, is reachable this way), see their logs and environment values, add SSH keys that keep working after the share ends, and change their features and network settings. Program addresses, storage shares and Bot links it sets up can let other people in, and keep working after you stop the share. It can add computers and turn on AI and Hoody Kit, which cost money. It still leaves out your billing and wallet, your vault, your email and account history, and your sign-in history. Until an update ships, it can also see your project invitations and the people in your projects.",
   "share.start.custom": "Custom",
   "share.startNA": "{{start}} (not available now)",
   "share.area.computers": "Computers",
@@ -521,7 +521,6 @@
   "share.catFailed": "The full list of rights didn't load. You can still share with a starting point.",
   "share.catRetry": "Try loading it again",
   "share.never": "Never included",
-  "share.never.staff": "Platform staff tools",
   "share.never.keys": "Making keys or reading your vault",
   "share.never.history": "Your sign-in history with addresses",
   "share.never.account": "Your email and account history",
@@ -747,5 +746,8 @@
   "nk.realmsWhy": "All realms covers your whole account, now and later. A key limited to realms works only in the ones ticked and can't be widened later.",
   "nk.rightsWhy": "Full gives the key the full access set, with vault access off. Choose rights sends only the rights ticked; Start from only ticks a ready-made set.",
   "share.sendMoreA": "The message. It is shown only once, so copy it and send it the way you would send a password.",
-  "share.sendMore": "What do I send them?"
+  "share.sendMore": "What do I send them?",
+  "held.unshown": "An earlier change to an API key may have gone through, and no key in the list can show it: the key is no longer listed, or an older version of this page sent the change. Stop tracking it once you know what happened to that key.",
+  "held.unshownNotAll": "Some of those earlier changes are still tracked: they changed while you were asked. Look at them again.",
+  "ssh.refused.READ_BACK_FIRST": "Nothing was sent for {{name}}: an earlier change of an SSH key may have gone through and is still tracked. It is shown above the tabs; stop tracking it there once you know what happened."
 }

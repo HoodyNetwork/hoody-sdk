@@ -1,4 +1,4 @@
-// The Board's kit requests (items 34e, 36, 42b): boardRoute() admits exactly the BOARD_KIT_ROUTES rows and
+// The Board's kit requests: boardRoute() admits exactly the BOARD_KIT_ROUTES rows and
 // boardSend() sends nothing else, through core's api() and its admission guard.
 import { describe, expect, it } from 'vitest';
 import { api, outcomeOf } from '../api';
@@ -120,7 +120,7 @@ describe('boardRoute: everything else stays refused', () => {
   });
 });
 
-// Item 18: Restart terminal = execute on the host's own N with reset=true, the fixed no-op command and the incarnation
+// Restart terminal = execute on the host's own N with reset=true, the fixed no-op command and the incarnation
 // of the shell it restarts (the terminal checks it before resetting: nothing else is ever restarted).
 const restart = (query: Record<string, unknown>, body: unknown, n = 7) => boardRoute('terminal', n, 'POST', '/api/v1/terminal/execute', query, body);
 const R = { terminal_id: '7', reset: 'true' };

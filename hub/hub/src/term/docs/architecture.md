@@ -192,6 +192,31 @@ style-table file (`css-tables-*.json`) up to 1 MB, no `.wasm`/`.scm`, no other a
 Codes: `TERM_ENGINE_VERSION`, `TERM_ENGINE_UNPATCHED`, `TERM_REFUSED`, `TERM_WEB_ONLY`, `TERM_WEB_ONLY_PACKAGE`,
 `TERM_FIXTURE_INPUT`, `TERM_WEB_NEIGHBOUR`, `TERM_LOAD`. See [troubleshooting.md](troubleshooting.md). The root script is `hub:term-build`.
 
+The build itself is a library, `scripts/term/ship-build.ts`. `scripts/term/build.ts` is its test-tooling entry and
+runs inside the test boundary like every other entry under `scripts/term`. `scripts/term-bundle.ts` is the
+bundle-only entry, which the `hoody` CLI build runs to embed the Hub:
+
+```
+NODE_ENV=test BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 bun --no-install scripts/term-bundle.ts --out <dir> [--minify] [--target <platform>] [--native-dir <dir>]
+NODE_ENV=test BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 bun --no-install scripts/term-bundle.ts --out <dir> [--minify] --runtime node [--natives linux-x64,linux-arm64]
+```
+
+It runs the same build and artifact check, so it writes the same files for the same flags, but without the test
+boundary, which is only for test tooling. It takes no `--json`, `--compile` or `--stand-ins`, never measures
+(`--no-measure` is accepted and changes nothing), and refuses any other flag. It refuses to start without the three
+settings above: `NODE_ENV=test` (the bundle's bytes depend on it), `BUN_RUNTIME_TRANSPILER_CACHE_PATH=0` (Bun's
+transpiler cache lives outside `--out`) and `bun --no-install` (a package missing from `node_modules` is an error, never
+a download). Until it has checked them it loads no package. The CLI build starts it that way.
+
+`--out` must not exist yet (nothing there, not even a symbolic link) and is written without a `..` component; its parent
+must be an existing directory, and it must lie outside the working directory, the Hub app directory and any
+`node_modules`, checked on the real path. The entry makes it with a single `mkdir`, and every write and the cleanup use
+that one real path. The build's temporary files go in a directory inside it, removed before the exit; nothing is written
+outside `--out`. A run that does not finish (the engine's native package refused, a crash, an interrupt) removes the
+directory it made, after checking it is still that directory (same device and inode, read right after the `mkdir`);
+a directory it cannot identify as its own is left, and named. A module there is judged by the
+artifact check and named in its header by its file name only, whatever the directories above `--out` are called.
+
 ### The ship gate
 
 `bun scripts/term/build/ship-gate.ts [--out dir] [--pages home,billing,schedules,keys] [--update] [--json file]`

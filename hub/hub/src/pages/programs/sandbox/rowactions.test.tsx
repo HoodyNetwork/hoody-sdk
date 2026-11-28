@@ -7,7 +7,7 @@ import { resetChanges } from '@core/changes';
 import { snapshot } from '@core/ctx';
 import { opsStore } from '../parts/ops';
 import page from '../page';
-import { putNote, resetSandboxNotesForTests } from './notes';
+import { noteSession, putNote, resetSandboxNotesForTests } from './notes';
 import ts from './strings.en.json';
 
 const opOf = (rowKey: string) => {
@@ -18,7 +18,7 @@ function holdUnclear(rowKey: string) {
   const c = snapshot();
   const t = c.target;
   if (!t) throw new Error('no computer');
-  putNote(`${c.account ?? '-'}|${c.realm}|${t.project.id}/${t.container.id}|${rowKey}`, { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+  putNote(`${c.account ?? '-'}|${c.realm}|${t.project.id}/${t.container.id}|${rowKey}`, { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
 }
 
 beforeEach(() => {

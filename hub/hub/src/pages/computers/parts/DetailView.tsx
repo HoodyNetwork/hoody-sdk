@@ -2,7 +2,7 @@
 // then the tabs Overview, Connect, Permissions, Ports & addresses, Desktop, Network, Run, Programs, Backups and Storage. The tab is kept in the URL
 // (an old ?tab=advanced opens Ports & addresses).
 import { Button, ComputerMark, DetailPage, Link, LinkButton, OutcomeBanner, StatusPill, Tag, Tooltip, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
-import { computerColor } from '@core';
+import { computerColor, useCore } from '@core';
 import { useEffect } from 'react';
 import { type Caps, allowedOps, allows, bucket, serverLabel } from '../logic';
 import strings from '../strings.en.json';
@@ -28,6 +28,7 @@ import { computerMenu } from './menu';
 import { useOut } from './useOut';
 import type { OpState } from './ops';
 import { Held } from './Held';
+import { myLevel } from './projectPerms.logic';
 import { HeadItem, HeadLine } from './HeadLine';
 import s from './parts.module.css';
 
@@ -74,11 +75,20 @@ export function DetailView({
   const b = bucket(c.status);
   const ops = allowedOps(c, caps);
   const primary = b === 'stopped' ? ops.find((o) => o === 'start') : b === 'paused' ? ops.find((o) => o === 'resume') : b === 'failed' ? ops.find((o) => o === 'restart') : undefined;
-  const canStart = primary === 'start' || primary === 'resume';
+  // A start, stop or restart out or held (ops.ts run sends nothing then): every lifecycle control is off, with why,
+  // the tabs' Start actions (Overview, Desktop, Run, Storage) included.
+  const opOut = op?.kind === 'busy' || op?.kind === 'pending';
+  const canStart = (primary === 'start' || primary === 'resume') && !opOut;
+  const lifecycleOff = opOut ? t('menu.lifecycleWait') : undefined;
   // At phone width Open terminal and Make current leave the head for the menu; wider, the head holds them.
-  const items: MenuEntry[] = computerMenu(c, caps, current, t, onAction, { terminal: narrow && b === 'running', logs: out.has.logs }).filter((e) => e === '-' || (narrow || (e.id !== 'openTerminal' && e.id !== 'makeCurrent')));
+  const items: MenuEntry[] = computerMenu(c, caps, current, t, onAction, { terminal: narrow && b === 'running', logs: out.has.logs, ...(lifecycleOff ? { lifecycleOff } : {}) }).filter((e) => e === '-' || (narrow || (e.id !== 'openTerminal' && e.id !== 'makeCurrent')));
 
-  const projectName = projects?.find((p) => p.id === c.project_id)?.name;
+  const project = projects?.find((p) => p.id === c.project_id);
+  const projectName = project?.name;
+  // The project is the signed-in account's own: its owner is known and is this account. Shared with this account, not
+  // in the list yet, or no owner named: not own (the Desktop's frame then never reads this device's clipboard).
+  const uid = useCore().account;
+  const own = project ? myLevel(project, null, uid) === 'owner' : false;
   // The colour opens its dialog from here and from the Colour row in Where it runs, where it may be changed.
   const colour = computerColor(c);
   const onColour = colour && allows(caps, 'colour') ? () => onOverlay('colour') : undefined;
@@ -122,7 +132,7 @@ export function DetailView({
     op?.kind === 'pending' ? (
       <Held kind="lifecycle" name={c.name} dismissOnly={op.op === 'restart'} elsewhere={op.elsewhere} onCheck={onCheck} onDismiss={onDismiss} />
     ) : op?.kind === 'failed' || op?.kind === 'not_sent' ? (
-      <OutcomeBanner kind={op.kind} title={t('op.failedTitle', { name: c.name })} error={{ outcome: op.kind, ...(op.code ? { code: op.code } : {}), ...op.facts }} onDismiss={onForget} />
+      <OutcomeBanner kind={op.kind} title={t('op.failedTitle', { name: c.name })} error={{ outcome: op.kind, ...(op.code ? { code: op.code } : {}), ...op.facts }} attempt={op} onDismiss={onForget} />
     ) : undefined;
 
   return (
@@ -151,7 +161,7 @@ export function DetailView({
                 </LinkButton>
               ) : null
             ) : primary ? (
-              <Button variant="primary" icon={primary === 'restart' ? 'reload' : 'play'} busy={op?.kind === 'busy'} onPress={() => onAction(c, primary)}>
+              <Button variant="primary" icon={primary === 'restart' ? 'reload' : 'play'} busy={op?.kind === 'busy'} isDisabled={op?.kind === 'pending'} disabledReason={t('menu.lifecycleWait')} onPress={() => onAction(c, primary)}>
                 {t(`menu.${primary}`)}
               </Button>
             ) : b === 'running' && !narrow ? (
@@ -185,7 +195,7 @@ export function DetailView({
         { id: 'connect', label: t('tab.connect'), content: <Connect c={c} canSshKey={caps === 'all' || caps.has('account')} onSshKey={() => onOverlay('ssh')} /> },
         { id: 'permissions', label: t('tab.permissions'), content: <Permissions c={c} projects={projects} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} /> },
         { id: 'ports', label: t('tab.ports'), content: <Ports c={c} onOverlay={onOverlay} /> },
-        { id: 'desktop', label: t('tab.desktop'), content: <Desktop key={c.id} c={c} canStart={canStart} onStart={() => primary && onAction(c, primary)} /> },
+        { id: 'desktop', label: t('tab.desktop'), content: <Desktop key={c.id} c={c} own={own} canStart={canStart} onStart={() => primary && onAction(c, primary)} /> },
         { id: 'network', label: tn('network.tab'), content: <Network c={c} canWrite={caps === 'all' || caps.has('account')} /> },
         { id: 'run', label: t('tab.run'), content: <Run key={c.id} c={c} canStart={canStart} onStart={() => primary && onAction(c, primary)} onCheck={onCheck} /> },
         { id: 'programs', label: t('tab.programs'), content: <Programs c={c} ops={programOps} /> },

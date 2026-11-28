@@ -48,10 +48,11 @@ import { snapshot, subscribe, setTarget, type Target } from './ctx';
 import { routingNode } from './hosts';
 import { noteRoutingRows } from './routing';
 import { localSetting } from './prefs';
-import { displayName, filterRows, tint } from './realm';
+import { displayName, filterRows, rowRealmsKnown, tint } from './realm';
 import { isRealmId } from './realm-id';
 import type { RealmRow } from './realms';
 import { defineRoute } from './routes';
+import { isoTime } from './shape';
 import { useSyncExternalStore } from 'react';
 
 export interface ComputerRow {
@@ -70,15 +71,49 @@ export function computerHandle(c: { id: string; name: string }): string {
   return `${c.name}.${c.id.slice(-4)}`;
 }
 
+/** The listed computers whose handle (computerHandle) is exactly `handle`. A text that is not a handle (empty, no name
+ *  before the dot, a tail other than four characters) names none. */
+export function computersByHandle<T extends { id: string; name: string }>(list: readonly T[], handle: string | null | undefined): T[] {
+  if (!handle) return [];
+  const dot = handle.lastIndexOf('.');
+  if (dot < 1 || handle.length - dot - 1 !== 4) return [];
+  return list.filter((c) => c.id.length >= 4 && computerHandle(c) === handle);
+}
+/** The one listed computer with this handle, only while no other listed computer has it (say a computer recreated under
+ *  the same name): a handle two computers share names neither, so nothing opens, reads or changes the wrong one. */
+export function computerByHandle<T extends { id: string; name: string }>(list: readonly T[], handle: string | null | undefined): T | undefined {
+  const hits = computersByHandle(list, handle);
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
 /** Where a computer's page is in the Hub, by its handle (name.last4): the one builder, so kit parts and pages/computers/links.ts agree. */
 export const computerHref = (handle: string): string => `/computers?sel=${encodeURIComponent(handle)}`;
 
+/** A status word as the API sent it, lower case; anything that is not a string is no status (never coerced: an array or
+ *  an object is not a state word). */
+const statusWord = (s: unknown): string => (typeof s === 'string' ? s.toLowerCase() : '');
+
 /** A computer's status in four buckets (paused counts as stopped). */
 export function computerState(s: unknown): ComputerState {
-  const v = String(s || '').toLowerCase();
+  const v = statusWord(s);
   if (v === 'running') return 'running';
   if (v === 'stopped' || v === 'paused') return 'stopped';
   return /^(starting|creating|provisioning|restarting|pending)$/.test(v) ? 'starting' : 'attention';
+}
+
+/** The state a computer's card shows, in the words the Computers page draws: unlike `computerState` (selection and the
+ *  coarse lifecycle), paused and failed keep their own word, and a computer being deleted or on a reinstalled host has one. */
+export type ComputerDisplayState = 'running' | 'stopped' | 'paused' | 'failed' | 'starting' | 'gone' | 'reinstalled' | 'attention';
+
+/** The status words of the API folded into the display states; an unknown or malformed status needs attention. */
+export function computerDisplayState(status: unknown): ComputerDisplayState {
+  const s = statusWord(status);
+  if (s === 'running' || s === 'stopped' || s === 'paused' || s === 'failed') return s;
+  if (/^(creating|copying|claiming|starting|provisioning|restarting|pending)$/.test(s)) return 'starting';
+  if (s === 'deleting' || s === 'deleted') return 'gone';
+  // The server it ran on was reinstalled: its files are gone and nothing can run it again (only Delete is left).
+  if (s === 'host_reinstalled') return 'reinstalled';
+  return 'attention';
 }
 
 let remembered: ReturnType<typeof localSetting> | null = null;
@@ -86,6 +121,9 @@ function slot() { return remembered || (remembered = localSetting('hub_active_co
 
 /** What chooseNoComputer remembers: never a computer id (ids are not '*'). */
 const NO_COMPUTER = '*';
+
+/** Whether a list row's realm membership is readable, so a realm view leaving it out proves it is not in that realm. */
+export function computerRealmsKnown(row: unknown): boolean { return rowRealmsKnown(row); }
 
 /** The remembered computer id of the shown account, or null (none remembered, or none chosen). */
 export function rememberedComputerId(): string | null {
@@ -164,17 +202,6 @@ export function imageWords(raw: unknown): ImageWords | undefined {
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
 const rec = (v: unknown): Record<string, unknown> | undefined => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
 
-// Date.parse rolls an impossible calendar date over (2026-02-30 reads as March 2), so the fields are checked first.
-const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
-function isoTime(v: unknown): number | undefined {
-  const m = typeof v === 'string' ? ISO_TIME.exec(v) : null;
-  if (!m) return undefined;
-  const [y, mo, d, h, mi, sec] = m.slice(1, 7).map((x) => Number(x ?? '0')) as [number, number, number, number, number, number];
-  const u = new Date(Date.UTC(y, mo - 1, d, h, mi, sec));
-  if (u.getUTCFullYear() !== y || u.getUTCMonth() !== mo - 1 || u.getUTCDate() !== d || u.getUTCHours() !== h || u.getUTCMinutes() !== mi || u.getUTCSeconds() !== sec) return undefined;
-  const t = Date.parse(v as string);
-  return Number.isFinite(t) ? t : undefined;
-}
 
 function realmRefs(ids: unknown, realms: readonly RealmRow[] | null): readonly RealmRef[] | 'unknown' {
   if (!Array.isArray(ids)) return 'unknown';

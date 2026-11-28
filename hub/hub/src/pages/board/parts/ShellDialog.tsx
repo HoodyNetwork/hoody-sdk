@@ -22,7 +22,7 @@
 //     still reading (nothing sent) is dropped by its owner's cleanup, never by another opening; a record that has
 //     sent stays until an answer, a read back or a warned Dismiss settles it. Another opening shows it (busy while
 //     it reads, unknown once sent) and is told when it settles; to send, it keeps a new record of its own.
-//   - C9: each send goes once. An ending or a start whose outcome is unknown locks the action ("may have gone
+//   - each send goes once. An ending or a start whose outcome is unknown locks the action ("may have gone
 //     through"); Check again reads the sessions back (shellChange afterEnd / afterStart) and only records what it
 //     finds: it never sends, in the dialog or from the sticky notice after a close. A definite refusal or a send
 //     that never left shows why and gives the action back: after the ending went through, the action only starts

@@ -14,8 +14,8 @@ On atlas ▾             │
  Logs                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Tunnels               │  │ At a glance                                                                              │█
  Notes                 │  │ Internet access      Allowed                  Firewall             4 of 500 █░░░░░░░░░   │█
- AI                    │  │ Traffic leaves from  socks5h://                                                          │█
- VMs                   │  │                      exit.example.net:1080                                               │█
+ AI                    │  │                                                                                          │█
+ VMs                   │  │ Traffic leaves from  socks5h://exit.example.net:1080                                     │█
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
 Account                │                                                                                              █
  Plans & Billing       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█

@@ -2,8 +2,9 @@
  Referrals                                                      [Program rules]
  Invite people to Hoody. When they pay for servers by card or crypto, you earn
  Referral credit.
+ │ ◷ Creating fresh-one may have gone through                                 █
  │   The server didn't confirm the result. Don't send it again: check the     █
- │   current state first.                                                     █
+ │   current state first.
  │   [Check again]  [Stop tracking]
 
 
@@ -16,7 +17,6 @@
  │ doesn't count toward your own codes.                                      │
  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗         │
  │ ⧉ Copy link                                                               │
- │                                                                           │
  │                                                                           │
  │ Your own codes                                                            │
  │ 1 of 3 active · 2 more can be made now                                    │

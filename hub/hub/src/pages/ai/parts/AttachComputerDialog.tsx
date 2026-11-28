@@ -18,8 +18,8 @@ import strings from './Conversation.strings.en.json';
 export interface AttachComputerProps {
   /** The chat's computer and folder while it is the computer shown: the dialog opens there. */
   at: { target: Target; cwd: string } | null;
-  /** Attach: the composer's own add path (its rules decide what is kept). */
-  onAdd: (files: readonly File[]) => void;
+  /** Attach: the composer's own add path (its rules decide what is kept); its promise answers the files it kept. */
+  onAdd: (files: readonly File[]) => void | Promise<readonly File[]>;
   /** Mention: writes the reference into the message. With it the dialog reads no file. */
   onMention?: (text: string) => void;
   /** How many more files the message takes (images and text files together). */
@@ -71,6 +71,8 @@ export function AttachComputerDialog({ at, onAdd, onMention, room = A.IMG_MAX, o
     return null;
   }, [mention, t]);
 
+  // `false`: nothing was attached (the problem says why, or the composer's own notes), so the chooser keeps no recent file
+  // for it; when the composer kept only some files, the chooser is told which, and keeps only those.
   const choose = async (picked: readonly ChooserResult[]) => {
     setProblem(null);
     if (onMention) {
@@ -83,21 +85,25 @@ export function AttachComputerDialog({ at, onAdd, onMention, room = A.IMG_MAX, o
     for (const x of picked) {
       const c = x.computer ? host.computerOf(x.computer.id) : undefined;
       const full = chooserAbs(x.path);
-      if (!c || blockedPath(full) || !c.project_id || !c.server_name) { setProblem({ k: 'path', name: x.name }); return; }
+      if (!c || blockedPath(full) || !c.project_id || !c.server_name) { setProblem({ k: 'path', name: x.name }); return false; }
       const listed = await freshListing(c, parentOf(full));
-      if (!alive.current) return;
+      if (!alive.current) return false;
       if (listed === 'failed') throw { kind: 'unavailable' }; // core's rejection shape, shown by the chooser with its details
       const e = listed.entries.find((y) => y.name === x.name);
-      if (!e) { setProblem({ k: 'missing', name: x.name }); return; }
-      if (e.dir) { setProblem({ k: 'folder', name: x.name }); return; }
-      if (e.size !== null && e.size > FILE_READ_MAX) { setProblem({ k: 'big', name: x.name, size: e.size }); return; }
+      if (!e) { setProblem({ k: 'missing', name: x.name }); return false; }
+      if (e.dir) { setProblem({ k: 'folder', name: x.name }); return false; }
+      if (e.size !== null && e.size > FILE_READ_MAX) { setProblem({ k: 'big', name: x.name, size: e.size }); return false; }
       const bytes = await readFileBytes(c, full, { maxBytes: FILE_READ_MAX });
-      if (!alive.current) return;
-      if (!bytes) { setProblem({ k: 'path', name: x.name }); return; }
+      if (!alive.current) return false;
+      if (!bytes) { setProblem({ k: 'path', name: x.name }); return false; }
       files.push(fileFrom(new File([bytes as BlobPart], x.name, { type: typeOfName(x.name) }), fileOriginText(x)));
     }
-    onAdd(files);
+    const took = await onAdd(files);
     onClose();
+    if (took === undefined) return;
+    // files[i] was read from picked[i]: every pick is read, or the choice ended above.
+    const kept = picked.filter((_, i) => took.includes(files[i]!));
+    return kept.length > 0 ? kept : false;
   };
 
   const why = problem === null ? undefined

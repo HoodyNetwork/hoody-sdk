@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "停止中です。ファイルを読み取るには起動してください。",
+  "chooser.off.starting": "まだ起動中です。稼働を始めるとファイルを読み取れます。",
+  "chooser.off.attention": "「コンピューター」で状態の確認が必要なため、ファイルを読み取れません。",
+  "chooser.off.noAddress": "ファイルにはまだアクセスできません。",
+  "chooser.place.home": "ホームフォルダー",
+  "chooser.place.root": "管理者のフォルダー",
+  "chooser.place.tmp": "一時ファイル",
+  "chooser.lossy": "この名前にはそのまま引き渡せない文字が含まれています。",
+  "chooser.findTop": "コンピューターの最上位から一括検索はできません。先にフォルダーを開いてください。",
+  "chooser.preview.empty": "このファイルは空です。",
+  "chooser.preview.off": "このコンピューターでは画像をプレビューできません。",
+  "chooser.preview.big": "サイズが大きいためプレビューできません。",
+  "chooser.preview.notImage": "この画像はここでは表示できません。",
+  "chooser.preview.notText": "テキストファイルではないためプレビューできません。",
+  "chooser.preview.gone": "このファイルはもう存在しません。"
+}

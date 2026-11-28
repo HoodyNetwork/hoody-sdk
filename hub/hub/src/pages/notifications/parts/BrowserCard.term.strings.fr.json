@@ -1,0 +1,4 @@
+{
+  "term.alerts.reason": "Les alertes sont une fonction du navigateur. Elles s’affichent uniquement si le Hub est ouvert dans un onglet du navigateur. Un terminal ne peut donc pas les afficher.",
+  "term.alerts.what": "paramètres des alertes"
+}

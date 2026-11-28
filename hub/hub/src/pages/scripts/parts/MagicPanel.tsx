@@ -9,14 +9,13 @@ import { folderOf, isRevisionClash, itemKey, newKey, newOpId } from '../logic';
 import { MAX_KEYS, changeLine, effectiveBool, helpOf, inShowOrder, isRetired, keepKeys, keyCount, parseSchema, patchOf, samePatch, secretIsSet, sendsMade, textOf, heldKeyPlaces, unseenPlaces, withEdit, type Draft, type Field, type Patch, type Problem, type Raw, type UnseenKind, type UnseenMark } from '../magic';
 import strings from '../strings.en.json';
 import type { CommentsDry, CompScripts, ScriptItem } from '../types';
+import { categoryOf, labelOf } from '../new/StepSettings.pure';
 import { ChangeBanner } from './Bits';
 import { forScript, ofPath, readBackOf, useChange } from './ops';
 import { sentOf, useOpCheck } from './opcheck';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 const table = strings as Record<string, string>;
-const labelOf = (key: string): string => table[`magic.f.${key}`] ?? key;
-const categoryOf = (c: string): string => table[`magic.cat.${c}`] ?? c;
 /** A listed value in the Hub's words when it has some (`magic.e.<key>.<value>`), else as the computer names it. */
 const choiceOf = (key: string, value: string): string => table[`magic.e.${key}.${value}`] ?? value;
 /** The categories a person looks at first are open groups; the rest sit together under one More settings fold. */

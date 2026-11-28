@@ -81,7 +81,7 @@ vi.mock('@core', async (orig) => {
 const { harness } = await import('./launch/harness');
 const { default: strings } = await import('./strings.en.json');
 const { ops } = await import('./parts/ops');
-const { addRecent, fromHandle, leftRow, loadRecent, readRecent, saveRecent } = await import('./parts/recent');
+const { addRecent, fromHandle, leftRow, loadRecent, readRecent, recentKey, saveRecent, settleRecent } = await import('./parts/recent');
 const live = await import('./parts/live');
 const { heldOpen, rowView, unresolved } = await import('./logic');
 const { LaunchHold } = await import('./launch');
@@ -175,7 +175,7 @@ afterEach(async () => {
 const item = { type: 'row' as const, name: 'Nano · a.txt', id: 'bashcand', description: '', opensIn: 'terminal' as const, by: 'server' as const, provider: 'system' as const, version: '', attr: '', path: '', sourceId: '', setId: '', app: 'bash', shares: false, runnable: true, unsure: false, installed: false, also: [], ready: true, tier: 0, ord: 0, group: 0 as const, detail: '' };
 
 describe('a launch admitted but not proven holds a second one', () => {
-  it('ow_pending_blocks_second_launch: a started copy is held (heldOpen), so an Open of the same app sends nothing', async () => {
+  it('a started copy is held (heldOpen), so an Open of the same app sends nothing', async () => {
     expect(heldOpen({ state: 'started' })).toBe(true);
     const rows = [{ ...patched0('k'), state: 'started' as const }];
     expect(unresolved(rows, { app: 'htop' })).toHaveLength(1);
@@ -1038,7 +1038,7 @@ describe('a Files launch on a tile and in a folder', () => {
   }
 });
 
-describe('a terminal the machine could not prove closed stays listed with Remove (C9)', () => {
+describe('a terminal the machine could not prove closed stays listed with Remove', () => {
   const T = 'e1'.repeat(8);
   const LO = { terminal_id: 8004, incarnation: INC, launch_tag: T, computer: { project: PID, computer_id: CID } };
   const htop = { ...item, app: 'htop', name: 'htop', type: 'row' as const, id: 'x' };
@@ -1110,6 +1110,24 @@ describe('a terminal the machine could not prove closed stays listed with Remove
     await act(async () => void (await A.act(rowOfTerm(8004)!, 'remove')));
     expect(rowOfTerm(8004)).toMatchObject({ code: 'terminal_left' });
     expect(storedRows()).toHaveLength(1);
+  });
+
+  it('account_switch_during_remove_writes_nothing: a discard proved after another account is shown leaves that account\'s stored list untouched', async () => {
+    S.status = never;
+    S.open = () => Promise.resolve(leftResult);
+    await mountHook();
+    await act(async () => void (await A.launch(htop, { opensIn: 'terminal' })));
+    const key = rowOfTerm(8004)!.key;
+    // The list the next account sees holds a row under the same stored key (the test's storage is one list).
+    expect(storedRows()).toEqual([expect.objectContaining({ terminal_id: 8004, left: true })]);
+    let answer!: (v: unknown) => void;
+    S.discard = () => new Promise((r) => (answer = r));
+    let p!: Promise<unknown>;
+    await act(async () => void (p = live.liveRemove(A.live, key)));
+    S.acct = 'someone-else';
+    await act(async () => void (answer({ ok: true, code: 'removed', message: '' }), await p));
+    expect(await p).toBe('removed');
+    expect(storedRows()).toEqual([expect.objectContaining({ terminal_id: 8004, left: true })]);
   });
 
   it('forget_of_leftover_is_remove: the row menu\'s Remove from this list on a leftover row goes through the discard, never a silent drop', async () => {
@@ -1275,9 +1293,13 @@ describe('a terminal the machine could not prove closed stays listed with Remove
     expect(storedRows().map((x) => [x.command_id, x.left ?? false])).toEqual([[0, true]]);
   });
 
-  it('leftover_survives_history: 25 newer launches stored after a leftover: the leftover stays stored (only ordinary rows are capped at 20)', () => {
+  it('leftover_survives_history: 25 newer launches stored after a leftover: the leftover stays stored (only settled history is capped at 20)', () => {
     let d = addRecent(readRecent(null), leftRow(LO, undefined, { name: 'htop' }, 1)!);
-    for (let i = 0; i < 25; i++) d = addRecent(d, fromHandle({ ...H((i + 1).toString(16).padStart(16, '0'), 8100 + i), command_id: i + 1 }, { name: `app${i}` }, 2 + i)!);
+    for (let i = 0; i < 25; i++) {
+      const r = fromHandle({ ...H((i + 1).toString(16).padStart(16, '0'), 8100 + i), command_id: i + 1 }, { name: `app${i}` }, 2 + i)!;
+      // Read and settled: history (an unsettled launch counts apart, recent.ts LIMITS.open).
+      d = settleRecent(addRecent(d, r), recentKey(r), r.launch_tag, true);
+    }
     saveRecent(d);
     expect(loadRecent().rows.filter((x) => !x.left)).toHaveLength(20);
     expect(loadRecent().rows.filter((x) => x.left)).toEqual([expect.objectContaining({ terminal_id: 8004, command_id: 0 })]);

@@ -1,0 +1,8 @@
+{
+  "language.title": "언어",
+  "language.named": "언어: {{name}}",
+  "language.note": "현재 Hub는 영어로 제공돼요. 곧 더 많은 언어를 지원할 예정이에요.",
+  "language.fileTitle": "“{{name}}” 언어로 변경할까요?",
+  "language.fileBody": "Hub를 파일로 열었기 때문에 언어를 변경하면 Hub가 다시 불러와지면서 로그아웃돼요. 그런 다음 다시 로그인하세요.",
+  "language.fileConfirm": "변경하고 다시 불러오기"
+}

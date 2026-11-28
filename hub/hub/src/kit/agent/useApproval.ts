@@ -8,7 +8,7 @@
 //     conversation starts a new generation. An ordinary read also captures its conversation's change count: one that
 //     began before a change of that conversation (from here or the ask dock) is read again, never shown;
 //   - a change is sent once. "Saved" needs the read-back to show it. A lost answer, or a read-back that does not show
-//     it, is "may have gone through" with Check again (one read, nothing sent), never a resend (C9);
+//     it, is "may have gone through" with Check again (one read, nothing sent), never a resend;
 //   - while `paused` (another hook of the tab runs) a read waits and runs once it is quiet.
 // A refusal (busy, Strict or locked, a policy that changed meanwhile) changed nothing: it is said with its reason and
 // nothing is resent. A policy that changed meanwhile is read again, so the person chooses against what it is now.

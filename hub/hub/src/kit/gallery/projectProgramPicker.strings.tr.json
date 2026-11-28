@@ -1,0 +1,16 @@
+{
+  "title": "Proje ve program seçiciler",
+  "project": "Örnek proje",
+  "program": "Örnek program",
+  "field": "Formda proje",
+  "fieldHelp": "Yeni bilgisayarın ekleneceği proje.",
+  "fieldError": "Önce bir proje seçin",
+  "newProject": "Yeni proje",
+  "computers_one": "{{count}} bilgisayar",
+  "computers_other": "{{count}} bilgisayar",
+  "notInRealm": "Bu grupta değil",
+  "groupYours": "Size ait",
+  "groupSystem": "Sistem",
+  "running": "Çalışıyor",
+  "stopped": "Durduruldu"
+}

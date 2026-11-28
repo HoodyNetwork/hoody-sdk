@@ -250,10 +250,10 @@
 /* A disabled primary drops the accent and reads as a disabled grey plate: at half opacity the accent still looks live
    on a dark page. After the variant rules, so it wins at equal weight. */
 .primary:is([data-disabled], [aria-disabled='true']):not([data-pending]) {
-  --plate: var(--hx-btn-plate);
-  --plate-line: var(--hx-btn-line);
+  --plate: var(--hx-btn-off-plate);
+  --plate-line: var(--hx-btn-off-line);
 
-  color: var(--hx-btn-text);
+  color: var(--hx-btn-off-text);
 }
 
 /* row: a table row's main action. The grey plate at rest; the row under the pointer or keyboard lifts it to the accent,

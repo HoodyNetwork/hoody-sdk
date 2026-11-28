@@ -6,35 +6,35 @@
  Board                 │  ──────────────┃  Rental                                                               $35.00
  Demo                  │  │ ✗ fra-7: On ┃  One-time setup fee                                                    $4.00
  Vault                 │                ┃  Total first payment                                                  $39.00
-                       │  Plans         ┃  Wallet balance                                                       $42.50
-On atlas ▾             │  Each plan is a┃
- Programs              │  take the same ┃ This charges at most $39.00. If the price goes up, you are asked again.
- Schedules             │                ┃ If a pre-order cannot be delivered, Hoody may return the payment as Hoody
- Scripts               │  ┌─────────────┃ wallet credit while the reservation is still pending.
- Logs                  │  │             ┃
- Tunnels               │  │ Plans for   ┃ This adds a new server. Your free server ash-3 stays as it is.
- Notes                 │  │ Choose a pla┃
- AI                    │  │ server, or p┃ [ ] I understand this purchase is not eligible for a customer-requested
- VMs                   │  │ to upgrade i┃     refund, and I agree to the Terms of Service and Privacy Policy.
+                       │  ▸ Buy a new se┃  Wallet balance                                                       $42.50
+On atlas ▾             │                ┃
+ Programs              │  ┌─────────────┃ This charges at most $39.00. If the price goes up, you are asked again.
+ Schedules             │  │ Free        ┃ If a pre-order cannot be delivered, Hoody may return the payment as Hoody
+ Scripts               │  │ $0 / month  ┃ wallet credit while the reservation is still pending.
+ Logs                  │  │ Your free se┃
+ Tunnels               │  │ Free server ┃ This adds a new server. Your free server ash-3 stays as it is.
+ Notes                 │  │ ✓ You keep i┃
+ AI                    │  │ Computers   ┃ [ ] I understand this purchase is not eligible for a customer-requested
+ VMs                   │  │ Hardware    ┃     refund, and I agree to the Terms of Service and Privacy Policy.
+                       │  │ Free AI     ┃
+Account                │  │             ┃
+▌Plans & Billing       │  │ Locations   ┃
+ Referrals             │  │ No choice of┃
+ Keys and tokens       │  │ Next: Small.┃
+ API                   │  │ computers.  ┃
+ Notifications      26 │  │             ┃
+ Account               │  │             ┃
                        │  │             ┃
-Account                │  └─────────────┃
-▌Plans & Billing       │                ┃
- Referrals             │  ┌─────────────┃
- Keys and tokens       │  │ Free        ┃
- API                   │  │ $0 / month  ┃
- Notifications      26 │  │ Your free se┃
- Account               │  │ Computers   ┃
-                       │  │ Hardware    ┃
- + Rent servers        │  │ AI allowance┃
- Guide                 │  │             ┃
- Support               │  │ Locations   ┃
-                       │  │ No choice of┃
-                       │  │ Your free se┃
-                       │  │ buy a plan. ┃
-                       │  │ Next: Small.┃
-                       │  │ computers.  ┃
-                       │  │ Free server ┃
-                       │  │             ┃
-                       │  │             ┃
-                       │  │             ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Cancel]   Confirm and pay
+ + Rent servers        │  └─────────────┃
+ Guide                 │                ┃
+ Support               │  ┌─────────────┃
+                       │  │ Medium      ┃
+                       │  │ $29 / month ┃
+                       │  │ Paid monthly┃
+                       │  │ [Choose Medi┃
+                       │  │ Computers   ┃
+                       │  │ CPU cores   ┃
+                       │  │ Memory      ┃
+                       │  │ Disk        ┃
+                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Confirm and pay

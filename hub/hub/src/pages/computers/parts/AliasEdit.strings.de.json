@@ -1,0 +1,22 @@
+{
+  "edit.menu": "Bearbeiten",
+  "edit.title": "{{name}} bearbeiten",
+  "edit.lede": "Ändere den Namen des Alias oder den Port, auf den er verweist.",
+  "edit.name": "Alias",
+  "edit.rule": "3 bis 61 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche. Kein Bindestrich am Anfang oder Ende.",
+  "edit.reserved": "Dieser Name ist für die Plattform reserviert. Wähle einen anderen.",
+  "edit.port": "Zielport",
+  "edit.portRule": "Gib eine Portnummer von 1 bis 65535 ein.",
+  "edit.kit": "Hoody nutzt Port {{port}}. Ein Alias kann daher nicht darauf verweisen.",
+  "edit.program": "Dieser Alias verweist auf ein Hoody-Programm ({{program}}) und hat keinen Zielport. Hier lässt sich nur sein Name ändern.",
+  "edit.go": "Änderungen speichern",
+  "edit.same": "Noch nichts geändert.",
+  "edit.reason.name": "Korrigiere den Aliasnamen, um zu speichern.",
+  "edit.reason.port": "Korrigiere den Port, um zu speichern.",
+  "edit.reason.wait": "Es wird geprüft, welche Ports Hoody auf diesem Computer nutzt.",
+  "edit.rename": "Mit dem Namen ändert sich die Adresse. Sobald du speicherst, funktioniert {{old}} nicht mehr. Links zu dieser Adresse funktionieren dann ebenfalls nicht mehr.",
+  "edit.cname": "Wenn eine deiner Domains auf {{old}} verweist, ändere ihren DNS-Eintrag auf den neuen Namen. Der alte Name wird frei und kann von jemand anderem belegt werden.",
+  "edit.taken": "Dieser Aliasname ist schon vergeben. Wähle einen anderen.",
+  "edit.gone": "Dieser Alias steht nicht mehr in der Liste. Schließe diese Ansicht und prüfe die Tabelle „Aliasse“.",
+  "edit.held": "Eine Änderung am Alias {{name}} ist möglicherweise schon wirksam. Prüfe die Liste, bevor du es erneut versuchst."
+}

@@ -3,7 +3,7 @@
 //   2. Computers, optional: every computer of the account; each picked one keeps its other realms.
 //   3. Create: the id is made here (logic.ts mintId), the name is saved first (it is what makes an empty realm
 //      exist), the colour is set, then each computer is added once (logic.ts engine).
-// C9: nothing is sent twice by itself. An unknown name or computer shows "may have gone through" with Check again,
+// Nothing is sent twice by itself. An unknown name or computer shows "may have gone through" with Check again,
 // which only reads; sending again is a separate press, offered only where a read or a refusal proved that nothing
 // landed. Once Create is pressed the wizard is locked: no step changes, no second realm from the same press.
 // Switching to the new realm is the shell's (a ?realm= link): pages never switch realms.
@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { liveIo, useAllComputers, useNames, useSetRealms } from './data';
 import { pageFaq } from './faq';
 import { computersIn } from './links';
-import { checkName, engine, freshId, notSeenText, stillOut, summary, type Engine, type EngineState, type ItemState, type NameCheck, type PickRow } from './logic';
+import { REALM_IDS_UNREADABLE, checkName, engine, freshId, notSeenText, stillOut, summary, type Engine, type EngineState, type ItemState, type NameCheck, type PickRow } from './logic';
 import strings from './strings.en.json';
 import { ColourName } from './parts/ColourName';
 import { PickedList } from './parts/PickedList';
@@ -277,7 +277,7 @@ export default function NewRealmPage() {
       // The Realm limit is reached: said once above the steps, with the way to more realms where there is one. Not shown
       // once a realm is being made (its own results are on the page then).
       notice={capRead && limited && !started ? (
-        <Band tone="warn" /* noDetails: the realm list's own answer about the limit; nothing was sent or refused */ actions={cap.k !== 'none' && cap.upgrade && billingPage ? <Button size="sm" onPress={() => followPageLink(billingPage, go)}>{t('limit.upgrade')}</Button> : undefined}>
+        <Band tone="warn" /* noDetails: the realm list's own answer about the limit; nothing was sent or refused */ actions={cap.upgrade && billingPage ? <Button size="sm" onPress={() => followPageLink(billingPage, go)}>{t('limit.upgrade')}</Button> : undefined}>
           {t('limit.band')}
         </Band>
       ) : undefined}
@@ -344,10 +344,12 @@ function LimitRefused({ error }: { error: unknown }) {
   return <Band tone="warn" error={error}>{info ? errorSentence(info) : t('limit.reached')}</Band>;
 }
 
-function itemLabel(it: EngineState['items'][number]): `item.${ItemState}` | 'item.notSeen' | 'item.unread' | 'item.retryRefused' {
+function itemLabel(it: EngineState['items'][number]): `item.${ItemState}` | 'item.notSeen' | 'item.unread' | 'item.retryRefused' | 'item.unreadable' {
   if (it.state === 'unchecked' && it.sent === null) return 'item.unread';
   if (it.state === 'missing' && it.sent !== null) return 'item.notSeen';
   if (it.state === 'failed' && it.sent !== null) return 'item.retryRefused';
+  // The API could not read the computer's stored realms, so it saved nothing (its own sentence, not a bare Refused).
+  if (it.state === 'failed' && it.code === REALM_IDS_UNREADABLE) return 'item.unreadable';
   return `item.${it.state}`;
 }
 
@@ -386,12 +388,17 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
   const heldMoved = s.items.some((it) => it.sent !== null && it.state === 'changed');
   const counts = (['saved', 'unknown', 'refused', 'waiting'] as const).filter((k) => sum[k] > 0);
   const [dismissing, setDismissing] = useState(false);
+  // The repair question, with the computers it was asked for (their names as shown then).
+  const unreadable = s.items.filter((it) => it.state === 'failed' && it.code === REALM_IDS_UNREADABLE && !it.notSent && it.sent === null);
+  const [repairing, setRepairing] = useState(false);
+  const repairOpen = repairing && e.canRepairComputers();
   const notes = [
     ...(s.items.some((it) => it.state === 'unknown' || stillOut(it)) ? [{ label: t('items.check'), value: t('items.unknownHelp') }] : []),
     ...(e.canDismissHeld() ? [{ label: t('items.dismissHeld'), value: t('items.heldSavedHelp') }] : []),
     ...(s.items.some((it) => it.sent !== null && it.code === 'ELSEWHERE') ? [{ label: t('items.elsewhereLabel'), value: t('items.heldElsewhereHelp') }] : []),
     ...(has('changed') ? [{ label: t('item.changed'), value: t('items.changedHelp') }] : []),
     ...(has('gone') ? [{ label: t('item.gone'), value: t('items.goneHelp') }] : []),
+    ...(unreadable.length > 0 ? [{ label: t('item.unreadable'), value: t('items.unreadableHelp') }] : []),
     ...(held ? [{ label: t('items.heldLabel'), value: t('items.heldHelp') }] : []),
     ...(heldMoved ? [{ label: t('items.heldMovedLabel'), value: t('items.heldMovedHelp') }] : []),
   ];
@@ -406,6 +413,16 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
         body={t('dismiss.body')}
         confirmLabel={t('dismiss.go')}
         onConfirm={() => { setDismissing(false); void e.dismissHeld(); }}
+      />
+      <ConfirmDialog
+        overlayId="realm-repair-realms"
+        isOpen={repairOpen}
+        onOpenChange={(o) => { if (!o) setRepairing(false); }}
+        tone="danger"
+        title={t('repair.title')}
+        body={t('repair.body', { names: unreadable.map((it) => it.name).join(', '), realm: s.alias })}
+        confirmLabel={t('repair.go')}
+        onConfirm={() => { setRepairing(false); void e.repairComputers(); }}
       />
       {n.state === 'sending' ? (
         <StatusPill tone="info">{t('name.saving')}</StatusPill>
@@ -442,6 +459,7 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
             label={t('items.actions')}
             actions={[
               ...(e.canCheckComputers() ? [{ id: 'items-check', label: t('items.check'), icon: 'reload' as const, onPress: () => void e.checkComputers() }] : []),
+              ...(e.canRepairComputers() ? [{ id: 'items-repair', label: t('repair.action'), tone: 'danger' as const, opens: 'dialog' as const, onPress: () => setRepairing(true) }] : []),
               ...(e.canDismissHeld() ? [{ id: 'items-dismiss', label: t('items.dismissHeld'), tone: 'danger' as const, opens: 'dialog' as const, onPress: () => setDismissing(true) }] : []),
               ...(e.canSendComputers()
                 ? [{ id: 'items-send', label: t(!has('waiting') ? 'items.resend' : s.items.some((it) => RESENDABLE.has(it.state)) ? 'items.rest' : 'items.start'), onPress: () => void e.sendComputers() }]

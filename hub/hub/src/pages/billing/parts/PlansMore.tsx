@@ -9,12 +9,15 @@ import { AnatomySection, Disclosure, type Fact, Facts, Link, Row, Stack } from '
 import { useMemo } from 'react';
 import { useFreeServer, usePlans } from '../data';
 import { comparison, priceShort } from '../logic';
+import { usePlace } from '../pagelinks';
 import { DOCS, SITE, planPrices } from '../plans-compare-logic';
 import type { T } from './Bits';
 
 export function PlansMore({ t }: { t: T }) {
   const plans = usePlans();
   const free = useFreeServer();
+  // Help goes through the Support page (a ticket), never an address to write to; a load without that page has no row.
+  const support = usePlace('support');
   // A failed read names no plan and no price, even one an earlier read had (as the cards above).
   const cmp = useMemo(() => (plans.data && !plans.isError ? comparison(plans.data) : null), [plans.data, plans.isError]);
   const freeMax = free.data?.max ?? null;
@@ -123,7 +126,18 @@ export function PlansMore({ t }: { t: T }) {
   const trust: Fact[] = [
     { label: t('plans.more.trust.managed'), value: t('plans.more.trust.managedBody'), wide: true },
     { label: t('plans.more.trust.encryption'), value: t('plans.more.trust.encryptionBody'), wide: true },
-    { label: t('plans.more.trust.support'), value: t('plans.more.trust.supportMail'), copy: t('plans.more.trust.supportMail') },
+    ...(support
+      ? [
+          {
+            label: t('plans.more.trust.help'),
+            value: (
+              <Link href={support.href} variant="nav">
+                {t('plans.more.trust.helpLink')}
+              </Link>
+            ),
+          },
+        ]
+      : []),
     { label: t('plans.more.trust.billing'), value: t('plans.more.trust.billingMail'), copy: t('plans.more.trust.billingMail') },
     { label: t('plans.more.trust.company'), value: t('plans.more.trust.companyName') },
     {

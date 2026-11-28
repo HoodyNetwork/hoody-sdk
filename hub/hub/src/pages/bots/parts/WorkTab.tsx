@@ -1,9 +1,9 @@
 // Work: the tasks (delegate sessions) the Bot opened, what each is doing and what it waits on.
 // Stop asks first (with "also close it"); one stop at a time, and an unknown outcome shows only
-// "Check again" until the state is read back, never a second Stop (C9).
+// "Check again" until the state is read back, never a second Stop.
 import { AnatomySection, Checkbox, ConfirmDialog, DataTable, EmptyState, OutcomeBanner, Skeleton, StatusPill, TextButton, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings, type RowActionEntry, type Tone } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Change, Computer, Delegate, FinishedList } from '../data';
+import { heldAttempt, type Change, type Computer, type Delegate, type FinishedList } from '../data';
 import { plainLine, scrubSecrets } from '../logic';
 import strings from '../strings.en.json';
 import { dialogOutcome } from './Bits';
@@ -146,9 +146,9 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
         description={t('work.desc')}
         notices={
           unknown ? (
-            <OutcomeBanner kind="pending" title={t('work.unknown')} body={t('work.unknownBody')} onCheck={() => stop.readBack()} onDismiss={() => stop.dismiss()} />
+            <OutcomeBanner kind="pending" title={t('work.unknown')} body={t('work.unknownBody')} attempt={heldAttempt(stop)} onCheck={() => stop.readBack()} onDismiss={() => stop.dismiss()} />
           ) : leftRefusal ? (
-            <OutcomeBanner kind={leftRefusal} error={{ outcome: leftRefusal, code: stop.code }} onDismiss={() => stop.reset()} />
+            <OutcomeBanner kind={leftRefusal} error={{ outcome: leftRefusal, code: stop.code }} attempt={leftRefusal} onDismiss={() => stop.reset()} />
           ) : undefined
         }
       />

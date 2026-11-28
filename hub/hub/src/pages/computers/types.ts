@@ -1,5 +1,5 @@
 // Shapes of the Hoody API answers this page reads (only the fields it uses).
-import type { LaneReading } from '@core';
+import type { LaneReading, commerceRules } from '@core';
 
 export interface ServerSpecs {
   cpu_cores?: number | null;
@@ -52,9 +52,19 @@ export interface Computer {
   /** OpenSSH fingerprint (SHA256:…) of the installed key; and when it was set. Null or absent: no key, or not said. */
   ssh_key_fingerprint?: string | null;
   ssh_key_installed_at?: string | null;
-  /** Snapshots kept of this computer, and the one it was last restored from. */
-  snapshot_count?: number;
-  last_used_snapshot?: string | null;
+  /** The receipt of the last restore the host confirmed: its snapshot, when it started (display only), its operation
+   *  id and the request id it was sent with. Null: none recorded; absent for a session without the snapshots right. */
+  last_restored_snapshot?: string | null;
+  last_restored_at?: string | null;
+  last_restore_operation_id?: string | null;
+  last_restore_request_id?: string | null;
+  /** A copy's origin: the computer and snapshot (null for a copy of the live computer) it was made from, the
+   *  snapshot's created time the server checked, and when the copy was handed to the host (null until then: it may
+   *  still be refused and removed). */
+  source_computer_id?: string | null;
+  source_snapshot?: string | null;
+  source_snapshot_created_at?: string | null;
+  copy_dispatched_at?: string | null;
   /** Aliases (addresses of your own) that point at this computer. */
   proxy_domains_count?: number;
   /** Its server ended or was reinstalled: nothing can start it again. */
@@ -122,13 +132,18 @@ export interface Server {
 export interface Subscription {
   id: string;
   state: string;
-  plan?: { title?: string };
+  /** The plan version the answer nests (its title, and its monthly list price: what Pay now charges an owing row). */
+  plan?: { title?: string; price_cents_per_month?: number };
   server_name?: string;
   paid_through?: string;
   delete_at?: string | null;
   auto_renew?: boolean;
   active_operation_id?: string | null;
+  /** The billing term, the next one and what the next renewal bills, parsed by core (commerceRules.parseSubTerms) when
+   *  the list is read; null when the answer's term cannot be read (the old words, no price). */
+  terms?: SubTerms | null;
 }
+type SubTerms = commerceRules.SubTerms;
 
 /** A computer's listeners (core reads and classifies them: core/computerRuntime.ts). */
 export type { Listener, RuntimeInfo } from '@core';
@@ -149,7 +164,9 @@ export interface Usage {
   processes?: number | null;
 }
 
-export type ProgramState = 'running' | 'starting' | 'stopped' | 'idle' | 'restarting' | 'failed' | 'unknown';
+/** The tab's words for the shared program model's state (core/program-model.ts): `ended` is a final non-zero exit,
+ *  `off` a program turned off (not enabled). */
+export type ProgramState = 'running' | 'starting' | 'stopping' | 'stopped' | 'idle' | 'restarting' | 'failed' | 'ended' | 'off' | 'unknown';
 
 export interface Program {
   id: string;
@@ -161,6 +178,9 @@ export interface Program {
   boot: boolean | null;
   /** A port-range program: a whole stop or restart covers every part (`all`), as on the Programs page. */
   range?: boolean;
+  /** What the program can do, as the shared model judges it on the Programs page (enabled, the daemon's advertised
+   *  restart, a range starting per port only). */
+  can: { start: boolean; stop: boolean; restart: boolean };
 }
 
 export interface CommandResult {

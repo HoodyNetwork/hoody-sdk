@@ -1,6 +1,6 @@
 // The API catalog stays the SDK's and the docs': catalog.gen.json = api-catalog-gen.ts on the sources today, every
 // spec operation is in it exactly once, and every program host is the one the SDK's getKitUrl builds.
-// The drift tests read the SDK and docs trees outside this repo, so they run only when asked: HUB_API_SYNC=1 on this file. A plain run reports them skipped and stays hermetic: it reads neither tree, not even to
+// The drift tests read the SDK and docs sources that sit beside this Hub, so they run only when asked: HUB_API_SYNC=1 on this file. A plain run reports them skipped and stays hermetic: it reads neither tree, not even to
 // see whether it exists (the last test spies on fs and child_process to hold that). Asked for on a host without the
 // trees, the run fails rather than skip. A red drift test means a source moved: HUB_API_CATALOG_REGEN=1 (with
 // HUB_API_SYNC=1) rewrites catalog.gen.json, or run `bun hub/scripts/api-catalog-gen.ts`.
@@ -12,17 +12,19 @@ import type * as Fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { monorepoLayoutFile, siblingPath } from '@core/test/monorepo';
 import { unpackCatalog, type PackedCatalog } from './catalog';
 import { baseFor } from './logic';
 import stored from './catalog.gen.json';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..', '..');
-// Outside the monorepo neither tree exists ('' here): the sync tests are skipped even when asked for.
-const SDK = monorepoPath(process.env.HUB_API_SDK, 'hoody-sdk-generator', 'hoody-sdk') ?? '';
-const DOCS = monorepoPath(process.env.HUB_API_DOCS, 'hoody-docs') ?? '';
-const inTree = (p: string, tree: string): boolean => tree !== '' && p.startsWith(tree);
+// When the source trees are absent neither exists ('' here): the sync tests are skipped even when asked for.
+const SDK = siblingPath(process.env.HUB_API_SDK, 'sdk') ?? '';
+const DOCS = siblingPath(process.env.HUB_API_DOCS, 'docs') ?? '';
+// The Hub's own layout file is read to find the trees; it is not a read of either tree.
+const LAYOUT_FILE = monorepoLayoutFile();
+const inTree = (p: string, tree: string): boolean => tree !== '' && p !== LAYOUT_FILE && p.startsWith(tree);
 const SPEC = join(SDK, 'generated', 'openapi.public.json');
 const GEN = join(ROOT, 'hub', 'scripts', 'api-catalog-gen.ts');
 const SYNC = process.env.HUB_API_SYNC === '1';

@@ -1,4 +1,4 @@
-// NeedsBar: the pinned "Waiting for you" row (3.22). It sits between the transcript and the composer, in the
+// NeedsBar: the pinned "Waiting for you" row. It sits between the transcript and the composer, in the
 // column's flow, while a gate waits and its card is not fully on screen, or more than one gate waits. It never decides by
 // itself: Show brings the card into view and focus goes to the card (one decision surface, one focus owner). Nothing
 // draws over it and it draws over nothing.

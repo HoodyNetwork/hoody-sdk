@@ -1,0 +1,14 @@
+{
+  "fp.title": "Fork dalla risposta {{n}}",
+  "fp.titleWhole": "Fork della chat",
+  "fp.titleBad": "Fork (dettagli illeggibili)",
+  "fp.making": "Creazione del fork…",
+  "fp.unconfirmed": "Ancora da confermare.",
+  "fp.checking": "Verifica in corso…",
+  "fp.result": "{{title}}: verifica completata",
+  "fp.check": "Ricontrolla",
+  "fp.hide": "Nascondi",
+  "fp.hidden": "Nascosto",
+  "fp.more": "Informazioni sui fork da confermare",
+  "fp.elsewhere": "{{computer}} · {{realm}}: {{n}} da confermare"
+}

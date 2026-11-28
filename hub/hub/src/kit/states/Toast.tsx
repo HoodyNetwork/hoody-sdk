@@ -6,7 +6,7 @@
 //   warn        one line, 4 s: nothing changed, or a degraded state (a browser refused to keep it). It is
 //               information, not a failure, so it needs no fix; a definite failure is an error.
 //   error       title + one line, stays until closed, carries the fix (Try again, Open …).
-//   unknown     C9: what may have happened ("Deleting {{name}} may have gone through") + what to check, stays until
+//   unknown     the unknown-outcome rule: what may have happened ("Deleting {{name}} may have gone through") + what to check, stays until
 //               closed, and its action only reads (Check again); never Retry unless the action is idempotent.
 // Copy:
 //   - The title names its subject and what happened: "{{name}} is deleted.", "Couldn't switch to {{realm}}". The
@@ -27,7 +27,7 @@
 // rules included (KNOWN_COPY lists today's breaks with their owners).
 //
 // A toast may carry `faq` (the DialogFaq shape): a FaqLink under the body that opens the answer in a peek (a toast is an
-// alertdialog, so the link never navigates). It is not an action (the one-action and C9 rules are untouched); a toast that
+// alertdialog, so the link never navigates). It is not an action (the one-action and unknown-outcome rules are untouched); a toast that
 // carries one stays until closed, so the peek it opened is never left without its toast.
 //
 // Placement: bottom inline-end of the content area (bottom-right; bottom-left right to left; phone: full width above the

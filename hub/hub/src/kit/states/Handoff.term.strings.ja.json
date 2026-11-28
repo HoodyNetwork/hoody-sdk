@@ -1,0 +1,18 @@
+{
+  "handoff.open": "開く",
+  "handoff.opened": "開きました",
+  "handoff.openFailed": "ブラウザーを開けませんでした。アドレスをコピーしてください。",
+  "handoff.copy": "リンクをコピー",
+  "handoff.copied": "コピーしました",
+  "handoff.copyFailed": "コピーできませんでした。アドレスを選択してください。",
+  "handoff.copyFailedQr": "コピーできませんでした。rを押すとQRコードを表示できます。",
+  "handoff.copyFailedOpen": "コピーできませんでした。oを押すと開けます。",
+  "handoff.copyFailedBare": "コピーできませんでした",
+  "handoff.qr": "QRコード",
+  "handoff.openThing": "{{what}}をウェブで開く：",
+  "handoff.openIt": "ウェブで開く：",
+  "handoff.noOrigin": "（Hubのウェブアドレス）",
+  "handoff.qrName": "ウェブ版の{{what}}",
+  "handoff.qrNameIt": "ウェブ版",
+  "handoff.actions": "ウェブで続ける"
+}

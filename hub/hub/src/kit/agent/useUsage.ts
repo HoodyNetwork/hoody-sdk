@@ -1,9 +1,9 @@
 // The Usage tab's data: one chat's usage rows, read page by page and kept. Rows are read from the first one, then
 // again from the first row on `refresh` (a row can be updated in place, so an id cursor would miss it). A page that cannot be read as the contract says is not "fewer rows":
 // the first read fails, a later one leaves what was read and says it is out of date. Answers after reset() change nothing.
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { agent } from '@core';
-import { mergeRows, requestsOf, usagePageOf, type UsageRequest, type UsageRow, type UsageTotals } from './usage';
+import { mergeRows, requestsOf, usagePageOf, type TurnResponses, type UsageRequest, type UsageRow, type UsageTotals } from './usage';
 
 /** Rows asked per page, and the pages read in one go (the rest is `more`; refresh continues from the last row). */
 export const USAGE_PAGE = 1000;
@@ -34,6 +34,9 @@ export interface UsageStore {
   load(): Promise<void>;
   /** Reads the window again from the first row, replacing the rows held when the whole read succeeds. Does nothing while a read is out, or before the first read. */
   refresh(): Promise<void>;
+  /** A turn finished: read again from the first row now, or once the read that is out has ended (one follow-up however
+   *  many turns finished meanwhile). Nothing before the first read has succeeded. */
+  turnDone(): Promise<void>;
   reset(): void;
 }
 
@@ -43,6 +46,8 @@ export function createUsageStore(deps: { api: Pick<agent.UsageApi, 'session'>; i
   const subs = new Set<() => void>();
   let v: UsageView = EMPTY;
   let gen = 0, out = false;
+  // A turn finished while a read was out: that read may predate its rows, so one more runs after it.
+  let owed = false;
   const put = (p: Partial<UsageView>): void => {
     v = { ...v, ...p };
     for (const f of [...subs]) { try { f(); } catch { /* a listener's */ } }
@@ -101,15 +106,49 @@ export function createUsageStore(deps: { api: Pick<agent.UsageApi, 'session'>; i
     put({ reading: false, phase: 'ready', error: null, rows, requests: requestsOf(rows), totals, more, heldPast, stale: false });
   }
 
+  /** One read, then the follow-up a finished turn asked for meanwhile (only once the rows are ready). */
+  async function run(first: boolean): Promise<void> {
+    const mine = gen;
+    await pull(first);
+    while (owed && mine === gen && !out && v.phase === 'ready') {
+      owed = false;
+      await pull(false);
+    }
+    if (mine === gen && v.phase !== 'ready') owed = false;
+  }
+
   return {
     view: () => v,
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
-    async load() { if (out || v.phase === 'ready') return; await pull(true); },
-    async refresh() { if (out || v.phase !== 'ready') return; await pull(false); },
-    reset() { gen++; out = false; v = EMPTY; for (const f of [...subs]) { try { f(); } catch { /* a listener's */ } } },
+    async load() { if (out || v.phase === 'ready') return; await run(true); },
+    async refresh() { if (out || v.phase !== 'ready') return; await run(false); },
+    async turnDone() {
+      if (out) { owed = true; return; }
+      if (v.phase !== 'ready') return;
+      await run(false);
+    },
+    reset() { gen++; out = false; owed = false; v = EMPTY; for (const f of [...subs]) { try { f(); } catch { /* a listener's */ } } },
   };
 }
 
 export function useUsageView(store: UsageStore): UsageView {
   return useSyncExternalStore(store.subscribe, store.view, store.view);
+}
+
+// The chat's finished turns as a Usage tab last saw them, by store: the store lives as long as the chat, the tab does not
+// (Details shows one tab at a time), so a turn that finished while the tab was closed is still seen when it opens again.
+const followed = new WeakMap<UsageStore, string>();
+
+/** The Usage tab follows the chat: each turn that finishes (`stream_done`), or that gains a response, after the store's
+ *  first Usage tab mounted reads the usage again (`turnDone`), also when the tab was closed meanwhile, so the totals and
+ *  requests never stay at the earlier read until Update is pressed. `rev` (the chat's finished-response count) moves for a
+ *  response with no usable counts too, which lists no turn row. */
+export function useUsageFollow(store: UsageStore, turns: readonly TurnResponses[], rev?: number): void {
+  const sig = JSON.stringify([rev ?? null, turns.map((t) => [t.key, t.responses.length])]);
+  useEffect(() => {
+    const was = followed.get(store);
+    followed.set(store, sig);
+    if (was === undefined || was === sig) return;
+    void store.turnDone();
+  }, [store, sig]);
 }

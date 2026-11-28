@@ -54,7 +54,7 @@ const httpUrl = (raw: string): URL | null => {
 // surface in the href or the host tooltip: the normalised address is what is checked.
 // It also percent-encodes an invisible character inside a key, which the scrub reads past only once decoded. Each run of escapes is
 // decoded on its own, never failing: one malformed escape elsewhere must not leave the rest encoded.
-// One decoder for every run (scrub-encoded-stream-cost: a new one per run was most of the cost on text full of escapes), made at the
+// One decoder for every run (a new one per run was most of the cost on text full of escapes), made at the
 // first use: a kit module does nothing at load (kitpure).
 let utf8: TextDecoder | undefined;
 const decodeRun = (run: string): string => (utf8 ??= new TextDecoder()).decode(Uint8Array.from(run.slice(1).split('%'), (h) => parseInt(h, 16)));

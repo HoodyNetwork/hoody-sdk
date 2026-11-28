@@ -1,0 +1,20 @@
+{
+  "pager.range": "第 {{start}} 至 {{end}} 项，共 {{total}} 项",
+  "pager.rangeNamed": "第 {{start}} 至 {{end}} 项，共 {{count}}",
+  "pager.prev": "上一页",
+  "pager.next": "下一页",
+  "pager.label": "页面",
+  "showing.newest": "共 {{total}} 项，显示最新的 {{shown}} 项",
+  "showing.first": "共 {{total}} 项，显示 {{shown}} 项",
+  "select.start": "选择行",
+  "select.stop": "停止选择",
+  "select.clearHint": "清除选择 (Esc)",
+  "sort.label": "按 {{name}} 排序",
+  "expand.show": "显示",
+  "expand.hide": "隐藏",
+  "filters.title": "筛选条件",
+  "filters.done": "完成",
+  "refreshing": "正在刷新",
+  "more": "显示更多",
+  "refresh": "刷新"
+}

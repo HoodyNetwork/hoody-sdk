@@ -18,12 +18,12 @@ On atlas ▾             │      │ New note                                  
  VMs                   │      │ [Stop tracking this note]                                │    5 hours ago             ⋯
                        │      │                                                          │    3 days ago              ⋯
 Account                │      │ ◷ This may have gone through                             │                            ⋯
- Plans & Billing       │      │ Notes did not answer in time. Check again before adding  │
- Referrals             │    ce│ the note a second time.                                  │ters
+ Plans & Billing       │      │ The Hub could not confirm whether the note was created.  │
+ Referrals             │    ce│ Check again before adding it a second time.              │ters
  Keys and tokens       │      │                                                          │
  API                   │    du│ [Check again]                                            │y. Computers
  Notifications      26 │      │                                                          │
- Account               │    em│                                   [Cancel]   Send again  │ad. Computers
+ Account               │    em│                                                 [Cancel] │ad. Computers
                        │      └──────────────────────────────────────────────────────────┘
  + Rent servers        │    fjord This computer is stopped. Start it from Computers. Computers
  Guide                 │

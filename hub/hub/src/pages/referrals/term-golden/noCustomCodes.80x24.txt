@@ -12,7 +12,6 @@
  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗         │
  │ ⧉ Copy link                                                               │
  │                                                                           │
- │                                                                           │
  │ Your own codes                                                            │
  │ No more codes of your own can be made now.                                │
  │ maya-builds  Your own                                                     │
@@ -21,4 +20,5 @@
  │ account. A retired code still counts toward the 10. Codes that could be   │
  │ mistaken for Hoody or its offers, or are offensive, are refused.          │
  │ Code rules ⇗                                                              │
+ │                                                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

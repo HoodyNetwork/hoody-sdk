@@ -1,7 +1,7 @@
 // Acceptance, group LATER TURN: a chat's later turn must reach its journal record. Once a
 // later turn is accepted, the record names that turn and its key, (t2, k2new, working), so a reload follows the running turn. Two levels:
 //   L1 the Records boundary: the save sequence a later turn makes (its key first, under the stored turn; then its accepted turn), and
-//      the R5B-2 refusal that must stay (another tab's turn named beside the record's own key never moves the pair).
+//      the refusal that must stay (another tab's turn named beside the record's own key never moves the pair).
 //   L2 the real engine: a follow-up after a finished first turn, the turn answer held, then released. The stored (t, k2, ph) is read
 //      from the raw bytes after each step, and every journal put the engine makes is logged.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -52,8 +52,8 @@ function logPuts(sid: string): Array<{ saved: any; admit?: string; stored: any }
   return log;
 }
 
-describe('L1 the Records boundary: a later turn\'s saves', () => {
-  it('L1a its key saved under the stored turn, then its accepted turn with that key: the record names the later turn (t2, k2new, working)', async () => {
+describe('the Records boundary: a later turn\'s saves', () => {
+  it('its key saved under the stored turn, then its accepted turn with that key: the record names the later turn (t2, k2new, working)', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     const kNew = 'hx-' + 'd'.repeat(32);
@@ -63,13 +63,13 @@ describe('L1 the Records boundary: a later turn\'s saves', () => {
     expect(await w!.j.put(HANDLE, { ...base, t: 'turn-later', k2: kNew, ph: 'working' }, { admit: kNew })).toBe('ok');  // its accepted turn, admitted under kNew
     expect(unit(recAt(sid)), 'step 2: the record names the later turn and its key').toEqual({ t: 'turn-later', k2: kNew, ph: 'working' });
   });
-  it('L1b R5B-2 kept: another turn named beside the record\'s own, unchanged key never moves the pair', async () => {
+  it('another turn named beside the record\'s own, unchanged key never moves the pair', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     expect(await w!.j.put(HANDLE, { ...base, t: 'other-tab-turn', k2: first.k2, ph: 'working' })).toBe('ok');
     expect(unit(recAt(sid)), 'one key never names a second turn').toEqual(first);
   });
-  it('L1c R5B-2 kept for a marked key: tab A\'s turn (sent under kA) never pairs with tab B\'s later key kB, even with B refused as busy', async () => {
+  it('a marked key: tab A\'s turn (sent under kA) never pairs with tab B\'s later key kB, even with B refused as busy', async () => {
     // The mark proves only that the stored key moved under the stored t, not that the turn now
     // named was admitted under that key. Each put is the save the engine makes at that step.
     const { a, sid, first } = await firstTurnDone();
@@ -90,7 +90,7 @@ describe('L1 the Records boundary: a later turn\'s saves', () => {
     expect(unit(recAt(sid)), 'admit=kA against the stored kB folds').toEqual({ t: first.t, k2: kB, ph: first.ph });
     expect(recAt(sid).kp, 'the mark stays').toBe(true);
   });
-  it('L1d a marked key pairs only with a turn admitted under it: B\'s own receipt pairs, a keyless learn folds, a reloaded page\'s recovery pairs', async () => {
+  it('a marked key pairs only with a turn admitted under it: B\'s own receipt pairs, a keyless learn folds, a reloaded page\'s recovery pairs', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     const kB = K('b');
@@ -104,7 +104,7 @@ describe('L1 the Records boundary: a later turn\'s saves', () => {
     expect(unit(recAt(sid)), 'B\'s own admitted receipt pairs').toEqual({ t: 'turn-of-B', k2: kB, ph: 'working' });
     expect(recAt(sid).kp, 'cleared by the pairing').toBeUndefined();
   });
-  it('L1e a reloaded page (tab B\'s journal) recovers the marked key\'s turn by its key: admit = the looked-up key pairs, another key folds', async () => {
+  it('a reloaded page (tab B\'s journal) recovers the marked key\'s turn by its key: admit = the looked-up key pairs, another key folds', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     const kR = K('c');
@@ -119,8 +119,8 @@ describe('L1 the Records boundary: a later turn\'s saves', () => {
   });
 });
 
-describe('L2 the real engine: a follow-up after a finished first turn', () => {
-  it('L2a once the later turn is accepted the record names it, (t2, k2new, working); every step is logged', async () => {
+describe('the real engine: a follow-up after a finished first turn', () => {
+  it('once the later turn is accepted the record names it, (t2, k2new, working); every step is logged', async () => {
     const { a, sid, first } = await firstTurnDone();
     const puts = logPuts(sid);
     const held = holdFirst('turn');
@@ -151,8 +151,8 @@ function seedAt(sid: string, row: any): void {
 }
 const K = (c: string) => 'hx-' + c.repeat(32);
 
-describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never where it does not belong', () => {
-  it('L3a a later key kept under the stored turn sets the mark; a save that keeps that pair keeps it; the pairing save clears it', async () => {
+describe('the k2-not-yet-paired mark (kp): set, kept, cleared, and never where it does not belong', () => {
+  it('a later key kept under the stored turn sets the mark; a save that keeps that pair keeps it; the pairing save clears it', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     expect(recAt(sid).kp, 'no mark on a paired record').toBeUndefined();
@@ -166,7 +166,7 @@ describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never wher
     await w!.j.put(HANDLE, { ...base, t: 'turn-third', k2: K('d'), ph: 'working' }, { admit: K('d') });
     expect(unit(recAt(sid)).t, 'once paired, R5B-2 holds again: one key never names a third turn').toBe('turn-later');
   });
-  it('L3b a key the record fenced never pairs, even while marked and admitted under it', async () => {
+  it('a key the record fenced never pairs, even while marked and admitted under it', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     seedAt(sid, { ...recAt(sid), k2: K('d'), kp: true, dk: [...(recAt(sid).dk ?? []), K('d')] });
@@ -174,7 +174,7 @@ describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never wher
     expect(unit(recAt(sid)), 'folded: the pair stays').toEqual({ t: first.t, k2: K('d'), ph: first.ph });
     expect(recAt(sid).kp, 'and the mark stays').toBe(true);
   });
-  it('L3c a turnless save neither sets nor clears the mark', async () => {
+  it('a turnless save neither sets nor clears the mark', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     await w!.j.put(HANDLE, { ...base, t: null, k2: K('e'), ph: first.ph });
@@ -184,7 +184,7 @@ describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never wher
     await w!.j.put(HANDLE, { ...base, t: null, k2: K('e'), ph: 'working' });
     expect(recAt(sid).kp, 'not cleared by a turnless save').toBe(true);
   });
-  it('L3d with no mark the rule is today\'s: a save that moves both t and k2 passes and leaves no mark; another turn beside the stored key folds', async () => {
+  it('with no mark the rule is today\'s: a save that moves both t and k2 passes and leaves no mark; another turn beside the stored key folds', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     await w!.j.put(HANDLE, { ...base, t: 'turn-both', k2: K('f'), ph: 'working' });
@@ -194,7 +194,7 @@ describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never wher
     expect(unit(recAt(sid)).t, 'folded as before').toBe('turn-both');
     void first;
   });
-  it('L3e documents: one without the mark parses unchanged; a stored mark reads back on the record; a mark that is not true is dropped, the row kept', async () => {
+  it('documents: one without the mark parses unchanged; a stored mark reads back on the record; a mark that is not true is dropped, the row kept', async () => {
     const { sid } = await firstTurnDone();
     const raw = recAt(sid);
     const before = w!.j.find(HANDLE, REALM, sid);
@@ -210,14 +210,14 @@ describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never wher
     const { kp: _kp0, ...restBefore } = before as any;
     expect(rest).toEqual(restBefore);
   });
-  it('L3f a mark in a saved row is ignored: only the stored record carries it', async () => {
+  it('a mark in a saved row is ignored: only the stored record carries it', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     await w!.j.put(HANDLE, { ...base, t: 'turn-other', k2: first.k2, ph: 'working', kp: true });
     expect(unit(recAt(sid)), 'R5B-2 still folds').toEqual(first);
     expect(recAt(sid).kp).toBeUndefined();
   });
-  it('L3g a stale row read while the mark was stored never brings it back: not after the pairing save, not where nothing is stored', async () => {
+  it('a stale row read while the mark was stored never brings it back: not after the pairing save, not where nothing is stored', async () => {
     const { a, sid, first } = await firstTurnDone();
     const base = { ...(a.record as any) };
     await w!.j.put(HANDLE, { ...base, t: first.t, k2: K('b'), ph: first.ph });
@@ -241,8 +241,8 @@ describe('L3 the k2-not-yet-paired mark (kp): set, kept, cleared, and never wher
   });
 });
 
-describe('L4 the real engines: the admitted key travels from the answer that holds it', () => {
-  it('L4a two tabs: A\'s later turn admitted under kA, B refused as busy under kB, A adopts kB, then A\'s receipt: the record never names A\'s turn under kB', async () => {
+describe('the real engines: the admitted key travels from the answer that holds it', () => {
+  it('two tabs: A\'s later turn admitted under kA, B refused as busy under kB, A adopts kB, then A\'s receipt: the record never names A\'s turn under kB', async () => {
     // /state names no running turn (the window after the slot is taken), and B opened before A sent: B sends a TURN, not a follow-up.
     const { a, sid, first } = await firstTurnDone({ noTurnId: true });
     const b = w!.pinned(sid, 'B');
@@ -270,7 +270,7 @@ describe('L4 the real engines: the admitted key travels from the answer that hol
     expect(after, `A's turn was admitted under kA; the record must not name it under kB (stored ${JSON.stringify(after)})`).toEqual({ t: first.t, k2: kB, ph: after.ph });
     expect(recAt(sid)?.kp, 'kB keeps its mark for its own turn').toBe(true);
   });
-  it('L4b a reloaded page recovers the later turn by its stored key: admitted under that key, the record names it', async () => {
+  it('a reloaded page recovers the later turn by its stored key: admitted under that key, the record names it', async () => {
     const { a, sid, first } = await firstTurnDone();
     holdFirst('turn');                                   // the answer never comes back to tab A
     a.send('Two');
@@ -289,7 +289,7 @@ describe('L4 the real engines: the admitted key travels from the answer that hol
     expect(admitted, 'the agent admitted a turn under kR').toBeTruthy();
     expect(after.t, 'and the record names exactly that turn').toBe(admitted);
   });
-  it('L4c recovery adoption (engine adoptTurn, entry gone): the turn read by the marked key is adopted in memory, its save carries no admit, so the record folds and keeps the mark', async () => {
+  it('recovery adoption (engine adoptTurn, entry gone): the turn read by the marked key is adopted in memory, its save carries no admit, so the record folds and keeps the mark', async () => {
     const { a, sid, first } = await firstTurnDone();
     holdFirst('turn');                                   // the agent takes the later turn; its answer never comes back
     a.send('Two');

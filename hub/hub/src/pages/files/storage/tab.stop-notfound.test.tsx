@@ -1,6 +1,6 @@
 // A stop that meets the upload's own end stops, finds nothing
 // held when it reads the item back, and answers 404 PENDING_UPLOAD_NOT_FOUND (the files program's stop).
-// The stop may have happened, so it is never shown as failed (C9): held, and a fresh list showing the item gone says so.
+// The stop may have happened, so it is never shown as failed: held, and a fresh list showing the item gone says so.
 import { bootFixtureCore, queryClient, type FixtureRequest } from '@core';
 import kitStrings from '@kit/strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the tab, not page code

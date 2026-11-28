@@ -1,0 +1,14 @@
+{
+  "tab": "数据视图",
+  "sec.server": "服务器模式",
+  "sec.serverDesc": "视图本身不筛选数据。搜索采用 300 ms 防抖，所有查询条件都会写入 URL，页面收到查询后获取数据。加载下一批结果时，屏幕上保留上一次的结果行，并显示刷新进度条，不显示骨架屏。",
+  "sec.query": "页面获取数据时使用的查询",
+  "sec.queryDesc": "显示 view.query 中的当前内容。重新加载页面后，会从 URL 恢复查询。",
+  "col.name": "名称",
+  "col.state": "状态",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "状态",
+  "search": "搜索电脑",
+  "count": "{{count}} 台电脑"
+}

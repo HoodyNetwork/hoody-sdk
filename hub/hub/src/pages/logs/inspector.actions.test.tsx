@@ -131,7 +131,7 @@ describe('Inspector actions', () => {
     expect(container.textContent).not.toContain(ID);
     expect(container.innerHTML).not.toContain(ID);
     const fact = screen.getByText(table['det.address'] as string).closest('div') as HTMLElement;
-    expect(fact.className).toMatch(/factWide/);
+    expect(fact.className).toMatch(/cellWide/); // kit Facts grid layout (its default): a wide fact spans the row
     expect(within(fact).getAllByRole('button').length).toBeGreaterThanOrEqual(2); // open (secret link) + copy
     cleanup();
     render(<Inspector {...base} item={visit('/files/a.txt')} onExplain={() => {}} onAround={() => {}} />);

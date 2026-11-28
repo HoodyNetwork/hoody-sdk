@@ -2,7 +2,7 @@
 // hooks. A ?sheet=funds URL opened on a suspended account shows the drawer with Continue to payment disabled, and a
 // checkout's funds step that is open when the account turns suspended stops the same way; a review that is short of
 // funds offers no Add funds once suspended. No case here holds a payment, so none can show that a suspension hides
-// "Send the same request again": topup-band-live.test.tsx proves that (funds-suspended-no-resend-title NIT).
+// "Send the same request again": topup-band-live.test.tsx proves that.
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
@@ -10,10 +10,10 @@ import strings from './strings.en.json';
 
 type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
 
-/** Billing's identity read says banned (the page's suspendedState source the band and the drawers follow). */
+/** The account's identity read (Billing and Bare metal share it) says banned: the page's suspendedState source the band and the drawers follow. */
 async function ban(qc: Client) {
   await act(async () => {
-    const qs = qc.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes('identity'));
+    const qs = qc.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes('servers.account'));
     expect(qs.length).toBeGreaterThan(0);
     for (const q of qs) q.setState({ data: { banned: true }, status: 'success', fetchStatus: 'idle' });
   });

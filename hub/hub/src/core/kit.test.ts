@@ -347,7 +347,7 @@ describe('outcomes through the kit', () => {
     onFetch(() => ({ status: 200, body: {} }));
     await api(get);
     onFetch(() => ({ status: 0, network: true }));
-    // Refused by the browser before it was sent: a known outcome, but kit rejections carry no notSent, so C9 keeps it pending.
+    // Refused by the browser before it was sent: a known outcome, but kit rejections carry no notSent, so the unknown-outcome rule keeps it pending.
     expect(await outcome(api(post, { body: { a: 1 }, recovers: true }))).toMatchObject({ kind: 'pending', code: 'preflight_refused' });
   });
 });

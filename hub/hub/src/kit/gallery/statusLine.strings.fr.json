@@ -1,0 +1,8 @@
+{
+  "title": "Ligne d’état",
+  "next": "Étape suivante",
+  "s.starting": "Lancement de l’exécution…",
+  "s.reading": "Lecture de la liste de tâches…",
+  "s.done": "L’exécution a démarré.",
+  "again": "Recommencer"
+}

@@ -29,7 +29,7 @@ function outsideThenInside(): number {
   const hub = path.resolve(here, '..', '..');
   const bun = process.execPath;
   const tag = `hub-term-proof-${process.pid}`;
-  // Planted OUTSIDE the checkout (the checkout is read-write inside, a stated residual): socket and caller HOME under /dev/shm.
+  // Planted OUTSIDE the checkout: socket and caller HOME under /dev/shm.
   const shm = path.join('/dev/shm', tag);
   const scratch = path.join(hub, '.term-cache', 'tmp', tag);
   fs.mkdirSync(shm, { recursive: true, mode: 0o700 });

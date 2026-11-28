@@ -26,7 +26,7 @@ export const READ_LIST_HOST_FILE = `${HOST_FILES_DIR}/read-list`;
 /** Whether a host file of HOST_FILES_DIR may be used; the same rule as netns.sh host_file_state(). Usable = the directory and
  *  the file are each not a link, root-owned and not group- or world-writable, the file is a regular file and readable.
  *  'absent' = no directory or no file (silent); 'refused' = present but failing the rule. Root is the owner of
- *  /usr/bin/env: 0 on the host. Known limit: inside a user namespace every unmapped id (real root and any other user)
+ *  /usr/bin/env: 0 on the host. Inside a user namespace every unmapped id (real root and any other user)
  *  shows as the same overflow id, so there the check only rules out files of the mapped user; netns.sh therefore
  *  checks both files on the host before it enters the namespace and passes its verdict in. */
 export function hostFileState(file: string): 'ok' | 'absent' | 'refused' {
@@ -83,7 +83,10 @@ export function parseArgs(argv: string[]): { _: string[]; [k: string]: string | 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] ?? '';
     if (a.startsWith('--')) {
-      const [k, inline] = a.slice(2).split('=', 2) as [string, string | undefined];
+      // Split at the FIRST '=' only: the value keeps any later one (`--out=release=preview.html`).
+      const eq = a.indexOf('=');
+      const k = eq < 0 ? a.slice(2) : a.slice(2, eq);
+      const inline = eq < 0 ? undefined : a.slice(eq + 1);
       if (inline !== undefined) out[k] = inline;
       else if (argv[i + 1] !== undefined && !argv[i + 1]?.startsWith('--')) out[k] = argv[++i] ?? '';
       else out[k] = true;
@@ -217,8 +220,25 @@ export function waitExit(child: ChildProcess): Promise<number> {
   return new Promise((resolve) => child.on('exit', (code, signal) => resolve(code ?? (signal ? 128 : 1))));
 }
 
-export async function runTool(name: string, args: string[], env: Record<string, string> = {}): Promise<number> {
-  return waitExit(nodeTool(tool(name), args, env, { node: NODE_FLAGS[name] }));
+/** Runs a tool to its exit. With `opts.signal`, an abort stops it (SIGTERM, then SIGKILL past SLOTTED_KILL_AFTER_MS)
+ *  and the promise still settles only once the child has exited, so a caller's cleanup never runs under a live child. */
+export async function runTool(name: string, args: string[], env: Record<string, string> = {}, opts: { signal?: AbortSignal } = {}): Promise<number> {
+  if (opts.signal?.aborted) return 130;
+  const child = nodeTool(tool(name), args, env, { node: NODE_FLAGS[name] });
+  const exited = waitExit(child);
+  if (!opts.signal) return exited;
+  let kill: ReturnType<typeof setTimeout> | undefined;
+  const stop = (): void => {
+    child.kill('SIGTERM');
+    kill = setTimeout(() => child.kill('SIGKILL'), SLOTTED_KILL_AFTER_MS);
+  };
+  opts.signal.addEventListener('abort', stop, { once: true });
+  try {
+    return await exited;
+  } finally {
+    opts.signal.removeEventListener('abort', stop);
+    clearTimeout(kill);
+  }
 }
 
 /** The worker count runPlaywright gives Playwright unless the caller names one (host load: several runs may drive browsers on the same machine at once). */
@@ -364,7 +384,7 @@ function runSignaller(token: string, sig: NodeJS.Signals): Promise<{ ok: boolean
 /**
  * Signals every holder of `token` through PIDFD_SIGNALLER. A pass that fails (python3 missing, pidfd rejected, an
  * error, or no exit by its deadline) says so once on stderr, and from then on this process signals by pid: a /proc read
- * then process.kill, where a pid freed and reused between the two calls could take the signal. Settles within
+ * then process.kill (the pid-based fallback). Settles within
  * PIDFD_SIGNALLER_DEADLINE_MS + 1 s.
  */
 async function signalSlotRun(token: string, sig: NodeJS.Signals): Promise<void> {

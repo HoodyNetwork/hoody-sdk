@@ -1,5 +1,5 @@
 // Send again, Retry and Edit through the activated source, over a SCRIPTED engine (so each path the FakeAgent cannot reach is
-// reachable). The rules under test (C9): an action is taken only on a DEFINITE outcome (Not sent / the prompt of the newest failed
+// reachable). The rules under test: an action is taken only on a DEFINITE outcome (Not sent / the prompt of the newest failed
 // turn) and a row of any other state is refused with the engine never asked; a resend's wait is bound to the ROW and to the one key
 // the call itself put it under; `done` only on proof the agent took it; everything else is `unknown`; `Draft.anyway` reaches the engine
 // as the person's explicit choice and as nothing else.

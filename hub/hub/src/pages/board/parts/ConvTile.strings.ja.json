@@ -1,0 +1,15 @@
+{
+  "conv.needs": "対応待ち",
+  "conv.running": "実行中",
+  "conv.opening": "会話を開いています",
+  "conv.placeholder": "エージェントにメッセージを送る",
+  "conv.send.notSent": "未送信です。何も実行されませんでした。",
+  "conv.send.again": "すぐに送信",
+  "conv.send.unknown": "このメッセージはすでに送信されている可能性があります。再送信する前にチャットを確認してください。",
+  "conv.send.dismiss": "追跡を停止",
+  "conv.send.dismissed": "送信されていれば、チャットに表示されます。",
+  "conv.send.held": "前のメッセージがすでに送信されている可能性があります。先にチャットを確認してください。",
+  "conv.send.unresolved": "このチャットに送った前のメッセージの結果がまだ確認できていません。先に確認してください。",
+  "conv.stop.unknown": "停止操作が反映された可能性があります。ターンが終了すると、そのことがチャットに表示されます。",
+  "conv.stop.refused": "ターンは停止しませんでした。"
+}

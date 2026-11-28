@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
  Home                  │   Chats   Agent┃ Connect OpenAI
  Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  atlas › Models┃ How to connect OpenAI
- Bots                  │  Models & keys ┃ ( ) Sign in with ChatGPT
- Board                 │  atlas uses Hoo┃     Use your ChatGPT plan
- Demo                  │                ┃ ( ) Use an API key
- Vault                 │  ▌Default model┃     Pay as you go on your own key
-                       │  ──────────────┃
+ Files                 │  atlas › Models┃
+ Bots                  │  Models & keys ┃ How to connect OpenAI
+ Board                 │  atlas uses Hoo┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ Demo                  │                ┃ │ ( ) Sign in with ChatGPT           │ │ ( ) Use an API key                 │
+ Vault                 │  ▌Default model┃ │     Use your ChatGPT plan          │ │     Pay as you go on your own key  │
+                       │  ──────────────┃ └────────────────────────────────────┘ └────────────────────────────────────┘
 On atlas ▾             │  ┌─────────────┃
  Programs              │  │ Default mode┃
  Schedules             │  │ The model yo┃

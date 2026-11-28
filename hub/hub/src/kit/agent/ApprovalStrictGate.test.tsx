@@ -8,7 +8,7 @@ import { GateCard, type CardProps, type GateView } from './GateCard';
 import strings from './Conversation.strings.en.json';
 
 const props = (gate: GateView): CardProps => ({
-  gate, pending: false, unknown: false, agentUrl: '', typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(),
+  gate, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(),
 });
 const confirm: GateView = { kind: 'confirm', risk: 'exec', tool: 'bash', params: { command: 'make deploy' } };
 const session = () => screen.queryByRole('button', { name: new RegExp(strings['agent.allowSession']) });

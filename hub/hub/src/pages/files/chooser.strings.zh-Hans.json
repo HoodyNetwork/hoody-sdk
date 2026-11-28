@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "已停止。启动电脑后即可读取文件。",
+  "chooser.off.starting": "仍在启动。电脑运行后即可读取文件。",
+  "chooser.off.attention": "需要到“电脑”页面查看其状态，目前无法读取文件。",
+  "chooser.off.noAddress": "暂时无法访问这台电脑的文件。",
+  "chooser.place.home": "用户主目录",
+  "chooser.place.root": "管理员文件夹",
+  "chooser.place.tmp": "临时文件",
+  "chooser.lossy": "此名称含有无法原样传递的字符。",
+  "chooser.findTop": "先打开一个文件夹，无法在电脑的根目录一次搜索所有内容。",
+  "chooser.preview.empty": "此文件为空。",
+  "chooser.preview.off": "这台电脑无法预览图片。",
+  "chooser.preview.big": "文件太大，无法在此预览。",
+  "chooser.preview.notImage": "无法在此显示这张图片。",
+  "chooser.preview.notText": "此文件不是文本文件，无法预览。",
+  "chooser.preview.gone": "此文件已不存在。"
+}

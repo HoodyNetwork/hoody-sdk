@@ -1,0 +1,10 @@
+{
+  "track.state.done": "完了",
+  "track.state.now": "対応待ち",
+  "track.state.later": "未着手",
+  "track.state.wait": "待機中",
+  "track.state.unknown": "判定できません",
+  "track.optional": "任意",
+  "track.open": "表示",
+  "track.state.sr": "・{{state}}"
+}

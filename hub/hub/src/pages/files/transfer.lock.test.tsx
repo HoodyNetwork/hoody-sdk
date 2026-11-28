@@ -1,7 +1,7 @@
 // Vitest: the Copy / Move send path below the dialog (data.ts useFilesChange). The dialog never offers these sends, so
 // the hook is called directly: a destination at or inside the item is never sent, and while a change on a computer
 // is out or may have gone through, core's lock (keyed by the computer, data.ts filesLockKey) refuses every other
-// change there, whatever its paths (C9: never twice, never over a change not yet proved). Core admits under its
+// change there, whatever its paths (never twice, never over a change not yet proved). Core admits under its
 // cross-tab lock, so this holds across tabs too (core changes.crosstab.test.ts proves that admission).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent } from '@testing-library/react';
@@ -179,17 +179,27 @@ describe('the copy / move send path', () => {
     expect(other?.code).not.toBe('HELD_OVERLAP');
   }, 20_000);
 
-  it('a lost copy settled where this tab saw no verdict stays open and says it was checked elsewhere, never done', async () => {
-    h.noVerdict = true;
+  // A move still at its source proves nothing (plan.ts moveProved: it may still be waiting on the computer), so a read
+  // never settles it as not made. It ends where this tab sees no verdict when another tab or window frees it: there its
+  // read proved it, or the person stopped tracking it. Here: the warned Stop tracking of exactly that hold.
+  it('a lost move settled where this tab saw no verdict stays open and says it was checked elsewhere, never done', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp', state: 'transferNone' });
     await userEvent.click(within(await row(/notes\.txt/)).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.move']}`) }));
     const d = await screen.findByRole('dialog');
-    await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
+    await userEvent.click(await within(d).findByRole('button', { name: ts['move.primary'] }));
+    // The source still lists the file: no verdict, it stays held.
+    expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
+    const move = h.hooks.move as unknown as { held: () => readonly { identity: unknown; hold: string }[]; dismissOne: (id: unknown, o: { hold: string }) => Promise<boolean> };
+    const held = move.held();
+    expect(held).toHaveLength(1);
+    let freed = false;
+    await act(async () => { freed = await move.dismissOne(held[0]!.identity, { hold: held[0]!.hold }); });
+    expect(freed).toBe(true);
     expect(await within(d).findByText(fill(ts['verdict.elsewhere'], { folder: '/tmp' }))).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBe(d);
     expect(within(d).queryByText(/may have gone through/i)).toBeNull();
-    expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
+    expect(sentChanges).toEqual(['move:/home/ada/notes.txt>/tmp/notes.txt']);
   }, 20_000);
 
   it('while a copy is still being sent, no other change on that computer is sent, whatever its paths', async () => {

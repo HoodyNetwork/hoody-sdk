@@ -64,6 +64,12 @@
   "delete.missing": "This chat could not be found for you. Nothing was deleted.",
   "delete.absent": "This chat could not be found for you any more. It may have been deleted.",
   "delete.there": "This chat is still there. Nothing was deleted.",
+  "delete.seenThere": "The chat was still there when checked. The delete may still be finishing, or it may not have gone through.",
+  "delete.seenAbsent": "The chat could not be found for you when checked. It may have been deleted, or it is hidden from you.",
+  "delete.dismiss": "Stop tracking",
+  "delete.dismissWarn": "Check again first. Stop tracking only if you know what happened: Delete chat can then be pressed again.",
+  "delete.stopTitle": "Stop tracking this delete?",
+  "delete.stopEffect": "It may still have gone through. Check the chat list before you delete this chat again.",
   "delete.refused": "The agent did not delete the chat.",
   "delete.busy": "A rename, close or trim of this chat is still waiting. Settle it first."
 }

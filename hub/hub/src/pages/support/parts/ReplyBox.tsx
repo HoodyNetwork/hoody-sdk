@@ -5,8 +5,8 @@
 // (Attempt.tsx answerOwed). A definite refusal unlocks the draft with its words; the message cap and closed for good hide the box.
 import { Button, OutcomeBanner, TextField, formatNumber, useStrings } from '@kit';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { draftOf, keepAnswer, replyLock, sendReply, useHeld, useUnclaimed, type Draft, type SendResult } from '../data';
-import { BODY_MAX, BODY_MAX_LINES, textSize, type Ticket } from '../logic';
+import { draftOf, keepAnswer, replyLock, sendReply, useHeld, useReleasedDraft, useUnclaimed, type Draft, type SendResult } from '../data';
+import { BODY_MAX, bodyEmpty, bodyProblem, bodySize, type Ticket } from '../logic';
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
 import s from './parts.module.css';
@@ -35,15 +35,26 @@ export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: Reply
       open.current = false;
     };
   }, []);
+  // Stop tracking unlocks the text on screen: the released draft becomes this box's own text, also when the box that
+  // pressed it was left and this one mounted while storage confirmed.
+  const { draft: releasedDraft, take: takeReleased } = useReleasedDraft(replyLock(ticket.id));
+  useEffect(() => {
+    if (!releasedDraft) return;
+    const d = takeReleased();
+    if (d) setText(d.body);
+  }, [releasedDraft, takeReleased]);
   const lockedText = first ? (draftOf(first.id)?.body ?? text) : text;
-  // The counter counts the text the field shows (a held send's draft, after the box was left and opened again).
-  const size = textSize(lockedText);
-  const over = size.chars > BODY_MAX || size.lines > BODY_MAX_LINES;
+  // The counter counts the text the field shows (a held send's draft, after the box was left and opened again), as the
+  // API would store it.
+  const size = bodySize(lockedText);
+  const problem = bodyProblem(size);
+  const over = problem !== null;
   const now = Date.now();
   const busy = busyTill !== null && now < busyTill;
-  const canSend = !first && !sending && !busy && text.trim() !== '' && !over;
+  const empty = bodyEmpty(text);
+  const canSend = !first && !sending && !busy && !empty && !over;
   // Off only because nothing is written yet: Send says so (a hold, a send, a wait or a too-long text shows its own words).
-  const need = !first && !sending && !busy && !over && text.trim() === '' ? t('new.need.message') : null;
+  const need = !first && !sending && !busy && !over && empty ? t('new.need.message') : null;
   // The wait ends by itself at that time, with no edit: Send is live again and the busy words go.
   useEffect(() => {
     if (busyTill === null) return undefined;
@@ -123,12 +134,11 @@ export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: Reply
           and the box stays, so the line is always in view beside the action it explains. */}
       <StatusLine ticket={ticket} />
       {held.filter(answerOwed).map((h) => (
-        // Stop tracking unlocks the text on screen: the held draft becomes this box's own text.
-        <AttemptBanner key={h.id} held={h} onStopped={(d) => void (d && setText(d.body))} />
+        <AttemptBanner key={h.id} held={h} />
       ))}
       {cleaned && <p className={s.note} role="status">{t('thread.cleaned')}</p>} {/* reason: one-line note after a send */}
-      {result && words && <OutcomeBanner kind="failed" body={words} error={result.error} onDismiss={() => setResult(null)} />}
-      {result && !words && !field && result.verdict === 'other' && <OutcomeBanner kind="failed" error={result.error} onDismiss={() => setResult(null)} />}
+      {result && words && <OutcomeBanner kind="failed" body={words} error={result.error} attempt={result} onDismiss={() => setResult(null)} />}
+      {result && !words && !field && result.verdict === 'other' && <OutcomeBanner kind="failed" error={result.error} attempt={result} onDismiss={() => setResult(null)} />}
       <TextField
         label={t('reply.label')}
         multiline
@@ -143,7 +153,7 @@ export function ReplyBox({ ticket, onEnd }: { ticket: Ticket; onEnd: (end: Reply
         isReadOnly={!!first || sending}
         keepRows={waiting}
         description={t('field.help', { counter: t('field.counter', { n: formatNumber(size.chars) }), hint: t('field.hint') })}
-        errorMessage={field?.field === 'body' ? field.words : size.chars > BODY_MAX ? t('text.tooLong', { max: formatNumber(BODY_MAX) }) : over ? t('text.tooManyLines') : undefined}
+        errorMessage={field?.field === 'body' ? field.words : problem ? t(problem, { max: formatNumber(BODY_MAX) }) : undefined}
         focusOnError
       />
       <div className={s.replyActions}>

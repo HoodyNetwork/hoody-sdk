@@ -9,11 +9,11 @@
  │   reply opened it again.                                                   █
  │   Check again only reads the ticket.                                       █
  │   ▸ Details                                                                █
- │   [Check again]  [Stop tracking]                                           █
-                                                                              ▀
+ │   [Check again]  [Stop tracking]                                           ▀
+
   You Nov 2, 2026, 12:00 PM
-  The invoice for October lists Germany, but my billing address is in
  ──────────────────────────────────────────────────────────────────────────────
+ We'll answer here. You'll get a notice when we reply.
  Your reply
  │
 

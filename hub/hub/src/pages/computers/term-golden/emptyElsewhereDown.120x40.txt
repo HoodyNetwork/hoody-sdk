@@ -9,10 +9,10 @@
                        │               ┌──────────────────────────────────────────────────────────────────┐
 On this computer       │               │ No computers here yet                                            │
  Programs              │               │                                                                  │
- Schedules             │               │ Create a computer here, or add one you already have. All your    │
+ Schedules             │               │ Get a computer here, or add one you already have. All your       │
  Scripts               │               │ computers are listed when you pick All realms in the realm menu. │
  Logs                  │               │                                                                  │
- Tunnels               │               │ [+ Create your first computer]  [Add one you already have]       │
+ Tunnels               │               │ [+ Get your first computer]  [Add one you already have]          │
  Notes                 │               └──────────────────────────────────────────────────────────────────┘
  AI                    │
  VMs                   │

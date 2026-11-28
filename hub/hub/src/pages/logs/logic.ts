@@ -158,7 +158,8 @@ export interface DataItem {
   /** Arrived live a moment ago. */
   fresh?: boolean;
 }
-export interface DividerItem { kind: 'div'; k: string; div: 'gap' | 'reset' | 'overflow' | 'day'; t?: number }
+/** `cap`: the list's last line when a source stopped at the list's row cap. */
+export interface DividerItem { kind: 'div'; k: string; div: 'gap' | 'reset' | 'overflow' | 'day' | 'cap'; t?: number }
 export type ListItem = DataItem | DividerItem;
 
 export const isData = (i: ListItem | null | undefined): i is DataItem => !!i && i.kind !== 'div';
@@ -333,6 +334,13 @@ export function entryFor(it: DataItem, o: { ips: boolean; scriptPath?: string | 
   if (it.kind === 'account') return X.map.account(r);
   if (it.kind === 'script') return X.map.script(r, { scriptPath: o.scriptPath || undefined });
   return { seq: r.seq, time: String(r.time || ''), level: String(r.level || ''), source: 'agent', comp: (r.component || r.comp) as string | undefined, message: String(r.msg || r.message || '') };
+}
+
+/** A problem group's newest row as the list item it came from (groups are read from the logs kit), so Explain maps it
+ * through entryFor like any other row (time, request, status). */
+export function groupItem(g: R.ProblemGroup): DataItem {
+  const r = g.newest;
+  return { kind: 'kit', k: 'g' + String(r.id), row: r, t: typeof r.tsMs === 'number' ? r.tsMs : 0, id: r.id as number };
 }
 
 // ── the sentence ──────────────────────────────────────────────────────────────────────

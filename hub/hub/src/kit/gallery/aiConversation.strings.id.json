@@ -1,0 +1,14 @@
+{
+  "pane": "Chat",
+  "paneItem": "Perbaiki pengujian checkout yang gagal",
+  "addGate": "Persetujuan lain",
+  "placeholder": "Kirim pesan ke agen Anda",
+  "headerAction": "Lainnya",
+  "title": "Perbaiki pengujian checkout yang gagal",
+  "turn1": "Giliran 1",
+  "turn2": "Giliran 2",
+  "askTitle": "Periksa siapa yang dapat mengakses komputer ini",
+  "askReply": "- **atlas**: siapa pun yang punya alamatnya dapat membuka programnya.\n- **borealis**: hanya alamat IP Anda, dengan tetap mengikuti aturan proyek.\n\n**Risiko**\n\n- **atlas** terbuka bagi siapa pun yang punya alamatnya.",
+  "picsSummary": "Banner checkout biru dan putih",
+  "picsMessage": "Sesuaikan tampilan banner checkout dengan draf ini, bukan yang lama."
+}

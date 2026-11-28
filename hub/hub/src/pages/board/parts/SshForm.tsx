@@ -3,7 +3,7 @@
 //
 // Contract, in plain words:
 //   - Fields: the computer ssh runs from (running computers only), host, user and port (22). The computer is the one
-//     the person picks; else the prefill's (by handle, found once the list has it; a handle naming no running
+//     the person picks; else the one the picker's step 2 chose (by id, `fromId`); else the prefill's (by handle, found once the list has it; a handle naming no running
 //     computer selects none, and Connect asks for one); else the first. A picked computer that stops is not
 //     replaced by another: the form says the chosen computer is gone, and Connect asks again. No password or key field: ssh asks inside the tile, and the Hub never sees either.
 //   - One plain line says the host's key is not checked yet.
@@ -34,7 +34,7 @@
 import { Band, Button, ComputerPicker, ErrorState, Notice, Outcome, PickerField, Row, TextField, showToast, useComputerChoice, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
 import { computerState } from '@core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { handleOf, type BoardComputer } from '../computers';
+import { findByHandle, type BoardComputer } from '../computers';
 import { NAME_MAX, type Tile } from '../model/boards';
 import { sshLabel, sshOf, sshProblems, type Ssh } from '../sshRules';
 import { checkSsh, connectSsh, retrySsh, type SshResult } from './sshConnect';
@@ -53,6 +53,9 @@ export interface SshFormProps {
   complete?: boolean;
   onRetry: () => void;
   prefill?: SshPrefill;
+  /** The computer the picker's own step 2 chose (its id, not a handle): selected as it is, whole list or not, as a
+   *  link's handle needs the whole list to be unique and an id does not. */
+  fromId?: string;
   /** Session numbers the Boards and recents already hold on a computer (its terminal tiles). */
   taken: (computerId: string) => readonly number[];
   onPick: (t: Tile) => void;
@@ -76,7 +79,7 @@ const attemptKey = (c: BoardComputer, ssh: Ssh) => c.id + '\n' + ssh.host + '\n'
 /** Tests: forget every kept attempt. */
 export function resetSshAttempts(): void { attempts.clear(); inflight.clear(); }
 
-export function SshForm({ computers, failed, complete = true, onRetry, prefill, taken, onPick, onBack, mayFocus }: SshFormProps) {
+export function SshForm({ computers, failed, complete = true, onRetry, prefill, fromId, taken, onPick, onBack, mayFocus }: SshFormProps) {
   const t = useT();
   // The first control takes the focus when the form opens (as `mayFocus` allows), and again when the control holding it
   // goes away (formFocus.ts).
@@ -106,11 +109,16 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
     return () => { live.current = false; };
   }, []);
   const fromLink = prefill?.computer !== undefined;
-  const chosenId = computerId ?? (fromLink ? running.find((c) => handleOf(c) === prefill?.computer)?.id : running[0]?.id);
+  // A link's handle is looked up in the whole list, then must be running: a handle two listed computers share (one
+  // recreated under the same name) names neither, so the form never runs ssh from a computer the link did not mean.
+  // Only a whole list can say a handle is unique: from a partial one (`complete` false) the link selects none, as the
+  // other computer with that handle may be further down; the person picks one.
+  // The picker's own choice is an id: it needs no lookup, so it holds on a partial list too.
+  const chosenId = computerId ?? fromId ?? (fromLink ? (complete ? findByHandle(computers ?? [], prefill?.computer ?? '')?.id : undefined) : running[0]?.id);
   const computer = running.find((c) => c.id === chosenId) ?? null;
   // The computer picked in the form, or the one it was opened for (a link's, or the one chosen at the picker's step), is
   // not among the running ones: say it is gone, and select none rather than another (Connect asks for a choice).
-  const gone = computer === null && (computerId !== undefined || fromLink);
+  const gone = computer === null && (computerId !== undefined || fromId !== undefined || fromLink);
   const problems = sshProblems({ host, user, port });
   const unknown = outcome?.kind === 'pending';
   const locked = unknown && !retry;

@@ -3,14 +3,14 @@
  Computers             │  Put a laptop app online through atlas, or let atlas reach a service on your laptop.
  Files                 │
  Bots                  │
- Board                 │                    ! Could not read this computer's tunnels
+ Board                 │              ! Could not read this computer's tunnels
  Demo                  │
- Vault                 │                    The tunnel program did not answer. Try again in a moment.
-                       │
-On this computer       │                    [Try again]
- Programs              │
- Schedules             │                    ▸ Details
- Scripts               │
+ Vault                 │              The tunnel program gave no answer the Hub could read. Try again in a
+                       │              moment.
+On this computer       │
+ Programs              │              [Try again]
+ Schedules             │
+ Scripts               │              ▸ Details
  Logs                  │
 ▌Tunnels               │
  Notes                 │

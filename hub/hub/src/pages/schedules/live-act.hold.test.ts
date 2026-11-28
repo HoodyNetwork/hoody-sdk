@@ -3,7 +3,7 @@
 // frees a newer send of the same change.
 import { answers, bootFixtureCore, reply } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { liveAct, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
+import { liveAct, liveDismiss, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave, plan } from './live-act';
 import type { SchedRow } from './logic';
 import { routes } from './routes';
 
@@ -72,11 +72,46 @@ describe('a proof frees only the send it is about', () => {
     expect(await liveSave(a)).toMatchObject({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
   });
 
-  it('without a hold given, settle keeps freeing the send held now (the person\'s Dismiss when no hold is known)', async () => {
+  it('without a hold given, neither settle nor the person\'s dismiss frees the send held now', async () => {
     const e = row('cron', { user: 'user', entry: 'bf2b8c1e-0a4d-4c55-9e1a-7b6d5a4c3b32', revision: 'r1', computer: 'comp-a' });
-    expect((await liveAct('pause', e, false)).outcome).toBe('pending');
-    await liveSettle('pause', e, false);
+    const held = await liveAct('pause', e, false);
+    expect(held.outcome).toBe('pending');
+    expect(await liveSettle('pause', e, false)).toBe(false);
+    expect(await liveDismiss('pause', e, false)).toBe(false);
     answer(answers.ok({}));
+    expect(await liveAct('pause', e, false)).toMatchObject({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
+    // The person's dismiss of the hold the note was shown for lets it go.
+    expect(await liveDismiss('pause', e, false, held.hold)).toBe(true);
     expect((await liveAct('pause', e, false)).outcome).toBe('done');
+  });
+});
+
+describe('the person\'s Stop tracking is core\'s warned dismiss, never the proof-rule settle', () => {
+  // Core's settle refuses what only a warned dismiss may free (an older build's hold, one recording no sender, one
+  // another tab is still sending); the stand-in answers as core does for such a hold.
+  const core = () => {
+    const calls: string[] = [];
+    const m = {
+      run: async () => ({ outcome: 'pending' as const, hold: 'h1' }),
+      settle: async (_v: object, hold: string) => { calls.push(`settle ${hold}`); return false; },
+      dismiss: async (_v: object, hold: string) => { calls.push(`dismiss ${hold}`); return true; },
+      holdOf: async () => { calls.push('holdOf'); return 'h-now'; },
+    };
+    return { calls, p: plan(m, { id: 'x' }, 'comp-a') };
+  };
+  it('dismiss(hold) asks core\'s dismiss for exactly that hold and answers what it says', async () => {
+    const { calls, p } = core();
+    expect(await p.dismiss('h1')).toBe(true);
+    expect(calls).toEqual(['dismiss h1']);
+  });
+  it('dismiss without a hold asks core nothing: not the hold held now, not settle', async () => {
+    const { calls, p } = core();
+    expect(await p.dismiss(undefined)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+  it('a proof\'s settle stays the proof-rule release of the hold it names', async () => {
+    const { calls, p } = core();
+    expect(await p.settle('h1')).toBe(false);
+    expect(calls).toEqual(['settle h1']);
   });
 });

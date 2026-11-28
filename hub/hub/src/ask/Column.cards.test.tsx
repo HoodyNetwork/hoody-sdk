@@ -22,7 +22,7 @@ describe('Column: no gate card, so no decision without the source\'s prerequisit
       phase: 'ready', conv: C.emptyConv(), status: null, dormant: false,
       gates: [card(confirm), card(question)],
     } as unknown as Snapshot;
-    const { container } = render(<Column eng={eng} snap={snap} agentUrl="" typing empty={null} />);
+    const { container } = render(<Column eng={eng} snap={snap} typing empty={null} />);
     expect(container.querySelector('[data-ask-gate]')).toBeNull();
     expect(screen.queryByRole('button', { name: new RegExp(kitStrings['agent.allowOnce']) })).toBeNull();
     expect(screen.queryByRole('button', { name: new RegExp(`^${kitStrings['agent.deny']}`) })).toBeNull();

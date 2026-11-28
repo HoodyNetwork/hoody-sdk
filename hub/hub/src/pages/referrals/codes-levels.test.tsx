@@ -61,7 +61,7 @@ describe('referral codes', () => {
 
   it('held credit says the next day credit is due', async () => {
     await ready();
-    expect(screen.getByText('Next credit due 3 Dec')).toBeInTheDocument();
+    expect(screen.getByText('Next credit due Dec 3')).toBeInTheDocument();
   });
 });
 
@@ -120,7 +120,7 @@ describe('levels', () => {
     // The program docs: "gone for good. It stops working for new signups, and it is never given to anyone else. People who already signed up with it stay your referrals"
     expect(strings['release.never']).toBe("It's gone for good and is never given to anyone else.");
     expect(strings['release.kept']).toBe('People who already signed up with it stay your referrals and can still earn you credit.');
-    // The program docs: "The code is remembered in that browser for 7 days"; public/auth/shared.js captureReferralFromUrl keeps a
+    // The program docs: "The code is remembered in that browser for 7 days"; the API's auth pages keep a
     // ?ref= link only with nobody signed in and never replaces an unexpired one; the signup page sends a typed code over it.
     expect(strings['link.intro']).toContain('A link opened while signed out is remembered in the browser for up to 7 days, or until someone signs in.');
     expect(strings['link.intro']).toContain('An earlier remembered code stays; one typed at signup replaces it.');
@@ -143,7 +143,7 @@ describe('levels', () => {
     // A renewal is its own funding, rated by its own activation month
     expect(strings['earn.creator.lead']).toContain("The Creator share applies to purchases and renewals activated in a month you're a Creator; a prepaid term keeps the share of the month it was activated.");
     expect(strings['levels.newSpend']).toBe("On purchases and renewals activated in a month you're a Creator; credit you already earned stays as it is");
-    // The program docs: "Credit becomes due ... processing or a review can make it arrive later"; "A release first covers any referral_credit_owed".
+    // The program docs: "Credit becomes due ... processing or a review can make it arrive later"; a release first covers any amount you owe.
     // The API releases credit at 00:00 UTC at or after the 60-day hold,
     // and a release pays any debt first
     expect(strings['earn.hold.lead']).toContain('then becomes due at the first 00:00 UTC at or after the hold ends.');
@@ -154,12 +154,12 @@ describe('levels', () => {
     // The guide card says when credit is due too, and the count can still change until the month's level is set
     expect(strings['guide.how.body']).toContain('once it is due (the first 00:00 UTC at or after its hold of 60 days from activation ends) and has paid off anything you owe; processing, or credit under review, can make it later.');
     expect(strings['stand.note']).toContain('new credit or reversals can still change it until that level is set.');
-    // A different typed code can still refer the signup (signup.js effectiveReferral)
+    // A different typed code can still refer the signup
     expect(strings['release.gone']).toContain('gets no referrer from it.');
     // A customer counts while their credit is not all reversed, for commissions activated before the month (the ladder card too)
     expect(strings['levels.creatorLead']).toContain("that wasn't all reversed");
     expect(strings['levels.creatorLeadUnknown']).toContain("that wasn't all reversed");
-    // evaluateFundingInTx: ordered_after_deadline, outside_window (eligibleMs) - the guide card says both too
+    // A purchase ordered after the deadline, or service outside the window, earns nothing - the guide card says both too
     expect(strings['guide.how.body']).toContain('only service inside that time earns; that purchase must be ordered within 90 days of their signup.');
     // The program docs: the main code stays with the account and can't be released; a released or blocked code signs up without a referrer
     expect(strings['link.mainNote']).toContain('It stays with your account');

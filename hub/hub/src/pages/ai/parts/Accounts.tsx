@@ -33,7 +33,11 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
   const run = async (a: Account) => {
     setTests((x) => ({ ...x, [a.id]: { kind: 'testing' } }));
     const r = await testKey(api, a.id);
-    if (r.stale) return;
+    // An answer for another computer or realm than the one shown says nothing here, and leaves no busy row behind.
+    if (r.stale) {
+      setTests((x) => (x[a.id]?.kind === 'testing' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== a.id)) : x));
+      return;
+    }
     const next: Test = r.check ? { kind: r.check } : { kind: 'none', text: r.err ? errorText(r.err, { provider: a.label }).text : undefined };
     setTests((x) => ({ ...x, [a.id]: next }));
     clearTimeout(timers.current[a.id]);

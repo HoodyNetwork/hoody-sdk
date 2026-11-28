@@ -113,7 +113,7 @@ describe('explain: what a region scores (budget 150, step 75)', () => {
     expect(explain(scan(page, { a: chars(50), b: chars(50), c: chars(51) }))).toHaveLength(1);
   });
 
-  it('X-NE / C-NE: the 222-character eligibility body is 1 hit, its 43-character replacement is clean', () => {
+  it('the 222-character eligibility body is 1 hit, its 43-character replacement is clean', () => {
     const page = `export function V() { ${T} return <FirstUseState title="t" body={t('b')} />; }`;
     expect(explain(scan(page, { b: chars(222) }))).toHaveLength(1);
     expect(explain(scan(page, { b: 'Join after your first paid server purchase.' }))).toEqual([]);
@@ -417,7 +417,7 @@ describe('explain: what a region scores (budget 150, step 75)', () => {
       expect(explain(scan(page, { ...table, big: chars(225) }))).toHaveLength(1);
     });
 
-    it('known gap: options the rule cannot read (a call) stay labels, so their reveal is not counted; Select ignores reveal', () => {
+    it('options the rule cannot read (a call) stay labels, so their reveal is not counted; Select ignores reveal', () => {
       const mk = `const mk = () => [${opt('a', "<p>{t('r')}</p>")}];`;
       expect(explain(scan(sec('mk()', mk), table))).toHaveLength(0);
       const sel = `export function V() { ${T} return <Section title="s" description={t('d')}><Select label="l" options={[${opt('a', "<p>{t('r')}</p>")}]} /></Section>; }`;
@@ -759,7 +759,7 @@ describe('nothing authored is a silent zero', () => {
     });
   }
 
-  it('kit-table-views: a TablePage views prop is labels too, never a gap or a hit; an unknown prop is still a gap', () => {
+  it('a TablePage views prop is labels too, never a gap or a hit; an unknown prop is still a gap', () => {
     const views = `views={{ label: t('long'), value: 'a', onChange: () => undefined, items: [{ id: 'a', label: t('long') }, { id: 'b', label: t('short') }] }}`;
     const pre = "import { TablePage } from '@kit';\n";
     const hits = scan(view(`return <TablePage header={{ title: 'D' }} ${views} />;`, pre), L);
@@ -767,7 +767,7 @@ describe('nothing authored is a silent zero', () => {
     expect(gaps(scan(view(`return <TablePage header={{ title: 'D' }} vista={t('long')} />;`, pre), L))).toHaveLength(1);
   });
 
-  it('scripts-pane-parts: a DetailPage menu is read entry by entry: labels, separators and conditional spreads are nothing, description, disabledReason and a group note count (conditional branches as alternatives), an unreadable or changed-in-place list or entry is a gap', () => {
+  it('a DetailPage menu is read entry by entry: labels, separators and conditional spreads are nothing, description, disabledReason and a group note count (conditional branches as alternatives), an unreadable or changed-in-place list or entry is a gap', () => {
     const page = (menu: string) => scan(view(`return <DetailPage header={{ title: 'D' }} menu={${menu}} />;`), L);
     const labels = page(`[{ id: 'a', label: t('long'), icon: 'x', onAction: () => undefined }, '-', ...(ok ? [{ id: 'b', label: t('long'), copy: 'c', onAction: () => undefined }] : [])]`);
     expect([...explain(labels), ...gaps(labels)]).toEqual([]);
@@ -826,7 +826,17 @@ describe('nothing authored is a silent zero', () => {
     expect([...explain(grid), ...gaps(grid)]).toEqual([]);
   });
 
-  it('kit-explain-codeeditor-problems: a CodeEditor\'s problems are error output (like error/errorText), never a hit or a gap, authored or data', () => {
+  it('a LoadScreen tour= is labels and data except its hero, the screen\'s display line, which counts', () => {
+    const tour = (hero: string) => `return <LoadScreen title="T" status="S" stages={[]} stagesLabel="L" itemsLabel="I" tour={{ hero: ${hero}, play: 'setup', topics: rows.map((r: any) => ({ id: r.id, icon: 'computer', title: r.name, body: t('long'), chips: [] })), tile: {}, playLabel: 'P', pauseLabel: 'Q' }} />;`;
+    // The kit stub has no LoadScreen: this test adds one (the screen draws its text in one region).
+    const load = { 'kit/index.ts': `${KIT['kit/index.ts']}\nexport * from './states/Load';`, 'kit/states/Load.tsx': 'export function LoadScreen(p: any) { return <div>{p.intro}{p.children}</div>; }' };
+    const pre = "import { LoadScreen } from '@kit';\n";
+    // The topic bodies (`body: t('long')`) are labels here (held to the card budget by the page's own test): no hit.
+    expect(explain(scan(view(tour(`t('short')`), pre), L, load))).toEqual([]);
+    expect(explain(scan(view(tour(`t('long')`), pre), L, load)).length).toBeGreaterThan(0);
+  });
+
+  it('a CodeEditor\'s problems are error output (like error/errorText), never a hit or a gap, authored or data', () => {
     const authored = scan(view(`return <CodeEditor value="" problems={[{ line: 1, message: t('long') }, { line: null, message: t('long') }]} />;`), L);
     expect([...explain(authored), ...gaps(authored)]).toEqual([]);
     const data = scan(view(`return <CodeEditor value="" problems={rows.map((e: any) => ({ line: e.line ?? null, message: e.message }))} />;`), L);
@@ -846,12 +856,12 @@ describe('nothing authored is a silent zero', () => {
     expect(explain(scan(view(`return <Drawer overlayId="d" isOpen title="D" detail={<p>{t('long')}</p>} />;`), L))).toHaveLength(2);
   });
 
-  it('settingswitch-help-per-row: a SettingSwitch help= is its own region, as a SettingRow help= is; rows never sum into the section', () => {
+  it('a SettingSwitch help= is its own region, as a SettingRow help= is; rows never sum into the section', () => {
     const rows = (row: string) => `return <Section title="S" description={t('short')}><${row} label="A" help={t('short')} /><${row} label="B" help={t('short')} /></Section>;`;
     for (const row of ['SettingRow', 'SettingSwitch']) expect(explain(scan(view(rows(row)), L)), row).toEqual([]);
   });
 
-  it('formfooter-faileddetail: a FormFooter failedDetail= is its outcome line (the exempt Outcome), never a hit or a gap; on another component it is unknown', () => {
+  it('a FormFooter failedDetail= is its outcome line (the exempt Outcome), never a hit or a gap; on another component it is unknown', () => {
     const pre = "import { FormFooter } from '@kit';\n";
     for (const v of [`t('long')`, `ok ? undefined : t('long')`, `t(keyOf(err))`, `o?.message`]) {
       const h = scan(view(`return <Drawer overlayId="d" isOpen title="D" footer={<FormFooter dirty failedDetail={${v}} />} />;`, pre), L);
@@ -861,7 +871,7 @@ describe('nothing authored is a silent zero', () => {
     expect(gaps(scan(view(`return <Drawer overlayId="d" isOpen title="D" failedDetail={t('long')} />;`), L))).toHaveLength(1);
   });
 
-  it('primary-reason-label: the line about the primary (FormFooter reason: what it does or why it is off; Dialog primaryDisabledReason, ConfirmDialog confirmDisabledReason: why it cannot act yet) is a label: never a hit or a gap, as a prop or in a spread; on another component it is unknown', () => {
+  it('the line about the primary (FormFooter reason: what it does or why it is off; Dialog primaryDisabledReason, ConfirmDialog confirmDisabledReason: why it cannot act yet) is a label: never a hit or a gap, as a prop or in a spread; on another component it is unknown', () => {
     const pre = "import { FormFooter } from '@kit';\n";
     for (const v of [`t('long')`, `ok ? t('long') : undefined`, `need`]) {
       const decl = v === 'need' ? "const need = c ? t('long') : undefined; " : '';
@@ -884,7 +894,7 @@ describe('nothing authored is a silent zero', () => {
     expect(gaps(scan(view(`return <Drawer overlayId="d" isOpen title="D" primaryDisabledReason={t('long')} />;`), L))).toHaveLength(1);
   });
 
-  it('envrows-labels-label: an EnvRows labels= (each row\'s field and button names, the placeholders, the add word) is labels, never a hit or a gap; its description still counts; on another component it is unknown', () => {
+  it('an EnvRows labels= (each row\'s field and button names, the placeholders, the add word) is labels, never a hit or a gap; its description still counts; on another component it is unknown', () => {
     const ENV = { 'kit/index.ts': `${KIT['kit/index.ts']}\nexport * from './forms/EnvRows';`, 'kit/forms/EnvRows.tsx': 'export function EnvRows(p: any) { return <fieldset>{p.description}</fieldset>; }' };
     const pre = "import { EnvRows } from '@kit';\n";
     const words = `{ key: (n: number) => t('long', { n }), value: (n: number) => t('long', { n }), remove: (n: number) => t('long', { n }), keyHint: t('long'), valueHint: t('long'), add: t('long') }`;
@@ -896,7 +906,7 @@ describe('nothing authored is a silent zero', () => {
     expect(gaps(scan(view(`return <Drawer overlayId="d" isOpen title="D" labels={{ add: t('long') }} />;`), L, ENV))).toHaveLength(1);
   });
 
-  it('allow-everything-confirm-ownlabels: an AllowEverythingConfirm data= (the approvals read), setYolo= (the switch) and yoloWhy= (only takes the offer away, never drawn) are data, never a hit or a gap, as props or in a spread; on another component they are unknown', () => {
+  it('an AllowEverythingConfirm data= (the approvals read), setYolo= (the switch) and yoloWhy= (only takes the offer away, never drawn) are data, never a hit or a gap, as props or in a spread; on another component they are unknown', () => {
     const AE = { 'kit/index.ts': `${KIT['kit/index.ts']}\nexport * from './agent/ApprovalMode';`, 'kit/agent/ApprovalMode.tsx': 'export function AllowEverythingConfirm(p: any) { return <div />; }\nexport function useApproval(c: any) { return c; }' };
     const pre = "import { AllowEverythingConfirm, useApproval } from '@kit';\n";
     const decl = "const ap = useApproval(c); const setYolo = c ? (w: boolean) => !!w : null; const opts = { setYolo, ...(k ? { yoloWhy: t('long') } : {}) };\n";
@@ -908,7 +918,7 @@ describe('nothing authored is a silent zero', () => {
     expect(gaps(scan(view(`${decl}return <Drawer overlayId="d" isOpen title="D" yoloWhy={t('long')} />;`, pre), L, AE))).toHaveLength(1);
   });
 
-  it('anatomy-pathfield-read-ownlabel: a PathField read= is the folder reads (data), never a hit or a gap, in either branch; its description still counts', () => {
+  it('a PathField read= is the folder reads (data), never a hit or a gap, in either branch; its description still counts', () => {
     const reads = 'const NO = { entries: [], dir: null, failed: true, want: () => undefined }; const reads = useReads(c);\n';
     for (const read of ['reads', 'useReads(c) ?? NO', 'c ? useReads(c) : NO', '{ entries: [], dir: null, failed: true, want: () => undefined }', "t('long')"]) {
       const h = scan(view(`${reads}return <PathField label="Folder" value="" onChange={() => undefined} mode="folder" root="/" read={${read}} />;`), L);
@@ -1798,7 +1808,7 @@ describe('explain: sibling conditionals on exclusive conditions are alternatives
   });
 });
 
-describe('the KS1 kit parts and the kit pause description hold readable text', () => {
+describe('the kit parts and the kit pause description hold readable text', () => {
   // Lengths chosen at the step boundaries (budget 150, step 75): 100 alone is 0 hits, 100 + 126 = 226 is 2, 200 is 1,
   // 226 is 2, 200 + 226 = 426 is 4. So each reader (a field, a push, a branch kept as the longer one) changes the count.
   const L: Record<string, string> = { long: chars(300), short: chars(100), a: chars(100), b: chars(126), c: chars(200), d: chars(226) };

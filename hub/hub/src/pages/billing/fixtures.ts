@@ -3,13 +3,24 @@
 import { defineFixtures, type FixtureState } from '@app/fixtures';
 import { SAMPLE_FACTS, listingRules } from '@core';
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
-import { type Availability, type Balance, type Identity, type Listing, type ServerKinds, resetUnknownCheckouts } from './data';
+import { type Availability, type Balance, type Identity, type Listing, type ServerKinds, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
+import { day } from './logic';
 import type { PaidRegion } from './plans-regions';
 import type { RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
 import servers, { resetFixtureServer as resetServers } from './servers/fixtures';
 
 const DAY = 86_400_000;
 const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
+/** `months` calendar months after `from` (an ISO date, else now): the API's month math, never 30-day blocks. */
+const isoMonths = (months: number, from?: string | null) => {
+  const d = from ? new Date(from) : new Date();
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString();
+};
+/** A quote line's values with its date read from an ISO moment through the page's own date format, when the line is
+ *  drawn (a getter: the shot's language is set by then), so a fixture never shows a date in another style or the past. */
+const dated = <V extends Record<string, string | number>>(at: () => string, v: V): V & { date: string } =>
+  Object.defineProperty({ ...v }, 'date', { enumerable: true, get: () => day(at()) ?? '' }) as V & { date: string };
 
 const S_N12 = '6612aa0b0c0d0e0f10111213';
 const S_FRA = '6612aa0b0c0d0e0f10111214';
@@ -295,7 +306,7 @@ const quoteBuy = q({
     { label: 'buy.chargeNow', cents: 1200, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
-  notes: [{ k: 'co.renewsFromWallet', v: { date: '23 Nov 2026', price: '$12.00' } }, { k: 'buy.hold', v: { days: 7 } }, { k: 'co.newServer' }],
+  notes: [{ k: 'co.renewsFromWallet', v: dated(() => isoMonths(1), { price: '$12.00' }) }, { k: 'buy.hold', v: { days: 7 } }, { k: 'co.newServer' }],
 });
 
 const quotePay = q({
@@ -305,7 +316,7 @@ const quotePay = q({
     { label: 'buy.chargeNow', cents: 2900, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
-  notes: [{ k: 'subs.payLine', v: { date: '23 Nov 2026' } }],
+  notes: [{ k: 'subs.payLine', v: dated(() => isoMonths(1), {}) }],
 });
 
 const quoteUpgrade = q({
@@ -315,7 +326,7 @@ const quoteUpgrade = q({
     { label: 'buy.chargeNow', cents: 1710, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
-  notes: [{ k: 'up.until', v: { date: '3 Nov 2026', price: '$29.00' } }],
+  notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$29.00' }) }],
   warnings: [
     { k: 'up.downtime', v: { server: 'n12' } },
     { k: 'up.oneWay', v: { server: 'n12' } },
@@ -437,6 +448,7 @@ const base: FixtureState = {
   listings: { data: listings },
   ...quotes,
   autoRenew: { outcome: 'done' },
+  billingTerm: { outcome: 'done' },
   claimBonus: {
     outcome: 'done',
     data: { result: 'granted', amount_usd: '10.00' },
@@ -457,6 +469,113 @@ const walletAt = (lines: CheckoutQuote['lines'], cents: number): CheckoutQuote['
 
 const SEND_FAIL = (code: string, data?: Record<string, unknown>) => only({ confirm: { outcome: 'failed', code, ...(data ? { data } : {}) } });
 
+// ── Billing terms ───────────────────────────────────────────────────────────────────
+// The API's own shapes (a priced billing term, the subscription view's term fields, the buy, switch and upgrade quote
+// answers), built from a monthly price and a rule as the API builds them, then parsed by the page's own boundary parsers (withPlanTerms, withSubTerms, core's quote parsers): the
+// fixtures carry exactly what a live read would hand the page.
+type TermRule = readonly [months: number, free?: number, off?: number];
+const termView = (price: number, [m, free = 0, off = 0]: TermRule) => {
+  const list = price * m;
+  const subtotal = price * (m - free);
+  const charge = off > 0 ? Math.max(1, Math.floor((subtotal * (100 - off)) / 100)) : subtotal;
+  return {
+    term_months: m,
+    billed_months: m - free,
+    free_months: free,
+    discount_percent: off,
+    list_cents: list,
+    charge_cents: charge,
+    savings_cents: list - charge,
+    effective_cents_per_month: Math.floor(charge / m),
+  };
+};
+const termed = (p: RawPlan, rules: readonly TermRule[]): RawPlan => withPlanTerms({ ...p, billing_terms: rules.map((r) => termView(p.price_cents_per_month, r)) }) as RawPlan;
+const [P_SMALL, P_MEDIUM, P_LARGE] = PLANS as [RawPlan, RawPlan, RawPlan];
+/** Three plans, three offers: Small yearly with 2 months free, Medium also quarterly at 5% off, Large monthly only. */
+const RULES: Record<string, readonly TermRule[]> = {
+  [P_SMALL.id]: [[1], [12, 2]],
+  [P_MEDIUM.id]: [[1], [3, 0, 5], [12, 2]],
+  [P_LARGE.id]: [[1]],
+};
+const TERM_PLANS: RawPlan[] = PLANS.map((p) => termed(p, RULES[p.id] ?? [[1]]));
+/** Every plan sells yearly with the same 2 months free (the term row's help states that offer). */
+const SAME_PLANS: RawPlan[] = PLANS.map((p) => termed(p, [[1], [12, 2]]));
+/** One term on sale, yearly with 2 months free: no term row anywhere, every card on that term. (A catalogue of monthly
+ *  billing only draws exactly as the page's default state does.) */
+const ONE_PLANS: RawPlan[] = PLANS.map((p) => termed(p, [[12, 2]]));
+const rulesOf = (planId: string | null | undefined) => RULES[planId ?? ''] ?? [[1]];
+
+/** A subscription row with its term fields as the API sends them (renewal: the scheduled or running term while it is
+ *  sold, else monthly at list), parsed by the page's withSubTerms. */
+const termSub = (sub: RawSub, term: number, next: number | null = null, sold?: readonly TermRule[]): RawSub => {
+  const rules = sold ?? rulesOf(sub.plan_id);
+  const price = sub.plan?.price_cents_per_month ?? 0;
+  const want = next ?? term;
+  const rule = rules.find((r) => r[0] === want);
+  const renewal = rule ? { ...termView(price, rule), falls_back_to_monthly: false } : { ...termView(price, [1]), falls_back_to_monthly: want > 1 };
+  return withSubTerms({
+    ...sub,
+    billing_term_months: term,
+    next_billing_term_months: next,
+    renewal: ['terminated', 'host_wiped', 'wiping', 'delivery_failed'].includes(sub.state) ? null : renewal,
+    plan: { ...sub.plan, billing_terms: rules.map((r) => termView(price, r)) },
+  } as RawSub);
+};
+/** The subscriptions with terms: n12 yearly, fra-7 (held) monthly, Singapore M monthly with a switch to yearly
+ *  scheduled, the new one monthly. */
+const TERM_SUBS: RawSub[] = [termSub(SUBS[0]!, 12), termSub(SUBS[1]!, 1), termSub({ ...SUBS[2]!, auto_renew: true }, 1, 12), termSub(SUBS[3]!, 1)];
+/** n12 on yearly billing whose plan no longer sells it: the next renewal falls back to monthly. */
+const FALLBACK_SUBS: RawSub[] = [termSub(SUBS[0]!, 12, null, [[1]]), ...TERM_SUBS.slice(1)];
+
+/** The API's buy quote for one plan, term and price (GET /subserver-plans/quote): what quote.buyTerms holds. */
+const buyQuoteRaw = (p: RawPlan, rule: TermRule) => {
+  const v = termView(p.price_cents_per_month, rule);
+  return {
+    action: 'purchase',
+    plan_id: p.id,
+    price_cents_per_month: p.price_cents_per_month,
+    ...v,
+    paid_through: isoMonths(rule[0]),
+    cap: null,
+    available: true,
+    region: { region: 'de-fra', country: 'DE', city: 'Frankfurt' },
+  };
+};
+const buyTerms = (p: RawPlan) => Object.fromEntries(rulesOf(p.id).map((r) => [String(r[0]), buyQuoteRaw(p, r)]));
+/** The API's switch quotes for one subscription, by term (GET /subserver-subscriptions/:id/quote?action=switch). */
+const switchQuotes = (sub: RawSub) => {
+  const price = sub.plan?.price_cents_per_month ?? 0;
+  const terms = [1, ...rulesOf(sub.plan_id).map((r) => r[0])];
+  return Object.fromEntries(
+    [...new Set(terms)].map((m) => {
+      const { charge_cents: renewal, ...v } = termView(price, rulesOf(sub.plan_id).find((r) => r[0] === m) ?? [m]);
+      return [
+        String(m),
+        {
+          action: 'switch',
+          subscription_id: sub.id,
+          plan_id: sub.plan_id,
+          ...v,
+          charge_cents: 0,
+          renewal_charge_cents: renewal,
+          price_cents_per_month: price,
+          paid_through: sub.paid_through,
+          next_paid_through: sub.paid_through ? isoMonths(m, sub.paid_through) : null,
+        },
+      ];
+    }),
+  );
+};
+/** The states of the billing-term shots and tests: the plans with terms, the subscriptions with terms, and the quotes. */
+const termsState = (over: FixtureState = {}): FixtureState =>
+  only({
+    plans: { data: TERM_PLANS },
+    subs: { data: { subs: TERM_SUBS, partial: null } },
+    'quote.buyTerms': { data: buyTerms(P_SMALL) },
+    switchQuotes: { data: switchQuotes(TERM_SUBS[0]!) },
+    ...over,
+  });
+
 const retStates: Record<string, ReturnState | null> = {
   'return-received': { state: 'received' },
   'return-processing': { state: 'processing' },
@@ -474,11 +593,18 @@ const retStates: Record<string, ReturnState | null> = {
  */
 function withServers(own: Readonly<Record<string, FixtureState>>, ownDefault: string): Record<string, FixtureState> {
   const keyed = (st: FixtureState): FixtureState => Object.fromEntries(Object.entries(st).filter(([k]) => k !== 'rules').map(([k, v]) => [`servers.${k}`, v]));
-  const join = (page: FixtureState, sv: FixtureState): FixtureState => ({ ...page, ...keyed(sv), rules: [...(sv.rules ?? []), ...(page.rules ?? [])] });
+  // One identity read serves both views (servers.account): a Billing state's own identity answers it, unless the Bare
+  // metal state sets its account itself.
+  const join = (page: FixtureState, sv: FixtureState, svOwnAccount: boolean): FixtureState => {
+    const { identity, ...rest } = page;
+    const out = { ...rest, ...keyed(sv), rules: [...(sv.rules ?? []), ...(page.rules ?? [])] } as FixtureState & Record<string, unknown>;
+    if (identity !== undefined && !svOwnAccount) out['servers.account'] = identity;
+    return out;
+  };
   const svDefault = servers.states[servers.default] as FixtureState;
   const out: Record<string, FixtureState> = {};
-  for (const [k, st] of Object.entries(own)) out[k] = join(st, svDefault);
-  for (const [k, st] of Object.entries(servers.states)) out[`servers-${k}`] = join(own[ownDefault] as FixtureState, st as FixtureState);
+  for (const [k, st] of Object.entries(own)) out[k] = join(st, svDefault, false);
+  for (const [k, st] of Object.entries(servers.states)) out[`servers-${k}`] = join(own[ownDefault] as FixtureState, st as FixtureState, (st as FixtureState & { account?: unknown }).account !== svDefault.account);
   return out;
 }
 
@@ -486,6 +612,48 @@ export default defineFixtures({
   default: 'many',
   states: withServers({
     many: base,
+    // Billing terms: the plans with a term row (offers that differ: the help counts the plans), the same offer on every
+    // plan (the help states it), one term only (no row); the subscriptions' terms and renewals; Change billing term.
+    'plans-terms': termsState(),
+    'plans-terms-same': termsState({ plans: { data: SAME_PLANS } }),
+    'plans-one-term': termsState({ plans: { data: ONE_PLANS } }),
+    // What the plans are for: an account with its free server only (Upgrade a server waits for a paid one), and one with
+    // one paid server that can upgrade (n12; fra-7 is held). plans-terms has two (n12 and Singapore M).
+    'plans-free-only': termsState({ subs: { data: { subs: [], partial: null } } }),
+    'plans-one-server': termsState({ subs: { data: { subs: [TERM_SUBS[0]!, TERM_SUBS[1]!], partial: null } } }),
+    'checkout-terms-medium': termsState({ 'quote.buyTerms': { data: buyTerms(P_MEDIUM) } }),
+    // A wallet that covers the yearly charge, so Confirm is open and the refusal is the confirm's own answer.
+    'checkout-term-refused': termsState({
+      'quote.buy': { data: q({ ...quoteBuy, balanceCents: 50000, lines: [...quoteBuy.lines.filter((l) => l.label !== 'buy.wallet'), { label: 'buy.wallet', cents: 50000 }] }) },
+      confirm: { outcome: 'failed', code: 'BILLING_TERM_NOT_AVAILABLE' },
+    }),
+    // n12 (Small, yearly) upgrading to Large, which sells monthly billing only (Medium sells yearly, as its buy shots
+    // show): the yearly rate runs to n12's paid-through date, then Large renews monthly at its own price.
+    'checkout-upgrade-fallback': termsState({
+      'quote.upgrade': {
+        data: q({
+          ...quoteUpgrade,
+          chargeCents: 1720,
+          lines: [
+            { label: 'co.upgradeDifference', cents: 1720 },
+            { label: 'buy.chargeNow', cents: 1720, strong: true },
+            { label: 'buy.wallet', cents: 4250 },
+          ],
+          notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$59.00' }) }],
+          // The fall back to monthly is a warning, first (attemptQuote puts it there).
+          warnings: [{ k: 'up.fallbackMonthlyYearly', v: dated(() => iso(11), { charge: '$59.00' }) }, ...quoteUpgrade.warnings],
+        }),
+      },
+    }),
+    'checkout-pay-term': termsState({
+      subs: { data: { subs: [TERM_SUBS[0]!, termSub(SUBS[1]!, 12), ...TERM_SUBS.slice(2)], partial: null } },
+      'quote.pay': { data: q({ ...quotePay, notes: [...quotePay.notes, { k: 'subs.payMonthly', v: { count: 12 } }] }) },
+    }),
+    'subs-terms': termsState(),
+    'subs-terms-fallback': termsState({ subs: { data: { subs: FALLBACK_SUBS, partial: null } } }),
+    'term-switch-scheduled': termsState({ switchQuotes: { data: switchQuotes(TERM_SUBS[2]!) } }),
+    'term-switch-unknown': termsState({ billingTerm: { outcome: 'pending' } }),
+    'term-switch-gone': termsState({ billingTerm: { outcome: 'failed', code: 'BILLING_TERM_NOT_AVAILABLE' } }),
     // the page
     empty: only({
       subs: { data: { subs: [], partial: null } },
@@ -570,12 +738,16 @@ export default defineFixtures({
     // Plans: the ?sub= server's states and the catalogue's, one at a time.
     'plans-subs-pending': only({ subs: { pending: true } }),
     'plans-subs-error': only({ subs: { error: 'server' } }),
+    // Paid servers, none of which can upgrade now (fra-7 is held, the new one is being set up).
+    'plans-none-active': only({ subs: { data: { subs: [SUBS[1]!, SUBS[3]!], partial: null } } }),
     'plans-sub-held': only({ subs: { data: { subs: [{ ...SUBS[0]!, state: 'held', delete_at: iso(6) }, ...SUBS.slice(1)], partial: null } } }),
+    // The link's server is held and no other server can upgrade: the way on is Buy a new server alone.
+    'plans-sub-held-only': only({ subs: { data: { subs: [{ ...SUBS[0]!, state: 'held', delete_at: iso(6) }], partial: null } } }),
     // n12's own record says $10 while its catalogue version is $12: the columns use the catalogue's.
     'plans-own-terms': only({ subs: { data: { subs: [{ ...SUBS[0]!, plan: { ...terms(PLUS), price_cents_per_month: 1000 } }, ...SUBS.slice(1)], partial: null } } }),
     // n12's version is no longer on sale (its own record still has a price): no monthly difference is said.
     'plans-own-gone': only({ subs: { data: { subs: [{ ...SUBS[0]!, plan_id: 'plan-plus-v1' }, ...SUBS.slice(1)], partial: null } } }),
-    // "Plans for" with long server names (hostLabel keeps 80 characters): still a radio group at 390 px, wrapped in place.
+    // Long server names (hostLabel keeps 80 characters): the choice cards and the server choice stay inside 390 px.
     'plans-long-names': only({
       subs: {
         data: {

@@ -10,14 +10,14 @@
 On atlas ▾             │  │ Main code                                                                                │█
  Programs              │  │ Given when you joined. It stays with your account, can't be retired, and doesn't count   │█
  Schedules             │  │ toward your own codes.                                                                   │█
- Scripts               │  │                                                                                          │█
+ Scripts               │  │                                                                                          │▀
  Logs                  │  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗            ⧉ Copy link │
  Tunnels               │  │                                                                                          │
- Notes                 │  │                                                                                          │
- AI                    │  │ Your own codes                                                                           │
- VMs                   │  │ 0 of 3 active · 2 more can be made now                                                   │
-                       │  │                                                                                          │
-Account                │  │ maya-builds  Your own  ! Blocked  This code was blocked and no longer works.             │
+ Notes                 │  │ Your own codes                                                                           │
+ AI                    │  │ 0 of 3 active · 2 more can be made now                                                   │
+ VMs                   │  │                                                                                          │
+                       │  │ maya-builds  Your own  ! Blocked  This code was blocked and no longer works.             │
+Account                │  │                                                                                          │
  Plans & Billing       │  │ New code                                                                                 │
 ▌Referrals             │  │ │ ______________________________________________________________________________________ │
  Keys and tokens       │  │                                                                                          │
@@ -27,8 +27,7 @@ Account                │  │ maya-builds  Your own  ! Blocked  This code was 
                        │  │ offers, or are offensive, are refused.                                                   │
  + Rent servers        │  │ Code rules ⇗                                                                             │
  Guide                 │  │                                                                                          │
- Support               │  │                                                                                          │
-                       │  │ Share material                                                                           │
+ Support               │  │ Share material                                                                           │
                        │  │ Logos, banners and text you can use when you share Hoody.                                │
                        │  │                                                                                          │
                        │  │ Media kit ⇗                                                                              │
@@ -37,4 +36,5 @@ Account                │  │ maya-builds  Your own  ! Blocked  This code was 
                        │  │ the browser for up to 7 days, or until someone signs in. An earlier remembered code      │
                        │  │ stays; one typed at signup replaces it. A retired or blocked code refers no one, and     │
                        │  │ none of your codes does while your account isn't earning; the Program rules list the     │
+                       │  │ other exceptions.                                                                        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

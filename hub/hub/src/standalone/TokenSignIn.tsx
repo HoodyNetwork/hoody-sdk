@@ -101,8 +101,9 @@ export function TokenSignIn({
   const gen = useRef(0);
   useEffect(() => () => { gen.current++; }, []);
   // While a check is out the kit Form locks its field and button (disabled), so the focus falls to <body>. A refusal
-  // hands it back to the field to fix: the realm ID for a realm refusal, else the key (the kit SecretInput has no
-  // focusOnError or input ref, so its box is reached through a wrapper).
+  // hands it back to the field to fix: the realm ID for a realm refusal, else the key. The kit SecretInput's
+  // focusOnError moves the focus only when its error first appears (never on a second refusal with the same words) and
+  // knows nothing of the realm field, and it has no input ref, so its box is reached through a wrapper.
   const keyBox = useRef<HTMLDivElement>(null);
   const realmInput = useRef<HTMLInputElement>(null);
   // On the realm pick no key field is shown: a refusal there hands the focus to the pick's Select, unless the person is
@@ -172,6 +173,13 @@ export function TokenSignIn({
     const r = await checkToken(g, { text, realm: needRealm ? realm : "" }, () => mine === gen.current);
     if (mine === gen.current) settle(r);
   };
+  // The pick is no Form: its Select and Realm ID stay editable while its check is out. A change there drops that
+  // check (its answer is for an earlier choice), so a confirm card only ever names the choice on screen.
+  const editPick = (): void => {
+    if (!busy) return;
+    gen.current++;
+    setBusy(false);
+  };
   const pick = async (): Promise<void> => {
     if (!g || busy || !choice) return;
     const { c, picked } = choice;
@@ -212,7 +220,7 @@ export function TokenSignIn({
       label={t("key.realm")}
       description={t("key.realmDescription")}
       value={realm}
-      onChange={setRealm}
+      onChange={(v) => { editPick(); setRealm(v); }}
       mono
       spellCheck="false"
       autoComplete="off"
@@ -301,7 +309,7 @@ export function TokenSignIn({
                   ]
             }
             value={choice.picked || undefined}
-            onChange={(v) => setChoice({ ...choice, picked: v })}
+            onChange={(v) => { editPick(); setChoice({ ...choice, picked: v }); }}
             errorMessage={errorText}
             triggerRef={pickTrigger}
           />
@@ -316,9 +324,12 @@ export function TokenSignIn({
                 onPress: () => {
                   void pick();
                 },
-                ...(choice.picked
-                  ? {}
-                  : { disabledReason: t("key.pick.first") }),
+                // "One realm" with no ID typed: Continue says what is missing instead of doing nothing.
+                ...(!choice.picked
+                  ? { disabledReason: t("key.pick.first") }
+                  : choice.picked === "one" && !realm.trim()
+                    ? { disabledReason: t("key.pick.realmFirst") }
+                    : {}),
               },
               {
                 id: "key-cancel",
@@ -349,6 +360,7 @@ export function TokenSignIn({
             </div>
             {needRealm && realmField}
             <Button
+              className={s.hit}
               variant="primary"
               fullWidth
               type="submit"

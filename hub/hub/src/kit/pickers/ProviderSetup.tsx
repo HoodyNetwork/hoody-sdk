@@ -15,7 +15,13 @@
 //   - OpenRouter's own sign-in (when the agent lists `signin` for it): OpenRouterSetup, the same rules.
 //   - A custom endpoint's key (`endpoint`) goes only with the definition revision the step read when it opened,
 //     and only while the step's attempt and the context it opened in hold (endpointRev.tsx).
-// Creating a custom endpoint, and Claude Code, happen on the AI page: callers link there.
+//   - The Claude plan (Anthropic, when the caller says the computer's agent lists Claude Code: `plan`): "Use your Claude
+//     plan" beside "Use an API key", in the AI page's connect drawer's words. The plan is Claude Code's own sign-in, set
+//     up on the AI page, so this way sends nothing and holds nothing: it says where a Claude plan works and offers the
+//     caller's way there (the plan's `go` callback: the connect drawer at Anthropic's plan step), or names the place when the caller has
+//     none. `plan.use` is the caller's: 'here' when its list takes Claude Code's models (the step opens on the plan),
+//     'elsewhere' when it does not (the step opens on the key, the way that works in that list).
+// Creating a custom endpoint happens on the AI page: callers link there.
 import { providers } from '@core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
@@ -23,11 +29,14 @@ import { Form, FormFooter, RadioGroup, SecretField, SecretInput } from '../forms
 import { useOutcome, usePendingToast } from '../forms/Outcome';
 import type { OutcomeLike } from '../outcome';
 import { openOutside } from '../states/openOutside';
+import { Stack, Row } from '../layouts/Stack';
+import { Notice } from '../states/Band';
 import { EmptyState, ErrorState, OutcomeBanner } from '../states/States';
 import { showToast } from '../states/Toast';
 import { EndpointRevNote, useEndpointRev } from './endpointRev';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { OpenRouterSetup } from './OpenRouterSetup';
+import { PLAN_PROVIDER } from './modelViews';
 import { leaveSignIn } from './signinLeave';
 import { useStrings } from '../strings';
 import strings from './ProviderSetup.strings.en.json';
@@ -46,6 +55,17 @@ const notHeld = (r: SaveResult): r is { state: 'held' } | { state: 'not_held' } 
 
 export type Connected = { how: 'valid' | 'inconclusive' | 'untested' | 'saved' | 'signin' };
 
+/** The Claude plan beside Anthropic's key (see the header). */
+export interface PlanWay {
+  /** 'here': this list takes Claude Code's models. 'helpers': a Bot's own model does not, its helpers can run in Claude Code
+   *  (the Bot's settings, Helpers). 'elsewhere': the plan works only for chats that Claude Code runs. */
+  use: 'here' | 'helpers' | 'elsewhere';
+  /** Open the plan's setup (the AI page's connect drawer at Anthropic's plan step); null when the caller has no way there. */
+  go: (() => void) | null;
+  /** The caller is saving: `go` waits. */
+  locked?: boolean;
+}
+
 export interface ProviderSetupProps {
   api: Api;
   env: Env;
@@ -59,6 +79,8 @@ export interface ProviderSetupProps {
   signin?: boolean;
   /** A custom endpoint: the step reads its definition revision and sends the key only with it. */
   endpoint?: boolean;
+  /** The computer's agent lists Claude Code: "Use your Claude plan" is offered beside the key (anthropic only). */
+  plan?: PlanWay;
   /** The computer `api` sends to (its project and container id): a key save is held on the provider's credential there.
    *  Required, so no caller forgets it; `null` (no computer known) sends no key (nothing could be held), a sign-in does
    *  not need it. */
@@ -70,7 +92,7 @@ export interface ProviderSetupProps {
   /** Leave the step (a cancelled sign-in, or Back). */
   onBack?: () => void;
   /** Told whether the key step's send is in flight or its outcome is unknown ("may have been saved"), and false when
-   *  the key step goes. While it is true the caller keeps this step: no Back, and the same kind of setup (C9). */
+   *  the key step goes. While it is true the caller keeps this step: no Back, and the same kind of setup. */
   onLock?: (locked: boolean) => void;
 }
 
@@ -82,28 +104,35 @@ export function ProviderSetup(p: ProviderSetupProps) {
   // openrouter (`signin` listed). Every other provider, or an agent that lists neither, gets the key alone.
   const gpt = p.device === true && p.providerId === 'openai';
   const or = p.signin === true && p.providerId === 'openrouter';
+  // The Claude plan, Anthropic's second way: offered only where the caller says the agent lists Claude Code.
+  const cc = p.plan && p.providerId === PLAN_PROVIDER ? p.plan : null;
   // `how` keeps its first value: when the version read lands late and a sign-in appears, a person already on the key
-  // stays there, with the choice shown above it.
-  const [how, setHow] = useState<'sign' | 'key'>(gpt || or ? 'sign' : 'key');
+  // stays there, with the choice shown above it. The plan is the first choice only where the caller's list can use it.
+  const [how, setHow] = useState<'sign' | 'key'>(gpt || or || cc?.use === 'here' ? 'sign' : 'key');
   // Without a sign-in the key step shows, and it stays the choice when the sign-in comes back: whatever was typed or
   // sent there stays in place.
-  if (!gpt && !or && how !== 'key') setHow('key');
+  if (!gpt && !or && !cc && how !== 'key') setHow('key');
+  const here = p.computer || t('ps.thisComputer');
   // The key step's send is in flight or its outcome is unknown: the choice waits, since leaving the key step would
-  // drop that answer (C9).
+  // drop that answer.
   const [keyLocked, setKeyLocked] = useState(false);
   // One tree whether or not a sign-in is offered, so KeySetup keeps its place when `device`/`signin` arrive: a remount
-  // would drop the typed key and the answer of a save in flight (C9).
+  // would drop the typed key and the answer of a save in flight.
   return (
     <div className={s.stack}>
-      {(gpt || or) && (
+      {(gpt || or || cc) && (
         <RadioGroup
-          label={t('ps.how', { provider: p.providerLabel })}
+          label={cc ? t('ps.how.planQ', { computer: here }) : t('ps.how', { provider: p.providerLabel })}
           value={how}
           onChange={setHow}
           isDisabled={keyLocked}
           options={[
-            gpt ? { value: 'sign' as const, label: t('ps.how.gpt'), description: t('ps.how.gptHint') } : { value: 'sign' as const, label: t('ps.how.or'), description: t('ps.how.orHint') },
-            { value: 'key' as const, label: t('ps.how.key'), description: t(gpt ? 'ps.how.keyHint' : 'ps.how.keyHintOr') },
+            cc
+              ? { value: 'sign' as const, label: t('ps.how.plan'), description: t('ps.how.planHint', { computer: here }) }
+              : gpt
+                ? { value: 'sign' as const, label: t('ps.how.gpt'), description: t('ps.how.gptHint') }
+                : { value: 'sign' as const, label: t('ps.how.or'), description: t('ps.how.orHint') },
+            { value: 'key' as const, label: t('ps.how.key'), description: t(cc ? 'ps.how.keyHintPlan' : gpt ? 'ps.how.keyHint' : 'ps.how.keyHintOr') },
           ]}
         />
       )}
@@ -116,12 +145,38 @@ export function ProviderSetup(p: ProviderSetupProps) {
             p.onLock?.(l);
           }}
         />
+      ) : cc ? (
+        <ClaudePlanWay plan={cc} computer={here} />
       ) : gpt ? (
         <ChatGptSetup {...p} onBack={() => setHow('key')} />
       ) : (
         <OpenRouterSetup api={p.api} env={p.env} failedText={p.failedText} onSigned={() => p.onConnected({ how: 'signin' })} onBack={() => setHow('key')} />
       )}
     </div>
+  );
+}
+
+/**
+ * "Use your Claude plan" in a model chooser: where the plan works, and the way to its setup. It reads and sends nothing
+ * (Claude Code's state, install and sign-in are the AI page's), so there is no outcome to hold and nothing to cancel on
+ * leaving. Without a way there (`go` null) it names the place instead of drawing a button that could not go.
+ */
+function ClaudePlanWay({ plan, computer }: { plan: PlanWay; computer: string }) {
+  const t = useStrings(strings);
+  // One sentence that stays (a Notice: it is no state that comes and goes): where the plan works, then the place of its
+  // setup when there is no way there, then the way that works for this list.
+  const words = [t(plan.use === 'here' ? 'plan.here' : plan.use === 'helpers' ? 'plan.helpers' : 'plan.elsewhere', { computer }), plan.go ? null : t('plan.where'), plan.use === 'here' ? null : t('plan.keyHere')];
+  return (
+    <Stack gap={3}>
+      <Notice>{words.filter((w) => w !== null).join(' ')}</Notice>
+      {plan.go && (
+        <Row>
+          <Button variant={plan.use === 'here' ? 'primary' : 'secondary'} isDisabled={plan.locked === true} onPress={plan.go}>
+            {t('plan.go')}
+          </Button>
+        </Row>
+      )}
+    </Stack>
   );
 }
 
@@ -138,7 +193,7 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
   const [checking, setChecking] = useState(false);
   // "Stop tracking this save" asks first, for the save shown when it was pressed (its number): a newer save closes it.
   const [askStop, setAskStop] = useState<number | null>(null);
-  // The send in flight, one object per send: if the step goes before it answers, its outcome is unknown (C9), never
+  // The send in flight, one object per send: if the step goes before it answers, its outcome is unknown, never
   // failed or dropped.
   const [inFlight, setInFlight] = useState<OutcomeLike | null>(null);
   const live = useRef(true);
@@ -480,7 +535,7 @@ export function ChatGptSetup({ api, env, failedText, onConnected, onBack }: Omit
     if (res.state === 'stopped' || res.state === 'stale') return;
     job.current = null;
     // The job ending may be a finished sign-in (done in another tab): read the login before showing an end.
-    // C9: only a login new since the start is a sign-in (finish's rule), and only a login read as signed out is the end;
+    // Only a login new since the start is a sign-in (finish's rule), and only a login read as signed out is the end;
     // an unreadable login, or one stored when the attempt began or whose start was never read, may have gone through.
     if (res.state === 'expired' || res.state === 'gone') {
       const r2 = await providers.signedIn(api);

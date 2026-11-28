@@ -31,6 +31,8 @@ export type Notice = NotificationRow;
 export type Box = 'unread' | 'archive';
 
 export interface NoticePage {
+  /** The box the read asked for (a list answer does not name it: each box's read stamps its own). */
+  box: Box;
   rows: Notice[];
   /** All the account holds in this box. */
   total: number;
@@ -61,24 +63,49 @@ export const routes = {
 
 type ListWire = { data?: unknown[]; pagination?: { total?: unknown } };
 
-const listQ = defineQuery<ListWire, NoticePage, Box>(routes.list, {
-  input: (box) => ({
-    query: {
-      [box === 'unread' ? 'unread_only' : 'read_only']: 'true',
-      limit: LIST_LIMIT,
-      page: 1,
+/** One read per box, each of its one fixed input: its select stamps the box on the page (the answer does not name
+ *  it), and its read-back (`readBack: 'own'`) re-reads and judges only that box, so a proof knows which box an answer
+ *  is. Same route, same keys as one read with the box as its input. */
+function boxRead(box: Box) {
+  return defineQuery<ListWire, NoticePage>(routes.list, {
+    input: () => ({
+      query: {
+        [box === 'unread' ? 'unread_only' : 'read_only']: 'true',
+        limit: LIST_LIMIT,
+        page: 1,
+      },
+    }),
+    select: (r) => {
+      const page = parseNoticeList(r, box);
+      // A 200 without its list, a row without its id or with a read flag the box cannot hold, a repeated id or a count below the rows is not an
+      // empty or complete box: the read fails, so absence from it never proves a mark-read (markReadProves, markAllProves).
+      if (!page) throw new Error('notifications list: unreadable');
+      return page;
     },
-  }),
-  select: (r) => {
-    const rows = (Array.isArray(r?.data) ? r.data : []).map(notificationRow);
-    const total = typeof r?.pagination?.total === 'number' ? r.pagination.total : rows.length;
-    return { rows, total: Math.max(total, rows.length) };
-  },
-});
+    readBack: 'own',
+  });
+}
+const listQ = { unread: boxRead('unread'), archive: boxRead('archive') } as const;
+
+/** One list answer of `box`: `data` an array of rows that each name their id (once) and a read state that fits the
+ *  box (unread rows in Unread, read rows in Archive), and `pagination.total` a whole count no smaller than the rows.
+ *  Null for anything else. */
+export function parseNoticeList(r: unknown, box: Box): NoticePage | null {
+  const w = (r && typeof r === 'object' ? r : null) as ListWire | null;
+  const total = w?.pagination?.total;
+  if (!w || !Array.isArray(w.data) || typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) return null;
+  const read = box === 'archive';
+  const ok = w.data.every((x) => !!x && typeof x === 'object' && typeof (x as { id?: unknown }).id === 'string' && (x as { id: string }).id !== '' && (x as { is_read?: unknown }).is_read === read);
+  if (!ok) return null;
+  const rows = w.data.map(notificationRow);
+  // Contradictions: one notice twice, a row the box cannot hold (its read state), or more rows than the box holds.
+  if (new Set(rows.map((n) => n.id)).size !== rows.length || total < rows.length) return null;
+  return { box, rows, total };
+}
 
 /** One box of the inbox, newest first. `data` is undefined while loading. */
 export function useNotices(box: Box) {
-  return listQ.use(box);
+  return listQ[box].use();
 }
 
 /** How many notices are unread now (the Inbox tab's count). */
@@ -91,9 +118,10 @@ export function useUnreadCount(): number | undefined {
 export const READ_LOCK = 'notifications.read';
 const markReadM = defineMutation<{ id: string }>(routes.markRead, {
   input: (v) => ({ params: { id: v.id } }),
-  reads: [listQ],
+  reads: [listQ.unread, listQ.archive],
   lock: READ_LOCK,
   lockKey: (v) => ({ id: v.id }),
+  // The unread box (answers[0]) and the archive (answers[1]): markReadProves reads each as its own box.
   proves: markReadProves,
 });
 
@@ -121,7 +149,8 @@ export function useReadHolds(): ReadonlyMap<string, string> {
 export const READ_ALL_LOCK = 'notifications.readAll';
 const markAllM = defineMutation<{ ids: readonly string[] | null }>(routes.markAllRead, {
   input: () => ({}),
-  reads: [listQ],
+  // The unread box only (answers[0]): markAllProves.
+  reads: [listQ.unread],
   lock: READ_ALL_LOCK,
   lockKey: () => ({}),
   identity: (v) => ({ ids: v.ids }),
@@ -199,7 +228,13 @@ export function useMarkAllRead(): ChangeHook<[]> & { forget: (holds: readonly st
     run,
     running: m.running,
     outcome: m.outcome,
-    readBack: () => markAllM.readBack(),
+    // Unread alone is the proof; once it proves the change, the archive is read again too (the notices moved there),
+    // so a mounted Archive never shows the old, empty box beside an empty Unread.
+    readBack: async () => {
+      const ok = await markAllM.readBack();
+      if (ok) await listQ.archive.refresh();
+      return ok;
+    },
     // Each hold that was shown; true when any of them freed its send.
     forget: async (holds) => {
       let any = false;

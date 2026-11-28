@@ -1,6 +1,6 @@
 // A wrapping row's `gap` is the space between items along the line, not between wrapped lines: a row of actions that
-// wraps at a narrow width keeps its lines together (a `gap={2}` row used to leave two blank rows between them, as in a
-// code row whose action wrapped under its link). `gapY` still sets a gap between wrapped lines when one is wanted.
+// wraps at a narrow width keeps its lines together (a `gap={2}` row leaves no blank rows between them, as in a code row
+// whose action wraps under its link). `gapY` sets a gap between wrapped lines when one is wanted.
 import { expect, test } from 'bun:test';
 import { drawTest } from './testing';
 import { Box, FocusRoot, Text } from './index';

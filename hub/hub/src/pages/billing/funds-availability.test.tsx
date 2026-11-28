@@ -1,5 +1,5 @@
 // Vitest: what Add funds says for each answer of GET /wallet/payment-availability, on a live page (real core, the real
-// read; only the provider navigation is observed). C9: an answer that is not known is never shown as "none":
+// read; only the provider navigation is observed). an answer that is not known is never shown as "none":
 //   - a failed read (server error, refusal, lost connection) shows the read error with a retry;
 //   - a 200 that does not carry the two providers (a gateway page, an empty object) is not an answer: same error;
 //   - both providers answered "not enabled" is an answer: the page says funds are switched off and offers Check again,

@@ -452,7 +452,8 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
     if (step !== 0 && e.altKey && e.shiftKey && edit.onMove) {
       e.preventDefault();
       e.stopPropagation();
-      move(id, indexOf(id) + step);
+      // The arrow names a side of the screen: right to left, the tab on the left is the next one.
+      move(id, indexOf(id) + (getComputedStyle(e.currentTarget).direction === 'rtl' ? -step : step));
     } else if (e.key === 'F2' && edit.onRename) {
       e.preventDefault();
       e.stopPropagation();
@@ -542,12 +543,17 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
     if (id === undefined) return [];
     const i = indexOf(id);
     const own = edit?.menu?.(id) ?? [];
+    // Left and right are sides of the screen. Right to left, the tab on the left is the next one, and the kit Icon
+    // mirrors an arrow, so the other arrow is the one drawn pointing left.
+    const rtl = barRef.current !== null && getComputedStyle(barRef.current).direction === 'rtl';
+    const [toLeft, toRight] = rtl ? [i + 1, i - 1] : [i - 1, i + 1];
+    const outside = (to: number) => to < 0 || to > items.length - 1;
     return [
       ...(edit?.onRename ? [{ id: 'tabs.rename', label: t('tabs.rename'), icon: 'pen' as const, shortcut: 'F2', isDisabled: !enabled(id), onAction: () => afterMenu(() => startRename(id)) }] : []),
       ...(edit?.onMove
         ? [
-            { id: 'tabs.left', label: t('tabs.moveLeft'), icon: 'arrow-left' as const, shortcut: 'Alt+Shift+←', isDisabled: i <= 0, onAction: () => move(id, i - 1) },
-            { id: 'tabs.right', label: t('tabs.moveRight'), icon: 'arrow-right' as const, shortcut: 'Alt+Shift+→', isDisabled: i >= items.length - 1, onAction: () => move(id, i + 1) },
+            { id: 'tabs.left', label: t('tabs.moveLeft'), icon: rtl ? ('arrow-right' as const) : ('arrow-left' as const), shortcut: 'Alt+Shift+←', isDisabled: outside(toLeft), onAction: () => move(id, toLeft) },
+            { id: 'tabs.right', label: t('tabs.moveRight'), icon: rtl ? ('arrow-left' as const) : ('arrow-right' as const), shortcut: 'Alt+Shift+→', isDisabled: outside(toRight), onAction: () => move(id, toRight) },
           ]
         : []),
       ...(own.length > 0 ? ['-' as const, ...own] : []),

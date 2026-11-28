@@ -11,13 +11,14 @@
 // parts/Main.tsx). Every other route not built yet replaces itself with /ai/models.
 import { computerHandle, useCurrentComputer } from '@core';
 import {
-  DetailPage, Skeleton, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath,
+  DetailPage, Skeleton, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
 } from '@kit';
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import type { AgentsViewProps } from './agents/AgentsView';
+import { lazy, Suspense, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { chatLink, links } from './links';
 import { ChatsHome } from './parts/Main';
 import { Conversation } from './parts/Conversation';
-import { AiLayout, type AiDest } from './parts/Pane';
+import { AiLayout, useAiPause, type AiDest } from './parts/Pane';
 import { keyOf } from './parts/chats.logic';
 import strings from './strings.en.json';
 import ModelsView from './view';
@@ -144,6 +145,22 @@ function Screen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | 'chat
   );
 }
 
+/** Agents with the computer's pause, from the layout's one pause store (the pane foot's), held and followed only while
+ *  Agents shows (kit useHoldPause / usePauseView). Unknown (no store, or not read yet) is not paused: Agents then offers
+ *  Reset and Delete, and a paused agent still refuses them. */
+function AgentsScreen(p: Omit<AgentsViewProps, 'paused'>) {
+  return <AgentsView {...p} paused={useAgentsPaused(useAiPause())} />;
+}
+const NO_SUB = (): (() => void) => () => {};
+const NO_VIEW = (): PauseView | null => null;
+/** The same hold and read as kit useHoldPause + usePauseView, for a store that may be absent (one Agents element, so
+ *  the agents screen renders in one place whether or not the layout has a store). */
+function useAgentsPaused(store: PauseStore | null): boolean {
+  useEffect(() => store?.hold(), [store]);
+  const view = useSyncExternalStore(store ? store.subscribe : NO_SUB, store ? store.view : NO_VIEW, store ? store.view : NO_VIEW);
+  return view?.state?.paused === true;
+}
+
 function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | 'chat' | 'models'>; parts: readonly string[] }) {
   const t = useStrings(strings);
   const computer = useShownComputer();
@@ -156,7 +173,8 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
     case 'agents':
       // The chosen agent is the route's: Back and reload keep it.
       return (
-        <AgentsView
+        // Reset and Delete are off while the computer's agents are paused (agents/Source.tsx).
+        <AgentsScreen
           selected={parts[1] ?? null}
           onSelect={(name) => go(links.agent(name))}
           // A deleted agent leaves its route: the index, replacing the gone entry so Back skips it.
@@ -174,7 +192,8 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
     case 'workflows':
       return <Workflows computer={computer.name} chatHref={chatHref} />;
     case 'loops':
-      return <LoopsList computer={computer.name} chatHref={chatHref} />;
+      // Keyed by the computer: a switch closes the new-loop drawer, so no pick or draft of the old computer's reaches the new one.
+      return <LoopsList key={computer.link ? `${computer.link.project_id}\u0000${computer.link.id}` : ''} computer={computer.name} chatHref={chatHref} />;
     case 'todos':
       return <TodosList computer={computer.name} />;
     case 'folder':

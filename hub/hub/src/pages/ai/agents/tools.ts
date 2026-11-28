@@ -17,7 +17,7 @@ export interface CatalogTool {
 const TOOL = /^[a-z0-9][a-z0-9_]*$/;
 
 /** The catalogue of a GET /tools answer ({items, meta.total}), in the agent's order; null when the answer is malformed or
- *  not the whole catalogue (C9: a short or odd answer never reads as "these are all the tools"). */
+ *  not the whole catalogue (a short or odd answer never reads as "these are all the tools"). */
 export function catalogueOf(body: unknown): CatalogTool[] | null {
   if (!isRecord(body) || !Array.isArray(body.items) || !isRecord(body.meta) || body.meta.total !== body.items.length) return null;
   const out: CatalogTool[] = [];

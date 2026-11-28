@@ -105,11 +105,11 @@ describe('a mount frees by proof only its own send, while no later send moved it
   });
   it('a definition\'s sender is its route, lock and name, never its load order', async () => {
     mode([reply(list, { body: { data: [] } }), reply(start, { status: 502, body: {} })]);
-    const second = defineMutation<{ id: string }>(start, { input: (v) => ({ params: { id: v.id } }), lock: 'fix3.order', name: 'second' });
-    const first = defineMutation<{ id: string }>(start, { input: (v) => ({ params: { id: v.id } }), lock: 'fix3.order', name: 'first' });
+    const second = defineMutation<{ id: string }>(start, { input: (v) => ({ params: { id: v.id } }), lock: 'sender.order', name: 'second' });
+    const first = defineMutation<{ id: string }>(start, { input: (v) => ({ params: { id: v.id } }), lock: 'sender.order', name: 'first' });
     expect((await first.run({ id: 'c1' })).outcome).toBe('pending');
-    const [h] = C.heldChanges('fix3.order');
-    expect(h!.by).toMatch(/@fix3\.order:first$/);
+    const [h] = C.heldChanges('sender.order');
+    expect(h!.by).toMatch(/@sender\.order:first$/);
     expect(first.heldBy(h!)).toBe('self');
     expect(second.heldBy(h!)).toBe('other');
   });

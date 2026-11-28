@@ -17,11 +17,12 @@ import { useFunds } from './parts/Funds';
 import { OpenNotice } from './parts/OpenNotice';
 import { PlansSection } from './parts/PlansSection';
 import { SubscriptionsSection } from './parts/SubscriptionsSection';
+import { TermSwitchDialog } from './parts/TermSwitchDialog';
 import { UsageSection } from './parts/UsageSection';
 import { WalletBand } from './parts/WalletRail';
 import s from './parts/parts.module.css';
 import { type Finding, type Held, NOT_HELD, holdSuspension, suspendedState } from './servers/data';
-import { ServersView } from './servers/View';
+import { ServersView, SuspensionRecheck } from './servers/View';
 import strings from './strings.en.json';
 
 export default function BillingPage() {
@@ -51,10 +52,19 @@ export default function BillingPage() {
     [ctx],
   );
   const servers = found.ctx === ctx ? found : null;
+  // Check status outside Bare metal while a suspension it found is held: its own reads are read again here too
+  // (SuspensionRecheck), since only a full recheck that answers clean lifts that hold.
+  const [rechecking, setRechecking] = useState(false);
+  const endRecheck = useCallback(() => setRechecking(false), []);
+  // A recheck runs only beside this page's banner (Plans, Wallet & usage) while Bare metal's suspension is held: leaving
+  // for Bare metal, a lifted hold or another account ends it, so the banner's Check status never spins for nothing.
   const { banned, rejection } = suspendedState([identity.data?.banned, servers?.banned], [identity.error, servers?.rejection]);
   const plansTitle = useRef<HTMLElement | null>(null);
   const { items } = pageFaq(t);
   const view = viewOf(q.view, hash);
+  useEffect(() => {
+    if (rechecking && (view === 'servers' || !servers?.banned)) setRechecking(false);
+  }, [rechecking, view, servers?.banned]);
 
   // A website "Get" link captured at boot opens the Checkout drawer on the plan it named (a review, never a charge).
   const intentTaken = useRef(false);
@@ -99,7 +109,18 @@ export default function BillingPage() {
   const banner = (
     <>
       <OpenNotice t={t} />
-      {banned && <BannedBand t={t} error={rejection} checking={identity.isFetching} onCheck={() => void identity.refetch()} />}
+      {banned && (
+        <BannedBand
+          t={t}
+          error={rejection}
+          checking={identity.isFetching || (rechecking && !!servers?.banned && view !== 'servers')}
+          onCheck={() => {
+            void identity.refetch();
+            if (servers?.banned) setRechecking(true);
+          }}
+        />
+      )}
+      {rechecking && servers?.banned && <SuspensionRecheck onSuspension={onSuspension} onDone={endRecheck} />}
       <HeldServerBands t={t} banned={banned} />
       <ReturnBand t={t} />
       <HeldTopUpSlot t={t} banned={banned} />
@@ -119,6 +140,9 @@ export default function BillingPage() {
       onPress: () => go(links.funds(view === 'plans' ? undefined : links.view(view))),
       isDisabled: banned,
     },
+    // Add funds stays in the header on a phone too: a floating button would sit over the Subscriptions toolbar and
+    // the plan cards' tops.
+    primaryAsFab: false,
   };
 
   return (
@@ -142,6 +166,7 @@ export default function BillingPage() {
                 want={want}
                 target={upgradeTarget}
                 asked={!q.checkout && q.sub ? q.sub : null}
+                term={typeof q.term === 'string' ? q.term : null}
                 titleRef={(el) => {
                   plansTitle.current = el;
                 }}
@@ -152,6 +177,7 @@ export default function BillingPage() {
       )}
       <FundsDrawer t={t} open={q.sheet === 'funds'} from={q.from} banned={banned} />
       <CheckoutDrawer t={t} banned={banned} />
+      <TermSwitchDialog banned={banned} />
     </>
   );
 }

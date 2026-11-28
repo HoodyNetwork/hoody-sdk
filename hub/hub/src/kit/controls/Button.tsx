@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
   TooltipTriggerStateContext,
 } from 'react-aria-components';
+import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
 import { Icon, PxIcon, type IconName, type PxIconName } from '../icons';
 import { chipGlyph } from './chipGlyph';
 import { useKeyshortcuts } from '../keyshortcuts';
@@ -22,7 +23,7 @@ import { useInButtonStrip } from './ButtonStrip';
 import { useDisabledPressRef } from './disabledPress';
 import { Spinner } from '../states/Spinner';
 import s from './Button.module.css';
-import { type ButtonSize, type ButtonTone, type ButtonVariant, type ChipVariant, type SoftOwn, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, softDisabled, softDisabledProps } from './Button.pure';
+import { type ButtonSize, type ButtonTone, type ButtonVariant, type ChipVariant, type SoftOwn, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, joinDescribedBy, softDisabled, softDisabledProps } from './Button.pure';
 
 // The pure rules live in Button.pure.ts (shared with the terminal); their names stay importable from here.
 export { SOFT_DISABLED_PROPS, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, isChipVariant, softDisabled, softDisabledProps } from './Button.pure';
@@ -285,7 +286,7 @@ export function useReasonTip<T extends HTMLElement>(
  * aria-label, so its description can sit inside.) No wrapper: every control renders this in the same place, so turning on or
  * off never moves the control in the tree, and a TooltipTrigger the caller wraps it in still reaches it.
  */
-export function ReasonTip({ reason, shown, id, open, setOpen, trigger }: { reason: string | undefined; shown: boolean; id: string; open: boolean; setOpen: (open: boolean) => void; trigger: RefObject<Element | null> }) {
+export function ReasonTip({ reason, shown, id, open, setOpen, trigger, placement = 'bottom' }: { reason: string | undefined; shown: boolean; id: string; open: boolean; setOpen: (open: boolean) => void; trigger: RefObject<Element | null>; placement?: 'top' | 'bottom' }) {
   // Enough of a tooltip's state for its overlay. useSoftDisabled opens and closes it; the overlay itself closes it when a
   // scroll moves the control (useOverlayPosition), as it does any tooltip.
   const state = useMemo(() => ({ isOpen: open, shouldSkipAnimation: false, open: noopTip, close: () => setOpen(false) }), [open, setOpen]);
@@ -298,7 +299,7 @@ export function ReasonTip({ reason, shown, id, open, setOpen, trigger }: { reaso
       {/* Its own state and trigger, in place of those of a Tooltip the caller wraps the control in. */}
       <TooltipTriggerStateContext.Provider value={state}>
         <TooltipContext.Provider value={{ triggerRef: trigger }}>
-          <AriaTooltip placement="bottom" offset={6} className={s.tooltip}>
+          <AriaTooltip placement={placement} offset={6} className={s.tooltip}>
             {reason}
           </AriaTooltip>
         </TooltipContext.Provider>
@@ -346,7 +347,7 @@ export function Button({
   const soft = softDisabled(disabledReason, isDisabled, busy);
   const { ref: elRef, el: elNode, open: reasonOpen, setOpen: setReasonOpen } = useReasonTip(soft, busy, isDisabled, keysRef, { aria: rest['aria-disabled'] });
   const reasonId = useId();
-  const softProps = soft ? { ...softDisabledProps(rest), 'aria-describedby': reasonId } : {};
+  const softProps = soft ? { ...softDisabledProps(rest), 'aria-describedby': joinDescribedBy(rest['aria-describedby'], reasonId) } : {};
   // Inside a ButtonStrip the button takes the strip look and never the end glyph.
   const strip = useInButtonStrip();
   const look = buttonLook(variant, tone);
@@ -438,9 +439,12 @@ export type LinkButtonProps = LinkButtonBaseProps & ChipProps;
 export function LinkButton({ href, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, disabledReason, ref, className, children, chip, chipIcon, ...rest }: LinkButtonProps) {
   const soft = softDisabled(disabledReason, rest.isDisabled);
   const anchor = anchorProps(href, rest);
+  // The href React Aria renders for it: its router's useHref, which in the Hub is hubHref (app/hrefs.ts: a refused href
+  // renders as '#/'). The soft state gives back this one, never the caller's raw href.
+  const rendered = useAriaRouter().useHref(anchor.href ?? '');
   const reasonId = useId();
-  const softProps = soft ? { ...softDisabledProps(rest), 'aria-describedby': reasonId } : {};
-  const { ref: elRef, el: elNode, open: reasonOpen, setOpen: setReasonOpen } = useReasonTip(soft, undefined, rest.isDisabled, useKeyshortcuts<HTMLAnchorElement>(undefined, ref), { href: anchor.href || undefined });
+  const softProps = soft ? { ...softDisabledProps(rest), 'aria-describedby': joinDescribedBy(rest['aria-describedby'], reasonId) } : {};
+  const { ref: elRef, el: elNode, open: reasonOpen, setOpen: setReasonOpen } = useReasonTip(soft, undefined, rest.isDisabled, useKeyshortcuts<HTMLAnchorElement>(undefined, ref), { href: anchor.href ? rendered : undefined });
   const look = buttonLook(variant, tone);
   const glyphed = chipFor({ variant: look, size, chip });
   const lead = !glyphed && icon ? <Icon name={icon} /> : null;
@@ -576,7 +580,7 @@ export function IconButton({
         aria-label={label}
         aria-pressed={pressed ?? rest['aria-pressed']}
         data-drop-target={dropTarget || undefined}
-        aria-describedby={description ? descId : rest['aria-describedby']}
+        aria-describedby={description ? joinDescribedBy(rest['aria-describedby'], descId) : rest['aria-describedby']}
         className={cx(s.button, s.iconOnly, s[tone === 'danger' ? 'danger' : variant], s[size], isOn(pressed, rest['aria-pressed']) && s.pressed, more && s.more, strip && s.inStrip, className)}
         data-strip={strip ? '' : undefined}
       >

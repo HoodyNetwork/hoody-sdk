@@ -68,18 +68,34 @@ const OUTSIDE_HEADER_RE = /^\/\/ ((?:\.\.\/|\/)[^\n]*\.(?:[cm]?[jt]sx?|json|css|
  *  shipHeaders fails the build (fail closed: a header shipHeaders does not know is never shipped). */
 const OUTSIDE_ANY_RE = /^\/\/ (?:\.\.\/|\/)[^\n]*$/gm;
 
+/** Whether the module path `p` (relative to `cwd`, or absolute) names a file inside one of `own` (absolute). */
+export function isOwnFile(p: string, own: readonly string[], cwd: string = process.cwd()): boolean {
+  const abs = path.resolve(cwd, p);
+  return own.some((d) => { const rel = path.relative(d, abs); return rel !== '' && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel); });
+}
+
 /** A shipped header's path: from the first `node_modules/` on (the package and its nesting stay readable), else the
- *  file name alone. */
-export function shippedHeaderPath(p: string): string {
+ *  file name alone. A file under one of `own` (the build's own temporary directories, absolute) keeps its file name
+ *  alone whatever the directories above it are called (a temporary directory under a `node_modules` keeps no part of
+ *  its random name in the bundle). `cwd`: what a relative header is relative to (Bun writes it from the working
+ *  directory). */
+export function shippedHeaderPath(p: string, own: readonly string[] = [], cwd: string = process.cwd()): string {
+  if (isOwnFile(p, own, cwd)) return path.posix.basename(p);
   const i = p.indexOf('node_modules/');
   return i >= 0 ? p.slice(i) : path.posix.basename(p);
 }
 
 /** The bundle text with every module header that names a file outside the working directory rewritten by
- *  shippedHeaderPath. Code and every other comment (licence banners included) stay byte for byte. Run after
- *  verifyArtifact (which reads the real paths: linkedVersions, the React copy count). */
-export function shipHeaders(code: string): string {
-  return code.replace(OUTSIDE_HEADER_RE, (_m, p: string) => `// ${shippedHeaderPath(p)}`);
+ *  shippedHeaderPath (`own`, `cwd`: as there). Code and every other comment (licence banners included) stay byte for
+ *  byte. Run after verifyArtifact (which reads the real paths: linkedVersions, the React copy count). */
+export function shipHeaders(code: string, own: readonly string[] = [], cwd: string = process.cwd()): string {
+  return code.replace(OUTSIDE_HEADER_RE, (_m, p: string) => `// ${shippedHeaderPath(p, own, cwd)}`);
+}
+
+/** The bundle text with only the module headers naming a file under one of `own` rewritten to the file name (what
+ *  shipHeaders ships for them); every other header stays as Bun wrote it (package paths are read as they are). */
+export function ownHeaders(code: string, own: readonly string[], cwd: string = process.cwd()): string {
+  return own.length ? code.replace(OUTSIDE_HEADER_RE, (m, p: string) => isOwnFile(p, own, cwd) ? `// ${path.posix.basename(p)}` : m) : code;
 }
 
 /** Line-start comments still naming a path outside the working directory, any file type (none after shipHeaders). */
@@ -91,8 +107,8 @@ export function outsideHeaders(code: string): string[] {
  *  uses (OpenTUI's tree-sitter grammars were 5 MB) must be left out at build time, not shipped. */
 export const ASSET_BUDGETS: ReadonlyArray<{ cls: string; re: RegExp; maxEach: number; maxTotal: number; maxCount: number }> = [
   { cls: 'native library', re: /\.(so|dylib|dll)$/, maxEach: 8_000_000, maxTotal: 8_000_000, maxCount: 1 },
-  // 1.5 MB: the per-band pack v2 is about 1.21 MB.
-  { cls: 'class-style tables', re: /^css-tables-[a-z0-9]+\.json$/, maxEach: 1_500_000, maxTotal: 1_500_000, maxCount: 1 },
+  // 2 MB: the per-band pack v2 is about 1.74 MB.
+  { cls: 'class-style tables', re: /^css-tables-[a-z0-9]+\.json$/, maxEach: 2_000_000, maxTotal: 2_000_000, maxCount: 1 },
   { cls: 'wasm / grammar', re: /\.(wasm|scm)$/, maxEach: 0, maxTotal: 0, maxCount: 0 },
   // The Node build's launcher (build/node-runtime.ts with the demo account): about 0.2 MB.
   { cls: 'node launcher', re: /^hub-node\.js$/, maxEach: 1_000_000, maxTotal: 1_000_000, maxCount: 1 },
@@ -184,12 +200,22 @@ export function nameComparisonFindings(code: string, hub?: string): string[] {
 /** `natives`: the Node build (build.ts --runtime node): each library it names must be beside the bundle with those
  *  bytes, the launcher must pin each sha256, no other library may be there, and the bundle must import no `bun:`
  *  module (Node cannot load one). */
-export function verifyArtifact(outdir: string, bundle: string, o: { keepEngines?: boolean; roots?: readonly string[]; moduleList?: { modules: string[]; emptied: string[] }; fixtureOnly?: ReadonlySet<string>; natives?: NativeManifest } = {}): ArtifactReport {
-  const code = fs.readFileSync(bundle, 'utf8');
+/** `own`: the build's own temporary directories (absolute; ship-build.ts `tmp`). A module there is a file the build
+ *  wrote (the packed style tables), judged by its file name alone, as shipHeaders ships it: the directories above it
+ *  are the caller's (a `--out` under a directory named `test-utils`, `src` or `scripts`) and say nothing of what the
+ *  module is. Every other path is judged as Bun wrote it (package paths, the React copy count, the linked versions). */
+export function verifyArtifact(outdir: string, bundle: string, o: { keepEngines?: boolean; roots?: readonly string[]; moduleList?: { modules: string[]; emptied: string[] }; fixtureOnly?: ReadonlySet<string>; natives?: NativeManifest; own?: readonly string[] } = {}): ArtifactReport {
+  const own = o.own ?? [];
+  // Every scan of the text below reads a header of the build's own files as it ships (its file name), so the
+  // directories above --out never match a pattern (a parent named __HUB_FIXTURES__).
+  const code = ownHeaders(fs.readFileSync(bundle, 'utf8'), own);
   // The module headers; the build's metafile only when there are none (a whitespace-minified bundle).
   const headers = bundleModuleList(code);
   const fromMeta = headers.modules.length === 0 && !!o.moduleList;
-  const { modules, emptied } = fromMeta ? o.moduleList! : headers;
+  const listed = fromMeta ? o.moduleList! : headers;
+  const named = (m: string): string => isOwnFile(m, own) ? path.posix.basename(m) : m;
+  const modules = listed.modules.map(named);
+  const emptied = listed.emptied.map(named);
   const findings: string[] = [];
   const srcOf = (m: string): string | null => { const i = m.indexOf('src/'); return i >= 0 && !m.includes('node_modules') ? m.slice(i) : null; };
   let srcModules = 0;

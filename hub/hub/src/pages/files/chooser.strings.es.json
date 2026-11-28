@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Detenida. Iníciala para leer sus archivos.",
+  "chooser.off.starting": "Todavía se está iniciando. Podrás leer sus archivos cuando esté en ejecución.",
+  "chooser.off.attention": "Revisa su estado en Computadoras. Por ahora no se pueden leer sus archivos.",
+  "chooser.off.noAddress": "Aún no se puede acceder a sus archivos.",
+  "chooser.place.home": "Carpetas personales",
+  "chooser.place.root": "Carpeta del administrador",
+  "chooser.place.tmp": "Archivos temporales",
+  "chooser.lossy": "Este nombre tiene caracteres que no se pueden transmitir tal como están.",
+  "chooser.findTop": "Abre primero una carpeta: no puedes buscar en toda la computadora de una vez desde la raíz.",
+  "chooser.preview.empty": "Este archivo está vacío.",
+  "chooser.preview.off": "Esta computadora no admite la vista previa de imágenes.",
+  "chooser.preview.big": "Demasiado grande para la vista previa.",
+  "chooser.preview.notImage": "Esta imagen no se puede mostrar aquí.",
+  "chooser.preview.notText": "Este archivo no es de texto, así que no tiene vista previa.",
+  "chooser.preview.gone": "Este archivo ya no está."
+}

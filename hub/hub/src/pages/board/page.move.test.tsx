@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-globals -- these tests play another browser tab whose store lands first; the page
    reaches storage only through core */
-// Vitest, S-move: the tile menu's "Move to Board…" and the B key open one dialog for the tile
+// Vitest: the tile menu's "Move to Board…" and the B key open one dialog for the tile
 // they were opened on. Move commits under the cross-tab lock: the tile is stored on the chosen Board (or a new Board
 // named after it), the toast offers Move back, and both Boards' undo steps are gone. A tile closed in another tab
 // before the move commits is not moved, and the toast says so.

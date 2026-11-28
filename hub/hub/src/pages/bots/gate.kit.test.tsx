@@ -1,6 +1,6 @@
 // Vitest: the Bot's "Waiting for you" card is the kit GateCard through the Bots adapter. An approval
 // offers Allow once first and Deny (keys Y and N), with Add a reason, and never a session choice (the gate route decides
-// one call); a question takes a typed answer. A decision whose answer is unknown ("may have gone through", C9) shows only
+// one call); a question takes a typed answer. A decision whose answer is unknown ("may have gone through") shows only
 // Check again, which reads back and never sends a second decision. The delegate's summary is Prose with its secrets hidden.
 import K from '@kit/agent/Conversation.strings.en.json';
 import { render, screen, userEvent } from '@app/testing';

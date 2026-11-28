@@ -63,10 +63,13 @@ describe('the facts as rows in each column', () => {
     const tableLabels = [...within(screen.getByRole('region', { name: strings['plans.cmp.title'] })).getByRole('table').querySelectorAll('tbody tr')].map(
       (tr) => tr.querySelector('th, td')?.textContent ?? '',
     );
-    for (const k of ['buy.resDiskIo', 'buy.resSnapshots', 'buy.resNetwork', 'buy.resAliases', 'buy.resBotUrls'] as const) {
+    for (const k of ['buy.resSnapshots', 'buy.resNetwork', 'buy.resAliases', 'buy.resBotUrls'] as const) {
       expect(labels('Beta')).not.toContain(strings[k]);
       expect(tableLabels).toContain(strings[k]);
     }
+    // Disk speed is no row of the table either: it is the tip of each plan's Disk value.
+    expect(labels('Beta')).not.toContain(strings['buy.resDiskIo']);
+    expect(tableLabels).not.toContain(strings['buy.resDiskIo']);
     const regionsOf = (n: string) => column(n).querySelector<HTMLElement>('[data-plan-part="regions"]');
     const paid = regionsOf('Beta')!;
     expect(paid, 'a paid plan lists its locations in the card').not.toBeNull();
@@ -85,12 +88,12 @@ describe('the facts as rows in each column', () => {
     expect(document.querySelector('[data-section="plans"]')?.querySelector('table, [role="table"]') ?? null).toBeNull();
     expect(screen.getAllByRole('table')).toEqual([within(screen.getByRole('region', { name: strings['plans.cmp.title'] })).getByRole('table')]);
   });
-  it('the plan fills: Free and the smaller plans calm, the biggest plan the plan fill', async () => {
+  it('the plan fills: Free calm, the paid plans the plan fill, the biggest one lifted', async () => {
     await renderPage(page, {});
     await screen.findByRole('group', { name: 'Alpha' });
     expect(column(strings['plans.free'])).toHaveAttribute('data-fill', 'calm');
-    expect(column('Alpha')).toHaveAttribute('data-fill', 'calm');
-    expect(column('Beta')).toHaveAttribute('data-fill', 'plan');
+    expect(column('Alpha')).toHaveAttribute('data-fill', 'plan');
+    expect(column('Beta')).toHaveAttribute('data-fill', 'lift');
   });
   it('the AI row: the tier and its multiple in words over bars, every card on the one scale of the largest multiple', async () => {
     await renderPage(page, {});
@@ -151,7 +154,7 @@ describe('the facts as rows in each column', () => {
     const beta = await screen.findByRole('group', { name: 'Beta' });
     expect(within(beta).getByText('$10.02')).toBeInTheDocument();
     // The price is said once: the line under it says only where it is paid from, with no second amount.
-    expect(within(beta).getByText(strings['plans.fromWallet'])).toBeInTheDocument();
+    expect(within(beta).getByText(strings['term.billed_one'])).toBeInTheDocument();
     expect(beta.textContent?.match(/\$10\.02/g)).toHaveLength(1);
     expect(screen.queryByText('Beta is for trying things out.')).toBeNull();
     expect(within(beta).queryByText('Shared server')).toBeNull();
@@ -168,13 +171,13 @@ describe('the facts as rows in each column', () => {
 describe('highlight', () => {
   // The framed plan column (the Bare metal band, the grid's wide card, always wears the frame too).
   const framedCards = () => [...document.querySelectorAll('[data-kit="plan-card"][data-tone="accent"]:not([data-wide])')].map((e) => e.getAttribute('aria-label'));
-  it('no hand-off: the biggest plan on sale alone is framed, none is "Suggested for you", and only its Choose is primary', async () => {
+  it('no hand-off: no plan is framed (a frame with no reason), none is "Suggested for you", and every Choose is secondary', async () => {
     await renderPage(page, {});
     await screen.findByRole('group', { name: 'Beta' });
-    expect(framedCards()).toEqual(['Beta']);
+    expect(framedCards()).toEqual([]);
     expect(screen.queryByText(strings.suggested)).toBeNull();
-    // One accent per screen (CONTRIBUTING.md, "Design rules"): the framed plan's action is the one primary.
-    expect(within(column('Beta')).getByRole('button', { name: 'Choose Beta' })).toHaveAttribute('data-variant', 'primary');
+    // One accent per screen (CONTRIBUTING.md, "Design rules"): without a hand-off the header's Add funds is the one.
+    expect(within(column('Beta')).getByRole('button', { name: 'Choose Beta' })).toHaveAttribute('data-variant', 'secondary');
     expect(within(column('Alpha')).getByRole('button', { name: 'Choose Alpha' })).toHaveAttribute('data-variant', 'secondary');
   });
   it('the hand-off plan alone is framed, and it says Suggested for you', async () => {

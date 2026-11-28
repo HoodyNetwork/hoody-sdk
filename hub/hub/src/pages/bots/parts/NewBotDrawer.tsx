@@ -11,7 +11,7 @@ import { capture, hostEnv, providers, useCore } from '@core';
 import { Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, IconButton, ModelChooser, Notice, OutcomeBanner, PickerField, PropagatingNote, ReasonButton, Row, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, Tag, TextField, Track, TrackStep, Widget, useComputerChoice, usePageLink, useStrings, type TrackState } from '@kit';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { useCreateBot, type BotRow, type Computer, type HeldSend, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
+import { heldAttempt, newBotRealm, useCreateBot, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
 import { links } from '../links';
 import { DEFAULT_MODEL, botIdFromName, canHostBot, nameProblem, previewUrl, startComputer, suggestName } from '../logic';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
@@ -98,26 +98,6 @@ const nextFrame = (run: () => void): void => {
   else setTimeout(run, 0);
 };
 
-/**
- * The held creates a warning showed, taken when it arms (it turns on, or the drawer's computer changes under it) and kept
- * until it disarms: its Dismiss frees those and no other, however the live holds moved meanwhile. `read` reads the creates
- * the warning is about. `retake` takes them again: after a Dismiss press, a warning still up stands for what is held then.
- */
-function useArmedHolds(armed: boolean, read: () => ReadonlyArray<HeldSend>, key: unknown): { shown: () => ReadonlyArray<HeldSend>; retake: () => void } {
-  const snap = useRef<ReadonlyArray<HeldSend> | null>(null);
-  const readRef = useRef(read);
-  readRef.current = read;
-  useEffect(() => {
-    snap.current = armed ? readRef.current() : null;
-  }, [armed, key]);
-  return {
-    shown: () => snap.current ?? readRef.current(),
-    retake: () => {
-      snap.current = readRef.current();
-    },
-  };
-}
-
 export function NewBotDrawer({ open, onClose, computers, realms = [], bots, models, offer, initialComputer, currentComputer, onOpenBot }: Props) {
   const t = useStrings(strings);
   const running = useMemo(() => computers.filter(canHostBot), [computers]);
@@ -148,7 +128,8 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // Said beside the computer, before the send: with All realms selected the new Bot is a Global Bot (createBotFlow). A token
   // session pinned to All realms has no realm menu, so its line names the key instead; it cannot give a Global Bot a link
   // (core refuses that create unsent in any token session), so the link switch is off there and says why.
-  const allRealms = useCore().realm === 'all';
+  const coreRealm = useCore().realm;
+  const allRealms = coreRealm === 'all';
   const tokenAll = allRealms && capture().page?.kind === 'token';
   const realmLine = tokenAll ? t('newBot.realmTokenAll') : allRealms ? t('newBot.realmGlobal') : undefined;
   // The held model ('' = the Agent's default) and the choice that put it there (null = the starting Hoody Free, not picked).
@@ -175,7 +156,10 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // back to the form first, so typed input is never dropped without that ask.
   const typed = instructions !== '' || name !== offered;
   const modelNames = { free: providers.FREE_NAME, any: t('model.anyName') };
-  const mc = useBotChooser(computer, computers, models, model, modelNames);
+  // The realm the new Bot goes in (All realms: Global), for the chooser's Claude Code read.
+  // The Claude Code read (per realm) is the chooser's alone: asked only while the drawer shows the chooser, never while it is
+  // closed (it stays mounted, with the computer of its last opening) or on the form.
+  const mc = useBotChooser(computer, computers, models, model, modelNames, open && picking ? (newBotRealm(coreRealm) ?? coreRealm) : null);
   const modelRef = useRef<HTMLDivElement>(null);
   const chooserRef = useRef<HTMLDivElement>(null);
   const aiPage = usePageLink('ai');
@@ -190,16 +174,39 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setName(n);
     setOffered(n);
   };
-  const reroll = () => offerName(suggestName(Math.random));
+  // The Bot ids a new Bot on `c` cannot take. A Bot id is unique per computer and realm (the agent makes "ops" in two
+  // realms of one computer): only the Bots of the realm the new one goes in (All realms: Global, newBotRealm) take a name.
+  const takenOn = (c: string | undefined): string[] => {
+    const into = newBotRealm(coreRealm) ?? coreRealm;
+    return bots.filter((b) => b.computerId === c && b.realm === into).map((b) => b.id);
+  };
+  // The last name this form suggested itself (never a typed or a trip's name): only that one is swapped when it turns out
+  // taken (the Bots list arrived after the drawer opened, or the computer changed).
+  const suggested = useRef('');
+  const suggest = (c: string | undefined) => {
+    const n = suggestName(Math.random, takenOn(c));
+    suggested.current = n;
+    offerName(n);
+  };
+  const reroll = () => suggest(computer);
   useEffect(() => {
-    if (!open) return;
+    // Closed from the chooser: the next opening starts on the form, so its first render never asks the chooser's reads
+    // (Claude Code's, per realm) of the computer the last opening left.
+    if (!open) {
+      setPicking(false);
+      return;
+    }
     // A trip back seeds what was typed (never its consent: the chooser hands that back only for the same scope).
     const d = restore?.draft?.kind === 'newBot' ? restore.draft : null;
     chosen.current = d !== null;
-    setComputer(d ? d.computer : startComputer(computers, initialComputer, currentComputer).id);
+    const onComputer = d ? d.computer : startComputer(computers, initialComputer, currentComputer).id;
+    setComputer(onComputer);
     // A trip back left from the chooser: it opens again and takes the trip (its consent, the provider set up there).
     setPicking(d !== null);
-    offerName(d ? d.name : suggestName(Math.random));
+    if (d) {
+      suggested.current = '';
+      offerName(d.name);
+    } else suggest(onComputer);
     setModel(d ? d.model.spec : DEFAULT_MODEL);
     setHeld(null);
     setWhy(null);
@@ -267,7 +274,13 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setWhy(null);
   };
 
-  const taken = bots.filter((b) => b.computerId === computer).map((b) => b.id);
+  const taken = takenOn(computer);
+  // The form's own suggestion, still untouched, that the computer and realm shown now already hold: another one is offered.
+  const takenKey = taken.join('\n');
+  useEffect(() => {
+    if (open && name !== '' && name === suggested.current && taken.includes(botIdFromName(name))) suggest(computer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, name, takenKey, computer]);
   const problem = nameProblem(name, taken);
   const result = create.data;
   const ready = offer?.door === 'ready';
@@ -284,10 +297,8 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const busy = sending || create.outcome === 'pending';
   // The warning below is this computer's (its create is its own change). Its Dismiss frees the holds it showed, taken when
   // it armed, and no create held after them.
-  const armed = useArmedHolds(create.outcome === 'pending', () => create.held() ?? [], computer);
-  const dismiss = () => {
-    void create.dismissShown(armed.shown()).then(() => armed.retake());
-  };
+  // The create's own Dismiss frees the sends this render shows (the banner's warning keeps the one it opened with).
+  const dismiss = create.dismiss;
   /** Create: judged on the newest evidence for the drawer's computer; not ok says why at the Model field and sends nothing. */
   const submit = () => {
     if (!computer || pressed) return;
@@ -396,7 +407,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
             onSubmit={submit}
             note={
               <>
-                {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('newBot.maybe')} body={t('newBot.maybeBody')} onCheck={() => create.readBack()} onDismiss={dismiss} />}
+                {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('newBot.maybe')} body={t('newBot.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={dismiss} />}
                 {create.outcome === 'not_sent' && <OutcomeBanner kind="failed" title={t('newBot.notSent')} body={t('newBot.notSentBody')} />}
                 {create.outcome === 'failed' && <OutcomeBanner kind="failed" title={t('newBot.failed')} body={failedWhy} />}
               </>
@@ -439,6 +450,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
               defaultSpec={DEFAULT_MODEL}
               fallback={mc.fallback}
               offer={{ endpoint: true }}
+              hasClaudePlan={mc.claudePlan}
               leave={leave}
               restore={trip}
               isDisabled={busy}

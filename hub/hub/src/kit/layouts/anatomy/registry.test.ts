@@ -69,6 +69,10 @@ function slotHits(page: string): string[] {
       'export function Tag(p: any) { return <span />; }',
       'export function PickCard(p: any) { return <button>{p.end}{p.line}</button>; }',
       'export function TextField(p: any) { return <label>{p.prefix}<input />{p.suffix}</label>; }',
+      'export function CutFrame(p: any) { return <div>{p.children}{p.footer}</div>; }',
+      'export function CopyButton(p: any) { return <button />; }',
+      'export function Row(p: any) { return <div>{p.children}</div>; }',
+      'export function InfoTip(p: any) { return <button />; }',
     ].join('\n'),
   };
   const r = A.scan({ ...kit, 'pages/x/view.tsx': page }, { registry: A.loadRegistry(join(import.meta.dirname)) });
@@ -87,8 +91,10 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes.handle).toEqual(['PaneSeparator']);
     expect(loaded.slots.RailFoot).toEqual({ action: 'surface', end: 'actions' });
     expect(loaded.slotTypes.surface).toEqual(expect.arrayContaining(['RailNav', 'RailFoot', 'PauseControl']));
-    expect(loaded.slots.PlanCard).toEqual({ chip: 'text', lead: 'text', marks: 'text', footnote: 'notices', note: 'text', action: 'actions' });
+    expect(loaded.slots.PlanCard).toEqual({ chip: 'text', lead: 'text', marks: 'text', footnote: 'notices', note: 'text', action: 'actions', actionNote: 'text' });
+    expect(loaded.slots.PlanGrid).toEqual({ bar: 'field', barNote: 'field', barEnd: 'field', notice: 'notices' });
     expect(loaded.slots.DetailPage).toEqual({ banner: 'notices', ...base.slots.DetailPage });
+    expect(loaded.slots.IntroPanel).toEqual({ ...base.slots.IntroPanel, calloutAction: 'intro-actions' });
     expect(loaded.slots.Composer).toEqual({ mic: 'voice-mic', talk: 'voice-bar', captions: 'voice-captions' });
     expect(loaded.slotTypes['voice-mic']).toEqual(['MicButton']);
     expect(loaded.slotTypes['voice-bar']).toEqual(['TalkBar']);
@@ -115,10 +121,11 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes.card).toEqual([...base.slotTypes.body!, 'CutFrame']);
     expect(loaded.slotTypes.expanded).toEqual([...base.slotTypes.body!, 'AddressField']);
     // The text list is the detector default plus the kit's ComputerLink; a cell takes every text part, RowNote, CellLines,
-    // ProviderMark (an AI account's row names its provider after the provider's mark) and ScaleBar (a plan beside the others).
+    // MarkCell (a leading mark before the words), ProviderMark (an AI account's row names its provider after the provider's mark) and ScaleBar (a plan beside the others).
     expect(loaded.slotTypes.text).toEqual([...base.slotTypes.text!, 'ComputerLink']);
-    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'ProviderMark', 'ScaleBar']);
+    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'ProviderMark', 'ScaleBar']);
     expect(loaded.slots.CellLines).toEqual({ children: 'cell' });
+    expect(loaded.slots.MarkCell).toEqual({ mark: 'cell', children: 'cell', after: 'cell' });
     expect(loaded.slotTypes['conv-usage']).toEqual(['UsageTab']);
     expect(loaded.slotTypes['conv-session']).toEqual(['SessionView', 'SessionTab']);
     // The pick cards: a PickCard holds nothing pressable; a CardGrid gives one PickCard per item.
@@ -131,9 +138,13 @@ describe('kit/layouts/anatomy registries', () => {
     // A TextField's prefix and suffix sit inside the field's border: words, a small mark, or one compact control.
     expect(loaded.slots.TextField).toEqual({ prefix: 'field-affix', suffix: 'field-affix' });
     expect(loaded.slotTypes['field-affix']).toEqual(['IconButton', 'ActionMenu', 'StatusPill', 'Tag', 'Icon', 'Spinner', 'Kbd']);
+    // A ticket's stub (CutFrame footer): its one action, or a Row with the action and its tip.
+    expect(loaded.slots.CutFrame).toEqual({ footer: 'ticket-footer' });
+    expect(loaded.slotTypes['ticket-footer']).toEqual(['CopyButton', 'Button', 'Row']);
+    expect(loaded.slotTypes['ticket-footer-row']).toEqual(['CopyButton', 'Button', 'InfoTip']);
     expect(loaded.portals).toEqual(['AskAgentDrawer']);
     // a Band's attach: the field list plus the two kit lists a warning may be about; the field list itself is not widened
-    expect(loaded.slots.Band).toEqual({ children: 'text', actions: 'actions', attach: 'attached' });
+    expect(loaded.slots.Band).toEqual({ children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' });
     expect(loaded.slotTypes.attached).toEqual([...loaded.slotTypes.field!, 'PickerPanel', 'SettingGroup']);
     expect(loaded.slotTypes.field).not.toContain('SettingGroup');
     // The loader adds the exception list (empty without one); it is not registry data.
@@ -148,6 +159,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.DetailHeader;
     delete rest.slots.ListDetailPage;
     delete rest.slots.PlanCard;
+    delete rest.slots.PlanGrid;
     delete rest.slots.Composer;
     delete rest.slots.RailPane;
     delete rest.slots.RailFoot;
@@ -158,6 +170,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.ActionMenu;
     delete rest.slots.Tabs;
     delete rest.slots.CellLines;
+    delete rest.slots.MarkCell;
     delete rest.slots.PickCard;
     delete rest.slots.CardGrid;
     delete rest.slots.TextField;
@@ -173,6 +186,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slotTypes.handle;
     delete rest.slotTypes['inline-text'];
     rest.slots.DetailPage = base.slots.DetailPage!;
+    rest.slots.IntroPanel = base.slots.IntroPanel!;
     delete rest.slotTypes['header-text'];
     delete rest.slotTypes['header-actions'];
     delete rest.slotTypes['voice-mic'];
@@ -211,6 +225,18 @@ describe('kit/layouts/anatomy registries', () => {
       'Skeleton',
       'AnatomySection',
     ]);
+  });
+
+  it("a ticket's stub (CutFrame footer) takes Copy link, or a Row with Create and its tip; other content is a hit", () => {
+    const page = (props: string) => `import { CutFrame, CopyButton, Row, Button, InfoTip, Tag } from '@kit';\nexport function V() { return <CutFrame ticket={{ kind: 'wallet' }} ${props}><Tag /></CutFrame>; }`;
+    expect(slotHits(page('footer={<CopyButton variant="primary" text="x" label="Copy link" />}'))).toEqual([]);
+    expect(slotHits(page('footer={<Row gap={2}><Button>Create</Button><InfoTip text="t" subject="" /></Row>}'))).toEqual([]);
+    expect(slotHits(page('footer={<Tag />}'))).toEqual(['CutFrame.footer: <Tag> in a ticket-footer slot']);
+    // a Row there holds the action and its tip only: its children are checked (between its tags and as a prop)
+    expect(slotHits(page('footer={<Row><Button>Create</Button><InfoTip text="t" subject="" /></Row>}'))).toEqual([]);
+    expect(slotHits(page('footer={<Row><Tag /></Row>}'))).toEqual(['CutFrame.footer: <Tag> in a ticket-footer-row slot']);
+    expect(slotHits(page('footer={<Row children={<Tag />} />}'))).toEqual(['CutFrame.footer: <Tag> in a ticket-footer-row slot']);
+    expect(slotHits(page('footer={<Row><Row><Button>Create</Button></Row></Row>}'))).toEqual(['CutFrame.footer: <Row> in a ticket-footer-row slot']);
   });
 
   it('a PickCard end is its words or a StatusPill; nothing pressable (a Tag) and no block markup', () => {
@@ -314,6 +340,13 @@ describe('kit/layouts/anatomy registries', () => {
     expect(slotHits(page('<Drawer footer={<div><Button /></div>} />'))).toEqual(['Drawer.footer: a raw <div> in a footer slot']);
     expect(slotHits(page('<Drawer outcome={<Button />} />'))).toEqual(['Drawer.outcome: <Button> in a outcome slot']);
     expect(slotHits(page('<Drawer primary={<p>Go</p>} />'))).toEqual(['Drawer.primary: a raw <p> in a actions slot']);
+  });
+
+  it('MarkCell in a DataTable cell: a mark, words and an after part pass as cell content; a block part in any of them is the hit', () => {
+    const page = (el: string) =>
+      `import { DataTable, Icon, ItemList, MarkCell, Tag } from '@kit';\nconst cols = [{ id: 'a', cell: (x: any) => ${el} }];\nexport function V() { return <DataTable columns={cols} />; }`;
+    expect(slotHits(page('<MarkCell mark={<Icon name="check" />} after={<Tag>new</Tag>}>photos.zip</MarkCell>'))).toEqual([]);
+    expect(slotHits(page('<MarkCell mark={<ItemList />}>photos.zip</MarkCell>'))).toEqual(['MarkCell.mark: <ItemList> in a cell slot']);
   });
 
   it('CellLines in a DataTable cell passes the cell on: words and kit cell parts pass; a raw <br> or a block part is the hit', () => {

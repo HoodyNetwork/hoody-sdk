@@ -5,7 +5,7 @@
 // its way included (a job followed from another attempt is left running), and a cancel whose answer and job's end stay
 // unknown leaves the unknown toast (signinLeave). "Signed in" comes only from the job's own end, or from the stored
 // sign-in when there was none before this attempt; a job that times out or disappears is "may have gone through",
-// never failed. Check again only reads (C9): a start whose answer was lost is never sent again from it.
+// never failed. Check again only reads: a start whose answer was lost is never sent again from it.
 // Offered only when the computer's agent lists `signin` for openrouter (ProviderSetup `signin`).
 import { providers } from '@core';
 import { useEffect, useRef, useState } from 'react';
@@ -236,7 +236,7 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
   };
 
 
-  // "Check again" only reads (C9): a job still there is read (still waiting: follow it again); without one (a lost
+  // "Check again" only reads: a job still there is read (still waiting: follow it again); without one (a lost
   // start included), the stored sign-in decides, only when there was none before this attempt.
   const check = async () => {
     const g = ++gen.current;

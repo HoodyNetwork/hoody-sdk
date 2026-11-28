@@ -1,6 +1,6 @@
 // signOutForgettingAsks: the warned sign-out drops the script asks its warning showed (one dropScriptAsks, bound to
 // the account the warning was for), then runs signOutForgetting whatever the drop answered (a person is
-// never kept signed in by a local drop). An ask the drop could not remove stays stored for that account (C9: no
+// never kept signed in by a local drop). An ask the drop could not remove stays stored for that account (no
 // purge drops an ask whose outcome is unknown). The drop is checked against `account` under the store lock,
 // and the result is signOutForgetting's verdict.
 import { act, renderHook } from '@testing-library/react';

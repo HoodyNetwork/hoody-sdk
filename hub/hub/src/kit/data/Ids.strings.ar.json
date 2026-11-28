@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "انسخ الكل",
+  "copy.value": "انسخ {{label}}",
+  "code.copyLine": "انسخ {{caption}}",
+  "code.copyLinePlain": "انسخ هذا السطر",
+  "code.placeholderReason": "املأ الجزء الناقص أولا",
+  "code.placeholder": "الناقص: {{name}}",
+  "code.region": "الكود",
+  "tag.remove": "أزل {{label}}"
+}

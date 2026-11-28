@@ -1,5 +1,5 @@
 // Network > Exit address on real core (fixture transport): what the egress program reports,
-// setting another exit (the login sent once, never kept), going back to the computer's own address, and C9 for
+// setting another exit (the login sent once, never kept), going back to the computer's own address, and the unknown-outcome rule for
 // both changes (one send; a lost answer held until a fresh read proves it or a warned Dismiss; never "failed").
 import { answers, bootFixtureCore, heldChanges, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { createHash } from 'node:crypto';

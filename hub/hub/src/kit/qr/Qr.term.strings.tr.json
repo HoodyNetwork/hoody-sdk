@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "QR kodu {{cols}} × {{rows}} hücre gerektirir. Bu bölme daha küçük.",
+  "qr.term.noRoomReason": "Bir kısmı görünmeyen QR kodu taranamaz. Terminali genişletin veya kodu web'de açın.",
+  "qr.term.noRoomSecret": "Bu kod yalnızca burada gösterilen bir anahtar içerdiği için web'de gösterilemez. Terminali genişletin veya anahtarı kopyalayın.",
+  "qr.term.what": "QR kodu",
+  "qr.term.unreadable": "Bu QR kodu burada gösterilemiyor. Aşağıdaki anahtarı uygulamanıza yazın."
+}

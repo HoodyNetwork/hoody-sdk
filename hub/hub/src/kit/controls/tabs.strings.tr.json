@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Sekme işlemleri: {{name}}",
+  "tabs.rename": "Yeniden adlandır",
+  "tabs.renameLabel": "Yeniden adlandır: {{name}}",
+  "tabs.moveLeft": "Sola taşı",
+  "tabs.moveRight": "Sağa taşı",
+  "tabs.moved": "{{name}}, {{total}} konumdan {{n}}. konuma taşındı"
+}

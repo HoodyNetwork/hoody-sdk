@@ -12,6 +12,7 @@ import { resetAppLock } from './applock';
 import { resetAttempts } from './attempts';
 import { resetBootToken } from './boot-token';
 import { resetChanges } from './changes';
+import { resetChatAttention } from './chat-attention.pure';
 import { resetCommerce } from './commerce';
 import { resetComputer } from './computer';
 import { resetRouting } from './routing';
@@ -20,10 +21,12 @@ import { resetCore } from './ctx';
 import { resetLeave } from './leave';
 import { resetLifecycle } from './lifecycle';
 import { resetNotifications } from './notifications';
+import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetRealm, runAuthPurge } from './realm';
 import { resetPrefs } from './prefs';
 import { resetSetup } from './setup';
+import { resetClaimCheck } from './claim-check';
 import { resetStreamMux } from './stream-mux';
 import { resetTabLock } from './tab-lock';
 import { resetTickets } from './ticket';
@@ -54,6 +57,8 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetLifecycle,
     resetLeave,
     resetNotifications,
+    resetAnnouncements,
+    resetChatAttention,
     resetTabLock,
     resetTickets,
     resetOtp,
@@ -61,6 +66,7 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetBootToken,
     resetAgentSignIn,
     resetSetup,
+    resetClaimCheck,
     resetCommerce,
     resetAttempts,
     resetAppLock,

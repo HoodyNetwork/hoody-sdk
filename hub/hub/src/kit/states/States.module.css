@@ -256,11 +256,13 @@
   color: var(--hx-faint);
 }
 
+/* One line, cut with an ellipsis; a container may let it wrap instead (a blank ticket in DataTable sets the four). */
 .compactText {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: var(--compact-empty-overflow, hidden);
+  overflow-wrap: var(--compact-empty-wrap, normal);
+  text-overflow: var(--compact-empty-text-overflow, ellipsis);
+  white-space: var(--compact-empty-white-space, nowrap);
 }
 
 .compactSep {

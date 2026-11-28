@@ -117,7 +117,7 @@ describe('Buy a plan drawer', () => {
     expect(footLine(dialog)).toBeNull();
     // Confirm still says it to a screen reader, with its name.
     expect(described(dialog)).toContain(strings['buy.noRoom']);
-    const facts = within(dialog).getByRole('group', { name: strings['co.whatYouGet'] });
+    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
     expect(band!.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

@@ -2,7 +2,7 @@
 // chrome covers at the viewport's end. On :root (portalled overlays read it too): 0 by default, the
 // bottom bar plus the safe area below 768, 0 again in focus mode, where no bar is drawn. main keeps it
 // (plus the action button's room on phones while a page draws one, none on a canvas page or in focus mode) below the content,
-// and main and the viewport scroll-pad by it so scrollIntoView and keyboard focus stop above the bar.
+// and main (plus the same button room) and the viewport scroll-pad by it so scrollIntoView and keyboard focus stop above the bar.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -23,10 +23,11 @@ describe('--shell-main-pad-end', () => {
     expect(rule(phone, '  :root')).toMatch(/--shell-main-pad-end:\s*calc\(var\(--bottom-nav-h\) \+ var\(--safe-bottom\)\);/);
   });
 
-  it('main pads its end by it plus the button room, and scroll-pads by it', () => {
+  it('main pads and scroll-pads its end by it plus the button room', () => {
     const main = rule(css, '.main');
     expect(main).toMatch(/padding-block-end:\s*calc\(var\(--shell-main-pad-end\) \+ var\(--shell-fab-room\)\);/);
-    expect(main).toMatch(/scroll-padding-block-end:\s*var\(--shell-main-pad-end\);/);
+    // A control scrolled to or focused stops above the floating button too, not under it.
+    expect(main).toMatch(/scroll-padding-block-end:\s*calc\(var\(--shell-main-pad-end\) \+ var\(--shell-fab-room\)\);/);
     expect(main).toMatch(/--shell-fab-room:\s*0px;/);
     // The room is reserved only while a floating action button is drawn (shell/fabroom.shell.spec.ts at 390).
     expect(rule(phone, '  .main')).toMatch(/--shell-fab-room:\s*var\(--shell-fab-reserve, 0px\);/);

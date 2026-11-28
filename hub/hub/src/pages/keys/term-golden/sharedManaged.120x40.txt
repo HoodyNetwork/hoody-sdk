@@ -9,13 +9,13 @@
                        │  / Search                   Access ▾  State: Active ×  Ends ▾
 On atlas ▾             │  6 keys · 1 expired  ↻ Refresh  View options
  Programs              │
- Schedules             │    Name ↑                         Key          Works in       Ends (UTC)      State
- Scripts               │  ▌ ci-deploy                      hdy_9e37…    Personal       Jan 20, 2027    ● Active       ⋯
- Logs                  │    hoody share bcdefghijklm       hdy_5a5a…    Personal       Nov 14, 2026    ● Active       ⋯
- Tunnels               │    hoody share cdefghijklmn       hdy_5a5a…    Personal       Nov 12, 2026    ● Active       ⋯
- Notes                 │    hoody share efghijklmnop Robin hdy_5a5a…    Personal       Nov 14, 2026    ● Active       ⋯
- AI                    │    hoody-agent auto 7f3a          hdy_77c1…    All realms     No end date     ● Active       ⋯
- VMs                   │    sdk-readonly                   hdy_b2e4…    All realms     Nov 20, 2026    ● Active       ⋯
+ Schedules             │    Name ↑                          Works in            Ends (UTC)       State
+ Scripts               │  ▌ ci-deploy                       Personal            Jan 20, 2027     ● Active             ⋯
+ Logs                  │    hoody share bcdefghijklm        Personal            Nov 14, 2026     ● Active             ⋯
+ Tunnels               │    hoody share cdefghijklmn        Personal            Nov 12, 2026     ● Active             ⋯
+ Notes                 │    hoody share efghijklmnop Robin  Personal            Nov 14, 2026     ● Active             ⋯
+ AI                    │    hoody-agent auto 7f3a           All realms          No end date      ● Active             ⋯
+ VMs                   │    sdk-readonly                    All realms          Nov 20, 2026     ● Active             ⋯
                        │
 Account                │
  Plans & Billing       │

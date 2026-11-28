@@ -1,4 +1,4 @@
-// Vitest (a regression once seen): the account page draws three data views (sign-in sessions, SSH keys,
+// Vitest: the account page draws three data views (sign-in sessions, SSH keys,
 // security history). Each needs its own URL keys, or the three tables share one ?q and the page holds three
 // searchboxes under one data-dataview key.
 import { bootFixtureCore } from '@core';

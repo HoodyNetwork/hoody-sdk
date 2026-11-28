@@ -1,0 +1,8 @@
+{
+  "ipf.add": "Eigene IP hinzufügen",
+  "ipf.failed": "Deine Adresse konnte nicht ermittelt werden. Gib sie manuell ein.",
+  "ipf.private": "Deine Adresse scheint privat zu sein und lässt sich hier nicht verwenden. Gib die Adresse ein, die deine Server sehen.",
+  "ipf.added": "Hinzugefügt",
+  "ipf.have": "Schon in der Liste:",
+  "ipf.v6": "Diese Liste akzeptiert nur IPv4. Deine Adresse ist eine IPv6-Adresse:"
+}

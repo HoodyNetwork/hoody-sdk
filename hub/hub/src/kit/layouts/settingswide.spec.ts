@@ -1,4 +1,4 @@
-// Playwright (:891): SettingsPage's summary card sticks beside the form part only. On a page with a wide part
+// Playwright: SettingsPage's summary card sticks beside the form part only. On a page with a wide part
 // (Account: sign-in sessions, history, SSH keys under the form and summary columns at >= 1180), scrolling down to
 // the wide part takes the card away with the form part; it is never drawn over or between the wide tables.
 import { expect, test, type Page } from '@playwright/test';

@@ -35,7 +35,9 @@ describe('Every link, drawn', () => {
     const name = (k: string) => strings[`program.${k}` as keyof typeof strings];
     const openOf = (k: string) => screen.queryByRole('button', { name: strings['links.open'].replace('{{program}}', name(k)) });
     // The rows come once the picked computer is read (the computer list loads after the page).
-    await screen.findByRole('button', { name: strings['links.copy'].replace('{{program}}', name('agent')) }, { timeout: 8000 });
+    await screen.findByRole('button', { name: strings['links.copy'].replace('{{program}}', name('terminal')) }, { timeout: 8000 });
+    // The agent's own page is no row: a conversation with it is the Hub's own (AI).
+    expect(screen.queryByRole('button', { name: strings['links.copy'].replace('{{program}}', name('agent')) })).toBeNull();
     for (const [key, , , , offers] of LINKS) {
       expect(screen.getByRole('button', { name: strings['links.copy'].replace('{{program}}', name(key)) })).toBeInTheDocument();
       if (offers) expect(openOf(key)).toBeInTheDocument();

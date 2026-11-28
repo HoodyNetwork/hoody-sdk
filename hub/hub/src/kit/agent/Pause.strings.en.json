@@ -13,5 +13,6 @@
   "pause.readFailedStrip": "Pause state unknown",
   "pause.tryAgain": "Try again",
   "pause.setFailed": "The agent refused the change, so nothing changed ({{code}}).",
-  "pause.setFailedNoCode": "The agent refused the change, so nothing changed."
+  "pause.setFailedNoCode": "The agent refused the change, so nothing changed.",
+  "pause.refusedStrip": "Change refused · nothing changed"
 }

@@ -17,6 +17,7 @@ import { hostEnv, localStore } from './host-env';
 import { bump, setIdentity } from './ctx';
 import { resetComputer } from './computer';
 import { resetNotifications } from './notifications';
+import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetPrefs } from './prefs';
 import { hookPurge, PALETTE, realmsRoute, resetRealm, seedForFixtures, type RealmColor } from './realm';
@@ -100,7 +101,7 @@ export function bootFixtureCore(o: FixtureBootOptions = {}): FixtureTransport {
   // Before anything is cleared: on a live page this refuses and touches nothing.
   if (!fixturesAllowed()) throw new Error('FIXTURES_REFUSED: fixture mode on a live page');
   bump('fixture-boot');
-  resetRealm(); resetPrefs(); resetToken(); resetSetup(); resetOtp(); resetComputer(); resetNotifications();
+  resetRealm(); resetPrefs(); resetToken(); resetSetup(); resetOtp(); resetComputer(); resetNotifications(); resetAnnouncements();
   if (!o.keepStorage) clearRegistered();
   for (const [k, v] of Object.entries(o.storage ?? {})) { try { localStore().setItem(k, v); } catch { /* storage unavailable */ } }
   const { rules, coreState, storage: _s, keepStorage: _k, ...rest } = o;

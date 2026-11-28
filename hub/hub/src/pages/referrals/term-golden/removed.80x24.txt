@@ -9,7 +9,6 @@
  │ Main code                                                                 │█
  │ k7m2q9xa  Main                                                            │█
  │                                                                           │█
- │                                                                           │
  │ Your own codes                                                            │
  │ maya-builds  Your own                                                     │
  └───────────────────────────────────────────────────────────────────────────┘
@@ -21,4 +20,5 @@
  │ $12.40                                                                    │
  │ Spent first on servers.                                                   │
  │ On hold                                                             $8.00 │
+ │   Credit on hold waits while this account can't refer people, and can     │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

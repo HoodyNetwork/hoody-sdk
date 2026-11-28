@@ -1,0 +1,14 @@
+{
+  "fp.title": "Cabang dari balasan {{n}}",
+  "fp.titleWhole": "Cabang chat ini",
+  "fp.titleBad": "Cabang (detail tidak terbaca)",
+  "fp.making": "Membuat cabang...",
+  "fp.unconfirmed": "Belum dikonfirmasi.",
+  "fp.checking": "Memeriksa...",
+  "fp.result": "{{title}}: sudah diperiksa",
+  "fp.check": "Periksa lagi",
+  "fp.hide": "Sembunyikan",
+  "fp.hidden": "Tersembunyi",
+  "fp.more": "Tentang cabang yang belum dikonfirmasi",
+  "fp.elsewhere": "{{computer}} · {{realm}}: {{n}} belum dikonfirmasi"
+}

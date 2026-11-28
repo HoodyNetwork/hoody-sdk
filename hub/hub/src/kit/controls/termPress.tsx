@@ -10,7 +10,7 @@
 // - SoftPressNotice: a press on a soft-disabled control told to the one who drew it (ReasonButton's `onPress`); it
 //   still never runs the control's own action.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Box, Pressable, Text, useFocusControl, type FocusId, type KeyHandler, type Sem } from '../../term/prim';
+import { Box, Pressable, Text, useFocusControl, type FocusId, type Focusable, type KeyHandler, type Sem } from '../../term/prim';
 import { cellWidth } from '../../term/prim/Caret';
 import { Layer, useAnchor } from '../../term/prim/Overlay';
 
@@ -52,9 +52,13 @@ export interface SoftPressProps {
   sem?: Sem;
   /** `hovered`: the pointer is on it and a press would act: never while off, soft off, busy or focused. */
   children: (state: { focused: boolean; hovered: boolean }) => ReactNode;
+  /** A roving group's own (a toolbar of segments): whether Tab stops here, the group's handle on it, and its focus. */
+  tabStop?: boolean;
+  handle?: { current: Focusable | null };
+  onFocus?: (focused: boolean) => void;
 }
 
-export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus, domId, onKey, grow, shrink, sem, children }: SoftPressProps) {
+export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus, domId, onKey, grow, shrink, sem, children, tabStop, handle, onFocus }: SoftPressProps) {
   const anchor = useAnchor();
   const notice = useContext(SoftPressNotice);
   const [focused, setFocused] = useState(false);
@@ -84,7 +88,10 @@ export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus,
           autoFocus={autoFocus}
           domId={domId}
           onKey={onKey}
+          {...(tabStop !== undefined ? { tabStop } : {})}
+          {...(handle ? { handle } : {})}
           onFocusChange={(f) => {
+            onFocus?.(f);
             setFocused(f);
             if (f) {
               setHidden(false);

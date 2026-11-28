@@ -65,7 +65,7 @@ function holdNext(method: string) {
   return { release: () => release(), get calls() { return calls; } };
 }
 
-describe('U1 one claim across tabs', () => {
+describe('one claim across tabs', () => {
   it('two tabs pressing the same fork at once make one create, one record and one key; the loser joins the pending attempt', async () => {
     const { p, sid, bounds } = await parentChat(2);
     const pB = w!.pinned(sid, 'B');
@@ -105,7 +105,7 @@ describe('U1 one claim across tabs', () => {
   });
 });
 
-describe('U2 a reply that is not this fork stays unknown', () => {
+describe('a reply that is not this fork stays unknown', () => {
   it('a tampered reply: unknown, no record at the session it named, and the page sends no second create', async () => {
     const { p, bounds } = await parentChat(2);
     const real = agent().create.bind(agent());
@@ -118,7 +118,7 @@ describe('U2 a reply that is not this fork stays unknown', () => {
   });
 });
 
-describe('U3 Records.put keeps (k1, s, fk) one unit across addresses', () => {
+describe('Records.put keeps (k1, s, fk) one unit across addresses', () => {
   const k1a = 'hx-' + 'a'.repeat(32), k1b = 'hx-' + 'f'.repeat(32), k2 = 'hx-' + 'b'.repeat(32);
   const base = (over: Record<string, unknown> = {}): any => ({
     p: '6a0000000000000000000001', c: 'c0a7150000000000000000a1', r: REALM, s: null, t: null, k1: k1a, k2,
@@ -158,7 +158,7 @@ describe('U3 Records.put keeps (k1, s, fk) one unit across addresses', () => {
   });
 });
 
-describe('U4 a malformed stored fk is quarantined', () => {
+describe('a malformed stored fk is quarantined', () => {
   it('it stays an unresolved fork: counted, no phantom chat, and a new fork waits until it is resolved', async () => {
     const { sid, bounds } = await parentChat(2);
     const out = { k1: 'hx-' + '9'.repeat(32) };
@@ -189,7 +189,7 @@ describe('U4 a malformed stored fk is quarantined', () => {
   });
 });
 
-describe('U5 an unresolved fork is never evicted; capacity refuses a new fork', () => {
+describe('an unresolved fork is never evicted; capacity refuses a new fork', () => {
   const rec = (n: number, over: Record<string, unknown> = {}): any => ({
     p: '6a0000000000000000000001', c: 'c0a7150000000000000000a1', r: REALM, s: `sess-x${n}`, t: 'turn-1', k1: 'hx-' + n.toString(16).padStart(32, '0'), k2: 'hx-' + (n + 100000).toString(16).padStart(32, '0'),
     rc: 'custom', n: null, at: 1000 + n, i: null, q: 0, ph: 'completed', l: 'en', ...over,
@@ -223,7 +223,7 @@ describe('U5 an unresolved fork is never evicted; capacity refuses a new fork', 
   });
 });
 
-describe('U6 the same-current-key fence', () => {
+describe('the same-current-key fence', () => {
   it('a turn paired with the fenced CURRENT key and a stored t of null never moves the stored unit', async () => {
     w = world();
     const k1 = 'hx-' + 'e'.repeat(32), cur = 'hx-' + '1'.repeat(32);
@@ -239,7 +239,7 @@ describe('U6 the same-current-key fence', () => {
   });
 });
 
-describe('U7 the turn the page shows carries the pin', () => {
+describe('the turn the page shows carries the pin', () => {
   it('fork({turn}) with no pin forks at the boundary of the turn the conversation shows', async () => {
     const { p, sid } = await parentChat(2);
     const pB = w!.pinned(sid, 'B');
@@ -273,7 +273,7 @@ describe('U7 the turn the page shows carries the pin', () => {
   });
 });
 
-describe('U8 the same key at a second session', () => {
+describe('the same key at a second session', () => {
   const k1a = 'hx-' + 'a'.repeat(32), k2 = 'hx-' + 'b'.repeat(32);
   const base = (over: Record<string, unknown> = {}): any => ({
     p: '6a0000000000000000000001', c: 'c0a7150000000000000000a1', r: REALM, s: null, t: null, k1: k1a, k2,

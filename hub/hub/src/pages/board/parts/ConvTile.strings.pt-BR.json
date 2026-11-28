@@ -1,0 +1,15 @@
+{
+  "conv.needs": "Requer sua atenção",
+  "conv.running": "Em execução",
+  "conv.opening": "Abrindo a conversa",
+  "conv.placeholder": "Enviar mensagem ao seu agente",
+  "conv.send.notSent": "Não enviado. Nada executado.",
+  "conv.send.again": "Enviar agora",
+  "conv.send.unknown": "Esta mensagem pode já ter sido enviada. Verifique a conversa antes de enviá-la de novo.",
+  "conv.send.dismiss": "Parar de acompanhar",
+  "conv.send.dismissed": "Se a mensagem foi enviada, ela aparece na conversa.",
+  "conv.send.held": "Verifique a conversa primeiro. Sua última mensagem pode já ter sido enviada",
+  "conv.send.unresolved": "Uma mensagem anterior desta conversa ainda está pendente de confirmação. Verifique essa mensagem primeiro.",
+  "conv.stop.unknown": "O pedido de interrupção pode ter funcionado. A conversa mostra quando o turno termina.",
+  "conv.stop.refused": "O turno não foi interrompido."
+}

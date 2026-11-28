@@ -2,7 +2,7 @@
 // the words. The overview's model (one meaning of "running" for the whole Hub), the proof of a change and the
 // restart receipt verdict are core's (core/program-model.ts); the page keeps its own names for the types it draws.
 import { aliasAtPort, type ProgramAction as Action, type ProgramRow as Row, type ProgramStateKey as StateKey } from '@core';
-import { LOCALE } from '@kit';
+import { hubLocale } from '@kit';
 
 export type {
   ProgramRawOverview as RawOverview, ProgramRawProgram as RawProgram, ProgramRawTemporary as RawTemporary,
@@ -77,7 +77,7 @@ export function tone(k: StateKey): 'ok' | 'danger' | 'warn' | 'neutral' {
 
 /** "45 seconds", "12 minutes", "3 hours", "2 days". */
 export function duration(sec: number): string {
-  const unit = (n: number, u: string) => new Intl.NumberFormat(LOCALE, { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
+  const unit = (n: number, u: string) => new Intl.NumberFormat(hubLocale(), { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
   if (sec < 90) return unit(Math.max(1, sec), 'second');
   if (sec < 5400) return unit(Math.round(sec / 60), 'minute');
   if (sec < 172800) return unit(Math.round(sec / 3600), 'hour');
@@ -86,7 +86,7 @@ export function duration(sec: number): string {
 
 /** A port is an identifier, not a quantity: digits only, never grouped. */
 export function portText(n: number): string {
-  return new Intl.NumberFormat(LOCALE, { useGrouping: false }).format(n);
+  return new Intl.NumberFormat(hubLocale(), { useGrouping: false }).format(n);
 }
 
 /** How many ports a range holds (8000-8003: 4): what a range's parts count against. */

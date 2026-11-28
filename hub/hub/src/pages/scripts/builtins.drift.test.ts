@@ -1,16 +1,16 @@
 // logic.ts BUILTIN_MODULES (the modules "It installs a new package" never counts) is a
 // copy of hoody-exec's own list, the modules it never installs. This test reads both lists from
 // their sources and fails when they differ, so a module hoody-exec adds or drops is never miscounted in silence. hoody-exec's
-// file is read from the monorepo this Hub sits in (HOODY_EXEC_DEPS_FILE overrides); a missing file is a failure, not a skip.
-// Outside the monorepo there is no hoody-exec to read, and the comparison is skipped.
+// file is read from HUB_EXEC_BUILTINS, or from its source when this Hub sits in a checkout that holds it; a missing file is a failure, not a skip.
+// Without that source there is no hoody-exec to read, and the comparison is skipped.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { changesOf, imports } from './logic';
 
-const EXEC_FILE = monorepoPath(process.env.HOODY_EXEC_DEPS_FILE, 'hoody-kit', 'hoody-exec', 'src', 'dependency-manager.ts');
+const EXEC_FILE = siblingPath(process.env.HUB_EXEC_BUILTINS, 'exec-builtins');
 
 /** The names in the one top-level `const BUILTIN_MODULES ... = new Set([ ... ])` of a source, read with the TypeScript parser (so
  *  comments, a commented-out older list and formatting never count). `as const`, `satisfies` and parentheses around the array or

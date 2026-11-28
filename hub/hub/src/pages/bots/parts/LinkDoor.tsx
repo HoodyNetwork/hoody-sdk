@@ -1,11 +1,13 @@
 // "How to use it" for one address of a Bot link: the address to copy, Open and a QR code for the
 // pages a person opens (the chat page, the skill file), and the connect examples for the addresses a program calls. The
-// examples never hold a real key: they read it from HOODY_BOT_KEY (logic.ts snippets). Who can call the address is one
-// closed Why that ends with the links question.
-import { CodeBlock, CopyField, Drawer, LinkButton, QrButton, SubSection, Why, useStrings } from '@kit';
+// examples never hold a real key: they read it from HOODY_BOT_KEY (logic.ts snippets). The chat page also offers Save as
+// HTML under its address: the chat page's own file, without a key (launcher.ts; not in a terminal, where its line names
+// no file either). Who can call the address is one closed Why that ends with the links question.
+import { CodeBlock, CopyField, Drawer, InlineActions, LinkButton, QrButton, SubSection, Why, useStrings } from '@kit';
 import { DOOR_EXAMPLES, SNIPPET_LANG, snippets, type AddressKind } from '../logic';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
+import { launcherSaveOrigin, saveLauncher } from './launcher';
 
 export interface Door {
   id: AddressKind;
@@ -20,7 +22,10 @@ export function DoorDrawer({ open, door, base, botName, label, onClose }: { open
   const kind = door ? t(`addr.kind.${door.id}`) : '';
   const examples = door ? DOOR_EXAMPLES[door.id] : [];
   const code = door && examples.length > 0 ? snippets(base, label) : null;
-  const subtitle = door === null ? '' : examples.length > 0 ? t('connect.desc') : t(door.id === 'chat' ? 'door.desc.chat' : 'door.desc.skill');
+  // Save as HTML only where it can be offered (launcherSaveOrigin: a host that saves files); the chat page's line names the
+  // file only then.
+  const saveFrom = door?.id === 'chat' && door.open ? launcherSaveOrigin(door.open, null) : null;
+  const subtitle = door === null ? '' : examples.length > 0 ? t('connect.desc') : door.id === 'chat' ? t(saveFrom ? 'door.desc.chatSave' : 'door.desc.chat') : t('door.desc.skill');
   return (
     <Drawer
       overlayId="bots-link-door-drawer"
@@ -43,6 +48,7 @@ export function DoorDrawer({ open, door, base, botName, label, onClose }: { open
     >
       {/* plain: an address a program calls is copied, not opened (only the chat page and the skill file open). */}
       {door && <CopyField label={t('link.address')} value={door.value} plain={door.open === undefined} />}
+      {saveFrom && <InlineActions actions={[{ id: 'door-save-html', label: t('link.any.save.chat'), icon: 'download', onPress: () => void saveLauncher(saveFrom, null) }]} />}
       {/* Each example under its own visible title: a CodeBlock's label only names it to assistive tech. */}
       {code &&
         examples.map((k) => (

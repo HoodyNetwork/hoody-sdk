@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Mode persetujuan",
+  "chipDesc": "Chip di kotak tulis chat menampilkan mode yang diperoleh dari pembacaan pengaturan persetujuan, satu chip per status. Menunya menawarkan tiga status yang tersedia di agen. Ini data contoh dan tidak ada yang dikirim ke mana pun.",
+  "liveTitle": "Contoh interaktif mode persetujuan",
+  "liveDesc": "Pilih status dari menu. Contoh langsung mengembalikan hasil pembacaan yang menampilkan perubahan. Izinkan semua terlebih dahulu membuka konfirmasi tindakan berisiko yang menyebutkan komputer dan cakupan pengaturan. Konfirmasi ditangani oleh chat yang membukanya.",
+  "openConfirm": "Tampilkan konfirmasi",
+  "computer": "atlas"
+}

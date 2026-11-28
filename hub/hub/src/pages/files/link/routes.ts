@@ -1,5 +1,5 @@
 // Download from a link: the files program's own downloader, given an id the Hub makes
-// (`download_client_id`), so a link download is never started twice (C9). Declared once, here.
+// (`download_client_id`), so a link download is never started twice. Declared once, here.
 //   - linkRoute: POST ?download_from=<link>&filename&id&timeout into a folder (the multi-part path core writes). It
 //     answers 202 once the download is recorded and accepted; the download then runs on the computer, page closed or
 //     not. Secret: the link is the person's and may hold a credential, so a rejection keeps only its status and one of

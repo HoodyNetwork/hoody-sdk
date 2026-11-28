@@ -1,0 +1,15 @@
+{
+  "note.maySent": "Le message a peut-être été envoyé. Vérifiez la conversation.",
+  "note.notConfirmed": "Impossible de confirmer l’envoi de ce message vocal.",
+  "note.someSpeech": "Une partie de vos paroles a peut-être été envoyée.",
+  "note.damaged": "Une partie de l’audio a été perdue.",
+  "note.unsure": "Vous n’avez peut-être pas tout entendu.",
+  "note.suspended": "Le navigateur a mis le son en pause. Appuyez sur « Maintenir pour parler » pour réactiver le son.",
+  "note.announced": "Annonce faite : la tâche « {{task}} » attend votre intervention.",
+  "note.announcedBare": "Annonce faite : une tâche attend votre intervention.",
+  "stop.stopped": "Réponse interrompue",
+  "stop.alreadyFinished": "La réponse était déjà terminée.",
+  "stop.mayNotHaveStopped": "L’arrêt a peut-être échoué : vérifiez la conversation.",
+  "stage.stt": "Écoute",
+  "stage.tts": "Parle"
+}

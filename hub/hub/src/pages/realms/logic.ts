@@ -18,7 +18,7 @@
 //     there now) · failed (refused; notSent says whether anything left).
 //     Item states: the same, plus unchecked (a read failed; nothing sent), changed (moved since shown; not sent
 //     again; the new set is shown) and gone (sent and accepted, then a read without the realm: changed since).
-//     Nothing is sent again by itself (C9). checkName() and checkComputers() only READ: what the read shows decides
+//     Nothing is sent again by itself. checkName() and checkComputers() only READ: what the read shows decides
 //     (saved, missing, changed), a failed read settles nothing; a name check sends no computer either. sendName()
 //     and sendComputers() are the person's explicit press, allowed only where nothing was sent yet or a read or a
 //     refusal shows nothing is there. A computer send whose answer was lost keeps core's hold: a read showing the
@@ -27,9 +27,14 @@
 //     leaving the page) stops at once and what is left stays as it was, except a name write already started: core
 //     runs it to its answer, so it may land after the context died.
 
-import { REALM_LIMIT_CODE, stringOrEmpty as str } from '@core';
+import { REALM_LIMIT_CODE, realmSetOf, stringOrEmpty as str } from '@core';
+import { maskId } from '@kit/pure';
 
 export const REALM_ID = /^[0-9a-f]{24}$/;
+/** The API's refusals of a realm-set write sent with the set read before it (nothing saved either way): the stored
+ *  set is no longer that one; the stored set cannot be read as a list of realm ids. */
+export const REALM_IDS_CHANGED = 'REALM_IDS_CHANGED';
+export const REALM_IDS_UNREADABLE = 'REALM_IDS_UNREADABLE';
 const GONE = /^(deleting|deleted)$/;
 export const MAX_PAGES = 20;
 
@@ -90,16 +95,21 @@ export interface PickRow {
 }
 
 
-/** The picker rows from the API's computers: deduplicated, deleting ones left out, sorted by name. */
+// realmSetOf: core's (computer-proofs.ts), one strict reader for every page that records or proves a realm-set change.
+export { realmSetOf };
+
+/** The picker rows from the API's computers: deduplicated, deleting ones and ones whose realms are unreadable
+ *  (realmSetOf) left out, sorted by name. */
 export function rowsOf(list: readonly unknown[]): PickRow[] {
   const out: PickRow[] = [];
   const seen = new Set<string>();
   for (const x of list) {
     const c = x as Record<string, unknown> | null;
     if (!c || typeof c.id !== 'string' || !REALM_ID.test(c.id) || seen.has(c.id) || GONE.test(str(c.status).toLowerCase())) continue;
+    const realms = realmSetOf(c.realm_ids);
+    if (!realms) continue;
     seen.add(c.id);
-    const realms = Array.isArray(c.realm_ids) ? c.realm_ids.filter((r): r is string => typeof r === 'string' && REALM_ID.test(r)) : [];
-    out.push({ id: c.id, name: str(c.name) || c.id, project: str(c.project_alias) || str(c.project_name), server: str(c.server_name), status: str(c.status), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
+    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: str(c.server_name), status: str(c.status), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
   }
   return out.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.id < b.id ? -1 : 1));
 }
@@ -165,8 +175,10 @@ export interface Io {
   setTint: (id: string, color: string) => void;
   /** A fresh read of a computer's realms; null when the read failed. */
   readRealms: (computer: string) => Promise<string[] | null>;
-  /** One write of a computer's whole realm set. */
-  writeRealms: (computer: string, realmIds: string[]) => Promise<WriteResult>;
+  /** One write of a computer's whole realm set, saved only while its stored set is still `expected` (the read made
+   *  right before): a set changed in between is refused with REALM_IDS_CHANGED and nothing is saved. `expected` null:
+   *  no precondition, only for the person's confirmed repair of a stored set the API cannot read (repairComputers). */
+  writeRealms: (computer: string, realmIds: string[], expected: string[] | null) => Promise<WriteResult>;
   /** Ends core's hold on a lost send of this set: 'applied' once a read shows the realm on the computer,
    *  'dismiss' when the person sends again with the warning shown. Never another page's hold: 'other' says another
    *  page holds it, 'kept' that core kept it (the hold moved meanwhile), 'settled' that no hold of it is left. */
@@ -192,6 +204,11 @@ export interface Engine {
   canSendName: () => boolean;
   canCheckComputers: () => boolean;
   canSendComputers: () => boolean;
+  /** The person's confirmed repair of the computers whose stored realms the API could not read (REALM_IDS_UNREADABLE):
+   *  each is read again and sent once as a whole set WITHOUT the precondition (the API's own way to repair such a
+   *  row), replacing its stored list by the realms shown plus this realm. Never after any other refusal. */
+  repairComputers: () => Promise<EngineState>;
+  canRepairComputers: () => boolean;
   /** The person's warned Dismiss of lost sends whose computer is in the realm with other realms than sent (HELD). */
   dismissHeld: () => Promise<EngineState>;
   canDismissHeld: () => boolean;
@@ -278,15 +295,21 @@ export function engine(o: { id: string; alias: string; color: string; rows: read
     it.code = null;
     if (it.sent && !sameSet(now, it.sent)) { it.code = 'HELD'; return; }
     if (it.sent) {
-      await io.settleRealms(it.id, it.sent, 'applied', it.hold ?? undefined).catch(() => undefined);
+      // Only a hold core let go of ends the tracking here: one it kept (or a failed settle) stays HELD with Check and
+      // Dismiss, one another page holds stays ELSEWHERE; the run is then never fully done.
+      const r = await io.settleRealms(it.id, it.sent, 'applied', it.hold ?? undefined).catch(() => 'kept' as const);
       sentAny = true;
+      if (r !== 'settled') { it.code = r === 'other' ? 'ELSEWHERE' : 'HELD'; return; }
     }
     it.sent = null; it.hold = null;
   }
 
   // The Realm limit refused a sent computer write: the answer holds for every computer here (each adds this same realm).
   const limitRefused = () => s.items.some((it) => it.state === 'failed' && it.code === REALM_LIMIT_CODE && !it.notSent);
-  async function sendOne(it: Item): Promise<void> {
+  // The API refused the precondition on a stored set it cannot read, and nothing of this computer is tracked.
+  const unreadable = (it: Item) => it.state === 'failed' && it.code === REALM_IDS_UNREADABLE && !it.notSent && it.sent === null;
+  // repair: the person confirmed replacing a stored set the API cannot read: the one send without the precondition.
+  async function sendOne(it: Item, repair = false): Promise<void> {
     if (limitRefused()) return;
     const prev = it.state;
     it.state = 'sending'; it.code = null; it.notSent = false; it.error = undefined;
@@ -299,19 +322,32 @@ export function engine(o: { id: string; alias: string; color: string; rows: read
     if (!sameSet(now, it.shown)) { it.state = 'changed'; it.shown = now; notify(); return; }
     // An earlier send of this computer whose answer was lost: the person pressed Add again with the warning shown
     // (it may still land; it only adds this realm too), so its hold is dismissed and this send goes out.
-    // The earlier set stays recorded (its warning shown) until this send lands: a refusal leaves it as it was.
+    // Only once that earlier send is freed: one core kept (or another page holds, or the free failed) stays tracked here
+    // with its own token, and nothing more is sent for this computer until it is settled. Once freed, its set and its
+    // token are dropped together: a record without its token could later free a newer send of the same set.
     if (it.sent) {
-      await io.settleRealms(it.id, it.sent, 'dismiss', it.hold ?? undefined).catch(() => undefined);
-      it.hold = null;
+      const freed = await io.settleRealms(it.id, it.sent, 'dismiss', it.hold ?? undefined).catch(() => 'kept' as const);
       if (!live()) { it.state = prev; notify(); return; }
+      if (freed !== 'settled') { it.state = prev; it.code = freed === 'other' ? 'ELSEWHERE' : 'HELD'; notify(); return; }
+      it.sent = null; it.hold = null;
     }
     const set = nextSet(now, id);
     let r: WriteResult;
-    try { r = await io.writeRealms(it.id, set); } catch { r = { outcome: 'unknown' }; }
+    try { r = await io.writeRealms(it.id, set, repair ? null : now); } catch { r = { outcome: 'unknown' }; }
     // The live I/O refused to send because the page was left or the realm switched meanwhile: nothing went out.
     if (r.outcome === 'failed' && r.notSent === true && !live()) { it.state = prev; notify(); return; }
     if (r.outcome === 'stale') { s.phase = 'stopped'; it.state = 'unknown'; it.sent = set; notify(); return; }
     if (r.outcome !== 'failed') it.sent = null;
+    // Its realms changed between the read above and the write (REALM_IDS_CHANGED: the API saved nothing): the same as a
+    // set found moved before the send. Read again: the person sees the new set and decides.
+    if (r.outcome === 'failed' && r.notSent !== true && r.code === REALM_IDS_CHANGED) {
+      sentAny = true;
+      const moved = await io.readRealms(it.id).catch(() => null);
+      if (moved && moved.includes(id)) { await landed(it, moved); it.state = 'saved'; it.shown = moved; }
+      else { it.state = 'changed'; if (moved) it.shown = moved; }
+      notify();
+      return;
+    }
     if (r.outcome === 'failed') {
       if (r.notSent !== true) sentAny = true;
       it.state = 'failed'; it.code = r.code ?? null; it.notSent = r.notSent === true; it.error = r.error;
@@ -372,6 +408,7 @@ export function engine(o: { id: string; alias: string; color: string; rows: read
     canSendName: () => idle() && s.phase !== 'idle' && (s.name.state === 'missing' || s.name.state === 'failed') && !NO_RESEND.has(s.name.code ?? ''),
     canCheckComputers: () => idle() && s.name.state === 'saved' && s.items.some(checkable),
     canSendComputers: () => idle() && s.name.state === 'saved' && !limitRefused() && s.items.some((it) => RESEND.has(it.state)),
+    canRepairComputers: () => idle() && s.name.state === 'saved' && !limitRefused() && s.items.some(unreadable),
     limitRefused,
     canDismissHeld: () => idle() && s.items.some(heldSaved),
     canRestart: () => idle() && s.phase !== 'idle' && !sentAny && s.name.state === 'failed' && s.name.notSent,
@@ -397,7 +434,7 @@ export function engine(o: { id: string; alias: string; color: string; rows: read
       if (!api.canSendName()) return snapshot();
       return run(async () => {
         if (live()) await writeName();
-        if (s.name.state === 'saved') await each(s.items.filter((it) => it.state === 'waiting'), sendOne);
+        if (s.name.state === 'saved') await each(s.items.filter((it) => it.state === 'waiting'), (it) => sendOne(it));
       });
     },
     checkComputers: async () => {
@@ -406,7 +443,11 @@ export function engine(o: { id: string; alias: string; color: string; rows: read
     },
     sendComputers: async () => {
       if (!api.canSendComputers()) return snapshot();
-      return run(() => each(s.items.filter((it) => RESEND.has(it.state)), sendOne));
+      return run(() => each(s.items.filter((it) => RESEND.has(it.state)), (it) => sendOne(it)));
+    },
+    repairComputers: async () => {
+      if (!api.canRepairComputers()) return snapshot();
+      return run(() => each(s.items.filter(unreadable), (it) => sendOne(it, true)));
     },
     dismissHeld: async () => {
       if (!api.canDismissHeld()) return snapshot();

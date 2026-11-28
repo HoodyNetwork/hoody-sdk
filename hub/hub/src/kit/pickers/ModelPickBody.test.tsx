@@ -2,11 +2,12 @@
 // over the real 7,078-model catalogue, the filter bar and its remembered part, activation per readiness (needs setup
 // never chooses), the consent bar, the inherit row, favourites outside the list, the setup step in place of the list.
 import { providers } from '@core';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render as appRender } from '@app/testing';
+import { installLanguage } from '../lang';
 import { evidence7k, FIXTURE_SCOPE } from './fixtures/evidence7k';
 import { ModelChooser } from './ModelChooser';
 import { ModelPickBody, type ModelPickBodyProps, windowText } from './ModelPickBody';
@@ -76,7 +77,7 @@ describe('one list', () => {
     const opts = within(list()).getAllByRole('option');
     expect(opts.length).toBeLessThan(60);
     const total = Number(opts[0]!.getAttribute('aria-setsize'));
-    expect(count()).toMatch(new RegExp(`^${total.toLocaleString()} of 7,0\\d\\d models$`));
+    expect(count()).toMatch(new RegExp(`^${total.toLocaleString('en')} of 7,0\\d\\d models$`));
     expect(screen.getByRole('radio', { name: /^Ready/ })).toBeChecked();
     expect(within(list()).getAllByRole('group')[0]).toHaveAccessibleName(/^Hoody AI · Ready · \d+ models?$/);
   });
@@ -212,7 +213,7 @@ describe('filters', () => {
     await userEvent.click(anthropic);
     await userEvent.keyboard('{Escape}');
     await flush();
-    expect(count()).toBe(`${n.toLocaleString()} of ${count()!.split(' of ')[1]}`);
+    expect(count()).toBe(`${n.toLocaleString('en')} of ${count()!.split(' of ')[1]}`);
   });
 
   it('readiness and providers are remembered for the account; a search never is', async () => {
@@ -404,5 +405,26 @@ describe('ModelChooser with the one picker', () => {
     unmount();
     appRender(<ModelChooser {...props} />);
     expect(screen.getByRole('heading', { level: 3, name: 'Ready to use' })).toBeInTheDocument();
+  });
+});
+
+describe('counts in the Hub language', () => {
+  afterEach(() => installLanguage('en', null, []));
+
+  it('writes the shown and announced counts with the Hub language grouping, not the browser one', async () => {
+    // A Hub language that groups thousands unlike this host: German ("."), or English (",") on a host that already
+    // groups as German does. The words stay English (an empty table): only the number format follows the Hub.
+    const hub = (1234).toLocaleString() === (1234).toLocaleString('de') ? 'en' : 'de';
+    installLanguage(hub, {}, [hub]);
+    render(<Host />);
+    await userEvent.click(screen.getByRole('radio', { name: /^All/ }));
+    await flush();
+    const total = Number(within(list()).getAllByRole('option')[0]!.getAttribute('aria-setsize'));
+    expect(total).toBeGreaterThan(999);
+    const de = total.toLocaleString(hub);
+    expect(de, 'the Hub language must group differently from the browser here').not.toBe(total.toLocaleString());
+    expect(screen.getAllByText(`${de} of ${de} models`).length).toBeGreaterThan(0);
+    expect(screen.queryByText(`${total.toLocaleString()} of ${total.toLocaleString()} models`)).toBeNull();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(`${de} of ${de} models`), { timeout: 3000 });
   });
 });

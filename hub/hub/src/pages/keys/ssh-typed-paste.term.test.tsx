@@ -1,8 +1,7 @@
 // SSH key → Replace, in the terminal, with a paste the terminal delivers as typed characters (no bracketed paste), in
-// pieces: no piece of a private key stays on screen. The armour line was refused by its words, but the body lines
-// that came after it held no such word and stayed in the box, as did a body pasted with no BEGIN line, or a paste cut
-// before its END line. Now a long base64 run that is not a public key line is refused too, and once the box has
-// refused a private key it takes only what starts as a public key line.
+// pieces: no piece of a private key stays on screen. The armour line is refused by its words, and so is a long
+// base64 run that is not a public key line (body lines after it, a body pasted with no BEGIN line, a paste cut before
+// its END line); once the box has refused a private key it takes only what starts as a public key line.
 // The key text below is made up: it is no key.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';

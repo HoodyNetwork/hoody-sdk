@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { FocusRoot, Text, setColourTier, colourTier } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
@@ -121,4 +122,45 @@ test('a compact ErrorState in a wrapping row (Billing: the header meta beside th
   expect(f).toContain('Balance unavailable');
   expect(f).toContain('Try again');
   for (const l of f.split('\n')) expect(l.trimEnd().length).toBeLessThanOrEqual(58);
+});
+
+let replaceHold: () => void = () => {};
+function Replacing({ log }: { log: string[] }) {
+  const [hold, setHold] = useState('A');
+  replaceHold = () => setHold('B');
+  return <OutcomeBanner kind="pending" onCheck={() => {}} onDismiss={() => { log.push(hold); }} />;
+}
+
+test('OutcomeBanner: the Stop tracking question answers for the outcome that opened it, never one in its place', async () => {
+  const log: string[] = [];
+  await draw(<Replacing log={log} />, 80, 14);
+  t!.mockInput.pressTab(); await t!.settle();
+  t!.mockInput.pressTab(); await t!.settle();
+  t!.mockInput.pressEnter();
+  expect(await t!.settle()).toContain('Stop tracking this?');
+  replaceHold(); await t!.settle();
+  t!.mockInput.pressTab(); await t!.settle();
+  t!.mockInput.pressEnter(); await t!.settle();
+  expect(log).toEqual(['A']);
+});
+
+let replaceNamed: () => void = () => {};
+function ReplacingNamed({ log }: { log: string[] }) {
+  const [hold, setHold] = useState('A');
+  replaceNamed = () => setHold('B');
+  return <OutcomeBanner kind="pending" attempt={hold} onCheck={() => {}} onDismiss={() => { log.push(hold); }} />;
+}
+
+test('OutcomeBanner: with the attempt named, another attempt in its place closes the question and dismisses nothing', async () => {
+  const log: string[] = [];
+  await draw(<ReplacingNamed log={log} />, 80, 14);
+  t!.mockInput.pressTab(); await t!.settle();
+  t!.mockInput.pressTab(); await t!.settle();
+  t!.mockInput.pressEnter();
+  expect(await t!.settle()).toContain('Stop tracking this?');
+  replaceNamed();
+  expect(await t!.settle()).not.toContain('Stop tracking this?');
+  t!.mockInput.pressTab(); await t!.settle();
+  t!.mockInput.pressEnter(); await t!.settle();
+  expect(log).toEqual([]);
 });

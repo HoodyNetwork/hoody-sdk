@@ -1,4 +1,4 @@
-// evidence.ts: what a LEGACY chat record (hub_ask_v1, from an earlier release) holds as request evidence, as journal entries.
+// evidence.ts: what a LEGACY chat record (hub_ask_v1, the older format) holds as request evidence, as journal entries.
 // Used by migration (members of hub_ai_mig_v1), by scan() (source rows) and by the dock writer (copy-through).
 import type { AskRecord } from '../logic';
 import type { Entry } from './types';
@@ -10,7 +10,7 @@ export const EVIDENCE = ['w', 'wf', 'k3', 'c3', 'kw', 'kwf', 'da'] as const;
 
 export interface Ev { key: string; kind: MemberKind; id?: string }
 
-/** The evidence keys of one record, minus those the person dismissed in an earlier release (its own `dk`) and those that cannot be
+/** The evidence keys of one record, minus those the person dismissed before (its own `dk`) and those that cannot be
  *  encoded (not an hx- key of 24 or 32 hex characters). */
 export function evidenceOf(rec: AskRecord): Ev[] {
   const out: Ev[] = [];

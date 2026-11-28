@@ -1,7 +1,7 @@
 // Copy / Move to the other side, both sides on ONE computer.
 //
 // The dialog shows From and To in full (computer and whole path) and sends one change through data.ts
-// useFilesChange (core's C9 lock, one change at a time on the computer): never twice, a lost answer is "may have gone through" with
+// useFilesChange (core's unknown-outcome lock, one change at a time on the computer): never twice, a lost answer is "may have gone through" with
 // Check again, which only reads. A name taken when Files checked is never the target: the item goes under the
 // Keep-both name, shown in full before the press, and Cancel is Skip; there is no Replace.
 // The send is create-only; a copy takes its name atomically, a move is the program's
@@ -200,7 +200,7 @@ export function TransferDialog(p: TransferProps) {
           {known}
         </Verdict>
       ) : null}
-      {/* Why links stay links is detail behind the plan; what the copy leaves out stays in view (it can decide the press). */}
+      {/* Why links stay links is detail; what the copy leaves out stays in view (it can decide the press). */}
       {walkShown && walkShown.links.length + walkShown.opaque.length ? <Disclosure title={t('walk.linksMore')}>{t('walk.links')}</Disclosure> : null}
       {walkShown && walkShown.left.length ? <WalkLeft left={walkShown.left} /> : null}
       {refusal ? <Band tone="warn" size="table" /* noDetails: a refusal the page decided (no rejection to show); the dialog's fields fix it */>{refusal}</Band> : null}

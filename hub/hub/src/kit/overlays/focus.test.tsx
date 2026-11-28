@@ -138,7 +138,7 @@ describe('Dialog: Escape refused while it works says why', () => {
   });
 });
 
-describe('Dialog: the header x and text selection (OP-F, OP-G)', () => {
+describe('Dialog: the header x and text selection', () => {
   const shell = () => document.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]')!;
 
   it('the header x never takes the initial focus: the first field does, else Cancel', async () => {

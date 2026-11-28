@@ -19,19 +19,6 @@ export interface Placement {
 }
 
 export const PLACEMENT: Readonly<Record<TileProgram, Placement>> = {
-  agent: {
-    sections: {
-      window: ['title'],
-      text: ['fontSize', 'fontFamily', 'lineHeight', 'letterSpacing'],
-      colours: ['theme', 'backgroundColor', 'drawBoldTextInBrightColors'],
-      cursor: ['cursorStyle', 'cursorBlink', 'cursorWidth', 'cursorInactiveStyle'],
-      sidepanel: ['panel', 'panel-visible', 'panel-position', 'panel-width-pct', 'panel-height-pct', 'panel-resizable'],
-      scrolling: ['scrollback', 'scrollSensitivity', 'fastScrollSensitivity', 'smoothScrollDuration'],
-      accessibility: ['screenReaderMode', 'minimumContrastRatio'],
-    },
-    advanced: ['fontWeight', 'fontWeightBold', 'panel-width', 'panel-height', 'disableResizeOverlay', 'unicodeVersion', 'rendererType'],
-    pendingDesign: [],
-  },
   terminal: {
     sections: {
       session: ['cwd', 'readonly'],

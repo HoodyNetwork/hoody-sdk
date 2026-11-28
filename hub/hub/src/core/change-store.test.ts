@@ -43,7 +43,7 @@ describe('change-store: the stored records', () => {
       expect(readChangesState().state).toBe('corrupt');
     }
   });
-  it('gap 1: a held record is never dropped: over the cap or too large, nothing is written and changesFit says why', () => {
+  it('a held record is never dropped: over the cap or too large, nothing is written and changesFit says why', () => {
     const held = Array.from({ length: 64 }, (_, i) => rec({ id: 'u1\u0001h' + i, t: i }));
     const loose = Array.from({ length: 10 }, (_, i) => rec({ id: 'u1\u0001l' + i, t: 100 + i, pending: false, key: null }));
     expect(changesFit([...held, ...loose])).toBe(null);
@@ -127,7 +127,7 @@ describe('change-store: the stored records', () => {
     expect(await r).toBe(8);
     expect(request.mock.calls[0]![0]).toBe('hub_changes');
   });
-  it('attempts-d: a lock that is there but cannot be requested rejects and never runs the callback uncoordinated', async () => {
+  it('a lock that is there but cannot be requested rejects and never runs the callback uncoordinated', async () => {
     const fn = vi.fn(() => 9);
     vi.stubGlobal('navigator', { locks: { request: () => { throw new Error('SecurityError'); } } });
     await expect(underChangeStore(fn)).rejects.toThrow('CHANGE_STORE_UNCOORDINATED');

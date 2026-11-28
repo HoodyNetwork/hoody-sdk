@@ -6,7 +6,8 @@ import { type ReactNode, useMemo } from 'react';
 import { Dialog as AriaDialog, DialogTrigger, Popover as AriaPopover } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
 import { countryFlag } from '../format';
-import { LOCALE, useStrings } from '../strings';
+import { hubLocale } from '../lang';
+import { useStrings } from '../strings';
 import { CopyButton } from './Ids';
 import strings from './IpInfo.strings.en.json';
 import pop from '../overlays/Popover.module.css';
@@ -34,7 +35,7 @@ function flagsDraw(): boolean {
 
 function countryName(cc: string): string {
   try {
-    return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(cc) ?? cc;
+    return new Intl.DisplayNames([hubLocale()], { type: 'region' }).of(cc) ?? cc;
   } catch {
     return cc;
   }

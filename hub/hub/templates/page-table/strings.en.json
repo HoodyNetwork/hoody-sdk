@@ -27,5 +27,16 @@
   "edit.notFound": "This item no longer exists.",
   "edit.name": "Name",
   "edit.save": "Save",
-  "edit.newTitle": "New item"
+  "edit.newTitle": "New item",
+  "edit.heldElsewhere": "Your save of {{name}} is not confirmed yet. Check it again before you save this one.",
+  "edit.close": "Close",
+  "edit.known": "The answer to this save never came, so it may have gone through.",
+  "edit.checkLine": "Check again reads the list again. It never sends the save again.",
+  "edit.resultUnknown": "The list does not show this save yet.",
+  "edit.resultUnread": "The list could not be read, so nothing is decided yet.",
+  "edit.stopLine": "Stop tracking unlocks the form. If the save did go through, saving again repeats it.",
+  "held.title": "Renaming to {{name}} was not confirmed",
+  "held.titleNew": "Creating {{name}} was not confirmed",
+  "held.open": "Open",
+  "held.stopLine": "Stop tracking unlocks saving. If the save did go through, saving again repeats it."
 }

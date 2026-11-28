@@ -21,14 +21,13 @@ async function noteOf(group: HTMLElement): Promise<string> {
 }
 
 describe('computers: a program address QR says what it reaches', () => {
-  it('Overview tiles: Terminal the whole computer, Desktop its screen, Files its files, Browser, Agent', async () => {
+  it('Overview tiles: Terminal the whole computer, Desktop its screen, Files its files, Browser', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     for (const [use, opens, rest] of [
       ['terminal', 'It opens a shell on this computer as its user: the whole computer', false],
       ['screen', "It opens this computer's desktop: its screen, keyboard and mouse.", true],
       ['files', "It opens this computer's files, to read, change and delete them.", true],
       ['browser', 'It opens the web browser on this computer and whatever is open in it.', true],
-      ['agent', "It opens this computer's AI agent, which runs commands on the computer.", true],
     ] as const) {
       const group = await screen.findByRole('group', { name: interpolate(strings['use.actions'], { what: strings[`use.${use}.name`] }) }, { timeout: 8000 });
       const note = await noteOf(group);

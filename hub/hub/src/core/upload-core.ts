@@ -157,9 +157,10 @@ export type FromWorker =
 /** The transfer worker's revision: the worker posts it once as it starts ({revision}, no job id, so the page's
  *  message handler answers no job with it). Raise it whenever the worker must reach browsers under a NEW file
  *  name: the built file is named by its bytes and cached for a year together with its response headers, so a
- *  server-side header change alone (2: its Content-Security-Policy, which decides where the worker may send)
- *  never reaches a browser that already holds the file. */
-export const WORKER_REVISION = 2;
+ *  server-side header change alone never reaches a browser that already holds the file. 2: its
+ *  Content-Security-Policy, which decides where the worker may send. 3: that policy refuses every source it
+ *  does not name. */
+export const WORKER_REVISION = 3;
 
 /** The worker's message loop (see the contract). A message of another shape is ignored. */
 export function workerHandler(post: (m: FromWorker) => void, fetchFn: FetchFn): (ev: { data: unknown }) => void {

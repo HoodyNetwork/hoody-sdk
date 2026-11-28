@@ -54,6 +54,34 @@
   cursor: not-allowed;
 }
 
+/* The line variant (TextField appearance="line", a code written on a ticket): no box, one rule under the text, which
+   is the box's own border at the block end, so rest, an attached Band and invalid come from the rules above; under the
+   pointer it takes the ticket's line, while focused the focus colour, invalid the danger border again. The kit focus
+   ring stays. After the disabled rule so the line keeps no fill; :is(input) lifts it above a field's own two-class rule
+   (.input.mono sets the small mono size) whichever stylesheet loads last. */
+.box.line:is(input) {
+  height: auto;
+  min-height: max(var(--ctl-h), var(--ticket-entry-h));
+  padding-inline: var(--sp-1);
+  border-width: 0 0 var(--bw);
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--fs-xl);
+  letter-spacing: var(--tracking-code);
+}
+
+.box.line[data-hovered] {
+  border-color: var(--field-attach-line, var(--hx-ticket-line));
+}
+
+.box.line[data-focused] {
+  border-color: var(--hx-focus);
+}
+
+.box.line[data-invalid] {
+  border-color: var(--hx-danger-fill);
+}
+
 /* Forced colours do not paint box-shadow, so the focus ring above gets a solid system outline (the same rule as
    Button's; measured by kit/focus.forced.spec.ts). */
 @media (forced-colors: active) {

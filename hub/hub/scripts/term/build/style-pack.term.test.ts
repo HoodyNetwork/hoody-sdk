@@ -27,13 +27,24 @@ describe('style pack', () => {
     const check = (c: number, p: number, want: Table): void => {
       const got = bands.tableOf(bands.keyFor(c, p))!;
       expect(Object.keys(got.classes)).toEqual(Object.keys(want.classes));
-      expect(runtimeView(got)).toEqual(runtimeView({ ...want, generated: packed.generated, unitModel: packed.unitModel, widthClass: got.widthClass }));
+      expect(runtimeView(got)).toEqual(runtimeView({ ...want, generated: '', unitModel: packed.unitModel, widthClass: got.widthClass }));
     };
     let n = 0;
     for (const b of every.bands) { check(b.cols, b.paneCols, b.table); n++; }
     expect(n).toBeGreaterThan(150);
     for (const [c, p] of [[600, 600], [900, 640]] as const) check(c, p, tableFor(c, p));
   }, 600_000);
+
+  // The bundler names the packed file by its content: a build time in it made every build of the same sources a new
+  // file name and a new bundle.
+  test('the pack carries no build time: the same tables built at two times pack to the same bytes', () => {
+    const a = firstBand();
+    const builtAt = (generated: string): string => JSON.stringify(packBands([{ ...a, table: { ...a.table, generated } }], every.edges, every.all, every.cellPx));
+    expect(builtAt('2026-01-01T00:00:00.000Z')).toBe(builtAt('2026-06-01T12:00:00.000Z'));
+    expect(builtAt('2026-01-01T00:00:00.000Z')).not.toContain('2026-01-01');
+    expect('generated' in packed).toBe(false);
+    expect(bands.tableOf(bands.keyFor(a.cols, a.paneCols))!.generated).toBe('');
+  });
 
   test('a band whose classes come in another order than the first band keeps its own order', () => {
     const a = firstBand();

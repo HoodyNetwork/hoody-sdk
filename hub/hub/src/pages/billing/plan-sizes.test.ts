@@ -35,7 +35,7 @@ describe('plan sizes', () => {
     ]) {
       const rows = planRows(full(io));
       // Every row a plan can have is in the list, so "no other row" is said of all of them, not of the CPU row alone.
-      expect(rows.map((r) => r.id)).toEqual(['cores', 'ram', 'disk', 'computers', 'io', 'net', 'snapshots', 'aliases', 'boturls', 'ai']);
+      expect(rows.map((r) => r.id)).toEqual(['computers', 'cores', 'ram', 'disk', 'io', 'net', 'snapshots', 'aliases', 'boturls', 'ai']);
       const others = rows.filter((r) => r.id !== 'ram' && r.id !== 'disk');
       expect(others).toHaveLength(8);
       for (const r of others) expect(r, r.id).not.toHaveProperty('gb');
@@ -45,6 +45,6 @@ describe('plan sizes', () => {
     expect(rows.find((r) => r.id === 'io')?.value).toBe('400 MiB/s');
     expect(rows.find((r) => r.id === 'net')?.value).toBe('500 Mbps');
     expect(rows.find((r) => r.id === 'cores')?.value).toBe('2');
-    expect(rows.find((r) => r.id === 'ai')?.value).toBe('×4');
+    expect(rows.find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMult', v: { n: 4 } });
   });
 });

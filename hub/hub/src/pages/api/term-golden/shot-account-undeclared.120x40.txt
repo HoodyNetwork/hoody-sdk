@@ -11,18 +11,18 @@ On atlas ▾             │
  Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Schedules             │  │ Authorisation                                                                             │
  Scripts               │  │ Sends your account token: set HOODY_TOKEN to a key from Keys and tokens.                  │
- Logs                  │  │ The API description doesn't say which token this takes, so the examples send your account │
- Tunnels               │  │ token.                                                                                    │
- Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- AI                    │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- VMs                   │  │ How to call it                                                                            │
-                       │  │ No example for this request's shape: see the docs.                                        │
-Account                │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Referrals             │  │ About this endpoint                                                                       │
- Keys and tokens       │  │ Operation ID  api_login  ⧉ copy               Docs          https://docs.hoody.com/api/   │
-▌API                   │  │ Service       Account API                                   authentication/               │
- Notifications      26 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Logs                  │  │ No token is documented; examples send your account token.                                 │
+ Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Notes                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ AI                    │  │ How to call it                                                                            │
+ VMs                   │  │ No example for this request's shape: see the docs.                                        │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+Account                │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Plans & Billing       │  │ About this endpoint                                                                       │
+ Referrals             │  │ Operation ID  api_login  ⧉ copy               Docs          https://docs.hoody.com/api/   │
+ Keys and tokens       │  │ Service       Account API                                   authentication/               │
+▌API                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

@@ -41,7 +41,7 @@ describe('platformText', () => {
   });
 
   it('leaves docs, bots, GitHub and look-alike names alone', () => {
-    for (const s of ['https://docs.hoody.com/x', 'https://{label}.hoody.bot/mcp', 'HoodyNetwork/hoody-sdk', 'myhoody.com', 'hoody.company', 'x.hoody.com.evil']) {
+    for (const s of ['https://docs.hoody.com/x', 'https://{label}.hoody.bot/mcp', 'HoodyNetwork/hoody-sdk', 'myhoody.com', 'hoody.company.test', 'x.hoody.com.evil']) {
       expect(platformText(s, other)).toBe(s);
     }
   });

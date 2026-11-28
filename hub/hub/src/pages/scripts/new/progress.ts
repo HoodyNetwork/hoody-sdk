@@ -2,7 +2,7 @@
 // owns the network and the clock and feeds frames, replays and /state snapshots in; it draws what words() returns.
 //
 // Rules:
-//   - Display only. Done, failed and stopped come from the turn receipt and a readable answer, never from here (C9):
+//   - Display only. Done, failed and stopped come from the turn receipt and a readable answer, never from here:
 //     nothing here says a build finished, and the activity list is never called complete.
 //   - Only the attempt's own turn counts: a frame of another turn_id, an untagged frame, a helper's frame
 //     (helper_id) and any frame before the turn id is known are ignored.

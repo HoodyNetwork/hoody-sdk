@@ -1,0 +1,23 @@
+{
+  "sj.list": "Shell 任务",
+  "sj.unnamed": "一项 Shell 任务",
+  "sj.startedNow": "运行中 · 刚刚启动",
+  "sj.running_other": "已运行 {{count}} 分钟",
+  "sj.maybeRunning": "可能仍在运行",
+  "sj.ended": "已结束",
+  "sj.notListed": "已不在列表中",
+  "sj.stops": "点击此聊天的“停止”时一并停止",
+  "sj.stop": "停止",
+  "sj.stopJob": "停止 {{name}}",
+  "sj.stopping": "正在停止……",
+  "sj.stopped": "已停止",
+  "sj.notRunning": "当前未运行",
+  "sj.stillRunning": "仍在运行：停止操作未生效",
+  "sj.unsafe": "未停止：智能体无法安全地对该任务执行操作",
+  "sj.notSent": "未发送，未停止任何任务",
+  "sj.gone": "此任务已不存在",
+  "sj.unknown": "操作可能已送达。",
+  "sj.checking": "正在检查……",
+  "sj.checkAgain": "重新检查",
+  "sj.checkHint": "只检查结果，不会重新发送。"
+}

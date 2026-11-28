@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "Salin semua",
+  "copy.value": "Salin {{label}}",
+  "code.copyLine": "Salin {{caption}}",
+  "code.copyLinePlain": "Salin baris ini",
+  "code.placeholderReason": "Isi dulu bagian yang kosong",
+  "code.placeholder": "Belum diisi: {{name}}",
+  "code.region": "Kode",
+  "tag.remove": "Hapus {{label}}"
+}

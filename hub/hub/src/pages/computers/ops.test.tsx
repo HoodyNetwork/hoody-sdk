@@ -1,4 +1,4 @@
-// C9: a lifecycle press whose answer is unknown stays "pending" across a remount (core's lock, not hook state):
+// A lifecycle press whose answer is unknown stays "pending" across a remount (core's lock, not hook state):
 // the row still says so in a fresh mount and offers no second Start.
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, waitFor, screen, userEvent, within } from '@app/testing';

@@ -1,6 +1,6 @@
 // A fixture boot tells core where "leaving the page" goes (boot.ts bootTermFixtures → configureLifecycle), as the live
-// boot does. Before, core's default ran: Account → Change password → "Sign in again" (core logout → leave) called
-// window.location.replace, a TERM_GLOBAL trap on every fixture render.
+// boot does, so Account → Change password → "Sign in again" (core logout → leave) never calls
+// window.location.replace, a TERM_GLOBAL trap on a fixture render.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, semanticsOf } from '../prim/semantics';

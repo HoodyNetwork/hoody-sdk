@@ -53,7 +53,7 @@ describe('DataTable state looks', () => {
 
   it('forced colours keep the selected and the current row told apart from the rest', () => {
     // Fills and shadows are dropped there; an outline in a system colour is kept, inset in the first cell, and neither
-    // narrows the column (no inline border: surfaces G5) nor repaints the cell's content.
+    // narrows the column (no inline border) nor repaints the cell's content.
     const forced = rules(media(table, '(forced-colors: active)', '.selected'));
     const mark = forced.find((r) => r.sel === '.selected > td:first-child, .active > td:first-child');
     expect(mark?.body).toMatch(/outline:[^;]*solid Highlight/);

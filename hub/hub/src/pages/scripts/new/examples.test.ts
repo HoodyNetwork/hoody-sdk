@@ -1,12 +1,12 @@
 // Vitest: the example prompts under Describe it. Each one is sent as written, so each must read back from the prompt the
 // page builds, carry nothing the secret check would hold, name no AI backend, and promise only what a script really has:
-// every name in EXAMPLE_USES is checked against its source (the runtime's `ai` helper and magic comments in hoody-exec,
+// every name in EXAMPLE_USES is checked against its source (the runtime's `ai` helper and magic comments in hoody-exec's source,
 // the kit methods in the SDK's generated services, the secret values in hoody-exec's own docs), and the words say each
-// thing the script uses. The sources are read from the monorepo this Hub sits in; outside it those checks are skipped.
+// thing the script uses. The sources are read when this Hub sits in a checkout that holds them; without them those checks are skipped.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingFile, siblingPath } from '@core/test/monorepo';
 import { detectLiterals } from '../secrets';
 import strings from '../strings.en.json';
 import { EXAMPLES, EXAMPLE_USES, type ExampleUse } from './examples';
@@ -17,8 +17,8 @@ const fill = (id: string) => S[`new.ex.${id}.fill`] ?? '';
 const label = (id: string) => S[`new.ex.${id}`] ?? '';
 const ALL_USES = [...new Set(EXAMPLES.flatMap((id) => EXAMPLE_USES[id]))];
 
-const EXEC = monorepoPath(process.env.HOODY_EXEC_ROOT, 'hoody-kit', 'hoody-exec');
-const SDK_GEN = monorepoPath(process.env.HOODY_SDK_GENERATED, 'hoody-sdk-generator', 'hoody-sdk', 'generated');
+const EXEC = siblingPath(process.env.HUB_EXEC_SRC, 'exec');
+const SDK_GEN = siblingPath(process.env.HUB_SDK_SERVICES, 'sdk-services');
 const read = (...p: string[]) => readFileSync(join(...p), 'utf8');
 
 /** The words an example must hold for each kind of thing it uses. */
@@ -81,7 +81,7 @@ describe('New script examples', () => {
 
   describe.skipIf(EXEC === null)('against hoody-exec', () => {
     it('every ai helper used is one the runtime gives each script', () => {
-      const src = read(EXEC!, 'src', 'index.ts');
+      const src = read(siblingFile(EXEC!, 'exec', 'index'));
       const at = src.indexOf('var ai = {');
       expect(at).toBeGreaterThan(0);
       const block = src.slice(at, src.indexOf('\n        };', at));
@@ -89,7 +89,7 @@ describe('New script examples', () => {
     });
 
     it('every magic comment used is one the runtime knows', () => {
-      const src = read(EXEC!, 'src', 'magic-comment-editor.ts');
+      const src = read(siblingFile(EXEC!, 'exec', 'magic-comment-editor'));
       const order = src.slice(src.indexOf('const MAGIC_COMMENT_FIELD_ORDER'), src.indexOf('];', src.indexOf('const MAGIC_COMMENT_FIELD_ORDER')));
       for (const use of ALL_USES.filter((u) => u.startsWith('@'))) expect(order, use).toContain(`'${use.slice(1)}'`);
     });

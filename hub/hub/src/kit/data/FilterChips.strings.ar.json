@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "من {{min}} إلى {{max}}",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "من",
+  "range.max": "إلى",
+  "range.any": "أيّ",
+  "range.apply": "طبّق",
+  "clearAll": "امسح الكل"
+}

@@ -5,8 +5,8 @@
  ──────────────────────────────────────────────────────────────────────────────
  / Search               Filters                         ↻ Refresh  View options
 
- ✗ Unread notifications: This didn't load
- Try again
+ ✗ Unread notifications: The server had a problem. Try again in a moment.
+ Try again  ▸ Details
 
 
 

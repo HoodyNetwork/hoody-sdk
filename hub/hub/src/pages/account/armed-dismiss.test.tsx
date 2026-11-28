@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CodeSheet } from './parts/CodeSheet';
 import { SetupSheet } from './parts/SetupSheet';
 import { locks } from './parts/locks';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 import { useTurnOff, useTwoFactor, useVerifySetup } from './data';
 
@@ -78,6 +79,7 @@ describe('the code drawer: a warned Dismiss over the holds shown when it armed',
     const replacement = other.out.h!.heldNow();
     expect(replacement).toHaveLength(1);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(other.out.h!.heldNow()).toEqual(replacement);
     expect(screen.getByText(strings['check.nothing'])).toBeInTheDocument();
   });
@@ -89,6 +91,7 @@ describe('the code drawer: a warned Dismiss over the holds shown when it armed',
       await flush();
     });
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(screen.getByText(strings['check.nothing'])).toBeInTheDocument();
   });
 
@@ -104,12 +107,14 @@ describe('the code drawer: a warned Dismiss over the holds shown when it armed',
     });
     const replacement = other.out.h!.heldNow();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(other.out.h!.heldNow()).toEqual(replacement);
     expect(screen.getByText(strings['check.nothing'])).toBeInTheDocument();
     // The person checks again (the read still cannot tell): the warning is now over the replacement, and the old note is gone.
     await click(strings['check.again']);
     expect(screen.queryByText(strings['check.nothing'])).toBeNull();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(other.out.h!.heldNow()).toHaveLength(0);
     expect(screen.queryByText(strings['check.nothing'])).toBeNull();
   });
@@ -155,6 +160,7 @@ describe('the set-up drawer: Start over frees the verify hold shown when it arme
     const replacement = out.h!.heldNow();
     expect(replacement).toHaveLength(1);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(out.h!.heldNow()).toEqual(replacement);
     expect(screen.getByText(strings['check.nothing'])).toBeInTheDocument();
   });
@@ -197,11 +203,13 @@ describe('the set-up drawer: Start over frees the verify hold shown when it arme
     });
     const replacement = out.h!.heldNow();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(out.h!.heldNow()).toEqual(replacement);
     expect(screen.getByText(strings['check.nothing'])).toBeInTheDocument();
     await click(strings['check.again']);
     expect(screen.queryByText(strings['check.nothing'])).toBeNull();
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(out.h!.heldNow()).toHaveLength(0);
   });
 });

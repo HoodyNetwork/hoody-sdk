@@ -2,7 +2,7 @@
 // (realm=global) under any top-bar realm; with All realms and the realm place nothing is
 // read (each realm has its own accounts). Every change names its own realm (explicitRealm), so core files its hold under the
 // place it was sent in and shows it in every realm view; the hooks below pick the shown place's own. Every change is sent
-// once and never resent (C9): a lost answer is held under its lock until a fresh status read of the same computer and realm
+// once and never resent: a lost answer is held under its lock until a fresh status read of the same computer and realm
 // shows it, or the person dismisses it.
 // The source id 'ai-github' is the held changes' sender name: it stays when the section moves under the /ai routes.
 import { coreSource, isRealmOrGlobal, useCurrentComputer, useRealms, useRunner, type HeldChange, type SourceTable, type Target } from '@core';

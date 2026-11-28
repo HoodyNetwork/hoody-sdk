@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                         ◆ 5f0c…fee0 ▾  No computers yet ▾  [N]  Ctrl+K commands · ? keys
-▌Home                  │  Good evening, Nobody@example.invalid                                       [i What is Hoody?]
+▌Home                  │  Good morning, Nobody@example.invalid                                       [i What is Hoody?]
  Computers             │  ■ 5f0c…fee0
  Files                 │
  Bots                  │

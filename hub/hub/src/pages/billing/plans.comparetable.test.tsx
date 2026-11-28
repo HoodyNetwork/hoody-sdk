@@ -87,7 +87,6 @@ describe('the Compare plans table', () => {
       strings['buy.resCpu'],
       strings['buy.resRam'],
       strings['buy.resDisk'],
-      strings['buy.resDiskIo'],
       strings['buy.resNetwork'],
       strings['plans.hardware'],
       strings['plans.regions'],
@@ -105,13 +104,14 @@ describe('the Compare plans table', () => {
     const tb = await table();
     const from = bareFacts({ listings, failed: [] });
     expect(from).not.toBeNull();
-    const bare = `From ${money((from as NonNullable<typeof from>).fromCents)} a month`;
+    const bare = `From ${money((from as NonNullable<typeof from>).fromCents)} / month`;
     expect(bare).not.toMatch(WEBSITE_PRICE);
-    expect(row(tb, strings['col.price'])).toEqual([strings['col.price'], '$13 a month', '$37.50 a month', bare]);
+    // One precision for the row: Beta has cents, so Alpha keeps its ".00".
+    expect(row(tb, strings['col.price'])).toEqual([strings['col.price'], '$13.00 / month', '$37.50 / month', bare]);
     expect(tb.textContent).not.toMatch(WEBSITE_PRICE);
     // The lower sections name the plans and their prices from the same read.
     const lower = ['all-plans', 'free-limits', 'infrastructure', 'trust'].map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
-    expect(lower).toContain('Alpha is $13 a month; Beta is $37.50 a month.');
+    expect(lower).toContain('Alpha is from $13 a month; Beta is from $37.50 a month.');
     expect(lower).toContain('Free · Alpha · Beta · Bare metal');
     expect(lower).not.toMatch(WEBSITE_PRICE);
     expect(lower).not.toMatch(/\bPlus\b|\bPro\b/);
@@ -185,13 +185,29 @@ describe('the Compare plans table', () => {
     expect(regions.at(-1)).toBe(strings['plans.regionsBare']);
   });
 
-  it('buys nothing: no button and no link in the table, and each plan keeps its one buy button on its card', async () => {
+  it('buys nothing: no link in the table and no button but the value tips, and each plan keeps its one buy button on its card', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
-    expect(within(tb).queryAllByRole('button')).toEqual([]);
+    // The only buttons are the tips on each plan's Disk and Network values (2 plans x 2 rows); they open a sentence.
+    const tips = within(tb).queryAllByRole('button');
+    expect(tips.map((b) => b.textContent)).toEqual([...row(tb, strings['buy.resDisk']).slice(1, 3), ...row(tb, strings['buy.resNetwork']).slice(1, 3)]);
+    for (const b of tips) expect(b).toHaveAttribute('aria-expanded', 'false');
     expect(within(tb).queryAllByRole('link')).toEqual([]);
     expect(within(await section()).queryByRole('button', { name: /^(Get|Upgrade|Buy|Choose|Browse)/ })).toBeNull();
     for (const name of ['Alpha', 'Beta']) expect(screen.getAllByRole('button', { name: strings.getNamed.replace('{{plan}}', name) })).toHaveLength(1);
+  });
+});
+
+describe('the Disk and Network tips', () => {
+  it('a plan Disk value tells its disk speed, its Network value says up to, not guaranteed, Bare metal for a guarantee', async () => {
+    await renderPage(page, { path: '/billing' });
+    const tb = await table();
+    const [disk, net] = [strings['buy.resDisk'], strings['buy.resNetwork']].map((label) => within(tb).getAllByRole('button', { name: row(tb, label)[1] })[0]);
+    await userEvent.click(disk!);
+    expect(await screen.findByText(/^Disk speed: up to \d+ MiB\/s/)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(net!);
+    expect(await screen.findByText(new RegExp(`^Up to ${row(tb, strings['buy.resNetwork'])[1]}, not guaranteed.*Bare metal`))).toBeInTheDocument();
   });
 });
 
@@ -282,8 +298,8 @@ describe('in less room than every column needs', () => {
     const tb = await table();
     // As a table a row holds values only (the names are the column headers); as cards each row names every plan.
     const price = [...tb.querySelectorAll('tbody tr')].find((tr) => tr.textContent?.includes(strings['col.price']))?.textContent ?? '';
-    for (const text of ['Alpha', '$13 a month', 'Beta', '$37.50 a month', strings['plans.bareMetal']]) expect(price).toContain(text);
-    expect(price).not.toContain('$0 a month');
+    for (const text of ['Alpha', '$13.00 / month', 'Beta', '$37.50 / month', strings['plans.bareMetal']]) expect(price).toContain(text);
+    expect(price).not.toContain('$0 / month');
     const vms = [...tb.querySelectorAll('tbody tr')].find((tr) => tr.textContent?.includes(strings['plans.cmp.vms']))?.textContent ?? '';
     for (const text of ['Alpha', 'Beta', strings['plans.cmp.vmsBare']]) expect(vms).toContain(text);
   });

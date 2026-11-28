@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "Finestra di 5 ore",
+  "rl.window.seven_day": "Finestra settimanale",
+  "rl.window.seven_day_opus": "Finestra settimanale Opus",
+  "rl.window.seven_day_sonnet": "Finestra settimanale Sonnet",
+  "rl.window.seven_day_overage_included": "Finestra settimanale Fable",
+  "rl.window.overage": "Credito di utilizzo",
+  "rl.used": "{{window}} {{percent}}%",
+  "rl.usedResets": "{{window}} {{percent}}%, rinnovo {{at}}",
+  "rl.resets": "{{window}}, rinnovo {{at}}",
+  "rl.usedUp": "{{window}}: limite raggiunto",
+  "rl.usedUpResets": "{{window}}: limite raggiunto, rinnovo {{at}}"
+}

@@ -9,7 +9,7 @@
 //     other shape, or a proxy domain nested with the API host or the realm API domain, is refused: the caller gets a
 //     HubConfigRefusal with a fixed code and mounts nothing.
 //   - null stays null: with no proxy domain the mount still runs and no computer address is built; with no realm API
-//     domain the host decides (every call then goes to the API origin).
+//     domain the host hands the client a realmApiDomain of '' (every call then goes to the API origin; live-seam.ts).
 import type { WireRequest } from './cli-client';
 import { SeamRefusal, apiOriginOf, domainOf } from './live-seam';
 

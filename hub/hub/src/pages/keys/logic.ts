@@ -20,9 +20,12 @@ import type {
   RawToken,
   Tree,
 } from "./types";
+import { addressSet, effectiveIps } from "./share-logic";
 
 export const RID = /^[0-9a-f]{24}$/;
 const DAY = 86400000;
+/** A key that ends within this much time is in the "Soon" bucket (endsBucket); useExpiryNow moves the time at it too. */
+export const SOON_MS = 30 * DAY;
 const NAME_RE = /^[a-zA-Z0-9 _-]*$/;
 export const NAME_MAX = 254;
 const FULL = "full_access";
@@ -180,6 +183,18 @@ export function managedKind(alias: string): Managed {
   return "";
 }
 
+/**
+ * Full access as a tree, for a create or an edit that needs one (delegation): the catalogue's Full template with Full's
+ * defaults (events on, vault off) and `create_tokens` as asked. Never admin: it is no right of the catalogue's
+ * (catalogue() leaves it out), whatever the template carries. The one builder both paths use.
+ */
+export function fullPermissions(full: Tree, delegate: boolean): Tree {
+  const perms = clone(full);
+  delete perms.admin;
+  perms.resources = assign(perms.resources, { vault: false, events: true, create_tokens: delegate });
+  return perms;
+}
+
 export function normToken(
   row: RawToken | null | undefined,
   cat: Catalogue | null,
@@ -190,9 +205,8 @@ export function normToken(
   const ends = str(r.expires_at) || null;
   const endsMs = ends ? Date.parse(ends) : NaN;
   const expired = !!ends && !Number.isNaN(endsMs) && endsMs <= now;
-  const ips = (Array.isArray(r.ip_whitelist) ? r.ip_whitelist : []).filter(
-    (p) => str(p) && p !== "*",
-  );
+  // A list holding "*" lets every address in (the server's check): shown as anywhere, never as its other entries.
+  const ips = effectiveIps(r.ip_whitelist);
   const state: KeyState = expired
     ? "expired"
     : r.is_enabled === false
@@ -263,7 +277,7 @@ export function endsBucket(
 ): EndsBucket {
   if (!k.endsAt) return "never";
   if (k.state === "expired") return "expired";
-  return Date.parse(k.endsAt) - now <= 30 * DAY ? "soon" : "later";
+  return Date.parse(k.endsAt) - now <= SOON_MS ? "soon" : "later";
 }
 
 /** The search text of a key: name (with the agent badge word), prefix, allowed IPs. */
@@ -452,13 +466,7 @@ export function toBody(
     // from the catalogue, with Full's defaults (events on, vault off).
     if (!cat || !cat.full) errors.delegate = "unavailable";
     else {
-      const perms = clone(cat.full);
-      perms.resources = assign(perms.resources, {
-        vault: false,
-        events: true,
-        create_tokens: true,
-      });
-      body.permissions = perms;
+      body.permissions = fullPermissions(cat.full, true);
       body.event_access = true;
       body.vault_access = false;
     }
@@ -651,15 +659,7 @@ export function editBody(
         body.event_access = chosen.includes("resources.events");
       }
     } else {
-      const perms = clone(cat.full);
-      // Never admin: it is no right of the catalogue's (catalogue() leaves it out).
-      delete perms.admin;
-      perms.resources = assign(perms.resources, {
-        vault: false,
-        events: true,
-        create_tokens: after.delegate,
-      });
-      body.permissions = perms;
+      body.permissions = fullPermissions(cat.full, after.delegate);
       body.event_access = true;
       body.vault_access = false;
     }
@@ -681,6 +681,12 @@ export function editBody(
   return Object.keys(errors).length ? { errors, groups } : { body, groups };
 }
 
+/** A rights tree as the API stores one: plain objects (never arrays) down to boolean leaves, nothing else. A tree with a
+ *  leaf of any other type ("true", 1, null, a list) is unreadable: which rights it grants is unknown. */
+function rightsTree(tree: unknown): boolean {
+  if (!tree || typeof tree !== "object" || Array.isArray(tree)) return false;
+  return Object.values(tree as Record<string, unknown>).every((v) => typeof v === "boolean" || rightsTree(v));
+}
 /** Every true leaf of a tree, as dotted paths. */
 function trueLeaves(tree: unknown, prefix = "", out: string[] = []): string[] {
   if (!tree || typeof tree !== "object") return out;
@@ -691,49 +697,61 @@ function trueLeaves(tree: unknown, prefix = "", out: string[] = []): string[] {
   }
   return out;
 }
-/** The address list as the server keeps and checks it: a bare IPv4 address is stored as its /32 range,
- *  and any list holding "*" lets every address in, whatever else it lists, as an empty list does. */
-const ipSet = (a: unknown): string[] => {
-  const list = (Array.isArray(a) ? a : []).map((x) => String(x).trim()).filter(Boolean);
-  if (list.includes("*")) return [];
-  return [...new Set(list.map((x) => (x.includes("/") ? x : `${x}/32`)))];
-};
 /** Keys of a body that a read can show; a body with none proves nothing. */
 const EDIT_FIELDS = ["alias", "realm_ids", "allow_no_realm", "permissions", "vault_access", "event_access", "expires_at", "ip_whitelist"] as const;
 
 /**
  * A fresh read of the key proves an edit that may have gone through only when every field sent reads as sent
- * (C9): the name, the realm list as a set, the rights as true leaves with the vault and events flags, the end date
+ *: the name, the realm list as a set, the rights as true leaves with the vault and events flags, the end date
  * exactly (the edit sends whole seconds, so a database that drops milliseconds still keeps it as sent; null: never),
  * the address list as a set (none, or any list holding "*", means anywhere, as the server's check reads it; a bare
  * address is its /32). Anything else, a missing row or an empty body included, proves
  * nothing.
  */
-export function editProven(sent: Body | null | undefined, row: RawToken | null | undefined): boolean {
-  if (!row || typeof row !== "object" || !sent) return false;
+export function editProven(sent: Body | null | undefined, row: RawToken | null | undefined, id: string): boolean {
+  // The answer must be the held key's own: another key with the wanted values proves nothing about this one.
+  if (!row || typeof row !== "object" || !sent || !RID.test(id) || row.id !== id) return false;
   if (!EDIT_FIELDS.some((f) => sent[f] !== undefined)) return false;
   if (sent.alias !== undefined && row.alias !== sent.alias) return false;
-  if (sent.realm_ids !== undefined && !sameSet(ids(row.realm_ids), sent.realm_ids)) return false;
-  if (sent.allow_no_realm !== undefined && (row.allow_no_realm === true) !== sent.allow_no_realm) return false;
-  if (sent.permissions !== undefined && !sameSet(trueLeaves(row.permissions), trueLeaves(sent.permissions)))
+  // Every field used as proof must be in the answer with its own type, every member too: a field left out or a list
+  // with a malformed member is unknown, never false, null or the members that happen to parse.
+  if (sent.realm_ids !== undefined && !(Array.isArray(row.realm_ids) && row.realm_ids.every((r) => typeof r === "string" && RID.test(r)) && sameSet([...new Set(row.realm_ids as string[])], sent.realm_ids)))
     return false;
-  if (sent.vault_access !== undefined && (row.vault_access === true) !== sent.vault_access) return false;
-  if (sent.event_access !== undefined && (row.event_access === true) !== sent.event_access) return false;
+  if (sent.allow_no_realm !== undefined && (typeof row.allow_no_realm !== "boolean" || row.allow_no_realm !== sent.allow_no_realm)) return false;
+  // The rights as their true leaves, from a tree that is readable all the way down: one malformed leaf anywhere (a
+  // revoked right answered as "true", say) leaves the whole set unknown.
+  if (sent.permissions !== undefined && !(rightsTree(row.permissions) && sameSet(trueLeaves(row.permissions), trueLeaves(sent.permissions))))
+    return false;
+  if (sent.vault_access !== undefined && (typeof row.vault_access !== "boolean" || row.vault_access !== sent.vault_access)) return false;
+  if (sent.event_access !== undefined && (typeof row.event_access !== "boolean" || row.event_access !== sent.event_access)) return false;
   if (sent.expires_at !== undefined) {
-    const got = str(row.expires_at) || null;
+    const raw: unknown = (row as { expires_at?: unknown }).expires_at;
+    // Never is an explicit null (the API's own answer for no expiry); an empty string is no time and proves nothing.
+    if (raw !== null && (typeof raw !== "string" || raw === "")) return false;
     if (sent.expires_at === null) {
-      if (got !== null) return false;
+      if (raw !== null) return false;
     } else {
-      const a = got ? Date.parse(got) : NaN;
+      const a = raw === null ? NaN : Date.parse(raw);
       if (!Number.isFinite(a) || a !== Date.parse(sent.expires_at)) return false;
     }
   }
-  if (sent.ip_whitelist !== undefined && !sameSet(ipSet(row.ip_whitelist), ipSet(sent.ip_whitelist)))
-    return false;
+  // The list as the server checks it (addressSet, the one wildcard reading): an entry that is not text is unknown, and
+  // a blank entry is kept (a list of only blanks lets no address in, never anywhere).
+  if (sent.ip_whitelist !== undefined) {
+    const now = Array.isArray(row.ip_whitelist) ? addressSet(row.ip_whitelist) : null;
+    const want = addressSet(sent.ip_whitelist);
+    if (!now || !want || !sameSet(now, want)) return false;
+  }
   return true;
 }
 
 // ── realm rules the send enforces whatever the form says ──────────────────────────────
+
+/** A listed row shows a pause or resume as wanted: only an explicit boolean is_enabled proves it (a row without one is
+ *  unknown, never "paused"). */
+export function enabledProven(row: RawToken, want: boolean): boolean {
+  return typeof row.is_enabled === "boolean" && row.is_enabled === want;
+}
 
 /** In a realm a key may be made only for exactly that realm, with no base-domain use. */
 export function inRealmBody(body: Body, realm: string): boolean {

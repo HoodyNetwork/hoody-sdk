@@ -1,7 +1,7 @@
 // The computer's remote storage: connect key-based storage (S3, SFTP, WebDAV, MEGA, SMB, FTP) or sign-in
 // storage with a token made by rclone on the person's own machine (Drive, Dropbox, OneDrive, pCloud, Box) to the
 // computer's files program, test it, open it as a folder, close the folder, remove it. Each change is sent once
-// (C9): a lost answer holds the change until a fresh list proves it, or its sender dismisses exactly that hold
+//: a lost answer holds the change until a fresh list proves it, or its sender dismisses exactly that hold
 // after a warning. Keys and passwords live only in the add form's state while it is open: never prefilled, cleared
 // when sent, when the form closes, when the send fails and when another computer is shown; they go once to the
 // computer's own files-program address and are never kept by the Hub (data.ts). A private key or a token is masked
@@ -323,6 +323,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
                 readOnly={!own.connect}
                 dismissBody={dismissBodyFor(t, String(connect.held.type ?? ''))}
                 onCheck={async () => { if (await connect.check()) refresh(); }}
+                attempt={connect.hold}
                 onDismiss={connect.dismiss}
               />
             ) : null}
@@ -332,15 +333,15 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
               </Band>
             ) : null}
             {remove.held ? (
-              <HeldBand overlayId="files-storage-dismiss-confirm-remove" text={t('held.remove', { name: String(remove.held.name ?? '') })} readOnly={!own.remove} onCheck={async () => { if (await remove.check()) refresh(); }} onDismiss={remove.dismiss} />
+              <HeldBand overlayId="files-storage-dismiss-confirm-remove" text={t('held.remove', { name: String(remove.held.name ?? '') })} readOnly={!own.remove} onCheck={async () => { if (await remove.check()) refresh(); }} attempt={remove.hold} onDismiss={remove.dismiss} />
             ) : (
               <Outcome outcome={remove.outcome} doneText={t('remove.done')} detail={removedInPart(remove.outcome) ? t('remove.partial') : undefined} />
             )}
             {mount.held && opening === null ? (
-              <HeldBand overlayId="files-storage-dismiss-confirm-mount" text={t('held.mount', { name: String(mount.held.label ?? '') })} readOnly={!own.mount} onCheck={async () => { if (await mount.check()) refresh(); }} onDismiss={mount.dismiss} />
+              <HeldBand overlayId="files-storage-dismiss-confirm-mount" text={t('held.mount', { name: String(mount.held.label ?? '') })} readOnly={!own.mount} onCheck={async () => { if (await mount.check()) refresh(); }} attempt={mount.hold} onDismiss={mount.dismiss} />
             ) : null}
             {unmount.held ? (
-              <HeldBand overlayId="files-storage-dismiss-confirm-unmount" text={t('held.unmount', { name: String(unmount.held.label ?? '') })} readOnly={!own.unmount} onCheck={async () => { if (await unmount.check()) refresh(); }} onDismiss={unmount.dismiss} />
+              <HeldBand overlayId="files-storage-dismiss-confirm-unmount" text={t('held.unmount', { name: String(unmount.held.label ?? '') })} readOnly={!own.unmount} onCheck={async () => { if (await unmount.check()) refresh(); }} attempt={unmount.hold} onDismiss={unmount.dismiss} />
             ) : (
               <Outcome outcome={unmount.outcome} doneText={t('unmount.done')} />
             )}
@@ -547,9 +548,9 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
     const gone = heldGone(String(r.held.item ?? ''), held.data as Listed<Held> | undefined);
     const shown = { text: gone ? t('pu.gone', { storage: String(r.held.storage ?? '') || t('storage.unnamed') }) : t(`pu.held.${k}`, { name }), readOnly: r.elsewhere !== null, onCheck: () => r.check(), onDismiss: r.dismiss };
     // One overlay id per kind: a deliver, a stop and a discard can each be held at once.
-    return k === 'deliver' ? <HeldBand overlayId="files-storage-dismiss-confirm-deliver" {...shown} />
-      : k === 'stop' ? <HeldBand overlayId="files-storage-dismiss-confirm-stop" {...shown} />
-      : <HeldBand overlayId="files-storage-dismiss-confirm-discard" {...shown} />;
+    return k === 'deliver' ? <HeldBand overlayId="files-storage-dismiss-confirm-deliver" attempt={r.hold} {...shown} />
+      : k === 'stop' ? <HeldBand overlayId="files-storage-dismiss-confirm-stop" attempt={r.hold} {...shown} />
+      : <HeldBand overlayId="files-storage-dismiss-confirm-discard" attempt={r.hold} {...shown} />;
   };
   const why = !live ? t('notRunning') : !canWrite ? t('noWrite') : locked ? t('why.busy') : undefined;
   const off = (w: string | undefined) => (w ? { isDisabled: true, disabledReason: w } : {});
@@ -843,6 +844,7 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
           readOnly={!mine}
           dismissBody={dismissBodyFor(t, String(runner.held.type ?? ''))}
           onCheck={onCheck}
+          attempt={runner.hold}
           onDismiss={runner.dismiss}
         />
       ) : (
@@ -1011,7 +1013,7 @@ function MountDrawer({ c, backend, mounts, onClose, runner, ownHold: mine, canSe
       }
     >
       {runner.held ? (
-        <HeldBand overlayId="files-storage-dismiss-confirm-mount-form" text={t('held.mount', { name: String(runner.held.label ?? '') })} readOnly={!mine} onCheck={onCheck} onDismiss={runner.dismiss} />
+        <HeldBand overlayId="files-storage-dismiss-confirm-mount-form" text={t('held.mount', { name: String(runner.held.label ?? '') })} readOnly={!mine} onCheck={onCheck} attempt={runner.hold} onDismiss={runner.dismiss} />
       ) : (
         <TextField
           label={t('mount.label')}

@@ -5,10 +5,10 @@
 // with a matching kind, the enum fields the codec checks equal to the agent's, and every connect query key published.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { CLIENT_FRAMES, ENUMS, GATE_DECISIONS, SERVER_FRAMES, VOICE_RATES, VOICE_SUBPROTOCOL, connectQuery } from './wire';
 
-const SPEC_FILE = monorepoPath(process.env.HUB_AGENT_SPEC, 'hoody-kit', 'hoody-agent', 'internal', 'httpapi', 'openapi.json') ?? '';
+const SPEC_FILE = siblingPath(process.env.HUB_AGENT_SPEC, 'agent-spec') ?? '';
 const VOICE_PATH = '/api/v1/agent/bots/{id}/voice';
 /** Required enum fields read as plain text (newer values pass): reasons and error codes, never a field that picks a branch. */
 const OPEN_ENUMS = ['error.code', 'output.stop.reason'];

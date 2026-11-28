@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-      ┌───────────────────────────────────────────────────────────────────┐
-      │ You don't have access to this                                     │
-      │                                                                   │
-      │ Support needs your account. Sign in with your account, or use an  │
-      │ access key allowed to use Support.                                │
-      └───────────────────────────────────────────────────────────────────┘
+         ┌────────────────────────────────────────────────────────────┐
+         │ You don't have access to this                              │
+         │                                                            │
+         │ Support needs your own account. Sign in with your account. │
+         └────────────────────────────────────────────────────────────┘
+
 
 
 

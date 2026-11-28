@@ -110,13 +110,14 @@ describe('Add links for every tile program (Add to Board from any page)', () => 
   const q = (href: string) => Object.fromEntries(new URL(href, 'https://hub.test').searchParams);
   const offered = TILE_PROGRAMS.filter((p) => startView(CATALOG, p) !== undefined);
   it('every program the picker offers: its session is linked and read back as the same tile', () => {
-    expect(offered).toEqual(expect.arrayContaining(['agent', 'terminal', 'display', 'files', 'browser', 'notes']));
+    expect(offered).toEqual(expect.arrayContaining(['terminal', 'display', 'files', 'browser', 'notes']));
+    expect(offered).not.toContain('agent');
     for (const p of offered) {
       const href = boardAddPath(at, { kind: p, session: 1 });
       expect(href).toBe(`/board?add=${p}-1&cid=${C}`);
       expect(parseBoardAdd(q(href))).toEqual({ cid: C, program: p, session: 1 });
     }
-    expect(boardAddPath(at, { kind: 'agent', session: 4 })).toBe(`/board?add=agent-4&cid=${C}`);
+    expect(boardAddPath(at, { kind: 'display', session: 4 })).toBe(`/board?add=display-4&cid=${C}`);
     expect(parseBoardAdd({ add: 'browser-2', cid: C })).toEqual({ cid: C, program: 'browser', session: 2 });
   });
   it('a program with one instance (files, sqlite): only session 1, as the picker adds it', () => {
@@ -145,8 +146,10 @@ describe('Add links for every tile program (Add to Board from any page)', () => 
     }
     expect(parseBoardAdd({ add: 'shell-1', cid: C })).toBeNull();
     expect(parseBoardAdd({ add: 'Agent-1', cid: C })).toBeNull();
-    expect(parseBoardAdd({ add: 'agent-0', cid: C })).toBeNull();
-    expect(parseBoardAdd({ add: 'agent-1x', cid: C })).toBeNull();
+    expect(parseBoardAdd({ add: 'display-0', cid: C })).toBeNull();
+    expect(parseBoardAdd({ add: 'display-1x', cid: C })).toBeNull();
+    // The agent is no Board program: its old add link adds nothing.
+    expect(parseBoardAdd({ add: 'agent-1', cid: C })).toBeNull();
   });
 });
 

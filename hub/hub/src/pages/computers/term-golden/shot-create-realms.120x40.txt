@@ -5,7 +5,7 @@
  Bots     ┃   │ Machine                                                                                              │
  Board    ┃   │ ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐ │
  Demo     ┃   │ │                                                                                                  │ │
- Vault    ┃   │ │ Start automatically             [■ on ]                                                          │ │
+ Vault    ┃   │ │ Autostart                       [■ on ]                                                          │ │
           ┃   │ │ Start the computer as soon as                                                                    │ │
 On atlas ▾┃   │ │ it is ready.                                                                                     │ │
  Programs ┃   │ │                                                                                                  │ │

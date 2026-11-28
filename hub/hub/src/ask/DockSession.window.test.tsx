@@ -21,8 +21,8 @@ describe('DockSession: the render before the source exists offers no decision', 
     const snap = { phase: 'ready', conv: C.emptyConv(), status: null, dormant: false, gates: [card(confirm), card(question)] } as unknown as Snapshot;
     const eng = { decide: vi.fn(), answer: vi.fn(), checkDecision: vi.fn(), getSnapshot: () => snap, subscribe: () => () => undefined } as unknown as AskEngine;
     const html = renderToStaticMarkup(
-      <DockSession eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} agentUrl="" typing={false} empty={null}
-        onTakeBack={() => undefined} fallback={<div data-testid="fallback"><Column eng={eng} snap={snap} agentUrl="" typing empty={null} /></div>} />,
+      <DockSession eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={null}
+        onTakeBack={() => undefined} fallback={<div data-testid="fallback"><Column eng={eng} snap={snap} typing empty={null} /></div>} />,
     );
     // The fallback is what is drawn: the window is real, and it is the column's.
     expect(html).toContain('data-testid="fallback"');

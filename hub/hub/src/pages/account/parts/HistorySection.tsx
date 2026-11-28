@@ -4,16 +4,25 @@
 import { DataTable, EmptyState, ErrorState, StatusPill, When, createColumnHelper, useDataView, useSearchParam, useStrings } from '@kit';
 import { useMemo } from 'react';
 import { type HistoryEntry, useHistoryPages } from '../data';
-import { cleanLabel, historyChannel, historyEventKey } from '../logic';
+import { cleanLabel, historyChannel, historyChoice, historyEventKey } from '../logic';
 import strings from '../strings.en.json';
 import m from './Mono.module.css';
 
 const col = createColumnHelper<HistoryEntry>();
 
+// The view's URL prefix and its Sign-ins | Everything filter: the view keeps the choice under PARAM + FILTER, and the
+// list to load is read from that same key. An older link's `?history=all` (the key before the prefix) still opens
+// Everything: it is the filter's default while the view's own key is absent.
+const PARAM = 'hist';
+const FILTER = 'history';
+
 export function HistorySection() {
   const t = useStrings(strings);
-  // The view's own URL key for the required Sign-ins | Everything filter; it picks which list is loaded.
-  const [which] = useSearchParam('history');
+  // The view's own URL key for the required Sign-ins | Everything filter picks which list is loaded (the view reads the
+  // same key, with the same default, so the chip and the list never disagree).
+  const [own] = useSearchParam(PARAM + FILTER);
+  const [legacy] = useSearchParam('history');
+  const { which, fallback } = historyChoice(own, legacy);
   const everything = which === 'all';
   const q = useHistoryPages(everything);
 
@@ -69,17 +78,17 @@ export function HistorySection() {
     columns,
     getRowId: (r) => r.id,
     search: (r) => [r.event, r.ip ?? '', r.country ?? '', r.client ?? '', historyChannel(r.client, t) ?? ''],
-    param: 'hist',
+    param: PARAM,
     sort: '-when',
     pageSize: 50,
     more: true,
     filters: [
       {
-        id: 'history',
+        id: FILTER,
         label: t('h.which'),
         display: 'segmented',
         required: true,
-        defaultValue: 'signins',
+        defaultValue: fallback,
         // Which list to load; the rows are not filtered by it.
         apply: false,
         options: [

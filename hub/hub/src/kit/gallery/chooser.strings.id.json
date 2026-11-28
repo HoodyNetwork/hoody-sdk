@@ -1,0 +1,19 @@
+{
+  "tab": "Penyiapan model",
+  "title": "Pemilih model dengan penyiapan",
+  "desc": "Satu status per halaman. Pilih status atau buka dengan ?tab=chooser&ch=<state>. Komputer contoh ini memberi jawaban simulasi. Tidak ada yang dikirim.",
+  "states": "Status",
+  "frame": "Contoh pemilih model dengan penyiapan",
+  "chosen": "Dipilih: {{what}}",
+  "chosen.none": "Belum ada pilihan",
+  "chosen.inherit": "bawaan Agent",
+  "ch.key": "Kunci API",
+  "ch.chatgpt": "Login ChatGPT",
+  "ch.openrouter": "Login OpenRouter",
+  "ch.endpoint": "Kunci endpoint",
+  "ch.confirming": "Mengonfirmasi",
+  "ch.unconfirmed": "Gagal mengonfirmasi",
+  "ch.still": "Masih perlu disiapkan",
+  "computer": "atlas",
+  "origin": "Halaman contoh"
+}

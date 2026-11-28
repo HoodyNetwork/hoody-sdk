@@ -12,7 +12,6 @@
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ Program links                                                             │█
  │ Each program has its own address. Copy it or open it.                     │█
- │ Agent  https://••••      ⧉ copy  [QR]  [Open Agent]  [Put Agent on Board] │
  │ Terminal  https://••••                                                    │
  │ ⧉ copy  [QR]  [Open Terminal]  [Put Terminal on Board]                    │
  │ Desktop  https://••••                                                     │
@@ -21,4 +20,5 @@
  │ ⧉ copy  [QR]  [Mount on your device]  [Open Files]  [Put Files on Board]  │
  │ Browser  https://••••                                                     │
  │ ⧉ copy  [QR]  [Open Browser]  [Put Browser on Board]                      │
+ │ Code  https://••••         ⧉ copy  [QR]  [Open Code]  [Put Code on Board] │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

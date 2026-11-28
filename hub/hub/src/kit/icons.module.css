@@ -81,3 +81,8 @@
 .px[data-px-mirror]:dir(rtl) {
   transform: scaleX(-1);
 }
+
+/* `scale`, not `transform`: a caller may turn the same glyph (an open disclosure's chevron). */
+.icon[data-icon-mirror]:dir(rtl) {
+  scale: -1 1;
+}

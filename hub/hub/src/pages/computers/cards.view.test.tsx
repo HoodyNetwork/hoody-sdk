@@ -153,7 +153,7 @@ describe('computers: the computer card', () => {
     expect(more.textContent).toBe('+1');
   });
 
-  // C9: realm membership the list did not give (realm_ids absent) is unknown, never "No realm"; [] is "No realm".
+  // Realm membership the list did not give (realm_ids absent) is unknown, never "No realm"; [] is "No realm".
   it('realm membership: absent reads as not known, an empty list as No realm, an unresolved id as an unnamed realm', () => {
     const atlas = computers.find((c) => c.name === 'atlas')!;
     const base = { projects: undefined, caps: 'all' as const, current: false, op: undefined, onAction: () => {}, check: null, menu: null, usage: undefined, showUsage: false, realms: [] };

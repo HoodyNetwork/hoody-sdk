@@ -1,0 +1,20 @@
+{
+  "realm": "Ranah {{realm}}",
+  "sep": " · ",
+  "loading": "Mencari lokasi penyimpanan memori ranah ini...",
+  "leader": "disimpan di {{host}} (host memori ranah ini)",
+  "follower": "disimpan di {{host}} (host memori ranah ini)",
+  "electing": "Memilih host memori ranah ini...",
+  "unavailable": "Host memori tidak tersedia saat ini",
+  "stuck": "Pemilihan host memori macet",
+  "not_realm_member": "{{computer}} bukan anggota ranah {{realm}}",
+  "fleet_disabled": "Memori bersama nonaktif di {{computer}}, sehingga memori disimpan secara lokal",
+  "realm_blocked": "Memori untuk ranah {{realm}} diblokir",
+  "cold": "Memori ranah {{realm}} saat ini tidak terhubung di {{computer}}. Memori terhubung saat ranah itu digunakan di {{computer}}.",
+  "unreachable": "Memori tidak dapat diakses saat ini",
+  "on": "memori aktif",
+  "off": "memori nonaktif",
+  "retry": "Coba lagi",
+  "details": "Detail",
+  "hideDetails": "Sembunyikan detail"
+}

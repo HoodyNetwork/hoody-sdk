@@ -1,5 +1,5 @@
 // A ChatGPT sign-in whose job ended unseen is "may have gone through" unless a login
-// read proves otherwise (C9), a refused start shows the rejection's words and Details, and a job cancelled elsewhere reads
+// read proves otherwise, a refused start shows the rejection's words and Details, and a job cancelled elsewhere reads
 // the same in both sign-ins.
 import type { providers } from '@core';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -48,7 +48,7 @@ function gpt(login: ReturnType<typeof reads>, oauthPoll: () => Promise<Settled>,
   return onConnected;
 }
 
-describe('ChatGPT sign-in: a job that ended unseen is never "did not finish" without proof (C9)', () => {
+describe('ChatGPT sign-in: a job that ended unseen is never "did not finish" without proof', () => {
   it.each([
     ['the poll ran out and the login cannot be read', reads(login(false), unreadable()), pending, runsOut()],
     ['the job is gone and the login cannot be read', reads(login(false), unreadable()), gone, undefined],
@@ -89,7 +89,7 @@ describe('ChatGPT and OpenRouter: a refused start shows the rejection (Errors ru
     expect(document.body).toHaveTextContent('400');
   });
 
-  it('a refusal whose facts say pending: no Try again, Back stays (C9)', async () => {
+  it('a refusal whose facts say pending: no Try again, Back stays', async () => {
     const api = fakeApi({ auth: () => Promise.resolve(login(false)), oauthStart: () => Promise.resolve(err('pending')) });
     render(<ProviderSetup api={api} env={env()} providerId="openai" providerLabel="OpenAI" device at={null} onConnected={vi.fn()} />);
     await screen.findByRole('alert');

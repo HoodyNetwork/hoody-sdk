@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Account
+ Computers             │  Your profile, how you sign in, and where you are signed in.
+ Files                 │
+ Bots                  │  ‹ 5   Agent sign-in  Security history  SSH keys ▌Emails  Elsewhere  This device  Questions
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Vault                 │  │ Emails                                                                                │
+                       │  │ What Hoody also sends to your email address.                                          │
+On atlas ▾             │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Programs              │  │ │                                                                                   │ │
+ Schedules             │  │ │ Support replies                 [■ on ]                                           │ │
+ Scripts               │  │ │ Email me when support replies                                                     │ │
+ Logs                  │  │ │ to one of my tickets. The                                                         │ │
+ Tunnels               │  │ │ email names no ticket and                                                         │ │
+ Notes                 │  │ │ shows none of its text.                                                           │ │
+ AI                    │  │ │                                                                                   │ │
+ VMs                   │  │ │ Product updates                 [□ off]                                           │ │
+                       │  │ │ Email me about new features                                                       │ │
+Account                │  │ │ and announcements from Hoody.                                                     │ │
+ Plans & Billing       │  │ │ Sign-in, security and service                                                     │ │
+ Referrals             │  │ │ emails always arrive, whatever                                                    │ │
+ Keys and tokens       │  │ │ you choose here.                                                                  │ │
+ API                   │  │ │                                                                                   │ │
+ Notifications      26 │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
+▌Account               │  └───────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+ + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Guide                 │  │ Elsewhere                                                                             │█
+ Support               │  │ Other places that act on your account.                                                │█
+                       │  │                                                                                       │█
+                       │  │ API keys                        [Open]                                                │█
+                       │  │ Make, rename and remove the                                                           │
+                       │  │ keys your tools sign in with.                                                         │
+                       │  │                                                                                       │
+                       │  │ Billing                         [Open]                                                │
+                       │  │ Your plan, balance and                                                                │
+                       │  │ payments.                                                                             │
+                       │  │                                                                                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

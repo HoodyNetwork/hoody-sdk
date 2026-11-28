@@ -1,6 +1,6 @@
 // Vitest: four account gaps on the page (fixture transport).
-//   - The password drawer and the two-step set-up drawer of such an account ask for no current password: their fields
-//     are off and they carry the same action; a server that refuses by name brings the same.
+//   - The password drawer and the two-step set-up drawer of such an account ask for no current password: their forms
+//     give way to the mail action; a server that refuses by name brings the same.
 //   - An account with no password (GitHub or Google sign-up) is offered "Set a password": one press asks for the reset
 //     mail, the row then says where to look and offers no second mail; too many asks says the wait. The email drawer
 //     says the same before anything is typed and carries the same action. A profile that does not report has_password
@@ -83,15 +83,21 @@ describe('an account with no password', () => {
     expect(within(pw).queryByRole('button', { name: strings['pw.set'] })).toBeNull();
   });
 
-  it('the email drawer says so before anything is typed, keeps its form off and carries the same action', async () => {
+  it('the email drawer says so before anything is typed, replaces its form and carries the same action', async () => {
     await renderPage(page, { state: 'no-password', path: '/account?sheet=email' });
     const d = await screen.findByRole('dialog', { name: strings['e.title'] }, { timeout: 8000 });
     expect(d).toHaveTextContent(strings['e.noPasswordTitle']);
     expect(d).toHaveTextContent(strings['e.noPasswordBody']);
-    expect(within(d).getByLabelText(strings['e.new'])).toBeDisabled();
+    expect(d.querySelector('form')).toBeNull();
+    expect(within(d).queryByLabelText(strings['e.new'])).toBeNull();
+    expect(within(d).queryByLabelText(strings['e.password'])).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['e.send'] })).toBeNull();
+    expect(within(d).getByRole('button', { name: strings['e.why.q'] })).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: strings['pw.set'] }));
     await waitFor(() => expect(d).toHaveTextContent(said('mail.sentReset')));
     expect(within(d).queryByRole('button', { name: strings['pw.set'] })).toBeNull();
+    await userEvent.click(within(d).getByText(strings['sheet.close']));
+    await waitFor(() => expect(d).not.toBeInTheDocument());
     // The same ask as the password row's: it shows there too, with no action left.
     const pw = await section('password');
     expect(pw).toHaveTextContent(said('mail.sentReset'));
@@ -102,20 +108,23 @@ describe('an account with no password', () => {
     await renderPage(page, { state: 'no-password', path: '/account?sheet=password' });
     const d = await screen.findByRole('dialog', { name: strings['pw.title'] }, { timeout: 8000 });
     await waitFor(() => expect(d).toHaveTextContent(strings['pw.noneBody']), { timeout: 8000 });
+    expect(d.querySelector('form')).toBeNull();
     expect(d).toHaveTextContent(strings['e.noPasswordTitle']);
-    for (const label of [strings['pw.current'], strings['pw.new'], strings['pw.again']]) expect(within(d).getByLabelText(label)).toBeDisabled();
-    expect(within(d).getByRole('button', { name: strings['pw.save'] })).toHaveAttribute('aria-disabled', 'true');
+    for (const label of [strings['pw.current'], strings['pw.new'], strings['pw.again']]) expect(within(d).queryByLabelText(label)).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['pw.save'] })).toBeNull();
+    expect(within(d).queryByRole('list', { name: strings['pw.rulesLabel'] })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: strings['pw.set'] }));
     await waitFor(() => expect(d).toHaveTextContent(said('mail.sentReset')));
     expect(within(d).queryByRole('button', { name: strings['pw.set'] })).toBeNull();
   });
 
-  it('the two-step set-up drawer asks for no password either: field off, the action there', async () => {
+  it('the two-step set-up drawer asks for no password either: Set password replaces the form', async () => {
     await renderPage(page, { state: 'no-password', path: '/account?sheet=setup' });
     const d = await screen.findByRole('dialog', { name: strings['2fa.setupTitle'] }, { timeout: 8000 });
     await waitFor(() => expect(d).toHaveTextContent(strings['2fa.noPasswordBody']), { timeout: 8000 });
-    expect(within(d).getByLabelText(strings['pw.current'])).toBeDisabled();
-    expect(within(d).getByRole('button', { name: strings['2fa.next'] })).toHaveAttribute('aria-disabled', 'true');
+    expect(d.querySelector('form')).toBeNull();
+    expect(within(d).queryByLabelText(strings['pw.current'])).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['2fa.next'] })).toBeNull();
     expect(within(d).getByRole('button', { name: strings['pw.set'] })).toBeInTheDocument();
   });
 
@@ -128,9 +137,10 @@ describe('an account with no password', () => {
     await userEvent.type(field, 'a-long-enough-password');
     await userEvent.click(within(d).getByRole('button', { name: strings['2fa.next'] }));
     await waitFor(() => expect(d).toHaveTextContent(strings['2fa.noPasswordBody']), { timeout: 8000 });
+    expect(within(d).getByRole('alert')).toHaveAttribute('data-outcome', 'failed');
     expect(d).not.toHaveTextContent(strings['err.generic']);
     expect(d).not.toHaveTextContent(strings['err.noPassword']);
-    expect(within(d).getByLabelText(strings['pw.current'])).toBeDisabled();
+    expect(within(d).queryByLabelText(strings['pw.current'])).toBeNull();
     expect(within(d).getByRole('button', { name: strings['pw.set'] })).toBeInTheDocument();
   });
 
@@ -143,8 +153,10 @@ describe('an account with no password', () => {
     await userEvent.type(within(d).getByLabelText(strings['pw.again']), 'a-new-Password-22');
     await userEvent.click(within(d).getByRole('button', { name: strings['pw.save'] }));
     await waitFor(() => expect(d).toHaveTextContent(strings['pw.noneBody']), { timeout: 8000 });
-    expect(within(d).getByLabelText(strings['pw.current'])).toBeDisabled();
-    expect(within(d).getByLabelText(strings['pw.current'])).toHaveValue('');
+    expect(within(d).getByRole('alert')).toHaveAttribute('data-outcome', 'failed');
+    expect(within(d).queryByLabelText(strings['pw.current'])).toBeNull();
+    expect(d.querySelector('form')).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['pw.save'] })).toBeNull();
     expect(within(d).getByRole('button', { name: strings['pw.set'] })).toBeInTheDocument();
   });
 

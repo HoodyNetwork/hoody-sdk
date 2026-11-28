@@ -1,14 +1,15 @@
 // Profile: who this account is, as setting rows. The account id shows only its ends; the full value goes to
 // the clipboard. The display name and the email change in their drawers; account deletion goes through support.
 // A waiting email change shows its address and expiry with Cancel. A cancel whose outcome is unknown gets its own row
-// with Check again (the profile read back with nothing waiting, an explicit null, proves it; nothing is resent, C9),
+// with Check again (the profile read back with nothing waiting, an explicit null, proves it; nothing is resent),
 // shown whatever the profile now says, and after an inconclusive check a warned Start over. Change email stays off
 // while the undo window is open, and turns back on when it ends (the profile is read again then). An address that is
 // not verified yet offers its verification mail again (once: the row then says where to look, and a refusal says its
 // wait), and Change email waits for it with its reason, since the server refuses a change until then.
-import { Button, ErrorState, IdChip, Skeleton, StatusPill, formatDate, useStrings, SettingRow } from '@kit';
+import { Button, ConfirmDialog, ErrorState, IdChip, Skeleton, StatusPill, formatDate, useStrings, SettingRow } from '@kit';
 import { useEffect, useState } from 'react';
-import { pressContext, useArmedHolds, useEmailCancel, useEmailStart, useProfile, useRename } from '../data';
+import { keepsChanges, onBump, type HeldRow } from '@core';
+import { cancelFromIn, emailCancelProves, emailKey, pressContext, useArmedHolds, useEmailCancel, useEmailStart, useProfile, useRename } from '../data';
 import { DismissNote } from './DismissNote';
 import strings from '../strings.en.json';
 import { locks, releaseOp, stillOut, useOpLock } from './locks';
@@ -19,9 +20,16 @@ export interface ProfileSectionProps {
   onRename: () => void;
   onEmail: () => void;
   /** A line for the page's notice (a cancel's outcome): done, or `failed` for a cancel the API refused. An unknown
-   *  outcome is never said there: its own row says it, with Check again (C9). */
+   *  outcome is never said there: its own row says it, with Check again. */
   onSay: (text: string, kind?: 'done' | 'failed') => void;
 }
+
+// The address this tab's last cancel was pressed under (never a secret), kept across remounts so Check again judges the
+// profile against it. Dropped with the page's locks (account change, sign-out).
+let cancelFrom: string | null = null;
+onBump((reason) => {
+  if (!keepsChanges(reason)) cancelFrom = null;
+});
 
 export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps) {
   const t = useStrings(strings);
@@ -31,8 +39,11 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
   const cancel = useEmailCancel();
   const [checking, setChecking] = useState(false);
   const [unsure, setUnsure] = useState(false);
+  // The warned Stop tracking's question, open for the arming snapshot it was asked over (a Check again that took the
+  // snapshot again closes it: it never frees holds it was not opened for).
+  const [asking, setAsking] = useState<{ token: readonly HeldRow[]; v: number } | null>(null);
   const [nothing, setNothing] = useState(false);
-  const armed = useArmedHolds(unsure, cancel.heldNow);
+  const armed = useArmedHolds(unsure, cancel.heldNow, undefined, () => locks.version('emailCancel'));
   const verify = useMailAsk('verify');
   // The undo window, judged against the clock at each render (a profile can arrive after its own deadline); one timer
   // renders again and re-reads the profile when a future deadline passes.
@@ -65,8 +76,11 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
   const runCancel = async () => {
     if (cancel.running || cancelLock || cancelHeld) return;
     const ep = locks.sent('emailCancel');
-    const r = await cancel.run();
+    cancelFrom = emailKey(me.email);
+    const r = await cancel.run({ from: me.email });
     locks.settle('emailCancel', stillOut(r), ep);
+    // Only a cancel still out is judged by its pressed address later.
+    if (!stillOut(r)) cancelFrom = null;
     if (r.outcome === 'done') {
       void profile.refetch();
       onSay(t('e.cancelled'));
@@ -74,17 +88,26 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
       onSay(t('e.cancelFailed'), 'failed');
     }
   };
-  // Nothing waiting any more proves the cancel; anything else stays unknown.
+  // Nothing waiting any more, under the address the cancel was pressed under, proves it (the same bound rule as core's
+  // proof: a confirm link opened meanwhile changed the address, and that is no cancel); anything else stays unknown.
   const checkCancel = async () => {
     const v = locks.version('emailCancel');
     const own = locks.snapshot().get('emailCancel') !== undefined;
+    const rows = cancel.heldNow();
+    const from = own ? (cancelFrom ?? undefined) : rows.map((h) => cancelFromIn(h.identity)).find((x) => x !== undefined);
     setChecking(true);
     const proven = await cancel.readBack();
     const r = await profile.refetch();
     setChecking(false);
-    if (proven && !r.isError && r.data && r.data.pendingEmail === null && (own ? releaseOp('emailCancel', v) : locks.snapshot().get('emailCancel') === undefined)) {
+    const bound = !r.isError && r.data ? emailCancelProves({ from }, [[r.data]]) : undefined;
+    if (proven && bound === 'applied' && (own ? releaseOp('emailCancel', v) : locks.snapshot().get('emailCancel') === undefined)) {
+      cancelFrom = null;
       setUnsure(false);
       onSay(t('e.cancelled'));
+    } else if (proven && from === undefined && own && rows.length === 0 && releaseOp('emailCancel', v)) {
+      // Core holds nothing and this tab has no pressed address to judge by: its own tab lock goes, without saying the
+      // change was cancelled.
+      setUnsure(false);
     } else {
       armed.retake();
       setNothing(false);
@@ -92,9 +115,9 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
     }
   };
   // The warned Start over: frees the shown hold and the page lock it was pressed over; Cancel can then be pressed again.
-  const startOver = () => {
-    const at = pressContext(), v = locks.version('emailCancel');
-    void cancel.dismissRows(armed.shown()).then((freed) => {
+  const startOver = (rows: readonly HeldRow[], v: number) => {
+    const at = pressContext();
+    void cancel.dismissRows(rows).then((freed) => {
       if (!at.still()) return;
       if (!freed) {
         setNothing(true);
@@ -164,12 +187,35 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
               <Button busy={checking} onPress={() => void checkCancel()}>
                 {t('check.again')}
               </Button>
-              {unsure && <Button onPress={startOver}>{t('check.startOver')}</Button>}
+              {unsure && (
+                <Button
+                  onPress={() => {
+                    const token = armed.token();
+                    if (token) setAsking({ token, v: armed.version() });
+                  }}
+                >
+                  {t('check.startOver')}
+                </Button>
+              )}
             </>
           }
         >
           {unsure ? `${t('e.cancelUnknown')} ${t('check.dismissWarn')}` : t('e.cancelUnknown')}
           <DismissNote show={nothing} />
+          <ConfirmDialog
+            overlayId="account-email-cancel-stop"
+            isOpen={asking !== null && unsure && Object.is(asking.token, armed.token())}
+            onOpenChange={(o) => !o && setAsking(null)}
+            tone="danger"
+            title={t('mail.stopTitle')}
+            body={t('check.dismissWarn')}
+            confirmLabel={t('check.startOver')}
+            onConfirm={() => {
+              const go = asking !== null && unsure && Object.is(asking.token, armed.token()) ? asking : null;
+              setAsking(null);
+              if (go) startOver(go.token, go.v);
+            }}
+          />
         </SettingRow>
       ) : (
         typeof me.pendingEmail === 'string' && (

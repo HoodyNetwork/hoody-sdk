@@ -28,13 +28,14 @@ import {
   openOutside,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BotLink, BotView, Change, LinkKey, LinkOffer, MintResult } from '../data';
+import { heldAttempt, useBotAction, type BotLink, type BotView, type Change, type LinkKey, type LinkOffer, type MintResult } from '../data';
 import { KEYS_MAX, LINK_TONE, keyStateOf, linkAddresses, lockNote, previewUrl, propagationBusy, type AddressKind } from '../logic';
 import strings from '../strings.en.json';
 import { HeldDangerConfirm, dialogOutcome } from './Bits';
 import { KeyShare, issueKey } from './KeyShare';
 import { DoorDrawer, type Door } from './LinkDoor';
 import { cancelJob, focusAfterDialogs, type KeysCue } from './keysCue';
+import { launcherSaveOrigin, saveLauncher } from './launcher';
 import l from './link.module.css';
 import s from './pane.module.css';
 
@@ -53,6 +54,11 @@ interface Props {
   patch: Change<BotLink, { enabled?: boolean; cors?: boolean }>;
   panic: Change<BotLink, void>;
   revokeAll: Change<{ revoked: number }, void>;
+  /** The delete of the link this Bot had: held ("may have gone through") after that link is no longer read, its
+   *  Check again and Dismiss stay here (the Link settings drawer that sent it closes with the link). */
+  /** The links of this Bot whose delete may have gone through (data.ts useHeldLinkDeletes: the ids the held deletes
+   *  recorded): each is shown with its own Check again and Stop tracking, with or without a link in place. */
+  heldDeletes?: { botKey: string; uid: string; ids: readonly string[] };
   rotate: Change<MintResult, { keyId: string }>;
   keyChange: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit' }>;
   onOpenLinkDrawer: () => void;
@@ -122,11 +128,43 @@ function LinkGlance({ link, t }: { link: BotLink; t: T }) {
   );
 }
 
+/**
+ * A link delete whose answer never came: "may have gone through", Check again (reads; a delete is proved by no read here,
+ * so it stays until the person looks) and the warned Stop tracking, for exactly that link's held delete (data.ts
+ * useBotAction with its link id: never the Bot's other actions, never another link's delete).
+ */
+function HeldLinkDelete({ botKey, uid, linkId }: { botKey: string; uid: string; linkId: string }) {
+  const del = useBotAction({ botKey, uid, linkId });
+  if (del.outcome !== 'pending') return null;
+  return <OutcomeBanner kind="pending" /* noDetails: shown only while the link delete's outcome is unknown (pending); no refusal or failed read reaches it, so it holds no error object */ attempt={heldAttempt(del)} onCheck={() => del.readBack()} onDismiss={del.dismiss} />;
+}
+
+/** One banner per link delete that may have gone through, each bound to the link id its hold recorded: shown with or
+ *  without a link in place (a replacement link never hides the deleted link's recovery). */
+export function HeldLinkDeletes({ botKey, uid, ids }: { botKey: string; uid: string; ids: readonly string[] }) {
+  return (
+    <>
+      {ids.map((id) => (
+        <HeldLinkDelete key={id} botKey={botKey} uid={uid} linkId={id} />
+      ))}
+    </>
+  );
+}
+
 export function LinkTab(p: Props) {
   const t = useStrings(strings);
   const { link, offer, bot } = p;
   const fresh = useFresh(link?.createdAt);
-  const [confirm, setConfirm] = useState<Confirm>(null);
+  const [confirm, setConfirmState] = useState<Confirm>(null);
+  // A confirm opens on its own: an earlier answer of the change it sends (a refused pause of another key, a rotate that
+  // failed) is not this one's. Only a finished answer is let go (reset never drops a running or pending one).
+  const setConfirm = (c: Confirm): void => {
+    if (c) {
+      const hook = c.kind === 'revoke' ? p.keyChange : c.kind === 'rotate' ? p.rotate : c.kind === 'off' ? p.patch : c.kind === 'panic' ? p.panic : c.kind === 'revokeAll' ? p.revokeAll : null;
+      hook?.reset();
+    }
+    setConfirmState(c);
+  };
   const [door, setDoor] = useState<{ door: Door; open: boolean } | null>(null);
   const [copied, setCopied] = useState<AddressKind | null>(null);
   // A change sent straight from a menu (Turn link on, a key's Pause or Resume) has no dialog to say it was refused or
@@ -154,7 +192,7 @@ export function LinkTab(p: Props) {
   const confirmKeyGone = (confirm?.kind === 'revoke' || confirm?.kind === 'rotate') && !keyRows.some((k) => k.id === confirm.key.id);
   const keySending = p.keyChange.running || p.rotate.running;
   useEffect(() => {
-    if (confirmKeyGone && !keySending) setConfirm(null);
+    if (confirmKeyGone && !keySending) setConfirmState(null);
   }, [confirmKeyGone, keySending]);
   // Panic, Revoke all and Turn off are bound to the link they were opened over: a link deleted and made again elsewhere
   // has another id (and the change would go to that new link), so the dialog closes once no send of its own is running
@@ -165,7 +203,7 @@ export function LinkTab(p: Props) {
   const confirmLinkGone = linkConfirm !== null && linkConfirm.linkId !== linkId;
   const linkSending = linkConfirm === null ? false : linkConfirm.kind === 'panic' ? p.panic.running : linkConfirm.kind === 'revokeAll' ? p.revokeAll.running : p.patch.running;
   useEffect(() => {
-    if (confirmLinkGone && !linkSending) setConfirm(null);
+    if (confirmLinkGone && !linkSending) setConfirmState(null);
   }, [confirmLinkGone, linkSending]);
   // The page passes a new callback each render: read through a ref, so a re-render never re-runs or cancels the cue.
   const cueSeen = useRef(p.onKeysCueSeen);
@@ -255,13 +293,14 @@ export function LinkTab(p: Props) {
     () => [
       doorCol.display({ id: 'kind', header: t('addr.col.kind'), meta: { pinned: true, size: 'fit', fitText: (d: Door) => t(`addr.kind.${d.id}`) }, cell: (x) => t(`addr.kind.${x.row.original.id}`) }),
       // Plain text, never the table's default link: a program's address is copied, not opened (Open is in the row menu
-      // for the chat page and the skill file only).
+      // for the chat page and the skill file only, and Save as HTML for the chat page).
       doorCol.accessor('value', { id: 'address', header: t('addr.col.address'), meta: { size: 'fill', minWidth: 220, mono: true, wraps: true }, cell: (x) => x.getValue() }),
       doorCol.display({ id: 'works', header: t('addr.col.works'), meta: { size: 'fit', priority: 3, fitText: (d: Door) => t(`addr.works.${d.id}`) }, cell: (x) => <Tag>{t(`addr.works.${x.row.original.id}`)}</Tag> }),
     ],
     [t],
   );
 
+  const heldDeletes = p.heldDeletes ? <HeldLinkDeletes botKey={p.heldDeletes.botKey} uid={p.heldDeletes.uid} ids={p.heldDeletes.ids} /> : null;
   if (!link) {
     const ready = offer?.door === 'ready';
     const preview = offer ? previewUrl('', offer.zone, offer.suggestedLabel) : '';
@@ -274,6 +313,7 @@ export function LinkTab(p: Props) {
       ) : undefined;
     return (
       <div className={s.tabBody}>
+        {heldDeletes}
         <AnatomySection id="bot-link-addresses" title={t('addr.title')} description={t('link.desc')}>
           <EmptyState
             size="sm"
@@ -314,10 +354,10 @@ export function LinkTab(p: Props) {
   const keysNotices = (
     <>
       {!link.keysKnown && <Band size="table" /* noDetails: the agent's answer held no key list, not a rejection */>{t('keys.unknown')}</Band>}
-      {p.rotate.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('secret.unknown')} body={t('secret.unknownBody')} onCheck={() => p.rotate.readBack()} onDismiss={() => p.rotate.dismiss()} />}
-      {refused?.what === 'key' && p.keyChange.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} onDismiss={() => setRefused(null)} />}
-      {p.keyChange.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('keys.notConfirmed')} onCheck={() => p.keyChange.readBack()} onDismiss={() => p.keyChange.dismiss()} />}
-      {p.revokeAll.outcome === 'pending' && confirm?.kind !== 'revokeAll' && <OutcomeBanner kind="pending" title={t('keys.revokeAllMaybe')} body={t('keys.revokeAllMaybeBody')} onCheck={() => p.revokeAll.readBack()} onDismiss={() => p.revokeAll.dismiss()} />}
+      {p.rotate.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('secret.unknown')} body={t('secret.unknownBody')} attempt={heldAttempt(p.rotate)} onCheck={() => p.rotate.readBack()} onDismiss={() => p.rotate.dismiss()} />}
+      {refused?.what === 'key' && p.keyChange.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} attempt={refused} onDismiss={() => setRefused(null)} />}
+      {p.keyChange.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('keys.notConfirmed')} attempt={heldAttempt(p.keyChange)} onCheck={() => p.keyChange.readBack()} onDismiss={() => p.keyChange.dismiss()} />}
+      {p.revokeAll.outcome === 'pending' && confirm?.kind !== 'revokeAll' && <OutcomeBanner kind="pending" title={t('keys.revokeAllMaybe')} body={t('keys.revokeAllMaybeBody')} attempt={heldAttempt(p.revokeAll)} onCheck={() => p.revokeAll.readBack()} onDismiss={() => p.revokeAll.dismiss()} />}
     </>
   );
 
@@ -338,23 +378,28 @@ export function LinkTab(p: Props) {
       {link.propagation?.state === 'failed' && <OutcomeBanner kind="stale" title={t('link.propFailed')} />}
       {band && <Band size="table">{band.text}</Band>}
       {addresses.length === 0 && <Band size="table" /* noDetails: the link read holds no address, not a rejection */>{t('link.any.noAddress')}</Band>}
-      {refused?.what === 'link' && p.patch.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} onDismiss={() => setRefused(null)} />}
-      {p.patch.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => p.patch.readBack()} onDismiss={() => p.patch.dismiss()} />}
-      {p.panic.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => p.panic.readBack()} onDismiss={() => p.panic.dismiss()} />}
+      {refused?.what === 'link' && p.patch.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} attempt={refused} onDismiss={() => setRefused(null)} />}
+      {p.patch.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(p.patch)} onCheck={() => p.patch.readBack()} onDismiss={() => p.patch.dismiss()} />}
+      {p.panic.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(p.panic)} onCheck={() => p.panic.readBack()} onDismiss={() => p.panic.dismiss()} />}
     </>
   );
   const doorActions = (d: Door): RowActionEntry[] => {
     const name = nameOf(d);
     const done = copied === d.id;
+    // Save as HTML sits beside Open on the chat page's row: the chat page's own file, without a key (launcher.ts; none in
+    // a terminal, which cannot save a file).
+    const saveFrom = d.id === 'chat' && d.open ? launcherSaveOrigin(d.open, null) : null;
     return [
       { id: 'copy', label: done ? t('addr.copied') : t('addr.copyName', { kind: name }), ...(done ? {} : { short: t('addr.copy') }), icon: done ? 'check' : 'copy', inline: true, copy: d.value, onAction: () => setCopied(d.id) },
       ...(d.open ? [{ id: 'open', label: t(d.id === 'chat' ? 'link.any.open.chat' : 'link.any.open.skill'), icon: 'external' as const, onAction: () => void openOutside(d.open!) }] : []),
+      ...(saveFrom ? [{ id: 'save-html', label: t('link.any.save.chat'), description: t('link.any.save.chatDesc'), icon: 'download' as const, onAction: () => void saveLauncher(saveFrom, null) }] : []),
       { id: 'how', label: t('addr.howName', { kind: name }), icon: 'file-code', opens: true, onAction: () => setDoor({ door: d, open: true }) },
     ];
   };
 
   return (
     <div className={s.tabBody}>
+      {heldDeletes}
       <LinkGlance link={link} t={t} />
 
       <div ref={keysRef} data-keys-block="" data-hub-here={keysHere ? '' : undefined}>

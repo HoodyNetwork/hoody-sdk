@@ -4,7 +4,7 @@
 // Contract, in plain words:
 //   - A send that cannot be read back by a key is held BEFORE it leaves: holdAttempt(lock, ...) admits it under the
 //     store's cross-tab lock and refuses while any tab of the account holds the same lock (HELD), so the same
-//     change is never sent twice while its outcome is unknown (C9).
+//     change is never sent twice while its outcome is unknown.
 //   - Only a durable hold is admitted: the record is written (marked `admitting`), read back alone under its lock,
 //     then confirmed (the mark removed) and read back again. Storage that cannot be read or written, or a write
 //     that does not read back, refuses (NOT_DURABLE); another hold of the lock found on read-back refuses HELD.
@@ -37,7 +37,7 @@
 //     another account is shown by then, or the record is gone or names another sender. The
 //     meta has its own version (`metaVersion`, 0 at admission) that only update() bumps, so of two updates from one
 //     version exactly one lands; heartbeats and sent() rewrite `t`, never that version. free(kind, { metaVersion })
-//     removes only the state the caller checked (that version) and never a hold whose request is out (C9).
+//     removes only the state the caller checked (that version) and never a hold whose request is out.
 //   - Sign-out: only the warned sign-out removes stored holds, and only the ones the
 //     person was shown. The shell's warning lists signOutHolds() (lifecycle.ts: change holds plus attemptHoldRefs());
 //     signOutForgetting(account, shown) removes the account's records under the store lock only when every hold
@@ -645,5 +645,7 @@ export function resetAttempts(): void {
   owed.clear();
   freeing.clear();
   stopStaleWatch();
+  // The account a sign-out purge compares with belongs to the session that ended, as in the test boot above.
+  lastAccount = null;
   changed();
 }

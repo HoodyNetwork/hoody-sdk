@@ -10,7 +10,7 @@
 //     earlier link may still exist.
 //   - The Live chip shows from the press until the sender has really ended (Broadcaster.running): "Ending…" while
 //     stopping. Viewers read "unknown" whenever the pipe's status stream is not open, never 0.
-//   - The link's create and remove outcomes are shown as C9 says: unknown is its own state with Check again, never
+//   - The link's create and remove outcomes are shown as the unknown-outcome rule says: unknown is its own state with Check again, never
 //     failed or gone; failed offers Try again. Leftover links (earlier broadcasts' aliases of the computer) list
 //     with Turn off; a turn-off whose outcome is unknown stays listed as not confirmed, with Check again.
 //   - Leaving the Board while a broadcast runs or its link is on asks first (LeaveGuard + ConfirmDialog): Stop and

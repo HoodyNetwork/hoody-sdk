@@ -76,11 +76,16 @@ export function modelled(o: CatalogOp): boolean {
   return !o.pathParams.includes('path');
 }
 
+/** The path with its placeholders and every required query: a route selector (`/?download_history`) bare, any other
+ *  parameter with a value, also one the path already names bare (`/{directory}?q` → `?q=<q>`). */
 function pathWith(o: CatalogOp): string {
-  const filled = o.path.replace(/\{([^}]+)\}/g, (_, n: string) => `<${n}>`);
-  // A required query the path does not already carry (the route selectors `/?download_history` do).
+  const sel = new Set(o.selectors);
+  const valued = new Set(o.query.filter((n) => !sel.has(n)));
+  const filled = o.path
+    .replace(/\{([^}]+)\}/g, (_, n: string) => `<${n}>`)
+    .replace(/([?&])([^=&]+)(?=&|$)/g, (m: string, at: string, n: string) => (valued.has(n) ? `${at}${n}=<${n}>` : m));
   const own = new Set([...o.path.matchAll(/[?&]([^=&]+)/g)].map((m) => m[1]));
-  const q = o.query.filter((n) => !own.has(n)).map((n) => `${n}=<${n}>`);
+  const q = o.query.filter((n) => !own.has(n)).map((n) => (sel.has(n) ? n : `${n}=<${n}>`));
   return q.length ? filled + (filled.includes('?') ? '&' : '?') + q.join('&') : filled;
 }
 

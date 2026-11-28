@@ -1,6 +1,6 @@
 // FirstRun.tsx + PasswordSignIn.tsx: the password way in, its 2FA step, and how refusals read. core/signin.ts has its
 // own tests; here it is stood in so the screen's behaviour is what is checked.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Origin from '@core/origin';
@@ -8,6 +8,7 @@ import type * as SignIn from '@core/signin';
 import type { HubConfigRead } from '@core/origin';
 import type { ResetResult, SignInResult } from '@core/signin';
 import { HUB_FILE_BUILD } from './build';
+import { cardButtons, cardTab, pressTab, signInCard } from './testCard';
 
 const ORIGIN = 'https://api.example.test:8443';
 
@@ -70,19 +71,28 @@ describe('password sign-in on the one-file Hub', () => {
     // Exactly one primary on the ready card; no footer.
     expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
     expect(screen.queryByText(/Hoody Hub · Build/)).toBeNull();
-    // In the card: the fields, Sign in, "Forgot password?" and one closed fold; nothing else is a button there.
-    const card = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement;
-    // A closed fold keeps its panel in the DOM, hidden: only what can be reached counts.
-    const inCard = () => Array.from(card.querySelectorAll('button')).filter((b) => !b.closest('[hidden]')).map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim());
-    expect(inCard()).toEqual([expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', expect.stringMatching(/^Other ways to sign in/)]);
+    // In the card: the Sign up tab, the fields, Sign in, "Forgot password?", one closed fold and the last line's
+    // Sign up; nothing else is a button there (a closed fold keeps its panel in the DOM, hidden: only what can be
+    // reached counts).
+    const card = signInCard();
+    expect(cardButtons()).toEqual(['Sign up', expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', expect.stringMatching(/^Other ways to sign in/), 'Sign up']);
+    // The two tabs head the card: Sign in is the state shown (text, not a button), Sign up the other one.
+    expect(cardTab('sign-in')).toHaveAttribute('aria-current', 'true');
+    expect(cardTab('sign-in')?.tagName).toBe('SPAN');
+    expect(cardTab('sign-up')).toBeInstanceOf(HTMLButtonElement);
+    expect(card.firstElementChild?.firstElementChild?.contains(cardTab('sign-up'))).toBe(true);
+    // The lead under the title, and the fields' examples.
+    expect(screen.getByText('Welcome back. Sign in to your Hoody account.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Email or username/)).toHaveAttribute('placeholder', 'you@example.com');
+    expect(screen.getByLabelText(/^Password/)).toHaveAttribute('placeholder', 'Your password');
     expect(screen.queryByRole('button', { name: /^Sign in on / })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Use an access key/ })).toBeNull();
-    // "New to Hoody? Create an account" is a line under the card, not a button beside Sign in.
-    const create = screen.getByRole('button', { name: /^Create an account$/ });
-    expect(card.contains(create)).toBe(false);
-    expect(screen.getByRole('main').contains(create)).toBe(true);
-    expect(create.closest('p')?.textContent).toMatch(/^New to Hoody\? Create an account$/);
+    // "Don't have an account? Sign up" is the card's last line, not a button beside Sign in.
+    const create = within(card).getAllByRole('button', { name: /^Sign up$/ })[1] as HTMLElement;
+    expect(card.contains(create)).toBe(true);
+    expect(create.closest('p')?.textContent).toMatch(/^Don’t have an account\? Sign up$/);
     expect(create.closest('form')).toBeNull();
+    expect(card.querySelector(':scope > div')?.lastElementChild?.contains(create)).toBe(true);
     // The fold holds the other two ways, as text actions.
     await press(/^Other ways to sign in/);
     expect(screen.getByRole('button', { name: /^Sign in on example\.test:8443$/ })).toBeInTheDocument();
@@ -90,20 +100,20 @@ describe('password sign-in on the one-file Hub', () => {
     expect(m.device).not.toHaveBeenCalled();
     // The password field has its Show toggle; focus starts in the first field.
     expect(screen.getByRole('button', { name: /^Show/ })).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByLabelText(/^Email or user name/));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Email or username/));
   });
 
   it('password, then the 2FA step, then signed in; a wrong code keeps the step', async () => {
     const onSignedIn = await open();
     m.signIn.mockResolvedValue({ kind: 'two-factor', step });
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     await press(/^Sign in$/);
     expect(m.signIn).toHaveBeenCalledWith('me@example.test', 'secret-password');
     expect(screen.queryByLabelText(/^Password/)).toBeNull();
     // The 2FA step is the card alone: no other way, no account line.
     expect(screen.queryByRole('button', { name: /^Other ways to sign in/ })).toBeNull();
-    expect(screen.queryByText(/^New to Hoody\?/)).toBeNull();
+    expect(screen.queryByText(/^Don’t have an account\?/)).toBeNull();
     m.verify.mockResolvedValueOnce({ kind: 'refused', why: 'otp' });
     type(/^Code/, '000000');
     await press(/^Verify$/);
@@ -118,10 +128,10 @@ describe('password sign-in on the one-file Hub', () => {
   it('a refusal reads as one sentence and empties the password', async () => {
     await open();
     m.signIn.mockResolvedValue({ kind: 'refused', why: 'credentials' });
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'wrong');
     await press(/^Sign in$/);
-    expect(screen.getByText(/do not match/)).toBeInTheDocument();
+    expect(screen.getByText(/^Incorrect email\/username or password\.$/)).toBeInTheDocument();
     expect((screen.getByLabelText(/^Password/) as HTMLInputElement).value).toBe('');
     m.signIn.mockResolvedValue({ kind: 'refused', why: 'retry', retryAfter: 42 });
     type(/^Password/, 'again');
@@ -151,7 +161,7 @@ describe('password sign-in on the one-file Hub', () => {
     await open();
     let answer!: (r: SignInResult) => void;
     m.signIn.mockReturnValue(new Promise<SignInResult>((r) => { answer = r; }));
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     const form = screen.getByLabelText(/^Password/).closest('form') as HTMLFormElement;
     await act(async () => { fireEvent.submit(form); });
@@ -171,18 +181,18 @@ describe('password sign-in on the one-file Hub', () => {
     const u = userEvent.setup();
     await open();
     m.signIn.mockResolvedValue({ kind: 'refused', why: 'credentials' });
-    await u.type(screen.getByLabelText(/^Email or user name/), 'me@example.test');
+    await u.type(screen.getByLabelText(/^Email or username/), 'me@example.test');
     await u.type(screen.getByLabelText(/^Password/), 'secret-password{Enter}');
     expect(m.signIn).toHaveBeenCalledTimes(1);
     expect(m.signIn).toHaveBeenCalledWith('me@example.test', 'secret-password');
   });
 
-  it('Enter in the email field submits Sign in; never Create an account or another way', async () => {
+  it('Enter in the email field submits Sign in; never Sign up or another way', async () => {
     const u = userEvent.setup();
     await open();
     m.signIn.mockResolvedValue({ kind: 'refused', why: 'credentials' });
     await u.type(screen.getByLabelText(/^Password/), 'secret-password');
-    await u.type(screen.getByLabelText(/^Email or user name/), 'me@example.test{Enter}');
+    await u.type(screen.getByLabelText(/^Email or username/), 'me@example.test{Enter}');
     expect(m.signIn).toHaveBeenCalledTimes(1);
     expect(m.signIn).toHaveBeenCalledWith('me@example.test', 'secret-password');
     expect(m.device).not.toHaveBeenCalled();
@@ -192,34 +202,34 @@ describe('password sign-in on the one-file Hub', () => {
   it('Enter with an empty field sends nothing and says what is missing; Enter while a request is out sends nothing more', async () => {
     const u = userEvent.setup();
     await open();
-    await u.type(screen.getByLabelText(/^Email or user name/), 'me@example.test{Enter}');
+    await u.type(screen.getByLabelText(/^Email or username/), 'me@example.test{Enter}');
     expect(m.signIn).not.toHaveBeenCalled();
-    expect(screen.getByText(/^Enter your email or user name and your password\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Enter your email or username and your password\.$/)).toBeInTheDocument();
     m.signIn.mockReturnValue(new Promise<SignInResult>(() => {}));
     await u.type(screen.getByLabelText(/^Password/), 'secret-password{Enter}');
     expect(m.signIn).toHaveBeenCalledTimes(1);
     await u.type(screen.getByLabelText(/^Password/), '{Enter}');
-    await u.type(screen.getByLabelText(/^Email or user name/), '{Enter}');
+    await u.type(screen.getByLabelText(/^Email or username/), '{Enter}');
     expect(m.signIn).toHaveBeenCalledTimes(1);
   });
 
   it('focus: a missing password with the address filled, or credentials that do not match, focus the password field', async () => {
     await open();
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     await press(/^Sign in$/);
     expect(m.signIn).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByLabelText(/^Password/));
     // Both empty: the address field has the focus (its own focusOnError).
-    type(/^Email or user name/, '');
+    type(/^Email or username/, '');
     await press(/^Sign in$/);
-    expect(document.activeElement).toBe(screen.getByLabelText(/^Email or user name/));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Email or username/));
     m.signIn.mockResolvedValue({ kind: 'refused', why: 'credentials' });
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'wrong');
-    screen.getByLabelText(/^Email or user name/).focus();
+    screen.getByLabelText(/^Email or username/).focus();
     await press(/^Sign in$/);
     expect(m.signIn).toHaveBeenCalledTimes(1);
-    expect((screen.getByLabelText(/^Email or user name/) as HTMLInputElement).value).toBe('me@example.test');
+    expect((screen.getByLabelText(/^Email or username/) as HTMLInputElement).value).toBe('me@example.test');
     expect(document.activeElement).toBe(screen.getByLabelText(/^Password/));
   });
 
@@ -234,7 +244,7 @@ describe('password sign-in on the one-file Hub', () => {
     // Password step, a refusal shown as a band (no field named): Password.
     const a = pending();
     m.signIn.mockReturnValueOnce(a.p);
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     drop();
     await press(/^Sign in$/);
@@ -288,7 +298,7 @@ describe('password sign-in on the one-file Hub', () => {
 
   it('the access key replaces the password form; Back to sign in brings it back with the address kept', async () => {
     await open();
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     await press(/^Other ways to sign in/);
     await press(/^Use an access key$/);
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Sign in with an access key']);
@@ -296,17 +306,19 @@ describe('password sign-in on the one-file Hub', () => {
     expect(screen.queryByLabelText(/^Password/)).toBeNull();
     expect(screen.getByLabelText(/^Access key/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Check the key$/ })).toHaveAttribute('type', 'submit');
-    expect(screen.queryByRole('button', { name: /^Create an account$/ })).toBeNull();
+    // The key's form is the card alone: no tabs, no last line.
+    expect(cardTab('sign-up')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Sign up$/ })).toBeNull();
     await press(/^Back to sign in$/);
-    expect((screen.getByLabelText(/^Email or user name/) as HTMLInputElement).value).toBe('me@example.test');
-    expect(screen.getByRole('button', { name: /^Create an account$/ })).toBeInTheDocument();
+    expect((screen.getByLabelText(/^Email or username/) as HTMLInputElement).value).toBe('me@example.test');
+    expect(cardTab('sign-up')).toBeInstanceOf(HTMLButtonElement);
   });
 
   it('switching to the access key while a password is out ends that attempt: its late answer does nothing, no password is kept', async () => {
     const onSignedIn = await open();
     let answer!: (r: SignInResult) => void;
     m.signIn.mockReturnValueOnce(new Promise<SignInResult>((r) => { answer = r; }));
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     await press(/^Sign in$/);
     expect(m.signIn).toHaveBeenCalledTimes(1);
@@ -322,7 +334,7 @@ describe('password sign-in on the one-file Hub', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     // Back on the password way: the address is kept, the password is empty, no 2FA step, not busy.
     await press(/^Back to sign in$/);
-    expect((screen.getByLabelText(/^Email or user name/) as HTMLInputElement).value).toBe('me@example.test');
+    expect((screen.getByLabelText(/^Email or username/) as HTMLInputElement).value).toBe('me@example.test');
     expect((screen.getByLabelText(/^Password/) as HTMLInputElement).value).toBe('');
     expect(screen.queryByLabelText(/^Code/)).toBeNull();
     expect(screen.getByRole('button', { name: /^Sign in$/ })).toHaveAttribute('type', 'submit');
@@ -333,7 +345,7 @@ describe('password sign-in on the one-file Hub', () => {
     const onSignedIn = await open();
     let answer!: (r: SignInResult) => void;
     m.signIn.mockReturnValueOnce(new Promise<SignInResult>((r) => { answer = r; }));
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     await press(/^Sign in$/);
     expect(m.signIn).toHaveBeenCalledTimes(1);
@@ -348,7 +360,7 @@ describe('password sign-in on the one-file Hub', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     // The device flow is still starting (the stand-in never answers), so the password form is still drawn: the address
     // is kept, the password is empty, no Code field, Sign in not busy.
-    expect((screen.getByLabelText(/^Email or user name/) as HTMLInputElement).value).toBe('me@example.test');
+    expect((screen.getByLabelText(/^Email or username/) as HTMLInputElement).value).toBe('me@example.test');
     expect((screen.getByLabelText(/^Password/) as HTMLInputElement).value).toBe('');
     expect(screen.queryByLabelText(/^Code/)).toBeNull();
     expect(screen.getByRole('button', { name: /^Sign in$/ })).toHaveAttribute('type', 'submit');
@@ -361,7 +373,7 @@ describe('password sign-in on the one-file Hub', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Sign in on / }));
     expect(m.device).toHaveBeenCalledTimes(1);
     m.signIn.mockResolvedValue({ kind: 'refused', why: 'network' });
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     await press(/^Sign in$/);
     expect(m.stop).toHaveBeenCalled();
@@ -374,19 +386,22 @@ describe('password sign-in on the one-file Hub', () => {
   });
 
   it('leaving the password form for reset or sign-up ends the attempt; its late answer changes nothing', async () => {
-    for (const leave of [/^Forgot password\?$/, /^Create an account$/]) {
+    // Sign up by its tab, then by the card's last line.
+    for (const leave of ['forgot', 'tab', 'foot'] as const) {
       await open();
       let answer!: (r: SignInResult) => void;
       m.signIn.mockReturnValue(new Promise<SignInResult>((r) => { answer = r; }));
-      type(/^Email or user name/, 'me@example.test');
+      type(/^Email or username/, 'me@example.test');
       type(/^Password/, 'secret-password');
       await press(/^Sign in$/);
       m.cancel.mockClear();
-      await press(leave);
+      if (leave === 'forgot') await press(/^Forgot password\?$/);
+      else if (leave === 'tab') await pressTab('sign-up');
+      else await act(async () => { fireEvent.click(within(signInCard()).getAllByRole('button', { name: /^Sign up$/ })[1] as HTMLElement); });
       expect(m.cancel).toHaveBeenCalledTimes(1);
       await act(async () => { answer({ kind: 'refused', why: 'stale' }); });
       // the new screen is usable: not busy, no message from the old attempt
-      expect(screen.getByRole('button', { name: leave.source.includes('Forgot') ? /^Email me a link$/ : /^Create account$/ })).not.toHaveAttribute('data-pending');
+      expect(screen.getByRole('button', { name: leave === 'forgot' ? /^Email me a link$/ : /^Create account$/ })).not.toHaveAttribute('data-pending');
       expect(screen.queryByRole('alert')).toBeNull();
       cleanup();
     }
@@ -394,7 +409,7 @@ describe('password sign-in on the one-file Hub', () => {
 
   it('forgot password: the address carries over, one request, the same answer either way, back to sign in', async () => {
     await open();
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'half-typed');
     await press(/^Forgot password\?$/);
     expect((screen.getByLabelText(/^Email address/) as HTMLInputElement).value).toBe('me@example.test');
@@ -416,7 +431,7 @@ describe('password sign-in on the one-file Hub', () => {
     await press(/^Email me a link$/);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Check your email' }));
     await press(/^Back to sign in$/);
-    expect(document.activeElement).toBe(screen.getByLabelText(/^Email or user name/));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Email or username/));
   });
 
   it('forgot password: Back while the request is out drops its answer; the sign-in form is not busy', async () => {

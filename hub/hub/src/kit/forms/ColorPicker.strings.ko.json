@@ -1,0 +1,21 @@
+{
+  "cp.hex": "16진수 코드",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "모든 색상",
+  "cp.hexInvalid": "#4ECDC4 또는 #4CC 같은 16진수 코드를 입력하세요.",
+  "cp.c.FF6B6B": "산호색",
+  "cp.c.4ECDC4": "청록색",
+  "cp.c.45B7D1": "하늘색",
+  "cp.c.96CEB4": "세이지색",
+  "cp.c.FFEAA7": "크림색",
+  "cp.c.DDA0DD": "자두색",
+  "cp.c.98D8C8": "민트색",
+  "cp.c.F7DC6F": "해바라기색",
+  "cp.c.BB8FCE": "라벤더색",
+  "cp.c.85C1E9": "연한 파란색",
+  "cp.c.82E0AA": "연한 초록색",
+  "cp.c.F8C471": "살구색",
+  "cp.c.F1948A": "연어색",
+  "cp.c.AED6F1": "파우더 블루",
+  "cp.c.A9DFBF": "옅은 초록색"
+}

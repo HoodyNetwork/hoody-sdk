@@ -33,7 +33,7 @@
 //   - Absence is a proof only from a read that says it is whole (`hasMore` false, `suspended` 0, `complete`). Presence needs
 //     none. An empty uid or id never identifies anything.
 //
-// WIRING (what the page's reads and presses do not carry yet; the hook's migration adds it). The raw checks are code, not
+// WIRING (what each read and press must carry for the checks below). The raw checks are code, not
 // prose: each select adds the marker its `raw*Ok` function below computes from the RAW answer (the selects' own defaults
 // turn a missing field into false, 0, 'strict', null or idle, and a judge cannot tell that from a fact):
 //   - computerBots: `ok: rawListOk(raw)`, `computerId` (the computer asked), `suspended: raw.suspended_count`. Today a
@@ -114,6 +114,8 @@ const textKey = (v: unknown): string => digest(str(v).trim());
 const exactKey = (v: unknown): string => digest(str(v));
 /** A set of names as one comparable string: trimmed, unique, sorted (empty means "any"). */
 const setKey = (v: readonly string[] | null | undefined): string => [...new Set((v ?? []).map((s) => s.trim()).filter((s) => s !== ''))].sort().join('\n');
+/** A key's address allowlist as the hold records it: the digest of its set (setKey), never the addresses typed. */
+const allowKey = (v: readonly string[] | null | undefined): string => digest(setKey(v));
 const sameTime = (a: string | null, b: string | null): boolean => {
   if (a === b) return true;
   if (a === null || b === null) return false;
@@ -330,8 +332,16 @@ export interface LinkIndex {
   links: LinkFacts[];
 }
 
+/** A Bot key's id as the Hoody API issues it (`bk_` and 24 lowercase hexadecimal characters, its key id schema). An id
+ *  of any other shape (blank, padded, cut) names no key: the row holding it is unreadable, so its list proves no absence
+ *  and a mint answer carrying it does not say which key was made. One check for the wire readers and the New Bot flow. */
+export const BOT_KEY_ID = /^bk_[0-9a-f]{24}$/;
+export const isBotKeyId = (v: unknown): v is string => typeof v === 'string' && BOT_KEY_ID.test(v);
+/** Every key of a list names its own id: a repeated id makes the list ambiguous (which row is the key?), never whole. */
+export const uniqueKeyIds = (keys: ReadonlyArray<{ id: string }>): boolean => new Set(keys.map((k) => k.id)).size === keys.length;
+
 function keyFromRaw(k: unknown): KeyFacts | null {
-  if (!isObj(k) || typeof k.id !== 'string' || k.id === '' || typeof k.name !== 'string' || typeof k.enabled !== 'boolean') return null;
+  if (!isObj(k) || !isBotKeyId(k.id) || typeof k.name !== 'string' || typeof k.enabled !== 'boolean') return null;
   if (!isStrArray(k.ipv4_allow) || !('rotated_at' in k) || !(k.rotated_at === null || typeof k.rotated_at === 'string')) return null;
   if (!(k.expires_at === null || typeof k.expires_at === 'string') || !(k.notes === null || typeof k.notes === 'string')) return null;
   // The agent omits holder_note when a key has none: absent and null are no note, but a value of any other type is a malformed key, never an empty note.
@@ -358,6 +368,7 @@ function linkFromRaw(u: unknown): LinkFacts | null {
       if (!k) return null;
       keys.push(k);
     }
+    if (!uniqueKeyIds(keys)) return null;
   } else keys = [];
   return {
     id: u.id,
@@ -394,7 +405,7 @@ const isKeyFacts = (k: unknown): k is KeyFacts =>
   isObj(k) && typeof k.id === 'string' && k.id !== '' && typeof k.name === 'string' && typeof k.enabled === 'boolean' && isStrArray(k.allowlist) && (k.expiresAt === null || typeof k.expiresAt === 'string') && typeof k.notes === 'string' && (k.holderNote === undefined || typeof k.holderNote === 'string') && (k.rotatedAt === null || typeof k.rotatedAt === 'string');
 const isLinkFacts = (l: unknown): l is LinkFacts =>
   isObj(l) && typeof l.id === 'string' && l.id !== '' && typeof l.botKey === 'string' && typeof l.botUid === 'string' && typeof l.label === 'string' && typeof l.ownerEnabled === 'boolean' && typeof l.cors === 'boolean' &&
-  isObj(l.limits) && Object.values(l.limits).every((n) => typeof n === 'number') && typeof l.keysKnown === 'boolean' && Array.isArray(l.keys) && l.keys.every(isKeyFacts) && (l.keysKnown || l.keys.length === 0);
+  isObj(l.limits) && Object.values(l.limits).every((n) => typeof n === 'number') && typeof l.keysKnown === 'boolean' && Array.isArray(l.keys) && l.keys.every(isKeyFacts) && uniqueKeyIds(l.keys as KeyFacts[]) && (l.keysKnown || l.keys.length === 0);
 
 /** The index of reads[i]; a link of a malformed shape makes the whole answer no index. */
 function pickLinks(answers: Answers, i: number): LinkIndex | null {
@@ -866,11 +877,12 @@ const repoint = entry<{ linkId: string; targetKey: string; uid: string }, LinkIn
 });
 
 interface KeyFields {
-  name: string;
-  allow: string;
+  /** Name, allowlist and notes the press set; undefined when an edit left the field alone (not sent, not compared). */
+  name: string | undefined;
+  allow: string | undefined;
   /** The expiry the press set (null: none); undefined when an edit left it alone (not compared). */
   expires: string | null | undefined;
-  notes: string;
+  notes: string | undefined;
   /** The holder note the press set (a digest); null when the press left it untouched (an edit that did not change it). */
   holder: string | null;
 }
@@ -881,8 +893,13 @@ interface KeyFields {
  * invisible characters) reads back different and the press stays unknown, never a false 'applied'.
  * An untouched holder note is not compared on an edit; on a new key it means none.
  */
-const keyFields = (f: unknown, untouchedIsNone = false): KeyFields | null => (isObj(f) ? { name: exactKey(f.name), allow: setKey(strs(f.allowlist)), expires: f.expiresAt === undefined && !untouchedIsNone ? undefined : optStr(f.expiresAt), notes: exactKey(f.notes), holder: typeof f.holderNote === 'string' ? exactKey(f.holderNote) : untouchedIsNone ? exactKey('') : null } : null);
-const keyMatches = (k: KeyFacts, f: KeyFields): boolean => exactKey(k.name) === f.name && setKey(k.allowlist) === f.allow && (f.expires === undefined || sameTime(k.expiresAt, f.expires)) && exactKey(k.notes) === f.notes && (f.holder === null || exactKey(k.holderNote ?? '') === f.holder);
+const keyFields = (f: unknown, untouchedIsNone = false): KeyFields | null => {
+  if (!isObj(f)) return null;
+  // An edit sends only the fields the person changed (data.ts editKeyBody): one left out is neither sent nor compared.
+  const left = (v: unknown) => v === undefined && !untouchedIsNone;
+  return { name: left(f.name) ? undefined : exactKey(f.name), allow: left(f.allowlist) ? undefined : allowKey(strs(f.allowlist)), expires: left(f.expiresAt) ? undefined : optStr(f.expiresAt), notes: left(f.notes) ? undefined : exactKey(f.notes), holder: typeof f.holderNote === 'string' ? exactKey(f.holderNote) : untouchedIsNone ? exactKey('') : null };
+};
+const keyMatches = (k: KeyFacts, f: KeyFields): boolean => (f.name === undefined || exactKey(k.name) === f.name) && (f.allow === undefined || allowKey(k.allowlist) === f.allow) && (f.expires === undefined || sameTime(k.expiresAt, f.expires)) && (f.notes === undefined || exactKey(k.notes) === f.notes) && (f.holder === null || exactKey(k.holderNote ?? '') === f.holder);
 
 /**
  * Mint a key. A live key name is unique per link (case-insensitively), so a second mint of the same name could only be

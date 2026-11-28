@@ -1,8 +1,8 @@
 // The dark values for the Verdict plate and the Track, read from tokens.css. The Verdict `state` plate's
 // text tints reach 4.5:1 on the plate in light and dark, the good tint under every highlight colour; the dark plate's
 // edge, drawn over the plate, reaches 4:1 (a margin over 3:1) beside every dark surface a drawer or dialog uses; a Track node's number reaches 4.5:1 on its node
-// (the done node's tick, a graphic, 3:1); and the Track draws no accent, so the yellow-halo question of the designs
-// (a now node against --hx-acc-soft in dark) does not arise.
+// (the done node's tick, a graphic, 3:1); and the Track draws no accent, so a now node
+// against --hx-acc-soft in dark does not arise.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

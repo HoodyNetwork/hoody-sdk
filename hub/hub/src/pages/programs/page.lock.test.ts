@@ -1,4 +1,4 @@
-// The restart's C9 lock (core's shared lock): only the restart's receipt proves a restart, so a
+// The restart's unknown-outcome lock (core's shared lock): only the restart's receipt proves a restart, so a
 // fresh overview never frees a held one; and Programs and Computers hold one lock for the same restart
 // (core's programLock.restart, identity {id, port, all} from programOp), so a restart held on one page holds the other.
 import { beforeEach, describe, expect, it } from 'vitest';

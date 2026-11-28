@@ -1,0 +1,9 @@
+{
+  "placeholder": "选择电脑",
+  "loading": "正在加载电脑……",
+  "search": "查找电脑",
+  "empty": "此处暂无电脑。",
+  "failed": "无法读取电脑列表",
+  "notRunning": "未运行",
+  "noRealm": "无所属领域"
+}

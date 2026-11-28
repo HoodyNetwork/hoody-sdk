@@ -5,7 +5,7 @@
 //   hub/no-raw-color      no hex / rgb() / --hx-blue in TS/TSX: colours live in tokens.css
 //   hub/use-data-view     pages never hand-roll search, filters or sort over rows (FUNCTIONAL RULE)
 //   hub/retired-syntax    variant="subtle" and literal ellipses in JSX
-//   hub/retired-alias     old names kept as aliases: a warning, and a count that only shrinks
+//   hub/retired-alias     alias spellings of tone="danger": a warning, and a capped count
 //   hub/anatomy           page-layout debt above a file's `layout.*` rows in conformance.allow.ts (anatomy.cjs; the ratchet test is the truth)
 //   hub/no-loose-faqlink, hub/one-band-per-section, hub/no-drawer-ol   the layout rules of the same detector under their own names:
 //                         layout.looseFaqLink, layout.bandsPerSection, layout.drawerOl; hub/anatomy skips them
@@ -84,7 +84,7 @@ const noTextLiteral = {
       Property(node) {
         const key = node.key && (node.key.name ?? node.key.value);
         if (typeof key !== 'string' || !TEXT_KEYS.test(key)) return;
-        if (manifest && key === 'description') return; // manifest notes for agents, never rendered
+        if (manifest && key === 'description') return; // manifest notes, never rendered
         const v = node.value;
         const text = v.type === 'Literal' && typeof v.value === 'string' ? v.value : v.type === 'TemplateLiteral' && v.expressions.length === 0 ? v.quasis[0].value.cooked : undefined;
         // Keys ('link.cliRef') and code or payload samples ('{"title": …}') are not prose.
@@ -234,8 +234,8 @@ const retiredSyntax = {
   },
 };
 
-// Old names kept as aliases while their callers move: `tone` for danger. A warning, not an error, so a page moves when it is next touched; the number of hits
-// in the Hub's sources only shrinks (app/conformance.retiredalias.test.ts), and at zero the old names are retired.
+// Alias spellings of `tone` for danger (variant="danger", primaryVariant="danger"). A warning, not an error; the number of
+// hits in the Hub's sources may not grow (app/conformance.retiredalias.test.ts).
 const ALIAS_BUTTONS = new Set(['Button', 'LinkButton', 'IconButton']);
 const OLD_DANGER = new Set(['danger', 'dangerSolid']);
 const retiredAlias = {

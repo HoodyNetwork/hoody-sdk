@@ -14,11 +14,11 @@
  ▾ boreali│ [Stop tracking this note]                                │        █
      Stagi│                                                          │       ⋯█
      Custo│ ◷ This may have gone through                             │       ⋯█
-     Launc│ Notes did not answer in time. Check again before adding  │       ⋯█
-     Open │ the note a second time.                                  │       ⋯█
+     Launc│ The Hub could not confirm whether the note was created.  │       ⋯█
+     Open │ Check again before adding it a second time.              │       ⋯█
    cedar T│                                                          │        █
    dune Th│ [Check again]                                            │mputers █
    ember T│                                                          │omputers█
-   fjord T│                                   [Cancel]   Send again  │        █
+   fjord T│                                                 [Cancel] │        █
    granite└──────────────────────────────────────────────────────────┘ Notes  ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

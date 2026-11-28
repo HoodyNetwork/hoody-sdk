@@ -26,7 +26,7 @@ describe('resolver', () => {
   });
   test('styles and assets: a CSS module is a class table, ?raw is text, other assets are nothing', () => {
     expect(resolveSpec('./Button.module.css', kit('controls/Button.tsx')).kind).toBe('cssModule');
-    // F4: an asset whose file does not exist is missing (was a silent asset stand-in)
+    // An asset whose file does not exist is missing (was a silent asset stand-in)
     expect(resolveSpec('./x.svg?url', page).kind).toBe('missing');
     expect(resolveSpec('../tokens.css', kit('controls/Button.tsx')).kind).toBe('asset');
   });
@@ -56,7 +56,7 @@ export default Fancy;`;
     expect(s.hasDefault).toBe(true);
     expect(s.reexportNames).toEqual([['Other']]);
   });
-  test('F6: a web-only module becomes components under the same names; non-visual exports refuse when used', () => {
+  test('a web-only module becomes components under the same names; non-visual exports refuse when used', () => {
     const out = synthesize(path.join(SRC, 'kit/Fancy.tsx'), code, 'imports react-aria-components', { allow: new Set() });
     expect(out).toContain('export const Fancy = phComponent("Fancy"');
     expect(out).toContain('export const useThing = phUnsupported("useThing"');
@@ -68,13 +68,13 @@ export default Fancy;`;
   });
   test('a partial sibling is completed with stand-ins for exactly what it lacks', () => {
     const fill = fillSibling(path.join(SRC, 'kit/Fancy.tsx'), code, `export const Fancy = () => null;\nexport const LIMIT = 3;`, { allow: new Set() });
-    // F17: a missing re-export is completed from its source and listed; a missing default is listed
+    // A missing re-export is completed from its source and listed; a missing default is listed
     expect(fill.missing.sort()).toEqual(['Other', 'default', 'useThing']);
     expect(fill.append).toContain('export const useThing = phUnsupported(');
     expect(fill.append).toContain('export { Other } from "./other"');
     expect(fill.append).not.toContain('export const Fancy');
   });
-  test('F6: an allowance-listed name keeps the inert hole; the list is empty and closed', () => {
+  test('an allowance-listed name keeps the inert hole; the list is empty and closed', () => {
     const out = synthesize(path.join(SRC, 'kit/Fancy.tsx'), code, 'x', { allow: new Set(['src/kit/Fancy.tsx#LIMIT']) });
     expect(out).toContain('export const LIMIT = phHole("LIMIT"');
     expect(out).toContain('export const useThing = phUnsupported("useThing"');
@@ -82,13 +82,13 @@ export default Fancy;`;
     expect(list.entries.length).toBeLessThanOrEqual(list.max);
     expect(list.max).toBe(0); // only shrinks: raising it is a reviewed change to this line
   });
-  test('F17: a default-only web module keeps its default under the placeholder', () => {
+  test('a default-only web module keeps its default under the placeholder', () => {
     const out = synthesize(path.join(SRC, 'kit/Only.tsx'), `import 'react-dom';\nexport default function Only() { return null; }`, 'x', { allow: new Set() });
     expect(out).toContain('export default phComponent("default"');
     const v = synthesize(path.join(SRC, 'kit/OnlyV.ts'), `import 'react-dom';\nexport default { a: 1 };`, 'x', { allow: new Set() });
     expect(v).toContain('export default phUnsupported("default"');
   });
-  test('F6: an unsupported export throws TERM_UNSUPPORTED naming export, module and importer', async () => {
+  test('an unsupported export throws TERM_UNSUPPORTED naming export, module and importer', async () => {
     const { phUnsupported, TermUnsupportedError, placeholderLedger } = await import('../../src/term/placeholder');
     const x = phUnsupported('CHAT_SLOTS', 'src/kit/widgets/ChatNames.tsx') as Record<string, unknown>;
     let err: unknown = null;

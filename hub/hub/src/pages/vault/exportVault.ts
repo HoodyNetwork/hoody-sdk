@@ -12,22 +12,16 @@
 // Values: read one by one through core's api() with the page's own scrub (copied out, nulled in the answer, so core
 // keeps none), kept only in this run's local list, and dropped once the text is built. Nothing here logs, toasts or puts
 // a value, password or envelope in an error; a result names keys and counts only.
+import { save } from '@core';
+
 export { exportText, lockValues, exportFileName, runExport } from './exportVault.pure';
 export type { ExportMode, ExportEntry, ExportProgress, ExportRun, ExportOptions } from './exportVault.pure';
 
-/** Hands the text to the browser as a download; the object URL is revoked at once after the click. */
-export function saveExport(text: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.rel = 'noopener';
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  try {
-    a.click();
-  } finally {
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+/** The largest file the Hub hands over (the vault's whole quota is 50 MB; an encrypted copy is larger). */
+export const EXPORT_MAX_BYTES = 256 * 1024 * 1024;
+
+/** Hands the text to the browser as a download (application/json) through core's one download helper (host check, size
+ *  bound, safe name, its own revoke delay). Answers whether the browser was handed the file. */
+export function saveExport(text: string, fileName: string): boolean {
+  return 'ok' in save(fileName, [text], { maxBytes: EXPORT_MAX_BYTES, type: 'application/json' });
 }

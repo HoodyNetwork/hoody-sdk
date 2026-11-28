@@ -1,0 +1,14 @@
+{
+  "fp.title": "{{n}} numaralı yanıttan açılan dal",
+  "fp.titleWhole": "Bu sohbetin dalı",
+  "fp.titleBad": "Dal (ayrıntılar okunamadı)",
+  "fp.making": "Dallandırılıyor…",
+  "fp.unconfirmed": "Henüz doğrulanmadı.",
+  "fp.checking": "Kontrol ediliyor…",
+  "fp.result": "{{title}}: kontrol edildi",
+  "fp.check": "Tekrar kontrol et",
+  "fp.hide": "Gizle",
+  "fp.hidden": "Gizlendi",
+  "fp.more": "Doğrulanmamış dallar hakkında",
+  "fp.elsewhere": "{{computer}} · {{realm}}: {{n}} doğrulanmamış dal"
+}

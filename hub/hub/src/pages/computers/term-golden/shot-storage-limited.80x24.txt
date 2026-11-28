@@ -18,7 +18,7 @@
                                                                               █
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Connected storage                                            Add storage  │
- │ Connect cloud or network storage to this computer, then open it as a      │
- │ folder there.                                                             │
+ │ Connect storage you have elsewhere, then open it as a folder on this      │
+ │ computer.                                                                 │
  │i Only people who can change this computer can add, open, close or remove  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

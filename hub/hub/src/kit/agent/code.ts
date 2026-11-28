@@ -92,7 +92,7 @@ const UNSEEN_ALL = new RegExp(INVISIBLE, 'gu');
 // The other token families the agent's memory scrub knows (as pages/logs/scrub.ts ports it; code.families.test.ts fails
 // when that list gains a token family this one lacks). Each reads as KEY does: what a reader cannot see may sit between any two of
 // its characters, and it starts at a word boundary, after an escape or after an underscore. A token glued to a letter or a digit
-// (`xghp_…`) is not looked for: kebab and camel names would match (an accepted gap). Each pattern reads only the
+// (`xghp_…`) is not looked for: kebab and camel names would match. Each pattern reads only the
 // shortest body that scrub accepts; a body that may run on is then taken to its end by a scan (`tokenEnd`), so no pattern repeats
 // a group past a fixed count (see RUN_MAX: one engine stops matching quietly) and each start reads its run once.
 const body = (cls: string, min: number, max: number = min) => `(?:${GAP}${cls}){${min},${max}}`;

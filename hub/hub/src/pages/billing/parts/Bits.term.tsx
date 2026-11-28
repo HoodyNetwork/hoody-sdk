@@ -11,7 +11,7 @@ import { Box, Text } from '@term/prim';
 import { cents } from '../logic';
 import type * as Web from './Bits';
 
-export const Money: typeof Web.Money = ({ cents: c }) => <Text>{c === null || c === undefined ? '—' : cents(c)}</Text>;
+export const Money: typeof Web.Money = ({ cents: c, sign }) => <Text>{c === null || c === undefined ? '—' : `${sign && c !== 0 ? '\u2212' : ''}${cents(c)}`}</Text>;
 
 /** A description's pieces: text runs as one muted Text each, every element (a FAQ link) as its own box, side by side,
  *  wrapping. A fragment is opened, so "lede <FaqLink/>" reads as on the web. */
@@ -40,7 +40,14 @@ function Description({ children }: { children: ReactNode }) {
   return <Box dir="row" wrap gapX={1} shrink={0}>{ps}</Box>;
 }
 
-export const Section: typeof Web.Section = ({ id, title, description, actions, children }) => (
+export const Section: typeof Web.Section = ({ id, title, titleHidden, description, actions, children }) =>
+  // titleHidden (the web's sr-only heading: the Plans strip leads the section): no heading line, the region keeps the title
+  // as its name.
+  titleHidden && typeof title === 'string' && !actions && (description === undefined || description === null) ? (
+    <Box dir="column" gap={1} shrink={0} sem={{ role: 'region', id: `billing-${id}`, name: title }}>
+      {children}
+    </Box>
+  ) : (
   <Box dir="column" gap={1} shrink={0} sem={{ role: 'region', id: `billing-${id}`, labelledBy: `billing-${id}-title` }}>
     <Box dir="column" shrink={0}>
       <Box dir="row" wrap gapX={2} justify="between" shrink={0}>
@@ -51,7 +58,7 @@ export const Section: typeof Web.Section = ({ id, title, description, actions, c
     </Box>
     {children}
   </Box>
-);
+  );
 
 // A band showing a sent change whose answer is unknown (`outcome: 'pending'`) wears the kit's pending mark (a clock, ◷),
 // as the terminal Outcome line and the kit Band do for a pending answer: cells have no data attribute to carry the kind,

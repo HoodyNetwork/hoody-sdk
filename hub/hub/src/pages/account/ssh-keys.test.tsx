@@ -1,6 +1,6 @@
 // Vitest: each computer's SSH key, read
 // only; the row itself opens that computer's SSH block (no button on every row). Account-level keys do not exist in the
-// Hoody API yet (an API issue asks for them).
+// Hoody API yet.
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

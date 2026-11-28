@@ -239,7 +239,7 @@ describe('typed search text never reaches the URL', () => {
     const router = await mount('/');
     await settle(() => view.setQ('atl'));
     await settle(() => setShown(false));
-    // Another page, then the list's page again: a push to another path carries nothing (option B carries same-page pushes only).
+    // Another page, then the list's page again: a push to another path carries nothing; only same-page pushes carry the search.
     await settle(() => void router.navigate({ to: '/elsewhere' } as never));
     await settle(() => void router.navigate({ to: '/' }));
     await settle(() => setShown(true));
@@ -252,7 +252,7 @@ describe('typed search text never reaches the URL', () => {
     expect(view.q).toBe('');
   });
 
-  it('option B: a same-page push (a tab away and back, the list unmounted between) carries the search to the new entry', async () => {
+  it('a same-page push (a tab away and back, the list unmounted between) carries the search to the new entry', async () => {
     const router = await mount('/');
     await settle(() => view.setQ('atl'));
     expect(ids()).toEqual(['a']);

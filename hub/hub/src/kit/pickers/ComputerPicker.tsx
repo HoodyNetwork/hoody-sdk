@@ -28,6 +28,7 @@ import { fieldWidthClass, type FieldWidth } from '../forms/fields';
 import { useFieldLock } from '../forms/lock';
 import { ComputerMark } from '../data/ComputerMark';
 import type { RealmColor } from '../data/Display';
+import { computerColor } from '@core';
 import { Icon } from '../icons';
 import { labelInNameProps } from '../labelInName';
 import { Popover, type PopoverWidth } from '../overlays/Popover';
@@ -157,10 +158,16 @@ export function RealmChip({ realm }: { realm: { name: string; color?: RealmColor
   );
 }
 
-/** A small square in a colour the caller gives as CSS (a project's own colour), or nothing without one. Its own piece
- *  so the terminal (ComputerPicker.term.tsx) draws a swatch: the colour is an inline style, which draws nothing there. */
+/** A kit realm colour named as its CSS variable ('var(--hx-r-teal)'), the one non-hex form a ColourSquare draws. */
+const REALM_VAR = /^var\(--hx-r-(?:blue|green|orange|pink|purple|red|teal|yellow)\)$/;
+
+/** A small square in a project's own colour, or nothing without one. The square normalises what it is given (a sink
+ *  never trusts its caller): a hex colour through computerColor, or a kit realm colour variable, and only that reaches
+ *  the style, as backgroundColor; any other value (a url(), a gradient, a list) draws nothing. Its own piece so the
+ *  terminal (ComputerPicker.term.tsx) draws a swatch: the colour is an inline style, which draws nothing there. */
 export function ColourSquare({ color }: { color?: string }) {
-  return color ? <span className={s.realmSquare} style={{ background: color }} aria-hidden="true" /> : null;
+  const c = color !== undefined && REALM_VAR.test(color) ? color : computerColor({ color });
+  return c ? <span className={s.realmSquare} style={{ backgroundColor: c }} aria-hidden="true" /> : null;
 }
 
 function Lead({ c }: { c: ComputerChoice }) {

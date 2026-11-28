@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "{{min}} bis {{max}}",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "Von",
+  "range.max": "Bis",
+  "range.any": "Beliebig",
+  "range.apply": "Anwenden",
+  "clearAll": "Alle zurücksetzen"
+}

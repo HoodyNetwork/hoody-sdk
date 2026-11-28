@@ -9,7 +9,7 @@ type Html = (t: string, a: null, ...c: unknown[]) => unknown;
 const SIZE = 'control heights (32 px / default): a terminal row is one cell high';
 
 const header = scenarios('PageHeader', loose(PageHeader), {
-  ignored: { primaryAsFab: 'there is no floating layer: the primary is always the same button in place' },
+  ignored: { primaryAsFab: 'there is no floating layer: the primary is always the same button in place', appearance: 'look only: the web title typography and action alignment; the terminal draws the same title and actions' },
   unsupported: {},
   cases: [
     {

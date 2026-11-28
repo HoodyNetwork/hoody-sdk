@@ -1,4 +1,4 @@
-// Scripts, a New script made live with a key (shot s13-flow-done-key) in the terminal: the key the deploy made is a kit
+// Scripts, a New script made live with a key in the terminal: the key the deploy made is a kit
 // SecretField, so the screen is asked before it is copied (term/app/secret-screen-ctx.ts) and no part of it is drawn
 // while it is masked. It was a CopyField: its first and last four characters were on the screen and Copy wrote it
 // whatever the screen said.

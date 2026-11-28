@@ -1,0 +1,11 @@
+{
+  "keys": "Enter invia · Alt+Enter o Ctrl+J a capo · / comandi · @ file · PgUp scorri",
+  "attach": "Allega file",
+  "pathLabel": "Percorso del file:",
+  "remove": "Rimuovi",
+  "file.not_found": "{{path}}: file inesistente.",
+  "file.not_file": "{{path}} non è un file.",
+  "file.too_big": "{{path}} è troppo grande per essere allegato.",
+  "file.unreadable": "Impossibile leggere {{path}}.",
+  "file.unsupported": "Qui non puoi allegare file tramite percorso."
+}

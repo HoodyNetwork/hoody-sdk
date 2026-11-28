@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "Ein anderes Fenster verwaltet die Freigaben für diesen Chat.",
+  "approver.takeOver": "Übernehmen",
+  "approver.stillHeld": "Ein anderes Fenster verwaltet die Freigaben noch. Versuche es erneut, sobald es geschlossen oder ein paar Minuten inaktiv ist.",
+  "approver.required": "Dieses Fenster muss zuerst die Freigaben für diesen Chat übernehmen.",
+  "approver.invalid": "Ein anderes Fenster verwaltet jetzt die Freigaben für diesen Chat.",
+  "approver.expired": "Dieses Fenster ist nicht mehr für die Freigaben zuständig. Du musst sie erneut übernehmen."
+}

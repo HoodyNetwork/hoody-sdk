@@ -3,10 +3,14 @@ import type { Shots } from '@app/shots.types';
 
 export default [
   { name: 'ready', extra: ['390-dark'] },
+  { name: 'ready-skipped', state: 'readySkipped' },
+  { name: 'long-name', state: 'longName', extra: ['390-dark'] },
   { name: 'making', state: 'making' },
+  { name: 'adding', state: 'adding' },
   { name: 'reserved', state: 'reserved', realm: 'all' },
   { name: 'looking', state: 'looking', realm: 'all' },
   { name: 'needs-invite', state: 'invite', realm: 'all' },
+  { name: 'servers-full', state: 'capacity', realm: 'all' },
   { name: 'stopped', state: 'stopped' },
   { name: 'did-not-start', state: 'failed' },
   { name: 'loading', state: 'loading' },

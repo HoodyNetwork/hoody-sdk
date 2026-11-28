@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "渲染视图",
+  "viewer.raw": "原文",
+  "viewer.view": "{{label}} 的显示方式",
+  "viewer.copy": "复制 {{label}}",
+  "viewer.copyShort": "复制",
+  "viewer.download": "下载 {{file}}",
+  "viewer.downloadShort": "下载",
+  "viewer.more": "{{label}} 的操作",
+  "viewer.empty": "此文件为空",
+  "viewer.failed": "无法读取此文件",
+  "viewer.withheld": "此文本可能包含敏感信息，已全文隐藏。复制或下载只会得到此占位内容。",
+  "viewer.tooLong": "内容太长，无法在此渲染，已按纯文本显示",
+  "viewer.saveRefused": "文件过大，无法在此下载"
+}

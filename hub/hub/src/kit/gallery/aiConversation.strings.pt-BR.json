@@ -1,0 +1,14 @@
+{
+  "pane": "Chats",
+  "paneItem": "Corrija os testes do checkout que falham",
+  "addGate": "Outra aprovação",
+  "placeholder": "Enviar mensagem ao seu agente",
+  "headerAction": "Mais",
+  "title": "Corrija os testes do checkout que falham",
+  "turn1": "Turno 1",
+  "turn2": "Turno 2",
+  "askTitle": "Verifique quem pode abrir estes computadores",
+  "askReply": "- **atlas**: qualquer pessoa com o endereço pode abrir os programas.\n- **borealis**: acesso apenas pelo seu endereço IP, sujeito também às regras do projeto.\n\n**Riscos**\n\n- **atlas** está aberto a qualquer pessoa que tenha seu endereço.",
+  "picsSummary": "Um banner azul e branco para o checkout",
+  "picsMessage": "Use este rascunho no lugar do visual antigo do banner do checkout."
+}

@@ -6,12 +6,12 @@
 // proves nothing, and nothing here ever asks for one). A refused or lost MINT sent no write: it reads as not sent.
 // Realm: memory is per realm, so every request names it (header) and asserts it (expect_realm).
 import {
-  api, coreSource, defineRoute, heldChanges, refreshFresh, sourceReads, useLockedChange,
+  api, coreSource, defineRoute, refreshFresh, sourceReads,
   type Ctx, type HeldChange, type HubError, type LockedResult, type SourceTable,
 } from '@core';
 import { outcomeOf } from '@core';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useHeldIn } from '../../heldIn';
+import { useCallback, useRef, useState } from 'react';
+import { useProbedChange } from '../../settings/probedChange';
 import { memoryRoutes, type MemoryAt, type ProjectAt } from './data';
 import { projectsOf, statusOf, type MemoryStatus, type ProjectRow } from './logic';
 
@@ -296,7 +296,8 @@ export interface AdminChange<V, D> {
   held: HeldChange | null;
   /** One new read for the hold held now; true when that check ended the hold. It says nothing about whether the change went through. */
   check: () => Promise<boolean>;
-  stopWaiting: () => Promise<boolean>;
+  /** Stop tracking the hold the warning showed (captured when it opened): frees that one send only, never one that came after. */
+  stopWaiting: (shown: HeldChange) => Promise<boolean>;
   /** What the notice remembers across the page's own re-mounts (the manage bar moves when the project list changes):
    *  the project's name as the press used it. */
   notice: NoticeMemory;
@@ -315,7 +316,6 @@ function useNoticeMemory(): NoticeMemory {
   return { names, setAbout };
 }
 
-const keyOfIdentity = (identity: unknown): string => JSON.stringify(identity ?? null);
 const projectOfIdentity = (identity: unknown): string => {
   const p = rec(identity)?.project;
   return typeof p === 'string' ? p : '';
@@ -333,73 +333,22 @@ function useAdminChange<V, D>(
   proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => 'applied' | undefined,
   afterProved?: (at: MemoryAt) => void,
 ): AdminChange<V, D> {
-  // Nothing infers that a change went through. A hold ends only by a Check again: ONE new read started after that press, for the
-  // hold that is held at that moment, judged by the verdict functions below on what that read fetched, and freed by core against
-  // the hold it captured when the read began. Any other read (core's own, a background refresh, another tab's) frees nothing:
-  // `proves` answers nothing unless a press of Check again is in flight for this very hold. The page then only shows what the
-  // server reports now; it never says "it worked".
-  const probe = useRef<{ hold: string; key: string } | null>(null);
-  const heldNow = useCallback((): HeldChange | null => heldChanges(lock, { realm: atRef.current.realm }).find((x) => pick((x.identity ?? {}) as Record<string, unknown>)) ?? null, [lock, pick]);
-  const locked = useLockedChange<V, D>(
-    (v, _idem, ctx) => send(v, ctx),
-    reads(at),
-    id,
-    {
-      // Filed under the store the change names (under All realms a computer's own realm), not the context's 'all'.
-      lock, route, sentIn: at.realm, lockKey, identity: lockKey, page: PAGE,
-      proves: (identity, answers) => {
-        const pr = probe.current;
-        if (!pr || pr.key !== keyOfIdentity(identity)) return undefined;
-        const now = heldNow();
-        if (!now || now.hold !== pr.hold || keyOfIdentity(now.identity) !== pr.key) return undefined;
-        return proves(identity, answers);
-      },
-    },
-  );
-  // In the store's realm, where the change is filed (sentIn), never the top bar's: Global's held change keeps its notice
-  // under a realm at the top.
-  const held = useHeldIn(lock, pick, at.realm);
-  const notice = useNoticeMemory();
-  // Counts what ends a hold's story (a new press, a Stop waiting).
-  const epoch = useRef(0);
+  // The hold's recovery (probe, epoch, Check again, Stop tracking) is the AI tab's one implementation (settings/probedChange.ts).
+  // Filed under the store the change names (under All realms a computer's own realm), not the context's 'all'.
   const atRef = useRef(at);
   atRef.current = at;
+  const readsOf = useRef(reads);
+  readsOf.current = reads;
   const after = useRef(afterProved);
   after.current = afterProved;
-  // A hold that goes, however it went, makes the visible reads stale: fetch them again (reads only). Nothing is claimed here.
-  const prevHeld = useRef<HeldChange | null>(held);
-  useEffect(() => {
-    const prev = prevHeld.current;
-    prevHeld.current = held;
-    if (!prev || (held && held.hold === prev.hold)) return;
-    after.current?.(atRef.current);
-  }, [held]);
-  const run = useCallback((v: V): Promise<LockedResult<D>> => {
-    epoch.current += 1;
-    probe.current = null;
-    return locked.run(v);
-  }, [locked]);
-  const check = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    if (!h || typeof h.hold !== 'string' || h.hold === '') return false;
-    const mine = epoch.current;
-    const pr = { hold: h.hold, key: keyOfIdentity(h.identity) };
-    probe.current = pr;
-    // The read this check judges is one this press sends: any read already out (core's automatic read-back, a refresh) is
-    // cancelled and answers nobody, and the read-back below joins the one sent here, never an older one.
-    for (const r of reads(atRef.current)) { try { void refreshFresh(r, { own: true }).catch(() => undefined); } catch { /* a read that cannot start proves nothing */ } }
-    try { await locked.readBack(); } finally { if (probe.current === pr) probe.current = null; }
-    // True when this check ended the hold; nothing is said about the change, the re-read lists are what shows.
-    const released = epoch.current === mine && heldNow() === null;
-    return released;
-  }, [locked, heldNow, reads]);
-  const stopWaiting = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    epoch.current += 1;
-    probe.current = null;
-    return h ? locked.dismissOne(h.identity) : false;
-  }, [locked, heldNow]);
-  return { run, state: locked.state, held, check, stopWaiting, notice };
+  const readsNow = useCallback(() => readsOf.current(atRef.current), []);
+  // A hold that goes, however it went, runs the caller's own after-step (its reads again); nothing is claimed here.
+  const onHeldGone = useCallback(() => after.current?.(atRef.current), []);
+  const change = useProbedChange<V, D>({
+    id, send, lock, route, lockKey, identity: lockKey, page: PAGE, realm: at.realm, pick, reads: readsNow, proves, onHeldGone,
+  });
+  const notice = useNoticeMemory();
+  return { ...change, notice };
 }
 
 const projectReads = (at: MemoryAt) => [

@@ -19,7 +19,7 @@ import type { Repo, Result } from '../github';
 import { tileFits } from '../parts/board';
 import { AddressCard, LibraryView, START, categoryTint, useLibrary, type Browse } from './Library';
 import { readInput, type LibraryProgram } from './library';
-import { AgentWayOut, BlockActions, Ready } from './Ready';
+import { BlockActions, Ready } from './Ready';
 import { keyFor, readyOf } from './ready';
 import { useLaunchComputer } from '../data';
 import type { Apps } from '../launch/useApps';
@@ -208,7 +208,7 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is the trigger
   }, [readyKey]);
   const notReady = (b: Block) => t(b.key === 'stopped' ? 'gh.notReady.stopped' : b.key === 'starting' ? 'gh.notReady.starting' : 'gh.notReady.computerFailed', { computer });
-  const shownBlock = preStart && snap?.block ? { text: t(`gh.block.${snap.block.key}`, { computer }), notSent: true, act: snap.block, on } : known ? { text: notReady(known), act: known } : null;
+  const shownBlock = preStart && snap?.block ? { text: t(`gh.block.${snap.block.key}`, { computer }), notSent: true, act: snap.block } : known ? { text: notReady(known), act: known } : null;
   const backToLibrary = () => {
     dropUnsent();
     setFocusOn(null);
@@ -311,6 +311,7 @@ function Unreadable({ t, computer, hold, shown, track, onGone }: { t: T; compute
         kind="pending"
         title={t('gh.unknown.unreadable', { computer })}
         body={t('gh.unreadableBody')}
+        attempt={shown?.incarnation ?? hold.id}
         onDismiss={shown && shown.inFlight !== 'elsewhere' ? () => void track(hold.id, hold.dismiss(shown)).then((r) => (r === 'freed' ? onGone() : setWhy(r))) : undefined}
       />
       {why ? <DismissLine t={t} why={why} check={false} /> : null}
@@ -357,7 +358,7 @@ function RunView({ t, s, r, repo, computer, on, shown, track, onGone }: { t: T; 
         </p>
       ) : null}
       {s.steps.length ? <Steps t={t} s={s} /> : null}
-      {s.gate ? <RunGate key={`${s.gate.id}:${s.gate.generation}`} t={t} s={s} r={r} computer={computer} on={on} /> : null}
+      {s.gate ? <RunGate key={`${s.gate.id}:${s.gate.generation}`} t={t} s={s} r={r} computer={computer} /> : null}
       {/* The agent applied a session allow to its one call only (a locked approval policy): the next call like it asks. */}
       {s.onceOnly && !s.gate ? <Band tone="neutral" /* noDetails: the agent's own answer to this person's press, nothing failed */>{t('gh.onceOnly')}</Band> : null}
       {s.unknown && (s.phase === 'unknown' || s.unknown === 'stop') ? (
@@ -368,11 +369,12 @@ function RunView({ t, s, r, repo, computer, on, shown, track, onGone }: { t: T; 
           body={t(s.unknown === 'running' ? 'gh.unknownBody.running' : 'gh.unknownBody', { repo, computer })}
           onCheck={away ? undefined : () => { setWhy(null); void r.check(); }}
           checking={s.checking}
+          attempt={shown?.incarnation}
           onDismiss={s.held && shown && !away && s.phase === 'unknown' ? () => void track(shown.id, r.dismiss(shown)).then((x) => (x === 'freed' ? onGone() : setWhy(x))) : undefined}
         />
       ) : null}
       {why && s.unknown && s.phase === 'unknown' ? <DismissLine t={t} why={why} check={!away} /> : null}
-      {s.phase === 'blocked' || s.phase === 'notSent' || (s.phase === 'failed' && s.block) ? <BlockView t={t} s={s} r={r} computer={computer} on={on} /> : null}
+      {s.phase === 'blocked' || s.phase === 'notSent' || (s.phase === 'failed' && s.block) ? <BlockView t={t} s={s} r={r} computer={computer} /> : null}
       {(s.phase === 'failed' && !s.block) || s.phase === 'cancelled' || s.phase === 'interrupted' ? (
         <OutcomeBanner
           // noDetails: the agent ended its own turn; there is no rejection, only its outcome
@@ -411,15 +413,15 @@ const gateText = (x: string, max: number): string => cleanAgentText(scrubSecrets
 
 /** The gate shown, answered in place. One the Hub cannot decide (an approver lease needed, or unreadable) is
  *  answered in the Agent; a batch of questions is answered as one, every question. */
-function RunGate({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun; computer: string; on: Target }) {
+function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; computer: string }) {
   const gate = s.gate;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   if (!gate) return null;
   const seen = { id: gate.id, generation: gate.generation };
   const inAgent = gate.blocked === 'policy' || !!gate.invalid;
-  // Where the gate is answered instead: one note naming the Agent app, with the way there (nothing failed).
+  // Where the gate is answered instead: one note naming the Agent app (nothing failed; no way there from the Hub).
   const elsewhere = inAgent ? (
-    <Band tone="neutral" size="table" actions={<AgentWayOut on={on} />} /* noDetails: a gate this page cannot answer; nothing was sent */>
+    <Band tone="neutral" size="table" /* noDetails: a gate this page cannot answer; nothing was sent */>
       {t('gh.inAgent', { computer })}
     </Band>
   ) : null;
@@ -512,7 +514,7 @@ function RunGate({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun; c
   );
 }
 
-function BlockView({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun; computer: string; on: Target }) {
+function BlockView({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; computer: string }) {
   const go = useGo();
   const programs = usePageLink('programs');
   const computers = usePageLink('computers');
@@ -532,7 +534,6 @@ function BlockView({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun;
             {t('gh.tryAgain')}
           </Button>
         ) : null}
-        {b.act === 'agent' ? <AgentWayOut on={on} /> : null}
         {b.act === 'programs' && programs ? (
           <Button variant="secondary" onPress={() => followPageLink(programs, go)}>
             {t('gh.openPrograms')}

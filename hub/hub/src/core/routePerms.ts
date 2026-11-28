@@ -63,7 +63,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'PATCH /proxy/aliases/:id': 'resources.proxy_aliases',
   'GET /offers': 'financial.server_rental.view_marketplace',
   'GET /servers/available': 'financial.server_rental.view_marketplace',
-  // the owner-or-token guard refuses Basic/impersonation only
+  // the owner-or-token guard refuses only HTTP Basic and a session that is not the owner's own sign-in
   'POST /offers/:id/reserve': 'financial.server_rental.rent_servers',
   'POST /servers/:id/rent': 'financial.server_rental.rent_servers',
   'GET /reservations': 'financial.billing.read',
@@ -100,6 +100,8 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'POST /subserver-subscriptions/:id/upgrade': 'financial.subscriptions.purchase',
   // needed for both on and off
   'PUT /subserver-subscriptions/:id/auto-renew': 'financial.subscriptions.purchase',
+  // the billing term of the next renewal (nothing charged now): the same leaf as the purchase it changes
+  'PUT /subserver-subscriptions/:id/billing-term': 'financial.subscriptions.purchase',
   'GET /subserver-subscriptions': 'financial.billing.read',
   'GET /subserver-subscriptions/:id': 'financial.billing.read',
   'GET /users/me/free-tier-status': 'resources.read_account',
@@ -111,6 +113,10 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'POST /users/me/email-change': 'never',
   // same guards as the request
   'DELETE /users/me/email-change': 'never',
+  // refused on a realm host; every auth token refused (the onboarding questions are the account holder's own sign-in)
+  'GET /users/me/onboarding/answers': 'never',
+  // same guards as the read
+  'PUT /users/me/onboarding/answers/:question': 'never',
   // delegation gate; the child cannot exceed the creator (TOKEN_CEILING_EXCEEDED)
   'POST /auth/tokens': 'resources.create_tokens',
   // leaf by :op
@@ -119,8 +125,6 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /computers/:id': null,
   // computers.read only
   'GET /computers/:id/stats': null,
-  // computers.read only
-  'GET /projects/:pid/stats': null,
   // no gate; money fields omitted without financial.billing.read
   'GET /servers': null,
   // realm-bound tokens refused outright; unrestricted tokens need only computers.read
@@ -190,6 +194,10 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /servers/:id/available-commands': 'never',
   // every auth token refused
   'POST /servers/:id/execute-command': 'never',
+  // every auth token refused (the renter's own sign-in session only)
+  'POST /servers/:id/reboot/graceful': 'never',
+  // every auth token refused (the renter's own sign-in session only)
+  'POST /servers/:id/reboot/forced': 'never',
   // plus computers.read (always held)
   'GET /computers/:id/snapshots': 'computers.features.snapshots',
   'POST /computers/:id/snapshots': ['computers.update', 'computers.features.snapshots'],
@@ -258,6 +266,10 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'PUT /notifications/:id/read': 'never',
   // refused on a realm host; every auth token refused
   'PUT /notifications/read-all': 'never',
+  // refused on a realm host; every auth token refused (an announcement bar's close and view: the account's own sign-in)
+  'PUT /notifications/:id/bar/dismiss': 'never',
+  // refused on a realm host; every auth token refused
+  'POST /notifications/:id/bar/seen': 'never',
   // realm-bound tokens refused outright; unrestricted tokens need resources.read_account
   'GET /abuse-notices': { realmBound: 'never', leaf: 'resources.read_account' },
   // realm-bound tokens refused outright; unrestricted tokens need resources.read_account

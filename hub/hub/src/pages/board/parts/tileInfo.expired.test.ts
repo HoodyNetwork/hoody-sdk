@@ -13,7 +13,7 @@ import { infoFor, type InfoCtx, type RealmCtx } from './tileInfo';
 const S = strings as Record<string, string>;
 const t = (k: string, v: Record<string, unknown> = {}) => (S[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(v[x]));
 const pc = (id: string, name: string, status: string) => ({ id, name, status, project_id: 'p1', server_name: 'n12', realm_ids: [] }) as unknown as BoardComputer;
-const ctx: InfoCtx = { computers: [pc('c1', 'atlas', 'running')], failed: false, complete: true, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+const ctx: InfoCtx = { computers: [pc('c1', 'atlas', 'running')], failed: false, complete: true, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
 const one: RealmCtx = { selected: '0123456789abcdef01234567', rows: null };
 const tile: TileRef = { project: 'p1', computer: 'c9', program: 'terminal', session: 1 };
 const ended = pc('c9', 'cedar', 'expired');

@@ -31,7 +31,7 @@ import {
 import { hostEnv, realmLabel, useAgentScopeFacts, useRealms } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { moveEpoch, problemOf, takeLeftImportReports, useIsAccount, useVaultHolds, useVaultList, useVaultStats, type Change } from './data';
-import { GLOBAL, isHoodyKey, keyProblem, looksEncrypted, partitionOf, type Partition, type VaultRow } from './logic';
+import { GLOBAL, isHoodyKey, keyProblem, forgetSeen, looksEncrypted, noteRead, partitionOf, type Partition, type SeenEncrypted, type VaultRow } from './logic';
 import { ClearDialog } from './parts/ClearDialog';
 import { pageFaq } from './faq';
 import { ExportDialog } from './parts/ExportDialog';
@@ -130,8 +130,17 @@ function AccountVault() {
   // A 429 on Clear: Clear waits out the Retry-After (kept here, the dialog closes after a press).
   const [clearUntil, setClearUntil] = useState<number | null>(null);
   const clearLeft = useCountdown(clearUntil);
-  // Keys this view has seen as an envelope (the lock hint): names only, for this partition only.
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  // Keys this view has seen as an envelope (the lock hint), each at the version its read answered: names and versions
+  // only, for this partition only.
+  const [seen, setSeen] = useState<SeenEncrypted>(new Map());
+  // A key a fresh list no longer holds is gone (deleted elsewhere): what was seen of it never passes to a key made
+  // again under that name.
+  useEffect(() => {
+    const rows = list.data;
+    if (!rows) return;
+    const have = new Set(rows.map((r) => r.key));
+    setSeen((prev) => forgetSeen(prev, (k) => !have.has(k)));
+  }, [list.data]);
 
   const columns = useMemo(
     () => [
@@ -210,7 +219,7 @@ function AccountVault() {
     if (shownPartition.current === partition) return;
     shownPartition.current = partition;
     moveEpoch();
-    setSeen(new Set());
+    setSeen(new Map());
     setClearResult(null);
     setClearUntil(null);
     setClearing(false);
@@ -364,13 +373,17 @@ function AccountVault() {
               seen={seen}
               holds={detailHolds}
               nameOf={nameOf}
-              onSeenEncrypted={(k) => setSeen((prev) => (prev.has(k) ? prev : new Set(prev).add(k)))}
+              onValueRead={(k, version, encrypted) => setSeen((prev) => noteRead(prev, k, version, encrypted))}
               onReplace={() => openEdit(`${REPLACE}${current.key}`)}
               onEncrypt={() => {
                 setEncryptFirst(true);
                 openEdit(`${REPLACE}${current.key}`);
               }}
-              onDeleted={() => view.open(undefined)}
+              onDeleted={() => {
+                const gone = current.key;
+                setSeen((prev) => forgetSeen(prev, (k) => k === gone));
+                view.open(undefined);
+              }}
             />
           ) : list.data ? (
             <Stack gap={3}>

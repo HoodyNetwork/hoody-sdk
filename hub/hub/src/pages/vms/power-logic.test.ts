@@ -55,6 +55,17 @@ describe('blockOf: why an action is not sent', () => {
       expect(blockOf(op, can({ held: true }))).toBe('held');
     }
   });
+  it('reset and power off of a live VM whose read names no run say why: the same rule as the confirmation (shownOf)', () => {
+    for (const op of ['reset', 'forceStop'] as const) {
+      expect(blockOf(op, can({ kind: 'running', run: null }))).toBe('noRun');
+      expect(blockOf(op, can({ kind: 'paused', run: null }))).toBe('noRun');
+      expect(blockOf(op, can({ kind: 'stopped', run: null, stalled: true }))).toBe('noRun');
+      expect(blockOf(op, can({ kind: 'running', run: 'a1b2c3d400000001' }))).toBeNull();
+    }
+    // A VM whose run failed is not live: Power off stays offered without a run (shownOf offers it too).
+    expect(blockOf('forceStop', can({ kind: 'runFailed', run: null }))).toBeNull();
+    expect(blockOf('stop', can({ kind: 'running', run: null }))).toBeNull();
+  });
   it('start waits for KVM: off, and on but not usable inside', () => {
     expect(blockOf('start', can({ host: ready(FX.CAPS.noKvm, { kvm: false }) }))).toBe('kvmOff');
     expect(blockOf('start', can({ host: ready(FX.CAPS.noKvm) }))).toBe('kvmNotInside');
@@ -209,7 +220,7 @@ describe('words', () => {
     for (const c of WORDED_CODES) {
       const s = (strings as Record<string, string>)[`power.code.${c}`];
       expect(s, c).toBeTruthy();
-      // in[c]us is the same word, written so the release scan for host tool names does not flag this test.
+      // The pattern lists host tool names the sentences must never contain.
       expect(s).not.toMatch(/qemu|qmp|cgroup|passt|swtpm|virtiofs|in[c]us/i);
     }
     expect(wordedCode('JournalFailed')).toBeNull();

@@ -5,6 +5,8 @@
 // card. The Hub is loaded only with a Hoody named and a session stored, so its live boot never meets a page without
 // a session; a session that ends later reloads this page (core/lifecycle.ts), which then shows the first-run screen.
 // A Hub opened from a saved session first reads the Hoody's file floor (appStart.ts); a file below it never loads the Hub.
+// Right before the Hub loads, a second CSP narrows connections and frames to that Hoody's hosts (runtimeCsp.ts); the
+// sign-in screen never gets it.
 // After a sign-in the page reloads into the Hub; a page that keeps everything in memory (opened as a file) opens it in
 // place instead, since a reload would drop the sign-in it just made.
 import '@kit/tokens.css';
@@ -13,6 +15,8 @@ import { readHubConfig } from '@core/origin';
 import { startApp } from './appStart';
 import { decideStart, type Start } from './boot';
 import { fileMemoryState } from './fileMemory';
+import { withRuntimeCsp } from './runtimeCsp';
+import { bootPageLanguage } from './language';
 
 async function show(start: Start): Promise<void> {
   if (start.kind === 'app') {
@@ -20,7 +24,8 @@ async function show(start: Start): Promise<void> {
     // the session kept.
     await startApp(start.api, {
       read: readHubConfig,
-      loadHub: () => import('../app/main'),
+      // The second CSP (runtimeCsp.ts) goes in right before the Hub's import, never on the sign-in screen.
+      loadHub: withRuntimeCsp(start.api, () => import('../app/main')),
       showOld: (floor) => { void import('./OldFile').then((m) => { m.mountOldFile(floor, start.api.origin); }); },
     });
     return;
@@ -36,4 +41,6 @@ async function show(start: Start): Promise<void> {
   });
 }
 
+// The language first (language.ts): the first-run screen and the Hub read their strings after it.
+await bootPageLanguage();
 await show(decideStart());

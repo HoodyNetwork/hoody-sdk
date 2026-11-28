@@ -45,7 +45,7 @@ const chip = scenarios('IdChip', IdChip, {
 });
 
 const field = scenarios('CopyField', CopyField, {
-  ignored: { className: 'no CSS classes in a terminal' },
+  ignored: { appearance: 'look only: the web ticket fine print (no box, a hairline); the terminal draws the same value and copy', className: 'no CSS classes in a terminal' },
   unsupported: { plain: 'look only (link colour)', description: 'help text under the value: drawn, not behaviour', copyName: 'covered by the default copy name' },
   cases: [
     {

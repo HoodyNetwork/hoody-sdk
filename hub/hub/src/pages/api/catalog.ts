@@ -1,12 +1,12 @@
 // The API page's catalog: every operation of the published API once, as an index row.
 //
 // Contract, in plain words:
-//   - catalog.gen.json is buildCatalog(<SDK generated/openapi.public.json, sdk-mappings.json, cli-mappings.json,
-//     cli/commands/*.ts, lib/service-index-params.ts>, <the docs site's API page mapping>) as JSON (catalog.build.ts). hub/scripts/api-catalog-gen.ts writes it;
+//   - catalog.gen.json is buildCatalog(<the public OpenAPI description, the SDK and CLI mappings,
+//     the CLI command files and their parameter index>, <the API page mapping of the published docs>) as JSON (catalog.build.ts). hub/scripts/api-catalog-gen.ts writes it;
 //     catalog.sync.test.ts (HUB_API_SYNC=1) compares it with the sources; HUB_API_CATALOG_REGEN=1 rewrites it.
 //   - It holds no descriptions and no examples: ids, methods, paths, summaries, parameter names, the body's type and
 //     required fields, the auth kind, the SDK call, the CLI command and the docs route. Every string in it passed the
-//     public-text gate at generation (no development domain, no internal host, no "container").
+//     public-text gate at generation.
 //   - loadCatalog() is the only way in: the JSON is its own chunk, fetched when the API page opens, never before.
 
 /** How a request is authorised. account: the account API with `Bearer $HOODY_TOKEN`. kit: a program on a computer,
@@ -49,6 +49,9 @@ export interface CatalogOp {
   readonly summary: string | null;
   readonly pathParams: readonly string[];
   readonly query: readonly string[];
+  /** The required query parameters that take no value (route selectors, the spec's enum ['']): written bare (`?zip`).
+   *  Every other name in `query` takes one (`q=<q>`). */
+  readonly selectors: readonly string[];
   readonly headers: readonly string[];
   readonly body: CatalogBody | null;
   readonly auth: AuthKind;
@@ -103,6 +106,8 @@ export interface PackedCatalog extends Omit<Catalog, 'ops'> {
   readonly docs: readonly string[];
   readonly rows: readonly (readonly unknown[])[];
   readonly instanceBy: Readonly<Record<string, string>>;
+  /** Per operation id, its selectors (CatalogOp.selectors); an operation with none is left out. */
+  readonly selectors: Readonly<Record<string, readonly string[]>>;
 }
 
 const COLS = ['id', 'tag', 'method', 'path', 'originalPath', 'also', 'summary', 'query', 'headers', 'body', 'auth', 'authUndeclared', 'host', 'sdk', 'cli', 'deprecated', 'docs'] as const;
@@ -117,12 +122,13 @@ export function packCatalog(c: Catalog): PackedCatalog {
   const rows = c.ops.map((o) => COLS.map((k) => (k === 'tag' ? (o.tag === null ? null : tags.indexOf(o.tag)) : k === 'docs' ? (o.docs === null ? null : docs.indexOf(o.docs)) : o[k as Exclude<Col, 'tag' | 'docs'>])));
   const { ops: _ops, ...rest } = c;
   const instanceBy = Object.fromEntries(c.ops.flatMap((o) => (o.instanceBy === null ? [] : [[o.id, o.instanceBy]])));
-  return { ...rest, cols: COLS, tags, docs, rows, instanceBy };
+  const selectors = Object.fromEntries(c.ops.flatMap((o) => (o.selectors.length ? [[o.id, o.selectors]] : [])));
+  return { ...rest, cols: COLS, tags, docs, rows, instanceBy, selectors };
 }
 
 export function unpackCatalog(p: PackedCatalog): Catalog {
-  if (p.v !== 1 || p.cols.join() !== COLS.join()) throw new Error('api catalog: unknown format');
-  const { cols: _c, tags, docs, rows, instanceBy, ...rest } = p;
+  if (p.v !== 1 || p.cols.join() !== COLS.join() || !p.selectors || typeof p.selectors !== 'object') throw new Error('api catalog: unknown format');
+  const { cols: _c, tags, docs, rows, instanceBy, selectors, ...rest } = p;
   const ops = rows.map((r) => {
     const o = Object.fromEntries(COLS.map((k, i) => [k, r[i]])) as Record<Col, unknown>;
     const id = o.id as string, path = o.path as string;
@@ -131,6 +137,7 @@ export function unpackCatalog(p: PackedCatalog): Catalog {
       service: serviceOfId(id),
       pathParams: pathParamsOf(path),
       instanceBy: instanceBy[id] ?? null,
+      selectors: selectors[id] ?? [],
       tag: o.tag === null ? null : tags[o.tag as number]!,
       docs: o.docs === null ? null : docs[o.docs as number]!,
     } as unknown as CatalogOp;

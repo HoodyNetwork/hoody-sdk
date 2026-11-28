@@ -35,7 +35,7 @@ async function holdElsewhere(key: string): Promise<() => void> {
   return release;
 }
 
-describe('L1 an admitted create against the other tab\'s Check', () => {
+describe('an admitted create against the other tab\'s Check', () => {
   it('between its admit and its post the other tab\'s Check answers heldElsewhere and retires nothing; the post then sends once', async () => {
     w = world();
     const k = w.j.mint('create')!;
@@ -56,7 +56,7 @@ describe('L1 an admitted create against the other tab\'s Check', () => {
 // L2 shows the wait case (a holder elsewhere when the request is admitted: admit answers, the post waits, then sends once) and that a real
 // other-tab Check refuses meanwhile. Its Check assertions pass WHETHER OR NOT the sender queued: the raw holder alone makes the Check's
 // free-lock try fail. They do NOT prove queued-request exclusion; that rests on Web Locks spec behaviour and is modelled by L1b.
-describe('L2 a holder elsewhere when the request is admitted', () => {
+describe('a holder elsewhere when the request is admitted', () => {
   it('admit still answers, the post waits for the holder and then sends; a Check from the other tab (refused by the raw holder) retires nothing', async () => {
     w = world();
     const k = w.j.mint('create')!;
@@ -102,7 +102,7 @@ function queueSendLockRequests(): { open: () => void; asked: () => boolean } {
   return { open, asked: () => asked };
 }
 
-describe('L1b the sender is only QUEUED (not yet granted) when the other tab\'s Check arrives', () => {
+describe('the sender is only QUEUED (not yet granted) when the other tab\'s Check arrives', () => {
   it('the Check answers heldElsewhere and retires nothing; once the request is granted the post sends once', async () => {
     w = world();
     const q = queueSendLockRequests();
@@ -123,7 +123,7 @@ describe('L1b the sender is only QUEUED (not yet granted) when the other tab\'s 
   });
 });
 
-describe('L3 the hold is given back', () => {
+describe('the hold is given back', () => {
   it('a cancelled admission gives it back and removes its entry', async () => {
     w = world();
     const k = w.j.mint('create')!;
@@ -160,7 +160,7 @@ describe('L3 the hold is given back', () => {
   });
 });
 
-describe('L4 a request that is not admitted', () => {
+describe('a request that is not admitted', () => {
   it('a mint alone holds nothing and writes nothing', async () => {
     w = world();
     const k = w.j.mint('create')!;

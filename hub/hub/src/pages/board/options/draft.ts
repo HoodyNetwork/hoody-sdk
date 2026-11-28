@@ -15,6 +15,7 @@ import { checkOption, type EmbedErrorCode, type EmbedValue } from '../embed/buil
 import type { CatParam, CatView, Catalog, Scalar, TileProgram } from '../embed/catalog';
 import { OPTION_VALUE_MAX, cleanParams, tileView } from '../embed/options';
 import { PANELS, rowIds, startView, type OpensField, type Params, type Row, type Section } from './model';
+import { hubLocale } from '@kit/pure';
 
 export interface Draft {
   readonly view: string | undefined;
@@ -158,7 +159,7 @@ export function liveIds(program: TileProgram, v: CatView | null, p: Params): str
 
 // ── Checks ───────────────────────────────────────────────────────────────────────────
 
-const fmt = (n: number) => n.toLocaleString('en');
+const fmt = (n: number) => n.toLocaleString(hubLocale());
 
 /** The one error line for a value the catalogue refuses. */
 export function errorText(p: CatParam, id: string, value: unknown, code: EmbedErrorCode, patternErr?: string): FieldError {

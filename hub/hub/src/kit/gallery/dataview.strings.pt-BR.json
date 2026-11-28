@@ -1,0 +1,14 @@
+{
+  "tab": "Visualização de dados",
+  "sec.server": "Modo servidor",
+  "sec.serverDesc": "A visualização não aplica filtros por conta própria. Ela aguarda 300 ms após a última digitação na busca, grava tudo na URL e passa à página a consulta a executar. As linhas da consulta anterior ficam na tela enquanto a próxima resposta carrega, com uma barra de atualização e sem blocos de carregamento.",
+  "sec.query": "Consulta que a página usa para buscar dados",
+  "sec.queryDesc": "Conteúdo atual de view.query. Recarregue a página para recuperá-lo da URL.",
+  "col.name": "Nome",
+  "col.state": "Estado",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "Estado",
+  "search": "Buscar computadores",
+  "count": "{{count}} computadores"
+}

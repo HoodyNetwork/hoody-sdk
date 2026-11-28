@@ -6,7 +6,7 @@
 import { useEffect, useMemo } from 'react';
 import { Band, EmptyState, ErrorState, Facts, InlineActions, Skeleton, StatusPill, SubSection, TextButton, useStrings } from '@kit';
 import { byModel, groupTurns, sideOf, speechOf, type UsageRequest, type TurnResponses } from './usage';
-import { useUsageView, type UsageStore } from './useUsage';
+import { useUsageFollow, useUsageView, type UsageStore } from './useUsage';
 import { errWord, int, money, usageFacts, type UsageWords } from './Usage.pure';
 import strings from './Usage.strings.en.json';
 import s from './Usage.module.css';
@@ -19,14 +19,17 @@ export interface UsageTurn extends TurnResponses {
 export interface UsageTabProps {
   store: UsageStore;
   turns: readonly UsageTurn[];
+  /** The chat's finished-response count (ConvSnapshot.usageRev): it moves for a response that adds no turn row too. */
+  rev?: number;
 }
 
 type T = UsageWords;
 
-export function UsageTab({ store, turns }: UsageTabProps) {
+export function UsageTab({ store, turns, rev }: UsageTabProps) {
   const t = useStrings(strings);
   const v = useUsageView(store);
   useEffect(() => { void store.load(); }, [store]);
+  useUsageFollow(store, turns, rev);
   const grouped = useMemo(() => groupTurns(v.requests, turns, { partial: v.more }), [v.requests, turns, v.more]);
   const models = useMemo(() => byModel(v.requests), [v.requests]);
   const speech = useMemo(() => speechOf(v.rows), [v.rows]);

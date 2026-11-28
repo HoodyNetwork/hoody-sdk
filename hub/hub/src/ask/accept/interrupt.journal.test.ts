@@ -1,6 +1,6 @@
 // Acceptance (Stop and send now, the journal kind): an interrupt is a keyed COMMAND under its own entry kind, so the door,
 // the guard, the key-only recovery and the record attach all know it. The engine does not send one; these tests drive the
-// door directly: mint, admit, post through the guard, and then recover by key from another tab. C9: a lost answer is
+// door directly: mint, admit, post through the guard, and then recover by key from another tab. a lost answer is
 // read back by its key (a hit gives the original receipt, a miss is retired), and nothing here ever sends an interrupt a second time.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ async function running(x: World): Promise<string> {
 }
 const wire = (x: World) => x.agent.log.filter((l) => l[0] === 'interrupt');
 
-describe('A1: an interrupt goes through the door under an entry of its own kind', () => {
+describe('an interrupt goes through the door under an entry of its own kind', () => {
   it('one wire request, the entry is kind interrupt on this chat, and the journal stores no text (entries and the request store)', async () => {
     w = world({ script: HOLD });
     const sid = await running(w);
@@ -89,7 +89,7 @@ describe('A1: an interrupt goes through the door under an entry of its own kind'
   });
 });
 
-describe('A2: a lost answer is recovered by the key, from another tab, and never sent again', () => {
+describe('a lost answer is recovered by the key, from another tab, and never sent again', () => {
   it('the original receipt is read by key (the original interrupted:true), and no second interrupt is sent', async () => {
     w = world({ script: HOLD, commandLost: true });
     const sid = await running(w);
@@ -130,7 +130,7 @@ describe('A2: a lost answer is recovered by the key, from another tab, and never
   });
 });
 
-describe('A3: a queued interrupt reply keeps its entry until the agent says the command ended (by id, and by frame)', () => {
+describe('a queued interrupt reply keeps its entry until the agent says the command ended (by id, and by frame)', () => {
   /** Post an interrupt whose reply is `reply`; returns its key. */
   const sendQueued = async (x: World, reply: unknown): Promise<string> => {
     const k = x.j.mint('command')!;
@@ -162,7 +162,7 @@ describe('A3: a queued interrupt reply keeps its entry until the agent says the 
   });
 });
 
-describe('A4: the ticket binds the exact body of an interrupt: its text (by digest) and no field besides kind and text', () => {
+describe('the ticket binds the exact body of an interrupt: its text (by digest) and no field besides kind and text', () => {
   it('through the guard: a call with another text than the admitted one is refused and sends nothing; the admitted text goes', async () => {
     w = world({ script: HOLD });
     const sid = await running(w);

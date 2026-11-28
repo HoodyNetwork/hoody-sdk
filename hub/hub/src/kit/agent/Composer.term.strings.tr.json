@@ -1,0 +1,11 @@
+{
+  "keys": "Enter gönder · Alt+Enter veya Ctrl+J yeni satır · / komutlar · @ dosyalar · PgUp kaydır",
+  "attach": "Dosya ekle",
+  "pathLabel": "Dosya yolu:",
+  "remove": "Kaldır",
+  "file.not_found": "{{path}}: böyle bir dosya yok.",
+  "file.not_file": "{{path}} bir dosya değil.",
+  "file.too_big": "{{path}} eklenemeyecek kadar büyük.",
+  "file.unreadable": "{{path}} okunamadı.",
+  "file.unsupported": "Burada dosyalar yol belirtilerek eklenemez."
+}

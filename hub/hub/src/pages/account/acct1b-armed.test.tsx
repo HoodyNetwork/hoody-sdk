@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useRename } from './data';
 import { NameSheet } from './parts/NameSheet';
 import { locks } from './parts/locks';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 const flush = async () => {
@@ -66,6 +67,7 @@ describe('the name drawer: a warned Start over over the hold shown when it armed
     const replacement = other.out.h!.heldNow();
     expect(replacement).toHaveLength(1);
     await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
     expect(other.out.h!.heldNow()).toEqual(replacement);
     expect(screen.getByText(strings['check.nothing'])).toBeInTheDocument();
   });

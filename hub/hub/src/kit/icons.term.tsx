@@ -21,7 +21,7 @@ export const Icon: typeof Web.Icon = ({ name, label, tone }) => {
   return <Text shrink={0} colour={tone ? TONE[tone] : undefined} dim={c?.kind === 'label' && !tone} {...(label ? { sem: { role: 'img' as const, name: label } } : {})}>{text}</Text>;
 };
 
-export const PX_FROM_ICON: typeof Web.PX_FROM_ICON = { 'arrow-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
+export const PX_FROM_ICON: typeof Web.PX_FROM_ICON = { 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
 
 export const PxIcon: typeof Web.PxIcon = ({ name }) => {
   const text = iconText(PX_GLYPHS[name]);

@@ -1,5 +1,5 @@
 // FOUC prevention — runs synchronously before CSS to set data attributes
-// Parses GET params: ?theme=, ?colorScheme=, ?font=, ?lang=
+// Parses GET params: ?theme=, ?colorScheme=, ?font=, ?lang=, ?perf=
 (function(){
   var p = new URLSearchParams(location.search);
   var d = document.documentElement;
@@ -58,17 +58,83 @@
     d.style.setProperty('--font-family-sans', '"' + fn + '", "Inter", "Inter Fallback"');
   }
 
-  // Language — must match the 16 locales shipped in i18n.js.
-  var validLangs = ['en','ar','br','bs','da','de','es','fr','ja','ko','no','pl','ru','th','zh','zht'];
-  var lang = p.get('lang') || 'en';
-  if (validLangs.indexOf(lang) !== -1) {
-    // BCP-47 mapping for html lang attribute
-    var bcp47 = { zht: 'zh-TW', br: 'pt-BR' };
-    d.lang = bcp47[lang] || lang;
-    if (lang === 'ar') d.dir = 'rtl';
-    // Store internal lang code for i18n dict lookup
-    window._hoodyInitialLang = lang;
-  } else {
-    window._hoodyInitialLang = 'en';
+  // Language. One rule for the sign-in pages and the Hub (hub/src/kit/lang.ts reads the same two keys):
+  //   a choice made in the Hub's language menu (hub.v3.lang)  >  a link's ?lang= (kept in hub.v3.lang_link)
+  //   >  English. The browser's languages are not asked (followBrowser below is off; on, they come before English).
+  // ?lang= takes a Hub language (en ar de es fr id it ja ko pt-BR tr zh-Hans; any case, _ for -) or the sign-in codes
+  // br and zh. Such a value is stored and leaves the address at once (only that pair: the path, every other pair as
+  // typed and the hash stay), so the next page and the Hub read it from storage. A newer link replaces an older one,
+  // never a choice made in the menu. A page opened as a file keeps the pair: its storage does not outlive a reload.
+  // Any other value (a code the sign-in pages once had, like ru, too) is no language: nothing stored, never shown,
+  // never put into an attribute, and the pair leaves the address the same way.
+  var hubLangs = ['en','ar','de','es','fr','id','it','ja','ko','pt-BR','tr','zh-Hans'];
+  // The sign-in pages' own dictionaries (i18n.js): the Hub's twelve languages, two of them under these codes.
+  var signInCode = { 'pt-BR': 'br', 'zh-Hans': 'zh' };
+  // Whether a page with no menu choice and no link takes the browser's language. Off: such a page is in English.
+  var followBrowser = false;
+  function hubLang(v) {
+    if (typeof v !== 'string' || v.length > 16) return null;
+    var k = v.toLowerCase().replace(/_/g, '-');
+    if (k === 'br') return 'pt-BR';
+    if (k === 'zh') return 'zh-Hans';
+    for (var i = 0; i < hubLangs.length; i++) if (hubLangs[i].toLowerCase() === k) return hubLangs[i];
+    return null;
   }
+  function kept(key) {
+    var v = null;
+    try { v = localStorage.getItem(key); } catch (e) {}
+    return hubLangs.indexOf(v) !== -1 ? v : null;
+  }
+  // The first browser language the Hub has. Any Portuguese reads pt-BR; Chinese reads zh-Hans unless it asks for
+  // Traditional.
+  function browserLang() {
+    var list = [];
+    try { list = (navigator.languages && navigator.languages.length) ? navigator.languages : (navigator.language ? [navigator.language] : []); } catch (e) {}
+    for (var i = 0; i < list.length; i++) {
+      if (typeof list[i] !== 'string') continue;
+      var parts = list[i].trim().toLowerCase().split(/[-_]/), found = null;
+      var rest = parts.slice(1);
+      if (parts[0] === 'zh') found = (rest.indexOf('hant') !== -1 || rest.indexOf('tw') !== -1 || rest.indexOf('hk') !== -1 || rest.indexOf('mo') !== -1) ? null : 'zh-Hans';
+      else if (parts[0] === 'pt') found = 'pt-BR';
+      else found = hubLangs.indexOf(parts[0]) !== -1 ? parts[0] : null;
+      if (found) return found;
+    }
+    return null;
+  }
+  // A field of the query whose key reads "lang" once decoded, as the reader below decodes it (so `%6cang=fr` is the
+  // language too, here and in the Hub's own editor of the address, hub/src/kit/chooseLanguage.ts).
+  function isLangField(x) {
+    var k = x.split('=')[0];
+    try { k = decodeURIComponent(k.replace(/\+/g, ' ')); } catch (e) {}
+    return k === 'lang';
+  }
+  var menu = kept('hub.v3.lang');
+  var asked = p.get('lang');
+  var link = hubLang(asked);
+  if (asked !== null && location.protocol !== 'file:') {
+    // A value that is no language has nothing to carry: it leaves the address, and nothing is stored.
+    var held = !link;
+    if (link) { try { localStorage.setItem('hub.v3.lang_link', link); held = localStorage.getItem('hub.v3.lang_link') === link; } catch (e) {} }
+    // A language leaves the address only once it is in storage (where storage is refused the address keeps carrying it).
+    if (held) {
+      try {
+        // Only the language fields are cut out of the address as it was written: every other field (an empty one
+        // too), their order and the fragment (a bare "#" too) keep their exact characters.
+        var href = String(location.href), hAt = href.indexOf('#');
+        var frag = hAt < 0 ? '' : href.slice(hAt), rest = hAt < 0 ? href : href.slice(0, hAt), qAt = rest.indexOf('?');
+        if (qAt >= 0) {
+          var others = rest.slice(qAt + 1).split('&').filter(function (x) { return !isLangField(x); });
+          history.replaceState(history.state, '', rest.slice(0, qAt) + (others.length ? '?' + others.join('&') : '') + frag);
+        }
+      } catch (e) {}
+    }
+  }
+  var tag = menu || link || kept('hub.v3.lang_link') || (followBrowser ? browserLang() : null) || 'en';
+  var lang = signInCode[tag] || tag;
+  // BCP-47 mapping for html lang attribute
+  var bcp47 = { br: 'pt-BR' };
+  d.lang = bcp47[lang] || lang;
+  if (lang === 'ar') d.dir = 'rtl';
+  // Store internal lang code for i18n dict lookup
+  window._hoodyInitialLang = lang;
 })();

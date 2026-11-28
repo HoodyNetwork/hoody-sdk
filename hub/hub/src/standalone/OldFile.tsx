@@ -6,7 +6,9 @@
 //     (no shortcuts, overlays or passcode lock of its own exist), the session stays stored and nothing is purged or
 //     sent from here. #root is still hidden and inert so nothing drawn into it can be used.
 import { createRoot } from 'react-dom/client';
+import { I18nProvider } from 'react-aria-components';
 import { Facts, LinkButton } from '@kit';
+import { hubLocale } from '@kit/lang';
 import { useStrings } from '@kit/strings';
 import { HUB_FILE_NAME } from '@core/origin';
 import { adoptInjectedStyles } from '../app/csp-styles';
@@ -36,7 +38,7 @@ export function OldFile({ floor, origin, kept = false }: { floor: number; origin
         ]}
       />
       {url && (
-        <LinkButton href={url} target="_blank" rel="noopener noreferrer" variant="primary">
+        <LinkButton className={s.hit} href={url} target="_blank" rel="noopener noreferrer" variant="primary">
           {t('old.download')}
         </LinkButton>
       )}
@@ -47,7 +49,7 @@ export function OldFile({ floor, origin, kept = false }: { floor: number; origin
 function OldFileScreen({ floor, origin }: { floor: number; origin: string }) {
   const t = useStrings(strings);
   return (
-    <Card title={t('old.title')} choice={null}>
+    <Card title={t('old.title')} choice={null} barOrigin={origin}>
       <OldFile floor={floor} origin={origin} kept />
     </Card>
   );
@@ -65,5 +67,10 @@ export function mountOldFile(floor: number, origin: string): void {
   const el = document.createElement('div');
   el.id = 'hub-old-file';
   document.body.append(el);
-  createRoot(el).render(<OldFileScreen floor={floor} origin={origin} />);
+  // Under the Hub's own locale, as every root is (app/main.tsx, FirstRunRoot).
+  createRoot(el).render(
+    <I18nProvider locale={hubLocale()}>
+      <OldFileScreen floor={floor} origin={origin} />
+    </I18nProvider>,
+  );
 }

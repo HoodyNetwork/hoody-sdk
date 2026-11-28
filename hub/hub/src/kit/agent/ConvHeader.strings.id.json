@@ -1,0 +1,18 @@
+{
+  "head.untitled": "Chat baru",
+  "head.back": "Kembali ke chat",
+  "head.details": "Detail",
+  "head.detailsClose": "Tutup detail",
+  "head.status.loading": "Memuat",
+  "head.status.idle": "Tidak aktif",
+  "head.status.running": "Berjalan",
+  "head.status.needs": "Perlu tindakan Anda",
+  "head.status.paused": "Dijeda",
+  "head.status.closed": "Tertutup",
+  "head.status.unreachable": "Tidak terjangkau",
+  "head.runsOn": "Berjalan di",
+  "head.change": "Ubah",
+  "head.model": "Model: {{name}}. Ubah model atau upaya penalaran",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "Tempat chat ini berjalan"
+}

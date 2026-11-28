@@ -17,7 +17,7 @@
 // | 12 | Golden frames at 80x24 and 120x40 | 'golden' |
 // | 13 | The body is a size container (container queries read the dialog body, not the viewport) | 'body is a pane' |
 // | 15 | A dialog wider than the screen is clamped to it; its divider fills the clamped width and never wraps onto the next row | 'clamped: the divider never wraps' |
-// | 14 | Squeezed for room, only the body gives way: the title, rule and buttons stay whole (survey: the rule drew under the body) | 'squeezed: only the body shrinks' |
+// | 14 | Squeezed for room, only the body gives way: the title, rule and buttons stay whole (the rule drew under the body) | 'squeezed: only the body shrinks' |
 // | 16 | An open option list in the dialog (Combobox, Select) takes Enter and Esc first: Enter picks, Esc closes the list | 'an open option list in a dialog' |
 // | 17 | A paste reaches the focused field of any kind in the dialog (masked, multi-line, secret, OTP), never one behind it; a secret is not drawn | 'a paste reaches the focused' |
 // | 18 | A pending outcome carries the page's recovery actions after Check again, then its note; no other outcome draws them | 'outcomeActions' |

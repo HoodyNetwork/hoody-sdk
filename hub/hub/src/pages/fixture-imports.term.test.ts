@@ -9,6 +9,8 @@ import { isDevOnly } from '../../scripts/term/build/plugin';
 
 const HUB = path.resolve(import.meta.dir, '..', '..');
 const PAGES = path.join(HUB, 'src', 'pages');
+// Each scan reads every source file under src/: well under the default 5 s alone, over it on a loaded host.
+const SCAN_MS = 60_000;
 const ENGINE = /\bfrom\s+['"](?:@app\/fixtures|(?:\.\.\/)+app\/fixtures)['"]|\bimport\(\s*['"]@app\/fixtures['"]\s*\)/;
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -74,8 +76,8 @@ describe('page modules and the fixture engine', () => {
     const side = fixtureSide(walk(path.join(HUB, 'src')));
     expect(side.has(path.join(PAGES, 'notes', 'fixtureApi.ts'))).toBe(true);
     expect(side.has(path.join(PAGES, 'billing', 'data.ts'))).toBe(false);
-  });
+  }, SCAN_MS);
   test('no live page module imports app/fixtures (use pageFixtures from @core)', () => {
     expect(liveFixtureEngineImports()).toEqual([]);
-  });
+  }, SCAN_MS);
 });

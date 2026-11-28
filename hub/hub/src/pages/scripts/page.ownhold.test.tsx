@@ -76,3 +76,24 @@ describe('the hold of the send just made', () => {
     }
   });
 });
+
+describe('a pending answer with no hold of its own', () => {
+  // The sole held row of the path belongs to another op: a tokenless pending answer for a new op id never adopts it.
+  const row = (opId: string | undefined, hold: string) => ({ hold, at: 1, identity: opId === undefined ? { path: 'a.ts' } : { path: 'a.ts', opId }, target: A, account: 'u' });
+  const m = (rows: ReturnType<typeof row>[]) => ({ held: () => rows as never });
+
+  it("names no hold when the path's held row is another op's", () => {
+    expect(ownHoldOf(m([row('op-old', 'h-old')]), 'a.ts', 'c1', undefined, 'op-new')).toBeUndefined();
+  });
+
+  it("names the row of its own op, and a row whose identity records no op id as before", () => {
+    expect(ownHoldOf(m([row('op-new', 'h-new')]), 'a.ts', 'c1', undefined, 'op-new')).toBe('h-new');
+    expect(ownHoldOf(m([row(undefined, 'h-path')]), 'a.ts', 'c1', undefined, 'op-new')).toBe('h-path');
+  });
+
+  it('sentOf records no borrowed hold: its Check has nothing to free', async () => {
+    const { sentOf } = await import('./parts/opcheck');
+    const rec = sentOf(m([row('op-old', 'h-old')]) as never, { compId: 'c1', path: 'a.ts', opId: 'op-new', vars: {} }, { outcome: 'pending' } as never);
+    expect(await rec?.hold).toBeUndefined();
+  });
+});

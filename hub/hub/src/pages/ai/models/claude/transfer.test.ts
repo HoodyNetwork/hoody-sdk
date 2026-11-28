@@ -1,5 +1,5 @@
 // The plain rules of the Claude Code copies: a preview is read whole or not at all, consent is per path and only for
-// files the target holds (or could not check), an expired plan is never applied, and an apply's answer maps to C9.
+// files the target holds (or could not check), an expired plan is never applied, and an apply's answer maps to the unknown-outcome rule.
 import { describe, expect, it } from 'vitest';
 import { applyResultOf, expired, EXPIRY_MARGIN_MS, filesApplyable, filesDoneOf, filesPlanOf, loginApplyable, loginDoneOf, loginPlanOf, overwriteOf, pathOk, askedPath, onTheWay, refusalKey, eligibleOf, settleCopies, writesOf, writtenPathsOf, type UnknownCopy } from './transfer';
 
@@ -85,7 +85,7 @@ describe('consent and expiry', () => {
   });
 });
 
-describe('apply answers (C9)', () => {
+describe('apply answers', () => {
   it('maps every answer: done, stale (reason), target changed, refused, pending, gone', () => {
     expect(applyResultOf({ ok: true, body: { imported: true, overwrote: true, prior_state: 'present', owner_only: false } }, loginDoneOf)).toEqual({ kind: 'done', body: { overwrote: true, ownerOnly: false } });
     expect(applyResultOf(err('failed', 'preview_stale', 'expired'), loginDoneOf)).toEqual({ kind: 'stale', why: 'expired' });

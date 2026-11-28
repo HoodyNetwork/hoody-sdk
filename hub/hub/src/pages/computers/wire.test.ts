@@ -5,13 +5,13 @@
 // computer_image) cannot stay green on fixtures alone.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { computers } from './fixtures';
 
 type Schema = { $ref?: string; properties?: Record<string, Schema>; items?: Schema };
-// The Hoody API's published spec is read from the monorepo this Hub sits in (HUB_API_OPENAPI names another file).
-// Outside the monorepo there is no spec and the tests that need it are skipped; inside it a missing file fails.
-const SPEC_AT = monorepoPath(process.env.HUB_API_OPENAPI, 'hoody-api', 'openapi.json');
+// The Hoody API's published spec is read from a local copy when this Hub sits in a checkout that also holds one (HUB_API_OPENAPI names another file).
+// Without a spec the tests that need it are skipped; with one a missing file fails.
+const SPEC_AT = siblingPath(process.env.HUB_API_OPENAPI, 'api-spec');
 const spec = (SPEC_AT === null ? { paths: {} } : JSON.parse(readFileSync(SPEC_AT, 'utf8'))) as Schema & { paths: Record<string, Record<string, { responses: Record<string, { content: Record<string, { schema: Schema }> }> }>> };
 const res = (s: Schema | undefined): Schema => {
   let x = s ?? {};

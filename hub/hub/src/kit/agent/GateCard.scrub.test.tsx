@@ -8,7 +8,7 @@ import { GateCard, type CardProps, type GateView } from './GateCard';
 const KEY = 'sk-live0123456789abcdef';
 const read = (t: string): string => t.replace(/[\p{Default_Ignorable_Code_Point}\p{Cc}]/gu, '');
 const props = (gate: GateView): CardProps => ({
-  gate, pending: false, unknown: false, agentUrl: '', typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(),
+  gate, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(),
 });
 const gates = (k: string): ReadonlyArray<readonly [string, Omit<GateView, 'kind' | 'risk'>]> => [
   ['bash', { tool: 'bash', params: { command: `curl -H "x: ${k}" https://example.com`, cwd: `/tmp/${k}` } }],

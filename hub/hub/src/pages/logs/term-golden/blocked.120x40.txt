@@ -6,7 +6,7 @@
  Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
  Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
  Vault                 │  ! The Hub could not reach this computer's logs.                                   [Try again]
-                       │    Time     Result   From    What happened                                  Visitor
+                       │    Time     Result   From    What happened                                 Visitor
 On atlas ▾             │  ▌ 08:35:00          Changes Computer started
  Programs              │    06:25:00          Changes Computer renamed
  Schedules             │    04:15:00          Changes Realm assigned

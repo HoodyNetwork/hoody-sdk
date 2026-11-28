@@ -105,7 +105,7 @@ export type PageAllow = { readonly [R in FileRule]?: Files } & { readonly [R in 
   readonly 'dataTable.noRefresh'?: Readonly<Record<string, string>>;
   /** file → receiver expressions whose no-argument settle()/dismiss() is not a core source/query hook's → why. */
   readonly 'noarg.allowed'?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  /** file → core source/query hook calls still to migrate, and who owns them. */
+  /** file → core source/query hook calls listed as pending, and who owns them. */
   readonly 'noarg.pending'?: Readonly<Record<string, { readonly owner: string; readonly calls: readonly string[] }>>;
 };
 /** Rows outside pages/: the path-keyed rules only, keys relative to hub/src. */

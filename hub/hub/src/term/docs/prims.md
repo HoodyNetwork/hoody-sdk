@@ -383,6 +383,8 @@ Spacing in cells (`cols(n)` / `rows(n)`):
 | `ClipboardHost` | Makes the renderer the copy host. `FocusRoot` mounts it. |
 | `safeText` | A string as it may be drawn: control characters replaced, invisible format characters removed. |
 | `isSafeText` | True when `safeText` would change nothing. |
+| `steersTerminal` | True when a string holds a character that could steer the terminal: a control other than TAB, LF and CR, DEL, C1, a line or paragraph separator, a format character. `line: true` counts LF and CR too. |
+| `editorText` | A string as an engine editor may hold it: what `steersTerminal` finds is replaced as `safeText` does; TAB, LF and CR stay. |
 | `controlMark` | The visible mark that stands for a removed control character: its control picture (`␀` to `␟`, `␡`), else `\ufffd`. Used by `safeText` and `safeDiagnostic`. |
 | `safeProp` | `safeText` for a prop value that may be a string. |
 | `safeHostProp` | One engine prop made safe. For the host filter. |
@@ -394,7 +396,9 @@ Spacing in cells (`cols(n)` / `rows(n)`):
 | `MAX_COPY_BYTES` | 64 * 1024. |
 | `safeDiagnostic` | Any text made safe for a log or a report, cut to a length. |
 
-Components never call `safeText`. The host does it for every string. Scripts that print page text call
+Components never call `safeText`. The host does it for every string it sets. The prims that write into an engine
+editor directly (`FieldInput`, `Compose`: a value set after mount, a paste, an insert) pass those writes through
+`editorText`. `FieldInput` shows a value that `steersTerminal` finds read-only, drawn through `safeText`. Scripts that print page text call
 `safeDiagnostic`.
 
 ## Semantics: `semantics.ts`, `semdom.ts`

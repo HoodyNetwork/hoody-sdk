@@ -10,6 +10,7 @@ import { resetHostEnvForTests } from '../../core/host-env';
 import { beginTermSession, currentTermSession, installTermEnv, termHostEnv, type TermSession } from './session';
 import { clientShared, endOutgoingSessionNotDesigned } from './client-shared';
 import type { HoodyClient } from '../host-types';
+import { openCliHub, type CliHttp } from '../app/cli-http';
 
 /** A conforming client (host-types ClientCallControls): beforeWire right before the (only) wire attempt, nothing sent
  *  when it answers false; records what went out and answers 404. */
@@ -284,6 +285,32 @@ describe('account end after boot', () => {
     c.request = (_m, _p, _b, o) => { o.beforeWire(); return Promise.reject({ status: 401, code: 'INVALID_TOKEN' }); };
     await expect(sh.apiCall('GET', '/users/auth/2fa/status', undefined, null, undefined, {})).rejects.toMatchObject({ status: 401 });
     expect(ended).toEqual(['expiry']);
+  });
+
+  it('a 401 whose renewal got no answer keeps the session (cli-http REFRESH_UNAVAILABLE); a later call renews and works', async () => {
+    const b64 = (x: unknown): string => Buffer.from(JSON.stringify(x)).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const tok = `${b64({ alg: 'HS256' })}.${b64({ id: 'u1', sid: 's-u1', exp })}.s0`;
+    const fresh = `${b64({ alg: 'HS256' })}.${b64({ id: 'u1', sid: 's-u1', exp: exp + 60 })}.s1`;
+    const renewals: Array<string | undefined> = [undefined, fresh];
+    let reason: string | undefined;
+    const http: CliHttp = {
+      getAuthToken: async () => tok,
+      forceRefreshToken: async () => { const r = renewals.shift(); reason = r ? undefined : 'unanswered'; return r; },
+      getRefreshFailure: () => reason,
+      getFetch: () => async (_url, init) => (new Headers(init?.headers).get('authorization') === `Bearer ${fresh}`
+        ? new Response('{"data":{"ok":true}}', { status: 200, headers: { 'content-type': 'application/json' } })
+        : new Response('{"error":"UNAUTHORIZED"}', { status: 401, headers: { 'content-type': 'application/json' } })),
+    };
+    const opened = await openCliHub(http, { apiOrigin: 'https://api.example.invalid', realmApiDomain: 'example.invalid' });
+    if (!opened.ok) throw new Error('not opened');
+    const purged: unknown[] = [];
+    const sh = clientShared(opened.client, own, undefined, { purged: (r) => purged.push(r) });
+    await expect(sh.apiCall('GET', '/notes', undefined, null, undefined, {})).rejects.toMatchObject({ code: 'REFRESH_UNAVAILABLE' });
+    expect(purged).toEqual([]);
+    expect(sh.storedSession()).not.toBeNull();
+    expect(await sh.apiCall('GET', '/notes', undefined, null, undefined, {})).toEqual({ data: { ok: true } });
+    expect(purged).toEqual([]);
   });
 
   it('a reissued pair goes to the client, only for the live account session it serves; nothing of it stays here', () => {

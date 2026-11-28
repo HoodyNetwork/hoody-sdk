@@ -2,12 +2,12 @@
  Home                  │  Support                                                                         + New ticket
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
- Bots                  │  / Search                   ‹ All ›  Waiting for you    Waiting for support    Closed
+ Bots                  │  / Search subjects          ‹ All ›  Waiting for you    Waiting for support    Closed
  Board                 │  ↻ Refresh  View options
  Demo                  │
  Vault                 │
-                       │  ✗ Support: This didn't load
-On this computer       │  Try again
+                       │  ✗ Support: The server had a problem. Try again in a moment.
+On this computer       │  Try again  ▸ Details
  Programs              │
  Schedules             │
  Scripts               │

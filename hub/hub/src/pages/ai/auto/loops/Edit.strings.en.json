@@ -64,6 +64,7 @@
   "p.every": "Enter a whole number.",
   "p.maxRuns": "Enter a whole number of runs, 1 or more.",
   "p.endsShort": "It would end before its first run.",
+  "p.endsPick": "The old loop has an end time. Choose when the new one ends.",
   "p.maxCost": "Enter an amount above 0, in dollars and cents, or leave it empty.",
   "p.maxWall": "Enter a whole number above 0, or leave it empty.",
   "p.tooBig": "This limit is too large to set here. Lower it, or leave it empty for no limit.",

@@ -47,12 +47,23 @@ export interface FakeOptions {
   caps?: string[];
   /** The /version session_protocol_version (default 3, the first that reads `computer`). */
   protocol?: number;
-  auth?: 'ready' | 'login' | 'other';
+  /** `otherDead` / `otherStored`: another account's sign-in stored on the computer, refused by Hoody / not known to be. */
+  auth?: 'ready' | 'login' | 'other' | 'otherDead' | 'otherStored';
+  /** What replaceLogin answers: one result, or a list taken in order (the last repeats). Default: refused, 'key'. */
+  replace?: SignInResult | SignInResult[];
+  /** replaceLogin answers only once releaseReplace() is called. */
+  replaceHeld?: boolean;
+  /** The project's owner as GET /projects/:pid says: this account (default), another one, or no answer. */
+  projectOwner?: 'mine' | 'other' | 'unread';
+  /** A shared-access session. */
+  sharedAccess?: boolean;
+  /** Core holds an unknown sign-in for this computer. */
+  signUnsure?: boolean;
   health?: 'ok' | 'lost' | 'forbidden' | 'missing';
   computerStatus?: string;
   /** The computer row's realm_ids (absent: not said). */
   realms?: string[];
-  /** The create's first answer is lost (C9). */
+  /** The create's first answer is lost. */
   createLost?: boolean;
   /** The first create never reaches the agent: its answer is lost and no session or key row is made (the retire then proves it was not admitted). */
   createLostBefore?: boolean;
@@ -79,7 +90,7 @@ export interface FakeOptions {
   busy?: boolean;
   /** The session's approval policy is "always" (Strict): a turn asking ?policy=auto_approve is 409 approval_policy_active. */
   strictApproval?: boolean;
-  /** GET approval names the session's mode, as the daemon's flattened SessionApproval does (core/agent/approval.ts): `default` or `always`, with `locked: false`.
+  /** GET approval names the session's mode, as the agent's flattened SessionApproval does (read by core/agent/approval.ts): `default` or `always`, with `locked: false`.
    *  Absent: the answer carries only `yolo` (an older reading, which the engine takes as a mode not known: Strict until read). */
   /** The mode the approval read answers. Default 'default', as the agent always names one; null answers none (an agent that names no mode). */
   approvalMode?: 'default' | 'always' | (string & {}) | null;
@@ -383,20 +394,42 @@ export class FakeAgent implements AgentIO {
     this.rec('authStatus');
     const a = this.o.auth ?? 'ready';
     if (a === 'other') return this.ok({ auth_active: true, account_id: 'someoneelse0000000000000', owner_fingerprint: 'fp-x', restriction: 'none' });
+    // Another account's sign-in stored on the computer: one Hoody refuses (otherDead), or one not known to be refused.
+    // The name and address are in the answer as the real agent sends them; no view may show them.
+    if (a === 'otherDead' || a === 'otherStored') return this.ok({ auth_active: true, source: 'stored', account_id: 'someoneelse0000000000000', username: 'other-person', email: 'other-person@example.test', owner_fingerprint: 'fp-x', restriction: 'unknown', ...(a === 'otherDead' ? { last_error: { code: 'hoody_auth_expired', credential_rejected: true } } : {}) });
     if (a === 'login') return this.ok({ auth_active: false });
     return this.ok({ auth_active: true, account_id: this.o.account, owner_fingerprint: this.o.owner ?? 'fp-ada', restriction: 'none', realm_isolation_by_realm: {} });
   }
   probe(realm: string) { this.rec('probe', realm); return this.ok({ items: [] }); }
   // Core's sign-in without a key to give (no cached 2FA token, a token session): refused, nothing sent.
   signIn(): Promise<SignInResult> { this.rec('signIn'); return Promise.resolve({ kind: 'refused', reason: 'key' }); }
-  sessions(realm: string) {
+  // The replace as scripted (o.replace: one result, or a list taken in order, the last one repeating). A 'signedIn' also
+  // makes the agent's status name this account from then on, as the real proof read would find it.
+  replaceLogin(): Promise<SignInResult> {
+    this.rec('replaceLogin');
+    const list = Array.isArray(this.o.replace) ? this.o.replace : [this.o.replace ?? ({ kind: 'refused', reason: 'key' } as SignInResult)];
+    const r = list[Math.min(this.replaced++, list.length - 1)] as SignInResult;
+    if (r.kind === 'signedIn') this.o.auth = 'ready';
+    return this.o.replaceHeld ? new Promise<SignInResult>((res) => { this.releaseReplace = () => res(r); }) : Promise.resolve(r);
+  }
+  /** Lets a held replace (o.replaceHeld) answer. */
+  releaseReplace: () => void = () => {};
+  private replaced = 0;
+  signInState() { return { offered: !this.o.sharedAccess, shared: this.o.sharedAccess === true, unsure: this.o.signUnsure === true }; }
+  owner(): Promise<'mine' | 'other' | 'unread' | 'stale'> {
+    this.rec('owner');
+    return Promise.resolve(this.o.projectOwner ?? 'mine');
+  }
+  sessions(realm: string, page = 1) {
     this.rec('sessions', realm);
-    const items = [...this.ss.entries()].map(([id, s]) => {
+    const all = [...this.ss.entries()].map(([id, s]) => {
       const first = s.msgs.find((m) => m.role === 'user' && m.blocks.some((b) => b.kind === 'text'));
       const t = first ? (first.blocks.find((b) => b.kind === 'text') as Rec).text : undefined;
       return { id, ...(t ? { first_message: t } : {}) };
     });
-    return this.ok({ items, meta: { total: items.length } });
+    // As the agent: pages of 50 (the list limit), page 1 first.
+    const p = Number.isSafeInteger(page) && page > 0 ? page : 1;
+    return this.ok({ items: all.slice((p - 1) * 50, p * 50), meta: { total: all.length } });
   }
   /** Reopening a session (POST /sessions with `attach`): no key, no entry; a session this agent does not have is 404. */
   acpDefault(realm: string) {

@@ -1,9 +1,8 @@
 // drawTest().settle(): a key still in the renderer's input parser is work under way.
 //
-// A lone ESC waits in the parser for its timeout (20 ms) before it is the Escape key. settle() used to return after
-// three still frames 5 ms apart, about the same 20 ms: Escape arrived as settle() returned, the state changed and
-// nothing drew it, so the caller read the frame from before the key (Composer.term.test.tsx "Esc closes the row" was
-// red or green by render speed).
+// A lone ESC waits in the parser for its timeout (20 ms) before it is the Escape key. settle() waits past that
+// timeout, so a caller never reads the frame from before the key (three still frames 5 ms apart would be about the
+// same 20 ms, and the result would depend on render speed).
 import { expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, inputHeld } from './testing';

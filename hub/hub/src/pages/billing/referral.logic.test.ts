@@ -2,7 +2,7 @@
 // server spends Referral credit first, then the general wallet (the API's spendable amount is
 // serverSpendableCents = reward + balance). spendOf reads the balances answer only: what is owed is never added and
 // never subtracted, and the pending credit of the Referrals page is never read. A missing or malformed Referral credit
-// counts as 0 (it only ever under-promises, never a guessed amount, C9); an unreadable general balance stays unknown
+// counts as 0 (it only ever under-promises, never a guessed amount); an unreadable general balance stays unknown
 // whatever Referral credit says.
 import { describe, expect, it } from 'vitest';
 import { type CheckoutQuote, shortfall } from './checkout-logic';
@@ -21,7 +21,7 @@ const quote = (chargeCents: number, balanceCents: number | null): CheckoutQuote 
 });
 
 describe('spendOf (what a server purchase can spend)', () => {
-  it('referral_credit_covers_charge: general 5.00 + Referral credit 10.00 covers a 12.00 charge', () => {
+  it('general 5.00 + Referral credit 10.00 covers a 12.00 charge', () => {
     const m = spendOf(bal('5.00', '10.00', '0.00'));
     expect(m).toEqual({ generalCents: 500, referralCents: 1000, spendableCents: 1500 });
     expect(shortfall(quote(1200, m.spendableCents))).toBe(0);

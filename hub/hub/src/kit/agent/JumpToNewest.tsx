@@ -1,5 +1,5 @@
 // JumpToNewest: the way back to the end of a conversation the reader has scrolled away from. It is a row
-// of its own below the transcript, never an overlay: it takes layout space and covers nothing (the geometry rule, 2.1).
+// of its own below the transcript, never an overlay: it takes layout space and covers nothing (the geometry rule).
 import { Button } from '../controls/Button';
 import { useStrings } from '../strings';
 import strings from './JumpToNewest.strings.en.json';

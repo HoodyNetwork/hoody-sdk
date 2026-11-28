@@ -1,6 +1,6 @@
 // Vitest: the Programs source's bar. A port is an identifier, never a grouped number; the program
 // picker is the kit ProgramPicker, the user's programs under one heading and the system programs
-// under another (105), with the kit's search.
+// under another, with the kit's search.
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

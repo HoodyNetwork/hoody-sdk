@@ -18,6 +18,8 @@ export interface CheckoutLink {
   /** `plan` is a version id that must open that version or none (a Plans column's link), never an entry whose family
    *  has that name (logic.ts planByHandle). */
   exact?: boolean;
+  /** Buy a plan: the billing term (months) the checkout opens on, while the plan sells it; none or 1 is monthly. */
+  term?: number | null;
 }
 
 function query(params: Record<string, string | number | boolean | null | undefined>): string {
@@ -31,6 +33,17 @@ function query(params: Record<string, string | number | boolean | null | undefin
 export type BillingView = 'plans' | 'servers' | 'wallet';
 
 /** The view a URL shows: its `view`, else a bare #subscriptions or #usage opens the wallet, else the plans. */
+/** A drawer's own return: the link's `from` when it is a path on this Hub, else none. */
+export function returnPath(from: unknown): string | null {
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
+}
+/** What a checkout that hands on to another checkout (an upgrade's Pay now) keeps of the link it opened with: the
+ *  view behind the drawer and the return destination, so the next drawer closes where this one would have. */
+export function carriedReturn(q: { view?: unknown; from?: unknown }): Pick<CheckoutLink, 'view' | 'from'> {
+  const from = returnPath(q.from);
+  return { ...(q.view ? { view: viewOf(q.view, '') } : {}), ...(from ? { from } : {}) };
+}
+
 export function viewOf(view: unknown, hash: string): BillingView {
   if (view === 'plans' || view === 'servers' || view === 'wallet') return view;
   return hash.endsWith('#subscriptions') || hash.endsWith('#usage') ? 'wallet' : 'plans';
@@ -53,8 +66,9 @@ export const serversKeys = [
   'rsel', 'rq', 'rsort', 'rpage', 'rstate',
 ] as const;
 
-/** The Plans view's hand-off keys: a plan marked "Suggested for you" and the paid server the plans speak about. */
-export const plansKeys = ['plan', 'sub'] as const;
+/** The Plans view's hand-off keys: a plan marked "Suggested for you", the paid server the plans speak about, and the
+ *  billing term the prices are shown for (`term`, months; none: the shortest on sale). */
+export const plansKeys = ['plan', 'sub', 'term'] as const;
 
 const PLANS = '/billing?view=plans#plans';
 
@@ -70,7 +84,7 @@ export const links = {
   /** An empty plan is the plain plans link (#plans included, so focus lands on the plans heading). */
   plansFor: (plan: string) => (plan ? `/billing${query({ view: 'plans', plan })}` : PLANS),
   /** The plans for one of the account's paid servers (its whole subscription id; a link may still carry an ending that
-   *  names one server only): its Upgrade buttons, "Plans for" picked. */
+   *  names one server only): its Upgrade buttons, Upgrade a server chosen with it picked. */
   plansOn: (sub: string) => `/billing${query({ view: 'plans', sub })}`,
   /** The Bare metal view. */
   servers: (o: ServersLink = {}) => `/billing${query({ view: 'servers', sel: o.sel, tab: o.tab === 'rent' ? null : o.tab, country: o.country })}`,
@@ -78,7 +92,13 @@ export const links = {
   funds: (from?: string) => `/billing${query({ sheet: 'funds', from })}`,
   /** A website buy link and the market's purchase panel land here: the Checkout drawer, opened. */
   checkout: (kind: CheckoutKind, o: CheckoutLink = {}) =>
-    `/billing${query({ view: o.view, checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, from: o.from, check: o.check, exact: o.exact })}`,
+    `/billing${query({ view: o.view, checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, from: o.from, check: o.check, exact: o.exact })}`,
+  /** The Plans view with its prices shown for one billing term (months; null: the shortest on sale, no key), keeping the
+   *  plan marked "Suggested for you" when there is one. */
+  plansTerm: (term: number | null, o: { plan?: string | null } = {}) => `/billing${query({ view: 'plans', plan: o.plan, term })}`,
+  /** The Change billing term dialog of one subscription (its whole id), over Wallet & usage; `from`: where it closes to
+   *  (a path on this Hub), else the subscriptions. */
+  termSwitch: (sub: string, o: { from?: string | null } = {}) => `/billing${query({ view: 'wallet', termSwitch: sub, from: o.from })}`,
   checkoutFor: (
     t: {
       kind: string;

@@ -1,0 +1,7 @@
+{
+  "outside.copied": "Adres kopyalandı. Tarayıcınızda açın",
+  "outside.copyIt": "Bu adresi tarayıcınızda açın",
+  "outside.refused": "Bu adres buradan açılamıyor",
+  "outside.secretStuck": "Bu özel adres buradan açılamıyor veya kopyalanamıyor. Tarayıcıda Hub üzerinden açın",
+  "outside.webOnly": "Bu sayfa web'de, tarayıcıda açılır"
+}

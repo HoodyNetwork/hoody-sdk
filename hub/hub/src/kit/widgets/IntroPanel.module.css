@@ -9,18 +9,21 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 532px;
-  block-size: 248px;
+  min-block-size: 248px; /* grows when a language wraps the line or the actions */
   overflow: hidden;
   outline: none;
 }
 
 .text {
-  position: relative;
-  z-index: var(--z-raised);
+  grid-column: 1;
+  grid-row: 1;
+  z-index: var(--z-raised); /* a grid item: stacks over the map without being a positioned box, so Hide below
+                               is placed against .root */
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding: var(--sp-6) 0 var(--sp-6) var(--sp-7);
+  padding-block: var(--sp-6);
+  padding-inline: var(--sp-7) 0; /* the start side, which is the right one in a right-to-left language */
 }
 
 .eyebrow {
@@ -47,7 +50,7 @@
   margin-block-start: auto;
 }
 
-/* Hide, on its own plate over the map's corner. */
+/* Hide, on its own plate over the map's corner (against .root). */
 .hide {
   position: absolute;
   inset-block-start: var(--sp-4);
@@ -57,9 +60,64 @@
   background: var(--card-body);
 }
 
+/* Right to left the stage takes the left column but is still drawn left to right, so Hide keeps its place in the
+   picture (its top right corner, over land) instead of the outer corner, where it would cover the Terminal way in. */
+.hide:dir(rtl) {
+  inset-inline-start: calc(100% - 532px + var(--sp-4)); /* 532px: the stage column (.root) */
+  inset-inline-end: auto;
+}
+
+/* ── The call on the map side: frameless, anchored at the bottom end of the map column, clear of Hide ── */
+.callout {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  z-index: var(--z-raised);
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  max-inline-size: calc(100% - var(--sp-6) - var(--sp-7));
+  margin-block: calc(var(--sp-9) + var(--sp-2)) var(--sp-6); /* top guard clears Hide; bottom aligns with .text */
+  margin-inline: var(--sp-6) var(--sp-7); /* matches .text's outer inset and stays clear of the 16 px card cut */
+  text-align: end;
+}
+
+/* A soft clearing in the card fill behind the caption and button so map dots never cut through the letters,
+   without drawing a box inside the card. */
+.callout::before {
+  position: absolute;
+  inset-block: calc(-1 * var(--sp-7)) calc(-1 * var(--sp-5));
+  inset-inline: calc(-1 * var(--sp-9));
+  background: radial-gradient(closest-side, var(--card-body) 65%, transparent 100%);
+  pointer-events: none;
+  content: "";
+}
+
+.calloutLine {
+  position: relative;
+  z-index: var(--z-raised);
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--case-caps);
+}
+
+.calloutAction {
+  position: relative;
+  z-index: var(--z-raised);
+  display: inline-flex;
+}
+
 /* ── The stage: one picture, always drawn left to right ───────────────────── */
 .stage {
   position: relative;
+  grid-column: 2;
+  grid-row: 1;
   direction: ltr;
   min-inline-size: 0;
 }
@@ -77,6 +135,10 @@
   inset-inline-start: -1px;
   inline-size: 574px;
   block-size: 248px;
+}
+
+/* Only the land fades in from the text side; the wires and the pin are drawn whole. */
+.landMap {
   mask-image: linear-gradient(90deg, transparent 0, var(--hx-frame) 120px);
 }
 
@@ -206,33 +268,96 @@
 /* ── Narrower than the two columns: the text above a map strip ─────────────── */
 @container content (width < 1000px) {
   .root {
-    display: flex;
-    flex-direction: column;
-    block-size: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
   }
 
+  /* The eyebrow and Hide share the first row; the line and the actions take the whole width under them. */
   .text {
+    grid-column: 1;
+    grid-row: 1;
+    display: grid;
+    grid-template-areas:
+      "eyebrow hide"
+      "lead lead"
+      "actions actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--sp-2);
     padding: var(--sp-6) var(--sp-6) var(--sp-5);
   }
 
+  .eyebrow {
+    grid-area: eyebrow;
+    margin: 0;
+  }
+
   .lead {
+    grid-area: lead;
+    margin-block-start: var(--sp-3);
     font-size: var(--fs-2xl);
     line-height: var(--lh-tight);
   }
 
   .actions {
+    grid-area: actions;
     margin-block-start: var(--sp-5);
   }
 
+  /* Open and the tour are thumb-sized here whatever the pointer (44 px on a phone). A floor on the
+     buttons themselves: the --btn-* tokens are the kit's own (Button.glyph.css.test.ts). */
+  .actions :is(button, a) {
+    min-block-size: var(--hit-narrow);
+  }
+
   .hide {
-    inset-block-start: var(--sp-3);
-    inset-inline-end: var(--sp-3);
+    position: static;
+    grid-area: hide;
+    justify-self: end;
+  }
+
+  /* Hide keeps its small plate; its press reaches the same 44 px through the space around it. */
+  .hide > :is(button, a) {
+    position: relative;
+  }
+
+  .hide > :is(button, a)::before {
+    position: absolute;
+    inset: calc((var(--btn-h-sm) - var(--hit-narrow)) / 2 - var(--bw)); /* from the padding box, inside the frame */
+    content: "";
+  }
+
+  /* Over the map strip (row 2), aligned to the headline's start edge. */
+  .callout {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    justify-self: start;
+    align-items: flex-start;
+    max-inline-size: calc(100% - 2 * var(--sp-6));
+    margin-block: var(--sp-5);
+    margin-inline: var(--sp-6);
+    text-align: start;
+  }
+
+  /* Thumb-sized here, as the first actions are. */
+  .calloutAction :is(button, a) {
+    min-block-size: var(--hit-narrow);
   }
 
   .stage {
-    flex: none;
+    grid-column: 1;
+    grid-row: 2;
     block-size: 200px;
     overflow: hidden;
+    container: intro-stage / inline-size;
+  }
+
+  /* With a call on the map, let the strip grow if a long translation or zoom makes the call taller than 200 px. */
+  .root:has(.callout) .stage {
+    block-size: auto;
+    min-block-size: 200px;
   }
 
   .stageIn {
@@ -245,6 +370,9 @@
     inset-inline-start: -76px;
     inline-size: 539px;
     block-size: 233px;
+  }
+
+  .landMap {
     mask-image: linear-gradient(90deg, transparent, var(--hx-frame) 100px, var(--hx-frame) calc(100% - 80px), transparent), linear-gradient(180deg, transparent 8px, var(--hx-frame) 44px);
     mask-composite: intersect;
   }
@@ -275,12 +403,46 @@
     padding: var(--sp-5) var(--sp-4) var(--sp-4);
   }
 
+  .callout {
+    max-inline-size: calc(100% - 2 * var(--sp-4));
+    margin-block: var(--sp-4);
+    margin-inline: var(--sp-4);
+  }
+
   .lead {
     font-size: var(--fs-xl);
   }
+}
 
-  .eyebrow {
-    margin-block-end: var(--sp-4);
-    padding-inline-end: var(--sp-10); /* clear of Hide */
+/* A strip narrower than the drawing (a phone under 390 px): the whole picture scales down from its start corner, so
+   the pin, the card and the three ways in all stay in it and nothing scrolls sideways. */
+@container intro-stage (width < 356px) {
+  .stageIn {
+    transform-origin: 0 50%; /* the start edge, centred in the strip's height */
+    scale: 0.94;
+  }
+}
+
+@container intro-stage (width < 335px) {
+  .stageIn {
+    scale: 0.875;
+  }
+}
+
+@container intro-stage (width < 313px) {
+  .stageIn {
+    scale: 0.82;
+  }
+}
+
+@container intro-stage (width < 292px) {
+  .stageIn {
+    scale: 0.75;
+  }
+}
+
+@container intro-stage (width < 270px) {
+  .stageIn {
+    scale: 0.7;
   }
 }

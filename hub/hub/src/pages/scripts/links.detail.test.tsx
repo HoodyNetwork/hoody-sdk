@@ -183,7 +183,7 @@ describe('the detail: Make a link asks for the name', () => {
 
 describe('the detail: a link made a moment ago says it may not answer yet', () => {
   beforeEach(reset);
-  const link = (created_at: string) => ({ id: 'al1', alias: 'weather-api-9', url: 'https://weather-api-9.hoody.example.test', target_path: '/probe', enabled: true, allow_path_override: false, program: 'exec', index: 1, created_at });
+  const link = (created_at: string) => ({ id: 'al1', alias: 'weather-api-9', url: 'https://weather-api-9.cloud.example.test', target_path: '/probe', enabled: true, allow_path_override: false, program: 'exec', index: 1, created_at });
   const open = () => renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts' });
 
   it('a link under a minute old shows the note on its row', async () => {
@@ -195,14 +195,14 @@ describe('the detail: a link made a moment ago says it may not answer yet', () =
   it('an older link shows none', async () => {
     world.aliasRows = [link(new Date(Date.now() - 10 * 60_000).toISOString())];
     await open();
-    await screen.findByText('weather-api-9.hoody.example.test', {}, SLOW);
+    await screen.findByText('weather-api-9.cloud.example.test', {}, SLOW);
     expect(screen.queryByText(/Made under a minute ago/i)).toBeNull();
   });
 
   it('a link with no created time shows none', async () => {
     world.aliasRows = [{ ...link(''), created_at: undefined }];
     await open();
-    await screen.findByText('weather-api-9.hoody.example.test', {}, SLOW);
+    await screen.findByText('weather-api-9.cloud.example.test', {}, SLOW);
     expect(screen.queryByText(/Made under a minute ago/i)).toBeNull();
   });
 });

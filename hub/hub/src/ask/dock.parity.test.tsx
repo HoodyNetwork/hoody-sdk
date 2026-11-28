@@ -81,7 +81,7 @@ const dir = { resolve: (h: string) => (h === HANDLE ? AT : null), handleOf: (id:
 const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const sidOf = (e: AskEngine): string => e.record?.s ?? '';
 const Dock = ({ eng, deps }: { eng: AskEngine; deps?: ActiveDeps }) => (
-  <ConvBody deps={deps} eng={eng} conv={dockConvRef(eng, target)} host={{ computer: 'atlas', realm: 'This realm' }} agentUrl="https://agent.example/" typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} column={<p>THE COLUMN</p>} />
+  <ConvBody deps={deps} eng={eng} conv={dockConvRef(eng, 'atlas')} host={{ computer: 'atlas', realm: 'This realm' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} column={<p>THE COLUMN</p>} />
 );
 const opts = (o: object): void => { (globalThis as { __fakeOpts?: object }).__fakeOpts = o; };
 const rowStates = (e: AskEngine): string[] => Object.values(e.getSnapshot().conv.users).map((u) => u.state);
@@ -472,13 +472,13 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     const at = new Date(Date.now() + 1500).toISOString();
     const { eng } = await withScript([[{ k: 'text', text: 'ok' }, { k: 'fail', code: 'rate_limit', retryAt: at }]]);
     await vi.waitFor(() => expect(JSON.stringify(eng.getSnapshot().conv.turns)).toContain('failed'), { timeout: 8000 });
-    const real = engineActive({ current: () => eng, release: () => undefined }, dockConvRef(eng, target)!, () => ({ computer: 'atlas', realm: 'This realm' }));
+    const real = engineActive({ current: () => eng, release: () => undefined }, dockConvRef(eng, 'atlas')!, () => ({ computer: 'atlas', realm: 'This realm' }));
     expect('refresh' in real, 'the production source offers a refresh').toBe(false);
     // The blocks the source built before the time: the source is held to them, so Retry can only come from the dock's own wake.
     const early = real.snapshot();
     expect(early.blocks.some((b) => b.k === 'user' && b.actions?.includes('retry')), 'Retry offered before its time').toBe(false);
     const held = Object.create(real, { snapshot: { value: () => early } });
-    render(<DockSessionView source={held} eng={eng} conv={dockConvRef(eng, target)} host={{ computer: 'atlas', realm: 'This realm' }} agentUrl="https://agent.example/" typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} fallback={null} />);
+    render(<DockSessionView source={held} eng={eng} conv={dockConvRef(eng, 'atlas')} host={{ computer: 'atlas', realm: 'This realm' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} fallback={null} />);
     await vi.waitFor(() => expect(log()).not.toBeNull(), { timeout: 5000 });
     expect(screen.queryByRole('button', { name: 'Retry' }), 'Retry before its time').toBeNull();
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' }), 'Retry never came').not.toBeNull(), { timeout: 6000 });

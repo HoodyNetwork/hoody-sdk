@@ -1,4 +1,4 @@
-// Support's sends in a terminal (C9), through the fixtures' request log: a ticket create and a reply whose answer is
+// Support's sends in a terminal, through the fixtures' request log: a ticket create and a reply whose answer is
 // lost are held, never called failed, never sent again; Check again only reads (a list or a thread GET) and says what it
 // found; a duplicate is a definite refusal with its wait; a close whose answer is lost is held the same way and the menu
 // stops offering Close. Every "not drawn" or "not sent" check has a positive control on the same screen.

@@ -127,6 +127,13 @@ export function termPaths(options: ts.CompilerOptions, hub: string, fixtures: bo
 const ASSET_EXT = /\.(css|scss|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|wasm|txt|md|html|wav|mp3|mp4|webm)$/i;
 const TERM_EXTS = ['.term.tsx', '.term.ts'] as const;
 
+/** The `.term` sibling already on disk for a web file's stem (`<dir>/X`), in the resolver's order of preference, or null.
+ *  The scaffold (new.ts) refuses to write beside one: a new `.term.tsx` would shadow an existing `.term.ts`. */
+export function existingSibling(stem: string): string | null {
+  for (const e of TERM_EXTS) if (isFileOnDisk(stem + e)) return stem + e;
+  return null;
+}
+
 export class TermResolver {
   readonly hub: string;
   readonly src: string;

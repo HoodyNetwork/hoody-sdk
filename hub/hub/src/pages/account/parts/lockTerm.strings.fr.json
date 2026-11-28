@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "Le Hub dans le terminal ne propose pas de verrouillage par code.",
+  "term.lock.reason": "Le code verrouille le Hub dans le navigateur où vous le configurez, depuis le Hub web.",
+  "term.lock.what": "verrouillage par code"
+}

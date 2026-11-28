@@ -17,7 +17,7 @@ describe('market order footer: Referral credit', () => {
     expect(footer()).toHaveTextContent('Referral credit $100 (used first)');
   });
 
-  it('baremetal_setup_in_affordability: rental 179.00 + setup 49.00 against 140.00 + 80.00 is $8.00 short', async () => {
+  it('rental 179.00 + setup 49.00 against 140.00 + 80.00 is $8.00 short', async () => {
     await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-referral-partial' });
     expect(await screen.findByText(/\$8 short/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: strings['buy.addFunds'] }).length).toBeGreaterThan(0);

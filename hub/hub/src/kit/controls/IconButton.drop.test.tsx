@@ -60,7 +60,7 @@ function px(expr: string): number {
   return sum();
 }
 
-describe('IconButton dropTarget (S-strip)', () => {
+describe('IconButton dropTarget', () => {
   it('marks the button only while set; data attributes pass through', () => {
     const { rerender } = render(<IconButton icon="plus" label="New Board" data-board-new-drop="" dropTarget />);
     const b = screen.getByRole('button', { name: 'New Board' });

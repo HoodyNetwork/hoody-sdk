@@ -38,10 +38,24 @@ async function mount(pages: PageManifest[], o: { collapsed?: boolean; drawer?: b
   return { router, onNavigate, link: () => screen.getByRole('link', { name: 'Rent servers' }) };
 }
 
+/** The website's Host icon: a machine, a screen bay over a split base, on the 16 grid. */
+const HOST_PATH = 'M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z';
+function expectHostIcon(link: HTMLElement) {
+  const svg = link.querySelector('svg')!;
+  expect(svg).toHaveAttribute('viewBox', '0 0 16 16');
+  expect(svg).toHaveAttribute('aria-hidden', 'true');
+  expect(svg).toHaveAttribute('focusable', 'false');
+  const paths = svg.querySelectorAll('path');
+  expect(paths).toHaveLength(1);
+  expect(paths[0]).toHaveAttribute('d', HOST_PATH);
+  expect(paths[0]).toHaveAttribute('fill-rule', 'evenodd');
+}
+
 describe('Sidebar "Rent servers"', () => {
   it('links to the market page inside the Hub when it is served', async () => {
     const { link } = await mount([pg('home', 'main'), pg('market'), HELP]);
     expect(link()).toHaveAttribute('href', '/market');
+    expectHostIcon(link());
   });
 
   it('is absent while the market page is hidden: no Not Found link, no link to another Hub', async () => {
@@ -68,6 +82,7 @@ describe('Sidebar "Rent servers"', () => {
     // The rail hides the visible label (display: none in Sidebar.module.css, which jsdom does not apply), so the name
     // must be the link's own aria-label.
     expect(link()).toHaveAttribute('aria-label', 'Rent servers');
+    expectHostIcon(link());
     // Keyboard focus opens a rail tooltip at once (hover waits for the pointer's delay).
     for (let i = 0; i < 10 && document.activeElement !== link(); i += 1) await user.tab();
     await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Rent servers'));
@@ -76,6 +91,7 @@ describe('Sidebar "Rent servers"', () => {
   it('is in the phone menu sheet at the same spot', async () => {
     const { link } = await mount([pg('home', 'main'), pg('market'), HELP], { drawer: true });
     expect(link()).toHaveAttribute('href', '/market');
+    expectHostIcon(link());
   });
 
   it('the keyboard reaches it and Enter opens the market page', async () => {

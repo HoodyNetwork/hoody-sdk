@@ -43,7 +43,7 @@ describe('parseRateLimit: the wire is free-form, so it is read defensively', () 
   it('Go omits an empty window list: a status-only frame is still a reading', () => {
     expect(read({ status: 'rejected' })).toMatchObject({ status: 'rejected', windows: [] });
   });
-  it('an overage status outside the vocabulary reads empty (acp.ValidateRateLimit)', () => {
+  it('an overage status outside the vocabulary reads empty', () => {
     expect(read({ overage_status: 'nope' }).overageStatus).toBe('');
   });
   it('drops a malformed window and keeps the rest', () => {
@@ -131,7 +131,7 @@ describe('a malformed frame applied over a held reading leaves the held one (par
   });
 });
 
-describe('rateLimitSupersedes (protocol.RateLimitSupersedes)', () => {
+describe('rateLimitSupersedes', () => {
   it('a newer rev in the same epoch wins; an older or equal one does not (the replay that arrives after a newer frame)', () => {
     const held = read({ rev: 5 });
     expect(rateLimitSupersedes(held, read({ rev: 6 }))).toBe(true);

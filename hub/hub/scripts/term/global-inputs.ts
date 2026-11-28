@@ -2,6 +2,12 @@
 // tables of scripts/term, the lockfile), hashed per file so --affected / --changed can say WHICH one made them select
 // every page (goldens.ts records the map with each run in .term-cache/goldens-runs.json).
 
+/** The lockfiles a run depends on, hub-relative (the workspace's, the Hub package's, a nested one): each that exists is
+ *  a global input of the page goldens (goldens.ts) and part of check --changed's inventory (changed.ts treeHashes). */
+export const LOCKFILES: readonly string[] = ['../../bun.lock', '../bun.lock', 'bun.lock'];
+/** Whether a hub-relative path is one of LOCKFILES. */
+export const isLockfile = (f: string): boolean => LOCKFILES.includes(f);
+
 /** Per-file hashes -> one hash (the run record's `global`). */
 export function hashGlobalInputs(files: Readonly<Record<string, string>>): string {
   return Bun.hash(Object.keys(files).sort().map((f) => f + ':' + files[f]).join('\n')).toString(36);

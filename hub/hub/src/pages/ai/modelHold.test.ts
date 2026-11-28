@@ -104,3 +104,16 @@ describe('two projects sharing a container id', () => {
     expect(f.patches()).toBe(0);
   });
 });
+
+// A read-back answered stale is stale, and the change it may have made stays held.
+describe('a stale read-back', () => {
+  it('returns stale and keeps the hold of a PATCH that may have gone through', async () => {
+    boot({ realm: R1 });
+    const at: ModelAt = { project: 'p1', computer: 'c1', realm: R1 };
+    const lock = modelLock(at, 'helper')!;
+    const staleRead: Settled<unknown> = { ok: false, err: { kind: 'stale', code: '', status: 0, retryAfter: null, details: {} } };
+    const api: ModelApi = { agentModel: async () => lost, agents: async () => staleRead };
+    expect(await sendHeld(api, at, 'helper', GPT, false, { defaultAgent: '' })).toEqual({ state: 'stale' });
+    expect(heldAttempts(lock)).toHaveLength(1);
+  });
+});

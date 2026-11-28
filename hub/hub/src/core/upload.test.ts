@@ -1,5 +1,5 @@
 // upload.ts / upload-core.ts / kit.ts file routes: admission, the streamed hash, the one send,
-// the record before the send, 3 per computer, C9 outcomes, the leave guard and the worker's message protocol.
+// the record before the send, 3 per computer, change outcomes, the leave guard and the worker's message protocol.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bump, capture } from './ctx';
 import { admit, fileHeaders } from './kit';
@@ -151,7 +151,7 @@ describe('upload-core: the one send', () => {
   });
 });
 
-describe('sendFile: order, record before send, outcomes (C9)', () => {
+describe('sendFile: order, record before send, outcomes', () => {
   it('hashes, then waits for beforeSend, then sends once with the condition and the length', async () => {
     let saved: (() => void) | null = null;
     const seen: unknown[] = [];

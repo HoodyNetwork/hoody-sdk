@@ -1,10 +1,10 @@
 // The drawers behind the Link and keys tab: Give it a link, New key / Edit key, Limits and
 // websites, and Re-point. Each says its outcome in words and never resends an unknown send.
-import { Band, Button, ComputerMark, ConfirmDialog, DateField, FormSection, OutcomeBanner, PickerPanel, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextField, Drawer, Verdict, Why, useStrings } from '@kit';
+import { Band, Button, ComputerMark, ConfirmDialog, DateField, FormSection, OutcomeBanner, PickerPanel, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Verdict, Why, useStrings } from '@kit';
 import { parseAllowlist } from '@core';
-import { useEffect, useState } from 'react';
-import { holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
-import { LIMITS, MINT_LOCKED, expiryFromDate, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, previewUrl, type LimitName } from '../logic';
+import { useEffect, useRef, useState } from 'react';
+import { heldAttempt, holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type EditKeyFields, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
+import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
 import { DrawerFooter, dialogOutcome } from './Bits';
@@ -70,7 +70,7 @@ export function GiveLinkDrawer({
           }}
           note={
             <>
-              {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('giveLink.maybe')} body={t('giveLink.maybeBody')} onCheck={() => create.readBack()} onDismiss={() => create.dismiss()} />}
+              {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('giveLink.maybe')} body={t('giveLink.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={() => create.dismiss()} />}
               {create.outcome === 'failed' && <OutcomeBanner kind="failed" title={t('giveLink.failed')} body={refusedLabel ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : undefined} />}
             </>
           }
@@ -108,16 +108,42 @@ export function GiveLinkDrawer({
 
 // ── New key / Edit key ──────────────────────────────────────────────────────────────
 
+/** The same addresses, in any order: an allowlist the person did not change is not sent. */
+const sameList = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+
+/** The key form's fields, as text. */
+type KeyField = 'name' | 'ips' | 'expiry' | 'notes' | 'holder';
+const KEY_FIELDS: ReadonlyArray<{ name: KeyField; label: 'keyForm.name' | 'ip.label' | 'keyForm.expires' | 'keyForm.notes' | 'keyForm.holderNote' }> = [
+  { name: 'name', label: 'keyForm.name' },
+  { name: 'ips', label: 'ip.label' },
+  { name: 'expiry', label: 'keyForm.expires' },
+  { name: 'notes', label: 'keyForm.notes' },
+  { name: 'holder', label: 'keyForm.holderNote' },
+];
+/** A key as the form shows it (the expiry as its day). */
+const keyFormOf = (k: LinkKey): Record<KeyField, string> => ({ name: k.name, ips: k.allowlist.join('\n'), expiry: k.expiresAt ? k.expiresAt.slice(0, 10) : '', notes: k.notes ?? '', holder: k.holderNote ?? '' });
+/** Two texts of a key field that say the same: the address list as a set when both read whole (a text holding an
+ *  address that does not read, one half typed, equals only itself), the rest as typed. */
+const sameKeyField = (name: KeyField, a: string, b: string): boolean => {
+  if (a === b) return true;
+  if (name !== 'ips') return false;
+  const x = parseAllowlist(a);
+  const y = parseAllowlist(b);
+  return x.errors.length === 0 && y.errors.length === 0 && sameList(x.entries, y.entries);
+};
+
 export function KeyDrawer({
   open,
   onClose,
   editing,
   editId,
   known = true,
+  linkId,
   mint,
   edit,
   url,
   taken = [],
+  keyIds,
 }: {
   open: boolean;
   onClose: () => void;
@@ -126,16 +152,30 @@ export function KeyDrawer({
    *  edits that key: while the key is not in the list (revoked elsewhere, the link gone) or the list is not read, it
    *  says so and sends nothing. It never turns into New key. */
   editId?: string;
-  /** The link's keys are read. */
+  /** The link's keys are read (the link's own key list, not only its answer): an unread list never reads as a gone key. */
   known?: boolean;
+  /** The link the drawer works on now. The drawer is bound to the link it opened on: once the link is replaced (deleted and
+   *  made again), it says so and sends nothing; a New key never goes to the replacement. */
+  linkId?: string;
   /** The names of the link's other keys: a key name is unique on its link, whatever the case. */
   taken?: readonly string[];
   /** The link's address, offered beside a fresh key. */
   url?: string;
-  mint: Change<MintResult, KeyFields>;
-  edit: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: KeyFields }>;
+  /** The ids of the link's keys when its key list is read: a mint carries them, so a lost answer can be proved by a new
+   *  key the press did not see (parts/proofs.ts mintKey). */
+  keyIds?: readonly string[];
+  mint: Change<MintResult, KeyFields & { knownKeyIds?: readonly string[] }>;
+  edit: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }>;
 }) {
   const t = useStrings(strings);
+  // The link this opening is bound to: the first link it sees while open (a deep link may open before the link is read:
+  // it stays unbound until then), null while closed or unbound. A later link change is what the binding detects.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) setOpenedOn(null);
+    else if (linkId) setOpenedOn((was) => was ?? linkId);
+  }, [open, linkId]);
+  const replaced = open && openedOn !== null && (linkId ?? '') !== openedOn;
   const [name, setName] = useState('default');
   // The name the form opened on: a new key's is the first free one (New Bot already made "default").
   const [startName, setStartName] = useState('default');
@@ -143,24 +183,67 @@ export function KeyDrawer({
   const [expiry, setExpiry] = useState('');
   const [notes, setNotes] = useState('');
   const [holder, setHolder] = useState('');
+  // A mint whose answer was lost, proved made by a read-back (core's own right after the lost answer, or Check again):
+  // its one-time secret was only in that answer.
+  const madeLost = mint.proved === true;
   // Opened for a key: an edit, whether or not that key is in hand. Only a drawer opened for no key makes one.
   const forKey = editId !== undefined || editing !== null;
-  const lost = editId !== undefined && !editing ? (known ? 'gone' : 'unread') : null;
+  const lost = replaced ? 'replaced' : editId !== undefined && !editing ? (known ? 'gone' : 'unread') : null;
+  // A New key before this opening is bound to a link that is read (a deep link opened first): nothing to send it to.
+  const unbound = !forKey && (openedOn === null || openedOn === '' || (linkId ?? '') !== openedOn);
+  // An edit's baseline: the key's values each field's edit started from, and the fields a fresh read of the same key
+  // changed under the person's edit (`theirs`: settled before a Save; logic.ts followFields).
+  const [base, setBase] = useState<{ id: string; vals: Record<KeyField, string> } | null>(null);
+  const [theirs, setTheirs] = useState<Partial<Record<KeyField, string>>>({});
+  const editingNow = useRef(editing);
+  editingNow.current = editing;
+  const formNow = useRef({ cur: { name, ips, expiry, notes, holder }, base, theirs });
+  formNow.current = { cur: { name, ips, expiry, notes, holder }, base, theirs };
+  const put = (v: Record<KeyField, string>): void => {
+    setName(v.name);
+    setIps(v.ips);
+    setExpiry(v.expiry);
+    setNotes(v.notes);
+    setHolder(v.holder);
+  };
+  // The key the form is seeded for: it is seeded when the drawer opens and when it shows another key, never by a fresh
+  // read of the same key (what is being typed stays).
+  const seedFor = !open || lost ? null : (editing?.id ?? '');
   useEffect(() => {
     // A key that is not in hand (gone mid-edit, or not read yet) leaves the form and any outcome of its edit as they are.
-    if (!open || lost) return;
-    const start = editing?.name ?? freeKeyName(taken);
-    setName(start);
+    if (seedFor === null) return;
+    const k = editingNow.current;
+    const start = k?.name ?? freeKeyName(taken);
+    put(k ? keyFormOf(k) : { name: start, ips: '', expiry: '', notes: '', holder: '' });
     setStartName(start);
-    setIps(editing?.allowlist.join('\n') ?? '');
-    setExpiry(editing?.expiresAt ? editing.expiresAt.slice(0, 10) : '');
-    setNotes(editing?.notes ?? '');
-    setHolder(editing?.holderNote ?? '');
+    setBase(k ? { id: k.id, vals: keyFormOf(k) } : null);
+    setTheirs({});
     mint.reset();
     edit.reset();
-    // Re-initialise when the drawer opens and when the key it shows changes (a refreshed key resets the form).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editing]);
+  }, [seedFor]);
+  // A fresh read of the key being edited: each field the person left alone follows it; one they edited keeps its text,
+  // and when the read changed that same field to something else the form says so and holds Save until they pick.
+  const freshKey = editing ? JSON.stringify(keyFormOf(editing)) : '';
+  useEffect(() => {
+    const k = editingNow.current;
+    const f = formNow.current;
+    if (seedFor === null || !k || !f.base || f.base.id !== k.id) return;
+    const m = followFields<KeyField>({ cur: f.cur, base: f.base.vals, theirs: f.theirs }, keyFormOf(k), sameKeyField);
+    put(m.cur);
+    setStartName(k.name);
+    setTheirs(m.theirs);
+    setBase({ id: k.id, vals: m.base });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freshKey]);
+  const settleKey = (field: KeyField, pick: 'mine' | 'theirs'): void => {
+    if (!base) return;
+    const m: FieldsDraft<KeyField> = settleField({ cur: { name, ips, expiry, notes, holder }, base: base.vals, theirs }, field, pick);
+    put(m.cur);
+    setTheirs(m.theirs);
+    setBase({ id: base.id, vals: m.base });
+  };
+  const keyConflicts = forKey && !lost ? KEY_FIELDS.filter((f) => theirs[f.name] !== undefined) : [];
   const parsed = parseAllowlist(ips);
   const exp = expiryFromDate(expiry);
   // The day the form showed when it opened: only a date the person changed is sent on an edit (the stored time is kept otherwise).
@@ -172,7 +255,9 @@ export function KeyDrawer({
   const notesBad = keyNotesTooLong(notes);
   const bad = nameBad || nameTaken || notesBad || parsed.errors.length > 0 || parsed.tooMany || exp === undefined || expiryPast || holderBad;
   // A new key's secret is shown here until the drawer closes; closing wipes it.
-  const secret = !forKey && mint.outcome === 'done' ? mint.data : undefined;
+  const secret = !forKey && mint.outcome === 'done' && mint.data?.secret ? mint.data : undefined;
+  // Made, but the answer carried no secret: the key exists and its one-time credential is lost (rotate it for one).
+  const noSecret = !forKey && mint.outcome === 'done' && !mint.data?.secret;
   const act = forKey ? edit : mint;
   const close = () => {
     mint.reset();
@@ -198,16 +283,36 @@ export function KeyDrawer({
             submitLabel={forKey ? t('ui.save') : t('keyForm.create')}
             busy={act.running}
             pending={act.outcome === 'pending'}
-            isDisabled={bad || lost !== null || act.outcome === 'pending'}
+            isDisabled={bad || lost !== null || unbound || keyConflicts.length > 0 || act.outcome === 'pending' || (!forKey && (madeLost || noSecret))}
             onSubmit={() => {
-              // The note goes only when the person changed it: stale text must not overwrite a note written elsewhere since the key was loaded.
-              const fields: KeyFields = { name, allowlist: parsed.entries, ...(!editing || expiryTouched ? { expiresAt: exp ?? null } : {}), notes, ...(holder !== (editing?.holderNote ?? '') ? { holderNote: holder.trim() } : {}) };
-              if (editing) void edit.run({ keyId: editing.id, action: 'edit', fields }).then((r) => r.outcome === 'done' && close());
-              else if (!forKey) void mint.run(fields);
+              // Bound to the link it opened on: a replaced link gets nothing from this form.
+              if (lost !== null) return;
+              // A New key goes only to the link this opening is bound to, read and still the one shown (a deep link can
+              // open before any link is read: nothing is sent to no link).
+              if (unbound) return;
+              // A field changed elsewhere under the person's edit is settled first: nothing is sent over it unseen.
+              if (keyConflicts.length > 0) return;
+              if (editing) {
+                // Only what the person changed goes: the form's copy of a field changed elsewhere since it opened (an address
+                // list another person restricted, a note) must never overwrite the newer value.
+                const fields: EditKeyFields = {
+                  ...(name !== editing.name ? { name } : {}),
+                  ...(!sameList(parsed.entries, editing.allowlist) ? { allowlist: parsed.entries } : {}),
+                  ...(expiryTouched ? { expiresAt: exp ?? null } : {}),
+                  ...(notes !== (editing.notes ?? '') ? { notes } : {}),
+                  ...(holder !== (editing.holderNote ?? '') ? { holderNote: holder.trim() } : {}),
+                };
+                if (Object.keys(fields).length === 0) return close();
+                void edit.run({ keyId: editing.id, action: 'edit', fields }).then((r) => r.outcome === 'done' && close());
+              } else if (!forKey) {
+                const fields: KeyFields = { name, allowlist: parsed.entries, expiresAt: exp ?? null, notes, ...(holder !== '' ? { holderNote: holder.trim() } : {}) };
+                void mint.run({ ...fields, ...(keyIds ? { knownKeyIds: keyIds } : {}) });
+              }
             }}
             note={
               <>
-                {act.outcome === 'pending' && <OutcomeBanner kind="pending" title={t(forKey ? 'keyForm.editMaybe' : 'keyForm.maybe')} body={t(forKey ? 'keyForm.editMaybeBody' : 'keyForm.maybeBody')} onCheck={() => act.readBack()} onDismiss={() => act.dismiss()} />}
+                {act.outcome === 'pending' && <OutcomeBanner kind="pending" title={t(forKey ? 'keyForm.editMaybe' : 'keyForm.maybe')} body={t(forKey ? 'keyForm.editMaybeBody' : 'keyForm.maybeBody')} attempt={heldAttempt(act)} onCheck={() => act.readBack()} onDismiss={() => act.dismiss()} />}
+                {!forKey && (madeLost || noSecret) && act.outcome !== 'pending' && <Band tone="warn" /* noDetails: a proved mint has no rejection; the words say what to do */>{t('keyForm.madeLost')}</Band>}
                 {act.outcome === 'failed' && <OutcomeBanner kind="failed" title={t(forKey ? 'keyForm.editFailed' : 'keyForm.failed')} body={act.code === MINT_LOCKED ? t('keyForm.locked') : act.code === 'BOT_KEY_NAME_TAKEN' ? t('keyForm.nameTaken') : undefined} />}
               </>
             }
@@ -223,9 +328,24 @@ export function KeyDrawer({
       ) : (
         <Stack gap={0}>
           {lost ? (
-            <Band size="table">{t(lost === 'gone' ? 'keyForm.gone' : 'keyForm.unread')}</Band>
+            <Band size="table">{t(lost === 'replaced' ? 'keyForm.replaced' : lost === 'gone' ? 'keyForm.gone' : 'keyForm.unread')}</Band>
           ) : (
             <>
+              {keyConflicts.map((f) => (
+                <Band
+                  key={f.name}
+                  tone="warn"
+                  size="table" /* noDetails: no refusal: a fresh read changed a field the person is editing; the words name it and both picks */
+                  actions={
+                    <>
+                      <TextButton onPress={() => settleKey(f.name, 'theirs')}>{t('keyForm.conflictTheirs')}</TextButton>
+                      <TextButton onPress={() => settleKey(f.name, 'mine')}>{t('keyForm.conflictMine')}</TextButton>
+                    </>
+                  }
+                >
+                  {t('keyForm.conflict', { name: t(f.label) })}
+                </Band>
+              ))}
               <FormSection>
                 <TextField label={t('keyForm.name')} description={t('keyForm.nameHelp')} value={name} onChange={setName} errorMessage={nameBad ? t('keyForm.nameBad') : nameTaken ? t('keyForm.nameTaken') : undefined} />
               </FormSection>
@@ -246,6 +366,25 @@ export function KeyDrawer({
 }
 
 // ── Limits and websites ─────────────────────────────────────────────────────────────
+
+/** The agent's limits where a link gives none. */
+const LIMIT_DEFAULTS: Record<LimitName, number> = { key_rpm: 60, bot_rpm: 120, key_concurrency: 4, bot_concurrency: 8 };
+/** A link's limits as the form's text, with the agent's defaults where it gave none. */
+const limitsOf = (link: BotLink): Record<LimitName, string> => ({
+  key_rpm: String(link.limits.key_rpm ?? LIMIT_DEFAULTS.key_rpm),
+  bot_rpm: String(link.limits.bot_rpm ?? LIMIT_DEFAULTS.bot_rpm),
+  key_concurrency: String(link.limits.key_concurrency ?? LIMIT_DEFAULTS.key_concurrency),
+  bot_concurrency: String(link.limits.bot_concurrency ?? LIMIT_DEFAULTS.bot_concurrency),
+});
+
+/** Whether the form differs from the link it shows (a closing then asks first): compared as numbers, so an empty or
+ *  unreadable field counts as changed. */
+function limitsEdited(link: BotLink | null, cors: boolean, lim: Record<LimitName, string>): boolean {
+  if (!link) return false;
+  if (cors !== link.cors) return true;
+  for (const { name } of LIMITS) if (lim[name].trim() === '' || Number(lim[name]) !== (link.limits[name] ?? LIMIT_DEFAULTS[name])) return true;
+  return false;
+}
 
 export function LimitsDrawer({
   open,
@@ -282,22 +421,61 @@ export function LimitsDrawer({
       setDeleting(null);
     }
   }, [open]);
+  // The form takes the link's values when the drawer opens, or when it shows another link. A refreshed read of the same
+  // link never overwrites what is being typed; each field the person left alone follows it, so a Save
+  // never sends back a value another change has replaced since. `base` is the value each field's edit started from: an
+  // edited field keeps it across reads, so a read that changed that same field is seen as a conflict (`theirs`) and the
+  // person picks one before a Save (logic.ts followLimits). Fields are compared by value: "060" is an untouched 60.
+  const linkId = open && link ? (link.id ?? '') : null;
+  const linkNow = useRef(link);
+  linkNow.current = link;
+  const [base, setBase] = useState<{ id: string; cors: boolean; lim: Record<LimitName, string> } | null>(null);
+  const [theirs, setTheirs] = useState<Partial<Record<LimitName, string>>>({});
+  const form = useRef({ cors, lim, base, theirs });
+  form.current = { cors, lim, base, theirs };
   useEffect(() => {
-    if (!open || !link) return;
-    setCors(link.cors);
-    setLim({
-      key_rpm: String(link.limits.key_rpm ?? 60),
-      bot_rpm: String(link.limits.bot_rpm ?? 120),
-      key_concurrency: String(link.limits.key_concurrency ?? 4),
-      bot_concurrency: String(link.limits.bot_concurrency ?? 8),
-    });
-  }, [open, link]);
+    const l = linkNow.current;
+    setTheirs({});
+    if (linkId === null || !l) return setBase(null);
+    setCors(l.cors);
+    setLim(limitsOf(l));
+    setBase({ id: l.id ?? '', cors: l.cors, lim: limitsOf(l) });
+  }, [linkId]);
+  const fresh = link ? JSON.stringify([link.cors, limitsOf(link)]) : '';
+  useEffect(() => {
+    const l = linkNow.current;
+    const f = form.current;
+    // Another link is seeded above (in this same commit the form still holds the last link's draft: never merged into it).
+    if (linkId === null || !l || !f.base || f.base.id !== (l.id ?? '')) return;
+    // The switch has two values: an edited one the read changed too now says what the person chose (no conflict).
+    if (f.cors === f.base.cors) setCors(l.cors);
+    const m = followLimits({ lim: f.lim, base: f.base.lim, theirs: f.theirs }, limitsOf(l));
+    setLim(m.lim);
+    setTheirs(m.theirs);
+    setBase({ id: f.base.id, cors: l.cors, lim: m.base });
+    // Only a fresh read of the same link moves the untouched fields (another link re-seeds above).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh]);
+  const settle = (name: LimitName, pick: 'mine' | 'theirs'): void => {
+    if (!base) return;
+    const m = settleLimit({ lim, base: base.lim, theirs }, name, pick);
+    setLim(m.lim);
+    setTheirs(m.theirs);
+    setBase({ id: base.id, cors: base.cors, lim: m.base });
+  };
+  // What a Save sends: only what the person changed. The API replaces the whole limits object, so a changed limit sends
+  // all four (the untouched ones as the newest read gave them); an untouched CORS switch is left out.
+  const corsEdited = base !== null && cors !== base.cors;
+  const limEdited = base !== null && LIMITS.some(({ name }) => !sameLimit(lim[name], base.lim[name]));
+  // A limit the person edited and a fresh read changed as well: no Save until each is settled.
+  const conflicts = LIMITS.filter(({ name }) => theirs[name] !== undefined);
   const problems = LIMITS.map((l) => limitProblem(l.name, lim[l.name]));
   const bad = problems.some((p) => p !== null);
   return (
     <Drawer overlayId="bots-link-limits-drawer" resizeKey="bots-link-limits"
       isOpen={open && link !== null}
       onOpenChange={(o) => !o && onClose()}
+      dirty={limitsEdited(link, cors, lim)}
       size="sm"
       title={t('linkSet.title')}
       subtitle={t('linkSet.desc')}
@@ -307,11 +485,15 @@ export function LimitsDrawer({
           submitLabel={t('ui.save')}
           busy={patch.running}
           pending={patch.outcome === 'pending'}
-          isDisabled={bad || patch.outcome === 'pending'}
+          isDisabled={bad || conflicts.length > 0 || patch.outcome === 'pending'}
           onSubmit={() => {
+            // A field changed elsewhere under the person's edit is settled first: nothing is sent over it unseen.
+            if (conflicts.length > 0) return;
             setRefused(null);
+            // Nothing changed: nothing to send.
+            if (!corsEdited && !limEdited) return onClose();
             void patch
-              .run({ cors, limits: { key_rpm: Number(lim.key_rpm), bot_rpm: Number(lim.bot_rpm), key_concurrency: Number(lim.key_concurrency), bot_concurrency: Number(lim.bot_concurrency) } })
+              .run({ ...(corsEdited ? { cors } : {}), ...(limEdited ? { limits: { key_rpm: Number(lim.key_rpm), bot_rpm: Number(lim.bot_rpm), key_concurrency: Number(lim.key_concurrency), bot_concurrency: Number(lim.bot_concurrency) } } : {}) })
               .then((r) => {
                 if (r.outcome === 'done') onClose();
                 else if (r.outcome === 'failed') setRefused({ code: r.code });
@@ -319,7 +501,7 @@ export function LimitsDrawer({
           }}
           note={
             patch.outcome === 'pending' ? (
-              <OutcomeBanner kind="pending" onCheck={() => patch.readBack()} onDismiss={() => patch.dismiss()} />
+              <OutcomeBanner kind="pending" attempt={heldAttempt(patch)} onCheck={() => patch.readBack()} onDismiss={() => patch.dismiss()} />
             ) : refused && patch.outcome === 'failed' ? (
               <OutcomeBanner kind="failed" error={{ outcome: 'failed', code: refused.code }} />
             ) : undefined
@@ -333,6 +515,21 @@ export function LimitsDrawer({
         </SettingGroup>
         {/* The limits stay text fields: what is typed is what is judged and shown, a value outside its range is named
             under its field and never changed to the nearest allowed one. */}
+        {conflicts.map((l) => (
+          <Band
+            key={l.name}
+            tone="warn"
+            size="table" /* noDetails: no refusal: a fresh read changed a limit the person is editing; the words name it and both picks */
+            actions={
+              <>
+                <TextButton literal onPress={() => settle(l.name, 'theirs')}>{t('linkSet.conflictTheirs', { value: theirs[l.name] ?? '' })}</TextButton>
+                <TextButton onPress={() => settle(l.name, 'mine')}>{t('linkSet.conflictMine')}</TextButton>
+              </>
+            }
+          >
+            {t('linkSet.conflict', { name: t(`linkSet.lim.${l.name}`), value: theirs[l.name] ?? '' })}
+          </Band>
+        ))}
         <SettingGroup variant="field" title={t('linkSet.limits')}>
           {LIMITS.map((l, i) => (
             <SettingRow key={l.name} label={t(`linkSet.lim.${l.name}`)} help={t('linkSet.range', { min: l.min, max: l.max })}>
@@ -422,7 +619,7 @@ export function RepointDrawer({
           onSubmit={() => target && void repoint.run({ computerId: target }).then((r) => r.outcome === 'done' && onClose())}
           note={
             <>
-              {repoint.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => repoint.readBack()} onDismiss={() => repoint.dismiss()} />}
+              {repoint.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(repoint)} onCheck={() => repoint.readBack()} onDismiss={() => repoint.dismiss()} />}
               {repoint.outcome === 'failed' && <OutcomeBanner kind="failed" title={t('repoint.failed')} />}
             </>
           }

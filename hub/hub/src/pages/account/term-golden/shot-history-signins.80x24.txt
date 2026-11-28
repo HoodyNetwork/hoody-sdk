@@ -11,9 +11,9 @@
  │ › Signed in                19 days ago       203.0.113.24 · SG            │
  │   Signed in                20 days ago       192.0.2.88 · US              │
  │   Signed in                20 days ago       198.51.100.130 · GB          │
- │   Signed in                20 days ago       203.0.113.24 · SG            │
+ │   Signed in                20 days ago       203.0.113.24 · SG            │▄
  │   Signed in                21 days ago       192.0.2.88 · US              │█
- │   Signed in                21 days ago       198.51.100.130 · GB          │▀
+ │   Signed in                21 days ago       198.51.100.130 · GB          │
  │   Signed in                22 days ago       203.0.113.24 · SG            │
  │   Signed in                22 days ago       192.0.2.88 · US              │
  │   Signed in                22 days ago       198.51.100.130 · GB          │

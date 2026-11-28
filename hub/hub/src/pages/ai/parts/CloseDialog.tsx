@@ -3,7 +3,7 @@
 // sentence comes from a read made when the dialog opens: a count when the agent's page is complete and consistent, "if it has
 // any" when it could not be read, nothing only when zero is proven. Confirm waits for that read, so the warning is always shown.
 //
-// C9: the close is sent once. A lost answer is "may have gone through": the attempt is a record keyed by its chat and computer
+// The close is sent once. A lost answer is "may have gone through": the attempt is a record keyed by its chat and computer
 // (closeAttempts.ts) that outlives the dialog and the menu; only Check again can settle it, by reading the CAPTURED chat through
 // the Api that sent it. The route's answer ({status:'ok'}) only says the gateway let go of its own connection; it is not proof:
 // after it (or after a 404 "not live", which may be a chat closed already) the CAPTURED chat is read back, and "closed" is shown

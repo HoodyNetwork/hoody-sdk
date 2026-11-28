@@ -93,6 +93,39 @@ describe('the Select fallback keeps the segment contract', () => {
   });
 });
 
+describe('a soft-disabled segment folded into the Select', () => {
+  it('its option is disabled and says why, as the segment\'s tooltip does', async () => {
+    room = 150;
+    const items: SegmentItem<Id>[] = [{ id: 'unread', label: 'Unread', count: 3 }, { id: 'all', label: 'All', isDisabled: true, disabledReason: 'Nothing read yet.' }];
+    render(<Host items={items} />);
+    await userEvent.click(screen.getByRole('button', { name: /Box/ }));
+    const all = await screen.findByRole('option', { name: 'All' });
+    expect(all).toHaveAccessibleDescription('Nothing read yet.');
+    expect(all).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe('a soft-disabled segment is never chosen', () => {
+  it('a press that reaches React Aria anyway (assistive technology) changes nothing', async () => {
+    room = 300;
+    const got: string[] = [];
+    function Soft() {
+      const [v, setV] = useState<Id>('unread');
+      return <SegmentedControl label="Box" items={[{ id: 'unread', label: 'Unread' }, { id: 'all', label: 'All', isDisabled: true, disabledReason: 'Nothing read yet.' }]} value={v} onChange={(x) => { got.push(x); setV(x); }} />;
+    }
+    render(<Soft />);
+    const all = screen.getByRole('radio', { name: 'All' });
+    // The capture listeners stop a pointer press; a keyboard press from assistive technology goes through the element's own click().
+    act(() => all.click());
+    act(() => {
+      all.focus();
+    });
+    await userEvent.keyboard('{Enter}');
+    expect(got).toEqual([]);
+    expect(screen.getByRole('radio', { name: 'Unread' })).toBeChecked();
+  });
+});
+
 describe('focus moves with the presentation', () => {
   it('a focused segment hands focus to the Select when the control narrows', () => {
     room = 300;

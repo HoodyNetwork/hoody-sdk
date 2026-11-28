@@ -1,0 +1,17 @@
+{
+  "title": "Selettori di progetti e programmi",
+  "project": "Progetto di esempio",
+  "program": "Programma di esempio",
+  "field": "Progetto in un modulo",
+  "fieldHelp": "Dove va il nuovo computer.",
+  "fieldError": "Scegli prima un progetto",
+  "newProject": "Nuovo progetto",
+  "computers_one": "{{count}} computer",
+  "computers_many": "{{count}} computer",
+  "computers_other": "{{count}} computer",
+  "notInRealm": "Fuori da quest'area",
+  "groupYours": "I tuoi",
+  "groupSystem": "Sistema",
+  "running": "In esecuzione",
+  "stopped": "Fermo"
+}

@@ -18,12 +18,12 @@ On atlas ▾             │      │ New note                                  
  VMs                   │      │ [Stop tracking this note]                                │    5 hours ago             ⋯
                        │      │                                                          │    3 days ago              ⋯
 Account                │      │ ◷ This may have gone through                             │                            ⋯
- Plans & Billing       │      │ Not found yet. It may still arrive, or it may not have   │
- Referrals             │    ce│ gone through.                                            │ters
+ Plans & Billing       │      │ Not confirmed yet. It may still arrive, or it may not    │
+ Referrals             │    ce│ have gone through.                                       │ters
  Keys and tokens       │      │                                                          │
  API                   │    du│ [Check again]                                            │y. Computers
  Notifications      26 │      │                                                          │
- Account               │    em│                                   [Cancel]   Send again  │ad. Computers
+ Account               │    em│                                                 [Cancel] │ad. Computers
                        │      └──────────────────────────────────────────────────────────┘
  + Rent servers        │    fjord This computer is stopped. Start it from Computers. Computers
  Guide                 │

@@ -1,6 +1,6 @@
 // Remote storage's reads and changes, its own core source of the computers page (its own keys). Every change goes
 // to the computer's files program and none is ever resent: a lost answer is held under its lock until a fresh list
-// proves it or its sender dismisses it (C9); a connect no list can prove (logic.ts), so only its sender's Dismiss
+// proves it or its sender dismisses it; a connect no list can prove (logic.ts), so only its sender's Dismiss
 // frees it. The connect carries keys, passwords and tokens: its lock names only the computer, and what the hold shows (its
 // identity) is the provider and the account name, never a secret, so nothing derived from a secret is kept anywhere.
 // Pending uploads (files not yet in the storage) are read the same way; deliver, stop and discard are each sent once

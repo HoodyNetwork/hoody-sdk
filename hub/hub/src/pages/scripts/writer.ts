@@ -6,7 +6,7 @@
 // -> read the transcript for the answer. The session names New chat's default model (the free Hoody model), as New chat does:
 //    without one the agent takes the computer's default chat agent's pin, which may be a provider with no key there.
 //
-// C9. A turn is sent once. If its answer is lost, the session's own list of receipts says whether it was admitted (a fresh
+// The unknown-outcome rule. A turn is sent once. If its answer is lost, the session's own list of receipts says whether it was admitted (a fresh
 // session holds only this ask's turn); an empty list proves nothing, so it stays pending and is read again, never sent
 // again. The session create is the one request that may be asked again, with the same Idempotency-Key: the agent answers a
 // repeat of a keyed create with the same session (replayed) and never makes a second one. A turn that runs long, or a read
@@ -21,7 +21,7 @@
 // ask of another moment. What a run keeps in memory (the prompt until the turn is sent, the context of its reads, the one
 // flight driving it) is only the way to continue it from the stored phase. A final answer is not kept anywhere: while the ask
 // stays stored a Check again derives it again from the session's own record.
-import { agentLoginOf, alive, api, capture, versionRoute, claimScriptAsk, onBump, outcomeOf, providers, putScriptAsk, readScriptAsks, budgetedStream, subscribeScriptAsks, subscribeScriptAsksVersion, stringOrEmpty as str, type Ctx, type ScriptAsk, type ScriptAskPhase, type Target } from '@core';
+import { agentLoginOf, alive, api, capture, versionRoute, claimScriptAsk, onBump, outcomeOf, providers, putScriptAsk, readScriptAsks, budgetedStream, hash53, subscribeScriptAsks, subscribeScriptAsksVersion, stringOrEmpty as str, type Ctx, type ScriptAsk, type ScriptAskPhase, type Target } from '@core';
 import { bindsComputer, checkStarted, gatedCreate } from '@ask/io';
 import { newKey } from './logic';
 import { routes as R } from './routes';
@@ -199,7 +199,7 @@ export interface WriterRun {
    */
   still?: () => boolean;
   /** A session create of this run may have reached the agent (an answer was lost): from then on no later create attempt, of this
-   *  drive or a later one, can say it did not, so a refused or unsent one leaves the ask pending (C9), never ended. */
+   *  drive or a later one, can say it did not, so a refused or unsent one leaves the ask pending, never ended. */
   createOut?: boolean;
 }
 
@@ -219,22 +219,11 @@ const runs = new Map<string, WriterRun>();
 export interface Place { compId: string; path: string | null; realm?: string | null; owner?: string }
 const placeOf = (p: Place): string => [p.compId, p.path ?? '', p.realm ?? '', p.owner ?? ''].join('\u0000');
 
-/** 53-bit string hash (cyrb53): two of them name a place in 22 characters, whatever the length of its script path. */
-function hash53(s: string, seed: number): string {
-  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-}
-/** The stored id of an ask: one per place, so two tabs pressing Ask at one place cannot both store one. */
+/** The stored id of an ask: one per place, so two tabs pressing Ask at one place cannot both store one. Two 53-bit
+ *  hashes (core hash53, seeds 0 and 1, base 36) name the place in at most 22 characters, whatever its script path. */
 export const askIdOf = (p: Place): string => {
   const k = placeOf(p);
-  return `ask-${hash53(k, 0)}-${hash53(k, 1)}`;
+  return `ask-${hash53(k, 0).toString(36)}-${hash53(k, 1).toString(36)}`;
 };
 export const runOf = (p: Place): WriterRun | undefined => runs.get(askIdOf(p));
 /** The place path of attempt `n` of a New script draft: each attempt is its own ask, so Build again
@@ -717,7 +706,7 @@ export async function cancelRun(rec: WriterRun): Promise<boolean> {
 
 /**
  * Stop one turn on the computer named by `at` (an explicit target: never the computer shown, unless it is that one). true: the
- * agent took the stop; false: it refused it; 'unknown': the answer was lost, so the stop may have been taken (C9).
+ * agent took the stop; false: it refused it; 'unknown': the answer was lost, so the stop may have been taken.
  */
 export async function cancelTurn(at: { ctx?: Ctx; target: Target; realm: string; still?: () => boolean }, sid: string, turnId: string): Promise<boolean | 'unknown'> {
   if (!SEG.test(sid) || !SEG.test(turnId)) return false;

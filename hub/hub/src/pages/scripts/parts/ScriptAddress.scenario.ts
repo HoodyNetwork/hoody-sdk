@@ -4,7 +4,7 @@ import { scenarios } from '../../../kit/scenario-types';
 import { ScriptAddress } from './ScriptAddress';
 import strings from '../strings.en.json';
 
-const ORIGIN = 'https://atlas-exec-1.hoody.example.test';
+const ORIGIN = 'https://atlas-exec-1.cloud.example.test';
 
 export default scenarios('ScriptAddress', ScriptAddress, {
   ignored: {},

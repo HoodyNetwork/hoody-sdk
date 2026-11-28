@@ -12,17 +12,56 @@
 // Cards rotate on their own only while nobody uses them: hover, focus inside the card, Previous / Next and the Pause
 // button all stop it (Previous / Next and Pause for good, until Play). While they rotate the card is not announced;
 // once a person steps through them each card is read out (aria-live polite).
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { IconButton, cx } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
 import { Icon, type IconName } from '../icons';
 import { Heading, HeadingBelow } from '../layouts/anatomy/Heading';
 import { CutFrame } from '../layouts/CutFrame';
 import { PERF_ATTR, motionOff } from '../perf';
-import { useStrings } from '../strings';
-import { HOODY_MARK, HOODY_PARTS } from './HoodyLoader';
+import { formatNumber } from '../format';
+import { useStringParts, useStrings } from '../strings';
+import { HUB_MARK_PATH, HUB_MARK_VIEW_BOX } from '../hubMark.pure';
+import { OnYellowMark, TourLearn, TourNext, type LoadTopic, type TourAction, type TourPlay, type TourTile } from './LoadTour';
 import strings from './LoadScreen.strings.en.json';
 import s from './LoadScreen.module.css';
+import ts from './LoadTour.module.css';
+
+export type { LoadTopic, TourAction, TourChip, TourPlay, TourTile } from './LoadTour';
+
+/**
+ * The tour variant (a new account's setup page): the greeting and a hero line at the start, the card at the end side
+ * holding the steps, the page's buttons and the question block (or the folded answers), and under the hero What next
+ * (when given) and the learning topics as tabs over one stage. Both sides end on one line in a wide frame.
+ */
+export interface LoadTourProps {
+  /** The page's promise under the greeting, in large type. */
+  hero: string;
+  /** Whether the topics play: see TourPlay. */
+  play: TourPlay;
+  /** The step setup stopped on for good (failed, no room): hazard stripes on its block and its mark, and the caption
+   *  names its place. Any other step that waits on the person stays neutral. */
+  hazardStepId?: string;
+  /** The topics, in tab order (they take the place of `items`). */
+  topics: readonly LoadTopic[];
+  /** The order the topics play in (default: tab order). */
+  playOrder?: readonly string[];
+  /** What the play order was made from (e.g. the picks behind it): a change starts the cycle again from the topic
+   *  shown, even when the order itself comes out the same (a pick whose topic is already first plays next). */
+  playKey?: string;
+  /** The computer in the stage's picture. */
+  tile: TourTile;
+  /** What next: only once the computer runs. */
+  next?: { title: string; label: string; actions: readonly TourAction[] };
+  /** Under the status line: Get help, Check again. */
+  statusActions?: ReactNode;
+  /** The question block before the page's buttons (while setup runs); otherwise after them. */
+  askFirst?: boolean;
+  /** The folded question block: one label, one line and Edit. Shown in place of `ask`. */
+  answers?: { label: string; value: string; edit?: ReactNode };
+  playLabel: string;
+  pauseLabel: string;
+}
 
 /** done: finished. now: under way (one at most reads well). next: not started. stuck: it cannot go on by itself. */
 export type LoadStageState = 'done' | 'now' | 'next' | 'stuck';
@@ -62,6 +101,12 @@ export interface LoadAsk {
   actions?: ReactNode;
   /** One quiet line under the buttons (what happens to the answers). */
   note?: ReactNode;
+  /** The block was opened by the person (Edit): its question takes the focus when it appears, so a keyboard user is
+   *  not left on a button that went away. */
+  focusTitle?: boolean;
+  /** The focus came into the block (a keyboard user on a choice or a button): the page treats the question as in
+   *  progress, so nothing folds it away from under the focus. */
+  onFocusIn?: () => void;
 }
 
 export interface LoadScreenProps {
@@ -96,6 +141,8 @@ export interface LoadScreenProps {
   /** The page is waiting on a read although no stage is under way (its first read): the mark keeps working. Without it
    *  a screen with no `now` stage is still. */
   waiting?: boolean;
+  /** The tour variant: see LoadTourProps. `items`, `next`, `nextTitle` and `nextPending` are not used with it. */
+  tour?: LoadTourProps;
   className?: string;
 }
 
@@ -124,9 +171,13 @@ function useStill(): boolean {
   return useSyncExternalStore(subscribeStill, motionOff, notStill);
 }
 
-export function LoadScreen({ title, intro, status, stages, stagesLabel, items, itemsLabel, notice, actions, next, nextTitle, nextPending, ask, waiting = false, className }: LoadScreenProps) {
-  const t = useStrings(strings);
+export function LoadScreen(props: LoadScreenProps) {
   const still = useStill();
+  return props.tour ? <TourScreen {...props} tour={props.tour} still={still} /> : <ClassicScreen {...props} still={still} />;
+}
+
+function ClassicScreen({ title, intro, status, stages, stagesLabel, items, itemsLabel, notice, actions, next, nextTitle, nextPending, ask, waiting = false, className, still }: LoadScreenProps & { still: boolean }) {
+  const t = useStrings(strings);
   const nextId = useId();
   const total = stages.length;
   const done = stages.filter((x) => x.state === 'done').length;
@@ -155,11 +206,9 @@ export function LoadScreen({ title, intro, status, stages, stagesLabel, items, i
               </div>
               <div className={s.tally} aria-hidden="true">
                 <span className={s.markWrap}>
-                  <svg className={s.mark} viewBox="0 0 24 24" focusable="false">
-                    <path fillRule="evenodd" d={HOODY_MARK} />
-                    {HOODY_PARTS.map((d) => (
-                      <path key={d} className={s.part} d={d} />
-                    ))}
+                  <svg className={s.mark} viewBox={HUB_MARK_VIEW_BOX} focusable="false">
+                    {/* The h stays ink on its yellow plate (the mark is never yellow on yellow), so no part of it lights up. */}
+                    <path fillRule="evenodd" d={HUB_MARK_PATH} />
                   </svg>
                 </span>
                 <span className={s.count}>{t('count', { done, total })}</span>
@@ -227,13 +276,133 @@ export function LoadScreen({ title, intro, status, stages, stagesLabel, items, i
   );
 }
 
+function TourScreen({ title, intro, status, stages, stagesLabel, itemsLabel, notice, actions, ask, waiting = false, tour, still, className }: LoadScreenProps & { tour: LoadTourProps; still: boolean }) {
+  const t = useStrings(strings);
+  const tp = useStringParts(strings);
+  const total = stages.length;
+  const done = stages.filter((x) => x.state === 'done').length;
+  const complete = total > 0 && done === total;
+  const hazardAt = tour.hazardStepId ? stages.findIndex((x) => x.id === tour.hazardStepId) : -1;
+  const stuck = stages.some((x) => x.state === 'stuck');
+  const nowAt = stages.findIndex((x) => x.state === 'now');
+  // The state word: Ready; the place of the step setup stopped on; Needs you for any other stop; the step under way.
+  const caption = complete ? t('ready') : hazardAt >= 0 ? t('progress', { now: hazardAt + 1, total }) : stuck ? t('stuck') : nowAt >= 0 ? t('progress', { now: nowAt + 1, total }) : t('partial', { done, total });
+  const idle = !complete && !stuck && nowAt < 0 && !waiting;
+  const kindOf = (x: LoadStage): 'done' | 'now' | 'hazard' | 'attention' | 'next' => (x.state === 'done' ? 'done' : x.id === tour.hazardStepId ? 'hazard' : x.state === 'stuck' ? 'attention' : x.state === 'now' ? 'now' : 'next');
+  const askSlot = tour.answers ? (
+    <div className={ts.answers} data-load-answers="">
+      <div className={ts.answersHead}>
+        <span className={ts.answersLabel}>{tour.answers.label}</span>
+        {tour.answers.edit}
+      </div>
+      <p className={ts.answersValue}>{tour.answers.value}</p>
+    </div>
+  ) : ask ? (
+    <HeadingBelow level={2}>
+      <AskBlock ask={ask} />
+    </HeadingBelow>
+  ) : null;
+  const buttons = actions ? <div className={cx(ts.actions, tour.askFirst && askSlot && ts.actionsAfter)}>{actions}</div> : null;
+
+  return (
+    <div className={cx(ts.screen, className)} data-load-screen={complete ? 'done' : stuck ? 'stuck' : idle ? 'idle' : 'busy'} data-load-tour="">
+      <div className={ts.scroll} data-tour-scroll="">
+        <div className={ts.column}>
+          <div className={ts.intro}>
+            {intro && <p className={ts.greeting}>{intro}</p>}
+            <p className={ts.hero}>{tour.hero}</p>
+          </div>
+          <div className={ts.side}>
+            <CutFrame className={ts.plateFrame} innerClassName={ts.plate} cut={24} data-tour-plate="">
+              <div className={ts.head}>
+                <div className={ts.title}>
+                  <Heading>{title}</Heading>
+                </div>
+                <span className={ts.caption}>{caption}</span>
+              </div>
+              <div className={ts.tally} aria-hidden="true">
+                <OnYellowMark className={ts.tallyMark} />
+                <span className={ts.count}>{tp('count', { done: <span className={ts.countDone}>{formatNumber(done)}</span>, total: formatNumber(total) })}</span>
+              </div>
+              <div className={ts.progress}>
+                <div className={ts.bar} style={{ '--load-steps': String(Math.max(1, total)) } as CSSProperties} role="progressbar" aria-label={stagesLabel} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={caption}>
+                  {stages.map((step) => {
+                    const kind = kindOf(step);
+                    return (
+                      <span
+                        key={step.id}
+                        className={cx(ts.seg, kind === 'done' && ts.segDone, kind === 'now' && ts.segNow, kind === 'now' && ts.runningStripe, kind === 'hazard' && ts.segHazard, kind === 'hazard' && ts.hazardStripe, kind === 'attention' && ts.segAttention)}
+                        data-tour-hazard={kind === 'hazard' ? '' : undefined}
+                      />
+                    );
+                  })}
+                </div>
+                <ol className={ts.steps} aria-label={stagesLabel}>
+                  {stages.map((step) => {
+                    const kind = kindOf(step);
+                    return (
+                      <li key={step.id} className={cx(ts.step, kind === 'next' && ts.stepNext)} data-step={step.id} data-state={step.state}>
+                        <span className={ts.stepMark} aria-hidden="true">
+                          {kind === 'done' && <Icon name="check" size="sm" />}
+                          {kind === 'attention' && <Icon name="warn" size="sm" />}
+                          {kind === 'now' && <span className={cx(ts.square, ts.squareNow)} />}
+                          {kind === 'hazard' && <span className={cx(ts.square, ts.hazardStripe)} data-tour-hazard="" />}
+                          {kind === 'next' && <span className={cx(ts.square, ts.squareNext)} />}
+                        </span>
+                        <span>
+                          {step.label}
+                          <span className={SR_ONLY}> ({t(`state.${step.state}`)})</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+              <p className={ts.summary} role="status" aria-live="polite" aria-atomic="true">
+                {status}
+              </p>
+              {tour.statusActions && <div className={ts.statusActions}>{tour.statusActions}</div>}
+              {notice && <div className={s.notice}>{notice}</div>}
+              {/* Keyed, so a move between before and after the buttons reorders the two and keeps focus in either. */}
+              {(tour.askFirst ? (['ask', 'buttons'] as const) : (['buttons', 'ask'] as const)).map((slot) => (
+                <Fragment key={slot}>{slot === 'ask' ? askSlot : buttons}</Fragment>
+              ))}
+            </CutFrame>
+          </div>
+          <div className={ts.main}>
+            {tour.next && tour.next.actions.length > 0 && (
+              <HeadingBelow level={2}>
+                <TourNext title={tour.next.title} label={tour.next.label} actions={tour.next.actions} still={still} />
+              </HeadingBelow>
+            )}
+            {itemsLabel && (
+              <span className={ts.caption2} aria-hidden="true">
+                {itemsLabel}
+              </span>
+            )}
+            <TourLearn label={itemsLabel ?? title} topics={tour.topics} order={tour.playOrder} playKey={tour.playKey} play={tour.play} still={still} tile={tour.tile} playLabel={tour.playLabel} pauseLabel={tour.pauseLabel} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The question block, inside the card past a rule: its place line, the question as its heading with its hint under it, the
  *  choices, then (past a rule) its buttons and its note. */
 function AskBlock({ ask }: { ask: LoadAsk }) {
   const id = useId();
   const hintId = useId();
+  // Once, when the block appears: a heading is no control, so it takes the focus programmatically only (tabindex -1).
+  const focusTitle = useRef(ask.focusTitle);
+  useEffect(() => {
+    if (!focusTitle.current) return;
+    const title = document.getElementById(id);
+    title?.setAttribute('tabindex', '-1');
+    title?.focus();
+  }, [id]);
   return (
-    <div className={s.ask} role="group" aria-label={ask.label} data-load-ask="">
+    <div className={s.ask} role="group" aria-label={ask.label} data-load-ask="" onFocus={ask.onFocusIn}>
       <div className={s.cardsHead}>
         <span className={s.place}>{ask.place}</span>
         {ask.steps && (

@@ -38,7 +38,7 @@
 //     courtesy that saves a refused send; no walk of the chain is made here, so the rule lives in one place.
 //   - Once an action was accepted or may have run, the store keeps it fenced for the page's life: dismissing its message
 //     does not offer it again (the listing may still show the old row). Only Stop tracking lifts the fence of an unsure one.
-//   - core's outcomes (core/api.ts C9): a change whose answer is lost, late or arrives after its context died is
+//   - core's outcomes (core/api.ts): a change whose answer is lost, late or arrives after its context died is
 //     `pending` (unsure here); `not_sent` and `stale` are calls that were never sent.
 import { api, defineRoute, type CallInput, type Ctx, type Route } from '@core';
 import { refusalOf, type Refusal } from './sourceApi';

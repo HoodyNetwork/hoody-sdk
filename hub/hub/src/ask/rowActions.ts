@@ -2,7 +2,7 @@
 // block the page draws (source.ts userBlock) both read it, so Send again, Retry and Edit are on offer under the same conditions in
 // both and cannot drift.
 //
-// The rule (C9): an action that puts a message on its way again, or takes it out of the transcript, is offered only on a DEFINITE
+// The rule: an action that puts a message on its way again, or takes it out of the transcript, is offered only on a DEFINITE
 // outcome: a message the agent did not take (Not sent) or the prompt of a turn that failed. A row whose outcome is unknown or still
 // sending offers none of them; it keeps Check status and Stop tracking. A queued follow-up offers Edit and Remove, which ASK the agent to
 // take it back first: the row goes (and its text comes back) only when the agent answers withdrawn. Offering one is not sending one: the engine still
@@ -66,7 +66,7 @@ export function actionsOf(u: C.UserMsg, retryUid: string | null): RowAction[] {
     if (u.text && fileCount(u) === 0) out.push('editQueued');
     out.push('withdraw');
   }
-  // A take-back whose answer was lost: Check again reads the row back (C9); it never asks again.
+  // A take-back whose answer was lost: Check again reads the row back; it never asks again.
   if (u.state === 'queued' && u.wd === 'unknown') out.push('check');
   if (retryUid !== null && retryUid === u.id && !!u.text) out.push('retry');
   return out;

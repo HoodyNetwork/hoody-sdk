@@ -17,7 +17,7 @@ import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
 import { formatFilter } from './DataTableViewLogic';
 import { FilterRefocusCtx } from './filterRefocus';
-import { activeCount, chipValueText, parsed, type FilterChip } from './FilterChips.pure';
+import { activeCount, chipValueText, parsed, rangeEnd, type FilterChip } from './FilterChips.pure';
 
 export type { FilterOption, FilterChip } from './FilterChips.pure';
 export { chipValueText, activeCount, isSegmentedFilter, FILTER_CONTROL } from './FilterChips.pure';
@@ -97,9 +97,9 @@ function RangePanel({ f, onClose }: { f: FilterChip; onClose: () => void }) {
   const [min, setMin] = useState(v?.kind === 'range' && v.min !== undefined ? String(v.min) : '');
   const [max, setMax] = useState(v?.kind === 'range' && v.max !== undefined ? String(v.max) : '');
   const list: Focusable[] = [];
-  const num = (s: string) => (s.trim() === '' || !Number.isFinite(Number(s)) ? undefined : Number(s));
+  // The web NumberField's commit rule (rangeEnd): the filter's bounds and step hold here too; an empty end stays open.
   const apply = (from: string, to: string) => {
-    f.onChange(formatFilter({ kind: 'range', min: num(from), max: num(to) }));
+    f.onChange(formatFilter({ kind: 'range', min: rangeEnd(from, f.range), max: rangeEnd(to, f.range) }));
     onClose();
   };
   // Enter in a field applies the text that field's editor holds, not this render's: keys that arrive in one burst (a

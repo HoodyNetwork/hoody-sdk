@@ -1,5 +1,5 @@
 // Account > Security summary in the terminal: with more sessions than the first page
-// holds, the line says "N+", never a total the page did not read (live: "49 other …" beside 266 sessions).
+// holds, the line says "N+", never a total the page did not read (for example "49 other …" beside 266 sessions).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 

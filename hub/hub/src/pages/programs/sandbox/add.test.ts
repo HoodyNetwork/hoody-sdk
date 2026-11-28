@@ -1,4 +1,4 @@
-// Check's verdict on a held run once (C9): a Hub-made name listed once proves the run was created;
+// Check's verdict on a held run once: a Hub-made name listed once proves the run was created;
 // only the daemon's status `running` says it started, `failed`/`fatal` that it did not, and every other status the
 // wire can carry (or none) leaves the start unknown, never a success.
 import { describe, expect, it } from 'vitest';

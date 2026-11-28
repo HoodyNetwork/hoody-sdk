@@ -83,7 +83,7 @@ describe('CodeBlock with lines', () => {
     expect(codeLineText({ code: ['a ', { placeholder: 'x' }] })).toBeUndefined();
   });
 
-  it('GU-L1: step lines wrap by default (break anywhere), so a long command is never cut at the edge', async () => {
+  it('step lines wrap by default (break anywhere), so a long command is never cut at the edge', async () => {
     const long = 'ANTHROPIC_BASE_URL=https://bot.hoody.bot ANTHROPIC_API_KEY="$HOODY_BOT_KEY_WITH_A_VERY_LONG_NAME" claude';
     render(<CodeBlock lang="plain" label="AI apps" lines={[{ caption: 'Use it with Claude Code', code: long }]} />);
     const code = screen.getByText(long);
@@ -94,14 +94,14 @@ describe('CodeBlock with lines', () => {
     expect(written).toEqual([long, long]);
   });
 
-  it('GU-L1: wrap={false} keeps a step line on one line in a keyboard-scrollable region', () => {
+  it('wrap={false} keeps a step line on one line in a keyboard-scrollable region', () => {
     render(<CodeBlock lang="plain" label="CLI" wrap={false} lines={[{ caption: 'Run', code: 'hoody run x' }]} />);
     const code = screen.getByText('hoody run x');
     expect(code).not.toHaveClass('wrap');
     expect(code).toHaveAttribute('tabindex', '0');
   });
 
-  it('GU-L1: the wrap rule outranks the one-line rule for step lines (CSS order cannot undo it)', () => {
+  it('the wrap rule outranks the one-line rule for step lines (CSS order cannot undo it)', () => {
     expect(idsCss).toMatch(/\.stepCode\.wrap\s*\{[^}]*white-space:\s*pre-wrap[^}]*overflow-wrap:\s*anywhere/);
   });
 
@@ -222,7 +222,7 @@ describe('CodeBlock colour across a placeholder, and per line (Guide SDK door)',
   });
 });
 
-describe('CopyButton (kit gaps from the page scan)', () => {
+describe('CopyButton', () => {
   it('withLabel is the kit\'s ghost Button with the copy icon and the label in one row, anywhere', () => {
     render(<CopyButton text="x" label="address" withLabel />);
     const btn = screen.getByRole('button', { name: 'address' });

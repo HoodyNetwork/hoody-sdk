@@ -26,8 +26,8 @@ beforeEach(() => {
 const outcome = (p: Promise<unknown>): Promise<HubError> => p.then(() => ({}) as HubError, (e: HubError) => e);
 const isRefresh = (url: string): boolean => url.includes('/users/auth/refresh');
 
-describe('u1: an unknown answer carrying a 2FA code never starts the prompt or a retry', () => {
-  it('u1a: 500 OTP_REQUIRED, then (were a retry sent) a 400 after a realm switch: one send, no prompt, pending', async () => {
+describe('an unknown answer carrying a 2FA code never starts the prompt or a retry', () => {
+  it('500 OTP_REQUIRED, then (were a retry sent) a 400 after a realm switch: one send, no prompt, pending', async () => {
     boot({ realm: R1 });
     setOtpPrompt({ ask: async () => { asked++; bump('switch'); return asked > 3 ? null : '123456'; }, cancel: () => {} });
     onFetch((c) => (c.body && c.body.otp_code ? { status: 400, body: { error: 'BAD_REQUEST' } } : { status: 500, body: { error: 'OTP_REQUIRED' } }));
@@ -38,7 +38,7 @@ describe('u1: an unknown answer carrying a 2FA code never starts the prompt or a
     expect(outcomeOf(e, true)).toBe('pending');
     expect(notices.length).toBe(1);
   });
-  it('u1b: 403 OTP_REQUIRED, the code sent, then 500 INVALID_OTP_CODE: no second prompt, pending', async () => {
+  it('403 OTP_REQUIRED, the code sent, then 500 INVALID_OTP_CODE: no second prompt, pending', async () => {
     boot({ realm: R1 });
     setOtpPrompt({ ask: async () => { asked++; return asked > 3 ? null : '123456'; }, cancel: () => {} });
     onFetch((c) => (c.body && c.body.otp_code ? { status: 500, body: { error: 'INVALID_OTP_CODE' } } : { status: 403, body: { error: 'OTP_REQUIRED' } }));
@@ -47,7 +47,7 @@ describe('u1: an unknown answer carrying a 2FA code never starts the prompt or a
     expect(calls.length).toBe(2);
     expect(e).toMatchObject({ kind: 'pending', pending: true });
   });
-  it('u1c: 500 OTP_REQUIRED, then (were a retry sent) a terminal refresh 401: one send, no refresh, pending', async () => {
+  it('500 OTP_REQUIRED, then (were a retry sent) a terminal refresh 401: one send, no refresh, pending', async () => {
     boot({ realm: R1 });
     setOtpPrompt({ ask: async () => { asked++; return asked > 3 ? null : '123456'; }, cancel: () => {} });
     onFetch((c) => (isRefresh(c.url) ? { status: 401, body: { error: 'UNAUTHORIZED' } } : c.body && c.body.otp_code ? { status: 401, body: { error: 'UNAUTHORIZED' } } : { status: 500, body: { error: 'OTP_REQUIRED' } }));
@@ -56,7 +56,7 @@ describe('u1: an unknown answer carrying a 2FA code never starts the prompt or a
     expect(calls.map((c) => isRefresh(c.url))).toEqual([false]);
     expect(e).toMatchObject({ kind: 'pending', pending: true });
   });
-  it('u1d control: a definite 400 OTP_REQUIRED (the token mint\'s challenge) still asks and retries', async () => {
+  it('control: a definite 400 OTP_REQUIRED (the token mint\'s challenge) still asks and retries', async () => {
     boot({ realm: R1 });
     setOtpPrompt({ ask: async () => { asked++; return asked > 3 ? null : '123456'; }, cancel: () => {} });
     onFetch((c) => (c.body && c.body.otp_code === '123456' ? { status: 200, body: { ok: 1 } } : { status: 400, body: { error: 'OTP_REQUIRED' } }));
@@ -66,7 +66,7 @@ describe('u1: an unknown answer carrying a 2FA code never starts the prompt or a
   });
 });
 
-describe('u2: a refused replay after the context died keeps the hold pending', () => {
+describe('a refused replay after the context died keeps the hold pending', () => {
   const META = { base: 'lock:c8b.replay', target: null, realm: R1, by: 'q:c8b@c8b.replay' };
   const putKeyed = defineRoute({ method: 'POST', path: '/c8b/replay', scope: 'agent', body: [], idem: true });
   // As query.ts once(): the kept key wins, else a key core mints for this send.
@@ -77,7 +77,7 @@ describe('u2: a refused replay after the context died keeps the hold pending', (
   }, META);
   // The realm switch lands after the answer arrived (a switch while an agent request is out aborts it: pending).
   const afterAnswer = (f: () => void): void => { let p: Promise<void> = Promise.resolve(); for (let i = 0; i < 4; i++) p = p.then(() => undefined); void p.then(f); };
-  it('u2a: 502, released keeping its key, the replay answered 429 after a realm switch: pending, the key kept', async () => {
+  it('502, released keeping its key, the replay answered 429 after a realm switch: pending, the key kept', async () => {
     boot({ realm: R1 });
     const keys: (string | undefined)[] = [];
     onFetch(() => ({ status: 502, body: { error: 'BAD_GATEWAY' } }));
@@ -93,7 +93,7 @@ describe('u2: a refused replay after the context died keeps the hold pending', (
     expect(res.outcome).toBe('pending');
     expect(C.isPending('s', 'c8b')).toBe(true);
   });
-  it('u2b: a first send (a key core minted) answered 404 after a realm switch is pending too, and held', async () => {
+  it('a first send (a key core minted) answered 404 after a realm switch is pending too, and held', async () => {
     boot({ realm: R1 });
     const keys: (string | undefined)[] = [];
     onFetch(() => { afterAnswer(() => bump('switch')); return { status: 404, body: { error: 'NOT_FOUND' } }; });

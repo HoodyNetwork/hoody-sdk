@@ -99,19 +99,8 @@ export function scanRenderedLayout(): string[] {
     const gap = title.getBoundingClientRect().left - mainEl.getBoundingClientRect().left;
     if (gap < 12) found.push(`page title "${label(title)}" is ${Math.round(gap)} px from the content edge: the PageHeader must sit in the gutter`);
   }
-  // A link in a table cell is navigation chrome (ink or muted, › on hover), never link blue,
-  // unless it sits in a sentence (a <p>) inside the cell.
-  const linkProbe = document.createElement('span');
-  linkProbe.style.color = 'var(--hx-link, var(--hx-blue-text))';
-  document.body.appendChild(linkProbe);
-  const linkColor = getComputedStyle(linkProbe).color;
-  linkProbe.remove();
-  if (linkColor && linkColor !== getComputedStyle(document.body).color) {
-    const blue = Array.from(document.querySelectorAll('td a[href], [role="cell"] a[href], [role="gridcell"] a[href]'))
-      .filter((a) => !a.closest('p') && visible(a) && getComputedStyle(a).color === linkColor)
-      .slice(0, 3);
-    for (const a of blue) found.push(`link-blue table cell "${label(a)}": a cell that opens a page is nav chrome (ink or muted, underline + › on hover)`);
-  }
+  // No check on link colour in table cells: a cell that opens a page is a blue nav link (HUB-GUIDE.md, the blue rule;
+  // kit/controls/Link.module.css .nav), which stylelint `hub/blue-only-link-focus` already governs.
   const clipped = (el: Element) => {
     for (const n of [el, ...Array.from(el.querySelectorAll('*'))]) {
       const h = n as HTMLElement;

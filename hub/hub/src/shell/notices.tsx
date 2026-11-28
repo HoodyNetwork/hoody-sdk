@@ -3,7 +3,7 @@
 //   `restored: true`) → its own warn toast; switch failed → error toast naming both realms, with Try again (a switch
 //   only reads and re-shows, so it may be asked again). A realm-gone sent before CoreNotices mounts (boot) shows
 //   when it mounts.
-// - A change that may have gone through (C9): one sticky "unknown" toast per context, never a retry,
+// - A change that may have gone through: one sticky "unknown" toast per context, never a retry,
 //   and only when no page shows that outcome itself.
 // - Lifecycle: suspended → the suspended screen in place of the page (support, Notifications, sign out);
 //   on the Notifications or Account view its links open, the screen gives way to a banner with Sign
@@ -11,23 +11,69 @@
 //   session's Try again ends it again with its own reason, a sign-out's is logout() again; a sign-out's panel also
 //   names the live sends that sign-out kept stored, signOut.tsx useSendsKeptAtSignOut);
 //   token panels (offline, network) → a banner; token notices → toasts.
+// - Maintenance (core/maintenance.ts, the Hoody's status read) → its full screen (MaintenancePanel), first,
+//   before every other panel and banner; the rest come back as they were when it goes away. The reason is the Hoody's
+//   own public text: one plain text node in a `dir="auto"` paragraph, never markup. No account data on it.
 // - A newer Hub build replaced this tab's chunks (shell/staleChunk.ts) → the "Hub was updated" banner with Reload; a
 //   part that could not load for another reason → a neutral banner with Reload. Not while a panel above shows (the
 //   offline banner has its own Reload; the screens cover the app).
-import { useEffect, useState } from 'react';
-import { Button } from '@kit/controls/Button';
-import { Link } from '@kit/controls/Link';
+// - Announcement bars (NoticeRow, AnnouncementStack, AnnouncementRow): the bars at the top of the shell: platform news the operator posts (an incident, maintenance, good news,
+// a notice), one row each, above the top bar and the sidebar. Data: core/announcements.ts (the summary poll's bars,
+// closing, views); this file draws them.
+//   - Where: NoticeRow is the shell's first grid row (AppShell `notice`). It owns --shell-notice-h on :root (its own height,
+//     whatever it holds), so the overlaying Ask dock starts below the top bar. It holds the bars, else the soft-launch band
+//     (SoftLaunchNotice yields while a bar shows). The bars push the app down, never cover it.
+//   - Look: the kit Band in the bar's tone (incident danger, maintenance warn, good news ok, notice neutral) with a label
+//     pill (kit StatusPill: the kind's word and icon; a pulsing dot on an incident nobody may close) in place of the icon,
+//     the operator's one sentence as plain text (dir="auto", never markup), at most one link (a Hub page this load
+//     serves, or an https address the API allows: core's safeAnnouncementLink; anything else is dropped and the words
+//     stay), and Close ("Close announcement") unless the bar may not be closed. On a phone (under 640 px) the pill and
+//     the end controls share the first line and the sentence runs under them.
+//   - Stack: the first bar (the stack's order is core's: incidents first) and up to two incidents nobody may close show;
+//     the rest wait behind "+N more" on the first row (aria-expanded, aria-controls), which opens all of them in place and
+//     reads "Show fewer" while open.
+//   - Closing by itself (auto_close_after_seconds): only the time the bar is in sight counts. It stops while the pointer is
+//     over the bar (once it moved there: a bar that appears under a resting cursor holds nothing), while focus is in it,
+//     while the tab is hidden, and while the row is not drawn; it starts again with what was left (WCAG 2.2.1). A thin line
+//     along the bar's bottom shows the time left; under reduced motion or Performance mode a quiet "Closes in N seconds"
+//     instead. The time left is kept per bar for the page's life, so a re-render or a remount does not restart it.
+//   - Closing: the row folds up and fades (at once under reduced motion or Performance mode), then core records it. A
+//     close with focus inside the bar moves focus first: to the next bar's controls, else the previous one's, else the
+//     page (never <body>).
+//   - Accessibility: a labelled region ("Announcements"). The bars are not live regions: a bar on screen at load is never
+//     read out unasked. One that arrives later (5 s after the row first drew) is said once: an incident assertively, a
+//     maintenance politely, good news and notices not at all.
+//   - Not drawn: while the Hoody API is under maintenance (its panel is the one message then), and in focus mode, except an
+//     incident nobody may close (focus mode keeps it, alone, above the page).
+import { type FocusEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Button, cx } from '@kit/controls/Button';
+import { Link, TextButton } from '@kit/controls/Link';
+import { SR_ONLY } from '@kit/controls/SrOnly';
+import { BrandMark } from '@kit/data/BrandMark';
+import { StatusPill, type Tone } from '@kit/data/Display';
+import type { IconName } from '@kit/icons';
+import { motionOff } from '@kit/perf';
+import { HGrid } from '@app/HGrid';
+import { Widget } from '@kit/layouts/Layouts';
+import { Band, Notice, type BandTone } from '@kit/states/Band';
 import { showToast } from '@kit/states/Toast';
 import { makeT, type Translate, useStrings } from '@kit/strings';
 import permStrings from '@kit/states/strings.en.json';
 import { useCore } from '@core';
-import { endTokenSession, logout, onLifecycle, onPending, onRealmNotice, onTeardown, realmName, type LifecycleEvent, type RealmNotice, type TokenPanel } from '@core/shell';
-import { type PageLink, segment, usePageLink } from './pageLinks';
+import {
+  announcementShown, announcementsSettled, bootLive, checkMaintenance, closeAnnouncement, endTokenSession, logout, onAnnouncements, onLifecycle, useAnnouncements, useMaintenance, onPending, onRealmNotice, onTeardown, realmName,
+  type Announcement, type BarKind, type CloseReason, type LifecycleEvent, type RealmNotice, type TokenPanel,
+} from '@core/shell';
+import { focusPage } from './focusPage';
+import { MaintenanceArt } from './MaintenanceArt';
+import { type PageLink, placeUnder, segment, usePageLink, useServingPage } from './pageLinks';
+import { SoftLaunchNotice } from './SoftLaunchNotice';
 import { requestSignOut, useSendsKeptAtSignOut } from './signOut';
 import strings from './strings.en.json';
 import { useStaleChunkNotice } from './staleChunk';
 import { startSwitch } from './switchOp';
 import s from './notices.module.css';
+import m from './Maintenance.module.css';
 
 type T = Translate<typeof strings>;
 
@@ -77,18 +123,42 @@ type TokenAgain = Extract<TokenPanel, { panel: 'purgeFailed' }>['again'];
 // purge-failed: `again` set when a token session's end failed to purge (retry with that reason); unset when a
 // sign-out's purge failed (retry is logout() again).
 // `boot`: the panel a live boot ended in (no sign-out of this page led to it, so it names no kept sends).
-type Panel = { kind: 'suspended' } | { kind: 'purge-failed'; again?: TokenAgain; boot?: true } | { kind: 'offline'; network: boolean } | null;
+// boot-failed: the account's identity read failed (not a 401) before anything else started (`error`: that failure);
+// Try again runs the boot again in place (retryBoot), never a reload: a Hub opened as a file keeps its session only in
+// memory, so a reload would sign it out.
+type Panel = { kind: 'suspended' } | { kind: 'purge-failed'; again?: TokenAgain; boot?: true } | { kind: 'offline'; network: boolean } | { kind: 'boot-failed'; error?: unknown; busy?: true } | null;
 
 // A panel from boot (app/core-boot.ts hands bootLive()'s offline / purge-failed result here before
 // the shell mounts, so it is kept until CoreNotices reads it).
 let bootPanel: Panel = null;
 const bootListeners = new Set<() => void>();
 
-/** For app/core-boot.ts: show the panel a live boot ended in ('offline' or 'purge-failed'). */
-export function showBootPanel(result: { state: string; again?: TokenAgain }): void {
+/** For app/core-boot.ts: show the panel a live boot ended in ('offline', 'purge-failed', or 'failed': the identity read). */
+export function showBootPanel(result: { state: string; again?: TokenAgain; error?: unknown }): void {
   if (result.state === 'offline') bootPanel = { kind: 'offline', network: false };
+  else if (result.state === 'failed') bootPanel = { kind: 'boot-failed', error: result.error };
   else if (result.state === 'purge-failed') bootPanel = result.again ? { kind: 'purge-failed', again: result.again, boot: true } : { kind: 'purge-failed', boot: true };
   else return;
+  for (const l of [...bootListeners]) l();
+}
+
+// The boot's own record of what a retry reached (app/core-boot.ts onBootRetried): a retry that read the identity counts
+// for that boot as its first read would (its maintenance lift then no longer reloads the page).
+let bootRetried: ((result: { state: string }) => void) | null = null;
+/** For app/core-boot.ts: told every in-place retry's result. */
+export function onBootRetried(fn: ((result: { state: string }) => void) | null): void { bootRetried = fn; }
+
+/** The boot-failed panel's Try again: the live boot again, in this page (bootLive reads the identity, then starts the
+ *  account: realms, watchers). Ready (or banned: the suspended screen takes over) clears the panel; another failure shows
+ *  its own error; a boot leaving the page (a 401: sign-in) leaves it to that. One retry at a time. */
+export async function retryBoot(): Promise<void> {
+  if (bootPanel?.kind !== 'boot-failed' || bootPanel.busy) return;
+  bootPanel = { ...bootPanel, busy: true };
+  for (const l of [...bootListeners]) l();
+  const result = await bootLive();
+  bootRetried?.(result);
+  if (bootPanel?.kind === 'boot-failed') bootPanel = null;
+  if (result.state !== 'ready' && result.state !== 'banned' && result.state !== 'leaving') showBootPanel(result);
   for (const l of [...bootListeners]) l();
 }
 
@@ -110,7 +180,9 @@ export function CoreNotices({ path }: { path?: string } = {}) {
   const kept = useSendsKeptAtSignOut();
 
   useEffect(() => {
-    const l = () => setPanel(bootPanel);
+    // The boot's own panel, or none once it is gone; a panel a lifecycle event set meanwhile (a sign-out's purge-failed)
+    // is left alone when the boot has none to show.
+    const l = () => setPanel((p) => bootPanel ?? (p?.kind === 'boot-failed' ? null : p));
     bootListeners.add(l);
     if (bootPanel) l();
     return () => {
@@ -179,6 +251,8 @@ export function CoreNotices({ path }: { path?: string } = {}) {
   // An account that boots suspended (identity.banned) gets the same screen as one suspended mid-session.
   const banned = useCore().identity?.banned === true;
   const chunks = useStaleChunkNotice();
+  const maintenance = useMaintenance();
+  if (maintenance.on) return <MaintenancePanel reason={maintenance.reason} />;
   const shown: Panel = panel ?? (banned ? { kind: 'suspended' } : null);
   if (!shown)
     return chunks ? (
@@ -189,6 +263,20 @@ export function CoreNotices({ path }: { path?: string } = {}) {
         </Button>
       </div>
     ) : null;
+  if (shown.kind === 'boot-failed')
+    return (
+      <Band
+        tone="danger"
+        error={shown.error}
+        actions={
+          <Button variant="ghost" size="sm" isDisabled={shown.busy === true} onPress={() => void retryBoot()}>
+            {t('notice.tryAgain')}
+          </Button>
+        }
+      >
+        {t('notice.bootFailed')}
+      </Band>
+    );
   if (shown.kind === 'offline')
     return (
       <div className={s.banner} role="status">
@@ -211,21 +299,461 @@ export function CoreNotices({ path }: { path?: string } = {}) {
       </div>
     );
   return (
-    <div className={s.screen} role="alertdialog" aria-modal="true" aria-labelledby="hub-notice-title">
-      <div className={s.card}>
-        <h1 id="hub-notice-title" className={s.title}>
-          {suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle')}
-        </h1>
-        <p className={s.body}>{suspended ? t('notice.suspendedBody') : t('notice.purgeBody')}</p>
-        {shown.kind === 'purge-failed' && !shown.again && !shown.boot && kept > 0 && <p className={s.body}>{t('notice.sendsKept', { count: kept })}</p>}
-        <div className={s.actions}>
-          {suspended && inbox && <PageAnchor link={inbox} text={t('notice.openNotifications')} />}
-          {suspended && sessions && <PageAnchor link={sessions} text={t('notice.openSessions')} />}
-          <Button variant={suspended ? 'secondary' : 'primary'} onPress={() => (suspended ? requestSignOut() : shown.again ? endTokenSession(shown.again) : logout())}>
-            {suspended ? t('account.signOut') : t('notice.tryAgain')}
-          </Button>
-        </div>
+    <NoticeScreen
+      title={suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle')}
+      body={suspended ? t('notice.suspendedBody') : t('notice.purgeBody')}
+      extra={shown.kind === 'purge-failed' && !shown.again && !shown.boot && kept > 0 ? <p className={s.body}>{t('notice.sendsKept', { count: kept })}</p> : null}
+    >
+      {suspended && inbox && <PageAnchor link={inbox} text={t('notice.openNotifications')} />}
+      {suspended && sessions && <PageAnchor link={sessions} text={t('notice.openSessions')} />}
+      <Button variant={suspended ? 'secondary' : 'primary'} onPress={() => (suspended ? requestSignOut() : shown.again ? endTokenSession(shown.again) : logout())}>
+        {suspended ? t('account.signOut') : t('notice.tryAgain')}
+      </Button>
+    </NoticeScreen>
+  );
+}
+
+function MaintenanceCard({ children }: { children: ReactNode }) {
+  const [column, setColumn] = useState<HTMLDivElement | null>(null);
+  return (
+    <div className={m.stage}>
+      <HGrid avoid={column} />
+      <div ref={setColumn} className={m.column}>
+        <div className={m.brand} aria-hidden="true"><BrandMark size="lg" /></div>
+        <Widget flush tall>
+          <div className={m.content}>
+            <MaintenanceArt />
+            {children}
+          </div>
+        </Widget>
       </div>
     </div>
+  );
+}
+
+function NoticeScreen({ title, body, extra, maintenance, children }: {
+  title: string;
+  body: string;
+  extra: ReactNode;
+  maintenance?: true;
+  children: ReactNode;
+}) {
+  const message = (
+    <>
+      <h1 id="hub-notice-title" className={s.title}>{title}</h1>
+      <p id="hub-notice-body" className={s.body}>{body}</p>
+      {extra}
+    </>
+  );
+  return (
+    <div className={maintenance ? `${s.screen} ${m.screen}` : s.screen} role="alertdialog" aria-modal="true" aria-labelledby="hub-notice-title" aria-describedby="hub-notice-body" data-hub-maintenance={maintenance ? '' : undefined}>
+      {maintenance ? (
+        <MaintenanceCard>
+          <div className={m.message}>{message}</div>
+          {children}
+        </MaintenanceCard>
+      ) : (
+        <div className={s.card}>
+          {message}
+          <div className={s.actions}>{children}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The same panel at boot and over the live shell. The next status read can lift it. */
+export function MaintenancePanel({ reason }: { reason: string | null }) {
+  const t = useStrings(strings);
+  const retry = useRef<HTMLButtonElement>(null);
+  useEffect(() => { retry.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <NoticeScreen
+      maintenance
+      title={t('notice.maintenanceTitle')}
+      body={t('notice.maintenanceBody')}
+      extra={reason !== null && (
+        <Notice block icon={null}>
+          <p className={m.reason} dir="auto" data-hub-maintenance-reason="">{reason}</p>
+        </Notice>
+      )}
+    >
+      <Button variant="primary" chip={false} icon="reload" ref={retry} onPress={() => void checkMaintenance()}>
+        {t('notice.tryAgain')}
+      </Button>
+    </NoticeScreen>
+  );
+}
+
+// ---- Announcement bars (see the header) ----
+
+/** How many incidents nobody may close show without "+N more". */
+export const PINNED_MAX = 2;
+/** A bar that arrives this long after the row first drew is said by the live region. */
+export const ARRIVAL_GRACE_MS = 5_000;
+/** The longest the soft-launch band waits for the first summary. */
+export const SUMMARY_GRACE_MS = 4_000;
+/** The close transition's end, if the browser never reports it. */
+const LEAVE_FALLBACK_MS = 1_000;
+
+const LOOK: Record<BarKind, { band: BandTone; pill: Tone; icon: IconName }> = {
+  incident: { band: 'danger', pill: 'danger', icon: 'error' },
+  maintenance: { band: 'warn', pill: 'warn', icon: 'clock' },
+  good_news: { band: 'ok', pill: 'ok', icon: 'sparkle' },
+  notice: { band: 'neutral', pill: 'neutral', icon: 'info' },
+};
+
+const KIND_LINE: Record<BarKind, string | undefined> = {
+  incident: s.annIncident,
+  maintenance: s.annMaintenance,
+  good_news: s.annGoodNews,
+  notice: s.annNotice,
+};
+
+const keyOf = (a: Announcement): string => `${a.id}:${a.rev}`;
+const pinned = (a: Announcement): boolean => a.kind === 'incident' && !a.dismissible;
+
+/** The time left of each bar that closes by itself (id:rev → ms), for the page's life. */
+const timeLeft = new Map<string, number>();
+/** The running countdowns (id:rev → its start and the time left then), so a line drawn mid-run starts where it is. */
+const running = new Map<string, { from: number; started: number }>();
+
+/** Tests: forgets the time left of every bar. */
+export function resetAnnouncementTimersForTests(): void {
+  timeLeft.clear();
+  running.clear();
+}
+
+/** The tab is in sight. */
+function useTabShown(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      document.addEventListener('visibilitychange', onChange);
+      return () => document.removeEventListener('visibilitychange', onChange);
+    },
+    () => document.visibilityState !== 'hidden',
+    () => true,
+  );
+}
+
+/** What the shell draws now: no bar under maintenance; in focus mode only the incidents nobody may close. */
+const NONE: readonly Announcement[] = Object.freeze([]);
+function useDrawnBars(focus: boolean): readonly Announcement[] {
+  const bars = useAnnouncements();
+  const off = useMaintenance().on;
+  return useMemo(() => (off ? NONE : focus ? bars.filter(pinned) : bars), [bars, off, focus]);
+}
+
+export interface NoticeRowProps {
+  /** Focus mode: the shell draws no chrome. */
+  hidden?: boolean;
+}
+
+/** The shell's first row: the announcement bars, else the soft-launch band. Owns --shell-notice-h. */
+export function NoticeRow({ hidden = false }: NoticeRowProps) {
+  const bars = useDrawnBars(hidden);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const root = document.documentElement;
+    const put = () => root.style.setProperty('--shell-notice-h', `${el.getBoundingClientRect().height}px`);
+    put();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null;
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.removeProperty('--shell-notice-h');
+    };
+  }, [el]);
+  const shows = bars.length > 0;
+  // Under maintenance its panel is the one message: no bar, and no soft-launch band (it would count as seen unseen).
+  const off = useMaintenance().on;
+  // Nor before the first summary says whether a bar is up (it would count as seen, then give way to the bar at once);
+  // a summary that never comes (a failing poll) holds it SUMMARY_GRACE_MS at most.
+  const settled = useSyncExternalStore(onAnnouncements, announcementsSettled, () => true);
+  const [graceOver, setGraceOver] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGraceOver(true), SUMMARY_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const soft = !off && (settled || graceOver);
+  return (
+    <div ref={setEl} className={s.annRow} data-hub-notice-row="" data-hub-notice-pinned={shows && bars.some(pinned) ? '' : undefined}>
+      {shows ? <AnnouncementStack bars={bars} /> : soft ? <SoftLaunchNotice hidden={hidden} /> : null}
+      <ArrivalSay bars={bars} />
+    </div>
+  );
+}
+
+/** Says a bar that arrived after the row first drew: an incident assertively, a maintenance politely, once each. */
+function ArrivalSay({ bars }: { bars: readonly Announcement[] }) {
+  const t = useStrings(strings);
+  const since = useRef(Date.now());
+  const known = useRef<Set<string> | null>(null);
+  const [said, setSaid] = useState<{ loud: string; calm: string }>({ loud: '', calm: '' });
+  useEffect(() => {
+    const first = known.current === null;
+    const seen = known.current ?? new Set<string>();
+    known.current = seen;
+    const late = !first && Date.now() - since.current >= ARRIVAL_GRACE_MS;
+    let loud = '';
+    let calm = '';
+    for (const a of bars) {
+      if (seen.has(keyOf(a))) continue;
+      seen.add(keyOf(a));
+      if (!late) continue;
+      const line = t('announce.say', { kind: t(`announce.kind.${a.kind}`), text: a.text });
+      if (a.kind === 'incident') loud = loud ? `${loud} ${line}` : line;
+      else if (a.kind === 'maintenance') calm = calm ? `${calm} ${line}` : line;
+    }
+    if (loud || calm) setSaid({ loud, calm });
+  }, [bars, t]);
+  return (
+    <>
+      <span className={SR_ONLY} aria-live="assertive" aria-atomic="true" data-hub-announce-say="assertive">
+        {said.loud}
+      </span>
+      <span className={SR_ONLY} aria-live="polite" aria-atomic="true" data-hub-announce-say="polite">
+        {said.calm}
+      </span>
+    </>
+  );
+}
+
+/** The stack: the head (the first bar and the pinned incidents), then the rest behind "+N more". */
+export function AnnouncementStack({ bars }: { bars: readonly Announcement[] }) {
+  const t = useStrings(strings);
+  const baseId = useId();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  // The first bar, and the incidents nobody may close that follow it (they sort first), up to PINNED_MAX.
+  let headCount = 1;
+  while (headCount < Math.min(bars.length, PINNED_MAX) && pinned(bars[headCount]!)) headCount += 1;
+  const rest = bars.slice(headCount);
+  const expanded = open && rest.length > 0;
+  const rowId = (a: Announcement): string => `${baseId}-${a.id}`;
+  const toggle: StackToggle | undefined =
+    rest.length > 0 ? { expanded, count: rest.length, controls: rest.map(rowId).join(' '), onToggle: () => setOpen((v) => !v) } : undefined;
+
+  // Before a bar leaves with focus in it: the next bar's controls, else the previous one's, else the page. Never the
+  // stack's toggle, which may go with the bar that leaves.
+  const moveFocus = useCallback((from: HTMLElement) => {
+    if (!from.contains(document.activeElement)) return;
+    // Rows on screen and staying: not behind "+N more", not already leaving (inert: focus there would drop to <body>).
+    const rows = Array.from(box.current?.querySelectorAll<HTMLElement>('[data-hub-announce]') ?? []).filter(
+      (r) => r === from || (!r.closest('[hidden]') && !r.closest('[inert]') && r.dataset.hubAnnouncePhase !== 'leaving'),
+    );
+    const at = rows.indexOf(from);
+    const next = [...rows.slice(at + 1), ...rows.slice(0, Math.max(0, at)).reverse()];
+    const to = next
+      .map((r) => Array.from(r.querySelectorAll<HTMLElement>('button, a[href]')).find((c) => !c.hasAttribute('aria-expanded')))
+      .find((x) => x !== undefined);
+    if (to) to.focus();
+    else focusPage();
+  }, []);
+
+  return (
+    <section ref={box} className={s.annStack} aria-label={t('announce.region')} data-hub-announcements="">
+      {/* One list under one parent, keyed by bar: a bar that moves from the rest to the head (the one above it closed)
+          stays mounted, with its focus, its time left and a close it is already making. */}
+      {bars.map((a, i) => (
+        <AnnouncementRow key={keyOf(a)} id={rowId(a)} bar={a} concealed={i >= headCount && !expanded} toggle={i === 0 ? toggle : undefined} moveFocus={moveFocus} />
+      ))}
+    </section>
+  );
+}
+
+/** The stack's "+N more" / "Show fewer" toggle, drawn on the first row before its close. */
+interface StackToggle {
+  expanded: boolean;
+  count: number;
+  /** The ids of the rest's rows. */
+  controls: string;
+  onToggle: () => void;
+}
+
+interface RowProps {
+  bar: Announcement;
+  /** The row's id (the toggle's aria-controls names the rest's rows). */
+  id: string;
+  /** Behind "+N more": not drawn, counts no view, its time does not run. */
+  concealed?: boolean;
+  toggle?: StackToggle;
+  moveFocus: (from: HTMLElement) => void;
+}
+
+/** One bar. */
+export function AnnouncementRow({ bar, id, concealed = false, toggle, moveFocus }: RowProps) {
+  const t = useStrings(strings);
+  const servingPage = useServingPage();
+  const look = LOOK[bar.kind];
+  const ref = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState<CloseReason | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const tabShown = useTabShown();
+  const still = motionOff();
+  const key = keyOf(bar);
+
+  // The bar as last drawn: a poll hands a new object for the same bar, which must not restart its timers.
+  const current = useRef(bar);
+  current.current = bar;
+
+  // Drawn on screen and in sight: the view and the seen for this tab session (core counts each revision once per tab
+  // session). A tab out of sight counts nothing until it comes into sight.
+  useEffect(() => {
+    if (tabShown && !concealed) announcementShown(current.current);
+  }, [key, tabShown, concealed]);
+
+  // Closed once: the fold's two transitions (height and fade) each end, and the fallback timer may fire too.
+  const closed = useRef(false);
+  const done = useCallback((reason: CloseReason) => {
+    if (closed.current) return;
+    closed.current = true;
+    closeAnnouncement(current.current, reason);
+  }, []);
+  const leave = useCallback(
+    (reason: CloseReason) => {
+      if (ref.current) moveFocus(ref.current);
+      setFocused(false);
+      if (motionOff()) done(reason);
+      else setLeaving(reason);
+    },
+    [done, moveFocus],
+  );
+  useEffect(() => {
+    if (leaving === null) return;
+    const timer = window.setTimeout(() => done(leaving), LEAVE_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving, done]);
+  // A row taken off while it folds (maintenance, focus mode) still finishes its close.
+  const leavingNow = useRef<CloseReason | null>(null);
+  leavingNow.current = leaving;
+  useEffect(
+    () => () => {
+      if (leavingNow.current !== null) done(leavingNow.current);
+    },
+    [done],
+  );
+
+  // Closing by itself: only time in sight counts; a hold keeps what was left. A live edit of the seconds (same
+  // revision) applies at once: the time left is never more than the new total.
+  const total = bar.autoCloseSeconds === null ? null : bar.autoCloseSeconds * 1000;
+  if (total !== null) {
+    const had = timeLeft.get(key);
+    if (had === undefined || had > total) timeLeft.set(key, total);
+  }
+  const held = hovered || focused || !tabShown || concealed || leaving !== null;
+  const [left, setLeft] = useState(() => timeLeft.get(key) ?? 0);
+  useEffect(() => {
+    if (total === null) return;
+    // Never more than the total (the last run's cleanup saved its own remainder after a shorter total was set).
+    const from = Math.min(timeLeft.get(key) ?? total, total);
+    timeLeft.set(key, from);
+    // The words show the time left now (a total that just appeared or shrank), held or not.
+    setLeft(from);
+    if (held) return;
+    const started = Date.now();
+    running.set(key, { from, started });
+    const timer = window.setTimeout(() => {
+      timeLeft.set(key, 0);
+      leave('auto_seconds');
+    }, from);
+    // Reduced motion: the words count down once a second.
+    const tick = still ? window.setInterval(() => setLeft(Math.max(0, from - (Date.now() - started))), 1000) : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      if (tick !== undefined) window.clearInterval(tick);
+      running.delete(key);
+      const now = Math.max(0, from - (Date.now() - started));
+      timeLeft.set(key, now);
+      setLeft(now);
+    };
+  }, [total, held, key, leave, still]);
+
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    const to = e.relatedTarget;
+    setFocused(to instanceof Node && e.currentTarget.contains(to));
+  };
+
+  // At most one link: an allowed web address (opens in a new tab), or a Hub page this load serves; a page it does not
+  // serve has no link (the words stay).
+  const web = bar.link?.kind === 'web' ? bar.link.href : null;
+  const page = bar.link?.kind === 'hub' ? servingPage(bar.link.path) : null;
+  const href = web ?? (page && bar.link?.kind === 'hub' ? placeUnder(page, bar.link.path) : null);
+  const linkLabel = bar.linkLabel ?? t('announce.learnMore');
+  const countdown = total !== null && still ? <span className={s.annCountdown}>{t('announce.closesIn', { count: Math.max(1, Math.ceil(left / 1000)) })}</span> : null;
+  // Where the line starts when it is drawn (shown again after "Show fewer", or a new total): the time left now.
+  const run = running.get(key);
+  const leftNow = run ? Math.max(0, run.from - (Date.now() - run.started)) : (timeLeft.get(key) ?? total ?? 0);
+  const elapsed = total === null ? 0 : Math.max(0, total - Math.min(leftNow, total));
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      hidden={concealed}
+      className={cx(s.annItem, leaving !== null && s.annLeaving)}
+      data-hub-announce={bar.kind}
+      data-hub-announce-id={bar.id}
+      data-hub-announce-phase={leaving !== null ? 'leaving' : 'shown'}
+      inert={leaving !== null}
+      onPointerMove={(e) => {
+        if (e.movementX !== 0 || e.movementY !== 0) setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={onBlur}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && leaving !== null) done(leaving);
+      }}
+    >
+      <div className={s.annClip}>
+        <Band
+          tone={look.band}
+          live="off"
+          lead={
+            <StatusPill tone={look.pill} dot={pinned(bar)} live={pinned(bar)} icon={pinned(bar) ? undefined : look.icon}>
+              {t(`announce.kind.${bar.kind}`)}
+            </StatusPill>
+          }
+          end={
+            toggle ? (
+              <TextButton icon={toggle.expanded ? 'chevron-up' : 'chevron-down'} aria-expanded={toggle.expanded} aria-controls={toggle.controls} onPress={toggle.onToggle}>
+                {toggle.expanded ? t('announce.fewer') : t('announce.more', { count: toggle.count })}
+              </TextButton>
+            ) : undefined
+          }
+          onDismiss={bar.dismissible ? () => leave('manual') : undefined}
+          closeLabel={t('announce.close')}
+        >
+          <span dir="auto" className={s.annText} data-hub-announce-text="">
+            {bar.text}
+          </span>
+          {href !== null && (
+            <Link href={href} variant="nav" iconEnd={web !== null ? 'external' : 'arrow-right'}>
+              {linkLabel}
+            </Link>
+          )}
+          {countdown}
+        </Band>
+        {total !== null && !still && !concealed && <ProgressLine key={total} kind={bar.kind} total={total} elapsed={elapsed} held={held} />}
+      </div>
+    </div>
+  );
+}
+
+/** The time left as a line that drains. Its start point is read once, when it mounts: after that the animation runs and
+ *  pauses by itself (animation-play-state), so a hold or a re-render never moves it (a new negative delay would add
+ *  the time already run a second time). It is drawn anew when its row is shown again (a hidden row's animation does
+ *  not run) and when the total changes (keyed on it). */
+function ProgressLine({ kind, total, elapsed, held }: { kind: BarKind; total: number; elapsed: number; held: boolean }) {
+  const [delay] = useState(elapsed);
+  return (
+    <span
+      className={cx(s.annProgress, KIND_LINE[kind])}
+      aria-hidden="true"
+      style={{ animationDuration: `${total}ms`, animationDelay: `-${delay}ms`, animationPlayState: held ? 'paused' : 'running' }}
+    />
   );
 }

@@ -20,7 +20,7 @@ function host(withRecheck: boolean) {
   };
   const recheckOutcome = vi.fn();
   const ops: SourceOps = {
-    send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn(() => false),
+    send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: vi.fn((): number | false => false),
     ...(withRecheck ? { recheckOutcome } : {}),
   };
   const deps: ActivationDeps = { read, ops, readiness: () => ({ ...READY }), onReadiness: () => () => undefined };

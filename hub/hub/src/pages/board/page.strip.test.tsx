@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-globals -- these tests play another browser tab whose store lands first; the page
    reaches storage only through core */
-// Vitest, S-strip: a tile header dragged onto a strip tab moves the tile to that Board, and
+// Vitest: a tile header dragged onto a strip tab moves the tile to that Board, and
 // dropped on New Board makes a Board named after it; the tab or New Board under the pointer is drawn as the drop place.
 // What moves is captured when the drag starts: a tile closed in another tab mid-drag is not moved, and the toast says so.
 // The open Board's own tab is no drop place, and a release drops only on the place drawn (a strip scrolled under a

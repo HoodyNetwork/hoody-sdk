@@ -11,7 +11,7 @@ On atlas ▾             │  │ At a glance                                   
 ▌Programs              │  │ Kind      System program                                                                  │
  Schedules             │  │ State     Running                                                                         │
  Scripts               │  │ Up        5 days                                                                          │
- Logs                  │  │ Restarts  Starts again whenever it stops                                                  │
+ Logs                  │  │ Restarts  Starts again whenever it ends                                                   │
  Tunnels               │  │ Startup   Off                                                                             │
  Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  AI                    │

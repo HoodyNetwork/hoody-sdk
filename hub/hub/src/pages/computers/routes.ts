@@ -1,6 +1,6 @@
 // Every request the computers page may make, declared once. Nothing leaves the page except through a
 // route declared here (core refuses anything else unsent).
-import { REALM_LIMIT_CODE, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerRuntimeRoute, containersRoute, defineRoute, freeTierRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
+import { REALM_LIMIT_CODE, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerReadRoute, projectReadRoute, computerRuntimeRoute, containersRoute, defineRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
 
 const CREATE_BODY = [
   'name', 'server_id', 'computer_image', 'ssh_public_key', 'comment', 'color', 'realm_ids', 'hoody_kit',
@@ -16,16 +16,14 @@ export const routes = {
   // The account's computers in every realm (base host): an empty realm's "add one from another realm" picker.
   accountList: accountContainersRoute,
   projects: probeRoute,
-  read: defineRoute({ method: 'GET', path: '/computers/:id', scope: 'base' }),
+  read: computerReadRoute,
   // A chat's local address reads the same route through core's computerRuntime (core/computerRuntime.ts).
   runtime: computerRuntimeRoute,
   stats: defineRoute({ method: 'GET', path: '/computers/:id/stats', scope: 'realm' }),
-  projectStats: defineRoute({ method: 'GET', path: '/projects/:pid/stats', scope: 'realm' }),
   servers: serversRoute,
   // The account's servers' AI use (the Servers cards' footer; Billing reads the same answer).
   aiUsage: defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' }),
   subscriptions: subsListRoute,
-  freeTier: freeTierRoute,
   // The computer's own access rules (who can open its programs). The answer holds the groups' credentials in
   // clear: secret, and the page keeps only parts/access.logic.ts's projection of it.
   accessRules: defineRoute({ method: 'GET', path: '/computers/:id/proxy/permissions', scope: 'realm', secret: true }),
@@ -36,7 +34,9 @@ export const routes = {
   rename: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'realm', body: ['name'] }),
   setColour: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'realm', body: ['color'] }),
   // A set that adds a realm the account does not use yet may be refused by the account's Realm limit (a refusal: nothing changed).
-  setRealms: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'base', body: ['realm_ids'], codes: [REALM_LIMIT_CODE] }),
+  // `expected_realm_ids`: the set read right before the send; the API saves only while the stored set is still that one
+  // (412 REALM_IDS_CHANGED, nothing saved), and refuses the check on a stored set it cannot read (409 REALM_IDS_UNREADABLE).
+  setRealms: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'base', body: ['realm_ids', 'expected_realm_ids'], codes: [REALM_LIMIT_CODE] }),
   setSshKey: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'realm', body: ['ssh_public_key'] }),
   copy: defineRoute({ method: 'POST', path: '/computers/:id/copy', scope: 'realm', body: ['name', 'target_project_id', 'target_server_id'] }),
   remove: defineRoute({ method: 'DELETE', path: '/computers/:id', scope: 'realm' }),
@@ -63,7 +63,7 @@ export const routes = {
   // Stop desktop, step 1: stop display 1600 + N and everything on it (the program answers once it is gone: up to 25 s
   // waiting for a screenshot, then 10 s before SIGKILL). Never retried, never resent by itself.
   displayStop: defineRoute({ method: 'POST', path: '/api/v1/system/displays/:display/stop', scope: 'kit', kit: 'terminal', index: 0, timeoutMs: 45000 }),
-  // Stop desktop, step 2: end desktop N's session (terminal 1600 + N, on its own terminal-N host), only the shell the
+  // Stop desktop, step 2: end desktop N's session (terminal 1600 + N), only the shell the
   // session list showed (?incarnation=). Without it the desktop's address would find the session still there and wait
   // for a display nobody starts (hoody-terminal's display redirect starts a desktop only with its session).
   desktopEnd: defineRoute({ method: 'DELETE', path: '/api/v1/terminal/:n', scope: 'kit', kit: 'terminal', index: (n: number) => n >= 1601 && n <= 9999, query: ['incarnation'], timeoutMs: 15000 }),
@@ -87,14 +87,15 @@ export const routes = {
   // PROJECT_HAS_COMPUTERS); the Hub never sends its opt-in to delete them too. The page counts first, account-wide
   // (base: a project is the same in every realm view), so the dialog can say why before anything is sent. A lost
   // delete answer is checked by reading the project itself on the base host: only its 404 proves the delete.
-  // A project made in a realm the account does not use yet may be refused by the account's Realm limit.
-  projectCreate: defineRoute({ method: 'POST', path: '/projects', scope: 'realm', body: ['alias', 'color'], codes: [REALM_LIMIT_CODE] }),
+  // A project made in a realm the account does not use yet may be refused by the account's Realm limit; an account
+  // that holds no server may own only a few projects (PROJECT_LIMIT_REACHED).
+  projectCreate: defineRoute({ method: 'POST', path: '/projects', scope: 'realm', body: ['alias', 'color'], codes: [REALM_LIMIT_CODE, 'PROJECT_LIMIT_REACHED'] }),
   projectUpdate: defineRoute({ method: 'PUT', path: '/projects/:pid', scope: 'realm', body: ['alias', 'color'] }),
   projectRemove: defineRoute({ method: 'DELETE', path: '/projects/:pid', scope: 'realm' }),
   projectComputers: defineRoute({ method: 'GET', path: '/projects/:pid/computers', scope: 'base', query: ['page', 'limit', 'include_expired', 'include_deleting'] }),
   // Also names a listed computer's project that the realm's own list lacks: that list holds only projects tagged with
   // the realm, while a computer's realms are its own (read only for such a project).
-  project: defineRoute({ method: 'GET', path: '/projects/:pid', scope: 'base' }),
+  project: projectReadRoute,
   // A project's people: every membership row with its account's username and alias. Base host, like the project
   // read above (a project is the same in every realm view); never sent on a shared-key session (projectPerms.logic.ts).
   members: defineRoute({ method: 'GET', path: '/projects/:pid/permissions', scope: 'base', query: ['page', 'limit'] }),
@@ -108,7 +109,9 @@ export const routes = {
   // (public/auth/shared.js FRAMED_SENSITIVE_ROUTES). Base host only: the server refuses it on a realm-scoped URL.
   projectRules: defineRoute({ method: 'GET', path: '/projects/:pid/proxy/permissions', scope: 'base', secret: true }),
   // Changed: the whole document (Only my IP, Private) or none at all (No project rules), each against the
-  // version read (If-Match). Secret, framed-refused and base host only, like the read.
-  projectRulesSet: defineRoute({ method: 'PUT', path: '/projects/:pid/proxy/permissions', scope: 'base', secret: true, ifMatch: true, body: ['project', 'groups', 'permissions', 'default', 'enable_proxy'] }),
+  // version read (If-Match). Secret, framed-refused and base host only, like the read. A secret route keeps only the
+  // codes it lists: SERVER_REQUIRED is the refusal while the project's owner holds no server (No project rules, the
+  // DELETE, stays open).
+  projectRulesSet: defineRoute({ method: 'PUT', path: '/projects/:pid/proxy/permissions', scope: 'base', secret: true, ifMatch: true, body: ['project', 'groups', 'permissions', 'default', 'enable_proxy'], codes: ['SERVER_REQUIRED'] }),
   projectRulesClear: defineRoute({ method: 'DELETE', path: '/projects/:pid/proxy/permissions', scope: 'base', ifMatch: true }),
 } as const;

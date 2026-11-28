@@ -1,0 +1,15 @@
+{
+  "note.maySent": "Gönderilmiş olabilir. Konuşmayı kontrol edin.",
+  "note.notConfirmed": "Bu sesli mesaj doğrulanamadı.",
+  "note.someSpeech": "Konuşmanın bir kısmı gönderilmiş olabilir.",
+  "note.damaged": "Sesin bir kısmı kayboldu.",
+  "note.unsure": "Sesin tamamını duyup duymadığınız belli değil.",
+  "note.suspended": "Tarayıcı sesi duraklattı. Sesi açmak için “Basılı tut ve konuş” düğmesine basın.",
+  "note.announced": "Duyuruldu: {{task}} sizi bekliyor.",
+  "note.announcedBare": "Duyuruldu: bir görev sizi bekliyor.",
+  "stop.stopped": "Yanıt durduruldu.",
+  "stop.alreadyFinished": "Yanıt zaten tamamlanmıştı.",
+  "stop.mayNotHaveStopped": "Durmamış olabilir. Konuşmayı kontrol edin.",
+  "stage.stt": "Dinliyor",
+  "stage.tts": "Konuşuyor"
+}

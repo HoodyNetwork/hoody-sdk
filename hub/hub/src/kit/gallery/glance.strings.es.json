@@ -1,0 +1,17 @@
+{
+  "kept": "Copias guardadas",
+  "kept.value": "3 de 10",
+  "kept.meter": "3 de 10 copias guardadas",
+  "newest": "Más reciente",
+  "space": "Espacio que ocupan",
+  "space.value": "40 GB",
+  "access": "Acceso a internet",
+  "access.value": "Permitido",
+  "access.tip": "Indica si los programas de esta computadora pueden acceder a internet. Lo determinan las reglas del firewall que aparecen abajo.",
+  "used": "Último uso",
+  "rules": "Reglas del firewall",
+  "rules.value": "4",
+  "rules.max": "4 de 10",
+  "rules.meter": "4 de 10 reglas del firewall",
+  "rules.tip": "Cuántas reglas del firewall hay en esta computadora y cuántas admite como máximo."
+}

@@ -1,0 +1,11 @@
+{
+  "keys": "Enter 보내기 · Alt+Enter 또는 Ctrl+J 줄바꿈 · / 명령어 · @ 파일 · PgUp 스크롤",
+  "attach": "파일 첨부",
+  "pathLabel": "파일 경로:",
+  "remove": "제거",
+  "file.not_found": "{{path}} 경로에 파일이 없어요.",
+  "file.not_file": "{{path}} 경로가 파일을 가리키지 않아요.",
+  "file.too_big": "{{path}} 파일이 너무 커서 첨부할 수 없어요.",
+  "file.unreadable": "{{path}} 파일을 읽을 수 없어요.",
+  "file.unsupported": "여기서는 경로로 파일을 첨부할 수 없어요."
+}

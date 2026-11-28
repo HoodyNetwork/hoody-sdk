@@ -34,7 +34,8 @@ describe('Check it: the facts as written', () => {
 
   it('More and Less are tied to the ask they expand, with their state', async () => {
     render(<StepCheck {...props({ description: LONG })} />);
-    const ask = factOf(strings['flow.check.youAsked']).firstElementChild as HTMLElement;
+    // The ask's own element (it carries the id More and Less name): the kit Facts grid wraps a value in its cell text.
+    const ask = factOf(strings['flow.check.youAsked']).querySelector('[id]') as HTMLElement;
     expect(ask.textContent).toBe(LONG);
     const more = screen.getByRole('button', { name: strings['flow.check.more'] });
     expect(more.getAttribute('aria-controls')).toBe(ask.id);

@@ -6,7 +6,7 @@
 // `onChange` as the web's do (`target.files`), so what the page does with them (its own dialog, plan and sending) is the
 // web's, unchanged. The File objects stay backed by the files on disk (nothing is read here beyond the checks):
 // fs.openAsBlob, the same lazy file under Bun and Node.
-import { closeSync, openAsBlob, openSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openAsBlob, openSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { createElement, useEffect, useRef, useState, type ReactElement } from 'react';
@@ -32,12 +32,17 @@ export async function readPicked(text: string, opts: { multiple: boolean; maxByt
   const max = opts.maxBytes ?? PICK_MAX_BYTES;
   const home = opts.home ?? homedir();
   const cwd = opts.cwd ?? process.cwd();
-  const typed = text.split('\n').map((l) => l.trim()).filter((l) => l !== '');
+  // Each line is a path exactly as typed (a name may begin or end with a space, or be spaces only); only empty lines
+  // (the separators) are left out, and a pasted Windows line end (CR) is not part of the path.
+  const lines = text.split(/\r?\n/).filter((l) => l !== '');
+  const where = (path: string): string => (path === '~' ? home : path.startsWith('~/') ? resolve(home, path.slice(2)) : isAbsolute(path) ? path : resolve(cwd, path));
+  // Only spaces typed: nothing typed, unless a file has exactly that name (then it is that file, never dropped).
+  const typed = lines.every((l) => l.trim() === '') && !lines.some((l) => existsSync(where(l))) ? [] : lines;
   if (!typed.length) return { ok: false, why: fill('filepick.none') };
   if (!opts.multiple && typed.length > 1) return { ok: false, why: fill('filepick.onlyOne') };
   const files: File[] = [];
   for (const path of typed) {
-    const full = path === '~' ? home : path.startsWith('~/') ? resolve(home, path.slice(2)) : isAbsolute(path) ? path : resolve(cwd, path);
+    const full = where(path);
     let st: ReturnType<typeof statSync>;
     try { st = statSync(full); } catch (e) {
       return { ok: false, why: fill((e as { code?: string }).code === 'EACCES' ? 'filepick.noAccess' : 'filepick.notFound', { path }) };

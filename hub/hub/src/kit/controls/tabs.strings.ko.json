@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "탭 작업: {{name}}",
+  "tabs.rename": "이름 변경",
+  "tabs.renameLabel": "{{name}} 이름 변경",
+  "tabs.moveLeft": "왼쪽으로 이동",
+  "tabs.moveRight": "오른쪽으로 이동",
+  "tabs.moved": "{{name}} 탭이 전체 {{total}}개 중 {{n}}번째로 이동했어요."
+}

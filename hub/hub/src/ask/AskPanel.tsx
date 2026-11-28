@@ -8,23 +8,24 @@
 // and all of them at core's account, sign-out or logout bump, mounted or not.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import {
-  ActionMenu, Band, Button, ComputerMark, CountBadge, ContextLine, EmptyState, ErrorState, IconButton, ItemList, Link, Meter, Notice, Spinner, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
+  ActionMenu, Band, Button, ComputerMark, CountBadge, ContextLine, EmptyState, ErrorState, IconButton, ItemList, Meter, Notice, Spinner, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
   ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, useAskDock, useGo, useNow, usePathname, useShellData, useStrings, type RealmColor, type Tone,
 } from '@kit';
 import { setAskFocus, type AskStartOutcome } from '@kit/ask';
-import { agentBaseFor, computerHandle, hostEnv, useChatAttentionRev, useCore, useCurrentComputer, type Target } from '@core';
+import { computerHandle, hostEnv, useChatAttentionRev, useCore, useCurrentComputer, type Target } from '@core';
 import { links as aiLinks } from '../pages/ai/links';
 import { links as computersLinks } from '../pages/computers/links';
 import { links as guideLinks } from '../pages/guide/links';
 import { ToPageButton, useOpenChat, usePageTarget, useToPage } from './links';
 import { clean, scrubSecrets } from './code';
-import { Column, NewConversation } from './Column';
+import { Column, NewConversation, duration } from './Column';
 import { DockSession, type DockSessionProps } from './DockSession';
 import { ForkBand } from './forkBand';
 import { useAskTurnMenu } from './turnMenu';
 import { Composer } from './Composer';
 import { DockPictures } from './pictures';
 import * as C from './conv';
+import * as L from './logic';
 import { newAsk } from './logic';
 import { suggestionsFor } from './suggest';
 import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor } from './drafts';
@@ -191,7 +192,7 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
         </ChatLinkHost>
       ) : (
         <>
-          <Header t={t} phone={phone} onClose={dock.close} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} computer={name} computerHref="" eng={null} snap={null} agentUrl="" />
+          <Header t={t} phone={phone} onClose={dock.close} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} computer={name} computerHref="" eng={null} snap={null} />
           <div className={s.columnWrap}>
             <div className={s.column}>
               {!account ? <Skeleton variant="text" rows={3} /> : <NoComputer realmName={realm?.name ?? t('ask.thisRealm')} />}
@@ -204,7 +205,7 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
 }
 
 /** No computer chosen. "None in this realm" is said only from the shell's whole read of the realm's computers that
- *  succeeded (C9): while it loads the panel shows loading, and a failed read says so, with the shell's Try again. */
+ *  succeeded: while it loads the panel shows loading, and a failed read says so, with the shell's Try again. */
 export function NoComputer({ realmName }: { realmName: string }) {
   const t = useStrings(strings);
   const shell = useShellData();
@@ -244,11 +245,13 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const setDraft = (v: string) => { draftSet(k, v); setDraftState(v); };
   // A Not sent message with files comes back to be fixed: its files join the draft's, its text the
   // composer's (after what is typed there, on a new line). The text is the person's own.
+  // Read from the draft store, never this render's `draft`: several rows restored in one pass (the effect below) each add to what
+  // the one before left.
   const onEdit = (uid: string) => {
     const text = eng.takeBack(uid);
     if (text === null) return;
     claimDraft(k);
-    setDraft(draft.trim() ? `${draft}\n${text}` : text);
+    setDraft(draftWithTaken(k, text));
     input.current?.focus();
   };
   // A handed-off first message (the chat was opened by another tab or a Check) is never sent by the page: its text comes
@@ -270,7 +273,6 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const [flash, setFlash] = useState(false);
   const [typing, setTyping] = useState(false);
   const input = useRef<HTMLTextAreaElement | null>(null);
-  const agentUrl = agentBaseFor(target.project, target.container);
   useEffect(() => { const el = input.current; composerEl = el; return () => { if (composerEl === el) composerEl = null; }; });
   // Any edit in the composer (a keystroke, paste or cut, also one that leaves the same text, which React's onChange
   // never reports) makes the draft the person's. A page's prefill writes the value, firing no input event.
@@ -352,21 +354,21 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
       ? <Band tone="warn" icon="warn" actions={<Button size="sm" variant="secondary" onPress={() => eng.checkNow()}>{t('ask.checkStatus')}</Button>}>{t('ask.lost')}</Band>
       : undefined;
   const topAll = <>{top}<ForkBand eng={eng} /></>;
-  const conv = dockConvRef(eng, target);
-  const openInAi = useOpenInAi(eng, conv, snap, onClose, computer);
+  const conv = dockConvRef(eng, computer);
+  const openInAi = useOpenInAi(eng, conv, snap, onClose);
   return (
     <>
-      <Header t={t} phone={phone} onClose={onClose} realmName={realmName} realmColor={realmColor} computer={computer} computerHref={computerHref} server={server} eng={eng} snap={snap} agentUrl={agentUrl} openInAi={openInAi} />
+      <Header t={t} phone={phone} onClose={onClose} realmName={realmName} realmColor={realmColor} computer={computer} computerHref={computerHref} server={server} eng={eng} snap={snap} openInAi={openInAi} />
       {snap.phase === 'blocked' && snap.blocked ? (
-        <div className={s.columnWrap}><div className={s.column}><Blocked b={snap.blocked} eng={eng} computer={computer} agentUrl={agentUrl} t={t} /></div></div>
+        <div className={s.columnWrap}><div className={s.column}><Blocked b={snap.blocked} eng={eng} computer={computer} t={t} /></div></div>
       ) : snap.band?.k === 'provisioning' ? (
         <div className={s.columnWrap}><div className={s.column}><Provisioning computer={computer} t={t} /></div></div>
       ) : snap.phase === 'checking' && !snap.conv.turns.length && !snap.band ? (
         <div className={s.columnWrap}><div className={s.column}><Skeleton variant="text" rows={4} /></div></div>
       ) : (
         <ConvBody
-          eng={eng} conv={conv} host={{ computer, realm: realmName }} agentUrl={agentUrl} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} onTakeBack={takeBackText}
-          column={<Column eng={eng} snap={snap} agentUrl={agentUrl} typing={typing} empty={empty} top={topAll} onEdit={onEdit} turnMenu={turnMenu} />}
+          eng={eng} conv={conv} host={{ computer, realm: realmName }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} onTakeBack={takeBackText}
+          column={<Column eng={eng} snap={snap} typing={typing} empty={empty} top={topAll} onEdit={onEdit} turnMenu={turnMenu} />}
         />
       )}
       {snap.phase !== 'blocked' && <StatusLine snap={snap} t={t} />}
@@ -376,7 +378,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
       )}
       {band?.k === 'starting' && <Band tone="neutral" icon="clock" className={s.band}>{t('ask.starting', { computer })}</Band>}
       {band?.k === 'busy' && (
-        <Band tone="warn" icon="info" className={s.band} actions={agentUrl ? <Link href={agentUrl} target="_blank" rel="noopener noreferrer" iconEnd="external">{t('ask.openAgent')}</Link> : undefined}>{t('ask.busy')}</Band>
+        <Band tone="warn" icon="info" className={s.band}>{t('ask.busy')}</Band>
       )}
       {snap.phase !== 'blocked' && (
         <Composer eng={eng} snap={snap} computer={computer} draft={draft} setDraft={setDraft} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} />
@@ -385,10 +387,12 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   );
 }
 
-/** The reference of the conversation the dock's engine holds, or null before it has a session (or a named computer to name it by). */
-export function dockConvRef(eng: AskEngine, target: Target): ConvRef | null {
-  const sid = eng.session(), realm = eng.record?.r, name = target.container.server_name;
-  return sid && realm && name ? { computer: computerHandle({ id: target.container.id, name }), realm, sid } : null;
+/** The reference of the conversation the dock's engine holds, or null before it has a session (or a named computer to name it by).
+ *  `name`: the computer's display name as its row says now, the name every other reference of the computer is built from (Open in AI,
+ *  the registry's hand-off, the AI page's lists); never the server it runs on. */
+export function dockConvRef(eng: AskEngine, name: string): ConvRef | null {
+  const sid = eng.session(), realm = eng.record?.r;
+  return sid && realm && name ? { computer: computerHandle({ id: eng.slot.computer, name }), realm, sid } : null;
 }
 
 /** Open in AI: the same conversation on the AI page, by its reference, and the dock closes. The registry makes the move
@@ -397,9 +401,10 @@ export function dockConvRef(eng: AskEngine, target: Target): ConvRef | null {
  *  dock stays open until that is settled, since this engine streams only while the dock shows it. The dock closes only once
  *  the page shows that conversation by this press: a navigation held by a leave confirmation closes nothing, a cancelled one
  *  leaves the dock as it was, and reaching the conversation later some other way is not this press. Returns the action; null when there is no conversation to open yet; undefined when this load serves no
- *  AI page. `snap`: the engine's snapshot, so the wait is judged again at each change. `name`: the computer's name as its row
- *  says now (the engine keeps the name it was made with across a rename; the AI page finds the computer by its current one). */
-export function useOpenInAi(eng: AskEngine, conv: ConvRef | null, snap: Snapshot, onClose: () => void, name: string): (() => void) | null | undefined {
+ *  AI page. `conv`: the dock's reference (dockConvRef), opened as it is: it names the computer by its name as its row says now
+ *  (the engine keeps the name it was made with across a rename; the AI page finds the computer by its current one). `snap`: the
+ *  engine's snapshot, so the wait is judged again at each change. */
+export function useOpenInAi(eng: AskEngine, conv: ConvRef | null, snap: Snapshot, onClose: () => void): (() => void) | null | undefined {
   const openChat = useOpenChat();
   const aiServed = usePageLink('ai')?.kind === 'hub';
   const path = usePathname();
@@ -421,8 +426,7 @@ export function useOpenInAi(eng: AskEngine, conv: ConvRef | null, snap: Snapshot
     if (eng.session() !== moving.sid || eng.quiet()) { setMoving(null); onClose(); }
   }, [moving, snap, path, eng, onClose]);
   if (!aiServed) return undefined;
-  // The link names the computer by its current name (as the registry's hand-off and the AI page's lists do), so the page finds it.
-  const chat = conv && name ? { computer: computerHandle({ id: eng.slot.computer, name }), realm: conv.realm, sid: conv.sid } : null;
+  const chat = conv;
   if (!chat) return null;
   return () => {
     const passed = { yes: false };
@@ -440,12 +444,12 @@ export function ConvBody({ column, ...rest }: Omit<DockSessionProps, 'fallback'>
 // ---- header ----
 export interface HeaderProps {
   t: T; phone: boolean; onClose: () => void; realmName: string; realmColor?: RealmColor; computer: string; computerHref: string; server?: string;
-  eng: AskEngine | null; snap: Snapshot | null; agentUrl: string;
+  eng: AskEngine | null; snap: Snapshot | null;
   /** Open in AI: shows this conversation on the AI page and closes the dock. null: nothing to open yet (no conversation, or
    *  its first message is still on its way), so the button says why. Absent: this load serves no AI page, so no button. */
   openInAi?: (() => void) | null;
 }
-export function Header({ t, phone, onClose, realmName, realmColor, computer, computerHref, server, eng, snap, agentUrl, openInAi }: HeaderProps) {
+export function Header({ t, phone, onClose, realmName, realmColor, computer, computerHref, server, eng, snap, openInAi }: HeaderProps) {
   const [confirm, setConfirm] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
   // The target popover's links lead to a page: following one closes the popover (it would stay over the page it
@@ -454,14 +458,13 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   const [targetOpen, setTargetOpen] = useState(false);
   const termSheet = useTermSheet();
   const followed = () => { setTargetOpen(false); if (phone || termSheet) onClose(); };
-  const shut = () => setTargetOpen(false);
   const toPage = useToPage();
   const running = !!snap && C.running(C.current(snap.conv));
   // A first message that may have gone through (its Check lives only in this conversation) is asked about like a running task: the person's own
   // New conversation may still take it away, never silently.
   const unsure = !!eng && !!snap && typeof eng.holdsUnknownCreate === 'function' && eng.holdsUnknownCreate();
   const newWords = newAsk(running, unsure);
-  // A first message still on its way: New waits for it, saying why (a reset would drop it: C9).
+  // A first message still on its way: New waits for it, saying why (a reset would drop it).
   const inFlight = !!snap && !!eng && eng.newWaits();
   const onNew = () => { if (!eng) return; if (newWords) setConfirm(true); else eng.newConversation(); };
   const act = useAskActivity();
@@ -506,7 +509,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
       <dl className={s.targetFacts}>
         <dt>{t('ask.tRealm')}</dt><dd>{realmName}<span className={s.muted}>{t('ask.tRealmNote')}</span></dd>
         {computer && <><dt>{t('ask.tComputer')}</dt><dd>{computer} · {t(`ask.state.${state as 'running'}`)}{server && <span className={s.muted}>{server}</span>}{computerHref && toPage('computers', computerHref, t('ask.openComputer'), { variant: 'nav', onFollow: followed })}</dd></>}
-        <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{agentUrl && <Link href={agentUrl} variant="nav" target="_blank" rel="noopener noreferrer" iconEnd="external" onPress={shut}>{t('ask.openAgent')}</Link>}</dd>
+        <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{toPage('ai', aiLinks.agents, t('ask.openAgents'), { variant: 'nav', onFollow: followed })}</dd>
         <dt>{t('ask.tModel')}</dt><dd>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), { variant: 'nav', onFollow: followed })}</dd>
         <dt>{t('ask.tOwn')}</dt><dd>{t('ask.tOwnValue')}{toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), { variant: 'nav', onFollow: followed })}</dd>
       </dl>
@@ -672,18 +675,42 @@ export function RecentClear({ eng, snap, computer, t }: { eng: AskEngine; snap: 
 
 // ---- states ----
 /** A blocked view (exported for the New-while-sending test). */
-export function Blocked({ b, eng, computer, agentUrl, t }: { b: NonNullable<Snapshot['blocked']>; eng: AskEngine; computer: string; agentUrl: string; t: T }) {
+export function Blocked({ b, eng, computer, t }: { b: NonNullable<Snapshot['blocked']>; eng: AskEngine; computer: string; t: T }) {
   const title = t(b.key as 'ask.unsupported', { computer });
-  const agent = b.act === 'agent' && agentUrl ? <Link href={agentUrl} target="_blank" rel="noopener noreferrer" iconEnd="external">{t('ask.openAgent')}</Link> : null;
   // A hidden page gives no control at all, so the state draws no empty action row.
   const computersOn = usePageTarget('computers', computersLinks.list) !== null;
   const guideOn = usePageTarget('guide', guideLinks.section('ask')) !== null;
   const guide = guideOn ? <ToPageButton page="guide" path={guideLinks.section('ask')} label={t('ask.guideLink')} /> : undefined;
+  const topicsOn = usePageTarget('guide', guideLinks.section('topics')) !== null;
+  const other = b.other ? otherAccount(b.other, eng, computer, t) : null;
   // ErrorState's own body speaks of a network failure: each blocked view passes the body that fits its title.
-  if (b.key === 'ask.computerFailed') return <ErrorState size="sm" title={title} body={t('ask.blockedBody.failed')} secondary={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.openComputers')} /> : undefined} />;
-  if (b.key === 'ask.gone') return <EmptyState icon="info" size="sm" title={title} action={<NewConversation eng={eng} t={t} />} />;
-  if (b.act === 'retry') return <ErrorState size="sm" title={title} body={t(b.key === 'ask.accessRefused' ? 'ask.blockedBody.refused' : 'ask.blockedBody.retry')} onRetry={() => eng.open()} secondary={agent ?? guide} />;
-  return <EmptyState icon={b.tone === 'bad' ? 'error' : 'info'} size="sm" title={title} action={agent ?? undefined} secondary={guide} />;
+  if (!other && b.key === 'ask.computerFailed') return <ErrorState size="sm" title={title} body={t('ask.blockedBody.failed')} secondary={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.openComputers')} /> : undefined} />;
+  if (!other && b.key === 'ask.gone') return <EmptyState icon="info" size="sm" title={title} action={<NewConversation eng={eng} t={t} />} />;
+  if (!other && b.act === 'retry') return <ErrorState size="sm" title={title} body={t(b.key === 'ask.accessRefused' ? 'ask.blockedBody.refused' : 'ask.blockedBody.retry')} onRetry={() => eng.open()} secondary={guide} />;
+  // Another account's sign-in: its own words and action, and the Guide's entry about it.
+  const act = other ? other.act : null;
+  const action = act ? <Button busy={act.busy} onPress={act.press}>{act.kind === 'check' ? t('ask.other.check') : act.kind === 'replacing' ? t('ask.other.replacing') : act.kind === 'again' ? t('ask.other.again') : t('ask.other.replace')}</Button> : undefined;
+  // Chats of the other account are still open: the way on is a restart, which the Computers page offers.
+  const topics = other && b.other?.view === 'workRunning' && computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.openComputers')} />
+    : topicsOn ? <ToPageButton page="guide" path={guideLinks.section('topics')} label={t('ask.guideLink')} /> : undefined;
+  return <EmptyState icon={other ? other.icon : b.tone === 'bad' ? 'error' : 'info'} size="sm" title={other ? other.title : title} body={other ? other.body : undefined} action={action} secondary={other ? topics : guide} />;
+}
+
+/** The agent is signed in to another account: what is stored, whose computer this is, and the one action (logic OtherView).
+ *  Never the other account's name or address. Returns what the blocked view's one EmptyState draws. */
+function otherAccount(o: NonNullable<NonNullable<Snapshot['blocked']>['other']>, eng: AskEngine, computer: string, t: T) {
+  const title = t(`ask.other.${o.view}.title` as 'ask.other.old.title', { computer });
+  const words = t(`ask.other.${o.view}.body` as 'ask.other.old.body', { computer });
+  const whose = o.mine && (o.view === 'dead' || o.view === 'maybe' || o.view === 'notChecked' || o.view === 'live') ? `${t('ask.other.yours', { computer })} ` : '';
+  const why = o.view === 'failed' && o.why ? `${t(o.why as 'ask.other.why.key')} ` : '';
+  const body = `${whose}${why}${words}`;
+  const icon: 'info' | 'error' = o.view === 'dead' || o.view === 'maybe' || o.view === 'unsure' ? 'info' : 'error';
+  // An unknown outcome: only a status read is offered, never a second sign-in.
+  // Whose computer this is was not read: the same read again, and nothing is sent without it.
+  if (o.view === 'unsure' || o.view === 'ownerUnread') return { icon, title, body, act: { kind: 'check' as const, busy: false, press: () => eng.open() } };
+  const offered = L.offersReplace(o.view) || (o.view === 'failed' && o.again === true);
+  const kind = o.busy ? 'replacing' as const : o.view === 'failed' || o.view === 'notChecked' || o.view === 'workRunning' ? 'again' as const : 'replace' as const;
+  return { icon, title, body, act: offered ? { kind, busy: o.busy, press: () => eng.replaceLogin() } : null };
 }
 
 function Provisioning({ computer, t }: { computer: string; t: T }) {
@@ -717,10 +744,6 @@ export function StatusLine({ snap, t }: { snap: Snapshot; t: T }) {
       <span className={s.statusText}>{text}</span>
     </div>
   );
-}
-function duration(ms: number): string {
-  const sec = Math.max(0, Math.round(ms / 1000));
-  return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} m ${sec % 60} s`;
 }
 
 export function FirstUse({ computer, path, onPick, t }: { computer: string; path: string; onPick: (text: string) => void; t: T }) {

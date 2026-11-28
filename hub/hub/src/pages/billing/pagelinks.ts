@@ -3,15 +3,17 @@
 // path here.
 import { followPageLink, useGo, usePageLink } from '@kit';
 import { links as computersLinks } from '../computers/links';
+import { links as supportLinks } from '../support/links';
 import { links } from './links';
 
-export type Place = 'market' | 'computers';
+export type Place = 'market' | 'computers' | 'support';
 
 const HUB_PATH: Record<Place, string> = {
   // The Bare metal view of this page, never the old /market route: leaving /billing would drop the suspension the page
   // holds until its reads answer again.
   market: links.servers(),
   computers: computersLinks.servers,
+  support: supportLinks.list,
 };
 
 /** `open` goes to the page inside the Hub; null when this load does not serve it (nowhere to send the person). */

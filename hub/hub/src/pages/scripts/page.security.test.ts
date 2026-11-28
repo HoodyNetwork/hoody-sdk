@@ -85,27 +85,83 @@ describe('a test send that may have gone through', () => {
   it('a lost answer, then a fresh read, then a second press: refused; only Dismiss lets it go', async () => {
     const { bootFixtureCore, heldChanges, useLockedChange } = await import('@core');
     const { renderHook, act } = await import('@testing-library/react');
-    const { RUN_LOCK, runLockOptions, runReads, dismissRun } = await import('./data');
+    const { RUN_LOCK, runLockOptions, runReads } = await import('./data');
     bootFixtureCore({ rules: [] });
     let sent = 0;
     const lost = () => {
       sent += 1;
       return Promise.reject({ kind: 'pending' });
     };
-    const v = { compId: 'c1', exec: 1, method: 'POST', route: '/orders?token=abc', body: '{"secret":"x"}' };
+    const v = { compId: 'c1', exec: 1, path: 'default/1/orders.ts', method: 'POST', route: '/orders?token=abc', body: '{"secret":"x"}' };
     const first = renderHook(() => useLockedChange(lost, runReads, RUN_LOCK, runLockOptions));
     expect((await act(() => first.result.current.run(v))).outcome).toBe('pending');
     first.unmount();
-    // Core shows it by identity: no body, no token.
-    expect(heldChanges(RUN_LOCK).map((h) => h.identity)).toEqual([{ compId: 'c1', method: 'POST', route: '/orders', gen: 0 }]);
+    // Core shows it by identity: no body, no token; the script that sent it.
+    expect(heldChanges(RUN_LOCK).map((h) => h.identity)).toEqual([{ compId: 'c1', method: 'POST', route: '/orders', gen: 0, path: 'default/1/orders.ts' }]);
     const second = renderHook(() => useLockedChange(lost, runReads, RUN_LOCK, runLockOptions));
     // A fresh read (health, anything) frees nothing: no read can prove a request.
     expect(await act(() => second.result.current.readBack())).toBe(false);
     expect(await act(() => second.result.current.run(v))).toMatchObject({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
     expect(sent).toBe(1);
-    dismissRun({ compId: 'c1', exec: 1, method: 'POST', route: '/orders' });
+    // The warned Dismiss frees the shown hold in core (it stays freed after a reload).
+    const [shown] = second.result.current.held();
+    expect(await act(() => second.result.current.dismissOne(shown!.identity, { hold: shown!.hold }))).toBe(true);
+    expect(heldChanges(RUN_LOCK)).toHaveLength(0);
     await act(() => second.result.current.run(v));
     expect(sent).toBe(2);
+  });
+  it('a request an older build left held (its key, no script recorded) still refuses the same request, a custom address included, until its Dismiss', async () => {
+    const { bootFixtureCore, heldChanges, useLockedChange } = await import('@core');
+    const { renderHook, act } = await import('@testing-library/react');
+    const { RUN_LOCK, runLockOptions, runReads, runHeldFor } = await import('./data');
+    bootFixtureCore({ rules: [] });
+    let sent = 0;
+    const lost = () => { sent += 1; return Promise.reject({ kind: 'pending' }); };
+    // That build's lock: its key carried an in-memory count, 0 after every load, and no identity of its own (no script).
+    const older = { lockKey: (v: { compId: string; exec: number; method: string; route: string }) => ({ compId: v.compId, ...(v.exec !== 1 ? { exec: v.exec } : {}), method: v.method, route: v.route.split(/[?#]/)[0], gen: 0 }), lock: RUN_LOCK };
+    const v = { compId: 'c1', exec: 1, path: 'default/1/orders.ts', method: 'POST', route: '/orders/custom?x=1', body: '{"a":1}' };
+    const seeded = renderHook(() => useLockedChange(lost, runReads, RUN_LOCK, older));
+    expect((await act(() => seeded.result.current.run(v))).outcome).toBe('pending');
+    seeded.unmount();
+    expect(heldChanges(RUN_LOCK).map((h) => h.identity)).toEqual([{ compId: 'c1', method: 'POST', route: '/orders/custom', gen: 0 }]);
+    const now = renderHook(() => useLockedChange(lost, runReads, RUN_LOCK, runLockOptions));
+    expect(await act(() => now.result.current.run(v))).toMatchObject({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
+    expect(sent).toBe(1);
+    // Not at the script's own address, so the Test tab shows it for the request its form is about to send, with its Dismiss.
+    const script = { path: 'default/1/orders.ts', route: '/orders' };
+    expect(runHeldFor(now.result.current.held(), 'c1', 1, script)).toBeNull();
+    const shown = runHeldFor(now.result.current.held(), 'c1', 1, script, { method: 'POST', route: '/orders/custom' });
+    expect(shown).toMatchObject({ method: 'POST', route: '/orders/custom' });
+    expect(await act(() => now.result.current.dismissOne(shown!.identity, { hold: shown!.hold }))).toBe(true);
+    await act(() => now.result.current.run(v));
+    expect(sent).toBe(2);
+  });
+  it('a request an older build held under a later generation still refuses it after the generation-0 hold is dismissed', async () => {
+    const { bootFixtureCore, heldChanges, useLockedChange } = await import('@core');
+    const { renderHook, act } = await import('@testing-library/react');
+    const { RUN_LOCK, runLockOptions, runReads, runHeldFor, legacyRunHeld } = await import('./data');
+    bootFixtureCore({ rules: [] });
+    const lost = () => Promise.reject({ kind: 'pending' });
+    // That build's key at generation n (its in-memory count went up on each Dismiss).
+    const olderAt = (gen: number) => ({ lockKey: (v: { compId: string; method: string; route: string }) => ({ compId: v.compId, method: v.method, route: v.route.split(/[?#]/)[0], gen }), lock: RUN_LOCK });
+    const v = { compId: 'c1', exec: 1, path: 'default/1/orders.ts', method: 'POST', route: '/orders/custom', body: '{"a":1}' };
+    for (const gen of [0, 1]) {
+      const h = renderHook(() => useLockedChange(lost, runReads, RUN_LOCK, olderAt(gen)));
+      expect((await act(() => h.result.current.run(v))).outcome).toBe('pending');
+      h.unmount();
+    }
+    expect(heldChanges(RUN_LOCK)).toHaveLength(2);
+    const now = renderHook(() => useLockedChange(lost, runReads, RUN_LOCK, runLockOptions));
+    const g0 = now.result.current.held().find((r) => (r.identity as { gen: number }).gen === 0)!;
+    expect(await act(() => now.result.current.dismissOne(g0.identity, { hold: g0.hold }))).toBe(true);
+    // The generation-1 hold is still there: the live run refuses the same request (and shows that hold for it).
+    expect(legacyRunHeld(now.result.current.held(), v)).toBe(true);
+    expect(legacyRunHeld(now.result.current.held(), { ...v, route: '/orders/other' })).toBe(false);
+    expect(legacyRunHeld(now.result.current.held(), { ...v, method: 'GET' })).toBe(false);
+    expect(runHeldFor(now.result.current.held(), 'c1', 1, { path: v.path, route: '/orders' }, { method: 'POST', route: '/orders/custom' })).toMatchObject({ route: '/orders/custom' });
+    const g1 = now.result.current.held()[0]!;
+    expect(await act(() => now.result.current.dismissOne(g1.identity, { hold: g1.hold }))).toBe(true);
+    expect(legacyRunHeld(now.result.current.held(), v)).toBe(false);
   });
   it('the run lock has no read that could free it', async () => {
     const { sourceTable } = await import('./data');
@@ -129,7 +185,7 @@ describe('the n key and the row run toast', () => {
     expect(runToastFor('not_sent')).toEqual({ tone: 'info', key: 'run.failed' });
     expect(runToastFor('stale')).toEqual({ tone: 'info', key: 'run.failed' });
   });
-  it('a held second press is "still checking the earlier run", never "did not start" (C9)', async () => {
+  it('a held second press is "still checking the earlier run", never "did not start"', async () => {
     const { runToastFor } = await import('./logic');
     for (const code of ['READ_BACK_FIRST', 'BUSY']) expect(runToastFor('not_sent', code)).toEqual({ tone: 'unknown', key: 'run.checking' });
   });
@@ -176,8 +232,11 @@ describe('what a fresh read proves', () => {
   });
   it('a link is proven by the aliases list, and writes have no read proof', async () => {
     const p = await proves('aliasCreate');
-    const al = (c: string) => [[{ data: { aliases: [{ id: 'x', target_path: '/a', program: 'exec', index: 1, computer_id: c }] } }]];
-    expect(p({ compId: 'c1', target: '/a' }, [[{ data: { aliases: [] } }]])).toBeUndefined();
+    // The aliases read's own shape: tagged with the computer it asked, the API's {aliases, count} (a list that is not that
+    // computer's whole list proves nothing: logic.ts aliasListOf).
+    const al = (c: string) => [[{ forComputer: c, data: { aliases: [{ id: 'x', target_path: '/a', program: 'exec', index: 1, computer_id: c }], count: 1 } }]];
+    expect(p({ compId: 'c1', target: '/a' }, [[{ forComputer: 'c1', data: { aliases: [], count: 0 } }]])).toBeUndefined();
+    expect(p({ compId: 'c1', target: '/a' }, [[{ data: { aliases: [{ id: 'x', target_path: '/a', program: 'exec', index: 1, computer_id: 'c1' }], count: 1 } }]])).toBeUndefined();
     expect(p({ compId: 'c1', target: '/a' }, al('c2'))).toBeUndefined();
     expect(p({ compId: 'c1', target: '/a' }, al('c1'))).toBe('applied');
     const { sourceTable } = await import('./data');
@@ -189,7 +248,7 @@ describe('a named link is proven by its own name', () => {
   it('another link to the same script never proves a create that carried a name; the name rides the identity as `name`, never `alias`', async () => {
     const { sourceTable } = await import('./data');
     const c = sourceTable.changes as unknown as Record<string, { lockKey: (v: unknown) => unknown; identity?: (v: unknown) => unknown; input: (v: unknown) => { body: Record<string, unknown> }; proves: (id: unknown, a: unknown[][]) => string | undefined }>;
-    const row = (alias: string) => [[{ data: { aliases: [{ id: 'x', alias, target_path: '/a', program: 'exec', index: 1, computer_id: 'c1' }] } }]];
+    const row = (alias: string) => [[{ forComputer: 'c1', data: { aliases: [{ id: 'x', alias, target_path: '/a', program: 'exec', index: 1, computer_id: 'c1' }], count: 1 } }]];
     // The lock is the computer and address only (a second name cannot be sent while the first is out); the name is the held identity.
     expect(c.aliasCreate!.lockKey({ compId: 'c1', exec: 1, target: '/a', alias: 'mine-1' })).toEqual({ compId: 'c1', target: '/a' });
     expect(c.aliasCreate!.lockKey({ compId: 'c1', exec: 1, target: '/a', alias: 'other-2' })).toEqual({ compId: 'c1', target: '/a' });
@@ -212,11 +271,12 @@ describe('alias changes share core\'s alias lock', () => {
     const { sourceTable } = await import('./data');
     const c = sourceTable.changes as unknown as Record<string, { lock?: string; lockKey: (v: unknown) => unknown; identity?: (v: unknown) => unknown; proves: (id: unknown, a: unknown[][]) => string | undefined }>;
     expect(c.aliasState!.lock).toBe('proxy.alias');
-    expect(c.aliasRemove!.lockKey({ id: 'x' })).toEqual({ alias: 'x' });
-    const list = [[{ data: { aliases: [{ id: 'x', enabled: true }] } }]];
+    expect(c.aliasRemove!.lockKey({ id: 'x', compId: 'c1' })).toEqual({ alias: 'x' });
+    expect(c.aliasRemove!.identity!({ id: 'x', compId: 'c1' })).toEqual({ alias: 'x', compId: 'c1' });
+    const list = [[{ forComputer: 'c1', data: { aliases: [{ id: 'x', enabled: true }], count: 1 } }]];
     expect(c.aliasState!.proves(c.aliasState!.identity!({ id: 'x', enabled: true }), list)).toBe('applied');
     expect(c.aliasState!.proves(c.aliasState!.identity!({ id: 'x', enabled: false }), list)).toBeUndefined();
-    expect(c.aliasRemove!.proves({ alias: 'x' }, [[{ data: { aliases: [{ id: 'y' }] } }]])).toBe('applied');
+    expect(c.aliasRemove!.proves({ alias: 'x', compId: 'c1' }, [[{ forComputer: 'c1', data: { aliases: [{ id: 'y' }], count: 1 } }]])).toBe('applied');
   });
 });
 
@@ -224,13 +284,13 @@ describe('alias proofs read only their own change identity', () => {
   it('a pending create never reads as a remove that happened, nor a state change', async () => {
     const { sourceTable } = await import('./data');
     const c = sourceTable.changes as unknown as Record<string, { proves: (id: unknown, a: unknown[][]) => string | undefined }>;
-    const empty = [[{ data: { aliases: [{ id: 'other' }] } }]];
+    const empty = [[{ forComputer: 'c1', data: { aliases: [{ id: 'other' }], count: 1 } }]];
     const create = { compId: 'c1', target: '/a' };
     expect(c.aliasRemove!.proves(create, empty)).toBeUndefined();
     expect(c.aliasState!.proves(create, empty)).toBeUndefined();
-    expect(c.aliasRemove!.proves({ alias: 'x', enabled: true }, empty)).toBeUndefined();
+    expect(c.aliasRemove!.proves({ alias: 'x', compId: 'c1', enabled: true }, empty)).toBeUndefined();
     expect(c.aliasCreate!.proves({ alias: 'x' }, empty)).toBeUndefined();
-    expect(c.aliasRemove!.proves({ alias: 'x' }, empty)).toBe('applied');
+    expect(c.aliasRemove!.proves({ alias: 'x', compId: 'c1' }, empty)).toBe('applied');
   });
 });
 

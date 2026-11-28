@@ -5,7 +5,7 @@
 // (the kind of hardware, virtual machines).
 import { LEGAL, PLAN_REALMS, type commerceRules } from '@core';
 import { formatStorage } from '@kit/pure';
-import { priceShort, type CompareCell, type Comparison, type PlanCard } from './logic';
+import { cardTerm, cardTermLines, priceShort, rowKeepsCents, termOffer, type CompareCell, type Comparison, type PlanCard } from './logic';
 import type { BareFacts, Span } from './plans-next';
 import type { PlanRegion, PlanRegions } from './plans-regions';
 import { money } from './servers/logic';
@@ -16,12 +16,22 @@ type FactId = commerceRules.PlanFactId;
 /** A row of the table: the price, a catalogue fact, or one of the rows only the website words. */
 export type CmpRowId = 'price' | FactId | 'hardware' | 'regions' | 'realms' | 'vms';
 
-/** One column's answer in one row. `none` says which it is in words: not included, or not listed (no live value). */
+/** The sentence a plan's value shows on hover or focus: its key, with the value it is about as `{{speed}}` (a string,
+ *  or a sentence the page words first). */
+export interface CmpTip {
+  k: Key;
+  speed: string | Word;
+}
+
+/** One column's answer in one row. `none` says which it is in words: not included, or not listed (no live value). A
+ *  value may carry a tip: Disk the plan's disk speed, Network what its speed means. */
 export type CmpCell =
-  | { kind: 'text'; text: string }
-  | { kind: 'word'; word: Word }
+  | { kind: 'text'; text: string; tip?: CmpTip }
+  | { kind: 'word'; word: Word; tip?: CmpTip }
   | { kind: 'ai'; tier: AiTier | null; mult: number | null }
   | { kind: 'regions'; regions: readonly PlanRegion[] }
+  /** A price with its lines under it (how the term is billed, what it saves): each a whole sentence or a standalone offer. */
+  | { kind: 'priced'; word: Word; notes: Word[] }
   | { kind: 'none'; why: 'notIncluded' | 'notListed' };
 
 export interface CmpColumn {
@@ -51,6 +61,22 @@ export interface CmpInput {
   /** Where each paid shared plan can run now, by the plan column's id (plans-regions.ts: the API's list per plan). A
    *  plan with no entry is unknown: no location is named on a guess. */
   regions: Readonly<Record<string, PlanRegions>>;
+  /** The billing term the Plans view shows (months); null or absent: each plan's shortest term. */
+  term?: number | null;
+}
+
+/** One plan's price cell for the term shown: its per-month figure for that term (the API's), how the term is billed
+ *  and what it saves; a plan that does not sell the term shows its own shortest one and says it is sold only so. A plan
+ *  with no term read keeps its monthly price. */
+export function priceCell(p: PlanCard, term: number | null, keepCents = false): CmpCell {
+  const ct = cardTerm(p, term);
+  if (!ct) return p.priceCents === null ? NOT_LISTED : word('plans.cmp.price', { price: priceShort(p.priceCents, keepCents) });
+  // The cards' words in the cards' order: the price, how the term is billed (in the term's own name), then the offer.
+  const lines = cardTermLines(ct, term);
+  const offer = lines.save ? termOffer(ct.term) : null;
+  const notes = [ct.term.termMonths === 1 && !ct.only && !ct.fallback ? null : lines.note, offer].filter((x): x is Word => x !== null);
+  const main: Word = { k: 'plans.cmp.price', v: { price: priceShort(ct.term.effectiveCentsPerMonth, keepCents) } };
+  return notes.length ? { kind: 'priced', word: main, notes } : { kind: 'word', word: main };
 }
 
 /** One plan's Locations cell: its locations with room; else the words for still reading, not readable, or all full. */
@@ -69,7 +95,8 @@ const NOT_INCLUDED: CmpCell = { kind: 'none', why: 'notIncluded' };
 const spanText = ([a, b]: Span, f: (n: number) => string): string => (a === b ? f(a) : `${f(a)}–${f(b)}`);
 
 /** The catalogue facts in the table's order, before and after the two rows about hardware and regions. Every fact id
- *  has a place (the record is exhaustive, so a new fact in core fails to compile here until it is placed). */
+ *  has a place (the record is exhaustive, so a new fact in core fails to compile here until it is placed). Disk speed
+ *  is no row of its own while the catalogue has a Disk row: each plan's speed is the tip of its Disk value. */
 const FACT_PLACE: Record<FactId, { at: 'top' | 'bottom'; n: number }> = {
   computers: { at: 'top', n: 0 },
   cores: { at: 'top', n: 1 },
@@ -135,6 +162,12 @@ function planRealms(p: PlanCard): CmpCell {
 
 const hasValue = (c: CmpCell): boolean => c.kind !== 'none';
 
+/** A plan's value with its tip; a dash or a cell of another kind stays as it is. */
+const withTip = (c: CmpCell, tip: CmpTip | null): CmpCell => (tip && (c.kind === 'text' || c.kind === 'word') ? { ...c, tip } : c);
+
+/** A catalogue value as the tip's `{{speed}}`; null for a dash. */
+const speedOf = (c: CompareCell | undefined): string | Word | null => (c && c.kind === 'value' ? c.value : null);
+
 /** An AI allowance's multiple as the page draws it: the catalogue's multiple; without one, the Free tier's is 1 by
  *  definition (every multiple is of Free's allowance) and any other tier has none (its tier alone, no scale). */
 export const aiMultiple = (tier: AiTier | null, mult: number | null): number | null => mult ?? (tier === 'free' ? 1 : null);
@@ -158,20 +191,43 @@ export function aiScale(cells: readonly (CmpCell | CompareCell | undefined)[]): 
  * them), and the rows the website words. A fact row is drawn when the catalogue has it or when Bare metal has a live
  * value for it; the AI row always is.
  */
-export function compareTable({ cmp, bare, regions }: CmpInput): CmpTable {
+export function compareTable({ cmp, bare, regions, term = null }: CmpInput): CmpTable {
   const plans: readonly PlanCard[] = cmp?.plans ?? [];
   const columns: CmpColumn[] = [
     ...plans.map((p): CmpColumn => ({ id: `plan:${p.id}`, kind: 'plan', title: p.title })),
     { id: 'bare', kind: 'bare', title: '' },
   ];
   const across = (plan: (p: PlanCard, i: number) => CmpCell, last: CmpCell): CmpCell[] => [...plans.map(plan), last];
+  // One precision for the row of prices, the cards' own (PlansSection keepCents): cents on every plan when any figure of any
+  // term has them, so the table neither disagrees with the cards nor changes precision when the term does.
+  const keep = rowKeepsCents(plans.flatMap((p) => [p.priceCents, ...p.terms.map((x) => x.effectiveCentsPerMonth)]));
 
   const catalogue = new Map((cmp?.groups ?? []).flatMap((g) => g.rows).map((r) => [r.id, r] as const));
+  const io = catalogue.get('io');
+  // A plan's tip in a row: Disk names the plan's disk speed (when the catalogue gives one), Network says its speed is
+  // an upper bound and where a guaranteed one is. Bare metal's column has none.
+  const tipOf = (id: FactId, own: CompareCell | undefined, i: number): CmpTip | null => {
+    if (id === 'disk') {
+      const speed = speedOf(io?.cells[i]);
+      return speed === null ? null : { k: 'plans.cmp.diskTip', speed };
+    }
+    if (id === 'net') {
+      const speed = speedOf(own);
+      return speed === null ? null : { k: 'plans.cmp.netTip', speed };
+    }
+    return null;
+  };
   const factRow = (id: FactId): CmpRow | null => {
     const own = catalogue.get(id);
+    // Disk speed shows as the Disk values' tip; only a catalogue without a Disk row keeps it as a row.
+    if (id === 'io' && catalogue.has('disk')) return null;
     const last = bareFact(id, bare);
     if (!own && id !== 'ai' && !(hasValue(last) && last.kind === 'text')) return null;
-    return { id, label: id === 'ai' ? 'plans.aiLabel' : (own?.label ?? FACT_LABEL[id]), cells: across((_p, i) => fromCompare(own?.cells[i]), last) };
+    return {
+      id,
+      label: id === 'ai' ? 'plans.aiLabel' : (own?.label ?? FACT_LABEL[id]),
+      cells: across((_p, i) => withTip(fromCompare(own?.cells[i]), tipOf(id, own?.cells[i], i)), last),
+    };
   };
   const facts = (at: 'top' | 'bottom'): CmpRow[] =>
     (Object.keys(FACT_PLACE) as FactId[])
@@ -184,7 +240,7 @@ export function compareTable({ cmp, bare, regions }: CmpInput): CmpTable {
     id: 'price',
     label: 'col.price',
     cells: across(
-      (p) => (p.priceCents === null ? NOT_LISTED : word('plans.cmp.price', { price: priceShort(p.priceCents) })),
+      (p) => priceCell(p, term, keep),
       bare ? word('plans.cmp.priceFrom', { price: money(bare.fromCents) }) : NOT_LISTED,
     ),
   };
@@ -212,7 +268,10 @@ export const compareMinWidth = (columns: number): number => CMP_LABEL_MIN + colu
 
 /** The plans on sale as "name is price a month" facts for the page to word; a plan without a title or a price is left out. */
 export function planPrices(cmp: Comparison | null): { plan: string; price: string }[] {
-  return (cmp?.plans ?? []).filter((p) => p.title && p.priceCents !== null).map((p) => ({ plan: p.title, price: priceShort(p.priceCents) }));
+  // The lowest per-month figure the plan is sold at (the API's effective_cents_per_month of its terms; the monthly price
+  // when no term is read): "from", whatever term that is.
+  const from = (p: PlanCard): number | null => (p.terms.length ? Math.min(...p.terms.map((x) => x.effectiveCentsPerMonth)) : p.priceCents);
+  return (cmp?.plans ?? []).filter((p) => p.title && from(p) !== null).map((p) => ({ plan: p.title, price: priceShort(from(p)) }));
 }
 
 /** The site's pages the lower sections link to. Absolute https only (the kit Link opens them in a new tab). */

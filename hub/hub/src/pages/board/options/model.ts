@@ -91,7 +91,7 @@ export interface Panel {
   readonly opens?: readonly OpensView[];
   /** The Opens block's fields per view name. */
   readonly opensFields?: Readonly<Record<string, readonly OpensField[]>>;
-  /** Terminal and agent: the live preview under the header. */
+  /** Terminal: the live preview under the header. */
   readonly preview?: boolean;
   readonly sections: readonly Section[];
 }
@@ -108,19 +108,17 @@ const has = (p: Params, id: string) => p[id] !== undefined;
 const sideways = (p: Params) => !has(p, 'panel-position') || p['panel-position'] === 'left' || p['panel-position'] === 'right';
 const upright = (p: Params) => !has(p, 'panel-position') || p['panel-position'] === 'top' || p['panel-position'] === 'bottom';
 
-/** Terminal sections, shared by agent (agent drops Session and the toolbar row). */
-function terminalSections(agent: boolean): Section[] {
+/** The terminal's sections. */
+function terminalSections(): Section[] {
   const side = (row: Row): Row => (row.id === 'panel' ? row : ({ ...row, needs: 'panel' } as Row));
   return [
-    ...(agent
-      ? []
-      : [{ id: 'session', rows: [
-          { kind: 'text', id: 'cwd', key: 'term.cwd', mono: true, start: true, placeholder: 'term.cwd.placeholder' },
-          { kind: 'tri', id: 'readonly', key: 'term.readonly' },
-        ] satisfies Row[] }]),
+    { id: 'session', rows: [
+      { kind: 'text', id: 'cwd', key: 'term.cwd', mono: true, start: true, placeholder: 'term.cwd.placeholder' },
+      { kind: 'tri', id: 'readonly', key: 'term.readonly' },
+    ] satisfies Row[] },
     { id: 'window', rows: [
       { kind: 'text', id: 'title', key: 'term.title' },
-      ...(agent ? [] : [{ kind: 'switch', id: 'hide-toolbar', key: 'term.toolbar', defaultOn: false, write: false } satisfies Row]),
+      { kind: 'switch', id: 'hide-toolbar', key: 'term.toolbar', defaultOn: false, write: false } satisfies Row,
     ] },
     { id: 'text', rows: [
       { kind: 'int', id: 'fontSize', key: 'term.fontSize', unit: 'unit.px' },
@@ -172,8 +170,7 @@ function terminalSections(agent: boolean): Section[] {
 const tri = (id: string, key: string): Row => ({ kind: 'tri', id, key });
 
 export const PANELS: Readonly<Record<TileProgram, Panel>> = {
-  terminal: { preview: true, sections: terminalSections(false) },
-  agent: { preview: true, sections: terminalSections(true) },
+  terminal: { preview: true, sections: terminalSections() },
   display: {
     sections: [
       { id: 'quality', rows: [{ kind: 'quality', id: 'encoding', ids: ['encoding', 'video', 'bandwidth_limit', 'quality_mode', 'quality'], key: 'display.quality' }] },

@@ -37,7 +37,7 @@ for (const theme of ['light', 'dark'] as const) {
       const add = rules.getByRole('button', { name: strings.add, exact: true });
       if (await add.count()) await add.first().click();
       else {
-        await rules.getByRole('button', { name: kitStrings['action.more'] }).first().click();
+        await rules.getByRole('button', { name: kitStrings['action.more'], exact: true }).click();
         await page.getByRole('menuitem', { name: strings.add }).click();
       }
       const dlg = page.getByRole('dialog', { name: strings['dlg.addTitle'] });

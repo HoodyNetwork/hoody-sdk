@@ -40,7 +40,6 @@ vi.mock('@core', async (orig) => {
     capture: () => ({ account: 'acct1', target: target(), gen: 1 }),
     useCore: () => ({ target: target(), account: 'acct1' }),
     signInOffered: () => w.offered,
-    agentBaseFor: () => 'https://agent.example/',
     signInAgent: async () => { w.order.push('signIn'); return w.signIn(); },
     checkAgentLogin: async () => { w.order.push('check'); return w.check(); },
     refreshFresh: async () => { w.order.push('reread'); return w.reread ? w.reread() : ready(); },
@@ -107,7 +106,7 @@ describe('the box', () => {
     render(<Harness start={signedOut()} />);
     await userEvent.click(screen.getByRole('checkbox'));
     expect(text()).toContain('Sign it in yourself in the Agent app, or use Write the code myself.');
-    expect(screen.getByRole('link', { name: /Open the Agent app/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Write it for me' })).toBeDisabled();
     expect(w.order).toEqual([]);
   });
@@ -205,10 +204,10 @@ describe('the press', () => {
     };
     render(<Harness start={signedOut()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
-    // The page's newer status wins over the proof's words: the other-account note and its way out.
+    // The page's newer status wins over the proof's words: the other-account note (no link to the Agent app).
     await waitFor(() => expect(text()).toContain('The agent on atlas is signed in to a different Hoody account'));
     expect(text()).not.toContain('is signed in to your account');
-    expect(screen.getByRole('link', { name: /Open the Agent app/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByRole('button', { name: 'Write it for me' })).toBeDisabled();
     expect(w.order).toEqual(['signIn', 'reread']);
@@ -223,7 +222,7 @@ describe('the press', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(text()).not.toMatch(/wasn't signed in|is signed in to your account/);
     expect(w.order).toEqual(['signIn']);
-    // C9: no second sign-in after an unknown outcome, by the button or the press itself.
+    // No second sign-in after an unknown outcome, by the button or the press itself.
     expect(screen.getByRole('button', { name: 'Write it for me' })).toBeDisabled();
     await act(async () => { await w.state!.press(); });
     expect(w.order).toEqual(['signIn']);
@@ -524,7 +523,7 @@ describe('the press', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
     await waitFor(() => expect(text()).toContain(words));
     expect(!!screen.queryByRole('button', { name: 'Try again' })).toBe(retry);
-    expect(screen.getByRole('link', { name: /Open the Agent app/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
     expect(w.order).toEqual(['signIn']);
   });
 
@@ -640,7 +639,7 @@ describe('the press', () => {
 
   it.each([
     ['shared', "You're using shared access."],
-    ['admin', "An administrator account can't sign agents in from the Hub."],
+    ['admin', "This account can't sign agents in from the Hub."],
     ['otherAccount', 'is signed in to a different Hoody account'],
   ])('not allowed %s: says so, no box, no ask', async (reason, words) => {
     w.signIn = async () => ({ kind: 'notAllowed', reason });

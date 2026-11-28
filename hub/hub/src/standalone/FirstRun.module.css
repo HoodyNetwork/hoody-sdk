@@ -1,17 +1,35 @@
-/* The standalone Hub's sign-in card (Card.tsx): the card (kit CutFrame, --hx-card inside) and the line under it, one
-   column on the page ground, centred while they fit and starting at the top padding when they do not; the page
-   scrolls, nothing is fixed and the card has no scrollbar of its own. At most --auth-card-w wide. The bands sit directly on
-   the card ground: the kit's warn band fill is see-through. The screen is its own stacking context: the backdrop
-   (HGrid.module.css) is drawn over its ground and under everything else in it. */
+/* The standalone Hub's sign-in screens (Card.tsx), drawn like the sign-in page a Hoody serves: the Hoody logo on the
+   page ground, the card under it (kit CutFrame, --hx-card inside, at most --auth-card-w), a quiet line under the card
+   on a page opened as a file, the light / dark switch at the page's top end and the Hoody bar fixed to the window's
+   bottom edge (SiteBar.tsx). The column is centred while it fits and starts at the top padding when it does not; the
+   page scrolls and the card has no scrollbar of its own. The bands sit directly on the card ground: the kit's warn
+   band fill is see-through. The screen is its own stacking context: the backdrop (HGrid.module.css) is drawn over its
+   ground and under everything else in it.
+   The block padding (56 px) keeps the card clear of the switch above and the bar below (45 px). */
 .screen {
   position: relative;
   isolation: isolate;
   display: grid;
   place-items: center;
   min-block-size: 100vh;
-  padding: var(--sp-6) var(--sp-4);
+  padding: calc(var(--sp-9) + var(--sp-2)) var(--sp-4);
+  padding-block-end: calc(var(--sp-9) + var(--sp-2) + env(safe-area-inset-bottom));
   background: var(--hx-bg);
   container-type: inline-size;
+}
+
+/* The language button and the light / dark switch (ThemeSwitch.tsx), one group at the page's top end (top left in a
+   right-to-left language); it scrolls away with the page and never lies over the logo or the card (the page's top
+   padding is its room). Both are quiet kit buttons of the control height. */
+.top {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 .column {
@@ -23,37 +41,232 @@
   max-inline-size: var(--auth-card-w);
 }
 
-.frame {
-  inline-size: 100%;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--sp-4);
-  padding: var(--sp-6);
-  background: var(--hx-card);
-}
-
-/* A narrow page (the kit's 600 px content breakpoint): less padding inside the card. */
-@container (inline-size < 600px) {
-  .card {
-    padding: var(--sp-4);
-  }
-}
-
-/* The kit BrandMark's wrapper: centred; the mark and words are the kit's. */
+/* The kit BrandMark's wrapper: centred above the card, on the page ground; the mark and word are the kit's. */
 .brand {
   display: flex;
   justify-content: center;
   margin: 0;
+  margin-block-end: var(--sp-1);
+}
+
+.frame {
+  inline-size: 100%;
+}
+
+/* The card is its parts edge to edge: the tabs, the face, the base and the foot each bring their own padding. */
+.card {
+  --card-pad: var(--sp-6);
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--hx-card);
+}
+
+/* The bar's room under the card grows as the bar stacks (FirstRun.module.css, the bar): to a tablet's width two rows
+   (the links, then the company line), on a phone three (two rows of links, then the company line); plus the card's
+   own gap under it. A window too low for the bar keeps the plain padding (the bar is left out there). */
+@media (width <= 768px) and (height >= 480px) {
+  .screen {
+    padding-block-end: calc(2 * var(--hit-narrow) + var(--sp-px) + var(--sp-6) + env(safe-area-inset-bottom));
+  }
+
+  /* Focus never lands under the fixed bar (WCAG 2.4.11): the document scroller keeps the bar's rows clear when a
+     control scrolls into view. Only on the page this screen is on. */
+  :global(html):has(.screen) {
+    scroll-padding-block-end: calc(2 * var(--hit-narrow) + var(--sp-px) + env(safe-area-inset-bottom));
+  }
+}
+
+/* A phone: the column starts under the top padding instead of being centred, so the logo keeps its
+   place from screen to screen; every target in the card is at least 44 px, whatever the pointer. */
+@media (width <= 600px) {
+  .screen {
+    /* Thumb-size fields and icon toggles, whatever the pointer: they read --ctl-h (and its alias, which resolves where it
+       is declared, so it is restated, as ListDetailPage's narrow footer does) and --icon-hit. Buttons keep the kit's
+       --btn-h tokens; the card's buttons grow through .hit below. */
+    --ctl-h: var(--hit-narrow);
+    --ctl-h-md: var(--ctl-h);
+    --icon-hit: var(--hit-narrow);
+
+    align-items: start;
+  }
+
+  /* Every Button and LinkButton on the first-run screens (primaries, providers, retries, the open-a-page links): 44 px
+     high on a phone with any pointer. */
+  .hit {
+    min-block-size: var(--hit-narrow);
+  }
+
+  .tab {
+    min-block-size: var(--hit-narrow);
+  }
+
+  /* "Other ways to sign in": the kit fold's trigger, a whole-row target. */
+  .otherDisclosure button[slot="trigger"] {
+    min-block-size: var(--hit-narrow);
+  }
+
+  .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--hit-narrow);
+    min-inline-size: var(--hit-narrow);
+  }
+
+  /* Generate on the Password label row: the 44 px target grows 12 px over and under its 20 px line, and the negative
+     margins give it back, so the label sits as close to its field as Email's and Confirm's do. */
+  .labelAction {
+    margin-block: calc(-1 * var(--sp-3));
+  }
+
+  /* Terms and Privacy Policy stay words in their sentence: the press area grows 14 px above and below (44 px with the
+     line) and 4 px at each side, and the negative margins keep the sentence's own spacing and line height. */
+  .legal a {
+    display: inline-block;
+    margin: calc(-1 * (var(--sp-3) + var(--sp-half))) calc(-1 * var(--sp-1));
+    padding: calc(var(--sp-3) + var(--sp-half)) var(--sp-1);
+  }
+}
+
+@media (width <= 600px) and (height >= 480px) {
+  .screen {
+    padding-block-end: calc(3 * var(--hit-narrow) + var(--sp-px) + var(--sp-7) + env(safe-area-inset-bottom));
+  }
+
+  :global(html):has(.screen) {
+    scroll-padding-block-end: calc(3 * var(--hit-narrow) + var(--sp-px) + env(safe-area-inset-bottom));
+  }
+}
+
+/* The two tabs that head the card: the state shown is plain text on the card face, the other a button on a grey
+   plate with the card's line under it and between the two. */
+.tabs {
+  display: flex;
+}
+
+.tab {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-mono);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.tabOther {
+  border-block-end: 1px solid var(--hx-panel-line);
+  background: var(--hx-btn-plate);
+  color: var(--hx-muted);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.tabOther:first-child {
+  border-inline-end: 1px solid var(--hx-panel-line);
+}
+
+.tabOther:last-child {
+  border-inline-start: 1px solid var(--hx-panel-line);
+}
+
+.tabOther[data-hovered] {
+  background: var(--hx-btn-plate-hover);
+  color: var(--hx-ink);
+}
+
+.tabOther[data-pressed] {
+  background: var(--hx-btn-plate-press);
+  color: var(--hx-ink);
+}
+
+.tabOther[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+@media (forced-colors: active) {
+  .tabOther {
+    border-color: CanvasText;
+  }
+
+  .tabOther[data-focus-visible] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Arabic joins its letters: no capitals and no tracking there (the tracking tokens are already normal). */
+.tab:lang(ar) {
+  text-transform: none;
+}
+
+/* The face: the title row, the lead, the state's body. */
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-4);
+  padding: var(--card-pad);
 }
 
 .title {
   margin: 0;
   font: var(--t-title);
-  text-align: center;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+/* The language button takes the look of the light / dark switch beside it (the kit's frameless icon button): no plate,
+   line or cut at rest, the plate's fill under the pointer, the same height. Only the kit button's own plate values are
+   set; the button is the kit's. */
+.top .languageButton {
+  --plate: transparent;
+  --plate-line: transparent;
+  --plate-cut: 0px;
+
+  block-size: max(var(--plate-h), var(--icon-hit));
+  padding-inline: var(--sp-2);
+  color: var(--hx-muted);
+}
+
+.top .languageButton[data-hovered] {
+  --plate: var(--hx-btn-plate);
+
+  color: var(--hx-ink);
+}
+
+.top .languageButton:is([data-pressed], [aria-expanded='true']) {
+  --plate: var(--hx-btn-plate-hover);
+
+  color: var(--hx-ink);
+}
+
+/* The flag and the short code on the language button. */
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* "Welcome back. Sign in to your Hoody account.": close under the title. */
+.lead {
+  margin: 0;
+  margin-block-start: calc(-1 * var(--sp-2));
+  color: var(--hx-muted);
 }
 
 .text {
@@ -61,7 +274,8 @@
   color: var(--hx-muted);
 }
 
-/* "By creating an account, you agree to our Terms and Privacy Policy." under Create account (Signup.tsx). */
+/* "By continuing, you agree to our Terms and Privacy Policy." under the provider buttons, and "By creating an
+   account, …" under Create account (Signup.tsx). */
 .legal {
   margin: 0;
   color: var(--hx-muted);
@@ -70,9 +284,20 @@
   text-wrap: balance;
 }
 
-/* A link's name ("Privacy Policy") stays on one line: the sentence breaks between words around it. */
+/* A link's name ("Privacy Policy") stays on one line: the sentence breaks between words around it. Drawn as on
+   Hoody's own sign-in page: the ink at 600 with a faint underline that turns full under the pointer (the kit's text
+   action look), not the kit Link's blue. */
 .legal a {
+  color: var(--hx-do-text);
+  font-weight: var(--fw-semibold);
+  text-decoration-color: var(--hx-do-line);
+  text-decoration-thickness: var(--bw);
   white-space: nowrap;
+}
+
+.legal a[data-hovered],
+.legal a[data-focus-visible] {
+  text-decoration-color: currentcolor;
 }
 
 /* Text actions on their own row (Back to sign in, Start again, Cancel), wrapping on a narrow screen. */
@@ -83,27 +308,83 @@
   gap: var(--sp-2) var(--sp-4);
 }
 
+/* A note in ink under a sign-up field: "Passwords match" under Confirm, "Generated and filled in
+   both fields…" under the meter. Ink, not green or blue: the words say it. */
+.inkNote {
+  display: block;
+  margin-block-start: calc(var(--sp-2) - var(--sp-half));
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
+/* "Have a referral code?" on its own line under Confirm, at the end (where the served page also has "Choose a server
+   location" at the start). */
+.formLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2) var(--sp-4);
+}
+
 /* "Forgot password?" under Sign in, at the end. */
 .end {
   display: flex;
   justify-content: flex-end;
 }
 
-/* Under a line: the provider buttons (when Hoody offers any), then, on the sign-in card, one closed fold "Other ways
-   to sign in". */
-.others {
+/* The base: the other ways in, on a grey ground from a hairline to the card's end (the frame clips the cut corner).
+   A provider button here is a plate in the card's colour (a grey plate would not show on the grey). */
+.base {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  padding-block-start: var(--sp-4);
-  border-block-start: 1px solid var(--hx-line);
+  padding: var(--card-pad);
+  padding-block-end: var(--sp-4);
+  border-block-start: 1px solid var(--hx-panel-line);
+  background: var(--hx-btn-plate);
 }
 
-/* "Continue with GitHub" / "Continue with Google", one under the other (ProviderWays.tsx). */
+/* "or": a chip on the base's top line, above the provider buttons. */
+.or {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+.or > span {
+  display: flex;
+  align-items: center;
+  block-size: var(--sp-5);
+  margin-block-start: calc(-1 * var(--sp-3) + var(--sp-px));
+  padding: 0 calc(var(--sp-2) + var(--sp-half));
+  border: 1px solid var(--hx-panel-line);
+  background: var(--hx-card);
+  color: var(--hx-muted);
+  font: var(--t-label);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.or > span:lang(ar) {
+  text-transform: none;
+}
+
+/* "Continue with GitHub" / "Continue with Google", one under the other (ProviderWays.tsx). On the base the resting
+   plate is the card's colour; under the pointer it is the kit's own. */
 .providers {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+}
+
+.base .providers {
+  --hx-btn-plate: var(--hx-card);
 }
 
 .otherWay {
@@ -119,16 +400,228 @@
   gap: var(--sp-4);
 }
 
-/* A page opened as a file: one quiet line at the foot of the card. */
+/* The line to the card's other state ("Don't have an account? Sign up"): last in the card, edge to edge under a
+   hairline, on the base's ground. */
+.foot {
+  margin: 0;
+  padding: var(--sp-4) var(--card-pad);
+  border-block-start: 1px solid var(--hx-line);
+  background: var(--hx-btn-plate);
+  color: var(--hx-muted);
+  text-align: center;
+}
+
+/* Without a base the foot's own line is the card's line: it starts the grey ground. */
+.face + .foot {
+  border-block-start-color: var(--hx-panel-line);
+}
+
+/* A narrow page (the kit's 600 px content breakpoint): less padding inside the card. After the face, base and foot
+   rules, so these win over their padding shorthands. On a phone
+   the face is 18 px at the sides, 24 px above and 22 px below. */
+@container (inline-size < 600px) {
+  .card {
+    --card-pad: var(--sp-4);
+  }
+
+  .face {
+    padding-block: var(--sp-6) calc(var(--sp-5) + var(--sp-half));
+    padding-inline: calc(var(--sp-4) + var(--sp-half));
+  }
+
+  .base,
+  .foot {
+    padding-inline: calc(var(--sp-4) + var(--sp-half));
+  }
+}
+
+/* A page opened as a file: one quiet line under the card. */
 .note {
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
+  text-align: center;
 }
 
-/* "New to Hoody? Create an account", under the card. */
-.below {
+/* ── The Hoody bar (SiteBar.tsx): fixed to the window's bottom edge; the links centred on the window, the company
+   line at the end; too narrow for both, the row scrolls sideways (never wraps). ── */
+.bar {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: calc(var(--sp-8) + var(--sp-1) + var(--sp-px));
+  padding: 0 var(--sp-4) env(safe-area-inset-bottom);
+  border-block-start: 1px solid var(--hx-line-strong);
+  background: var(--hx-bg);
+  overflow-x: auto;
+  scroll-padding-inline: var(--sp-4);
+  scrollbar-width: none;
+}
+
+.bar::-webkit-scrollbar {
+  display: none;
+}
+
+.barLinks {
+  display: flex;
+  grid-column: 2;
+  gap: var(--sp-1);
+}
+
+.barLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--sp-8) + var(--sp-1));
+  padding: 0 calc(var(--sp-3) + var(--sp-half));
+  color: var(--hx-ink);
+  font: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.barLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.barLink[aria-current="page"] {
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.barLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.company {
+  grid-column: 3;
+  justify-self: end;
   margin: 0;
   color: var(--hx-muted);
-  text-align: center;
+  font: var(--t-label);
+  letter-spacing: var(--tracking-caps);
+  white-space: nowrap;
+}
+
+.companyLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.companyLink:hover {
+  color: var(--hx-ink);
+}
+
+.companyLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Up to a tablet's width the bar stacks: the links centred on their own row (wrapping when they
+   must), the company line centred under them; nothing scrolls sideways. The page's bottom padding grows with the bar
+   (.screen below), so the bar never lies over the card. */
+@media (width <= 768px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow-x: visible;
+  }
+
+  .barLinks {
+    grid-column: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* A wrapping row whose gap stands for the space between the name and the link (a flex row drops that space). */
+  .company {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    column-gap: var(--sp-2);
+    min-block-size: var(--hit-narrow);
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+/* A phone (to 600 px): the six links are two even rows of three cells edge to edge, each a 44 px target; the company
+   line is centred under them with its own 16 px gutter. */
+@media (width <= 600px) {
+  .bar {
+    padding-inline: 0;
+  }
+
+  .barLinks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    inline-size: 100%;
+  }
+
+  .barLink {
+    justify-content: center;
+    min-block-size: var(--hit-narrow);
+    padding: 0 var(--sp-2);
+    text-align: center;
+    white-space: normal;
+  }
+
+  .company {
+    padding-inline: var(--sp-4);
+  }
+
+  .companyLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--hit-narrow);
+  }
+}
+
+@media (pointer: coarse) {
+  .companyLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: calc(var(--sp-8) + var(--sp-1));
+  }
+}
+
+@media (forced-colors: active) {
+  .barLink:focus-visible,
+  .companyLink:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .barLink[aria-current="page"] {
+    border: 1px solid Highlight;
+  }
+}
+
+/* A window too low for the bar (a small popup) leaves it out; so does print. */
+@media (height < 480px) {
+  .bar {
+    display: none;
+  }
+}
+
+@media print {
+  .bar,
+  .tabs,
+  .top {
+    display: none;
+  }
 }

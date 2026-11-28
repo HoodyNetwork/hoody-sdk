@@ -10,18 +10,20 @@ import { fixtureWorld } from '@core';
 import { render, waitFor } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
+import { useOtherTab } from './fixtures.links';
 import { useNotesKept } from './holds';
 import page from './page';
 import strings from './strings.en.json';
 
 /** Another surface holding a create on every computer, as the Board's New page does before its send. */
 const seen: { holds: () => Record<string, { id: string }> } = { holds: () => ({}) };
-function Elsewhere({ sending = false, id = 'd4e5f6a7b8c9d0e1f2a3b4c5', name = 'From the Board' }: { sending?: boolean; id?: string; name?: string }) {
-  const { hold, storeRef } = useNotesKept();
+function Elsewhere({ sending = false, id = 'd4e5f6a7b8c9d0e1f2a3b4c5', name = 'From the Board', nb, uid }: { sending?: boolean; id?: string; name?: string; nb?: string; uid?: string }) {
+  const { storeRef } = useNotesKept();
+  const hold = useOtherTab();
   useEffect(() => { seen.holds = () => storeRef.current.holds; });
   useEffect(() => {
-    const note = { id, parentId: 'c3d4e5f6a7b8c9d0e1f2a3b4', name, ...(sending ? { phase: 'sending' as const, sentAt: Date.now() } : {}) };
+    const note = { id, parentId: 'c3d4e5f6a7b8c9d0e1f2a3b4', name, ...(nb ? { nb } : {}), ...(uid ? { uid } : {}), ...(sending ? { phase: 'sending' as const, sentAt: Date.now() } : {}) };
     for (const c of fixtureWorld.computers) hold(c.id, note);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once
   }, []);
@@ -96,5 +98,34 @@ describe('the shared hold store', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['new.allowAgainConfirm'] }));
     await new Promise((r) => setTimeout(r, 100));
     expect(all().every((id) => id === B)).toBe(true);
+  });
+
+  // Another notebook's create (its own notebook and the person's id there), proven by Check again here: the note opens
+  // at that person's address, never the current notebook's user's. The fixture then lists it in its one notebook: the
+  // listed row keeps the proven person's id, so the open frame stays at that address after the list is read again.
+  it('a held create of another notebook found by Check again opens as the person in that notebook', async () => {
+    const OTHER_NB = 'b9b9b9b9b9b9b9b9b9b9b9b9', OTHER_UID = 'e5e5e5e5e5e5e5e5e5e5e5e5', NOTE = 'd4e5f6a7b8c9d0e1f2a3b4c5';
+    await renderPage(page, { state: 'createFound' });
+    await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
+    render(<Elsewhere nb={OTHER_NB} uid={OTHER_UID} id={NOTE} />);
+    await userEvent.click((await screen.findAllByRole('button', { name: strings['action.new'] }))[0] as HTMLElement);
+    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(document.querySelector(`iframe[src*="/notebook/${OTHER_UID}/${NOTE}"]`)).not.toBeNull(), { timeout: 8000 });
+    // The list read again after the proof now holds the note (its row is in the table): the frame has not moved.
+    await within(screen.getByRole('table', { name: strings.table })).findAllByText('From the Board', undefined, { timeout: 8000 });
+    await new Promise((r) => setTimeout(r, 50));
+    const frames = [...document.querySelectorAll('iframe')].map((f) => f.getAttribute('src') ?? '').filter((u) => u.includes(NOTE));
+    expect(frames).toHaveLength(1);
+    expect(frames[0]).toContain(`/notebook/${OTHER_UID}/${NOTE}`);
+  });
+
+  it('a held create kept without the person\'s id there is neither read nor opened', async () => {
+    await renderPage(page, { state: 'createFound' });
+    await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
+    render(<Elsewhere nb="b9b9b9b9b9b9b9b9b9b9b9b9" />);
+    await userEvent.click((await screen.findAllByRole('button', { name: strings['action.new'] }))[0] as HTMLElement);
+    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText(strings['new.cantCheck'])).toBeInTheDocument();
+    expect(heldTitle()).toBeDisabled();
   });
 });

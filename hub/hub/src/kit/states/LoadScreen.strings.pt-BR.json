@@ -1,0 +1,22 @@
+{
+  "progress": "Etapa {{now}} de {{total}}",
+  "partial": "{{done}} de {{total}} concluídas",
+  "ready": "Pronto",
+  "stuck": "Requer sua atenção",
+  "count": "{{done}}/{{total}}",
+  "state.done": "concluída",
+  "state.now": "em andamento",
+  "state.next": "não iniciada",
+  "state.stuck": "requer sua atenção",
+  "cards.role": "carrossel",
+  "cards.slide": "cartão",
+  "cards.place": "{{n}} de {{total}}",
+  "cards.controls": "Controles dos cartões",
+  "cards.prev": "Cartão anterior",
+  "cards.next": "Próximo cartão",
+  "cards.pause": "Pausar cartões",
+  "cards.play": "Iniciar avanço dos cartões",
+  "cards.atStart": "Este é o primeiro cartão.",
+  "cards.atEnd": "Esta é a última etapa.",
+  "cards.stopped": "Os cartões param na última etapa."
+}

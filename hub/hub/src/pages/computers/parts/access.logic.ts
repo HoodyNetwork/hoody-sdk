@@ -344,8 +344,7 @@ function projectDocLines(r: AccessRules): string[] {
   return lines;
 }
 
-// How the edge reads the two documents together (the reverse proxy's permissions matrix):
-// said once in every snapshot, so the Agent never guesses it.
+// How the two documents combine: said once in every snapshot, so the Agent never guesses it.
 const HOW_RULES = [
   'How the rules combine: the project\'s groups and the computer\'s add up. A computer group with the same name replaces the project group\'s sign-in, but program rules merge program by program: the computer\'s rule for a program wins, the project\'s rules for other programs stay.',
   'The computer\'s address switch and its "everyone not in a group" win when the computer sets them; otherwise the project\'s apply. The Hub cannot always tell whether the computer has a document of its own, so when the project has rules, who gets in depends on both.',
@@ -734,13 +733,27 @@ export function readsAs(m: AccessMode, want: { kind: string; ip?: string | undef
   return true;
 }
 
-/** What a fresh read of the access rules proves about a held write (If-Match makes it apply at most once, and
- *  only over version `from`):
- *  - the version is still `from`: nothing yet (undefined). A lost PUT may still be on its way, and the API takes it
- *    while the stored version is `from`; a read does not stop it, so it stays held until the version moves;
- *  - a newer version that is what was asked: 'applied';
- *  - a newer version that is something else: changed elsewhere, so it can never apply now ('not_applied');
- *  - no fresh document for this computer (or an older version): proves nothing (undefined). */
+/**
+ * The one verdict of a write sent with If-Match over version `from` (the whole access rules, a people-or-keys step, a
+ * project's rules), from a fresh read of the document at `version`; `asAsked`: that read shows what the write asked.
+ * - `version` still `from` or older: undefined. A lost write may still be on its way, and the API takes it while
+ *   the stored version is `from`; a read does not stop it, so it stays held until the version moves.
+ * - moved on and as asked: 'applied' (core completes it: lock and key go).
+ * - moved on and otherwise: 'not_applied' in core's sense (contract 10c): the write can no longer take effect,
+ *   because the API takes it only over `from`, so core releases it with its key kept. That says nothing about
+ *   whether it took effect earlier. Only at `from + 1` (one write since, and not this one) is it known not to
+ *   have; past that it may have applied and been overwritten. So no page words this release as "not
+ *   made": each says what its own read shows, and that the outcome is not known (AccessDrawer acc.movedUnknown,
+ *   ProjectRulesChange pp.rules.settled, AccessPeople the steps a fresh read shows missing).
+ */
+export function ifMatchVerdict(from: number, version: number, asAsked: () => boolean): 'applied' | 'not_applied' | undefined {
+  if (!Number.isFinite(version) || version <= from) return undefined;
+  return asAsked() ? 'applied' : 'not_applied';
+}
+
+/** What a fresh read of the access rules proves about a held write: ifMatchVerdict over the computer's document.
+ *  No fresh document for this computer proves nothing (undefined). An identity with no choice can be read as
+ *  nothing asked: past `from` it can no longer take effect, so it is released. */
 export function writeVerdict(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | 'not_applied' | undefined {
   const i = (identity ?? {}) as Partial<WriteIdentity>;
   if (typeof i.computer !== 'string' || typeof i.from !== 'number') return undefined;
@@ -749,8 +762,8 @@ export function writeVerdict(identity: unknown, answers: readonly (readonly unkn
     const one = (a as Record<string, AccessRules | null> | null)?.[i.computer];
     if (one) r = one;
   }
-  if (!r || r.version < i.from) return undefined;
-  if (r.version === i.from) return undefined;
-  if (typeof i.want !== 'string') return 'not_applied';
-  return readsAs(modeOf(r, 'no'), { kind: i.want, ip: i.ip, ips: heldRanges(i.ips) }) ? 'applied' : 'not_applied';
+  if (!r) return undefined;
+  const want = i.want;
+  const rules = r;
+  return ifMatchVerdict(i.from, rules.version, () => typeof want === 'string' && readsAs(modeOf(rules, 'no'), { kind: want, ip: i.ip, ips: heldRanges(i.ips) }));
 }

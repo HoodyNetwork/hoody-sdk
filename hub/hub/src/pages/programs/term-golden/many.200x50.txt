@@ -7,13 +7,13 @@
  Demo                  │  / Search programs               ‹ Any ›  Running 11    Stopped 4    Problems 4                                                                         19 programs  ↻ Refresh
  Vault                 │
                        │      Name              State                                            Up Ports                           Sandbox                  Restarts        At boot
-On atlas ▾             │  ▌   ! nightly-sync    ● Ended (code 2)                                  — —                               · No policy              Runs once       Off              [Start] ⋯
+On atlas ▾             │  ▌   ! nightly-sync    ● Ended (code 2)                                  — —                               · No policy              Never           Off              [Start] ⋯
 ▌Programs              │      ! worker          ● Not working                                     — —                               ✗ Problem                Always          On               [Start] ⋯
  Schedules             │      ! mystery         ● Can't tell                                      — —                               · No policy              —               —                        ⋯
- Scripts               │        api             ● Running                                         — 8000-8003 · 2/4 up              ● Policy set             After a crash   Off            [Restart] ⋯
+ Scripts               │        api             ● Running                                         — 8000-8003 · 2/4 up              ● Policy set             After a failure Off            [Restart] ⋯
  Logs                  │        web             ● Running                                    3 days 3000                            ● Policy set             Always          On             [Restart] ⋯
- Tunnels               │        backup          ● Finished                                        — —                               · No policy              Runs once       Off              [Start] ⋯
- Notes                 │        docs-preview    ● Stopped                                         — —                               ! Old rules draining     Runs once       Off              [Start] ⋯
+ Tunnels               │        backup          ● Finished                                        — —                               · No policy              Never           Off              [Start] ⋯
+ Notes                 │        docs-preview    ● Stopped                                         — —                               ! Old rules draining     Never           Off              [Start] ⋯
  AI                    │        legacy-cron     ● Turned off                                      — —                               · Policy set, turned off —               Off                      ⋯
  VMs                   │        report-builder  ● Starts when used                                — —                               ! Restricts nothing      —               —                [Start] ⋯
                        │

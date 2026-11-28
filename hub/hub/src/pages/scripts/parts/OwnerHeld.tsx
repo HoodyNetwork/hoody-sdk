@@ -5,7 +5,7 @@
 //   - the agent is signed in and still could not open the list, or its sign-in is not known: the true line, and Check again.
 // The cause is the classified one (readOnly.ts ownerHeld): an agent that names its sign-in as the cause gets the sign-in even
 // while the page's own status read still shows it signed in.
-// One line in the notice, as its slot takes: the shared sign-in's outcomes are said here in a sentence each. C9 is the hook's: a
+// One line in the notice, as its slot takes: the shared sign-in's outcomes are said here in a sentence each. The unknown-outcome rule is the hook's: a
 // sign-in that may have gone through is never called failed and never sent again (only Check again, which reads).
 // Nothing here polls: a read goes only on a press.
 import { Band, Button, TextButton, useStrings } from '@kit';

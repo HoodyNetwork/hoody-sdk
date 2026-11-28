@@ -36,12 +36,11 @@ describe('every option of every tile program is placed', () => {
       }
     }
   });
-  it('the first-class programs are the five of the spec', () => {
-    expect([...FIRST_CLASS]).toEqual(['agent', 'terminal', 'display', 'files', 'browser']);
+  it('the first-class programs are the four of the spec (the agent is a conversation, not a program tile)', () => {
+    expect([...FIRST_CLASS]).toEqual(['terminal', 'display', 'files', 'browser']);
   });
   // display: 47 user options in the catalogue, 9 of them Board-refused.
-  it('the option counts are the spec\'s (agent 31, terminal 34, display 38)', () => {
-    expect(programOptions(CAT, 'agent')).toHaveLength(31);
+  it('the option counts are the spec\'s (terminal 34, display 38)', () => {
     expect(programOptions(CAT, 'terminal')).toHaveLength(34);
     expect(programOptions(CAT, 'display')).toHaveLength(38);
     expect(Object.keys(BOARD_REFUSED.display ?? {})).toHaveLength(9);
@@ -146,8 +145,8 @@ describe('tile URLs', () => {
     expect(tileUrl(CAT, { program: 'code', session: 1, view: 'nonesuch' }, T, D)).toEqual(tileUrl(CAT, { program: 'code', session: 1, view: 'root' }, T, D));
   });
   it('no URL carries a token or a forbidden origin', () => {
-    const r = tileUrl(CAT, { program: 'agent', session: 1, params: { hdy_token: 'secret' } as never }, T, { ...D, origin: 'javascript:alert(1)' });
-    expect(r).toEqual({ url: 'https://p1a2b3-c0ffee-agent-1.sg-sin-1.computers.hoody.com/?parent_keys=true' });
+    const r = tileUrl(CAT, { program: 'display', session: 1, params: { hdy_token: 'secret' } as never }, T, { ...D, origin: 'javascript:alert(1)' });
+    expect(r).toEqual({ url: 'https://p1a2b3-c0ffee-display-1.sg-sin-1.computers.hoody.com/?parent_keys=true' });
   });
   it('a session outside the program\'s range is refused', () => {
     expect(tileUrl(CAT, { program: 'browser', session: 10000 }, T, D)).toEqual({ refused: 'INDEX_OUT_OF_RANGE', field: 'index' });

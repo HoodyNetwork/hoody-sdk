@@ -1,5 +1,5 @@
 // The referral program's routes are account-wide: every /referrals call goes to
-// the base host in a realm view, so a C9 hold is one hold whatever realm is shown, and a token session (pinned to one
+// the base host in a realm view, so an unknown-outcome hold is one hold whatever realm is shown, and a token session (pinned to one
 // realm) refuses them unsent.
 import { describe, expect, it } from 'vitest';
 import { api, type HubError } from './api';

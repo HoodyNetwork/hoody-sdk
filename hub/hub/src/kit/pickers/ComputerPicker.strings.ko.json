@@ -1,0 +1,9 @@
+{
+  "placeholder": "컴퓨터 선택",
+  "loading": "컴퓨터를 불러오는 중…",
+  "search": "컴퓨터 찾기",
+  "empty": "아직 여기에 컴퓨터가 없어요.",
+  "failed": "컴퓨터 목록을 읽지 못했어요",
+  "notRunning": "실행 중 아님",
+  "noRealm": "렐름 없음"
+}

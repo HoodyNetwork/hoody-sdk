@@ -1,5 +1,5 @@
 // Vitest: the New ticket form names the required field that is still empty. The API requires category, subject and
-// body (support.schemas.ts); Send ticket is off without them, and the footer's reason line says which one is missing,
+// body (the API's support schema); Send ticket is off without them, and the footer's reason line says which one is missing,
 // in the form's order, so a form that lacks only that never looks dead.
 // The reply box's Send says the same when it is off only because nothing is written yet.
 import { act, renderPage, screen, userEvent } from '@app/testing';

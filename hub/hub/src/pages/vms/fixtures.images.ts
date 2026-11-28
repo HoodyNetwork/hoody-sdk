@@ -5,7 +5,7 @@
 // added download is listed from then on, a cancelled one leaves the list. A state says, per change, whether the request
 // reaches the VM program (`lands`) and what comes back (an answer, a refusal, or nothing). imageLog holds every change
 // the states' rules received, for tests that prove what was (and was not) sent.
-import { answers, reply, type FixtureAnswer, type FixtureRule } from '@core';
+import { answers, capture, containersRoute, fixtureWorld, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { COMPUTERS, world, type WorldSpec } from './fixtures';
 import { routes } from './routes';
 
@@ -57,11 +57,14 @@ export const imageLog: Array<{ change: 'remove' | 'add' | 'stop'; path: string; 
 export const imageReadLog: string[] = [];
 /** The store of each state as its changes left it. */
 const stores = new Map<string, { images: Row[]; downloads: Row[] }>();
+/** Tests: while `add` is set, an add is answered only once it settles (an add still out). */
+export const imageGate: { add: Promise<void> | null } = { add: null };
 /** Tests: forget what every state answered and what its changes did. */
 export function resetImageFixtures(): void {
   imageLog.length = 0;
   imageReadLog.length = 0;
   stores.clear();
+  imageGate.add = null;
 }
 
 type Answer = FixtureAnswer | (() => FixtureAnswer | Promise<FixtureAnswer>);
@@ -102,8 +105,9 @@ export function imageRules(key: string, s: ImagesSpec = {}): FixtureRule[] {
       if (s.remove?.lands !== false) st.images = st.images.filter((i) => i.sha256 !== last(req.path));
       return s.remove?.answer ?? { status: 204 };
     }),
-    reply(routes.dlStart, (req) => {
+    reply(routes.dlStart, async (req) => {
       imageLog.push({ change: 'add', path: req.path, body: req.body });
+      if (imageGate.add) await imageGate.add;
       const st = store();
       const body = (req.body ?? {}) as Row;
       const made: Row = { id: job('9'), state: 'running', url: body.url, fetched_bytes: 0 };
@@ -127,12 +131,25 @@ export function imageRules(key: string, s: ImagesSpec = {}): FixtureRule[] {
 export const imageReads = (): FixtureRule[] => imageRules('*');
 
 const state = (key: string, s: ImagesSpec = {}, w: WorldSpec = {}): FixtureRule[] => [...imageRules(key, s), ...world(w)];
+
+/** GET /computers with atlas and granite both on bare metal with KVM on: two computers whose VM programs both answer. */
+function twoComputers(): FixtureRule {
+  const bare = COMPUTERS.bareMetal;
+  return reply(containersRoute, () => {
+    const r = capture().realm;
+    const rows = fixtureWorld.computers.filter((c) => r === 'all' || c.realm_ids.includes(r)).map((c): Row =>
+      c.id === bare.id ? bare : c.name === 'granite' ? { ...c, kvm: true, server: { ...c.server, is_free: false, paid_subserver: false, kvm_supported: true } } : { ...c });
+    return { status: 200, body: { data: { computers: rows } } };
+  });
+}
 const lost = answers.lost();
 
 /** The Images view's states (fixtures.ts spreads them into the page's). */
 export function states(): Record<string, FixtureRule[]> {
   return {
     'images-many': state('images-many'),
+    // atlas and granite both answer: an image change out for one computer while the other is shown.
+    'images-two': [twoComputers(), ...state('images-two')],
     // Nothing kept, nothing fetched, no catalogue of systems on the computer.
     'images-empty': state('images-empty', { images: [], downloads: [], catalogue: answers.ok(NO_CATALOGUE) }),
     'images-loading': state('images-loading', { imagesRead: never, downloadsRead: never }),

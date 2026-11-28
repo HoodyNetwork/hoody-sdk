@@ -52,7 +52,7 @@ describe('Send in the dock', () => {
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
     expect(send).toHaveBeenCalledTimes(1);
   });
-  it('a page\'s text that owes a new conversation waits for an unconfirmed first message: Send says so and sends nothing (C9)', () => {
+  it('a page\'s text that owes a new conversation waits for an unconfirmed first message: Send says so and sends nothing', () => {
     const { send } = mount('Hello', { snap: { freshHeld: true } });
     const b = screen.getByRole('button', { name: kitStrings['agent.send'] });
     expect(b).toHaveAccessibleDescription(strings['ask.freshWaitsCheck']);

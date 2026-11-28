@@ -1,0 +1,20 @@
+{
+  "run.title": "Executar pelo terminal",
+  "run.lede": "Chame este script pela CLI hoody ou pelo curl.",
+  "run.code": "Comandos para chamar este script",
+  "run.key": "Este script tem uma chave. Substitua <your key> pela sua chave antes de executar o comando. O Hub nunca mostra sua chave.",
+  "run.note.folder": "A CLI hoody só acessa scripts da pasta 1. Por isso, aqui aparece o comando curl.",
+  "run.note.typed": "Este script tem opções próprias. Para ver o comando da CLI, execute hoody exec --help.",
+  "run.note.typedKeyed": "A CLI hoody ainda não envia chaves a scripts com opções próprias. Use o comando curl.",
+  "run.note.unknownKeyed": "O Hub não consegue verificar se a CLI hoody pode enviar a chave deste script. Use o comando curl.",
+  "run.note.noName": "A CLI hoody não tem um comando para este endereço. Use o comando curl.",
+  "run.note.clash": "O endereço de outro script gera o mesmo comando da CLI hoody. Esse comando pode chamar o outro script. Use o comando curl.",
+  "run.cliCheck": "A CLI hoody pode acessar scripts que o Hub não vê. Antes de usar este comando, confira com hoody exec --help se o nome dele corresponde a este script.",
+  "run.fill": "Este endereço tem partes a preencher. Substitua cada <name> por um valor antes de executar o comando.",
+  "run.test": "Testar no terminal",
+  "run.testOpens": "Abre um novo terminal em {{computer}}. Copie um dos comandos acima, cole no terminal e pressione Enter.",
+  "run.off": "{{computer}} está desligado.",
+  "run.noTerminal": "O endereço do terminal de {{computer}} é desconhecido aqui.",
+  "run.note.unroutable": "O nome do arquivo deste script tem caracteres que não podem ser usados em um endereço. Por isso, nada pode chamar o script pelo endereço.",
+  "run.note.unserved": "Este arquivo não tem endereço próprio, então nada pode chamá-lo por endereço."
+}

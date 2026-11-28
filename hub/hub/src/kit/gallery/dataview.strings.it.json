@@ -1,0 +1,14 @@
+{
+  "tab": "Vista dati",
+  "sec.server": "Modalità server",
+  "sec.serverDesc": "La vista non applica filtri. Attende 300 ms dall'ultimo input di ricerca, scrive tutto nell'URL e passa alla pagina la query da eseguire. Le ultime righe restano visibili mentre si carica la risposta successiva, con una barra di aggiornamento e senza segnaposto.",
+  "sec.query": "Query eseguita dalla pagina",
+  "sec.queryDesc": "È il contenuto attuale di view.query. Ricarica la pagina per recuperarlo dall'URL.",
+  "col.name": "Nome",
+  "col.state": "Stato",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "Stato",
+  "search": "Cerca computer",
+  "count": "{{count}} computer"
+}

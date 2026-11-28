@@ -1,0 +1,11 @@
+{
+  "trim.title": "Supprimer la suite ?",
+  "trim.go": "Supprimer",
+  "trim.body": "Cette réponse et tout ce qui la précède sont conservés. Tout ce qui la suit est supprimé définitivement.",
+  "trim.blocked": "Terminez d’abord le renommage, la fermeture ou la suppression du chat.",
+  "trim.busy": "Une réponse est en cours. Réessayez quand elle sera terminée.",
+  "trim.cannot": "Ce chat ne peut pas être tronqué ici.",
+  "trim.gone": "Ce chat n’est pas ouvert sur son ordinateur. Rien n’a été supprimé.",
+  "trim.failed": "Rien n’a été supprimé.",
+  "trim.refused": "L’agent n’a rien supprimé."
+}

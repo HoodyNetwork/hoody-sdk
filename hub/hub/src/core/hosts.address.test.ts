@@ -24,9 +24,9 @@ describe('portAddress', () => {
   });
 
   // Vitest runs in fixture mode (__HUB_FIXTURES__ folds to true); a build folds the stand-in away.
-  it('fixture mode with no proxy domain: the same address under hoody.example; still none without a server', () => {
+  it('fixture mode with no proxy domain: the same address under cloud.example; still none without a server', () => {
     setProxyDomain('');
-    expect(portAddress(project, container, 8080)).toBe(`https://${project.id}-${container.id}-http-8080.n12.hoody.example`);
+    expect(portAddress(project, container, 8080)).toBe(`https://${project.id}-${container.id}-http-8080.n12.cloud.example`);
     expect(portAddress(project, { id: container.id }, 8080)).toBe('');
   });
 });

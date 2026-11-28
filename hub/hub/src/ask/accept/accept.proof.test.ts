@@ -27,8 +27,8 @@ describe('the lists agree with each other and with the agent\'s documented codes
     // forbidden: the Source IP Guard's code, documented once for the whole API. The rest: documented in the route table of
     // the agent but absent from the checked-in spec text of these operations.
     const ELSEWHERE: Record<string, readonly string[]> = {
-      // container_conflict, container_gone, acp_container_unsupported: the spellings before the rename, still accepted for an
-      // agent that has not been updated (deploy skew); the renamed agent documents computer_* only.
+      // container_conflict, container_gone, acp_container_unsupported: older spellings, still accepted from an agent that
+      // sends them; the agent documents computer_* only.
       create: ['forbidden', 'unsupported_setting', 'delegated_agent_unavailable', 'unknown_chat_agent', 'model_unavailable', 'container_conflict', 'container_gone', 'acp_container_unsupported'],
       turn: ['forbidden', 'session_terminating', 'approval_policy_active'],
       command: ['forbidden'], confirm: ['forbidden'], answer: ['forbidden'],

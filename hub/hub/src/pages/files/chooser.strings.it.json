@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Computer fermo. Avvialo per leggere i file.",
+  "chooser.off.starting": "Computer ancora in avvio. Potrai leggere i file quando sarà in esecuzione.",
+  "chooser.off.attention": "Controlla lo stato in “Computer”. Per ora non puoi leggere i file.",
+  "chooser.off.noAddress": "I file non sono ancora raggiungibili.",
+  "chooser.place.home": "Cartelle home",
+  "chooser.place.root": "Cartella dell'amministratore",
+  "chooser.place.tmp": "File temporanei",
+  "chooser.lossy": "Questo nome contiene caratteri che non si possono trasmettere senza modificarli.",
+  "chooser.findTop": "Prima apri una cartella. Non puoi cercare in tutto il computer partendo dalla radice con un'unica ricerca.",
+  "chooser.preview.empty": "Questo file è vuoto.",
+  "chooser.preview.off": "Non puoi vedere l'anteprima delle immagini su questo computer.",
+  "chooser.preview.big": "Troppo grande per l'anteprima.",
+  "chooser.preview.notImage": "Non puoi visualizzare questa immagine qui.",
+  "chooser.preview.notText": "Non è un file di testo, quindi non puoi vederne l'anteprima.",
+  "chooser.preview.gone": "Questo file non c'è più."
+}

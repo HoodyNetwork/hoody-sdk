@@ -8,7 +8,7 @@
 // setAutoApprove, the write the ask dock's switch uses), because the host's send guard puts back an On it did not make itself
 // (ask/engine.ts turnOut); with no host write it is not offered. Both go through the conversation's one shared attempt: a
 // change is sent once, counts only when the approvals read back show it, and a lost answer is "may have gone through" with
-// Check again, never a resend (C9).
+// Check again, never a resend.
 //   - Widening is asked first. Allow everything opens a danger confirm that names the computer and what it covers; the confirm
 //     belongs to the conversation that opened it (another conversation, or the choice no longer on offer, closes it and
 //     sends nothing). Narrowing (back to asking) is one press.

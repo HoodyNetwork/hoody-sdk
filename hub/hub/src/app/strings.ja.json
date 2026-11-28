@@ -1,0 +1,13 @@
+{
+  "dev.label": "テストデータの操作",
+  "dev.short": "FX",
+  "dev.open": "テストデータの操作を表示",
+  "dev.close": "テストデータの操作を隠す",
+  "dev.hide": "非表示",
+  "dev.page": "ページ：{{id}}",
+  "dev.noPage": "ページなし",
+  "dev.state": "テストデータの状態",
+  "dev.latency": "レイテンシ",
+  "dev.light": "ライト",
+  "dev.dark": "ダーク"
+}

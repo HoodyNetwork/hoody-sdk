@@ -8,30 +8,30 @@
  Vault    ┃
           ┃ Category: All
 On atlas ▾┃
-▌Programs ┃  ● Hoody apps: 8 ● On this computer: 1 ● Hoody list: 0 ● Nix: 2 ● pkgx: 1 ● AppImage: 0 ● Docker: 1
- Schedules┃  [Show 2 hidden]
+▌Programs ┃  ● Ready to install: 1 ● On this computer: 1 ● Program index: 0 ● Nix: 2 ● pkgx: 1 ● AppImage: 0
+ Schedules┃  ● Docker: 1 [Show 2 hidden]
  Scripts  ┃
- Logs     ┃                                                                                          13 apps  ↻ Refresh
+ Logs     ┃                                                                                           6 apps  ↻ Refresh
  Tunnels  ┃
- Notes    ┃     Name                                                 Found in            Opens in
+ Notes    ┃     Name                                                    Found in            Opens in
  AI       ┃ ▾ On this computer · 1
- VMs      ┃     jupyter-notebook Jupyter notebook server, a termin…  · On this computer  Terminal              [Open] ⋯
+ VMs      ┃     jupyter-notebook Jupyter notebook server, a terminal-…  · On this computer  Terminal           [Open] ⋯
           ┃
-Account   ┃ ▾ Hoody apps · 8
- Plans & B┃ ▌   JupyterLab Notebooks in the browser                  · Hoody apps        Web                   [Open] ⋯
- Referrals┃     VS Code A code editor in the browser                 · Hoody apps        Web                   [Open] ⋯
- Keys and ┃     Shared folder ! Shares files Share files with a li…  · Hoody apps        Web                   [Open] ⋯
- API      ┃     Firefox A web browser on the computer screen         · Hoody apps        Display               [Open] ⋯
- Notificat┃     htop See what the computer is doing                  · Hoody apps        Terminal              [Open] ⋯
- Account  ┃     btop A resource monitor                              · Hoody apps        Terminal              [Open] ⋯
-          ┃     Open WebUI Chat with local models                    · Hoody apps        Not available here
- + Rent se┃     VLC Play any video                                   · Hoody apps        Not available here
+Account   ┃ ▾ Ready to install · 1
+ Plans & B┃ ▌   JupyterLab Notebooks in the browser                     · Ready to install  Web                [Open] ⋯
+ Referrals┃
+ Keys and ┃ ▾ Other sources · 4
+ API      ┃     jupyter Multi-user version of the Jupyter notebook, a…  · Nix               Terminal           [Open] ⋯
+ Notificat┃     jupyter Jupyter notebooks, a command-line tool          · pkgx              Terminal           [Open] ⋯
+ Account  ┃     jupyterlab Jupyter lab environment notebook server ex…  · Nix               Might be a tool
+          ┃     jupyter/base-notebook Base image for Jupyter notebooks  · Docker            Terminal           [Open] ⋯
+ + Rent se┃
  Guide    ┃
- Support  ┃ ▾ Other sources · 4
-          ┃     jupyter Multi-user version of the Jupyter notebook…  · Nix               Terminal              [Open] ⋯
-          ┃     jupyter Jupyter notebooks, a command-line tool       · pkgx              Terminal              [Open] ⋯
-          ┃     jupyterlab Jupyter lab environment notebook server…  · Nix               Might be a tool
-          ┃     jupyter/base-notebook Base image for Jupyter noteb…  · Docker            Terminal              [Open] ⋯
+ Support  ┃
+          ┃
+          ┃
+          ┃
+          ┃
           ┃
           ┃
           ┃

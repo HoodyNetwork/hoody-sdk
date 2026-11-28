@@ -4,10 +4,10 @@ import catalog from '../pages/board/embed/catalog.ui.json';
 import { familyDomains } from './hosts';
 import { ACTING_NAMES, LINK_PROGRAMS, PROGRAM_ACTING_NAMES, labelNamesOtherHost, readLink } from './linkRead';
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 /** The proxy's sibling host family, served the same way. */
 const TWIN = familyDomains(PROXY).find((d) => d !== PROXY) as string;
-const ENV = { proxy: PROXY, origin: 'https://hub.hoody.test' };
+const ENV = { proxy: PROXY, origin: 'https://hub.cloud.test' };
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const on = (name: string, n: number | string = 1) => `${P}-${C}-${name}-${n}.sg1.${PROXY}`;
@@ -20,7 +20,7 @@ const read = (url: string) => {
 // Every catalogue parameter that is not acting, with why, in groups. A new name fails until it lands here or on an acting list.
 const HARMLESS = new Set([
   // Terminal, display and code looks: fonts, cursor, colours, layout, reconnection, recording of the viewer's own view.
-  'audio_codec', 'backgroundColor', 'bandwidth_limit', 'borderless', 'chromeless', 'clipboard', 'clipboard_poll', 'clipboard_preferred_format', 'clock', 'colorScheme', 'cursorBlink', 'cursorInactiveStyle', 'cursorStyle', 'cursorWidth', 'dark_mode', 'decorations', 'disable-walkthroughs', 'disableResizeOverlay', 'display_notifications', 'drawBoldTextInBrightColors', 'embed', 'embedBg', 'embedderOrigin', 'encoding', 'extension', 'fastScrollSensitivity', 'file_transfer', 'floating_menu', 'font', 'fontFamily', 'fontSize', 'fontWeight', 'fontWeightBold', 'hide-toolbar', 'hideFooter', 'hideHeader', 'hidePreview', 'hideSidebar', 'hoody-code', 'keyboard', 'keyboard_layout', 'letterSpacing', 'lineHeight', 'locale', 'maximize_new_windows', 'menu', 'minimumContrastRatio', 'mode', 'offscreen', 'override_height', 'override_width', 'page-loader', 'panel-height', 'panel-height-pct', 'panel-position', 'panel-resizable', 'panel-visible', 'panel-width', 'panel-width-pct', 'parent_keys', 'parent_origin', 'printing', 'quality', 'quality_mode', 'readonly', 'reconnect', 'reconnect_count', 'record', 'record_codec', 'record_format', 'record_fps', 'rendererType', 'screenReaderMode', 'scroll', 'scrollSensitivity', 'scroll_reverse_x', 'scroll_reverse_y', 'scroll_speed', 'scrollback', 'sidebar', 'slow_retry_delay', 'slow_retry_max_ms', 'smoothScrollDuration', 'soft_giveup_attempts', 'soft_giveup_ms', 'sound', 'suspend_inactive_tab', 'swap_keys', 'theme', 'title', 'title_show_display_id', 'title_show_hoody', 'toolbar', 'touchpad_scroll_scale', 'unicodeVersion', 'video', 'vrefresh', 'web_notifications', 'webtransport', 'onboarding', 'simple', 'ssl', 'insecure', 'view',
+  'audio_codec', 'backgroundColor', 'bandwidth_limit', 'borderless', 'chromeless', 'clipboard', 'clipboard_poll', 'clipboard_preferred_format', 'clock', 'colorScheme', 'cursorBlink', 'cursorInactiveStyle', 'cursorStyle', 'cursorWidth', 'dark_mode', 'decorations', 'disable-walkthroughs', 'disableResizeOverlay', 'display_notifications', 'drawBoldTextInBrightColors', 'embed', 'embedBg', 'embedderOrigin', 'encoding', 'extension', 'fastScrollSensitivity', 'file_transfer', 'floating_menu', 'font', 'fontFamily', 'fontSize', 'fontWeight', 'fontWeightBold', 'hide-toolbar', 'hideFooter', 'hideHeader', 'hidePreview', 'hideSidebar', 'hoody-code', 'keyboard', 'keyboard_layout', 'letterSpacing', 'lineHeight', 'locale', 'maximize_new_windows', 'menu', 'minimumContrastRatio', 'mode', 'offscreen', 'override_height', 'override_width', 'page-loader', 'panel-height', 'panel-height-pct', 'panel-position', 'panel-resizable', 'panel-visible', 'panel-width', 'panel-width-pct', 'parent_keys', 'parent_origin', 'printing', 'quality', 'quality_mode', 'readonly', 'reconnect', 'reconnect_count', 'record', 'record_codec', 'record_format', 'record_fps', 'rendererType', 'screenReaderMode', 'scroll', 'scrollSensitivity', 'scroll_reverse_x', 'scroll_reverse_y', 'scroll_speed', 'scrollback', 'sidebar', 'slow_retry_delay', 'slow_retry_max_ms', 'smoothScrollDuration', 'soft_giveup_attempts', 'soft_giveup_ms', 'sound', 'suspend_inactive_tab', 'swap_keys', 'theme', 'title', 'title_show_display_id', 'title_show_hoody', 'toolbar', 'touchpad_scroll_scale', 'unicodeVersion', 'video', 'vrefresh', 'web_notifications', 'webtransport', 'simple', 'ssl', 'insecure', 'view',
   // What to show: a place, a row, a page of a list. Reading only.
   'after_id', 'alias', 'at', 'base64', 'computer_id', 'content-type', 'cwd', 'db', 'diff', 'directory', 'display', 'displayId', 'download', 'folder', 'from_seq', 'from_ts', 'hash', 'history', 'id', 'json', 'limit', 'modalNodeId', 'node', 'nodeId', 'order', 'path', 'project_id', 'q', 'revision', 'sha256', 'sort', 'table', 'terminal_id', 'to_seq', 'to_ts', 'url_display_id', 'userId', 'wait_timeout', 'widgetId',
   // Diagnostics only: unlike `debug` itself these name a log channel.
@@ -63,6 +63,8 @@ describe('families', () => {
     [`https://${on('https', 3000)}/`, 'port', 'https'],
     [`https://${on('exec', 8)}/orders/list`, 'script', 'exec'],
     [`https://${on('cron')}/`, 'kit', 'cron'],
+    // The agent's own page is no program (a conversation is the Hub's own): a kit host.
+    [`https://${on('agent')}/`, 'kit', 'agent'],
     [`https://my-app.sg1.${PROXY}/`, 'alias'],
     [`https://my-app.sg1.${TWIN}/`, 'alias'],
     ['http://localhost:3000/', 'local'],
@@ -71,9 +73,9 @@ describe('families', () => {
     ['http://[::1]:3000/', 'local'],
     [`https://${P}-${C}-terminal-1.sg1.other.example/`, 'shaped', 'terminal'],
     ['https://example.org/', 'outside'],
-    [`https://computers.hoody.test.evil.org/`, 'outside'],
-    ['https://hub.hoody.test/auth/home#/ai', 'hub'],
-    ['https://hub.hoody.test/other', 'outside'],
+    [`https://computers.cloud.test.evil.org/`, 'outside'],
+    ['https://hub.cloud.test/auth/home#/ai', 'hub'],
+    ['https://hub.cloud.test/other', 'outside'],
   ];
   for (const [url, family, name] of cases) {
     it(`${url.replace(/[0-9a-f]{24}/g, 'x')} is ${family}`, () => {
@@ -94,7 +96,7 @@ describe('families', () => {
   });
 });
 
-describe('hard block 1: acting names', () => {
+describe('acting names', () => {
   const hosts = [on('terminal'), on('t'), on('http', 7681), on('https', 7681), `my-alias.sg1.${PROXY}`, `my-alias.sg1.${TWIN}`, 'localhost:7681', '127.0.0.1:7681', '0.0.0.0:7681', `${P}-${C}-terminal-1.sg1.other.example`];
   for (const host of hosts) {
     for (const q of ['cmd=bHM=', 'arg=x', 'startup_script=x', 'shell=/bin/sh', 'ssh_host=x', 'socks5_port=1', 'panel=https://evil.org', 'iframe_url=https://evil.org']) {
@@ -113,7 +115,12 @@ describe('hard block 1: acting names', () => {
   });
   it('leaves an outside site alone, whatever its query says', () => {
     expect(read('https://example.org/?cmd=x&panel=y&redirect=z')).toMatchObject({ text: false, bare: false });
-    expect(read(`https://computers.hoody.test.evil.org/?cmd=x`).text).toBe(false);
+    expect(read(`https://computers.cloud.test.evil.org/?cmd=x`).text).toBe(false);
+  });
+  it('the agent host is a kit host that still takes the program names, and its API path is bare', () => {
+    for (const q of ['agent=x', 'app=x', 'welcome=1', 'user=root']) expect(read(`https://${on('agent')}/?${q}`).text, q).toBe(true);
+    expect(read(`https://${on('agent')}/api/v1/agent`)).toMatchObject({ family: 'kit', api: true, bare: true, text: false });
+    expect(read(`https://${on('cron')}/?app=x`).text).toBe(false);
   });
   it('program names act on a program only', () => {
     for (const q of ['user=root', 'pid=1', 'agent=x', 'desktop=1', 'welcome=1', 'ephemeral=1', 'debug=1', 'steal=1', 'sharing=1', 'restart=1', 'action=x', 'app=x', 'sql=x', 'env=A%3D1', 'redirect=/x', 'reset=1']) {
@@ -202,7 +209,7 @@ describe('hard block 3: program API paths', () => {
 });
 
 describe('hard block 10: a Hub link in its fixed shape', () => {
-  const hub = 'https://hub.hoody.test/auth/home';
+  const hub = 'https://hub.cloud.test/auth/home';
   it('keeps the page and what selects', () => {
     expect(read(`${hub}#/ai/c/s1?computer=h1&realm=r1`).href).toBe(`${hub}#/ai/c/s1?computer=h1&realm=r1`);
     expect(read(`${hub}#/board?b=x`).href).toBe(`${hub}#/board?b=x`);
@@ -222,29 +229,29 @@ describe('hard block 10: a Hub link in its fixed shape', () => {
     for (const h of ['#//evil.org', '#/\\evil.org', '#evil', '#', '', '#/a//b', '#/a|b', '#/a{b']) expect(read(hub + h).href, h).toBe(hub);
   });
   it('reads a trailing dot on the host as the Hub, and rebuilds on this origin', () => {
-    expect(read('https://HUB.hoody.test./auth/home#/ai?open_realm=all&sel=x')).toMatchObject({ family: 'hub', href: `${hub}#/ai?sel=x` });
+    expect(read('https://HUB.cloud.test./auth/home#/ai?open_realm=all&sel=x')).toMatchObject({ family: 'hub', href: `${hub}#/ai?sel=x` });
   });
   it('reads the Hub when this origin itself has the dot, either way round', () => {
-    const dotted = { proxy: PROXY, origin: 'https://hub.hoody.test.' };
-    for (const u of ['https://hub.hoody.test./auth/home#/ai?open_realm=all', 'https://hub.hoody.test/auth/home#/ai?open_realm=all']) {
-      expect(readLink(u, dotted), u).toMatchObject({ family: 'hub', href: 'https://hub.hoody.test./auth/home#/ai' });
+    const dotted = { proxy: PROXY, origin: 'https://hub.cloud.test.' };
+    for (const u of ['https://hub.cloud.test./auth/home#/ai?open_realm=all', 'https://hub.cloud.test/auth/home#/ai?open_realm=all']) {
+      expect(readLink(u, dotted), u).toMatchObject({ family: 'hub', href: 'https://hub.cloud.test./auth/home#/ai' });
     }
-    expect(readLink('https://hub.hoody.test:8443/auth/home#/ai?do=x', ENV)?.family).toBe('outside');
-    expect(readLink('http://hub.hoody.test/auth/home#/ai?do=x', ENV)?.family).toBe('outside');
+    expect(readLink('https://hub.cloud.test:8443/auth/home#/ai?do=x', ENV)?.family).toBe('outside');
+    expect(readLink('http://hub.cloud.test/auth/home#/ai?do=x', ENV)?.family).toBe('outside');
   });
   it('is the Hub only on this origin', () => {
-    expect(read(`https://hub.hoody.test.evil.org/auth/home#/ai?do=x`).family).toBe('outside');
+    expect(read(`https://hub.cloud.test.evil.org/auth/home#/ai?do=x`).family).toBe('outside');
     expect(readLink(`${hub}#/ai`, { proxy: PROXY, origin: '' })?.family).toBe('outside');
   });
 });
 
 describe('hard block 11: embedded credentials', () => {
   it('reads the real host and drops them', () => {
-    expect(read('https://hub.hoody.test@evil.org/x')).toMatchObject({ host: 'evil.org', href: 'https://evil.org/x', credentials: true, bare: true, text: false, family: 'outside' });
+    expect(read('https://hub.cloud.test@evil.org/x')).toMatchObject({ host: 'evil.org', href: 'https://evil.org/x', credentials: true, bare: true, text: false, family: 'outside' });
     expect(read('https://user:pw@example.org/')).toMatchObject({ href: 'https://example.org/', credentials: true, bare: true });
   });
   it('on a Hub page too', () => {
-    expect(read('https://u:p@hub.hoody.test/auth/home#/ai')).toMatchObject({ family: 'hub', href: 'https://hub.hoody.test/auth/home#/ai', credentials: true, bare: true });
+    expect(read('https://u:p@hub.cloud.test/auth/home#/ai')).toMatchObject({ family: 'hub', href: 'https://hub.cloud.test/auth/home#/ai', credentials: true, bare: true });
   });
 });
 

@@ -5,9 +5,9 @@
    The dep┌──────────────────────────────────────────────────────────┐st
    raising│ Stop what the Bot is doing?                        Esc × │
    19 days│ ──────────────────────────────────────────────────────── │
-          │ Asks the turn shown at Nov 11, 2026, 9:00 AM to stop, if │
-          │ it is still running. Tasks it started keep running; stop │
-          │ them under Work in progress.                             │thing.
+          │ Asks the reply the Bot was working on at Nov 11, 2026,   │
+          │ 9:00 AM to stop, if it is still running. Tasks it        │
+          │ started keep running; stop them under Work in progress.  │thing.
           │                                                          │
           │                                     [Cancel]   Stop now  │
    Underst└──────────────────────────────────────────────────────────┘

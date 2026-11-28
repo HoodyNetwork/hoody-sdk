@@ -149,10 +149,16 @@ export function parseTunnels(raw: unknown): Tunnels {
   if (!Array.isArray(o.sessions)) throw new Unreadable('tunnels');
   const sessions: Session[] = [];
   const seen = new Set<string>();
+  // An entry left out (no valid session id, or one already listed) may be a live session's: the list then proves no
+  // session gone, as a list cut at its bound does.
+  let dropped = false;
   for (const s0 of o.sessions.slice(0, MAX_SESSIONS)) {
     const s = rec(s0);
     const id = typeof s.sessionId === 'string' && SESSION_ID.test(s.sessionId) ? s.sessionId : null;
-    if (!id || seen.has(id)) continue;
+    if (!id || seen.has(id)) {
+      dropped = true;
+      continue;
+    }
     seen.add(id);
     sessions.push({
       id,
@@ -163,7 +169,7 @@ export function parseTunnels(raw: unknown): Tunnels {
       pull: binds(s.pullBindings, true),
     });
   }
-  return { sessions, orphans: int(o.orphanedSessions, 0, 1e6) ?? 0, full: o.sessions.length <= MAX_SESSIONS };
+  return { sessions, orphans: int(o.orphanedSessions, 0, 1e6) ?? 0, full: o.sessions.length <= MAX_SESSIONS && !dropped };
 }
 
 /** GET /api/v1/tunnel/sessions: each live session's most streams at once. */
@@ -188,7 +194,8 @@ export interface Listener {
 }
 
 /** The listeners read, with every session named as an owner (also by an entry that did not check, so a session still
- *  holding a listener is never read as gone), and whether the kit's whole list was read. */
+ *  holding a listener is never read as gone), and whether the kit's whole list was read with every entry naming its
+ *  owner (full: only then can the list prove a session holds none). */
 export interface Listeners {
   list: Listener[];
   owners: ReadonlySet<string>;
@@ -201,9 +208,13 @@ export function parseBindings(raw: unknown): Listeners {
   if (!Array.isArray(o.bindings)) throw new Unreadable('bindings');
   const out: Listener[] = [];
   const owners = new Set<string>();
+  // A listener that names no valid owner (an older kit gives none; SESSION_ID, the one session-id check) may be any
+  // session's: the list then proves no session gone.
+  let ownerless = false;
   for (const b0 of o.bindings.slice(0, MAX_BINDINGS)) {
     const b = rec(b0);
-    if (typeof b.sessionId === 'string' && b.sessionId) owners.add(b.sessionId);
+    if (typeof b.sessionId === 'string' && SESSION_ID.test(b.sessionId)) owners.add(b.sessionId);
+    else ownerless = true;
     const port = int(b.port, 1, 65535);
     const bindId = int(b.bindId, 0, 0xffffffff);
     const mode = b.mode === 'expose' || b.mode === 'pull' ? b.mode : null;
@@ -213,7 +224,7 @@ export function parseBindings(raw: unknown): Listeners {
     if (mode === 'pull' && addr === null) continue;
     out.push({ sessionId, bindId, port, mode, addr });
   }
-  return { list: out, owners, full: o.bindings.length <= MAX_BINDINGS };
+  return { list: out, owners, full: o.bindings.length <= MAX_BINDINGS && !ownerless };
 }
 
 /** GET /api/v1/tunnel/health: when the program started (ms), or null. */
@@ -278,6 +289,9 @@ export function joinRows(t: Tunnels, maxStreams: Readonly<Record<string, number>
   const seen = new Set(rows.map((r) => r.id));
   for (const l of listeners ?? []) {
     if (l.sessionId && live.has(l.sessionId)) continue;
+    // The session list was cut at its bound: an unmatched listener may be a live session's that was left out, so it is
+    // not called reconnecting (the summary says more are not shown).
+    if (!t.full) continue;
     // A listener of no known session (an older kit gave none) is still keyed by its bind id and address.
     const id = rowId(l.sessionId || `${l.mode}-${l.addr ?? ''}-${l.port}`, l.bindId, true);
     if (seen.has(id) || rows.length >= MAX_BINDINGS) continue;
@@ -340,6 +354,33 @@ export function nextSnapshot(
   return { tunnels: t.data, sessions: s.data, bindings: b.data, at };
 }
 
+/** Which run of the program the rows belong to. `at`: reads answered from then on count as this run's. `start`: the
+ *  program's start time as /health answered it in this run (undefined: not read yet in this run; null: it gave none). */
+export interface RunEpoch {
+  readonly start: number | null | undefined;
+  readonly at: number;
+  /** Begun by a restart a health answer showed: reads sent before that answer may still arrive after it with the old
+   *  run's rows, so only reads the page sends once it began count (data.ts pull), never when an answer arrived. */
+  readonly restart?: true;
+}
+
+/**
+ * A health answer read in this run moves the epoch. The first one names the run's start (the reads already counted stay
+ * this run's); a different start is a restart, so only reads answered since that health answer count, and the snapshot
+ * kept for the old start is not shown. A failed health read, one still in flight, or one older than the epoch proves
+ * nothing: the epoch is unchanged (the same object).
+ */
+export function nextEpoch(e: RunEpoch, h: Read<number | null>): RunEpoch {
+  if (!h.ok || h.fetching || h.at < e.at || h.data === undefined) return e;
+  if (e.start === undefined) return { start: h.data, at: e.at };
+  return h.data === e.start ? e : { start: h.data, at: h.at, restart: true };
+}
+
+/** A read counts for the epoch beginning at `since` only when it was answered then or later. */
+export function readSince<T>(r: Read<T>, since: number): Read<T> {
+  return r.at >= since ? r : { ...r, ok: false };
+}
+
 
 // ── Disconnect ────────────────────────────────────────────────────────────────────
 
@@ -363,7 +404,7 @@ const isListeners = (v: unknown): v is Listeners =>
  */
 export function disconnectProved(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | 'not_applied' | undefined {
   const id = rec(identity).id;
-  if (typeof id !== 'string' || !id) return undefined;
+  if (typeof id !== 'string' || !SESSION_ID.test(id)) return undefined;
   const [ts, bs] = answers;
   if (!ts || !bs || ts.length !== 1 || bs.length !== 1) return undefined;
   const t = ts[0];

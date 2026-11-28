@@ -105,7 +105,7 @@ function useWrite<V>(key: ChangeKind): Write<V> {
       const code = errorInfo(r).code ?? undefined;
       return { outcome, ...(code !== undefined ? { code } : {}), ...(status !== undefined ? { status } : {}), ...(retryAfter !== undefined ? { retryAfter } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}) };
     } catch {
-      // Core answered no outcome: it may have gone through, never "failed" (C9).
+      // Core answered no outcome: it may have gone through, never "failed".
       return { outcome: 'pending' };
     } finally {
       setRunning(false);

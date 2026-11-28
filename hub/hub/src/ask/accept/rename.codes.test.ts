@@ -1,5 +1,5 @@
 // The codes the agent and the API emit with the computer spelling are matched
-// together with the spelling before the rename, so a Hub and an agent updated at different times still agree.
+// together with their older container spelling, so either spelling is read the same way.
 import { describe, expect, it } from 'vitest';
 import { REFUSED } from '../journal/proof';
 import { refusalOf } from '../../pages/computers/parts/Firewall';
@@ -26,7 +26,7 @@ describe('the 409 finalizing marker, either spelling', () => {
   });
 });
 
-// Firewall refusals: the limit codes read as "full" under either spelling (an old-spelling limit code on a 409 used to fall through to "gone").
+// Firewall refusals: the limit codes read as "full" under either spelling, also on a 409 (never as "gone").
 describe('firewall limit codes, either spelling', () => {
   it('reads COMPUTER_ and CONTAINER_ limit codes as full, even on a 409', () => {
     for (const code of ['COMPUTER_FIREWALL_RULE_LIMIT', 'CONTAINER_FIREWALL_RULE_LIMIT', 'COMPUTER_FIREWALL_BYTES_LIMIT', 'CONTAINER_FIREWALL_BYTES_LIMIT']) {

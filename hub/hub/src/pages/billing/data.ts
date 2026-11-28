@@ -15,7 +15,7 @@
 // whose outcome is unknown is never resent under a new key (Check again only reads; a buy, pay, upgrade, reserve or
 // top-up is resent with the same key only after the person confirms "Send the same request again"; a rent, which has
 // none, is only read), and the key store is written and read back before the send.
-import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, type ErrorInfo, pageFixtures } from '@core';
+import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, useChangesVersion, type ErrorInfo, pageFixtures } from '@core';
 import { formatDate, formatDateTime } from '@kit';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -29,14 +29,15 @@ import {
   initialCheckout,
   quoteForListing,
 } from './checkout-logic';
-import { attemptQuote, attemptChange, purchaseChange, purchaseQuote } from './checkout-live';
-import { centsFromUsd, methodsFor, normalizeAmount, purchaseRow, spendOf, subHandle, topupWords } from './logic';
+import { attemptQuote, attemptChange, purchaseChange, purchaseQuote, type QuoteEnv } from './checkout-live';
+import { centsFromUsd, methodsFor, normalizeAmount, purchaseRow, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
 import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.data';
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
 export type { Change } from './settle';
 import type { PaidRegion } from './plans-regions';
-import type { BonusResult, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead, TopUpMethod, Word } from './types';
+import type { BonusResult, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
 import { onStorage } from './data.web';
+import { marketBalanceChanged, reservationsChanged, useAccount } from './servers/data';
 
 const rec = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 /** A USD amount string as the wallet sends it ("12.40"), else null. */
@@ -51,15 +52,47 @@ export function autoRenewProves(identity: unknown, answers: readonly (readonly u
   const row = (reads[reads.length - 1] as SubsRead | undefined)?.subs.find((x) => x.id === id.id);
   return row && typeof id.auto_renew === 'boolean' && typeof row.auto_renew === 'boolean' && row.auto_renew === id.auto_renew ? 'applied' : undefined;
 }
+/** A switch quote is asked for one subscription (its whole id) and one term (months). */
+export interface SwitchAsk {
+  id: string;
+  term: number;
+}
 /** The bonus claim: only an offer that reads `claimed === true` proves it. An unclaimed or incomplete offer proves nothing (a late commit). */
 export function claimProves(_identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
   const reads = answers[0] ?? [];
   const b = reads[reads.length - 1] as RawBonus | null | undefined;
   return b && b.claimed === true ? 'applied' : undefined;
 }
+/** A billing-term change: only a row that now shows the term sent proves it (scheduled for the next renewal, or, sent
+ *  as the running term, no switch scheduled any more). A row that still shows the old schedule proves nothing: the PUT
+ *  may commit late, so the hold stays until a read shows it. */
+export function billingTermProves(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
+  const id = rec(identity);
+  const reads = answers[0] ?? [];
+  const row = (reads[reads.length - 1] as SubsRead | undefined)?.subs.find((x) => x.id === id.id);
+  const sent = id.term_months;
+  const tm = row?.terms;
+  if (!tm || !commerceRules.termMonths(sent)) return undefined;
+  return tm.nextTermMonths === sent || (tm.termMonths === sent && tm.nextTermMonths === null) ? 'applied' : undefined;
+}
+/** A plan as the page reads it: its billing terms parsed at the boundary (shortest first; malformed and contradictory
+ *  entries dropped), the raw list left behind. Anything that is not an object stays as it was (validPlan drops it). */
+export function withPlanTerms(p: unknown): unknown {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
+  const { billing_terms: raw, ...rest } = p as Record<string, unknown>;
+  return { ...rest, terms: commerceRules.parsePlanBillingTerms(raw) };
+}
+/** A subscription as the page reads it: its term, next term and renewal parsed at the boundary (null: unreadable), the
+ *  raw fields left behind (the plan's own billing_terms included). */
+export function withSubTerms(sub: RawSub): RawSub {
+  const { billing_term_months: _t, next_billing_term_months: _n, renewal: _r, ...rest } = sub as RawSub & Record<string, unknown>;
+  const plan = rest.plan && typeof rest.plan === 'object' ? (({ billing_terms: _b, ...p }) => p)(rest.plan as Record<string, unknown>) : rest.plan;
+  return { ...(rest as RawSub), ...(plan !== undefined ? { plan: plan as RawSub['plan'] } : {}), terms: commerceRules.parseSubTerms(sub) };
+}
 const R = commerce.commerceRoutes;
 const AUTO_RENEW_LOCK = 'billing-auto-renew';
 const CLAIM_LOCK = 'billing-claim';
+const BILLING_TERM_LOCK = 'billing-term';
 const usageRoute = defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' });
 const locale = () => ({ zht: 'zh-TW', br: 'pt-BR' })[commerceRules.lang()] ?? commerceRules.lang();
 
@@ -80,7 +113,8 @@ const source = coreSource(
           // A row the page rejects is a row the read did not deliver: without a server total it still counts as missing.
           const total = typeof e.total === 'number' ? e.total : (e.data as unknown[]).length;
           return {
-            subs: commerceRules.sortSubs(rows as never[]) as unknown as RawSub[],
+            // Each row's billing term and next renewal, parsed here (core's parseSubTerms): the raw fields never reach the page.
+            subs: (commerceRules.sortSubs(rows as never[]) as unknown as RawSub[]).map(withSubTerms),
             partial: total > rows.length ? { shown: rows.length, total } : null,
           };
         },
@@ -90,7 +124,7 @@ const source = coreSource(
         input: () => ({ query: { locale: locale() } }),
         select: (r) => {
           const d = rec(rec(r).data);
-          return Array.isArray(d.plans) ? d.plans : [];
+          return Array.isArray(d.plans) ? d.plans.map(withPlanTerms) : [];
         },
       },
       // Where a server of one plan can be placed, and whether each location has room for it now. Read per plan, never
@@ -105,6 +139,17 @@ const source = coreSource(
           return list;
         },
       },
+      // What one billing term would cost at the next renewal of one subscription (nothing is charged now). An answer
+      // that is not a switch quote of that subscription, or does not add up, is a failed read: no amount on a guess.
+      switchQuote: {
+        route: R.switchQuoteRoute,
+        input: (v: SwitchAsk) => ({ params: { id: v.id }, query: { action: 'switch', term_months: v.term } }),
+        select: (r: unknown, v: SwitchAsk): SwitchQuote => {
+          const q = commerceRules.parseSwitchQuote(rec(r).data, v.id);
+          if (!q || q.termMonths !== v.term) throw new Error('BAD_QUOTE');
+          return q;
+        },
+      },
       usage: { route: usageRoute, select: (r) => rec(r).data ?? {} },
       balance: {
         route: R.balancesRoute,
@@ -113,7 +158,7 @@ const source = coreSource(
           const g = d.general_balance;
           // An absent balance is unknown, never 0: usd() shows a dash and the checkout reads no cents from ''.
           // Referral credit and what is owed are kept only as the API's dollar amounts ("12.40"); anything else is
-          // null, never a guessed amount (C9).
+          // null, never a guessed amount.
           return { general: g == null ? '' : String(g), referral: amountOrNull(d.referral_credit), owed: amountOrNull(d.referral_credit_owed) };
         },
       },
@@ -124,7 +169,6 @@ const source = coreSource(
           return d && typeof d === 'object' ? d : null;
         },
       },
-      identity: { route: R.meRoute, select: (r) => ({ banned: rec(rec(r).data).is_banned === true }) },
       // One read of GET /rentals for two uses: which servers are free or bare metal (the AI usage and the checkout), and
       // the account's free server for the Plans view's Free column (how many computers it holds:
       // server.computer_capacity.max, sent only for a free-tier server; its name comes from freeName, as the checkout's).
@@ -153,21 +197,11 @@ const source = coreSource(
       availability: {
         route: R.availabilityRoute,
         select: (r) => {
-          const av = rec(rec(r).data);
-          // An answer that does not say, for both providers, whether each is enabled is not an answer (a gateway page, an
-          // empty object, one provider missing): the read failed, never "no method is enabled" (C9). Only both providers
-          // answering enabled:false means none.
-          if (typeof rec(av.card).enabled !== 'boolean' || typeof rec(av.crypto).enabled !== 'boolean') throw new Error('BAD_AVAILABILITY');
-          const bnd = (b: Record<string, unknown>) => ({
-            min: typeof b.min_usd === 'number' ? b.min_usd : 5,
-            max: typeof b.max_usd === 'number' ? b.max_usd : 10000,
-          });
-          const methods: TopUpMethod[] = [];
-          const card = rec(av.card);
-          const now = rec(av.crypto);
-          if (card.enabled === true) methods.push({ key: 'card', ...bnd(card) });
-          if (now.enabled === true) methods.push({ key: 'crypto', ...bnd(now) });
-          return { methods };
+          // Core's one parser (the top-up machine reads it too): an answer that does not say, for both providers, whether
+          // each is enabled is not an answer, the read failed, never "no method is enabled".
+          const av = commerceRules.availabilityOf(rec(r).data);
+          if (!av) throw new Error('BAD_AVAILABILITY');
+          return { methods: av.methods };
         },
       },
     },
@@ -185,12 +219,28 @@ const source = coreSource(
         // proves nothing: the PUT may commit late, so the hold stays until a read shows the value (never "not applied").
         proves: autoRenewProves,
       },
+      // Change billing term: one PUT, nothing is charged by it. It sets the next renewal's term, or clears a scheduled
+      // switch when it names the running term.
+      billingTerm: {
+        route: R.billingTermRoute,
+        input: (v: { id: string; term_months: number }) => ({ params: { id: v.id }, body: { term_months: v.term_months } }),
+        select: () => undefined,
+        reads: ['subs'],
+        lock: BILLING_TERM_LOCK,
+        lockKey: (v: { id: string; term_months: number }) => ({ id: v.id, term_months: v.term_months }),
+        proves: billingTermProves,
+      },
       claimBonus: {
         route: R.claimRoute,
         input: () => ({ body: {} }),
         select: (r): BonusResult => {
           const d = rec(rec(r).data);
-          return { result: String(d.result ?? 'error'), ...(typeof d.amount_usd === 'string' ? { amount_usd: d.amount_usd } : {}) };
+          const wait = d.retry_after_seconds;
+          return {
+            result: String(d.result ?? 'error'),
+            ...(typeof d.amount_usd === 'string' ? { amount_usd: d.amount_usd } : {}),
+            ...(typeof wait === 'number' && Number.isFinite(wait) && wait >= 0 ? { retry_after_seconds: wait } : {}),
+          };
         },
         reads: ['bonus', 'balance'],
         lock: CLAIM_LOCK,
@@ -261,8 +311,25 @@ export const usePlanRegions = (planId: string | null) => source.useQuery<PaidReg
 export const usePlansRegions = (planIds: readonly string[]) => source.useQueries<PaidRegion[], string>('regions', planIds);
 export const useUsage = () => source.useQuery<RawUsage>('usage');
 export const useBalance = () => source.useQuery<Balance>('balance');
+/** The wallet changed (a purchase completed or was refused on funds, a credit verified): Billing's balance (the hook's
+ *  own refetch, which a fixture page answers too) and Bare metal's (its own read, in cents) are both read again, never
+ *  after their stale window or Bare metal's 30 s refresh. */
+export function walletChanged(balance: { refetch: () => unknown }): void {
+  void balance.refetch();
+  marketBalanceChanged();
+}
+/** A purchase that completed, wherever its completion was learned (the checkout's own answer or a held purchase's
+ *  Check again or resend): the balances read again, the subscriptions read again, and for a reservation a mounted
+ *  Reservations walk starts again (it polls only pending rows it already has). */
+export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => unknown }, subs: { refetch: () => unknown }): void {
+  walletChanged(balance);
+  void subs.refetch();
+  if (kind === 'reserve') reservationsChanged();
+}
 export const useBonus = () => source.useQuery<RawBonus | null>('bonus');
-export const useIdentity = () => source.useQuery<Identity>('identity');
+/** The account's suspension state: the one read of GET /users/auth/me that Billing and Bare metal share (one request,
+ *  one cache entry, one freshness), so both views always judge the same answer. */
+export const useIdentity = (): ReturnType<typeof useAccount> => useAccount();
 const useKindsRead = () => source.useQuery<KindsRead>('kinds');
 /** Which servers are free or bare metal (one GET /rentals, shared with useFreeServer). */
 export function useServerKinds(): { data: ServerKinds | undefined } {
@@ -337,6 +404,15 @@ async function heldUnder(lock: string, varsOf: (identity: unknown) => Record<str
   return heldChanges(lock, { realm: capture().realm }).flatMap((h) => (h.hold ? [{ vars: varsOf(h.identity), hold: h.hold }] : []));
 }
 
+/** One row's Check again: each hold the row shows is read back on its own (core's hold-scoped readBack), so another
+ *  row's unproved change never keeps this one unknown and a press here never frees another row's. True when every hold
+ *  of the row was proved, or none is held any more (proved or freed elsewhere). */
+export async function readBackRowHolds(rowHolds: readonly Held[], readBack: (only: { hold: string }) => Promise<boolean>): Promise<boolean> {
+  let ok = true;
+  for (const h of rowHolds) if (!(await readBack({ hold: h.hold }).catch(() => false))) ok = false;
+  return ok;
+}
+
 /** Auto-renew on is one PUT, nothing is charged by it; off asks first (the page's dialog). */
 export function useAutoRenew() {
   const c = useChange<undefined>('autoRenew');
@@ -346,7 +422,98 @@ export function useAutoRenew() {
       heldUnder(AUTO_RENEW_LOCK, rec).then((all) => (row === undefined ? all : all.filter((h) => h.vars.id === row))),
     [],
   );
-  return { ...c, holds };
+  // Core's readBack takes { hold } (source.ts readBackNow, query.ts readBackHold); its declared type is the bare form.
+  const scoped = c.readBack as unknown as (only: { hold: string }) => Promise<boolean>;
+  const readBackRow = useCallback(async (row: string): Promise<boolean> => readBackRowHolds(await holds(row), scoped), [holds, scoped]);
+  // Which rows core holds a change of now (re-read on every change of core's holds): a row is locked by its own holds
+  // only, so proving one row frees its switch and menu while another row's change stays held.
+  useChangesVersion();
+  const held = heldRowsOf(heldChanges(AUTO_RENEW_LOCK, { realm: capture().realm }), c.pending);
+  // Stable while the held rows stay the same (the table's columns are memoised on it).
+  const heldKey = `${held.all ? '*' : ''}${[...held.ids].sort().join(',')}`;
+  const rowHeld = useCallback(
+    (row: string): boolean => heldKey.startsWith('*') || heldKey.replace(/^\*/, '').split(',').includes(row),
+    [heldKey],
+  );
+  // The rows held now, and whether a hold names none (it may be about any row): the section recovers each held row
+  // that has no recovery of its own on screen.
+  const heldIds = useMemo(() => heldKey.replace(/^\*/, '').split(',').filter(Boolean), [heldKey]);
+  return { ...c, holds, readBackRow, rowHeld, heldIds, heldAll: held.all };
+}
+
+/** Change billing term: one PUT per subscription, nothing is charged by it. A send whose outcome is not known is held
+ *  under its own lock until a read of the subscriptions shows the term (billingTermProves) or the person dismisses it. */
+export function useBillingTerm() {
+  const c = useChange<undefined>('billingTerm');
+  const holds = useCallback(
+    (row?: string): Promise<Held[]> =>
+      heldUnder(BILLING_TERM_LOCK, rec).then((all) => (row === undefined ? all : all.filter((h) => h.vars.id === row))),
+    [],
+  );
+  const scoped = c.readBack as unknown as (only: { hold: string }) => Promise<boolean>;
+  const readBackRow = useCallback(async (row: string): Promise<boolean> => readBackRowHolds(await holds(row), scoped), [holds, scoped]);
+  useChangesVersion();
+  const held = heldRowsOf(heldChanges(BILLING_TERM_LOCK, { realm: capture().realm }), c.pending);
+  const heldKey = `${held.all ? '*' : ''}${[...held.ids].sort().join(',')}`;
+  const rowHeld = useCallback(
+    (row: string): boolean => heldKey.startsWith('*') || heldKey.replace(/^\*/, '').split(',').includes(row),
+    [heldKey],
+  );
+  return { ...c, holds, readBackRow, rowHeld };
+}
+
+/** The price of one billing term at a subscription's next renewal (GET …/quote?action=switch); off while `ask` is null. */
+const useSwitchQuoteLive = (ask: SwitchAsk | null) =>
+  source.useQuery<SwitchQuote, SwitchAsk>('switchQuote', ask ?? { id: '', term: 1 }, { enabled: ask !== null });
+/** Fixtures: a state's `switchQuotes` holds the API's switch quotes by term (months), parsed as the live read does. */
+const useSwitchQuoteFx = (ask: SwitchAsk | null): Async<SwitchQuote> => {
+  const q = source.useQuery<Record<string, unknown>>('switchQuotes');
+  const raw = ask ? q.data?.[String(ask.term)] : undefined;
+  const data = ask && raw !== undefined ? commerceRules.parseSwitchQuote(raw, ask.id) : undefined;
+  if (ask && q.data && (raw === undefined || data === null)) return { ...q, data: undefined, isError: true, isPending: false, error: new Error('BAD_QUOTE') } as unknown as Async<SwitchQuote>;
+  return { ...q, data: data ?? undefined } as unknown as Async<SwitchQuote>;
+};
+export const useSwitchQuote = __HUB_FIXTURES__ ? useSwitchQuoteFx : useSwitchQuoteLive;
+
+/** The rows the auto-renew holds name (exported for its tests). A hold that names no row, or core's pending with no
+ *  hold listed in the realm shown (another realm's, the fixture transport), locks every row: it may be about any. */
+export function heldRowsOf(list: readonly { identity: unknown; hold?: string | null }[], pending: boolean): { ids: ReadonlySet<string>; all: boolean } {
+  const ids = new Set<string>();
+  let all = false;
+  for (const h of list) {
+    if (!h.hold) continue;
+    const id = rec(h.identity).id;
+    if (typeof id === 'string' && id !== '') ids.add(id);
+    else all = true;
+  }
+  return { ids, all: all || (pending && ids.size === 0) };
+}
+/** When a rate-limited bonus claim may be tried again (epoch ms), per account: kept outside the card, so leaving the
+ *  Wallet and coming back (a remount) still waits out the server's wait. Memory only, for this tab. */
+const bonusCoolUntil = new Map<string, number>();
+const bonusCoolSubs = new Set<() => void>();
+const bonusCoolStore = {
+  subscribe(l: () => void) {
+    bonusCoolSubs.add(l);
+    return () => void bonusCoolSubs.delete(l);
+  },
+  set(account: string, at: number | null) {
+    if (at === null) bonusCoolUntil.delete(account);
+    else bonusCoolUntil.set(account, at);
+    for (const l of bonusCoolSubs) l();
+  },
+};
+/** The account shown's bonus cooling: `until` (epoch ms, 0 when none), `start(ms)` from now, `end()`. */
+export function useBonusCooling(): { account: string; until: number; start: (ms: number) => void; end: () => void } {
+  const account = useCore().account ?? '';
+  const until = useSyncExternalStore(bonusCoolStore.subscribe, () => bonusCoolUntil.get(account) ?? 0);
+  const start = useCallback((ms: number) => bonusCoolStore.set(account, Date.now() + ms), [account]);
+  const end = useCallback(() => bonusCoolStore.set(account, null), [account]);
+  return { account, until, start, end };
+}
+/** Tests: forget every account's cooling. */
+export function resetBonusCooling(): void {
+  bonusCoolUntil.clear();
 }
 export function useClaimBonus() {
   const c = useChange<BonusResult>('claimBonus');
@@ -377,6 +544,9 @@ export interface CheckoutTarget {
   region?: string | null;
   /** buy: the chosen location's name, for the words about it ("Frankfurt, Germany"). A label only. */
   regionName?: string | null;
+  /** buy: the billing term (months) the purchase asks for; absent, null or 1 is monthly. Part of the request like the
+   *  location: another term is another quote and another key. */
+  termMonths?: number | null;
 }
 
 /** A refused location, named: the refusal's words with the chosen location's name when the drawer has one. */
@@ -576,20 +746,28 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
   // (no room there: the quote is blocked with that location's name), or, with Automatic, the first with room.
   const region = kind === 'buy' ? (target?.region ?? null) : null;
   const regionsFx = source.useQuery<PaidRegion[], string>('regions', item ?? '', { enabled: kind === 'buy' && !!item });
+  // And the chosen billing term: a state's `quote.buyTerms` holds the API's own buy quote per term (months), drawn
+  // through the live page's attemptQuote; a term it does not hold keeps the state's plain quote.
+  const term = kind === 'buy' ? (target?.termMonths ?? 1) : 1;
+  const termQuotes = source.useQuery<Record<string, commerce.AttemptQuote>>('quote.buyTerms');
   const priced = useMemo(() => {
-    const p = priceFrom(quote.data);
-    if (kind !== 'buy' || !p) return p;
+    const p0 = priceFrom(quote.data);
+    if (kind !== 'buy' || !p0) return p0;
+    const raw = termQuotes.data?.[String(term)];
+    const tq = raw ? attemptQuote('buy', raw, { generalCents: null, referralCents: 0, spendableCents: p0.balanceCents, server: '', termMonths: term }) : null;
+    const wallet = p0.lines.filter((l) => l.label === 'buy.wallet' || l.label === 'buy.referral');
+    const p = tq ? { ...p0, chargeCents: tq.chargeCents, lines: [...tq.lines, ...wallet], notes: tq.notes, blocked: tq.blocked ?? p0.blocked } : p0;
     const list = regionsFx.data ?? [];
     const picked = region ? (list.find((r) => r.region === region) ?? null) : null;
     const place = picked ?? (region ? null : (list.find((r) => r.available) ?? null));
     const full = !!picked && !picked.available && !p.blocked;
     return {
       ...p,
-      subject: `buy:${item ?? ''}:${region ?? ''}`,
+      subject: `buy:${item ?? ''}:${region ?? ''}:${term}`,
       place: place ? { region: place.region, country: place.country, city: place.city } : null,
       ...(full ? { blocked: { k: 'loc.noRoomIn', v: { place: target?.regionName ?? '' } } as Word } : {}),
     };
-  }, [priceFrom, quote.data, kind, region, regionsFx.data, item, target?.regionName]);
+  }, [priceFrom, quote.data, kind, region, regionsFx.data, item, target?.regionName, term, termQuotes.data]);
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout);
   const confirmM = useChange<SendData>('confirm');
   const checkM = useChange<SendData>('check');
@@ -741,7 +919,7 @@ export interface TopUpApi {
   /** Reads the payment options again (the form's Retry / Check again). */
   reload: () => Promise<void>;
   /** The one availability answer: the machine that sends reads it, and the form lists exactly its methods and bounds, so the two
-   *  can never disagree. `error`: the read failed or was not an answer (never "none", C9); `none`: both providers answered "not enabled". */
+   *  can never disagree. `error`: the read failed or was not an answer (never "none"); `none`: both providers answered "not enabled". */
   avail: { state: 'loading' | 'ready' | 'none' | 'error'; methods: TopUpMethod[] };
 }
 
@@ -950,7 +1128,6 @@ function useAsync<T>(read: () => Promise<T>, deps: readonly unknown[]): Read<T> 
   return { data: st.data, isPending: !st.done && st.data === undefined, isError: st.done && !!st.error, error: st.error ?? null, refetch, ended };
 }
 
-const asRow = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 
 function useMarketRow(kind: 'rent' | 'reserve' | null, id: string | null): Read<commerceRules.MarketRow | null> {
   return useAsync(async () => {
@@ -1021,7 +1198,16 @@ function readUnknown(): readonly UnknownCheckout[] {
           title: String(x.title ?? ''),
           maxCents: e.max_charge_cents,
           // The kept request's own location (a code; none: Automatic): what a resend of it asks for.
-          target: { kind: 'buy', item: String(x.plan_id ?? ''), sub: null, days: null, familyId: String(x.family_id ?? ''), ...(typeof x.region === 'string' && x.region ? { region: x.region } : {}) },
+          // Its billing term too (none: monthly).
+          target: {
+            kind: 'buy',
+            item: String(x.plan_id ?? ''),
+            sub: null,
+            days: null,
+            familyId: String(x.family_id ?? ''),
+            ...(typeof x.region === 'string' && x.region ? { region: x.region } : {}),
+            ...(commerceRules.termMonths(x.term_months) && x.term_months > 1 ? { termMonths: x.term_months } : {}),
+          },
         });
       else if (e.kind === 'pay')
         out.push({
@@ -1105,18 +1291,7 @@ export function useTopUpLive(): TopUpApi {
   const submitRef = useRef(false);
   const settle = useCallback((method: TopUpMethod['key'], r: commerce.TopUpSubmit, sent?: string): TopUpResult => {
     const fail = (e: unknown, pending = false): TopUpResult => {
-      const x = asRow(e);
-      const w = topupWords(
-        pending || x.pending === true || x.kind === 'pending'
-          ? { pending: true, ...(x.code === 'STANDALONE_HANDOFF' ? { code: x.code } : {}) }
-          : x.framed === true
-            ? { code: 'FRAMED_ACTION_REFUSED' }
-            : x.notSent === true
-              ? { code: 'ACCOUNT_CHANGED' }
-              : typeof x.code === 'string'
-                ? { code: x.code }
-                : {},
-      );
+      const w = topupWords(topupErrorOf(e, pending));
       return { ok: false, word: w.word, unknown: w.unknown === true, rekey: w.rekey === true, info: errorInfo(e), ...(sent ? { key: sent } : {}) };
     };
     if (r.ok) return acceptCheckoutUrl(method, r.url) ? { ok: true, url: r.url, ...(sent ? { key: sent } : {}) } : fail({ code: 'BAD_CHECKOUT_URL' });
@@ -1277,11 +1452,13 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         title,
         // A buy's chosen location is fixed for its attempt: another choice makes another attempt (its own quote and key).
         ...(kind === 'buy' && target.region ? { region: target.region } : {}),
+        // So is its billing term (monthly sends none, as the API's own default).
+        ...(kind === 'buy' && target.termMonths && target.termMonths > 1 ? { termMonths: target.termMonths } : {}),
       }),
     };
-    // a new machine per target (a buy's chosen location is part of it) and per fresh review
+    // a new machine per target (a buy's chosen location and term are part of it) and per fresh review
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, row.data, gen, kind === 'buy' ? (target?.region ?? null) : null]);
+  }, [key, row.data, gen, kind === 'buy' ? (target?.region ?? null) : null, kind === 'buy' ? (target?.termMonths ?? 1) : null]);
 
   // Purchase machine: created with the row, reports every change through onChange.
   const [snap, setSnap] = useState<commerce.PurchaseSnapshot | null>(null);
@@ -1330,7 +1507,21 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   }, [pm, att]);
 
   // The quote.
-  const env = { generalCents: money.generalCents, referralCents: money.referralCents, spendableCents: money.spendableCents, server: target?.server ?? '', placeName: target?.region ? (target.regionName ?? null) : null, region: kind === 'buy' ? (att?.snapshot().region ?? null) : null };
+  // The subscription a pay or an upgrade is about, for its billing term (a pay ends a longer term; an upgrade keeps it).
+  const subTerms = kind === 'pay' || kind === 'upgrade' ? (subsRead.data?.subs.find((x) => x.id === target?.subId)?.terms ?? null) : null;
+  const env: QuoteEnv = {
+    generalCents: money.generalCents,
+    referralCents: money.referralCents,
+    spendableCents: money.spendableCents,
+    server: target?.server ?? '',
+    placeName: target?.region ? (target.regionName ?? null) : null,
+    region: kind === 'buy' ? (att?.snapshot().region ?? null) : null,
+    // The term the attempt asks for (a kept request's own): a price for another term is not this purchase's.
+    termMonths: kind === 'buy' ? (att?.snapshot().termMonths ?? 1) : null,
+    subTermMonths: subTerms ? Math.max(subTerms.termMonths, subTerms.nextTermMonths ?? subTerms.termMonths) : null,
+    subRenewTermMonths: subTerms ? (subTerms.nextTermMonths ?? subTerms.termMonths) : null,
+    subId: kind === 'upgrade' ? (target?.subId ?? null) : null,
+  };
   // Each quote answer is bound to the attempt that asked: an answer that comes back after its attempt was replaced (a
   // family link now resolving to another plan version) is dropped, so the drawer never shows one attempt's price while
   // Confirm sends another's ceiling.
@@ -1369,14 +1560,15 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     // subject: what is bought, so a same-price quote for another purchase (a family link now resolving to a new plan
     // version) never inherits the consent.
     // A buy's chosen location is part of the subject too: consent given for one location never carries to another.
-    if (att) return rawQuote && rawQuote.att === att ? { ...attemptQuote(kind, rawQuote.q, env), subject: `${kind}:${target?.item ?? ''}:${target?.subId ?? ''}${kind === 'buy' && target?.region ? `:${target.region}` : ''}` } : null;
+    // So is its billing term: consent given for one term never carries to another.
+    if (att) return rawQuote && rawQuote.att === att ? { ...attemptQuote(kind, rawQuote.q, env), subject: `${kind}:${target?.item ?? ''}:${target?.subId ?? ''}${kind === 'buy' && target?.region ? `:${target.region}` : ''}${kind === 'buy' ? `:${env.termMonths ?? 1}` : ''}` } : null;
     if (pm && machine?.family === 'purchase') {
       const q = purchaseQuote(machine.row, String(days), env, requote);
       return q ? { ...q, subject: `${kind}:${target?.item ?? ''}:${days}` } : null;
     }
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawQuote, money.generalCents, money.referralCents, money.spendableCents, att, pm, kind, requote, target?.item, target?.subId, target?.region, target?.regionName, days]);
+  }, [rawQuote, money.generalCents, money.referralCents, money.spendableCents, att, pm, kind, requote, target?.item, target?.subId, target?.region, target?.regionName, target?.termMonths, env.subTermMonths, env.subRenewTermMonths, days]);
   // What a second rent may be sent at, read when it is asked for (a kept api's rentAgain sees the latest render).
   const rowEnded = row.ended;
   const priceRef = useRef({ ended: rowEnded, quote, pm, att });
@@ -1462,7 +1654,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         dispatch({ type: 'restore' });
         return;
       }
-      // A read-back that finds nothing is "not confirmed", never a failure: the purchase may still exist (C9).
+      // A read-back that finds nothing is "not confirmed", never a failure: the purchase may still exist.
       const e = settleEvent(kind, ch, purchasePhase(ph, ch), cur.retryIn);
       // A resend core's admission refused for want of a granted Web Lock (a Locks API that rejects): nothing was sent,
       // the outcome stays unknown, and the view says why.
@@ -1470,7 +1662,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
       // A refused purchase leaves its machine terminal: clear it, and carry the server's re-quote into the next one.
       if (e?.type === 'refused') {
         // A refusal may carry a stale balance (insufficient funds): read it again.
-        void refetchBalance();
+        walletChanged({ refetch: refetchBalance });
         pm?.dismiss();
         if (e.requote != null && days !== null) setRequote({ days: String(days), totalCents: e.requote });
       }
@@ -1484,8 +1676,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   usePurchaseActivity(phaseNow === 'posting' || phaseNow === 'reconciling' || phaseNow === 'checking' || phaseNow === 'unknown');
   useEffect(() => {
     if (phaseNow !== 'done' && phaseNow !== 'already') return;
-    void balance.refetch();
-    void subsRead.refetch();
+    purchaseChanged(kind, balance, subsRead);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phaseNow]);
 
@@ -1538,7 +1729,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         // balance (insufficient funds): read it again.
         if (e?.type === 'refused') {
           if (!staleKept) quoteNowRef.current();
-          void refetchBalance();
+          walletChanged({ refetch: refetchBalance });
         }
       });
     },
@@ -1916,11 +2107,22 @@ export function resumeRegion(familyId: string | null | undefined): string | null
 export function forgetResumeRegion(): void {
   if (!__HUB_FIXTURES__) commerce.forgetBuyResumeRegion();
 }
+/** The billing term (months, over 1) a purchase of this plan family had chosen when it left for Add funds; null: none
+ *  (monthly). Only a wish: the drawer offers it again only while the plan still sells it. */
+export function resumeTerm(familyId: string | null | undefined): number | null {
+  if (__HUB_FIXTURES__ || !familyId) return null;
+  const b = commerce.readBuyResume() as { plan?: string; term_months?: number } | null;
+  return b && b.plan === familyId && commerceRules.termMonths(b.term_months) && b.term_months > 1 ? b.term_months : null;
+}
+/** That term was offered again, or found gone: asked once per trip to Add funds. */
+export function forgetResumeTerm(): void {
+  if (!__HUB_FIXTURES__) commerce.forgetBuyResumeTerm();
+}
 
 export function markResume(kind: CheckoutKind, target: CheckoutTarget | null, title: string): void {
   if (__HUB_FIXTURES__ || !target) return;
   const own = commerce.shownOwner(capture());
-  if (kind === 'buy' && target.familyId) commerce.writeBuyResume(own, target.familyId, title, target.region ?? null);
+  if (kind === 'buy' && target.familyId) commerce.writeBuyResume(own, target.familyId, title, target.region ?? null, target.termMonths ?? null);
   else if (kind === 'pay' && target.subId) commerce.writePayResume(own, { id: target.subId }, { title, name: target.server });
   else if (kind === 'rent' || kind === 'reserve')
     commerce.setMarketResume({ kind: kind === 'rent' ? 'stock' : 'offer', id: target.item }, String(target.days ?? ''));

@@ -245,7 +245,7 @@ test('body is a pane', async () => {
   t.renderer.destroy();
 });
 
-// Census cluster 18: a page's own footer ran past the panel (logs Explain, billing held payment). As the web's `.foot`:
+// A page's own footer ran past the panel (logs Explain, billing held payment). As the web's `.foot`:
 // the page's note shrinks and wraps beside the buttons; full screen or narrow, the row wraps in reverse (the last button
 // on top), never past the edge.
 const footCut = async (t: Awaited<ReturnType<typeof draw>>, w: number, h: number) => {

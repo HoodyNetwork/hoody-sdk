@@ -8,13 +8,16 @@
 // The computer id is masked on screen (kit maskId) and copied whole (CodeBlock `copy`); the files address shows only
 // masked (core maskAddress) in the address and SDK lines, copied whole. A session that cannot change files sees the
 // read-only lines first (mount and share) and the line that the CLI signs in on its own. The lines are POSIX shell; a
-// path with a ' gets the PowerShell spelling said under them. Layout: kit sections only.
+// computer name with a ' gets the PowerShell spelling said under both blocks of lines. The PC folder stays under
+// ~/hoody/ (logic mountFolderName: a name or leaf that could leave it gives the id tail instead), and a pane A path that
+// is not one the page opens, or holds a ' or a control character, gets no folder-only line (logic mountPathOk).
+// Layout: kit sections only.
 import { AddressField, AnatomySection, Band, CodeBlock, Disclosure, Facts, RadioGroup, SegmentedControl, Stack, cliCommand, currentPlatformHosts, maskId, systemOfAgent, useSearch, useSearchParam, useStrings, type CodeLine, type Fact } from '@kit';
 import { hostEnv, maskAddress } from '@core';
 import { useState } from 'react';
 import { DriveSection, MountButton } from '../Mount';
 import { filesAddress, useCanChange, type FilesComputer, type FilesComputers } from '../data';
-import { paneComputer, panesOf, partsOf } from '../logic';
+import { mountFolderName, mountPathOk, paneComputer, panesOf, partsOf } from '../logic';
 import strings from './pc.strings.en.json';
 
 /** A shell word: as is when it needs no quoting, else in single quotes. */
@@ -173,11 +176,13 @@ const byAddress = (u: string): string => `hoody mount ${u} ${ADDRESS_DIR}`;
 function MountLines({ c, path, canChange, address }: { c: FilesComputer; path: string; canChange: boolean; address: string }) {
   const t = useStrings(strings);
   const id = c.id, m = maskId(c.id);
-  const dir = `~/hoody/${sh(c.name)}`;
-  const leaf = partsOf(path).at(-1);
+  const tail = c.id.slice(-4);
+  const dir = `~/hoody/${sh(mountFolderName(c.name, tail))}`;
+  // The folder-only lines: only for a path the page opens, with no ' and no control character (logic mountPathOk).
+  const leaf = mountPathOk(path) ? partsOf(path).at(-1) : undefined;
   const both = (caption: string, rest: string, at = '') => cmd(caption, `hoody mount ${m}${at} ${rest}`, `hoody mount ${id}${at} ${rest}`);
   const readOnly = both(t('mount.readOnly'), `${dir} --read-only`);
-  const folderDir = leaf ? `~/hoody/${sh(leaf)}` : '';
+  const folderDir = leaf ? `~/hoody/${sh(mountFolderName(leaf, tail))}` : '';
   // The folder-only mount has its own PC folder: its unmount lines name it (the whole computer's would not find it).
   const folderOff: CodeLine[] = leaf && folderDir !== dir ? [
     { caption: t('mount.unmountFolder', { folder: leaf }), code: `hoody unmount ${folderDir}` },
@@ -220,7 +225,7 @@ function MountLines({ c, path, canChange, address }: { c: FilesComputer; path: s
       <Stack>
         <CodeBlock lang="shell" label={t('mount.label', { name: c.name })} lines={lines} footer={quoted ? t('shell.quote') : t('shell.posix')} />
         <Disclosure title={t('mount.more')} description={t('mount.forceNote')}>
-          <CodeBlock lang="shell" label={t('mount.moreLabel', { name: c.name })} lines={more} />
+          <CodeBlock lang="shell" label={t('mount.moreLabel', { name: c.name })} lines={more} footer={quoted ? t('shell.quote') : t('shell.posix')} />
         </Disclosure>
       </Stack>
     </AnatomySection>

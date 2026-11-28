@@ -8,13 +8,13 @@
  Vault                 │  │ Two-step sign-in                                                                      │
                        │  │                                                                                       │
 On atlas ▾             │  │ Two-step sign-in                Couldn't read your two-step sign-in       [Try again] │
- Programs              │  │ It is not off: the Hub just     status                                                │
- Schedules             │  │ could not read it.                                                                    │▄
+ Programs              │  │ The Hub could not tell whether  status                                                │
+ Schedules             │  │ it is on or off. Try again.                                                           │█
  Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────┘█
  Logs                  │                                                                                           █
  Tunnels               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
  Notes                 │  │ Passcode lock                                                                         │█
- AI                    │  │                                                                                       │█
+ AI                    │  │                                                                                       │▀
  VMs                   │  │ No passcode                                                                           │
                        │  │ The terminal Hub has no                                                               │
 Account                │  │ passcode lock.                                                                        │

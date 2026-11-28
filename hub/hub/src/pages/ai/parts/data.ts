@@ -34,6 +34,7 @@ export type { ChatsAt } from './data.pure';
 import type { ChatsAt } from './data.pure';
 import { chatListRealm, chatPlace, chatTickedPlace, markPinned, onPinned, pinnedRev, useChatAttentionRev, useChatNotes, type SourceError } from '@core';
 import { useNow } from '@kit';
+import { agentSignedOut } from '@kit/pure';
 import { useVisible, useOnline } from './data.web';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { chatRows, gatesSoFar, keyOf, missingGateChats, moved, stateReads, type Bot, type ChatRow, type GatePage, type Session, type SessionPage, type Tokens } from './chats.logic';
@@ -71,7 +72,6 @@ export interface ChatsRead {
   reread: () => Promise<boolean>;
 }
 
-const okData = <T,>(qs: ReadonlyArray<{ data?: T; isSuccess: boolean }>): T[] => qs.filter((q) => q.isSuccess && q.data !== undefined).map((q) => q.data as T);
 // The last answer of each read, kept through a failed refresh (the failure is reported beside it).
 const lastData = <T,>(qs: ReadonlyArray<{ data?: T }>): T[] => qs.filter((q) => q.data !== undefined).map((q) => q.data as T);
 const failed = (qs: ReadonlyArray<{ isError: boolean }>): boolean => qs.some((q) => q.isError);
@@ -182,7 +182,11 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed } = {}): ChatsRead {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page is shown
   }, [visible]);
 
-  const sessionPages = okData(sq);
+  // A page whose refresh failed keeps its last answer (its source reads failed, so the views say the list may be
+  // incomplete); a failed refresh never empties loaded pages. Except the agent's platform login gone (agentSignedOut on
+  // the first page): that answer is about every page, so none is kept and the sign-in takes the list's place.
+  const signedOut = agentSignedOut(first?.error);
+  const sessionPages = signedOut ? [] : lastData(sq);
   const sessions: Session[] = sessionPages.flatMap((p) => p.sessions);
   const total = sessionPages.length ? sessionPages[sessionPages.length - 1]!.total : null;
   const gp = lastData(gq);
@@ -268,12 +272,14 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed } = {}): ChatsRead {
   const rows = first?.isSuccess || sessionPages.length ? chatRows({ sessions, extra, gates, bots, delegates, states, now, noted }) : undefined;
 
   const cq = source.useQuery<string[], { at: ChatsAt; realm: string }>('chats.cwds', { at, realm: at.realm }, { enabled: one && visible });
+  // Keyed by the loaded rows' folders themselves: a refresh that swaps a row for one in another folder at the same
+  // count changes the options. The key is the list as JSON, so a folder whose name holds a newline stays one folder.
+  const cwdKey = JSON.stringify(sessions.map((x) => x.cwd ?? ''));
   const folders = useMemo(() => {
     const set = new Set<string>(one ? (cq.data ?? []) : []);
-    for (const s of sessions) if (s.cwd) set.add(s.cwd);
+    for (const f of JSON.parse(cwdKey) as string[]) if (f) set.add(f);
     return [...set];
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- recomputed when the folders or loaded sessions change
-  }, [one, cq.data, sessions.length]);
+  }, [one, cq.data, cwdKey]);
 
   const loadMore = () => setPages((n) => n + 1);
   const gatesLoading = gq[gq.length - 1]?.isPending === true;

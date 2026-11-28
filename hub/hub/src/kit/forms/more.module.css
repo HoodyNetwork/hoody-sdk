@@ -338,7 +338,10 @@
 
 .radioCards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+
+  /* At most one column per card (--radio-cards, the option count): a reveal spans the whole row, and without the
+     bound its row kept every 180 px track auto-fit could make, so the cards shrank to one track each. */
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, calc((100% - (var(--radio-cards, 99) - 1) * var(--sp-2)) / var(--radio-cards, 99))), 1fr));
 }
 
 .radio {
@@ -386,6 +389,22 @@
 
 .radio[data-focus-visible] .radioDot {
   box-shadow: var(--focus-ring);
+}
+
+/* The ring is the dot's (above): the kit's base focus outline on the whole option would draw a box around the label row
+   that overlaps the dot and is cut by a scrolling container's edge. A card option is a box of its own: its frame takes
+   the ring instead (inside its own edge, so a drawer's padding never clips it). Forced colours: below. */
+.radio:not(.radioCard)[data-focus-visible] {
+  outline: none;
+}
+
+.radioCard[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.radioCard[data-selected][data-focus-visible] {
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-ink), var(--focus-ring);
 }
 
 .radio[data-disabled] {
@@ -507,6 +526,13 @@
    Button's; measured by kit/focus.forced.spec.ts). */
 @media (forced-colors: active) {
   .searchInput:focus-visible {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: var(--bw-2);
+  }
+
+  /* A radio's ring is a shadow, which forced colours drop: the dot (or the card) takes a system outline instead. */
+  .radio:not(.radioCard)[data-focus-visible] .radioDot,
+  .radioCard[data-focus-visible] {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
   }

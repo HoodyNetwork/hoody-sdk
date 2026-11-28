@@ -312,6 +312,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
         <Picker
           computers={comps.rows}
           failed={comps.failed}
+          error={comps.error}
           // As the Board's own Picker (BoardView pickerBase): a partial list is not "no match", and a stopped computer
           // shows its Start or Resume and why apps wait.
           complete={comps.complete}

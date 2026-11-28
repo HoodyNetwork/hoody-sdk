@@ -1,0 +1,22 @@
+{
+  "progress": "Adım {{now}} / {{total}}",
+  "partial": "{{total}} öğeden {{done}} tanesi tamamlandı",
+  "ready": "Hazır",
+  "stuck": "İşlem gerekli",
+  "count": "{{done}}/{{total}}",
+  "state.done": "tamamlandı",
+  "state.now": "sürüyor",
+  "state.next": "başlatılmadı",
+  "state.stuck": "işlem gerekli",
+  "cards.role": "kart galerisi",
+  "cards.slide": "kart",
+  "cards.place": "{{n}} / {{total}}",
+  "cards.controls": "Kart denetimleri",
+  "cards.prev": "Önceki kart",
+  "cards.next": "Sonraki kart",
+  "cards.pause": "Kartları duraklat",
+  "cards.play": "Kartları oynat",
+  "cards.atStart": "Bu, ilk kart.",
+  "cards.atEnd": "Bu, son adım.",
+  "cards.stopped": "Kartlar son adımda durur."
+}

@@ -1,0 +1,12 @@
+{
+  "path.browse": "Telusuri",
+  "path.reading": "Membaca...",
+  "path.failed": "Gagal membaca folder ini.",
+  "path.typeOnly": "Folder tidak ditampilkan di sini. Ketik path.",
+  "path.empty": "Folder ini kosong.",
+  "path.noFolders": "Tidak ada folder di sini.",
+  "path.noMatch": "Tidak ada yang cocok.",
+  "path.hidden": "Ketik titik untuk melihat nama tersembunyi.",
+  "path.inside": "Path berada di dalam {{root}}.",
+  "path.outside": "Hanya path di dalam {{root}} yang ditampilkan."
+}

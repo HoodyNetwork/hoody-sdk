@@ -12,8 +12,8 @@
 //   3. Notes: its own kind; the snippet takes its header from the notes identity scheme, never the account token.
 //   4. Host: an operation's own or its path's server template; one with neither takes its service siblings' host when
 //      they all agree, else none (the page shows "See the docs"). Every declared template is judged whole and raw, a
-//      folded operation's too, before anything of it is dropped: one server, no "container" before the SDK's fix
-//      rewrites it, and after the fix exactly a program host under computers.<public domain>.
+//      folded operation's too, before anything of it is dropped: one server, no "container" in the host as
+//      declared, and after the SDK's host rewrite exactly a program host under computers.<public domain>.
 //      The root server is judged the same way, raw and before any fix. A `servers` that is not a list of objects with a
 //      url fails the build: it never falls back to a sibling's host.
 //   5. Docs: the page route only (no anchors), from the docs mapping as the docs resolve it. An operation with no page
@@ -24,12 +24,15 @@
 //      names the program's instance (path, query or a required body field, in the order the SDK reads them) is instanceBy
 //      and gets no plain HTTP; a body with alternative required inputs, in its schema or in its fields' own words, is
 //      `other`; a CLI line needs one command declaration that takes every required input. `note` hears each CLI line left out.
+//   7. Query: `query` is every required query parameter; `selectors` the ones that take no value (their schema's enum
+//      is exactly ['']: `/?download_history`). The examples write a selector bare and give any other one a value, also
+//      when the path already names it bare (`/{directory}?q` becomes `?q=<q>`).
 //   9. Text: every string taken from an input passes canonicalizeComputerHosts then replaceDevDomains; every string in
 //      the output then passes the public-text gate (no development domain, no internal host, no "container"). Any problem fails
 //      the build with the whole list.
 import { serviceOfId, type AuthKind, type BodyType, type Catalog, type CatalogBody, type CatalogHost, type CatalogOp, type CatalogSdk, type CatalogService } from './catalog';
 
-/** The two SDK text fixes (scripts/dev-domain-replace.ts), bound to the public domain by the caller. */
+/** The two SDK text fixes, bound to the public domain by the caller. */
 export interface TextFixes {
   readonly canonicalizeComputerHosts: (s: string) => string;
   readonly replaceDevDomains: (s: string) => string;
@@ -56,8 +59,15 @@ export interface CatalogInputs {
 }
 
 /** Account operations that need no token (rule 2). The account API has no openapi, docs or health operation: those
- *  are kit operations, which never carry the account token anyway. */
-export const PUBLIC_OPS: readonly string[] = ['api_waitlistJoin', 'api_waitlistEnrich'];
+ *  are kit operations, which never carry the account token anyway. api_getHubConfig is the Hub's own public
+ *  configuration (the API route declares `security: []`, no credential); its example sends none. */
+/** A query schema that allows only the empty value: the parameter is a route selector, present with no value. */
+function isSelector(schema: unknown): boolean {
+  const e = schema !== null && typeof schema === 'object' ? (schema as { enum?: unknown }).enum : undefined;
+  return Array.isArray(e) && e.length === 1 && e[0] === '';
+}
+
+export const PUBLIC_OPS: readonly string[] = ['api_waitlistJoin', 'api_waitlistEnrich', 'api_getHubConfig'];
 
 /** Operations with no docs page (rule 5): the docs leave the waitlist out (excludeTags). Listed all the same: the
  *  page is an index of everything. An operation the docs drop by name (the mapping's global excludeOperationIds, as
@@ -124,7 +134,7 @@ function rawServers(v: unknown, where: string, problems: string[]): string[] | n
   if (v === undefined) return [];
   if (!Array.isArray(v) || !v.every((x) => isObj(x) && typeof x.url === 'string')) { problems.push(`${where}: server declaration not understood`); return null; }
   const urls = v.map((x) => (x as { url: string }).url);
-  // Raw: the SDK's fix rewrites a retired host to a good one, and would hide it.
+  // Raw: the SDK's host rewrite turns a retired host into a good one, so it is judged before that.
   const retired = urls.find((u) => /container/i.test(u));
   if (retired !== undefined) { problems.push(`${where}: host in the retired containers family: ${retired}`); return null; }
   return urls;
@@ -239,6 +249,8 @@ export function buildCatalog(inp: CatalogInputs, fixes: TextFixes): Catalog {
       if (n && at) params.set(at + ':' + n, p);
     }
     const named = (at: string, required: boolean) => [...params.values()].filter((p) => p.in === at && (!required || p.required === true)).map((p) => fix(String(p.name)));
+    // Rule 7: a required query whose schema allows only '' is a valueless route selector (`/?zip`), written bare.
+    const selectors = [...params.values()].filter((p) => p.in === 'query' && p.required === true && isSelector(p.schema)).map((p) => fix(String(p.name)));
     const pathParams = [...r.path.matchAll(/\{([^}]+)\}/g)].map((m) => fix(m[1]!));
 
     // Auth (rules 2 and 3).
@@ -280,6 +292,7 @@ export function buildCatalog(inp: CatalogInputs, fixes: TextFixes): Catalog {
       summary: summary ? fix(summary) : null,
       pathParams,
       query: named('query', true),
+      selectors,
       headers: named('header', true),
       body,
       auth,

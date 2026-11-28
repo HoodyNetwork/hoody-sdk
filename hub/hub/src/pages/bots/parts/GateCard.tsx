@@ -2,7 +2,7 @@
 // pinned between the header and the tabs on the other tabs (and on the Board tile). The host's alert hint is its last line. It is the kit GateCard through the Bots adapter (model-adapters.ts gateViewOf, gateShowOf): Allow once [Y] and
 // Deny [N] with Add a reason, or the question's answer; never a session choice, since a decision covers one call
 // (remember: false). A decision is sent once; a lost answer is the card's "may have gone through" with Check again,
-// which only reads back, never a second send (C9). The card never takes focus by itself: the page owns that rule.
+// which only reads back, never a second send. The card never takes focus by itself: the page owns that rule.
 import { DecidedLine, GateCard as KitGateCard, OutcomeBanner, useStrings, type GateChoice } from '@kit';
 import { forwardRef, useState, type ReactNode } from 'react';
 import type { BotView, Change } from '../data';
@@ -73,7 +73,6 @@ export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bo
         pending={!unknown && busy}
         unknown={unknown}
         sent={sent === 'answer' || sent === null ? undefined : sent}
-        agentUrl=""
         typing
         onDecide={onDecide}
         onAnswer={onAnswer}

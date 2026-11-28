@@ -96,7 +96,7 @@ describe('the lock host', () => {
 
   // React Aria's overlay hides what is outside it only where it is not hidden already (ariaHideOutside skips an element
   // that is inert and was not hidden by it): a modal opened while locked hid nothing the host had marked. One predicate,
-  // read from the DOM: an open modal dialog outside the app root keeps the host's background marks (P2a4).
+  // read from the DOM: an open modal dialog outside the app root keeps the host's background marks.
   const modal = (inner = '<button type="button">close</button>') => {
     const w = document.createElement('div');
     w.innerHTML = `<section role="dialog" tabindex="-1" aria-label="m">${inner}</section>`;

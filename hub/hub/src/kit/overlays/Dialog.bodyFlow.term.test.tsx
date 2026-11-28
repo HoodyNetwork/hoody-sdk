@@ -1,5 +1,5 @@
 // The dialog body is a block (web: `<div class=body>`): paragraphs in it stack, words and inline parts flow on one line.
-// Census cluster 19: the programs system confirm's two paragraphs were laid side by side, the second past the box.
+// The programs system confirm's two paragraphs were laid side by side, the second past the box.
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { FocusRoot } from '../../term/prim';

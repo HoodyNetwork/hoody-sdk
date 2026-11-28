@@ -74,7 +74,7 @@ async function twoHolds(lock: string, pick?: (i: Record<string, unknown>) => boo
   return page;
 }
 
-describe('a runner\'s Check again reads back only the hold it shows (:1578)', () => {
+describe('a runner\'s Check again reads back only the hold it shows', () => {
   it('under All realms: the shown hold is proved and released; the other realm\'s hold stays and its realm is never read', async () => {
     const page = await twoHolds('rbr.all');
     const shown = (page().runner.held as Vars).realm;
@@ -92,7 +92,7 @@ describe('a runner\'s Check again reads back only the hold it shows (:1578)', ()
     expect(page().runner.outcome).toEqual({ kind: 'pending' });
   });
 
-  it('a place that shows no hold reads nothing back and releases nothing: false, and the band stays unknown, never failed or done (C9)', async () => {
+  it('a place that shows no hold reads nothing back and releases nothing: false, and the band stays unknown, never failed or done', async () => {
     const page = await twoHolds('rbr.none', () => false);
     expect(page().runner.held).toBeNull();
     applied = true;
@@ -105,7 +105,7 @@ describe('a runner\'s Check again reads back only the hold it shows (:1578)', ()
     expect(page().runner.outcome, 'a check with no shown hold claimed an outcome').toBeUndefined();
   });
 
-  it('a band showing a hold without its send token reads nothing back: false, both holds stay, the band stays unknown (C9)', async () => {
+  it('a band showing a hold without its send token reads nothing back: false, both holds stay, the band stays unknown', async () => {
     const real = C.heldChanges;
     vi.spyOn(C, 'heldChanges').mockImplementation((lock, o) => real(lock, o).map((h) => ({ ...h, hold: undefined })));
     const page = await twoHolds('rbr.token');

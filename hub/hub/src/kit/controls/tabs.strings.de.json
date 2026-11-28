@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Tab-Aktionen: {{name}}",
+  "tabs.rename": "Umbenennen",
+  "tabs.renameLabel": "{{name}} umbenennen",
+  "tabs.moveLeft": "Nach links",
+  "tabs.moveRight": "Nach rechts",
+  "tabs.moved": "{{name}} steht jetzt auf Platz {{n}} von {{total}}"
+}

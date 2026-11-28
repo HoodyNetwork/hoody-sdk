@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "整形表示",
+  "viewer.raw": "原文",
+  "viewer.view": "{{label}}の表示形式",
+  "viewer.copy": "{{label}}をコピー",
+  "viewer.copyShort": "コピー",
+  "viewer.download": "{{file}}をダウンロード",
+  "viewer.downloadShort": "ダウンロード",
+  "viewer.more": "{{label}}の操作",
+  "viewer.empty": "このファイルは空です",
+  "viewer.failed": "このファイルを読み取れませんでした",
+  "viewer.withheld": "機密情報が含まれる可能性があるため、テキスト全体を非表示にしています。コピーやダウンロードの対象は、元のテキストに代えて表示している代替テキストです。",
+  "viewer.tooLong": "長すぎるため、整形せずテキストで表示しています",
+  "viewer.saveRefused": "ファイルが大きすぎるため、ここではダウンロードできません"
+}

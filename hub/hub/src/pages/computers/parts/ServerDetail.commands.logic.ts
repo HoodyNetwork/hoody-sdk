@@ -1,7 +1,8 @@
 // The server control commands of one server, read from the API's own answers. No React, no I/O.
 // GET /servers/:id/available-commands lists what the person may run on a server (for a customer: only the built-in
-// commands, only on a rented bare-metal server with a current rental); POST /servers/:id/execute-command runs one.
-// A command that stops the server, or that is not plainly a harmless reading, is warned and confirmed before it is sent.
+// commands, only on a rented bare-metal server with a current rental); POST /servers/:id/execute-command runs a reading,
+// and the two reboots have their own operations (POST /servers/:id/reboot/graceful and /reboot/forced). A command that
+// stops the server, or that is not plainly a harmless reading, is warned and confirmed before it is sent.
 
 import { stringOrEmpty as str } from '@core';
 
@@ -19,24 +20,35 @@ export interface Field {
   /** The schema's own description, when it has one. */
   hint: string;
 }
+/** The two reboots, by the slug the API lists them under. Any other slug is not a reboot. */
+export type RebootKind = 'graceful' | 'forced';
+const REBOOTS: Readonly<Record<string, RebootKind>> = { 'reboot-graceful': 'graceful', 'reboot-forced': 'forced' };
+export const rebootOf = (slug: string): RebootKind | null => (Object.hasOwn(REBOOTS, slug) ? (REBOOTS[slug] as RebootKind) : null);
+
 export interface ServerCommand {
   id: string;
   slug: string;
+  /** One of the two reboots (sent through its own operation), else null (sent through execute-command). */
+  reboot: RebootKind | null;
   name: string;
   description: string;
   risk: 'low' | 'medium' | 'high' | 'critical' | '';
   /** Plainly a harmless reading: low risk and no confirmation asked by the API. Everything else is warned. */
   readOnly: boolean;
-  /** The spacing the API keeps between two runs of this command (seconds); null: none, or not said. */
+  /** The spacing the API keeps between two runs of this command (seconds); null: none, or not said. For a reboot:
+   *  the wait this reboot puts on the next reboot of either kind on the server. */
   cooldownS: number | null;
   /** The most runs a day the API allows (a whole number above zero); null: no limit, or not said. */
   perDay: number | null;
   fields: Field[];
 }
 export interface CommandList {
-  /** The API's own answer about the server: is_ready (null: not said) and an active rental (null: not said). */
+  /** The API's own answer about the server: is_ready (null: not said) and a current rental (rental_status 'rented';
+   *  null: not said). */
   ready: boolean | null;
   active: boolean | null;
+  /** The API's verdict that this person may run commands on this server (commands_available; null: not said). */
+  available: boolean | null;
   commands: ServerCommand[];
 }
 
@@ -63,11 +75,13 @@ export function fieldsOf(schema: unknown): Field[] | null {
   return required.every((r) => out.some((f) => f.name === r)) ? out : null;
 }
 
-/** The commands of the answer; a command whose parameters this form cannot ask for is left out (never sent blind). */
-export function commandsOf(raw: unknown): CommandList | null {
+/** The commands of the answer for `serverId`; a command whose parameters this form cannot ask for is left out (never
+ *  sent blind). An answer without the server's own block, or naming another server, is not a list (shown as failed). */
+export function commandsOf(raw: unknown, serverId: string): CommandList | null {
   const d = obj(obj(raw)?.data);
   if (!d || !Array.isArray(d.commands)) return null;
   const info = obj(d.server_info);
+  if (!info || !serverId || info.id !== serverId) return null;
   const commands: ServerCommand[] = [];
   for (const row of d.commands) {
     const c = obj(row);
@@ -78,6 +92,7 @@ export function commandsOf(raw: unknown): CommandList | null {
     commands.push({
       id: str(c.id),
       slug: str(c.slug),
+      reboot: rebootOf(str(c.slug)),
       name: str(c.name) || str(c.slug),
       description: str(c.description),
       risk,
@@ -88,8 +103,10 @@ export function commandsOf(raw: unknown): CommandList | null {
     });
   }
   return {
-    ready: typeof info?.is_ready === 'boolean' ? info.is_ready : null,
-    active: typeof info?.rental_status === 'string' ? info.rental_status === 'active' : null,
+    ready: typeof info.is_ready === 'boolean' ? info.is_ready : null,
+    // The server's own rental state: 'rented' is a current rental; every other value (available, hold, expired) is not.
+    active: typeof info.rental_status === 'string' ? info.rental_status === 'rented' : null,
+    available: typeof info.commands_available === 'boolean' ? info.commands_available : null,
     commands,
   };
 }
@@ -121,8 +138,8 @@ export function paramsOf(fields: readonly Field[], values: Values): { params: Re
   return { params, missing };
 }
 
-/** What one run sends: a harmless reading waits for its output; anything else is accepted and left to run (a command
- *  that stops the host would cut a waiting connection, which reads as an unknown outcome for no reason). */
+/** What one run of execute-command sends (never a reboot: those have their own operations, with no body): a harmless
+ *  reading waits for its output; anything else is accepted and left to run. */
 export function requestBody(cmd: Pick<ServerCommand, 'id' | 'readOnly'>, params: Record<string, string | number | boolean>): Record<string, unknown> {
   return { command_id: cmd.id, parameters: params, wait: cmd.readOnly };
 }
@@ -164,6 +181,19 @@ export function resultOf(raw: unknown, waited: boolean): RunResult | null {
   return { accepted: !waited, status: str(d.status), output: str(d.output), exitCode: typeof code === 'number' && Number.isFinite(code) ? code : null };
 }
 
+/** A started reboot, as its operation's 200 says it: status 'started', for this server and this kind. Anything else
+ *  (another server, another kind, another status, a field missing) is not proof it started: null, and the send is
+ *  held as unknown. */
+export interface RebootStarted {
+  serverId: string;
+  reboot: RebootKind;
+}
+export function rebootStartedOf(raw: unknown, serverId: string, kind: RebootKind): RebootStarted | null {
+  const d = obj(obj(raw)?.data);
+  if (!d || !serverId || d.status !== 'started' || typeof d.server_id !== 'string' || d.server_id !== serverId) return null;
+  return d.reboot === kind ? { serverId: d.server_id, reboot: kind } : null;
+}
+
 /*
  * No automatic proof. Nothing the page can read says what became of a run whose answer was lost: a server's uptime or boot
  * time can lag behind the server (the API may answer from an earlier reading), and a restart by
@@ -171,12 +201,14 @@ export function resultOf(raw: unknown, waited: boolean): RunResult | null {
  * refreshes the usage shown, and the person's warned Dismiss (naming the command and the server) is the one way out.
  */
 
-export type RefusalKind = 'cooldown' | 'limit' | 'notReady' | 'generic';
+export type RefusalKind = 'cooldown' | 'limit' | 'notReady' | 'notStarted' | 'generic';
 /** Why a definite refusal (nothing was run), by what core hands the page: the HTTP status and the API's own code. A 429
- *  and the 409 codes of the rate limits are "too often"; the wait is only ever the one the API named (a 429's
- *  retry_after), never a guess. */
+ *  and the 409 codes of the rate limits are "too often"; the wait is only ever the one the API named (Retry-After or
+ *  the body's retry_after_seconds / retry_after, as core hands it), never a guess. A reboot the server did not start
+ *  (SERVER_REBOOT_NOT_STARTED) is its own refusal: nothing was stopped, and it does not count. */
 export function refusalOf(code: string | undefined, status: number | undefined): RefusalKind {
   const c = code ?? '';
+  if (c === 'SERVER_REBOOT_NOT_STARTED') return 'notStarted';
   if (/COOLDOWN/.test(c)) return 'cooldown';
   if (status === 429 || /RATE_?LIMIT/.test(c)) return 'limit';
   return /NOT_READY/.test(c) ? 'notReady' : 'generic';

@@ -3,40 +3,34 @@
 //
 // Where the SDK file is found, in this order:
 //   1. the SDK this Hub source sits in: lib/vault-crypto.ts five folders up from this file;
-//   2. the monorepo: from this file up to the repo root, then the SDK's lib/vault-crypto.ts;
-//   3. HUB_SDK_ROOT=<monorepo root> (for trees without the SDK beside them).
-// Found in neither: the test FAILS. HUB_SDK_DRIFT=skip skips it with a warning, and is meant only for an
-// isolated API-server export only, never for a normal run.
+//   2. the SDK of a workspace this Hub sits in, as its layout file names it;
+//   3. HUB_SDK_ROOT=<the SDK's own folder, or the workspace root> (the workspace root needs the layout file).
+// Found in none: the test FAILS. HUB_SDK_DRIFT=skip skips it with a warning, and is meant only for
+// trees without the SDK, never for a normal run.
 //
 // When the SDK file changed on purpose: re-check crypto.ts against it, then update SDK_SHA256 here and the sha
 // in crypto.ts's header.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, parse } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { monorepoLayout, monorepoRoot, resolveSibling } from '@core/test/monorepo';
 import { ENVELOPE } from './crypto';
 
-const SDK_SHA256 = 'b5b7d107ba36729e148764c33b2dd5864f29262fd2972fe6989ce0e4829fea37';
-const SDK_REL = join('hoody-sdk-generator', 'hoody-sdk', 'lib', 'vault-crypto.ts');
+const SDK_SHA256 = 'e680f56240392c742531de6b33c718eeb31eee217964f0566e8f369320e90390';
 
 function findSdk(): string | null {
-  let dir = dirname(fileURLToPath(import.meta.url));
+  const dir = dirname(fileURLToPath(import.meta.url));
   const inSdk = join(dir, '..', '..', '..', '..', '..', 'lib', 'vault-crypto.ts');
   if (existsSync(inSdk)) return inSdk;
-  const top = parse(dir).root;
-  for (;;) {
-    const p = join(dir, SDK_REL);
-    if (existsSync(p)) return p;
-    if (dir === top) break;
-    dir = dirname(dir);
+  const given = process.env.HUB_SDK_ROOT || null;
+  for (const root of [monorepoRoot(), given]) {
+    const p = root === null ? null : resolveSibling(root, monorepoLayout(), undefined, 'sdk', 'vault-crypto');
+    if (p !== null && existsSync(p)) return p;
   }
-  const root = process.env.HUB_SDK_ROOT;
-  if (root) {
-    const p = join(root, SDK_REL);
-    if (existsSync(p)) return p;
-  }
-  return null;
+  const inGiven = given === null ? null : join(given, 'lib', 'vault-crypto.ts');
+  return inGiven !== null && existsSync(inGiven) ? inGiven : null;
 }
 
 const skip = process.env.HUB_SDK_DRIFT === 'skip';
@@ -48,7 +42,7 @@ describe.skipIf(skip)('crypto.ts follows the SDK vault-crypto.ts', () => {
   const src = path ? readFileSync(path, 'utf8') : '';
 
   it('finds the SDK file', () => {
-    expect(path, `SDK ${SDK_REL} not found from the monorepo or HUB_SDK_ROOT. Set HUB_SDK_ROOT=<monorepo root>, or HUB_SDK_DRIFT=skip for an isolated hoody-api export only.`).not.toBeNull();
+    expect(path, 'SDK lib/vault-crypto.ts not found in this tree, the monorepo or HUB_SDK_ROOT. Set HUB_SDK_ROOT=<the SDK folder or the monorepo root>, or HUB_SDK_DRIFT=skip for a copy of the Hub without the SDK only.').not.toBeNull();
   });
 
   it('the SDK file is the one the port was checked against', () => {

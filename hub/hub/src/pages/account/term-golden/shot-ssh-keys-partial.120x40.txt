@@ -22,19 +22,19 @@ Account                │  │                     owner platform team, read-on
  Referrals             │  │ rest.                                                                                 │
  Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────┘
  API                   │
- Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐▄
+ Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
 ▌Account               │  │ Emails                                                                                │█
                        │  │ What Hoody also sends to your email address.                                          │█
- + Rent servers        │  │                                                                                       │█
- Guide                 │  │ Support replies                 [■ on ]                                               │█
- Support               │  │ Email me when support replies                                                         │█
-                       │  │ to one of my tickets. The                                                             │
-                       │  │ email names no ticket and                                                             │
-                       │  │ shows none of its text.                                                               │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Elsewhere                                                                             │
-                       │  │ Other places that act on your account.                                                │
-                       │  │                                                                                       │
+ + Rent servers        │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │█
+ Guide                 │  │ │                                                                                   │ │█
+ Support               │  │ │ Support replies                 [■ on ]                                           │ │
+                       │  │ │ Email me when support replies                                                     │ │
+                       │  │ │ to one of my tickets. The                                                         │ │
+                       │  │ │ email names no ticket and                                                         │ │
+                       │  │ │ shows none of its text.                                                           │ │
+                       │  │ │                                                                                   │ │
+                       │  │ │ Product updates                 [■ on ]                                           │ │
+                       │  │ │ Email me about new features                                                       │ │
+                       │  │ │ and announcements from Hoody.                                                     │ │
+                       │  │ │ Sign-in, security and service                                                     │ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,8 +1,7 @@
 // index.ts: the Journal facade. Outside ask/journal/ code imports only this file.
 //   mint/admit/post   the send door (door.ts)            observe/checkById  recovery by evidence (recover.ts)
 //   scan/pending      the request entries (entries.ts)   dismiss            the person clears a request (settle through proof.ts)
-//   find/put/drop/view the chat records (records.ts)     migrate/dockApply/dockRemove  an earlier release's evidence, the dock's per-key writes (migrate.ts)
-//   leases            the session lease ids (leases.ts)
+//   find/put/drop/view the chat records (records.ts)     migrate/dockApply/dockRemove  older-format evidence, the dock's per-key writes (migrate.ts)
 import type { AgentIO } from '../data';
 import type { AskRecord, AskStore } from '../logic';
 import * as L from '../logic';
@@ -10,7 +9,6 @@ import * as C from '../conv';
 import type { WriteStore } from '../engine';
 import { Door, SendToken, guardIO, matches, textDigest, type Admission, type Late, type Outcome } from './door';
 import { Entries, type Scan } from './entries';
-import { Leases } from './leases';
 import { Migrator, type ClearKey, type DockRemoveResult } from './migrate';
 import { DropPend, jdropKey } from './dropPend';
 import { dismissal, fromDismissal, type Accepts, type Dismissal, type Verdict } from './proof';
@@ -50,7 +48,6 @@ export class Journal {
   private readonly door: Door;
   private readonly recover: Recover;
   private readonly mig: Migrator;
-  readonly leases = new Leases();
   /** This tab's dock operations that have been asked for and have not settled, per account, in the order they were asked. */
   private readonly dockPend = new Map<string, { id: number; op: C.DockOp }[]>();
   private dockSeq = 0;
@@ -138,8 +135,6 @@ export class Journal {
   has(h: string, realm: string, sid: string | null, k1: string): boolean { return this.records.has(h, realm, sid, k1); }
   find(h: string, realm: string, sid: string): JRec | null { return this.records.find(h, realm, sid); }
   findCreate(h: string, realm: string, k1: string): JRec | null { return this.records.findCreate(h, realm, k1); }
-  /** The record of create key k1 wherever it is now (create:<k1> or at its session), or null. */
-  byK1(h: string, realm: string, k1: string): JRec | null { return this.records.byK1(h, realm, k1); }
   /** The one atomic claim of a fork across tabs (records.ts claimFork). */
   claimFork(h: string, tpl: Omit<AskRecord, 'k1' | 'k2'>, mint: () => { k1: string; k2: string } | null, acct: string): Promise<ForkClaim> { return this.records.claimFork(h, tpl, mint, acct); }
   /** Whether the claim of create key k1 is still stored, read under the record lock (records.ts forkHeld). */
@@ -181,7 +176,7 @@ export class Journal {
   firstState(h: string, realm: string, k1: string, K: string): FirstState { return this.records.firstState(h, realm, k1, K); }
   /** Claims the first message of a chat with a session and no known turn (key null: only dismisses the current key). */
   claimFirst(h: string, realm: string, sid: string, k1: string, key: string | null): Promise<ClaimResult> { return this.records.claimFirst(h, realm, sid, k1, key); }
-  view(h: string, sid: string): WriteStore { return this.records.view(h, sid); }
+  view(h: string, realm: string, sid: string): WriteStore { return this.records.view(h, realm, sid); }
 
   migrate(src: Tri<readonly AskRecord[]>, handleOf: (container: string) => string | null): number { return this.mig.migrate(src, handleOf); }
   migrationDone(): boolean | null { return this.mig.migrationDone(); }

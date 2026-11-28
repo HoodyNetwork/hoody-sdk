@@ -1,0 +1,14 @@
+{
+  "fp.title": "فرع من الرد {{n}}",
+  "fp.titleWhole": "فرع من هذه الدردشة",
+  "fp.titleBad": "فرع (تعذرت قراءة التفاصيل)",
+  "fp.making": "جار التفريع…",
+  "fp.unconfirmed": "لم يتم التأكيد بعد.",
+  "fp.checking": "جار التحقق…",
+  "fp.result": "{{title}}: تم التحقق",
+  "fp.check": "تحقق مجددًا",
+  "fp.hide": "أخف",
+  "fp.hidden": "مخفي",
+  "fp.more": "معلومات عن الفروع غير المؤكدة",
+  "fp.elsewhere": "{{computer}} · {{realm}}: غير مؤكد: {{n}}"
+}

@@ -1,0 +1,14 @@
+{
+  "fp.title": "Branche à partir de la réponse {{n}}",
+  "fp.titleWhole": "Branche de ce chat",
+  "fp.titleBad": "Branche (détails illisibles)",
+  "fp.making": "Création…",
+  "fp.unconfirmed": "Pas encore confirmé.",
+  "fp.checking": "Vérification…",
+  "fp.result": "{{title}} : vérifié",
+  "fp.check": "Revérifier",
+  "fp.hide": "Masquer",
+  "fp.hidden": "Masqué",
+  "fp.more": "À propos des branches non confirmées",
+  "fp.elsewhere": "{{computer}} · {{realm}} : {{n}} sans confirmation"
+}

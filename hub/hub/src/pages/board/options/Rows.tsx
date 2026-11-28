@@ -4,7 +4,7 @@ import { hasKey } from './Rows.pure';
 export { hasKey, useT } from './Rows.pure';
 export type { TT } from './Rows.pure';
 import type { TT } from './Rows.pure';
-import { Button, Checkbox, CodeEditor, ColorPicker, Disclosure, normalizeHexColor, NumberField, RadioGroup, SegmentedControl, Select, SettingGroup, SettingRow, Switch, TextButton, TextField, useIsPhone } from '@kit';
+import { Button, Checkbox, CodeEditor, ColorPicker, Disclosure, formatNumber, hubLocale, normalizeHexColor, NumberField, RadioGroup, SegmentedControl, Select, SettingGroup, SettingRow, Switch, TextButton, TextField, useIsPhone } from '@kit';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import type { EmbedValue } from '../embed/build';
 import type { CatParam, CatView, Scalar } from '../embed/catalog';
@@ -127,8 +127,8 @@ export function OptionRow({ r, c, disabled }: { r: Row; c: RowCtx; disabled: boo
           {r.quick && (
             <div className={s.quick} role="group" aria-label={c.t('panel.quick')}>
               {r.quick.map((n) => (
-                <Button key={n} size="sm" variant="ghost" isDisabled={disabled} onPress={() => c.set({ [r.id]: n })}>
-                  {n.toLocaleString('en')}
+                <Button key={n} size="sm" variant="ghost" literal isDisabled={disabled} onPress={() => c.set({ [r.id]: n })}>
+                  {formatNumber(n)}
                 </Button>
               ))}
             </div>
@@ -341,7 +341,7 @@ function FontControl({ c, label, db }: { c: RowCtx; label: string; db: Described
     { value: UNSET, label: c.t('tfont.system'), description: c.t('tfont.system.desc') },
     ...Object.entries(TERM_FONTS)
       .map(([id, family]) => ({ value: id, label: c.t('tfont.' + id), sample: { fontFamily: family } }))
-      .sort((a, b) => a.label.localeCompare(b.label)),
+      .sort((a, b) => a.label.localeCompare(b.label, hubLocale())),
     { value: CUSTOM, label: c.t('tfont.custom') },
   ];
   return (

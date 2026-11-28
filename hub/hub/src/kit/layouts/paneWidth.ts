@@ -1,6 +1,7 @@
 // A pane's remembered width (PaneSeparator.tsx and its terminal sibling): one key format, one clamp, one store (the
 // host's local store: the browser's localStorage on the web, the session store in a terminal). Widths are web px in
 // both, so a width means the same thing wherever it was set.
+import { useCallback, useEffect, useState } from 'react';
 import { hostEnv } from '../../core/host-env';
 
 export interface PaneRange {
@@ -37,3 +38,17 @@ export function writePaneWidth(key: string | undefined, kind: string, w: number)
 
 /** A width kept in its range. */
 export const clampPane = (r: Pick<PaneRange, 'min' | 'max'>, w: number): number => Math.min(r.max, Math.max(r.min, w));
+
+/** A pane's width, remembered under `hub.v3.pane.<key>.<kind>` (usePaneWidth on the web and in a terminal). The width
+ *  belongs to its key and kind: when either changes, the new one's stored width is read (never the old width written
+ *  under the new key). */
+export function useStoredPaneWidth(key: string | undefined, kind: string, range: PaneRange): [number, (w: number) => void] {
+  const id = `${key ?? ''}\n${kind}`;
+  const [kept, setKept] = useState(() => ({ id, w: readPaneWidth(key, kind, range) }));
+  const now = kept.id === id ? kept : { id, w: readPaneWidth(key, kind, range) };
+  // Another key or kind: its own width replaces the state before anything is written.
+  if (now !== kept) setKept(now);
+  useEffect(() => writePaneWidth(key, kind, now.w), [key, kind, now.w]);
+  const set = useCallback((w: number) => setKept({ id, w }), [id]);
+  return [now.w, set];
+}

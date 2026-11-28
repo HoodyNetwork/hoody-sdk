@@ -102,7 +102,7 @@ describe('launchable paths and the collision rule', () => {
 
 describe('template table lint', () => {
   const SHELLS = /(^|\/)(ba|da|z|k|c|tc|fi|)sh$|(^|\/)(env|python\d*|perl|ruby|node|lua|php|busybox|xargs|sudo|su)$/;
-  it('every row: absolute probes, no shell or interpreter, no eval-style flag, a reviewed target', () => {
+  it('every row: absolute probes, no shell or interpreter, no eval-style flag, a vetted target', () => {
     for (const t of TEMPLATES) {
       for (const p of t.probe) {
         expect(p.startsWith('/'), `${t.id} ${p}`).toBe(true);

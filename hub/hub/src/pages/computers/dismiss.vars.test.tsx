@@ -1,4 +1,4 @@
-// C9: a held band's Dismiss always names the send it showed (its variables and core's hold
+// A held band's Dismiss always names the send it showed (its variables and core's hold
 // token). Core's no-argument Dismiss frees every hold this page has of the lock in the realm, so the SSH drawer of
 // one computer would free another computer's hold it never showed (a second change could then be sent there while
 // the first is unknown). The runner refuses a held band without variables instead of falling back to it.

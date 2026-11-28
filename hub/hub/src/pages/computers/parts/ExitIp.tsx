@@ -4,7 +4,7 @@
 // the program answers 502 rather than send from the computer's own address, and the page says so before a set.
 // The login rides only the one PUT: typed into the form (never prefilled), taken out of it when sent, kept by the
 // mutation only until its send settles (reset), never in a lock key, identity, log or URL; a read reports only
-// that a login is set. Each change is sent once (C9): a lost answer is held until a fresh read proves it or its
+// that a login is set. Each change is sent once: a lost answer is held until a fresh read proves it or its
 // sender dismisses that hold after a warning, and it is shown as unknown, never as failed.
 // The setting reads as a diagram (your app, the computer's proxy,
 // the exit, the internet); the current exit is one button that opens the choice.
@@ -193,9 +193,9 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
       notices={
         <>
           {set.held && !editing ? (
-            <HeldBand overlayId="computers-exit-ip-held-dismiss-set" text={t(set.held.login === false ? 'exit.held.set' : 'exit.held.setLogin', { proxy: typeof set.held.via === 'string' ? viaName(set.held.via) : proxyLabel({ scheme: String(set.held.scheme ?? ''), host: String(set.held.host ?? ''), port: typeof set.held.port === 'number' ? set.held.port : null }), name: c.name })} dismissTitle={t('exit.held.dismissTitle')} dismissBody={t('exit.held.dismissBody', { name: c.name })} dismissGo={t('exit.held.dismissGo')} elsewhere={t('exit.held.elsewhere')} readOnly={!own.set} onCheck={() => set.check()} onDismiss={set.dismiss} />
+            <HeldBand overlayId="computers-exit-ip-held-dismiss-set" text={t(set.held.login === false ? 'exit.held.set' : 'exit.held.setLogin', { proxy: typeof set.held.via === 'string' ? viaName(set.held.via) : proxyLabel({ scheme: String(set.held.scheme ?? ''), host: String(set.held.host ?? ''), port: typeof set.held.port === 'number' ? set.held.port : null }), name: c.name })} dismissTitle={t('exit.held.dismissTitle')} dismissBody={t('exit.held.dismissBody', { name: c.name })} dismissGo={t('exit.held.dismissGo')} elsewhere={t('exit.held.elsewhere')} readOnly={!own.set} attempt={set.hold} onCheck={() => set.check()} onDismiss={set.dismiss} />
           ) : null}
-          {clear.held ? <HeldBand overlayId="computers-exit-ip-held-dismiss-clear" text={t('exit.held.clear', { name: c.name })} dismissTitle={t('exit.held.dismissTitle')} dismissBody={t('exit.held.dismissBody', { name: c.name })} dismissGo={t('exit.held.dismissGo')} elsewhere={t('exit.held.elsewhere')} readOnly={!own.clear} onCheck={() => clear.check()} onDismiss={clear.dismiss} /> : null}
+          {clear.held ? <HeldBand overlayId="computers-exit-ip-held-dismiss-clear" text={t('exit.held.clear', { name: c.name })} dismissTitle={t('exit.held.dismissTitle')} dismissBody={t('exit.held.dismissBody', { name: c.name })} dismissGo={t('exit.held.dismissGo')} elsewhere={t('exit.held.elsewhere')} readOnly={!own.clear} attempt={clear.hold} onCheck={() => clear.check()} onDismiss={clear.dismiss} /> : null}
           <Outcome outcome={clear.held ? undefined : clear.outcome} doneText={t('exit.clear.done', { name: c.name })} />
           {/* A set the program refused, after its drawer closed (by the person or the page): said here until Change, also
               while the computer is stopped or has no address. */}

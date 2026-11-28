@@ -12,7 +12,7 @@
 // The send: one send and one Stop at a time per chat (a second press, or the same chat opened again, while one is on its way does
 // nothing), and an answer lands on the chat it was sent to. `done` clears the draft; a refusal keeps it and offers Send it now
 // (a new send); an unknown or a throw clears the box and holds Send for that chat until the person dismisses it, having
-// checked the chat: nothing sends that text a second time, and dismissing records nothing as failed (C9).
+// checked the chat: nothing sends that text a second time, and dismissing records nothing as failed.
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { composerCount, composerPlain } from './Composer';
 import type { CapFacts } from './capability';

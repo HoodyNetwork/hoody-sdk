@@ -11,7 +11,7 @@
 //     expires_at; a call sends only the keys it changes): Computers renames an alias or moves the port an http/https
 //     alias goes to; the Board's broadcast link keeps a short expiry that the live sender extends.
 //   - aliasRowsOf parses the list answer, the one parse every page reads aliases through: each row's url is the proxy's own address for the alias, kept as given and never rebuilt from
-//     the name. aliasAtPort says whether an alias points at a port (http, https, or no program from an older API).
+//     the name. An answer without the list, or with a row without an id, is a read error (unknown), never an empty list. aliasAtPort says whether an alias points at a port (http, https, or no program from an older API).
 //   - aliasList is one computer's alias list as a core read (input: the computer id), so a page that shows aliases
 //     outside its own source reads it here and a change that proves an alias created or removed names it in coreReads:
 //     every page's copy of the list is then read again (Programs shows the list Computers changes).
@@ -50,10 +50,35 @@ export interface AliasRow {
   createdAt: string;
 }
 
-/** The aliases of a list answer ({data: {aliases: [...]}}); an answer without the list has none. */
-export function aliasRowsOf(raw: unknown): AliasRow[] {
+/** The raw rows of an alias list answer ({data: {aliases: [...]}}), every one an object with a canonical id: a
+ *  non-empty string with no white space around it (a blank or padded id names no alias the API keeps, so it can stand
+ *  in for none); null when the list is missing or any row's id is not one (the answer is unreadable: it proves no alias
+ *  present or gone). The one readability rule of every alias parse (aliasRowsOf; a page's own projection reads through
+ *  it too). */
+export function aliasListRows(raw: unknown): readonly unknown[] | null {
   const list = rec(rec(raw)?.data)?.aliases;
-  return (Array.isArray(list) ? list : []).map((a: unknown) => {
+  return Array.isArray(list) && list.every((a) => { const id = rec(a)?.id; return typeof id === 'string' && id !== '' && id.trim() === id; }) ? list : null;
+}
+
+/** The raw rows of `computer`'s alias list answer when it is that computer's WHOLE list, else null: readable
+ *  (aliasListRows), `data.count` (the API always sends it) equal to the rows, and no row naming another computer
+ *  (`computer_id`, when a row carries one). The one rule of every proof that an alias is gone from a computer (Scripts,
+ *  the Board's broadcast links, Computers): a list that fails any part proves nothing. */
+export function aliasListWhole(raw: unknown, computer: string): readonly unknown[] | null {
+  const list = aliasListRows(raw);
+  if (list === null || typeof computer !== 'string' || computer === '') return null;
+  if (rec(rec(raw)?.data)?.count !== list.length) return null;
+  return list.every((a) => { const c = rec(a)?.computer_id; return c === undefined || c === computer; }) ? list : null;
+}
+
+/** The aliases of a list answer ({data: {aliases: [...]}}). An answer without the list, or with a row whose id cannot be
+ *  read, is unreadable (it throws BAD_ANSWER: a read error), never "no aliases" or a shorter list: either could prove a
+ *  held removal or show a computer without the alias it has. With `computer` (the computer the list was asked for) the
+ *  answer must also be that computer's whole list (aliasListWhole): a read whose rows a removal's proof reads. */
+export function aliasRowsOf(raw: unknown, computer?: string): AliasRow[] {
+  const list = computer === undefined ? aliasListRows(raw) : aliasListWhole(raw, computer);
+  if (list === null) throw { kind: 'unavailable', status: 0, code: 'BAD_ANSWER' };
+  return list.map((a: unknown) => {
     const x = rec(a);
     const index = x?.index;
     const target = x?.target_path;

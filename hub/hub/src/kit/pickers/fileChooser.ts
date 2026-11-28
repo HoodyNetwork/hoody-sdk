@@ -6,6 +6,7 @@ import { hostEnv } from '@core';
 import type { CodeLang } from '../data/Ids';
 import type { IconName } from '../icons';
 import { pathSplit, type PathEntry, type PathReads } from '../forms/pathPick';
+import { compareNatural } from '../lang';
 
 /** One entry of a folder, with what the host's listing knows of it. */
 export interface ChooserEntry extends PathEntry {
@@ -152,9 +153,8 @@ export interface ChooserView {
 }
 export const DEFAULT_VIEW: ChooserView = { sort: 'name', desc: false, hidden: false, preview: true };
 
-// Made on first use, then kept: nothing is built when the module loads.
-let collator: Intl.Collator | undefined;
-const byName = { compare: (a: string, b: string): number => (collator ??= new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })).compare(a, b) };
+// Names in the Hub's language, the order the kit's tables use (Files sorts the same folder the same way).
+const byName = { compare: compareNatural };
 
 /** The rows of a folder: names that cannot be written as a path inside the root are left out (pathSplit), hidden names
  *  only when asked (or when the filter itself starts with a dot), names holding `filter` (case ignored); folders first,
@@ -338,10 +338,60 @@ export const pushRecent = (list: readonly RecentItem[], item: RecentItem): Recen
 /** What this device keeps for the chooser named `name` (nothing for a name that is no storage key part, or without storage). */
 export function readChooserMemory(name: string | undefined): ChooserMemory {
   if (!name || !NAME_OK.test(name)) return memoryOf(null);
+  // Storage refused this page's latest write: what it holds is older than this page's memory.
+  if (unpersisted.has(name)) return latest.get(name) ?? memoryOf(null);
   try { return memoryOf(hostEnv().local?.getItem(STORE + name) ?? null); } catch { return memoryOf(null); }
 }
 
-export function rememberChooser(name: string | undefined, memory: ChooserMemory): void {
-  if (!name || !NAME_OK.test(name)) return;
-  try { hostEnv().local?.setItem(STORE + name, JSON.stringify(memory)); } catch { /* not kept */ }
+/** Stores chooser `name`'s memory. True when storage took it (false: no storage, or the write was refused). */
+export function rememberChooser(name: string | undefined, memory: ChooserMemory): boolean {
+  if (!name || !NAME_OK.test(name)) return false;
+  try {
+    const local = hostEnv().local;
+    if (!local) return false;
+    local.setItem(STORE + name, JSON.stringify(memory));
+    return true;
+  } catch { return false; /* not kept */ }
+}
+
+// The latest memory written per chooser name in this page, and the mounted choosers showing it: every opening of the
+// same name builds on one memory, whichever wrote last (a late acceptance of an earlier opening, a view change of a
+// newer one), and a chooser still open shows the other's write.
+const latest = new Map<string, ChooserMemory>();
+// Names whose latest write storage refused (full): until a write is taken again, this page's memory is the newer one.
+const unpersisted = new Set<string>();
+const watchers = new Map<string, Set<(m: ChooserMemory) => void>>();
+
+/** The memory a write under `name` builds on now: with storage, the stored one (another tab's write included; nothing
+ *  stored is an empty memory); without storage, this page's latest write under the name, else `fallback` (a chooser
+ *  with no storage name keeps its own). */
+function memoryBase(name: string | undefined, fallback: ChooserMemory): ChooserMemory {
+  if (!name || !NAME_OK.test(name)) return fallback;
+  if (unpersisted.has(name)) return latest.get(name) ?? fallback;
+  try {
+    const local = hostEnv().local;
+    if (local) return memoryOf(local.getItem(STORE + name));
+  } catch { /* no storage */ }
+  return latest.get(name) ?? fallback;
+}
+
+/** Applies `change` to the latest memory of chooser `name`, keeps it, and tells every mounted chooser of that name. */
+export function updateChooserMemory(name: string | undefined, fallback: ChooserMemory, change: (m: ChooserMemory) => ChooserMemory): ChooserMemory {
+  const out = change(memoryBase(name, fallback));
+  if (name && NAME_OK.test(name)) {
+    latest.set(name, out);
+    if (rememberChooser(name, out)) unpersisted.delete(name);
+    else unpersisted.add(name);
+    for (const w of [...(watchers.get(name) ?? [])]) w(out);
+  }
+  return out;
+}
+
+/** Follows the writes of chooser `name` made by any opening in this page. */
+export function watchChooserMemory(name: string | undefined, cb: (m: ChooserMemory) => void): () => void {
+  if (!name || !NAME_OK.test(name)) return () => {};
+  const set = watchers.get(name) ?? new Set();
+  watchers.set(name, set);
+  set.add(cb);
+  return () => { set.delete(cb); };
 }

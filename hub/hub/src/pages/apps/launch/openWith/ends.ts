@@ -3,7 +3,7 @@
 // counts: an exit 127 of a template drops that template's paths, a refused launcher lookup drops the launcher row.
 // One watch per listed launch key, on the launches store (parts/ops), ended at the launch's end or when it leaves the
 // store. Nothing is sent from here; an open chooser checks again by itself.
-import type { Target } from '@core';
+import { capture, type Target } from '@core';
 import { programBoard } from '../../parts/board';
 import { merge, ops } from '../../parts/ops';
 import { dropLauncherOn, reprobeOn } from './probes';
@@ -22,11 +22,13 @@ export function watchEnd(key: string, t: Target): void {
     if (oldest !== undefined) stop(oldest);
   }
   let seen = false;
+  // The context the launch was watched from: its end drops a launcher only there (probes.ts dropLauncherOn).
+  const gen = capture().gen;
   const look = () => {
     const row = merge(undefined, ops.get()).find((r) => r.key === key);
     if (!row) { if (seen) stop(key); return; }
     seen = true;
-    if (row.code === 'resolve_failed') { stop(key); dropLauncherOn(t); return; }
+    if (row.code === 'resolve_failed') { stop(key); dropLauncherOn(t, gen); return; }
     if (row.p === 'tpl' && row.exitCode === 127) {
       stop(key);
       const id = programBoard(row)?.k.replace(/^ow:/, '');

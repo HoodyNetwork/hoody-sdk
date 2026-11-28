@@ -1,6 +1,6 @@
 // RadioGroup: 2 to 5 choices worth seeing at once, one picked. An option can reveal its own fields under it while
 // it is picked. For more choices, or where the list need not show, use Select.
-import { type KeyboardEvent } from 'react';
+import { type CSSProperties, type KeyboardEvent } from 'react';
 import { Radio, RadioGroup as AriaRadioGroup } from 'react-aria-components';
 import { cx } from '../controls/Button';
 import { Icon } from '../icons';
@@ -53,7 +53,11 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
       className={cx(f.field, className)}
     >
       <FieldLabel>{label}</FieldLabel>
-      <div className={cx(s.radios, variant === 'cards' && s.radioCards, columns === 2 && variant !== 'cards' && s.cols2)}>
+      {/* Cards: the option count bounds the columns, so an open reveal (a full row of its own) never adds empty ones. */}
+      <div
+        className={cx(s.radios, variant === 'cards' && s.radioCards, columns === 2 && variant !== 'cards' && s.cols2)}
+        style={variant === 'cards' ? ({ ['--radio-cards' as string]: options.length } as CSSProperties) : undefined}
+      >
         {options.map((o) => (
           <Radio key={o.value} value={o.value} isDisabled={o.isDisabled} className={cx(s.radio, variant === 'cards' && s.radioCard)}>
             <span className={s.radioDot} aria-hidden="true" />

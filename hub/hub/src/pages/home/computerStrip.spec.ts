@@ -1,10 +1,11 @@
-// Home's "Your computer" programs are one launch strip. Wide: five joined cells in one row, a grey head
+// Home's "Your computer" programs are one launch strip. Wide: four joined cells in one row, a grey head
 // (no white) over a darker actions band, a new-tab mark, the accent edge on hover and on keyboard focus. Narrow: one
 // row per program with its actions on the right. The actions keep their names; their icons keep 3:1 on the band.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 
-const PROGRAMS = ['Agent', 'Terminal', 'Desktop', 'Files', 'Browser'];
+// No Agent cell: a conversation with a computer's agent is the Hub's own (AI), never an address.
+const PROGRAMS = ['Terminal', 'Desktop', 'Files', 'Browser'];
 
 // The pages the dev server serves (scripts/check.ts passes the same HUB_PAGE to Vite and to Playwright): a home-only
 // server has no Computers page, so Home has no "Your computer" card. Unset means the whole Hub.
@@ -53,7 +54,8 @@ for (const theme of ['light', 'dark'] as const) {
     await gotoHub(page, '/home', { theme });
     const card = await strip(page);
     const tiles = PROGRAMS.map((n) => card.getByRole('button', { name: n, exact: true }));
-    const [agent, terminal] = [card.getByRole('button', { name: 'Agent', exact: true }), card.getByRole('button', { name: 'Terminal', exact: true })];
+    const [terminal, desktop] = [card.getByRole('button', { name: 'Terminal', exact: true }), card.getByRole('button', { name: 'Desktop', exact: true })];
+    expect(await card.getByRole('button', { name: 'Agent', exact: true }).count()).toBe(0);
     // One row: every tile starts at the same y, and none is white.
     const ys = await Promise.all(tiles.map(async (t) => Math.round((await t.boundingBox())!.y)));
     expect(new Set(ys).size).toBe(1);
@@ -91,24 +93,25 @@ for (const theme of ['light', 'dark'] as const) {
     await expect.poll(() => shadow(terminal)).toBe(`${acc} 0px 3px 0px 0px inset`);
     await page.mouse.move(0, 0);
     await expect.poll(() => shadow(terminal)).toBe('none');
-    // Keyboard: Tab from the Agent tile through its actions to the Terminal tile, which shows the edge and its own
+    // Keyboard: Tab from the Terminal tile through its actions to the Desktop tile, which shows the edge and its own
     // ink focus outline (the edge alone is not the focus indicator).
-    await agent.focus();
-    for (let i = 0; i < 6 && !(await terminal.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
-    await expect(terminal).toBeFocused();
-    await expect.poll(() => shadow(terminal)).toBe(`${acc} 0px 3px 0px 0px inset`);
-    const ring = await terminal.evaluate((el) => { const c = getComputedStyle(el); return [c.outlineStyle, c.outlineColor, parseFloat(c.outlineWidth)] as const; });
+    const desktopBand = card.getByRole('group', { name: /Desktop/ });
+    await terminal.focus();
+    for (let i = 0; i < 6 && !(await desktop.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(desktop).toBeFocused();
+    await expect.poll(() => shadow(desktop)).toBe(`${acc} 0px 3px 0px 0px inset`);
+    const ring = await desktop.evaluate((el) => { const c = getComputedStyle(el); return [c.outlineStyle, c.outlineColor, parseFloat(c.outlineWidth)] as const; });
     expect(ring[0]).toBe('solid');
     expect(ring[1]).toBe(ink);
     expect(ring[2]).toBeGreaterThanOrEqual(1);
     // Tab on to each action: the tile keeps the edge, both surfaces keep the tint, and the action has its own ring.
-    for (const name of ACTIONS('Terminal')) {
+    for (const name of ACTIONS('Desktop')) {
       await page.keyboard.press('Tab');
-      const b = band.getByRole('button', { name, exact: true });
+      const b = desktopBand.getByRole('button', { name, exact: true });
       await expect(b).toBeFocused();
       await expect.poll(() => shadow(b), `${name}: its own focus ring`).toMatch(/0px 0px 0px 4px/);
-      expect(await shadow(terminal)).toBe(`${acc} 0px 3px 0px 0px inset`);
-      expect([await tint(terminal), await tint(band)].every((v) => v.includes('linear-gradient'))).toBe(true);
+      expect(await shadow(desktop)).toBe(`${acc} 0px 3px 0px 0px inset`);
+      expect([await tint(desktop), await tint(desktopBand)].every((v) => v.includes('linear-gradient'))).toBe(true);
     }
   });
 }
@@ -119,7 +122,7 @@ async function rowsAt(page: Page, width: number, touch: boolean) {
     const card = await strip(page);
     const boxes = await Promise.all(PROGRAMS.map(async (n) => (await card.getByRole('button', { name: n, exact: true }).boundingBox())!));
     for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
-    const tile = boxes[1]!;
+    const tile = boxes[0]!;
     const band = (await card.getByRole('group', { name: /Terminal/ }).boundingBox())!;
     expect(band.x).toBeGreaterThanOrEqual(tile.x + tile.width - 1);
     expect(Math.abs(band.y + band.height / 2 - (tile.y + tile.height / 2))).toBeLessThanOrEqual(1);
@@ -157,8 +160,8 @@ for (const width of [390, 320]) {
   });
 }
 
-// Between phone and wide the strip is either one row of five or five rows, never a row of four with one left over
-// (the old auto-fit grid wrapped Browser alone once the card was under five 168 px tiles).
+// Between phone and wide the strip is either one row of four or four rows, never a row of three with one left over
+// (the old auto-fit grid wrapped Browser alone once the card was under its 168 px tiles).
 test('launch strip never leaves a tile alone on a row', async ({ page }) => {
   const widths: number[] = [];
   for (const width of [1200, 1100, 1000, 900, 800, 700]) {
@@ -166,10 +169,10 @@ test('launch strip never leaves a tile alone on a row', async ({ page }) => {
     await gotoHub(page, '/home');
     const card = await strip(page);
     const ys = await Promise.all(PROGRAMS.map(async (n) => Math.round((await card.getByRole('button', { name: n, exact: true }).boundingBox())!.y)));
-    expect([1, 5], `rows at ${width}`).toContain(new Set(ys).size);
+    expect([1, 4], `rows at ${width}`).toContain(new Set(ys).size);
     widths.push(Math.round((await card.locator('[class*="tiles"]').boundingBox())!.width));
   }
-  // The run covers a strip between five 128 px cells and five 168 px tiles, where the old grid wrapped.
+  // The run covers a strip just under the 840 px breakpoint, where the old grid wrapped.
   expect(widths.some((w) => w >= 640 && w < 840), `strip widths ${widths.join(', ')}`).toBe(true);
 });
 
@@ -213,7 +216,7 @@ test('launch strip with a mouse from 1350 to 700: names and actions fit', async 
 });
 
 // Touch: the actions grow to 44 px, so the band is wider. Every layout keeps each name inside its tile, clear of the
-// band, and every action whole: phone rows (390, 320), rows under 840 px, and five columns above.
+// band, and every action whole: phone rows (390, 320), rows under 840 px, and four columns above.
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true });
 

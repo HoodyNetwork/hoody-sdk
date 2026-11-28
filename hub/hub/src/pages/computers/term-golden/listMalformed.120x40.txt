@@ -7,8 +7,8 @@
  Demo                  │  / Search computers         Filters                    [ ] Show usage  ↻ Refresh  View options
  Vault                 │
                        │
-On this computer       │  ✗ Computers: This didn't load
- Programs              │  Try again
+On this computer       │  ✗ Computers: No answer from the server. Check your connection, then try again.
+ Programs              │  Try again  ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

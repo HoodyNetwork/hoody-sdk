@@ -21,7 +21,7 @@ const encN = (text: string, n: number): string => (n === 0 ? text : encN(enc(tex
 const split = (sep: string, n: number) => `https://docs.example.test/?id=${encN(`${P.slice(0, 12)}${sep}${P.slice(12)}`, n)}`;
 
 const CASES: readonly (readonly [string, string])[] = [
-  // Extra separators before an id host: a leak found by a probe.
+  // Extra separators before an id host: none of them may leak the id.
   ['three slashes', `https:///${P}.example.test/a`],
   ['four slashes', `https:////${P}.example.test/a`],
   ['four slashes and an empty userinfo', `https:////@${P}.example.test/a`],

@@ -10,9 +10,11 @@
 //     resend is a new attempt through beforeWire with the same request, never a blind repeat of an unknown outcome.
 //     Only a 401 about the credential does: one that refuses what was typed (a wrong 2FA code or password) is the
 //     call's answer, sent once, and never ends the session (session-401.ts);
-//   - a renewal the platform did not answer refuses only the call that needed it; a renewal that is refused ends the
-//     session: onAuthEnded tells the mount ('expired'), and every later call is refused
-//     unsent (401 superseded). So does a renewed token of ANOTHER account (the identity never changes in a mount);
+//   - a renewal the platform did not answer refuses only the call that needed it (REFRESH_UNAVAILABLE, transient, as
+//     the web's shared.js does: never the 401, which the shared seam would read as expiry); a renewal that is refused
+//     ends the session: onAuthEnded tells the mount ('expired'), and every later call is refused unsent (401
+//     superseded). So does a renewed token of ANOTHER account, or of another session of the same account (the
+//     identity, its sid included, never changes in a mount);
 //   - a pair the API reissued for this session (2FA turned on or off ends every other one) replaces the bearer at
 //     once and is handed to the CLI to keep (`adoptReissuedSession`), so the saved sign-in goes on working.
 //
@@ -20,6 +22,7 @@
 import type { HoodyClient } from '../host-types';
 import { cliHoodyClient, type WireRequest } from './cli-client';
 import { carriesTyped, sessionRefusal } from '../session-401';
+import { readHubConfig } from './hub-config';
 import { resolveStartRealm, type StartRealm, type StartRealmInput } from './start-realm';
 
 /** The part of the CLI's HttpClient this adapter uses. */
@@ -39,6 +42,7 @@ export interface CliHttp {
 
 export interface CliHubPlaces {
   readonly apiOrigin: string;
+  /** '' when the platform has no realm hosts (hub/config `realm_api_domain: null`): every call goes to apiOrigin. */
   readonly realmApiDomain: string;
   readonly proxyDomain?: string;
 }
@@ -106,11 +110,26 @@ const renewalUnanswered = (http: CliHttp, thrown: unknown): boolean => {
   return failure === 'unanswered' || failure === 'untrusted';
 };
 
+/** A renewal's outcome: a new bearer, no answer (the session stays; a later call tries again), or the session ended. */
+type Renewed = 'renewed' | 'unanswered' | 'ended';
+
+/** A call whose 401 could not be renewed because the renewal got no answer: the web's refreshUnavailableError
+ *  (shared.js), transient. Not a 401, so no seam reads it as the session's end (session-401.ts). */
+// `notApplied`: the call itself was answered with a refusal of its credential (or never sent), so nothing of it was
+// applied; a change failing this way is a definite refusal, never one whose outcome must be checked (core unknownOutcome).
+export const renewalUnavailable = (): { status: 0; code: 'REFRESH_UNAVAILABLE'; transient: true; notApplied: true } => ({ status: 0, code: 'REFRESH_UNAVAILABLE', transient: true, notApplied: true });
+
 const RE24 = /^[0-9a-f]{24}$/;
 /** Renew this long before the access token's own expiry, so a call does not leave with a token about to lapse. */
 export const RENEW_EARLY_MS = 30_000;
 
-interface Claims { readonly uid: string; readonly sid: string; readonly exp: number | null }
+/** `sid`: the login session the token belongs to, null when the token names none (the API always mints one: a token
+ *  without it cannot be proved to be this session's, sameSession). */
+interface Claims { readonly uid: string; readonly sid: string | null; readonly exp: number | null }
+
+/** Two tokens of the same login session: the same account AND the same named session (a missing sid proves nothing). */
+export const sameSession = (a: Pick<Claims, 'uid' | 'sid'>, b: Pick<Claims, 'uid' | 'sid'>): boolean =>
+  a.uid === b.uid && a.sid !== null && a.sid === b.sid;
 
 /** An account JWT's who and when, or null when the token is not one (an access key, or unreadable). */
 export function jwtClaims(token: string): Claims | null {
@@ -119,7 +138,7 @@ export function jwtClaims(token: string): Claims | null {
   try {
     const c = JSON.parse(Buffer.from(parts[1]!.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')) as Record<string, unknown>;
     const uid = typeof c.id === 'string' ? c.id : typeof c.sub === 'string' ? c.sub : '';
-    const sid = typeof c.sid === 'string' && c.sid ? c.sid : uid;
+    const sid = typeof c.sid === 'string' && c.sid ? c.sid : null;
     if (!uid) return null;
     return { uid, sid, exp: typeof c.exp === 'number' ? c.exp * 1000 : null };
   } catch {
@@ -160,10 +179,12 @@ export async function openCliHub(http: CliHttp, places: CliHubPlaces, o: { now?:
         if (failure === 'needs-2fa' || failure === 'untrusted') return { ok: false, why: failure };
         return { ok: false, why: renewalUnanswered(http, thrown) ? 'unanswered' : 'expired' };
       }
-      if (!c || c.uid !== first.uid) return { ok: false, why: 'expired' };
+      if (!c || !sameSession(c, first)) return { ok: false, why: 'expired' };
       token = renewed;
       claims = c;
     }
+    // A token naming no session cannot be told from another session's: it never opens a mount (sign in again).
+    if (claims.sid === null) return { ok: false, why: 'expired' };
     return { ok: true, kind: 'account', client: renewingClient(http, wire, places, { kind: 'account', uid: claims.uid, sid: claims.sid, source: 'login' }, token, claims.exp, now) };
   }
 
@@ -185,7 +206,7 @@ export async function openCliHub(http: CliHttp, places: CliHubPlaces, o: { now?:
 
   // The key's owner, asked with the key where it is allowed to ask (a realm-limited key is refused on the base host).
   let owner: string | null;
-  const host = realms.length ? `https://${realms[0]}.${places.realmApiDomain}` : places.apiOrigin;
+  const host = realms.length && places.realmApiDomain ? `https://${realms[0]}.${places.realmApiDomain}` : places.apiOrigin;
   try {
     res = await wire({ method: 'GET', url: host + '/api/v1/users/auth/me', headers: { accept: 'application/json', authorization: `Bearer ${token}` }, body: null, signal: AbortSignal.timeout(20_000), redirect: 'manual' });
   } catch (e) {
@@ -223,28 +244,30 @@ function renewingClient(http: CliHttp, wire: (req: WireRequest) => Promise<Respo
   // One renewal at a time; the CLI's client also single-flights and limits itself to one a minute. A renewal the
   // platform did not answer (or that another hoody process held) refuses only the call that needed it: the session
   // stays, and the next call that needs a token tries again (at most one renewal per call, never a loop here).
-  let renewing: Promise<boolean> | null = null;
+  let renewing: Promise<Renewed> | null = null;
   // The CLI keeping a reissued pair (adoptSession below): a renewal waits for it, so it never spends the refresh
   // token that pair replaced.
   let keeping: Promise<unknown> | null = null;
   // How many pairs were adopted. A renewal asked before an adoption spent the refresh token that pair replaced: its
   // answer, a renewed token of the session as it was or a refusal, says nothing about the adopted pair and is dropped.
   let adoptions = 0;
-  const renew = (): Promise<boolean> => {
-    if (identity.kind !== 'account') return Promise.resolve(false);
-    renewing ??= (async () => {
+  const renew = (): Promise<Renewed> => {
+    if (identity.kind !== 'account') return Promise.resolve('ended');
+    renewing ??= (async (): Promise<Renewed> => {
       if (keeping) await keeping;
       const asked = adoptions;
       let thrown: unknown;
       const t = await http.forceRefreshToken().catch((e: unknown) => { thrown = e ?? new Error('renewal failed'); return undefined; });
       // A pair was adopted while this renewal was out: the adopted token stays the bearer, the session goes on.
-      if (adoptions !== asked) return !ended;
-      if (!t && renewalUnanswered(http, thrown)) return false;
+      if (adoptions !== asked) return ended ? 'ended' : 'renewed';
+      if (!t && renewalUnanswered(http, thrown)) return 'unanswered';
       const c = t ? jwtClaims(t) : null;
-      if (!t || !c || c.uid !== identity.uid) { end('expired'); return false; }
+      // The mount's identity never changes: a renewed token of another account, or of another session of this account
+      // (a new sign-in), is not this session's, so it ends the mount and is never made the bearer.
+      if (!t || !c || !sameSession(c, identity)) { end('expired'); return 'ended'; }
       token = t;
       exp = c.exp;
-      return true;
+      return 'renewed';
     })().finally(() => { renewing = null; });
     return renewing;
   };
@@ -283,7 +306,7 @@ function renewingClient(http: CliHttp, wire: (req: WireRequest) => Promise<Respo
       if (typeof t !== 'string' || typeof r !== 'string') return false;
       const c = jwtClaims(t);
       const rc = jwtClaims(r);
-      if (!c || !rc || c.uid !== identity.uid || rc.uid !== identity.uid || c.sid !== identity.sid || rc.sid !== identity.sid) return false;
+      if (!c || !rc || !sameSession(c, identity) || !sameSession(rc, identity)) return false;
       if (pair.session_id !== undefined && pair.session_id !== identity.sid) return false;
       token = t;
       exp = c.exp;
@@ -296,7 +319,12 @@ function renewingClient(http: CliHttp, wire: (req: WireRequest) => Promise<Respo
       return true;
     },
     async request(method, path, body, o) {
-      if (!ended && exp !== null && exp - RENEW_EARLY_MS <= now()) await renew();
+      // At most one renewal per call: an early one (the token is about to lapse) is this call's renewal, and its answer
+      // decides a 401 below without a second one.
+      const early = !ended && exp !== null && exp - RENEW_EARLY_MS <= now() ? await renew() : null;
+      // The bearer has already lapsed and its renewal got no answer: nothing goes out with a dead token; the call is
+      // refused here, unsent, and the next call renews again.
+      if (early === 'unanswered' && exp !== null && exp <= now()) throw { ...renewalUnavailable(), notSent: true };
       const sentWith = token;
       try {
         return await inner.request(method, path, body, o);
@@ -317,7 +345,15 @@ function renewingClient(http: CliHttp, wire: (req: WireRequest) => Promise<Respo
         // (through beforeWire again); a failed renewal ends the session and the 401 stands.
         // A 401 for a token another call has renewed since: send again with the current one, no second renewal
         // (the CLI refuses a second renewal within a minute, which would end a session that is still good).
-        if (token === judged && !(await renew())) throw e;
+        if (token === judged) {
+          const r = early ?? await renew();
+          // No answer to the renewal: the 401 was a refusal of the old token, not of the session. The call fails as the
+          // web's shared.js fails it (REFRESH_UNAVAILABLE, transient), never as a 401 the seam would read as expiry.
+          if (r === 'unanswered') throw renewalUnavailable();
+          // A renewal that ended the session, or this call's early renewal already spent (its token refused too): the
+          // 401 stands, sent once more never.
+          if (r === 'ended' || early !== null) throw e;
+        }
         return inner.request(method, path, body, o);
       }
     },
@@ -326,14 +362,16 @@ function renewingClient(http: CliHttp, wire: (req: WireRequest) => Promise<Respo
 }
 
 /** Where realms and computers live (GET /api/v1/hub/config, public, as the web Hub learns it), on the CLI's transport
- *  with no credential; null with no usable answer. */
+ *  with no credential; null with no usable answer. Read and checked by hub-config.ts readHubConfig, the one parser of
+ *  that answer (both domains present, each a bare host or null, the proxy domain apart from the API and realm hosts),
+ *  so no credential-bearing call is ever addressed from an unchecked value. A `realm_api_domain` of null (the platform
+ *  has no realm hosts) is usable: realmApiDomain '' (every call then goes to the API origin); a null proxy domain
+ *  names none. */
 export async function readHubPlaces(http: Pick<CliHttp, 'getFetch'>, apiOrigin: string): Promise<CliHubPlaces | null> {
+  const wire = (req: WireRequest): Promise<Response> => http.getFetch()(req.url, { method: req.method, headers: req.headers, signal: req.signal, redirect: 'manual' });
   try {
-    const res = await http.getFetch()(apiOrigin + '/api/v1/hub/config', { redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
-    if (res.status !== 200) return null;
-    const d = ((await res.json()) as { data?: { realm_api_domain?: unknown; proxy_domain?: unknown } } | null)?.data ?? {};
-    if (typeof d.realm_api_domain !== 'string' || d.realm_api_domain === '') return null;
-    return { apiOrigin, realmApiDomain: d.realm_api_domain, ...(typeof d.proxy_domain === 'string' && d.proxy_domain !== '' ? { proxyDomain: d.proxy_domain } : {}) };
+    const c = await readHubConfig(apiOrigin, wire, { loopbackHttp: true });
+    return { apiOrigin: c.apiOrigin, realmApiDomain: c.realmApiDomain ?? '', ...(c.proxyDomain !== null ? { proxyDomain: c.proxyDomain } : {}) };
   } catch { return null; }
 }
 
@@ -385,7 +423,10 @@ export async function cliStartRealm(opened: Extract<CliHubOpen, { ok: true }>, i
       const r = (await client.request('GET', '/realms?include_usage=true', null, pre())) as { data?: { realm_ids?: unknown; usage?: unknown } } | null;
       const usage = (r?.data?.usage && typeof r.data.usage === 'object' ? r.data.usage : {}) as Record<string, { computers?: unknown } | undefined>;
       const ids = r?.data?.realm_ids;
-      return (Array.isArray(ids) ? ids : []).filter((x): x is string => typeof x === 'string').map((id) => ({ id, computers: usage[id]?.computers }));
+      // A list that is not a list of realm ids is no answer ("could not be read"), never an account with no realms: one
+      // entry that is not a 24-hex id makes the whole list unreadable (a filtered-down list could look like none).
+      if (!Array.isArray(ids) || !ids.every((x): x is string => typeof x === 'string' && RE24.test(x))) throw new Error('TERM_REALMS_UNREADABLE');
+      return ids.map((id) => ({ id, computers: usage[id]?.computers }));
     },
   };
   let start = await resolveStartRealm(input);

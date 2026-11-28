@@ -1,4 +1,4 @@
-// UNREACH-1 through coreSource: a source read keeps kit.ts's `answered` mark (source.ts errorOf), so a read whose
+// An unreachable read through coreSource: a source read keeps kit.ts's `answered` mark (source.ts errorOf), so a read whose
 // answer arrived but whose body was lost never reads unreachable; a read nothing answered does.
 import { QueryClientProvider, type UseQueryResult } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';

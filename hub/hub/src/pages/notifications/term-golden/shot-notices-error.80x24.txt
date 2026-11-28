@@ -7,11 +7,11 @@
  │ Notices from Hoody                                                         │
  │/ Search               Filters                       ↻ Refresh  View options│
  │                                                                            │
- │✗ Notices about your servers: This didn't load                              │
- │Try again                                                                   │
+ │✗ Notices about your servers: The server had a problem. Try again in a      │
+ │moment.                                                                     │
+ │Try again  ▸ Details                                                        │
  │                                                                            │
  └────────────────────────────────────────────────────────────────────────────┘
-
 
 
 

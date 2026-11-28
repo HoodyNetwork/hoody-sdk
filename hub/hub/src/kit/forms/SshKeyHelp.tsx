@@ -40,13 +40,13 @@ export interface SshKeyHelpProps {
   defaultExpanded?: boolean;
   /** Puts a key made here into the form's field ("Use this key"), with the file it was downloaded as. Without it,
    *  the public line is shown to copy. It answers whether the key was taken: true (or a promise of true) folds this
-   *  help away; false, a rejection or no answer keeps it open, since a refused or unknown use is not taken (C9). */
+   *  help away; false, a rejection or no answer keeps it open, since a refused or unknown use is not taken. */
   onKey?: (publicLine: string, file: string) => void | boolean | Promise<boolean>;
   /** Pressing Use sets the key on the computer (Keys > SSH key) instead of filling a form's field: its words say so. */
   useSets?: boolean;
   /** Every key line the host has started sending for this computer, by any path (its own Save too). Once this key is
    *  among them, the status line under Use goes for good: the host's own outcome says what happened, and a send whose
-   *  outcome was never proved never reads as "nothing was sent" again (C9). */
+   *  outcome was never proved never reads as "nothing was sent" again. */
   sentKeys?: readonly string[];
 }
 
@@ -99,7 +99,7 @@ export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, useSets
   const [shown, setShown] = useState<KeyOs>(() => os ?? guessKeyOs());
   const [made, setMade] = useState<Made>({ state: 'idle' });
   const [used, setUsed] = useState(false);
-  // Use this key fills the enclosing Form, so it waits while that Form is locked (C9); Make, Download and Discard send
+  // Use this key fills the enclosing Form, so it waits while that Form is locked; Make, Download and Discard send
   // nothing to the form and stay live.
   const locked = useFieldLock();
   const [expanded, setExpanded] = useState(defaultExpanded ?? false);

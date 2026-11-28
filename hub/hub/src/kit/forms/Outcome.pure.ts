@@ -1,4 +1,4 @@
-// The Outcome hooks (C9), shared by the web Outcome line and the terminal one: what an outcome input stands for, the
+// The Outcome hooks, shared by the web Outcome line and the terminal one: what an outcome input stands for, the
 // Check again runner, the leave toast for a pending outcome, the facts behind a shown outcome and the "done" flash.
 // No DOM and no styles: Outcome.tsx draws the web line, Outcome.term.tsx the terminal one.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -6,6 +6,8 @@ import { alive, onBump, type Ctx, type ErrorInfo } from '@core';
 import { type OutcomeInput, type OutcomeKind, type OutcomeLike, toOutcome } from '../outcome';
 import { KIND_OUTCOME, shownKind, useErrorInfo, withOutcome } from '../states/ErrorDetails';
 import { closeToast, showToast } from '../states/Toast';
+// The store itself (shared by both platforms), so a test that stands in for the Toast module keeps the watch.
+import { whenToastCloses } from '../states/Toast.store';
 import { useStrings } from '../strings';
 import strings from './forms.strings.en.json';
 import { safeCapture } from './wipe';
@@ -69,7 +71,8 @@ export function useCheck(onCheck: CheckFn | undefined, checking?: boolean): [boo
  */
 export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | undefined, enabled = true, facts?: ErrorInfo | null, inline = true, subject?: string): () => void {
   const t = useStrings(strings);
-  const latest = useRef<{ pending: boolean; ctx: Ctx | null; onCheck: CheckFn | undefined; facts: ErrorInfo | null; outcome: OutcomeLike | null; subject: string | undefined }>({
+  const latest = useRef<{ pending: boolean; ctx: Ctx | null; onCheck: CheckFn | undefined; facts: ErrorInfo | null; outcome: OutcomeLike | null; subject: string | undefined; enabled: boolean }>({
+    enabled,
     pending: false,
     ctx: null,
     onCheck,
@@ -93,16 +96,21 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
     cur.facts = details;
     cur.outcome = outcome;
     cur.subject = subject?.trim() || undefined;
-  }, [pending, onCheck, details, outcome, subject]);
+    // The unmount cleanup reads the flag as it is last, not as it was at mount.
+    cur.enabled = enabled;
+  }, [pending, onCheck, details, outcome, subject, enabled]);
   // The toast waits a tick, so StrictMode's simulated unmount/remount never fires it.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The toast this place opened (and its context watch), while it is open.
   const opened = useRef<{ id: string; off: () => void } | null>(null);
+  // One owner of the cleanup: the entry is detached and its watches dropped before the toast is closed, so the close
+  // callback (whenToastCloses, run synchronously by the queue) finds nothing left to do.
   const shut = () => {
-    if (!opened.current) return;
-    closeToast(opened.current.id);
-    opened.current.off();
+    const o = opened.current;
+    if (!o) return;
     opened.current = null;
+    o.off();
+    closeToast(o.id);
   };
   // The toast stays only while the place, shown again, still has the outcome unknown and no line for it; back inline
   // (or settled meanwhile: a result that landed on return) it closes.
@@ -115,7 +123,7 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
     // The same object the tracking effect mutates, so the cleanup reads the latest state.
     const cur = latest.current;
     return () => {
-      if (!enabled || !cur.pending || !cur.ctx) return;
+      if (!cur.enabled || !cur.pending || !cur.ctx) return;
       const ctx = cur.ctx;
       const check = cur.onCheck;
       const facts = cur.facts;
@@ -124,6 +132,9 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
         if (!alive(ctx)) return;
         // One toast per place: one still open from an earlier hide gives way to this one.
         shut();
+        // Its Check again belongs to this context: an account or realm switch (any bump but 'late') closes it,
+        // as the overlays close (useCloseOnContextEnd). However the toast leaves (that, the person's ×, a Check
+        // again that proved the outcome, shut()), the context watch goes with it.
         const id = showToast({
           tone: 'unknown',
           title: named ? t('outcome.toastTitleOf', { subject: named }) : t('outcome.toastTitle'),
@@ -131,14 +142,22 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
           ...(check ? { action: { label: t('outcome.check'), onAction: () => check() } } : {}),
           ...(facts ? { details: facts } : {}),
         });
-        // Its Check again belongs to this context: an account or realm switch (any bump but 'late') closes it,
-        // as the overlays close (useCloseOnContextEnd).
-        const off = onBump((reason) => {
-          if (reason === 'late') return;
-          closeToast(id);
+        let unwatch = () => {};
+        let unbump = () => {};
+        const off = () => {
+          unbump();
+          unwatch();
+        };
+        const gone = () => {
           off();
           if (opened.current?.id === id) opened.current = null;
+        };
+        unbump = onBump((reason) => {
+          if (reason === 'late') return;
+          closeToast(id);
+          gone();
         });
+        unwatch = whenToastCloses(id, gone);
         opened.current = { id, off };
       }, 0);
     };
@@ -156,7 +175,7 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
 
 /** The facts behind a shown outcome (none for `done`), and the kind the surface shows (shownKind). */
 export function useOutcomeFacts(o: OutcomeLike | null, error: unknown): { info: ErrorInfo | null; kind: OutcomeKind | undefined } {
-  // The outcome's kind is the page's C9 decision: the facts take it, except that pending facts stay pending.
+  // The outcome's kind is the page's unknown-outcome decision: the facts take it, except that pending facts stay pending.
   const info = useErrorInfo(o && o.kind !== 'done' ? error : undefined, o ? KIND_OUTCOME[o.kind] : undefined);
   return { info, kind: o ? shownKind(o.kind, info) : undefined };
 }

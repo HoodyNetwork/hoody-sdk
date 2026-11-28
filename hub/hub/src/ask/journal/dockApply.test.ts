@@ -356,7 +356,7 @@ describe('a journal removal that is still pending hides its journal-only row', (
     dockRel();
     await d;
   });
-  it('a removal of the journal record of another handle does not hide this handle\'s row (K1: the key has h)', async () => {
+  it('a removal of the journal record of another handle does not hide this handle\'s row (the key has h)', async () => {
     w = world();
     const R = only(5);
     expect(await w.j.put(HANDLE, R)).toBe('ok');
@@ -367,7 +367,7 @@ describe('a journal removal that is still pending hides its journal-only row', (
     recsRel();
     await j;
   });
-  it('a sessionful journal removal does not hide a sessionless row with the same h, r and k1 (K1: the key has s)', async () => {
+  it('a sessionful journal removal does not hide a sessionless row with the same h, r and k1 (the key has s)', async () => {
     w = world();
     const R = only(5);
     expect(await w.j.put(HANDLE, R)).toBe('ok');

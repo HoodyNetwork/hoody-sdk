@@ -16,9 +16,9 @@
  │                                 ssh-ed25519 …00000000                     │
  │                                                                           │
  │ Connect                         Connect with                              │
- │                                 ssh atlas.ssh.hoody.example  ⧉ copy       │
+ │                                 ssh atlas.ssh.cloud.example  ⧉ copy       │
  │                                                                           │
  └───────────────────────────────────────────────────────────────────────────┘
 
  Public key
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

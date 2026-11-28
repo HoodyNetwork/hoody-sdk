@@ -8,7 +8,7 @@
  Vault                 │  │ At a glance                                                                               │
                        │  │ Kind      Your program                                                                    │
 On atlas ▾             │  │ State     Running                                                                         │
-▌Programs              │  │ Restarts  Starts again after a crash                                                      │
+▌Programs              │  │ Restarts  Starts again after a failure                                                    │
  Schedules             │  │ Startup   [□ off] Start with the computer                                                 │
  Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Logs                  │
@@ -19,7 +19,7 @@ On atlas ▾             │  │ State     Running                             
                        │  │› ▸ 8000              ● Running      Open port 8000                             [Restart] ⋯│
 Account                │  │  ▸ 8001              ● Running      Open port 8001               api-two       [Restart] ⋯│
  Plans & Billing       │  │  ▸ 8002              ● Stopped      Open port 8002 (not runnin…                  [Start] ⋯│
- Referrals             │  │  ▸ 8003              · not started  Open port 8003 (not runnin…  api-four        [Start] ⋯│
+ Referrals             │  │  ▸ 8003              · Not started  Open port 8003 (not runnin…  api-four        [Start] ⋯│
  Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  API                   │
  Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐

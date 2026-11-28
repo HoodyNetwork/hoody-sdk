@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Formatiert",
+  "viewer.raw": "Rohtext",
+  "viewer.view": "Ansicht für {{label}}",
+  "viewer.copy": "{{label}} kopieren",
+  "viewer.copyShort": "Kopieren",
+  "viewer.download": "{{file}} herunterladen",
+  "viewer.downloadShort": "Download",
+  "viewer.more": "Aktionen für {{label}}",
+  "viewer.empty": "Diese Datei ist leer",
+  "viewer.failed": "Diese Datei konnte nicht gelesen werden",
+  "viewer.withheld": "Der gesamte Text bleibt verborgen, weil er vertrauliche Daten enthalten könnte. Beim Kopieren und Herunterladen erhältst du nur diesen Platzhalter.",
+  "viewer.tooLong": "Als Text angezeigt, da zu lang für die formatierte Ansicht",
+  "viewer.saveRefused": "Diese Datei ist zu groß, um sie hier herunterzuladen"
+}

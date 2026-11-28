@@ -12,7 +12,7 @@
  │                   own domains, HTTPS included.                            │
  │                                                                           │
  │ ▸ Bot URLs                                                                │
- │   One shareable address for one Bot. Each person or agent gets its own    │
+ │   One shareable address for one Bot. Each person or agent gets its own    │▄
  │   named key.                                                              │█
  │                                                                           │
  │ ▸ Full SSH access  Four ways into a terminal.                             │

@@ -114,12 +114,12 @@ test.describe('hold to talk in a real browser', () => {
     expect(await log(rec)).toBe('d');
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(() => log(rec)).toBe('du');
-    // The touch's own click comes after a timer queued at its pointerup (ev/probe-click); it must still add nothing.
+    // The touch's own click comes after a timer queued at its pointerup; it must still add nothing.
     await held(page);
     expect(await log(rec)).toBe('du');
   });
 
-  test('the premise of the click match: a press\'s own click carries its pointerId, a program click -1 (keys: ev/probe-click)', async ({ page }) => {
+  test('the premise of the click match: a press\'s own click carries its pointerId, a program click -1', async ({ page }) => {
     const { hold } = await open(page);
     await hold.evaluate((el: HTMLElement) => {
       const w = window as unknown as { seen: string[] };

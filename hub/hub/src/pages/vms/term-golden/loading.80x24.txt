@@ -7,10 +7,10 @@
  │ This computer                                                             │█
  │ VMs need a bare-metal server, with KVM on for the computer.               │█
  │                                                                           │█
- │ What this computer can run                                                │█
+ │ KVM                                                                       │█
  │ ┌───────────────────────────────────────────────────────────────────────┐ │█
  │ │                                                                       │ │█
- │ │ Run VMs on this computer (KVM)  [■ on ]                               │ │█
+ │ │ Run VMs on this computer        [■ on ]                               │ │█
  │ │ KVM is on for this computer.                                          │ │█
  │ │                                                                       │ │█
  │ └───────────────────────────────────────────────────────────────────────┘ │

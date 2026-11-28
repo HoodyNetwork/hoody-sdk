@@ -1,0 +1,20 @@
+{
+  "pager.range": "{{start}}-{{end}} dari {{total}}",
+  "pager.rangeNamed": "{{start}}-{{end}} dari {{count}}",
+  "pager.prev": "Halaman sebelumnya",
+  "pager.next": "Halaman berikutnya",
+  "pager.label": "Halaman",
+  "showing.newest": "Menampilkan {{shown}} terbaru dari {{total}}",
+  "showing.first": "Menampilkan {{shown}} dari {{total}}",
+  "select.start": "Pilih baris",
+  "select.stop": "Akhiri pemilihan",
+  "select.clearHint": "Hapus pilihan (Esc)",
+  "sort.label": "Urutkan menurut {{name}}",
+  "expand.show": "Tampilkan",
+  "expand.hide": "Sembunyikan",
+  "filters.title": "Filter",
+  "filters.done": "Selesai",
+  "refreshing": "Menyegarkan",
+  "more": "Tampilkan lainnya",
+  "refresh": "Segarkan"
+}

@@ -1,5 +1,5 @@
 // Vitest: the live Checkout hook (useCheckoutLive) against fake commerce machines, mounted through the real page and
-// drawer. The rules under test are the C9 ones of the market purchase flow: a not-found read-back is "not confirmed",
+// drawer. The rules under test are the unknown-outcome ones of the market purchase flow: a not-found read-back is "not confirmed",
 // a refusal clears the machine and carries the re-quote, and a reservation retry waits for the machine's own countdown.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,6 +38,8 @@ const fx = vi.hoisted(() => ({
   tuCheck: { ok: false, reason: 'pending', key: 'k', method: 'card', amount: '35' } as any,
   ret: null as any,
   balRefetch: vi.fn(),
+  /** Bare metal's balance asked to read again (servers/data marketBalanceChanged, the real wiring spied on). */
+  marketChanged: vi.fn(),
   verified: { state: 'received' } as any,
   marketPend: [] as any[],
   onRetry: null as null | ((opts: any) => boolean),
@@ -191,7 +193,7 @@ vi.mock('@core', async (orig) => {
           quote: vi.fn(async () => {
             if (fx.quoteFails) throw { kind: 'server' };
             if (fx.quoteNext) return priced(await fx.quoteNext());
-            return priced({ charge_cents: 1200, price_cents_per_month: 1200 });
+            return priced({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 });
           }),
           confirm: vi.fn(async () => fx.attConfirm),
           snapshot: vi.fn(() => ({ phase: 'review', error: { kind: 'typed', code: 'CHARGE_EXCEEDS_MAX' }, ceiling: m.ceil, pending: fx.attPending, key: m.key ?? (fx.attPending ? KEPT.key : null) })),
@@ -225,6 +227,16 @@ vi.mock('@core', async (orig) => {
   };
 });
 
+vi.mock('./servers/data', async (orig) => {
+  const a: Record<string, any> = await orig();
+  return {
+    ...a,
+    marketBalanceChanged: () => {
+      fx.marketChanged();
+      a.marketBalanceChanged();
+    },
+  };
+});
 vi.mock('./data', async (orig) => {
   const a: Record<string, any> = await orig();
   return {
@@ -289,6 +301,7 @@ beforeEach(() => {
   fx.tuCheck = { ok: false, reason: 'pending', key: 'k', method: 'card', amount: '35' };
   fx.ret = null;
   fx.balRefetch.mockReset();
+  fx.marketChanged.mockReset();
   fx.verified = { state: 'received' };
   fx.marketPend = [];
   fx.onRetry = null;
@@ -510,7 +523,7 @@ describe.each([
   ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro'],
 ])('%s: a quote answer belongs to the attempt that asked', (_kind, search) => {
   const answers: Array<(v: unknown) => void> = [];
-  const priced = (cents: number) => ({ charge_cents: cents, price_cents_per_month: cents });
+  const priced = (cents: number) => ({ action: 'purchase', charge_cents: cents, price_cents_per_month: cents, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: cents, savings_cents: 0, effective_cents_per_month: cents });
   beforeEach(() => {
     answers.length = 0;
     fx.quoteNext = () => new Promise((r) => answers.push(r));
@@ -692,7 +705,7 @@ describe.each([
     await act(async () => { fx.api.setConsent(true); });
     await act(async () => { fx.api.confirm(); });
     await waitFor(() => expect(fx.api.state.phase).toBe('posting'));
-    await act(async () => { answers[0]!({ charge_cents: 2000, price_cents_per_month: 2000 }); });
+    await act(async () => { answers[0]!({ action: 'purchase', charge_cents: 2000, price_cents_per_month: 2000, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 2000, savings_cents: 0, effective_cents_per_month: 2000 }); });
     await act(async () => { settle({ ok: false, reason: 'check', notSent: true, definitive: false }); });
     await waitFor(() => expect(fx.api.state.phase).toBe('review'));
     await act(async () => { fx.api.setConsent(true); });
@@ -798,7 +811,7 @@ describe.each([
     const first = fx.att;
     // The new attempt's quote is asked in the same effect that sends the review back to quoting: a Confirm made there
     // runs before the next render.
-    fx.quoteNext = () => { fx.api.confirm(); return Promise.resolve({ charge_cents: 1200, price_cents_per_month: 1200 }); };
+    fx.quoteNext = () => { fx.api.confirm(); return Promise.resolve({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 }); };
     await act(async () => { fx.api.again(); });
     await waitFor(() => expect(fx.att).not.toBe(first));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -1193,11 +1206,13 @@ describe('a held purchase whose listing left the market', () => {
 
 describe('a verified payment return', () => {
   const back = { payment: 'a'.repeat(24), provider: 'card', status: 'success' };
-  it('reads the balance again, not after the stale window', async () => {
+  it('reads the balance again, not after the stale window, Bare metal\'s too', async () => {
     fx.ret = back;
     await renderPage(page);
     await screen.findByText((_c, el) => el?.getAttribute('data-band') === 'return-received');
     await waitFor(() => expect(fx.balRefetch).toHaveBeenCalledTimes(1));
+    // The same credit reaches Bare metal's balance read (its header and order shortfall), not only Billing's.
+    expect(fx.marketChanged).toHaveBeenCalledTimes(1);
   });
 
   it('reads the balance again when a review already credited the wallet, and not when it did not', async () => {
@@ -1215,6 +1230,7 @@ describe('a verified payment return', () => {
     await screen.findByText((_c, el) => el?.getAttribute('data-band') === 'return-review');
     await new Promise((r) => setTimeout(r, 200));
     expect(fx.balRefetch).not.toHaveBeenCalled();
+    expect(fx.marketChanged).not.toHaveBeenCalled();
   });
 
   it('leaves the balance alone when the return is not a credit', async () => {
@@ -2252,7 +2268,7 @@ describe('noLocks when the kept key disappears', () => {
 
 describe('a failed purchase offers Details for support', () => {
   const facts = () => errorInfo({ code: 'TIMEOUT', status: 504, traceId: 'trace-abc123', route: 'POST /rentals' });
-  // Facts a source already decided pending (C9: the answer may have been applied).
+  // Facts a source already decided pending (the answer may have been applied).
   const pendingFacts = () => errorInfo({ outcome: 'pending', code: 'TIMEOUT', status: 504 });
 
   it('the failed outcome is the kit outcome banner: its Details fold shows the rejection facts, the copied text is the shown lines, and the footer offers Try again', async () => {
@@ -2314,7 +2330,7 @@ describe('a failed purchase offers Details for support', () => {
 // A rent or reserve whose outcome is unresolved keeps it when a read meets 403 ACCOUNT_BANNED. Core's
 // machine reports the ban beside an indeterminate or not-found state (refresh_read_403_banned, read_403_banned): the
 // drawer still says it may already have gone through, offers the read-only Check again with the suspended line, and
-// nothing that could send. Before, any banned snapshot replaced the outcome with the banned body.
+// nothing that could send; a banned snapshot never replaces the outcome with the banned body.
 describe('a suspension that meets an unresolved rent or reserve', () => {
   const K = 'r'.repeat(20);
   const held = { state: 'indeterminate', idemKey: K, ceiling: 1000 };
@@ -2567,7 +2583,7 @@ describe('an admission refused under the lock after the confirm', () => {
   it('reserve: an admission that gave up with no notice while a key of this offer is kept reads "may have gone through", never "not sent"', async () => {
     const { dialog, confirm } = await openMarket('reserve');
     await send(dialog, confirm);
-    // The key is kept as it would be before its POST (core never answers idle after one; the mutant maps this to not_sent).
+    // The key is kept as it would be before its POST (core never answers idle after one).
     await push({ state: 'posting', idemKey: KEY, ceiling: 1000 });
     // Saved under the lock before the lock's promise failed (or an earlier one, sent or not): the next Confirm is held.
     fx.marketPend = [kept];
@@ -3318,7 +3334,7 @@ describe('a failed quote, retried', () => {
     expect(busy(retry)).toBe(false);
     await userEvent.click(retry);
     await waitFor(() => expect(busy(within(dialog).getByRole('button', { name: /try again|retry/i }))).toBe(true));
-    await act(async () => { answer({ charge_cents: 1200, price_cents_per_month: 1200 }); });
+    await act(async () => { answer({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 }); });
     await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
   });
 });

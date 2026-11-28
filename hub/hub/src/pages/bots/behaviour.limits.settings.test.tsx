@@ -1,7 +1,7 @@
 // Vitest (forms-bots): Settings > Behaviour names what the Bot's agent would refuse before the save. The agent refuses a
 // role over 1000 characters and instructions over 4000 characters (or with a control or invisible character) with a 400
-// bad_request (the agent's own check); the form used to send them and then say only that the save
-// failed. Now the field says it, Save waits, and nothing is sent. A refusal the agent pins to the instructions (a tag it
+// bad_request (the agent's own check). The field says it before the save, Save waits, and nothing is
+// sent. A refusal the agent pins to the instructions (a tag it
 // does not take) is named in the footer.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

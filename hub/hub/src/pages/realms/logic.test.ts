@@ -1,5 +1,6 @@
 // Vitest: the New realm rules and write engine: ids, names, picker rows, and the engine's
 // name-first order, single sends, read-first retries and stops.
+import { maskId } from '@kit';
 import { describe, expect, it } from 'vitest';
 import { checkName, engine, freshId, mintId, nextSet, notSeenText, rowsOf, summary, type Io, type WriteResult } from './logic';
 
@@ -35,14 +36,31 @@ describe('names', () => {
 describe('picker rows', () => {
   it('keeps one row per computer, drops deleting ones and bad ids, sorts by name', () => {
     const rows = rowsOf([
-      { id: C2, name: 'zeta', status: 'running', realm_ids: [A, 'bad'] },
-      { id: C1, name: 'alpha', status: 'running', project_alias: 'Home', server_name: 'n12' },
-      { id: C1, name: 'dup' },
-      { id: B, name: 'gone', status: 'deleting' },
-      { id: 'nope', name: 'x' },
+      { id: C2, name: 'zeta', status: 'running', realm_ids: [A] },
+      { id: C1, name: 'alpha', status: 'running', project_alias: 'Home', server_name: 'n12', realm_ids: [] },
+      { id: C1, name: 'dup', realm_ids: [] },
+      { id: B, name: 'gone', status: 'deleting', realm_ids: [] },
+      { id: 'nope', name: 'x', realm_ids: [] },
     ]);
     expect(rows.map((r) => r.name)).toEqual(['alpha', 'zeta']);
     expect(rows[1]?.realms).toEqual([A]);
+  });
+
+  it('leaves out a computer whose realms are missing or malformed: its whole set is unknown', () => {
+    const rows = rowsOf([
+      { id: C1, name: 'missing', status: 'running' },
+      { id: C2, name: 'bad', status: 'running', realm_ids: [A, 'bad'] },
+      { id: B, name: 'ok', status: 'running', realm_ids: [A] },
+    ]);
+    expect(rows.map((r) => r.name)).toEqual(['ok']);
+  });
+
+  it('an unnamed computer is named by its masked id, never the full one', () => {
+    const rows = rowsOf([{ id: C1, name: '', status: 'running', realm_ids: [] }]);
+    expect(rows[0]?.id).toBe(C1);
+    expect(rows[0]?.name).not.toBe(C1);
+    expect(rows[0]?.name).not.toContain(C1);
+    expect(rows[0]?.name).toBe(maskId(C1));
   });
 
 
@@ -329,6 +347,74 @@ describe('engine', () => {
     expect(w.sends.filter((x) => x.startsWith('put:'))).toEqual([`put:${C1}`]);
   });
 
+  it('each computer write names the realms read right before it (the API refuses a set changed in between)', async () => {
+    const w = world();
+    const seen: [string, string[], string[] | null][] = [];
+    const put = w.io.writeRealms;
+    w.io.writeRealms = async (c, set, expected) => { seen.push([c, set, expected]); return put(c, set, expected); };
+    await engine({ id: B, alias: 'Clients', color: '', rows: pick, io: w.io, free }).start();
+    expect(seen).toEqual([[C1, [A, B], [A]], [C2, [B], []]]);
+  });
+
+  it('a set changed between the read and the write (REALM_IDS_CHANGED, nothing saved): the computer shows its new realms as changed, nothing is tracked, and Add again sends on the new set', async () => {
+    const w = world();
+    const C = 'c'.repeat(24);
+    const put = w.io.writeRealms;
+    let first = true;
+    w.io.writeRealms = async (c, set, expected) => {
+      if (c === C1 && first) { first = false; w.sends.push(`put:${c}`); w.realms[C1] = [A, C]; return { outcome: 'failed', code: 'REALM_IDS_CHANGED' }; }
+      return put(c, set, expected);
+    };
+    const e = engine({ id: B, alias: 'Clients', color: '', rows: pick, io: w.io, free });
+    const s = await e.start();
+    expect(s.items[0]).toMatchObject({ state: 'changed', shown: [A, C], sent: null, hold: null });
+    expect(s.items[1]?.state).toBe('saved');
+    const after = await e.sendComputers();
+    expect(after.items[0]?.state).toBe('saved');
+    expect(w.realms[C1]).toEqual([A, C, B]);
+  });
+
+  it('stored realms the API cannot read (REALM_IDS_UNREADABLE) are a refusal with their own code, nothing tracked', async () => {
+    const w = world({ write: { [C1]: { outcome: 'failed', code: 'REALM_IDS_UNREADABLE' } } });
+    const s = await engine({ id: B, alias: 'Clients', color: '', rows: pick, io: w.io, free }).start();
+    expect(s.items[0]).toMatchObject({ state: 'failed', code: 'REALM_IDS_UNREADABLE', sent: null });
+    expect(s.items[1]?.state).toBe('saved');
+  });
+
+  it('only REALM_IDS_UNREADABLE offers the repair; the confirmed repair sends that computer once with NO expected set, and Add again never drops it', async () => {
+    const w = world();
+    const seen: [string, string[], string[] | null][] = [];
+    const put = w.io.writeRealms;
+    const refuse: string | null = 'REALM_IDS_UNREADABLE';
+    w.io.writeRealms = async (c, set, expected) => {
+      seen.push([c, set, expected]);
+      if (c === C1 && expected !== null && refuse) return { outcome: 'failed', code: refuse };
+      return put(c, set, expected);
+    };
+    const e = engine({ id: B, alias: 'Clients', color: '', rows: pick, io: w.io, free });
+    await e.start();
+    expect(e.canRepairComputers()).toBe(true);
+    // Add again keeps the precondition (refused the same).
+    await e.sendComputers();
+    expect(seen.filter((x) => x[0] === C1).map((x) => x[2])).toEqual([[A], [A]]);
+    expect(e.canRepairComputers()).toBe(true);
+    const s = await e.repairComputers();
+    expect(seen.at(-1)).toEqual([C1, [A, B], null]);
+    expect(seen.filter((x) => x[2] === null)).toHaveLength(1);
+    expect(s.items[0]?.state).toBe('saved');
+    expect(e.canRepairComputers()).toBe(false);
+    // A 412 or any other refusal never offers it, and repairComputers then sends nothing.
+    for (const code of ['REALM_IDS_CHANGED', 'CONFLICT']) {
+      const w2 = world({ write: { [C1]: { outcome: 'failed', code } } });
+      const e2 = engine({ id: B, alias: 'Clients', color: '', rows: pick, io: w2.io, free });
+      await e2.start();
+      expect([code, e2.canRepairComputers()]).toEqual([code, false]);
+      const before = w2.sends.length;
+      await e2.repairComputers();
+      expect(w2.sends.length).toBe(before);
+    }
+  });
+
   it('a lost computer answer that did not land: Check shows it missing; Add again dismisses the held send first, then sends once', async () => {
     const w = world();
     w.io.writeRealms = async (c, set) => {
@@ -362,7 +448,7 @@ describe('engine', () => {
   it('a dead context stops at once: what is left stays waiting and nothing more is sent', async () => {
     let alive = true;
     const w = world();
-    const io = { ...w.io, writeRealms: async (c: string, set: string[]) => { const r = await w.io.writeRealms(c, set); alive = false; return r; } };
+    const io = { ...w.io, writeRealms: async (c: string, set: string[], expected: string[] | null) => { const r = await w.io.writeRealms(c, set, expected); alive = false; return r; } };
     const s = await engine({ id: B, alias: 'Clients', color: '', rows: pick, io: { ...io, alive: () => alive }, free }).start();
     expect(w.sends.filter((x) => x.startsWith('put'))).toEqual([`put:${C1}`]);
     expect(s.items[1]?.state).toBe('waiting');
@@ -408,6 +494,23 @@ describe('engine', () => {
     expect(s.items[0]).toMatchObject({ state: 'saved', code: null, sent: null });
     expect(w.sends.filter((x) => x.startsWith('put') || x.startsWith('dismiss') || x.startsWith('applied'))).toEqual([`put:${C1}`, `dismiss:${C1}`]);
   });
+
+  // An exact read-back whose settle core did not do keeps the record (never fully done).
+  for (const [r, code] of [['kept', 'HELD'], ['other', 'ELSEWHERE'], ['reject', 'HELD']] as const) {
+    it(`a lost send read back exactly, whose settle answers ${r}, stays tracked (${code}) with Check offered`, async () => {
+      const w = world({ write: { [C1]: { outcome: 'unknown', hold: 'h1' } } });
+      w.io.settleRealms = async (c, _s, how) => {
+        w.sends.push(`${how}:${c}`);
+        if (r === 'reject') throw new Error('down');
+        return r;
+      };
+      const e = engine({ id: B, alias: 'Clients', color: '', rows: pick.slice(0, 1), io: w.io, free });
+      const s = await e.start();
+      expect(w.sends).toContain(`applied:${C1}`);
+      expect(s.items[0]).toMatchObject({ state: 'saved', code, sent: [A, B], hold: 'h1' });
+      expect(e.canCheckComputers()).toBe(true);
+    });
+  }
 
   for (const [r, code, offered] of [['kept', 'HELD', true], ['other', 'ELSEWHERE', false]] as const) {
     it(`a Dismiss that core answers ${r} keeps the earlier try tracked here (${code})`, async () => {
@@ -523,6 +626,57 @@ describe('engine', () => {
     await e.checkComputers();
     await e.sendComputers();
     expect(w.sends.filter((x) => x.startsWith('put') || x.startsWith('dismiss'))).toEqual([`put:${C2}`, `dismiss:${C2}`]);
+  });
+
+  // A retry frees the earlier lost send first, by its own token; one it could not free stays tracked with
+  // that token and no second PUT leaves.
+  for (const r of ['settled', 'kept', 'other', 'reject'] as const) {
+    it(`a retry whose free of the earlier send answers ${r} ${r === 'settled' ? 'sends again' : 'sends nothing and keeps its hold'}`, async () => {
+      const w = world();
+      w.io.writeRealms = async (c) => { w.sends.push(`put:${c}`); return { outcome: 'unknown', hold: 'h1' }; };
+      const real = w.io.readRealms;
+      let n = 0;
+      w.io.readRealms = async (c: string) => (++n === 2 ? null : real(c));
+      const holds: Array<string | undefined> = [];
+      w.io.settleRealms = async (c, _s, how, hold) => {
+        w.sends.push(`${how}:${c}`);
+        if (how === 'dismiss') holds.push(hold);
+        if (r === 'reject') throw new Error('down');
+        return r;
+      };
+      const e = engine({ id: B, alias: 'Clients', color: '', rows: pick.slice(1), io: w.io, free });
+      await e.start();
+      await e.checkComputers();
+      const s = await e.sendComputers();
+      expect(holds).toEqual(['h1']);
+      const puts = w.sends.filter((x) => x.startsWith('put'));
+      if (r === 'settled') expect(puts).toEqual([`put:${C2}`, `put:${C2}`]);
+      else {
+        expect(puts).toEqual([`put:${C2}`]);
+        expect(s.items[0]).toMatchObject({ hold: 'h1', sent: [B], code: r === 'other' ? 'ELSEWHERE' : 'HELD' });
+      }
+    });
+  }
+
+  // A freed earlier send leaves no record behind, so a refused retry never frees again.
+  it('a retry that freed the earlier send and was then refused keeps neither its set nor its token', async () => {
+    const w = world();
+    let puts = 0;
+    w.io.writeRealms = async (c) => { w.sends.push(`put:${c}`); return ++puts === 1 ? { outcome: 'unknown', hold: 'h1' } : { outcome: 'failed', code: 'X' }; };
+    const real = w.io.readRealms;
+    let n = 0;
+    w.io.readRealms = async (c: string) => (++n === 2 ? null : real(c));
+    const holds: Array<string | undefined> = [];
+    w.io.settleRealms = async (c, _s, how, hold) => { w.sends.push(`${how}:${c}`); holds.push(hold); return 'settled' as const; };
+    const e = engine({ id: B, alias: 'Clients', color: '', rows: pick.slice(1), io: w.io, free });
+    await e.start();
+    await e.checkComputers();
+    await e.sendComputers();
+    const s = await e.sendComputers();
+    expect(s.items[0]).toMatchObject({ state: 'failed', sent: null, hold: null });
+    const again = await e.sendComputers();
+    expect(again.items[0]).toMatchObject({ sent: null, hold: null });
+    expect(holds).toEqual(['h1']);
   });
 
   it('start runs once', async () => {

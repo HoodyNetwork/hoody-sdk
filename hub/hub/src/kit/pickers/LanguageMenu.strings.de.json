@@ -1,0 +1,8 @@
+{
+  "language.title": "Sprache",
+  "language.named": "Sprache: {{name}}",
+  "language.note": "Der Hub ist vorerst auf Englisch verfügbar. Weitere Sprachen folgen.",
+  "language.fileTitle": "Sprache auf {{name}} umstellen?",
+  "language.fileBody": "Der Hub ist als Datei geöffnet. Beim Sprachwechsel lädt er neu und meldet dich ab. Melde dich danach erneut an.",
+  "language.fileConfirm": "Ändern und neu laden"
+}

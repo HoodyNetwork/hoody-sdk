@@ -14,8 +14,10 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-code-*',
     '--hx-blue',
     '--hx-blue-shade',
+    '--hx-blue-auth-meter', // the sign-up strength meter's fourth step (standalone/PasswordStrength.module.css)
     '--hx-acc',
     '--hx-ok',
+    '--hx-brand-yellow', // the Hoody yellow of a mark plate: one fixed value in both themes, whatever the highlight
     '--sp-*',
     '--fs-*',
     '--fw-*',
@@ -117,6 +119,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-btn-*',
     '--hx-bubble-*',
     '--hx-count-line', // the accent CountBadge's edge (a grey line under the chalk highlight in light)
+    '--hx-mark-lit', // a Hoody or Hub mark lit on a neutral ground: ink in light, the highlight in dark
     '--hx-cc-*',
     '--hx-tag-*',
     '--hx-nav-*',
@@ -143,6 +146,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--scrollbar-*', // the scroller's track size and inset (kit base.css)
     '--table-cut*', // the cut corner of a kit table frame and the room it clears
     '--auth-card-w', // the widest a sign-in card grows (the one-file Hub's card)
+    '--auth-meter-*', // the sign-up strength meter's four steps and track (standalone/PasswordStrength.module.css)
     '--bar-*',
     '--bell-*',
     '--bottom-nav-*',
@@ -190,6 +194,11 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--topbar-*',
     '--wizard-*',
     '--viewer-h-*', // MarkdownViewer and CodeBlock scroll heights
+    '--hx-ticket-*', // the kit ticket (CutFrame ticket, PlanCard, DataTable's blank ticket): face, stub, lines, the tickets behind
+    '--ticket-*', // the ticket's sizes: owner edge, pip, stack step, compact cut, entry line height
+    '--hx-tour-*', // the setup tour (kit/states/LoadTour): its card, stage and running stripe
+    '--dur-tour-*', // the setup tour's topic time and stripe step (0 under reduced motion and Performance mode)
+    '--flag-*', // the language marks' fixed colours (kit/pickers/LanguageFlag)
   ],
 };
 

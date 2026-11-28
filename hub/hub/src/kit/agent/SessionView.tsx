@@ -39,8 +39,6 @@ interface RowCtx {
   /** The host keeps the files of a message taken back (its draft holds attachments). Without it Edit is offered only on rows that
    *  carry none, so no file is dropped. */
   takeBackFiles?: boolean;
-  /** The computer's Agent app (SessionViewProps agentUrl), '' when not known. */
-  agentUrl?: string;
 }
 
 const LABEL: Record<RowAction, 'sv.resend' | 'sv.retry' | 'sv.edit' | 'sv.remove' | 'sv.checkAgain'> = { resend: 'sv.resend', retry: 'sv.retry', takeBack: 'sv.edit', editQueued: 'sv.edit', withdraw: 'sv.remove', check: 'sv.checkAgain' };
@@ -150,7 +148,7 @@ function Block({ b, turnMenu, row, onReview, ownTime }: { b: ConvBlock; turnMenu
       const src = row?.source;
       const recheck = b.recheck && src && isActive(src) ? src.recheckOutcome : undefined;
       if (recheck) return <div className={s.recheck}>{line}<RecheckButton onPress={recheck} /></div>;
-      const go = b.link ?? (b.agentApp && row?.agentUrl ? { label: b.agentApp, href: row.agentUrl } : null);
+      const go = b.link;
       return go ? <div className={s.recheck}>{line}<LinkButton href={go.href} variant="secondary" size="sm" literal>{go.label}</LinkButton></div> : line;
     }
   }
@@ -167,8 +165,6 @@ export type TurnMenu = (t: { key: string; turn: number }) => ReactNode;
 export interface SessionViewProps {
   source: ConversationSource;
   size: SizeClass;
-  /** Where "Open the Agent app" goes for a gate this Hub cannot answer. */
-  agentUrl?: string;
   /** The person is typing in a composer: a gate card does not take focus. */
   typing?: boolean;
   /** Shown when there is nothing yet. */
@@ -359,7 +355,7 @@ const wasAtEnd = (seen: { current: Seen }, el: HTMLElement) => {
   return (Math.abs(el.scrollTop - s.top) < 1 && s.sh - s.ch - el.scrollTop <= FOLLOW_LINE) || clamped(seen, el);
 };
 
-export function SessionView({ source, size, agentUrl = '', typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop }: SessionViewProps) {
+export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop }: SessionViewProps) {
   const t = useStrings(strings);
   const why = useWhy();
   const agentName = useAgentName();
@@ -475,6 +471,8 @@ export function SessionView({ source, size, agentUrl = '', typing = false, empty
     // Checked again where the action is taken: the card may have been drawn before the facts changed.
     const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a).ok;
     const checkCap = source.can('check');
+    // The attempt Stop tracking frees: the one there when the card is drawn (engine tok); the card asks first.
+    const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
     return (
       <GateCard
         gate={g.gate}
@@ -486,13 +484,13 @@ export function SessionView({ source, size, agentUrl = '', typing = false, empty
         held={g.held}
         helper={g.helper ? { name: g.helperName ?? '' } : false}
         unavailable={unavailable}
-        agentUrl={agentUrl}
         typing={typing}
         onDecide={(choice, reason) => { if (may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
         onAnswer={(a) => { if (may(action)) void (source as ActiveSource).answer(g.ref, a); }}
         onCheck={() => { if (may('check')) void (source as ActiveSource).check({ key: g.key, kind: 'decision' }); }}
         checkUnavailable={checkCap.ok ? undefined : why(checkCap)}
-        onDismiss={active && (source as ActiveSource).canDismiss(g.ref) ? () => { (source as ActiveSource).dismissDecision(g.ref); } : undefined}
+        onDismiss={dismissTok !== false ? () => { (source as ActiveSource).dismissDecision(g.ref, dismissTok); } : undefined}
+        dismissAttempt={dismissTok !== false ? `${g.key}:${dismissTok}` : undefined}
       />
     );
   };
@@ -513,7 +511,7 @@ export function SessionView({ source, size, agentUrl = '', typing = false, empty
               <Fragment key={b.key}>
                 {/* Who answers: once per turn, above the Agent's first block (its steps, its reply, an outcome line). */}
                 {b.k !== 'user' && b.k !== 'summary' && (i === 0 || (turn[i - 1] as ConvBlock).k === 'user') && <div className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} /></div>}
-                <div className={s.blk} data-k={b.k} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={{ source, onTakeBack, takeBackFiles, agentUrl }} onReview={onReview} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} /></div>
+                <div className={s.blk} data-k={b.k} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={{ source, onTakeBack, takeBackFiles }} onReview={onReview} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} /></div>
               </Fragment>
             ))}
           </section>
@@ -522,7 +520,7 @@ export function SessionView({ source, size, agentUrl = '', typing = false, empty
         {/* Messages queued while a card waits come after it: the agent reads them once the card is answered. */}
         {!reading && drawn.after.map((b, n) => (
           <section key={b.key} className={s.turn} data-turn data-queued="" {...(n === drawn.after.length - 1 ? { 'data-latest': '' } : {})}>
-            <div className={s.blk} data-k={b.k}><Block b={b} turnMenu={turnMenu} row={{ source, onTakeBack, takeBackFiles, agentUrl }} onReview={onReview} /></div>
+            <div className={s.blk} data-k={b.k}><Block b={b} turnMenu={turnMenu} row={{ source, onTakeBack, takeBackFiles }} onReview={onReview} /></div>
           </section>
         ))}
         </div>

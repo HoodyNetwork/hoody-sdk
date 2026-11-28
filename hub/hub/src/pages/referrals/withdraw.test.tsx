@@ -68,7 +68,7 @@ describe('Withdraw Referral credit: an explainer that sends nothing', () => {
   });
 
   it('every withdraw line stays one short sentence or two, and the page rules agree on who may withdraw', () => {
-    for (const k of ['withdraw.referrer', 'withdraw.referrerN', 'withdraw.creator', 'withdraw.line'] as const) expect(strings[k].length).toBeLessThanOrEqual(150);
+    for (const k of ['withdraw.creator', 'withdraw.line'] as const) expect(strings[k].length).toBeLessThanOrEqual(150);
     expect(strings['join.creditOnly']).toMatch(/except that Creators can ask Hoody support about withdrawing their credit/);
     expect(strings['faq.spend.a']).toMatch(/except that Creators can ask Hoody support about withdrawing their credit/);
     // The API has no withdrawal switch; no string describes one

@@ -1,0 +1,17 @@
+{
+  "kept": "Backups mantidos",
+  "kept.value": "3 de 10",
+  "kept.meter": "3 de 10 backups mantidos",
+  "newest": "Mais recente",
+  "space": "Espaço usado",
+  "space.value": "40 GB",
+  "access": "Acesso à internet",
+  "access.value": "Permitido",
+  "access.tip": "Indica se os programas neste computador têm acesso à internet. As regras de firewall abaixo definem o acesso.",
+  "used": "Último uso",
+  "rules": "Regras de firewall",
+  "rules.value": "4",
+  "rules.max": "4 de 10",
+  "rules.meter": "4 de 10 regras de firewall",
+  "rules.tip": "Quantas regras de firewall este computador tem e quantas aceita."
+}

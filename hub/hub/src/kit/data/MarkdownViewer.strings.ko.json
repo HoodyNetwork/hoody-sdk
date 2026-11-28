@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "서식 적용",
+  "viewer.raw": "원문",
+  "viewer.view": "{{label}} 표시 방식",
+  "viewer.copy": "{{label}} 복사",
+  "viewer.copyShort": "복사",
+  "viewer.download": "{{file}} 다운로드",
+  "viewer.downloadShort": "다운로드",
+  "viewer.more": "{{label}} 작업",
+  "viewer.empty": "이 파일이 비어 있어요.",
+  "viewer.failed": "이 파일을 읽지 못했어요.",
+  "viewer.withheld": "민감한 정보가 들어 있을 수 있어 전체 텍스트를 숨겼어요. 복사하거나 다운로드하면 원문 대신 이 안내 문구가 제공돼요.",
+  "viewer.tooLong": "여기에 서식을 적용하기에는 너무 길어 텍스트로 표시해요.",
+  "viewer.saveRefused": "이 파일은 너무 커서 여기에서 다운로드할 수 없어요."
+}

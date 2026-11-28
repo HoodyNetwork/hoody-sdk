@@ -13,21 +13,10 @@
 //     clear by lists without that job (or with it cancelled). A list that still holds it proves nothing: the request
 //     may not have been worked yet. A lost "add" has no proof (the same link can be two jobs).
 import type { VmCode } from './logic';
+import { BAD, count, flag, oneOf, opt, rec, text } from './wire';
 
 // ── small readers ────────────────────────────────────────────────────────────────────
 
-const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
-const count = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null);
-const text = (v: unknown, max = 4096): string | null => (typeof v === 'string' && v.length <= max ? v : null);
-const flag = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
-const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | null => (typeof v === 'string' && (all as readonly string[]).includes(v) ? (v as T) : null);
-const BAD = Symbol('bad');
-/** An optional field: absent reads as null; present and unreadable is BAD. */
-function opt<T>(o: Record<string, unknown>, key: string, read: (v: unknown) => T | null): T | null | typeof BAD {
-  if (!Object.hasOwn(o, key) || o[key] === undefined) return null;
-  const v = read(o[key]);
-  return v === null ? BAD : v;
-}
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const JOB_ID = /^[0-9a-f]{32}$/;

@@ -1,0 +1,14 @@
+{
+  "tab": "Vista de datos",
+  "sec.server": "Modo servidor",
+  "sec.serverDesc": "La vista no filtra por sí sola. Espera 300 ms tras el último cambio de búsqueda, guarda todo en la URL y pasa a la página la consulta que debe solicitar. Las últimas filas siguen visibles mientras se carga la siguiente respuesta (con barra de actualización, sin marcadores de carga).",
+  "sec.query": "Consulta que usa la página para cargar los datos",
+  "sec.queryDesc": "El contenido exacto de view.query en este momento. Recarga la página para recuperarlo de la URL.",
+  "col.name": "Nombre",
+  "col.state": "Estado",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "Estado",
+  "search": "Buscar computadoras",
+  "count": "{{count}} computadoras"
+}

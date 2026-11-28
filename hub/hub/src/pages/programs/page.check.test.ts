@@ -1,4 +1,4 @@
-// Every Check path tells core what it proved about the held press (C9): a proof that it applied completes
+// Every Check path tells core what it proved about the held press: a proof that it applied completes
 // the change (lock and key go: the next press is a new request), a failed receipt discards it (the next press
 // gets a fresh key), and no proof keeps it held, each naming the send the row showed (its hold token). A Check
 // that told core nothing would wedge the row.

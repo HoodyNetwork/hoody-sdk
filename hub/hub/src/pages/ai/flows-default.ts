@@ -20,6 +20,8 @@ export async function setModel(api: ModelApi, realm: string, agent: string, mode
   if (isStale(r)) return { state: 'stale' };
   if (!r.ok && !isUnknown(r)) return { state: 'failed', err: r.err };
   const back = await api.agents(realm);
+  // A read-back answered stale (the page moved on) is stale, as Check again's is; its hold stays either way (modelHold).
+  if (isStale(back)) return { state: 'stale' };
   if (!back.ok) return { state: 'not_confirmed' };
   return showsModel(back.body, agent, model) ? { state: 'saved' } : { state: 'not_confirmed' };
 }

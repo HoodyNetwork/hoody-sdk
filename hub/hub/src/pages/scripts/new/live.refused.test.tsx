@@ -17,7 +17,7 @@ vi.mock('../data', async (orig) => {
       write: async (v: Write) => { io.writes.push(v); return io.refuse.has(v.path) ? { outcome: 'failed', code: 'ROUTE_EFFECT_CHANGED' } : { outcome: 'done', data: { path: v.path } }; },
       exists: async () => io.found,
       clock: async () => 1000,
-      // Core's hold of the reservation's own send, and hoody-exec's journal (ops/settle), for a Check.
+      // Core's hold of the reservation's own send, and hoody-exec's operation journal, for a Check.
       heldOf: async (_k: string, _p: string, opId: string) => ({ hold: `h-${opId}` }),
       heldAt: async () => [],
       release: async () => { io.released++; return true; },

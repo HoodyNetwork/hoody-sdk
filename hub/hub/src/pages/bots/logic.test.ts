@@ -70,6 +70,14 @@ describe('names', () => {
   it('suggests adjective-color-animal from the random source', () => {
     expect(suggestName(() => 0)).toBe('quiet-amber-otter');
     expect(suggestName(() => 0.999)).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+    // A name the computer and realm already hold is never suggested while another is free.
+    expect(suggestName(() => 0, ['quiet-amber-otter'])).not.toBe('quiet-amber-otter');
+    expect(suggestName(() => 0, ['quiet-amber-otter'])).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+    expect(suggestName(() => 0, ['other'])).toBe('quiet-amber-otter');
+    const seq = [0, 0, 0, 0.5, 0.5, 0.5];
+    let i = 0;
+    const second = suggestName(() => seq[i++ % seq.length] ?? 0, ['quiet-amber-otter']);
+    expect(second).not.toBe('quiet-amber-otter');
   });
 
   it('turns a name into the identifier the agent accepts', () => {

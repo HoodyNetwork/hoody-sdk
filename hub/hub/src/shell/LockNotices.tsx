@@ -5,13 +5,16 @@
 //   which runs the same retry as CoreNotices (logout() again, or the token session's end with its own reason).
 // - suspended (mid-session or at boot): the title and body only; its links and Sign out are on the app's screen,
 //   reached after unlock (a sign-out here would skip the shell's kept-sends warning, which renders in the app root).
+// - maintenance (core/maintenance.ts, the Hoody's status read): its title, body and the Hoody's public reason (plain
+//   text, dir="auto"), first; it is the same text for everyone, so it shows while locked. Try again is on the app's
+//   panel (the status is read by itself every 30 s meanwhile).
 // A boot panel reaches this module through setLockBootPanel (app/core-boot.ts, beside showBootPanel), so a page that
 // boots both locked and purge-failed shows it at once.
 import { useEffect, useState } from 'react';
 import { Button } from '@kit/controls/Button';
 import { useStrings } from '@kit/strings';
 import { useCore } from '@core';
-import { endTokenSession, logout, onLifecycle, useLocked, type LifecycleEvent, type TokenPanel } from '@core/shell';
+import { endTokenSession, logout, onLifecycle, useLocked, useMaintenance, type LifecycleEvent, type TokenPanel } from '@core/shell';
 import strings from './strings.en.json';
 import s from './LockScreen.module.css';
 
@@ -60,14 +63,25 @@ export function LockNotices() {
     };
   }, []);
   const banned = useCore().identity?.banned === true;
+  const maintenance = useMaintenance();
   const shown: Panel = lastPanel ?? bootPanel ?? (banned ? { kind: 'suspended' } : null);
-  if (!locked || !shown) return null;
-  const suspended = shown.kind === 'suspended';
+  if (!locked || (!shown && !maintenance.on)) return null;
+  const suspended = shown?.kind === 'suspended';
+  // Maintenance comes first (no account data: the same words for everyone; the Hoody's reason as plain text, isolated
+  // in a <bdi>). The panel below shows again once the work is done.
+  const words = maintenance.on || !shown
+    ? { kind: 'maintenance', title: t('notice.maintenanceTitle'), body: t('notice.maintenanceBody') }
+    : { kind: shown.kind, title: suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle'), body: suspended ? t('notice.suspendedBody') : t('notice.purgeBody') };
   return (
-    <div className={s.notice} role="alert" data-hub-lock-notice={shown.kind}>
-      <p className={s.noticeTitle}>{suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle')}</p>
-      <p className={s.body}>{suspended ? t('notice.suspendedBody') : t('notice.purgeBody')}</p>
-      {!suspended && (
+    <div className={s.notice} role="alert" data-hub-lock-notice={words.kind}>
+      <p className={s.noticeTitle}>{words.title}</p>
+      <p className={s.body}>{words.body}</p>
+      {maintenance.on && maintenance.reason !== null && (
+        <bdi className={s.body} dir="auto" data-hub-maintenance-reason="">
+          {maintenance.reason}
+        </bdi>
+      )}
+      {words.kind === 'purge-failed' && shown?.kind === 'purge-failed' && (
         <Button variant="secondary" size="sm" onPress={() => (shown.again ? endTokenSession(shown.again) : logout())}>
           {t('notice.tryAgain')}
         </Button>

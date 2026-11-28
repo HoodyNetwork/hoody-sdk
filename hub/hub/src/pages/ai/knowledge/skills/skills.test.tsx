@@ -155,7 +155,7 @@ describe('on/off (enable ≠ trust)', () => {
   });
 });
 
-describe('C9: a lost on/off answer', () => {
+describe('a lost on/off answer', () => {
   it('that did apply is proved by the fresh list (nothing sent again) and ends on, never failed', async () => {
     await show({ lost: true }, `/ai/knowledge/skills?sel=${encodeURIComponent(`${USER}/pdf-tools`)}`);
     await waitFor(() => expect(sw()).not.toBeChecked());

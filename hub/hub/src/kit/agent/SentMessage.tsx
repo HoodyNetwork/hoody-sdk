@@ -7,6 +7,7 @@ import { cx } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
 import { parseAskMessage } from '../ask';
 import { CodeBlock } from '../data/Ids';
+import { formatDateTime, formatTime } from '../format';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import strings from './SentMessage.strings.en.json';
@@ -22,7 +23,7 @@ export function Author({ who, name, at }: { who: 'you' | 'agent'; name?: string;
       {who === 'agent' && <Icon name="sparkle" size="sm" className={s.authorMark} />}
       <span className={s.authorName}>{who === 'you' ? t('sent.you') : name || t('sent.agent')}</span>
       {d && Number.isFinite(d.getTime()) && (
-        <time className={s.authorTime} dateTime={d.toISOString()} title={t(who === 'you' ? 'sent.atSent' : 'sent.atAnswered', { when: d.toLocaleString() })}>{d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
+        <time className={s.authorTime} dateTime={d.toISOString()} title={t(who === 'you' ? 'sent.atSent' : 'sent.atAnswered', { when: formatDateTime(d) })}>{formatTime(d)}</time>
       )}
     </p>
   );

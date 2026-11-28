@@ -37,9 +37,18 @@ import './netns-first'; // the OS boundary before anything else (netns.term.test
 import { spawnSync } from 'node:child_process';
 import { noInputs } from './fail-closed';
 import { holdFixtureClock } from './clock';
+import { replay, replayEnvOf, type ReplayEnv, type ReplaySession, type ReplayStep } from './shot-replay';
+import { REVEAL_CASES } from './golden-guard';
+import { awaitText, waitShown } from './wait-text';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import type * as GoldensMod from './goldens';
+import type * as FixturesMod from '../../src/app/fixtures';
+import type * as SemanticsMod from '../../src/term/prim/semantics';
+import type * as RenderMod from './render';
+import type * as SourceHooksMod from '../../src/term/scenario/source-hooks';
+import type * as LoaderMod from './loader';
 
 const HUB = path.resolve(import.meta.dir, '../..');
 const SRC = path.join(HUB, 'src');
@@ -245,7 +254,7 @@ const SCAN_TIMEOUT_MS = 300_000;
 export async function responderScanHere(file: string): Promise<Needle[]> {
   const needles = new Map<string, Needle>();
   holdFixtureClock();
-  const loader = await import(path.join(import.meta.dir, 'loader.ts')) as typeof import('./loader');
+  const loader = await import(path.join(import.meta.dir, 'loader.ts')) as typeof LoaderMod;
   if (!loader.installedContext()) loader.installTermLoader({ flavour: 'fixture', fixtures: true });
   const mod = (await import(file)) as { default?: { states?: Record<string, unknown> } };
   await responderNeedles(mod.default?.states ?? {}, needles);
@@ -265,9 +274,9 @@ async function pageNeedlesHeld(page: string): Promise<string[]> {
   const needles = new Map<string, Needle>();
   // The fixture modules import kit code: load them as the gate's renders do (terminal siblings). A process that already
   // has a loader (goldens: dev flavour) keeps it; a second install with another flavour would throw TERM_LOADER_INSTALLED.
-  const loader = await import(path.join(import.meta.dir, 'loader.ts')) as typeof import('./loader');
+  const loader = await import(path.join(import.meta.dir, 'loader.ts')) as typeof LoaderMod;
   if (!loader.installedContext()) loader.installTermLoader({ flavour: 'fixture', fixtures: true });
-  const fx = await import(path.join(SRC, 'app/fixtures.ts')) as typeof import('../../src/app/fixtures');
+  const fx = await import(path.join(SRC, 'app/fixtures.ts')) as typeof FixturesMod;
   const all = (await fx.loadFixtures(page)) as unknown as { states: Record<string, unknown> } | null;
   if (all) for (const st of Object.values(all.states)) needlesOf(st, needles);
   // Responders have side effects (a create pushes onto the world's live list, counters move): they are called in a
@@ -285,10 +294,101 @@ export interface Leak { page: string; case: string; where: Where; key: string; l
 export interface PageOut {
   page: string; cases: string[]; states: number; needles: number; needleKeys?: Record<string, number>; empty?: string[];
   reveals: number; canaries: number; leaks: Leak[]; unsettled: string[]; error?: string; ms: number;
+  /** Acting shots whose action was replayed before their state was judged; and those the terminal cannot replay (names
+   *  only), judged before their action as a state case. */
+  replayed?: number; notReplayed?: string[];
+  /** Acting shots casesOf could not even turn into a case (goldens.ts shotCase: an action the terminal never replays),
+   *  with the reason: not judged at all, so named. */
+  staticSkipped?: Record<string, string>;
+}
+
+/** Whether an acting shot's action presses a reveal control (a click whose target is named as revealControls names
+ *  one, a "Show …" button: Vault's "Show value"): the state it reaches shows the secret on purpose, as a reveal the gate presses itself
+ *  does, so the cells of the fields marked secret are blanked before the search (blankSecrets). */
+export function pressesReveal(steps: readonly ReplayStep[]): boolean {
+  const revealing = (name: string): boolean => REVEAL_NAME.test(name) || REVEAL_IN_SECRET.test(name);
+  return steps.some((st) => 'click' in st && [...st.click.matchAll(/name=(?:"([^"]+)"|'([^']+)')/g)].some((m) => revealing(m[1] ?? m[2] ?? '')));
+}
+
+/** The part of a page session whose failures the gate counts: page failures (diagnostics) and the strict-global trap
+ *  ledger (render.ts `trapsAt`). A trap an action handler catches itself never becomes a page failure, and the live
+ *  terminal crashes on that read all the same, so the two are counted apart. */
+export type ActingSession = ReplaySession & { failures: readonly unknown[]; trapsAt?: readonly string[] };
+/** Remembers the session's failure and trap counts now; the returned reader says what was added since (one sentence
+ *  for the gate's error), or null. A trap is named by its global and source line, never by a value. */
+export function failuresSince(s: Pick<ActingSession, 'failures' | 'trapsAt'>, during: string): () => string | null {
+  const failed0 = s.failures.length;
+  const traps0 = new Set(s.trapsAt ?? []);
+  return () => {
+    const said: string[] = [];
+    if (s.failures.length > failed0) said.push(`the page failed during ${during} (${s.failures.length - failed0} failure(s))`);
+    const traps = (s.trapsAt ?? []).filter((t) => !traps0.has(t));
+    if (traps.length) said.push(`${traps.length} DOM-global trap(s) fired during ${during} (the live terminal Hub crashes there): ${traps.slice(0, 3).join(' | ')}`);
+    return said.length ? said.join('; ') : null;
+  };
+}
+
+/** What replaying one acting shot gave: replayed, or why not (the terminal cannot replay it), and an error when the
+ *  replay threw or the page failed during it (both fail the gate; neither is a skip). */
+export interface ActingResult { replayed: boolean; why: string | null; error: string | null }
+
+/**
+ * Replays an acting shot's action for the secrets gate (as goldens.ts replays it), judging the state it reaches BEFORE
+ * any held answer or timer is let go (`shot`, called once on the reached state: a toast that times out, or a message a
+ * later answer replaces, is read while it shows), then lets the held answers go and settles (the caller judges that
+ * settled state too). Every text the action types into a field marked secret is reported (`secretTyped`) so it is
+ * looked for in every state. The page's failures are counted from before the replay.
+ */
+export async function replayActing(s: ActingSession, acting: readonly ReplayStep[], env: ReplayEnv, o: { shot: () => void; secretTyped: (text: string) => void; held?: (tag: string) => void }): Promise<ActingResult> {
+  const failedNow = failuresSince(s, 'the replayed action');
+  let why: string | null;
+  try {
+    // Before replay lets held answers go to find a later step's target, the state an earlier step reached is judged
+    // (a toast a release would time out); a needle is any secret text of 4 or more characters, filled or keyed.
+    let released = 0;
+    why = await replay(s, acting, {
+      ...env,
+      onFill: (n, text) => { if ((n.states as { secret?: boolean }).secret && text.length >= 4) o.secretTyped(text); },
+      beforeRelease: async () => { await s.settle(); o.held?.(`before-release-${++released}`); },
+    });
+  } catch (e) {
+    // The first line whole: the caller redacts it BEFORE it is cut (a cut through a secret would leave a part no
+    // needle matches).
+    const trapped = failedNow();
+    return { replayed: false, why: null, error: `the replay threw: ${String((e as Error)?.message ?? e).split('\n')[0]!}${trapped ? `; ${trapped}` : ''}` };
+  }
+  // A partly replayed action (a later step the terminal cannot replay) is judged as far as it got.
+  if (why) { await s.settle(); o.held?.('partial'); return { replayed: false, why, error: failedNow() }; }
+  await s.settle();
+  o.shot();
+  await s.releaseHeld();
+  await s.settle();
+  return { replayed: true, why: null, error: failedNow() };
+}
+
+/** Whether an acting shot's waitForText (goldens.ts Case) shows before its action: the page's readiness, by the SAME
+ *  rule and wait as the goldens gate at this size (wait-text.ts awaitText + waitShown at WAIT_SIZE, 120x40: the text
+ *  must be on the frame, case folded, a line wrapped inside a column read in its column; the semantics tree alone is
+ *  no readiness there). One rule, so the two gates replay, or skip, the same actions. */
+export const actingReady = (s: { frame: string; settle(): Promise<unknown> }, text: string, o: { ms?: number; stepMs?: number } = {}): Promise<boolean> =>
+  awaitText(s, () => waitShown(s.frame, null, text), o);
+
+/** What a page's child reports of the states it could not judge after their action, redacted: every reason passes the
+ *  needles BEFORE it is cut to length (a replay reason quotes the shot's selector, and a cut through a secret leaves a
+ *  part no needle matches), in the text report and the JSON alike. */
+export function redactedReasons(raw: { notReplayed: ReadonlyArray<{ label: string; why: string }>; staticSkipped: Readonly<Record<string, string>>; flowErrors: readonly string[]; unsettled: readonly string[] }, needles: Iterable<string>): { notReplayed: string[]; staticSkipped: Record<string, string>; flowErrors: string[]; unsettled: string[] } {
+  const all = [...needles];
+  const red = (t: string, max: number): string => redactSecrets(t.split('\n')[0]!, all).slice(0, max);
+  return {
+    notReplayed: raw.notReplayed.map((x) => `${x.label} (${red(x.why, 160)})`),
+    staticSkipped: Object.fromEntries(Object.entries(raw.staticSkipped).map(([k, v]) => [k, red(v, 300)])),
+    flowErrors: raw.flowErrors.map((e) => red(e, 600)),
+    unsettled: raw.unsettled.map((u) => redactSecrets(u, all)),
+  };
 }
 
 interface Shot { name: string; frame: string; tree: string; json: string; strings: string; revealed: boolean }
-type Sem = typeof import('../../src/term/prim/semantics');
+type Sem = typeof SemanticsMod;
 
 function walkStrings(v: unknown, out: string[]): void {
   if (typeof v === 'string') { out.push(v); return; }
@@ -297,11 +397,11 @@ function walkStrings(v: unknown, out: string[]): void {
 }
 
 /** The frame with the cells of every `secret` node blanked (a revealed value may show there and nowhere else). */
-export function blankSecrets(frame: string, nodes: readonly import('../../src/term/prim/semantics').SemNode[]): string {
+export function blankSecrets(frame: string, nodes: readonly SemanticsMod.SemNode[], which: (n: (typeof nodes)[number]) => boolean = () => true): string {
   const lines = frame.split('\n').map((l) => [...l]);
-  const visit = (ns: readonly import('../../src/term/prim/semantics').SemNode[]): void => {
+  const visit = (ns: readonly SemanticsMod.SemNode[]): void => {
     for (const n of ns) {
-      if (n.states.secret) {
+      if (n.states.secret && which(n)) {
         const [x, y, w, h] = n.box;
         for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (lines[r] && c < lines[r]!.length) lines[r]![c] = ' ';
       }
@@ -312,13 +412,20 @@ export function blankSecrets(frame: string, nodes: readonly import('../../src/te
   return lines.map((l) => l.join('')).join('\n');
 }
 
-function flat(nodes: readonly import('../../src/term/prim/semantics').SemNode[], out: import('../../src/term/prim/semantics').SemNode[] = []): import('../../src/term/prim/semantics').SemNode[] {
+/** The frame with the cells blanked of only the secret fields a pressed reveal shows: a secret node holding a pressed
+ *  button (its own Show/Hide toggle, pressed while the value shows; kit/forms/Secret.term.tsx Act). */
+export function blankRevealed(frame: string, nodes: Parameters<typeof blankSecrets>[1]): string {
+  const pressedIn = (n: (typeof nodes)[number]): boolean => n.children.some((c) => (c.role === 'button' && c.states.pressed === true) || pressedIn(c));
+  return blankSecrets(frame, nodes, pressedIn);
+}
+
+function flat(nodes: readonly SemanticsMod.SemNode[], out: SemanticsMod.SemNode[] = []): SemanticsMod.SemNode[] {
   for (const n of nodes) { out.push(n); flat(n.children, out); }
   return out;
 }
 
 /** Reveal controls in a tree, in order (see REVEAL_NAME). */
-export function revealControls(nodes: readonly import('../../src/term/prim/semantics').SemNode[], inSecret = false, out: import('../../src/term/prim/semantics').SemNode[] = []): import('../../src/term/prim/semantics').SemNode[] {
+export function revealControls(nodes: readonly SemanticsMod.SemNode[], inSecret = false, out: SemanticsMod.SemNode[] = []): SemanticsMod.SemNode[] {
   for (const n of nodes) {
     if (n.role === 'button' && !n.states.disabled && n.states.pressed !== true && n.states.expanded === undefined && !n.popup && (REVEAL_NAME.test(n.name) || (inSecret && REVEAL_IN_SECRET.test(n.name)))) out.push(n);
     revealControls(n.children, inSecret || n.states.secret === true, out);
@@ -328,7 +435,7 @@ export function revealControls(nodes: readonly import('../../src/term/prim/seman
 
 async function child(page: string): Promise<PageOut> {
   const t0 = performance.now();
-  const { addSourceHook } = await import(path.join(SRC, 'term/scenario/source-hooks.ts')) as typeof import('../../src/term/scenario/source-hooks');
+  const { addSourceHook } = await import(path.join(SRC, 'term/scenario/source-hooks.ts')) as typeof SourceHooksMod;
   const ANSWER = "  const ans = stateAnswer(state, key);\n  if (!ans) throw new FixtureError('missing');\n  return ans;";
   // Two answer paths: keyed table answers (app/fixtures.ts `answer`) and core's request rules (core/transport.ts
   // `answerFor`, what defineFixtures pages use). Both are wrapped; a changed shape fails the gate instead of blinding it.
@@ -358,8 +465,8 @@ async function child(page: string): Promise<PageOut> {
   process.stdout.write = ((c: string | Uint8Array) => { side.stdio.push(typeof c === 'string' ? c : Buffer.from(c).toString('utf8')); return true; }) as typeof process.stdout.write;
   process.stderr.write = ((c: string | Uint8Array) => { side.stdio.push(typeof c === 'string' ? c : Buffer.from(c).toString('utf8')); return true; }) as typeof process.stderr.write;
   try {
-    const { renderPage } = await import(path.join(import.meta.dir, 'render.ts')) as typeof import('./render');
-    const { casesOf } = await import(path.join(import.meta.dir, 'goldens.ts')) as typeof import('./goldens');
+    const { renderPage } = await import(path.join(import.meta.dir, 'render.ts')) as typeof RenderMod;
+    const { casesOf } = await import(path.join(import.meta.dir, 'goldens.ts')) as typeof GoldensMod;
     const sem = await import(path.join(SRC, 'term/prim/semantics.ts')) as Sem;
     // Clipboard (OSC 52), the title and every other engine control, from the first render on (a page may copy or set
     // the title while it mounts): the engine's own classes are wrapped, resolved from hub/src as the Hub resolves them.
@@ -374,31 +481,63 @@ async function child(page: string): Promise<PageOut> {
     wrap(engine.NativeSession.prototype, 'control', (a) => side.osc.push(txt(a)));
     // SECRETS_CASES: a regex over case names (the gate's own tests draw one case; a full run never sets it).
     const only = process.env.SECRETS_CASES ? new RegExp(process.env.SECRETS_CASES) : null;
-    const cases = (await casesOf(page)).filter((c) => !only || only.test(c.name));
+    const staticSkipped: Record<string, string> = {};
+    const cases = (await casesOf(page, staticSkipped)).filter((c) => !only || only.test(c.name));
+    // Shots the gate shows a fixture secret in on purpose (golden-guard.ts REVEAL_CASES): their reached state may show
+    // it in the cells of the fields marked secret (blankSecrets), at both sizes; everything else is judged as always.
+    const intended = new Set(REVEAL_CASES[page] ?? []);
     const shots: Shot[] = [];
     const caseSide: Array<{ name: string; channels: Array<[Where, string]> }> = [];
     const canaries = new Map<string, Needle>();
     const unsettled: string[] = [];
     let reveals = 0;
     const flowErrors: string[] = [];
+    let replayed = 0;
+    const notReplayed: Array<{ label: string; why: string }> = [];
     // One state: drawn at 120x40 and 80x24, flow steps (if any), canaries typed, reveals pressed, side channels read.
-    const drive = async (label: string, fxName: string | null, at: string | undefined, steps: readonly string[]): Promise<void> => {
+    const drive = async (label: string, fxName: string | null, at: string | undefined, steps: readonly string[], acting?: readonly ReplayStep[], waitForText?: string): Promise<void> => {
       side.console.length = 0; side.stdio.length = 0; side.osc.length = 0; side.clipboard.length = 0;
       const s = await renderPage({ page, fx: fxName, cols: 120, rows: 40, ...(at ? { path: at } : {}) });
       try {
         const r = s.renderer as unknown as { root: unknown; stdin: unknown };
-        const root = (): import('../../src/term/prim/semantics').SemRoot => ({ root: r.root, stdin: r.stdin } as never);
-        const shot = (name: string, revealed: boolean): void => {
+        const root = (): SemanticsMod.SemRoot => ({ root: r.root, stdin: r.stdin } as never);
+        const shot = (name: string, revealed: boolean | 'pressed'): void => {
           const tree = sem.semanticsOf(root());
           const json = sem.semJson(tree);
           const strs: string[] = [];
           walkStrings(json, strs);
-          shots.push({ name, frame: revealed ? blankSecrets(s.frame, tree) : s.frame, tree: sem.semText(tree, { actions: true }), json: JSON.stringify(json), strings: strs.join(''), revealed });
+          shots.push({ name, frame: revealed === 'pressed' ? blankRevealed(s.frame, tree) : revealed ? blankSecrets(s.frame, tree) : s.frame, tree: sem.semText(tree, { actions: true }), json: JSON.stringify(json), strings: strs.join(''), revealed: revealed !== false });
           if (!s.settled) unsettled.push(`${name}: ${s.pendingText}`);
         };
+        // A designated reveal case (golden-guard REVEAL_CASES) blanks every secret field; an acting shot that only names a
+        // reveal control blanks the fields its toggle actually shows (blankRevealed): a "Show more" elsewhere, a click
+        // that missed, or a second field still concealed exempts nothing.
+        let reveal: boolean | 'pressed' = acting?.length && !intended.has(label) && pressesReveal(acting) ? 'pressed' : false;
+        // An acting shot (goldens.ts shotCase `steps`): its action is replayed first, as the goldens gate replays it, so
+        // the state judged is the one the action reaches (a minted key, an opened secret), once as reached and once
+        // settled. One the terminal cannot replay is named with its reason and its state is judged before the action;
+        // a replay that throws or makes the page fail fails the gate.
+        if (acting?.length) {
+          if (waitForText !== undefined && !(await actingReady(s, waitForText))) notReplayed.push({ label, why: 'its waitForText never showed' });
+          else {
+            // A designated reveal case exempts its secret fields only in the state its action REACHED: states judged on
+            // the way (before a release, a partly replayed action) and a case whose action was not replayed exempt
+            // nothing beyond a toggle actually pressed.
+            const designated = intended.has(label);
+            const onTheWay: boolean | 'pressed' = designated ? 'pressed' : reveal;
+            const res = await replayActing(s, acting, replayEnvOf(s, 120, 40, sem as never), {
+              shot: () => { if (designated) reveal = true; shot(`${label}/reached@120x40`, reveal); },
+              held: (tag) => shot(`${label}/${tag}@120x40`, onTheWay),
+              secretTyped: (v) => canaries.set(v, { value: v, key: 'typed', from: 'source' }),
+            });
+            if (res.error) flowErrors.push(`${label}: ${res.error}`);
+            if (res.replayed) replayed++;
+            else if (res.why) notReplayed.push({ label, why: res.why });
+          }
+        }
         // A flow (SECRET_FLOWS): press / type by accessible name, as a person would; a step that finds nothing, or a
         // page that crashes on the way, fails the gate (a renamed button must not turn the flow off silently).
-        const failed0 = s.failures.length;
+        const flowFailed = failuresSince(s, 'the flow');
         for (const st of steps) {
           const [kind, name, value] = st.split('|') as [string, string, string | undefined];
           // What an error prints of this step: a value only by its length, unless it is a `type` step's fixture input
@@ -473,10 +612,10 @@ async function child(page: string): Promise<PageOut> {
           await s.settle();
           await s.releaseHeld();
         }
-        if (s.failures.length > failed0) flowErrors.push(`${label}: the page failed during the flow (${s.failures.length - failed0} failure(s))`);
-        shot(`${label}@120x40`, false);
+        { const said = flowFailed(); if (said) flowErrors.push(`${label}: ${said}`); }
+        shot(`${label}@120x40`, reveal);
         await s.resize(80, 24);
-        shot(`${label}@80x24`, false);
+        shot(`${label}@80x24`, reveal);
         // Type a canary into every secret input (masked: the frame must not show it either).
         let typed = 0;
         for (const n of flat(sem.semanticsOf(root()))) {
@@ -514,7 +653,7 @@ async function child(page: string): Promise<PageOut> {
       } finally { s.close(); }
     };
     let typedTotal = 0;
-    for (const c of cases) await drive(c.name, c.fx, c.path, []);
+    for (const c of cases) await drive(c.name, c.fx, c.path, [], c.steps, c.waitForText);
     const flows = (SECRET_FLOWS[page] ?? []).filter((f) => !only || only.test(`${f.case}+${f.name}`));
     const all0 = await casesOf(page);
     for (const f of flows) {
@@ -526,7 +665,7 @@ async function child(page: string): Promise<PageOut> {
     const needles = new Map<string, Needle>();
     for (const a of answers) needlesOf(a, needles);
     // Every state's static answers too (a rule never asked while drawing, such as a mint's reply, still names a secret).
-    const fx = await import(path.join(SRC, 'app/fixtures.ts')) as typeof import('../../src/app/fixtures');
+    const fx = await import(path.join(SRC, 'app/fixtures.ts')) as typeof FixturesMod;
     const all = (await fx.loadFixtures(page)) as unknown as { states: Record<string, unknown> } | null;
     if (all) for (const st of Object.values(all.states)) needlesOf(st, needles);
     if (all) await responderNeedles(all.states, needles);
@@ -559,17 +698,25 @@ async function child(page: string): Promise<PageOut> {
     for (const n of needles.values()) needleKeys[n.key] = (needleKeys[n.key] ?? 0) + 1;
     // A blank frame or tree would pass every search: it is an error, not a clean case.
     const empty = shots.filter((x) => !x.frame.trim() || !x.tree.trim()).filter((x) => !x.revealed).map((x) => x.name);
-    const red = (t: string): string => redactSecrets(t, needles.keys());
-    return { page, cases: [...cases.map((x) => x.name), ...flows.map((f) => `${f.case}+${f.name}`)], states: shots.length, needles: needles.size, needleKeys, empty, reveals, canaries: typedTotal, leaks, unsettled: unsettled.map(red), ...(flowErrors.length ? { error: red(`secret flows: ${flowErrors.join('; ')}`) } : {}), ms: Math.round(performance.now() - t0) };
+    const said = redactedReasons({ notReplayed, staticSkipped, flowErrors, unsettled }, needles.keys());
+    return { page, cases: [...cases.map((x) => x.name), ...flows.map((f) => `${f.case}+${f.name}`)], states: shots.length, needles: needles.size, needleKeys, empty, reveals, canaries: typedTotal, leaks, unsettled: said.unsettled, replayed, ...(said.notReplayed.length ? { notReplayed: said.notReplayed } : {}), ...(Object.keys(said.staticSkipped).length ? { staticSkipped: said.staticSkipped } : {}), ...(said.flowErrors.length ? { error: `secret flows: ${said.flowErrors.join('; ')}` } : {}), ms: Math.round(performance.now() - t0) };
   } finally {
     process.stdout.write = realOut as typeof process.stdout.write;
     process.stderr.write = realErr as typeof process.stderr.write;
   }
 }
 
+/** One page's line of the text report (every reason in `out` is already redacted: redactedReasons). `bad`: leaks not allowed. */
+export function pageLine(out: PageOut, bad: number): string {
+  return `${out.error ? 'ERROR' : bad ? 'FAIL ' : 'ok   '} ${out.page}: ${out.cases.length} cases, ${out.states} states, ${out.reveals} reveals, ${out.canaries} canaries, ${out.needles} needles${out.needles ? ` (${Object.entries(out.needleKeys ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, ${bad} leaks${out.replayed ? `, ${out.replayed} actions replayed` : ''}${out.notReplayed?.length ? `, ${out.notReplayed.length} not replayable (${out.notReplayed.join('; ')})` : ''}${out.staticSkipped ? `, ${Object.keys(out.staticSkipped).length} shots never drawn (${Object.entries(out.staticSkipped).map(([k, v]) => `${k}: ${v.slice(0, 120)}`).join('; ')})` : ''}${out.unsettled.length ? `, ${out.unsettled.length} unsettled` : ''}, ${(out.ms / 1000).toFixed(1)} s${out.error ? `  ${out.error}` : ''}\n`;
+}
+
 /** Pages a set of changed files can reach: a file under src/pages/<id>/ is that page; any other file under src/ (kit,
- *  core, app, term), this gate and its allow file reach every page (a kit control is drawn on many pages, and the
- *  import graph of a page is not narrower than "anything it draws"). Docs and other scripts reach none. */
+ *  core, app, term) and ANY file of scripts/term (this gate, its allow file, and everything it runs through: the
+ *  renderer, the loader, the replay of acting shots in shot-replay.ts, the reveal cases in golden-guard.ts, the wait
+ *  rule; a list of names here went stale when the gate gained a dependency) reach every page (a kit control is drawn
+ *  on many pages, and the import graph of a page is not narrower than "anything it draws"). Docs, tests and the other
+ *  scripts reach none. */
 export function pagesForChanged(files: readonly string[], all: readonly string[]): string[] {
   const out = new Set<string>();
   for (const raw of files) {
@@ -577,7 +724,7 @@ export function pagesForChanged(files: readonly string[], all: readonly string[]
     if (/\.(md|txt|png)$/.test(f) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(f) || /\.scenario\.ts$/.test(f)) continue;
     const m = /^src\/pages\/([^/]+)\//.exec(f);
     if (m) { if (all.includes(m[1]!)) out.add(m[1]!); continue; }
-    if (/^src\//.test(f) || /^scripts\/term\/(secrets|render|goldens|shots|loader)\b/.test(f)) return [...all];
+    if (/^src\//.test(f) || /^scripts\/term\//.test(f)) return [...all];
   }
   return [...out];
 }
@@ -597,7 +744,7 @@ if (import.meta.main) {
     realOut('\n@@SECRETS@@' + JSON.stringify(out) + '\n');
     process.exit(0);
   }
-  const { allPageIds } = await import(path.join(import.meta.dir, 'goldens.ts')) as typeof import('./goldens');
+  const { allPageIds } = await import(path.join(import.meta.dir, 'goldens.ts')) as typeof GoldensMod;
   const chi = args.indexOf('--changed');
   const changed = chi >= 0 ? args.slice(chi + 1).filter((a) => !a.startsWith('--')) : null;
   const named = (chi >= 0 ? args.slice(0, chi) : args).filter((a) => !a.startsWith('--'));
@@ -622,7 +769,7 @@ if (import.meta.main) {
     results.push(out);
     if (!json) {
       const bad = out.leaks.filter((l) => !l.allowed);
-      process.stdout.write(`${out.error ? 'ERROR' : bad.length ? 'FAIL ' : 'ok   '} ${p}: ${out.cases.length} cases, ${out.states} states, ${out.reveals} reveals, ${out.canaries} canaries, ${out.needles} needles${out.needles ? ` (${Object.entries(out.needleKeys ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, ${bad.length} leaks${out.unsettled.length ? `, ${out.unsettled.length} unsettled` : ''}, ${(out.ms / 1000).toFixed(1)} s${out.error ? `  ${out.error}` : ''}\n`);
+      process.stdout.write(pageLine(out, bad.length));
       for (const l of bad) process.stdout.write(`       ${l.case}: ${l.where} shows a ${l.key} value (${l.how}; ${l.length} chars, sha ${l.sha12})\n`);
     }
   }

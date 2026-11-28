@@ -1,6 +1,9 @@
 // The __ID__ page's data: its queries and mutations, declared in one place.
 // The scaffold reads fixtures through fixtureSource. A live page moves these hooks onto @core (coreSource over
-// its routes, or defineQuery/defineMutation) and keeps their names and types.
+// its routes, or defineQuery/defineMutation) and keeps their names and types. Here a send's hold is the mutation's
+// own state, held by this page alone; on @core it is a stored hold that another tab or an earlier session can also
+// hold. The live page then adds its own test with two holds: Stop tracking frees the one shown, and the other stays
+// with its token unchanged.
 import { fixtureSource } from '@app/fixtures';
 
 export type Region = 'eu' | 'us' | 'asia';
@@ -28,12 +31,12 @@ export function useSettings() {
   return source.useQuery<Settings>('settings');
 }
 
-/** Save the form. Its answer is a C9 outcome: `pending` means "may have gone through". */
+/** Save the form. Its answer is a change outcome: `pending` means "may have gone through". */
 export function useSaveSettings() {
   return source.useMutation<Settings, SettingsDraft>('save');
 }
 
-/** Delete everything this page configures. A C9 outcome like any send. */
+/** Delete everything this page configures. A change outcome like any send. */
 export function useDeleteAll() {
   return source.useMutation<null>('delete');
 }

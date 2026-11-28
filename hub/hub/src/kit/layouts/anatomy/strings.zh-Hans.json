@@ -1,0 +1,11 @@
+{
+  "stillReading": "仍在读取",
+  "notRead": "先读取列表",
+  "noMatch": "无匹配项",
+  "partial": "部分条目无法读取。",
+  "stale": "显示上次读取的数据。此次读取失败。",
+  "glance.title": "概况",
+  "glance.reading": "正在读取……",
+  "glance.cantTell": "无法判断",
+  "glance.atLeast": "至少 {{value}}"
+}

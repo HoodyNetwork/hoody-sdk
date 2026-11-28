@@ -1,4 +1,4 @@
-// C9 release safety, run through real core (no dismiss spy): the warned Dismiss frees only the
+// unknown-outcome release safety, run through real core (no dismiss spy): the warned Dismiss frees only the
 // hold the band showed (core's token for that one send). A send that went pending after the band was drawn, even
 // one of the same page, stays held; and a band that turns into another page's read-only band takes its open
 // question with it.

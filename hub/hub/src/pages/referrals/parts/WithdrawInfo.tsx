@@ -1,21 +1,15 @@
 // Withdraw Referral credit: information only, it sends nothing. The API has
-// no withdrawal route or flag, so nothing here says withdrawal is on: one sentence says who may ask (a Creator), where
-// this account stands and, for a Creator, how (ask Hoody support about withdrawing; no withdrawal
-// switch is described). The rule itself lives in the page FAQ (the dialog links its answer). Every figure comes from
-// `me`: the Creator number only when the API sent one. Earning paused adds no rule of its own (neither the API nor the
-// public docs have one): the level decides; Removed never sees the button (CreditCard).
+// no withdrawal route or flag, so nothing here says withdrawal is on. Only a Creator opens it (CreditCard offers the
+// button to a Creator alone; anyone else reads the inline Creators-only line): one sentence says how to ask (Hoody
+// support; no withdrawal switch is described). The rule itself lives in the page FAQ (the dialog links its answer).
+// Earning paused adds no rule of its own (neither the API nor the public docs have one): the level decides; Removed
+// never sees the button.
 import { Dialog } from '@kit';
 import { pageFaq } from '../faq';
-import type { Me } from '../logic';
 import type { T } from './types';
 
-export function WithdrawInfo({ t, me, isOpen, onOpenChange }: { t: T; me: Me; isOpen: boolean; onOpenChange: (open: boolean) => void }) {
-  const body =
-    me.level === 'creator'
-      ? t('withdraw.creator')
-      : me.creatorThreshold !== null
-        ? t('withdraw.referrerN', { n: me.creatorThreshold })
-        : t('withdraw.referrer');
+export function WithdrawInfo({ t, isOpen, onOpenChange }: { t: T; isOpen: boolean; onOpenChange: (open: boolean) => void }) {
+  const body = t('withdraw.creator');
   return (
     <Dialog
       isOpen={isOpen}

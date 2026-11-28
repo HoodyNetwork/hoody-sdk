@@ -18,7 +18,7 @@
 //   - DESKTOP_FRAME_FEATURES / DESKTOP_FRAME_SANDBOX: what a remote desktop needs inside the Hub and nothing more
 //     (core's display-frame.ts holds them). desktopFrameAllow(origins) grants the features to exactly the frame's
 //     origins: the desktop address and the display it redirects to (a bare feature would reach only the first, the
-//     frame's src).
+//     frame's src); clipboard-read only with { clipboardRead: true } (the signed-in account's own computer).
 import { DISPLAY_FRAME_FEATURES, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow } from '@core';
 import strings from './strings.en.json';
 

@@ -95,6 +95,19 @@ export function useServedPageLink(id: string): PageLink | null {
   return p ? { kind: 'hub', href: p.path } : null;
 }
 
+/** The page this load serves that a Hub path lands under ('/billing?tab=x' → the Billing page's link), or null when it
+ *  serves none; outside AppShell, the path's own first segment. Pair it with placeUnder for the address itself. */
+export function useServingPage(): (path: string) => PageLink | null {
+  const pages = useContext(PagesCtx);
+  return (path) => {
+    const seg = segment(path);
+    if (!seg) return null;
+    if (!pages) return { kind: 'hub', href: `/${seg}` };
+    const p = pages.find((x) => segment(x.path) === seg);
+    return p ? { kind: 'hub', href: p.path } : null;
+  };
+}
+
 /**
  * `path` when it is plainly a place under the page `link` goes to, else the page itself. Plainly: one leading
  * '/', the page's own path as a whole segment (equal, or followed by '/', '?' or '#'), no '.' or '..' segment

@@ -8,41 +8,27 @@ import { redeemProves, retryProves } from './logic';
 const list = (containers: unknown[], totalPages = 1): ComputerPage => ({ rows: containers as ComputerWire[], complete: totalPages <= 1 });
 
 describe('setup proves', () => {
-  it.each([
-    ['retry', retryProves],
-    ['redeem', redeemProves],
-  ])('%s is applied only when a computer row exists', (_n, proves) => {
-    expect(proves(undefined, [[list([{ id: 'a' }])], []])).toBe('applied');
-    expect(proves(undefined, [[list([])], [{ kind: 'invite' }]])).toBeUndefined();
-    expect(proves(undefined, [])).toBeUndefined();
+  it('retry: no read proves it, neither a computer nor a setup state (the Computers page sends it with no proof)', () => {
+    // A computer the account holds for another reason (paid, shared, made before) says nothing of the retry.
+    expect(retryProves(undefined, [[list([{ id: 'a' }])], []])).toBeUndefined();
+    expect(retryProves(undefined, [[list([], 1), list([{ id: 'new' }], 3)]])).toBeUndefined();
+    expect(retryProves(undefined, provenAnswers([[list([{}, { id: 'a' }], 3)], [{ kind: 'invite' }]]))).toBeUndefined();
+    expect(retryProves(undefined, [[list([])], [{ kind: 'capacity' }]])).toBeUndefined();
+    expect(retryProves(undefined, [])).toBeUndefined();
   });
 
-  it.each([
-    ['retry', retryProves],
-    ['redeem', redeemProves],
-  ])('%s: a lost reply then a fresh list with the new computer settles the hold, with no setup answer', (_n, proves) => {
-    // A first page of a longer list still proves a computer exists.
-    expect(proves(undefined, [[list([], 1), list([{ id: 'new' }], 3)]])).toBe('applied');
-    expect(proves(undefined, [[list([{ id: 'new' }])], []])).toBe('applied');
-  });
-
-  it.each([
-    ['retry', retryProves],
-    ['redeem', redeemProves],
-  ])('%s: rows Home cannot show prove nothing once the read-back cuts them; a usable row still does', (_n, proves) => {
-    for (const bad of [[{}], [null], [{ id: '' }], [{ id: 123 }]]) expect(proves(undefined, provenAnswers([[list(bad)], [{ kind: 'invite' }]])), JSON.stringify(bad)).toBeUndefined();
-    expect(proves(undefined, provenAnswers([[list([{}, { id: 'a' }], 3)], [{ kind: 'invite' }]]))).toBe('applied');
-    expect(redeemProves(undefined, provenAnswers([[list([{}])], [{ kind: 'provisioning' }]]))).toBe('applied');
+  it('redeem: no read proves it, neither a computer nor a setup state (the Computers page\'s rule)', () => {
+    // A computer the account holds for another reason (paid, shared, made before) says nothing of the code.
+    expect(redeemProves(undefined, [[list([{ id: 'a' }])], [{ kind: 'invite' }]])).toBeUndefined();
+    expect(redeemProves(undefined, [[list([], 1), list([{ id: 'new' }], 3)]])).toBeUndefined();
+    expect(redeemProves(undefined, [])).toBeUndefined();
+    // An account already past the code before the send (eligible, claimed, on its way) shows the same state after a
+    // code that never landed: the state proves nothing either.
+    for (const kind of ['empty', 'capacity', 'waiting', 'provisioning', 'invite', 'review', 'mailbox', 'held'])
+      expect(redeemProves(undefined, provenAnswers([[list([{ id: 'a' }])], [{ kind }]])), kind).toBeUndefined();
   });
 
   it('a bare array is not the query projection and proves nothing', () => {
     expect(retryProves(undefined, [[[{ id: 'a' }]], []])).toBeUndefined();
-  });
-
-  it('redeem is also proved by a setup state that is no longer "invite"; retry is not', () => {
-    const answers = [[list([])], [{ kind: 'mailbox' }]] as const;
-    expect(redeemProves(undefined, answers)).toBe('applied');
-    expect(retryProves(undefined, answers)).toBeUndefined();
-    expect(redeemProves(undefined, [[list([])], [{ kind: 'invite' }]])).toBeUndefined();
   });
 });

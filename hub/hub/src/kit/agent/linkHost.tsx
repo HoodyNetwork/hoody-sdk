@@ -7,6 +7,12 @@
 //                       with credentials, a family not marked here). Pure, so the own check and the label are tested
 //                       without a page.
 //
+// A script never opens from a mark: its own address and a Hub link to its Board view (`/board/open/<handle>/script…`, which
+// frames the script at once) both open the Scripts page; the address runs only from ⋯ "Run it in a new tab", and that only on a
+// computer the list proves yours (another computer's script, or one not proven yours, has no way to its address). A script's key holds
+// its path, so every route of one computer gets its own mark. A script or local link a reply leaves unmarked is text + Copy
+// (Reply.tsx Inlines), never a link.
+//
 // A local address is read on the computer the chat
 // runs on: `atlas · port 3000`, its tooltip naming what was written. Open checks that computer's listeners first (one read, when
 // pressed: LocalPort.tsx) and offers the real port's address, keeping the path and query, only for a web listener; a program
@@ -227,6 +233,28 @@ function hubPath(href: string): string {
   return i >= 0 ? href.slice(i + 1) || '/' : '/';
 }
 
+const decodeAll = (s: string): string => {
+  let v = s;
+  for (let i = 0; i < 4; i++) {
+    let next = v;
+    try { next = decodeURIComponent(v); } catch { return v; }
+    if (next === v) return v;
+    v = next;
+  }
+  return v;
+};
+
+/** A Hub page that shows one script (`/board/open/<handle>/script…`): the Board frames the script's address as soon as the view
+ *  opens, which runs it. Read as loosely as the router could: any case, encoded any number of times, either way of splitting
+ *  a segment that holds an encoded `/`. */
+export function hubScriptView(path: string): boolean {
+  const page = path.split('?')[0] ?? '';
+  const raw = page.split('/').filter(Boolean).map((p) => decodeAll(p).toLowerCase());
+  const whole = decodeAll(page).toLowerCase().split(/[\\/]/).filter(Boolean);
+  const view = (parts: readonly string[]) => parts[0] === 'board' && parts[1] === 'open' && parts.slice(3).includes('script');
+  return view(raw) || view(whole);
+}
+
 /** The port a local address names (its scheme's own when it names none), or 0 when it is not one a computer can listen on. */
 function localPort(u: URL): number {
   const n = u.port === '' ? (u.protocol === 'https:' ? 443 : 80) : Number(u.port);
@@ -273,12 +301,20 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
   if (read.text || read.credentials || read.api) return null;
   if (read.family === 'local') return localMark(read, host);
   const href = read.href;
-  if (read.family === 'hub') return { kind: 'hub', key: href, owner: null, name: '', what: { k: 'hub' }, open: { k: 'hub', path: hubPath(href) }, runTab: null, copy: href, board: null, retry: false };
+  // A Hub link to a script's view opens the Scripts page, as a script's own address does: the view would run it.
+  if (read.family === 'hub') {
+    const path = hubPath(href);
+    return { kind: 'hub', key: href, owner: null, name: '', what: { k: 'hub' }, open: { k: 'hub', path: hubScriptView(path) ? '/scripts' : path }, runTab: null, copy: href, board: null, retry: false };
+  }
   if (read.family !== 'program' && read.family !== 'port' && read.family !== 'script' && read.family !== 'kit' && read.family !== 'shaped') return null;
   const owner = ownerOf(read, host);
-  const key = `${read.project ?? ''}|${read.computer ?? ''}|${read.name ?? ''}|${read.n ?? ''}|${read.family === 'program' || read.family === 'port' ? pathOf(href) : ''}`;
+  // A script's key holds its path: each route is its own script, and one left unmarked would open (run) as a plain link.
+  // A script: an exec host, under the proxy or shaped like one elsewhere.
+  const script = read.family === 'script' || (read.family === 'shaped' && read.name === 'exec');
+  const key = `${read.project ?? ''}|${read.computer ?? ''}|${read.name ?? ''}|${read.n ?? ''}|${read.family === 'program' || read.family === 'port' || script ? pathOf(href) : ''}`;
   if (owner.k !== 'own' && owner.k !== 'gone') {
-    return { kind: 'other', key, owner, name: '', what: { k: 'masked', host: maskAddress(read.host) }, open: { k: 'tab', href }, runTab: null, copy: href, board: null, retry: owner.k === 'failed' };
+    // Another computer's script (or one not proven yours) never opens its address: the mark opens the Scripts page only.
+    return { kind: 'other', key, owner, name: '', what: { k: 'masked', host: maskAddress(read.host) }, open: script ? { k: 'hub', path: '/scripts' } : { k: 'tab', href }, runTab: null, copy: href, board: null, retry: owner.k === 'failed' };
   }
   const live = owner.k === 'own' && owner.state === 'running';
   const base = { key, owner, name: owner.name, copy: href, retry: false, runTab: null };
@@ -302,7 +338,8 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
         ? { ...base, kind: 'port', what: { k: 'port', n: read.n ?? '' }, open: null, board: null }
         : { ...base, kind: 'port', what: { k: 'port', n: read.n ?? '' }, open: { k: 'tab', href }, board: portTarget() };
     case 'script':
-      return { ...base, kind: 'script', what: { k: 'path', path: pathOf(href) }, open: { k: 'hub', path: '/scripts' }, runTab: href, board: null };
+      // Run in a new tab only on a computer of yours the list holds: one no longer in this realm is not proven yours.
+      return { ...base, kind: 'script', what: { k: 'path', path: pathOf(href) }, open: { k: 'hub', path: '/scripts' }, runTab: owner.k === 'own' ? href : null, board: null };
     case 'kit': {
       const page = KIT_PAGES[read.name ?? ''];
       return { ...base, kind: 'kit', what: { k: 'kit', kit: read.name ?? '' }, open: page ? { k: 'hub', path: page } : null, board: null };

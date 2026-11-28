@@ -1,0 +1,10 @@
+{
+  "progress.of": "{{pct}}% · 已完成 {{done}}，共 {{total}}",
+  "progress.some": "目前已完成 {{done}}",
+  "progress.start": "启动中",
+  "progress.meter": "{{name}}：{{words}}",
+  "unknown": "结果未知",
+  "check.again": "重新检查",
+  "check.busy": "正在检查……",
+  "check.busyWhy": "正在重新读取响应，不会重发请求。"
+}

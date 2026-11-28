@@ -61,3 +61,66 @@ describe('ComputerNotesStrip Dismiss of our own hold', () => {
     await waitFor(() => expect(heldChanges('computer.lifecycle')).toHaveLength(0));
   });
 });
+
+describe('ComputerNotesStrip: the Stop tracking warning follows its hold', () => {
+  const own = (token: string) => hold({ op: 'start', ours: true, hold: token });
+  const open = async (onDismiss: (s: { computerId: string; hold: string }) => void) => {
+    const view = render(strip([own('h1')], onDismiss));
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    return view;
+  };
+
+  it('another hold of the computer in its place closes the warning, and nothing is dismissed', async () => {
+    const seen: unknown[] = [];
+    const view = await open((s) => seen.push(s));
+    // The same hold drawn again keeps the warning.
+    view.rerender(strip([own('h1')], (s) => seen.push(s)));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    view.rerender(strip([own('h2')], (s) => seen.push(s)));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(seen).toEqual([]);
+  });
+
+  it('a hold that settled takes its warning with it', async () => {
+    const seen: unknown[] = [];
+    const view = await open((s) => seen.push(s));
+    view.rerender(strip([], (s) => seen.push(s)));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(seen).toEqual([]);
+  });
+});
+
+describe('ComputerNotesStrip: the Resume warning follows the sends it showed', () => {
+  const resumed = (tokens: string[], outcome: 'pending' | 'idle', onDismiss: (rows: unknown) => void) => ({
+    outcome, computerId: C1, held: () => tokens.map((t) => ({ identity: { computerId: C1 }, hold: t })), onCheck: () => undefined, onDismiss, onClose: () => undefined,
+  });
+  const strip2 = (r: ReturnType<typeof resumed>) => (
+    <ComputerNotesStrip computers={[]} allComputers={[computer]} holds={[]} onRetry={() => undefined} onResume={() => undefined} resuming={false} resumed={r as never} starting={false} onCheckStart={() => undefined} onDismissStart={() => undefined} />
+  );
+  const open = async (seen: unknown[]) => {
+    const view = render(strip2(resumed(['r1'], 'pending', (rows) => seen.push(rows))));
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    // The same sends read again keep the warning.
+    view.rerender(strip2(resumed(['r1'], 'pending', (rows) => seen.push(rows))));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    return view;
+  };
+
+  it('another send held in their place closes the warning, and nothing is dismissed', async () => {
+    const seen: unknown[] = [];
+    const view = await open(seen);
+    view.rerender(strip2(resumed(['r2'], 'pending', (rows) => seen.push(rows))));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(seen).toEqual([]);
+  });
+
+  it('a Resume that settled takes its warning with it', async () => {
+    const seen: unknown[] = [];
+    const view = await open(seen);
+    view.rerender(strip2(resumed([], 'idle', (rows) => seen.push(rows))));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(seen).toEqual([]);
+  });
+});

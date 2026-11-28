@@ -1,6 +1,8 @@
 // Playwright: the __ID__ page's flows on fixtures (run by hub:check --page __ID__).
 import { type Page, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
+import kit from '@kit/strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 async function toReview(page: Page, name = 'atlas') {
@@ -26,11 +28,13 @@ test('the steps live in the URL, and Back walks them', async ({ page }) => {
   await expect(page.getByRole('radiogroup', { name: strings['plan.label'] })).toBeVisible();
 });
 
-test('an unknown create locks the wizard and offers Check again only', async ({ page }) => {
+test('an unknown create locks the wizard and offers Check again and the warned Stop tracking', async ({ page }) => {
   await gotoHub(page, '/__ID__', { state: 'save-unknown' });
   await toReview(page);
   await page.getByRole('button', { name: strings.create }).click();
   await expect(page.locator('[data-outcome="pending"]').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: kit['outcome.pending.check'] })).toBeVisible();
+  await expect(page.getByRole('button', { name: kitStates['err.stopTracking'] })).toBeVisible();
   await expect(page.getByRole('button', { name: strings.create })).toBeDisabled();
   await expect(page.getByRole('button', { name: strings.back })).toBeDisabled();
 });

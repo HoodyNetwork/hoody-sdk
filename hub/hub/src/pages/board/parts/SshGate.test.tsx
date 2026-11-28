@@ -328,7 +328,7 @@ describe('SshGate: Connect again', () => {
   });
 });
 
-// Item 36: a plain reattach of a listed ssh session whose ssh exited runs ssh to the same host again while the
+// A plain reattach of a listed ssh session whose ssh exited runs ssh to the same host again while the
 // session is still there with no process (as the real hoody-terminal answers): the card states
 // that rule (it is one read old, so never what this press will run), never "has ended", and opens only on Reconnect.
 describe('SshGate: a stopped ssh session', () => {

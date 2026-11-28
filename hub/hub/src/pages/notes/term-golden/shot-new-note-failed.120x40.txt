@@ -17,13 +17,13 @@ On atlas ▾             │      │ New note                                  
  AI                    │      │                                                          │    40 minutes ago          ⋯
  VMs                   │      │                                                          │    5 hours ago             ⋯
                        │      │ ✗ This didn't go through                                 │    3 days ago              ⋯
-Account                │      │ Notes does not let you add notes here. Nothing was       │                            ⋯
- Plans & Billing       │      │ added.                                                   │
- Referrals             │    ce│                                                          │ters
+Account                │      │ You are not allowed to add notes on this computer.       │                            ⋯
+ Plans & Billing       │      │ Nothing was added. Ask its owner for access, or use      │
+ Referrals             │    ce│ another computer.                                        │ters
  Keys and tokens       │      │                                                          │
- API                   │    du│                                       [Cancel]   Create  │y. Computers
- Notifications      26 │      └──────────────────────────────────────────────────────────┘
- Account               │    ember This computer needs attention before its notes can be read. Computers
+ API                   │    du│                                                          │y. Computers
+ Notifications      26 │      │                                       [Cancel]   Create  │
+ Account               │    em└──────────────────────────────────────────────────────────┘ad. Computers
                        │
  + Rent servers        │    fjord This computer is stopped. Start it from Computers. Computers
  Guide                 │

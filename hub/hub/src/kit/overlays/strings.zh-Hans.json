@@ -1,0 +1,20 @@
+{
+  "close": "关闭",
+  "cancel": "取消",
+  "confirm": "确认",
+  "more": "更多",
+  "menuActions": "菜单操作",
+  "back": "返回 {{title}}",
+  "discardAsk": "要放弃更改吗？",
+  "keepEditing": "继续编辑",
+  "discard": "放弃",
+  "busyHint": "等待响应后再关闭",
+  "typeToConfirm": "输入 {{text}} 以确认",
+  "copied": "已复制",
+  "copyFailed": "无法复制。可手动选择文本。",
+  "busyLeave": "等待操作完成后再离开。",
+  "checkingHint": "仍在检查。检查完成后即可关闭。",
+  "pendingHint": "此操作可能已生效。选择一项操作即可关闭。",
+  "resize": "调整面板大小",
+  "resizeValue": "宽 {{width}} 像素"
+}

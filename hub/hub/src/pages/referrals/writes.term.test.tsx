@@ -1,4 +1,4 @@
-// Referrals' writes in a terminal (C9): Join and a custom code are core changes. A lost answer is core's held banner
+// Referrals' writes in a terminal: Join and a custom code are core changes. A lost answer is core's held banner
 // (never "failed"), the action it stands for is gone or inert, and Check again only re-reads the program (a hold stays
 // until the read proves the change). A create that went through lists the code; Retire asks first (Keep it changes
 // nothing) and a confirmed retire takes the row away.

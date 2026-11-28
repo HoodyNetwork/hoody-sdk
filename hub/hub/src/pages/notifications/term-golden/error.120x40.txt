@@ -7,8 +7,8 @@
  Demo                  │  / Search                   ‹ Unread ›  Archive    Kind ▾  Level ▾     ↻ Refresh  View options
  Vault                 │
                        │
-On this computer       │  ✗ Unread notifications: This didn't load
- Programs              │  Try again
+On this computer       │  ✗ Unread notifications: The server had a problem. Try again in a moment.
+ Programs              │  Try again  ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

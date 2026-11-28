@@ -2,7 +2,7 @@
 // {ok:false, err}) and never rejects, so a flow reads each answer once and decides. data.ts builds the
 // real one (over core) and the fixture one; tests build fakes. The flows in flows-*.ts are plain async
 // functions over this interface and an Env (timers, hashing, visibility), which is what makes the
-// C9 rules (read back a lost answer, never resend blindly) testable without a browser.
+// unknown-outcome rules (read back a lost answer, never resend blindly) testable without a browser.
 import { providers, type CallInput } from '@core';
 import type { Settled } from './types';
 
@@ -41,8 +41,11 @@ export interface Api extends providers.ProvidersApi {
   termSessions(): Promise<Settled<unknown>>;
   termCreate(n: number, user: string): Promise<Settled<unknown>>;
   termWait(owned: TermOwned): Promise<Settled<unknown>>;
-  /** Types `input` without pressing Enter. */
-  termWrite(owned: TermOwned, input: string): Promise<Settled<unknown>>;
+  /** Types `input` and presses Enter after it; with `enter` false only `input` is typed (a carriage return is a key). */
+  termWrite(owned: TermOwned, input: string, enter?: boolean): Promise<Settled<unknown>>;
+  /** The end of the terminal's own byte output as text (escape sequences included), whatever its screen shows. A read. */
+  /** `signal`: the reader's own stop (the link watch aborts its read when the step goes). */
+  termRaw(owned: TermOwned, signal?: AbortSignal): Promise<Settled<string>>;
   termDelete(owned: TermOwned): Promise<Settled<unknown>>;
   /** The terminal calls of one setup press, all sent to `target` (the computer the pressed section draws; without one,
    *  the computer shown at THIS call), whatever is shown when each goes out (the page's other calls go to the computer
@@ -51,4 +54,4 @@ export interface Api extends providers.ProvidersApi {
 }
 
 export type TermTarget = NonNullable<CallInput['target']>;
-export type TermApi = Pick<Api, 'termCaps' | 'termCreate' | 'termWait' | 'termWrite' | 'termDelete'>;
+export type TermApi = Pick<Api, 'termCaps' | 'termSessions' | 'termCreate' | 'termWait' | 'termWrite' | 'termRaw' | 'termDelete'>;

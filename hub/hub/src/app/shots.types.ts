@@ -7,6 +7,9 @@ export interface Shot {
   name: string;
   /** Fixture state (defaults to the fixtures' default). */
   state?: string;
+  /** The Hub language the shot is taken in ('de', 'fr', 'ar'…): sent as ?lang= in the address's query (where the
+   *  language start reads it), never in `path` (which goes after the #). Default: English. */
+  lang?: string;
   /** 'all' or a realm id of the world (default Personal). */
   realm?: string;
   /** false boots with no current computer. */

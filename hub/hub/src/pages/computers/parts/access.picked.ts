@@ -25,7 +25,7 @@
 //     read shows one step in place; the caller never sends a step whose own answer was lost while the version is
 //     unchanged (the write may still land).
 
-import { type AccessRules, ipGroupName, ipsOf, MY_IP_GROUP, rangeOk } from './access.logic';
+import { type AccessRules, ifMatchVerdict, ipGroupName, ipsOf, MY_IP_GROUP, rangeOk } from './access.logic';
 
 export const PERSON_PREFIX = 'hub-person-';
 export const KEY_PREFIX = 'hub-key-';
@@ -190,9 +190,9 @@ export function makeSecret(length: number, random: (n: Uint8Array<ArrayBuffer>) 
 /** What a held step records: the computer, the version its write was made against, and the step (names only). */
 export type StepIdentity = { computer: string; from: number } & Step;
 
-/** A held step's verdict from a fresh read of the rules (the answers of the 'accessRules' read). The version still
- *  `from`: unknown, the write may still land. Moved on: 'applied' when the read shows the step in place, else
- *  'not_applied' (another write went first; a fresh read decides what is still missing). */
+/** A held step's verdict from a fresh read of the rules (the answers of the 'accessRules' read): ifMatchVerdict, with
+ *  the step in place as what was asked. A release past `from` does not mean the step was never saved (it may have been,
+ *  then changed); a fresh read decides which steps are still missing. */
 export function stepVerdict(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | 'not_applied' | undefined {
   const i = (identity ?? {}) as Partial<StepIdentity>;
   if (typeof i.computer !== 'string' || typeof i.from !== 'number' || typeof i.op !== 'string') return undefined;
@@ -201,8 +201,9 @@ export function stepVerdict(identity: unknown, answers: readonly (readonly unkno
     const one = (a as Record<string, AccessRules | null> | null)?.[i.computer];
     if (one) r = one;
   }
-  if (!r || r.version <= i.from) return undefined;
-  return stepDone(i as Step, r) ? 'applied' : 'not_applied';
+  if (!r) return undefined;
+  const rules = r;
+  return ifMatchVerdict(i.from, rules.version, () => stepDone(i as Step, rules));
 }
 
 /** The name a person signs in with: their entry name (the group name without its prefix). */

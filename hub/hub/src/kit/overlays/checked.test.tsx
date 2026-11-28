@@ -125,7 +125,7 @@ describe('Dialog: Check again', () => {
   });
 });
 
-describe('Dialog: the header x while Check again runs (OP-G)', () => {
+describe('Dialog: the header x while Check again runs', () => {
   it('while its own check reads, the header x is disabled too (no checking prop)', async () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => { open = r; });

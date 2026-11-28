@@ -1,0 +1,7 @@
+{
+  "progress": "{{done}} su {{total}}",
+  "progressLabel": "{{done}} su {{total}} completati",
+  "meterValue": "{{pct}}%",
+  "meterHigh": "{{pct}}%, alto",
+  "meterVeryHigh": "{{pct}}%, molto alto"
+}

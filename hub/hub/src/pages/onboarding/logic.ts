@@ -32,10 +32,24 @@ export interface Row {
   /** name.last4: how a link names it, never the full id. */
   handle: string;
   phase: Phase;
+  /** While it is made: still being added (creating, copying) or coming up (every other making word). */
+  work?: Work;
+  /** Where it runs, as the list row says it (any part may be missing). */
+  place?: { city?: string; flag?: string; server?: string };
+}
+
+/** The setup step a computer that is being made is at: Add computer, or Start computer. */
+export type Work = 'add' | 'start';
+
+/** The step of a making status: the row is still being added (creating, copying), or it is assigned and coming up. */
+export function workOf(status: unknown): Work {
+  const v = typeof status === 'string' ? status.toLowerCase() : '';
+  return v === 'creating' || v === 'copying' ? 'add' : 'start';
 }
 
 /** What blocks the first computer and needs the person; Home's setup panel holds the action for each. */
-export type Block = 'invite' | 'capacity' | 'mailbox' | 'expired' | 'reinstalled' | 'unclaimed';
+export type Block = 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'emailChange' | 'expired' | 'reinstalled' | 'unclaimed'
+  | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 
 export type Stage =
   /** The first list read is out. */
@@ -84,7 +98,15 @@ export function pickRow(rows: readonly Row[], currentId?: string): Row | undefin
 }
 
 function blockOf(s: SetupState): Block | null {
-  if (s.kind === 'invite' || s.kind === 'capacity' || s.kind === 'mailbox' || s.kind === 'expired' || s.kind === 'reinstalled') return s.kind;
+  if (s.kind === 'invite' || s.kind === 'waiting' || s.kind === 'capacity' || s.kind === 'mailbox' || s.kind === 'expired' || s.kind === 'reinstalled') return s.kind;
+  // The free server is given after a review (pending or declined), is on hold for a while, or waits on an email change.
+  if (s.kind === 'review') return s.denied ? 'reviewDenied' : 'review';
+  if (s.kind === 'emailChange') return 'emailChange';
+  // The free-server check: Home starts it and says what comes next.
+  if (s.kind === 'checkRequired') return s.ahead ? 'checkAhead' : 'checkRequired';
+  if (s.kind === 'checkWaiting' || s.kind === 'checkPhone' || s.kind === 'checkPassed' || s.kind === 'checkReview' || s.kind === 'checkRefused') return s.kind;
+  // A hold that has ended is a free server to claim: Home has the button.
+  if (s.kind === 'held') return s.claim ? 'unclaimed' : 'held';
   // The account can still get its free computer and nothing has claimed it: Home offers it.
   if (s.kind === 'empty' && s.freeSetup === true) return 'unclaimed';
   return null;
@@ -145,7 +167,7 @@ export function stepsOf(stage: Stage): Step[] {
     case 'reserved':
       return line('done', 'done', 'next', 'next');
     case 'making':
-      return line('done', 'done', 'done', 'now');
+      return stage.computer.work === 'add' ? line('done', 'done', 'now', 'next') : line('done', 'done', 'done', 'now');
     case 'ready':
       return line('done', 'done', 'done', 'done');
     case 'stopped':
@@ -154,24 +176,39 @@ export function stepsOf(stage: Stage): Step[] {
       return line('done', 'done', 'done', 'next');
     case 'failed':
       return line('done', 'done', 'done', 'stuck');
+    // On the list for a free server: the server step is under way by itself (nothing waits for the person, and no
+    // read here polls for it: the server step moves on a later visit).
     case 'blocked':
+      if (stage.why === 'waiting') return line('done', 'now', 'next', 'next');
+      // Under review, on hold or waiting on an email change: no server is being reserved yet and nothing is asked of
+      // the person: the server step is still to come.
+      if (stage.why === 'review' || stage.why === 'held' || stage.why === 'emailChange') return line('done', 'next', 'next', 'next');
+      // Not invited yet, or a check passed or under review: nothing is asked of the person now.
+      if (stage.why === 'checkWaiting' || stage.why === 'checkPassed' || stage.why === 'checkReview') return line('done', 'next', 'next', 'next');
       return line('done', 'stuck', 'next', 'next');
   }
 }
 
-/** The stages a later read can still move without the person doing anything. */
+/** The stages a later read can still move without the person doing anything: no row yet (looking, or a reserved
+ *  server whose computer is still to come) or a row being made. */
 export function waits(stage: Stage): boolean {
-  return stage.kind === 'looking' || stage.kind === 'making';
+  return stage.kind === 'looking' || stage.kind === 'reserved' || stage.kind === 'making';
 }
 
-/**
- * The end step's line while What next is not there: a stage a later read can still move promises it ('pending'); a settled
- * one points at the buttons under it ('below'); the first read has no end step yet (null), so the tour opens on the first
- * card when it answers.
- */
-export function endLine(stage: Stage): 'pending' | 'below' | null {
-  if (stage.kind === 'loading') return null;
-  return waits(stage) ? 'pending' : 'below';
+/** The step setup stopped on for good: the computer did not start, or no free server has room. Only these get hazard
+ *  stripes; every other stop that waits on the person stays neutral. */
+export function hazardOf(stage: Stage): StepId | undefined {
+  if (stage.kind === 'failed') return 'running';
+  if (stage.kind === 'blocked' && stage.why === 'capacity') return 'server';
+  return undefined;
+}
+
+/** How the learning topics play: not before the first read (checking), on their own while setup runs, and paused once it
+ *  is ready or stopped (ready plays again on Play). */
+export function playOf(stage: Stage): 'checking' | 'setup' | 'halted' | 'ready' {
+  if (stage.kind === 'loading') return 'checking';
+  if (stage.kind === 'ready') return 'ready';
+  return waits(stage) ? 'setup' : 'halted';
 }
 
 /** Reads again every 5 s for 3 minutes, then every 30 s for 30 more, then stops and offers Check again. */
@@ -194,7 +231,8 @@ export function shownSteps(stage: Stage, polls: number): Step[] {
   return waitNote(stage, polls) === 'paused' ? steps.map((x) => (x.state === 'now' ? { ...x, state: 'stuck' as const } : x)) : steps;
 }
 
-/** What the note under the plate says about the wait: nothing, "longer than usual", or "stopped checking". */
+/** What the status line says about the wait, whichever step it is on: nothing during the fast reads, "longer than
+ *  usual" (with Get help) while the page reads slowly, then "stopped checking" once it stopped reading on its own. */
 export function waitNote(stage: Stage, polls: number): 'slow' | 'paused' | null {
   if (!waits(stage) || polls < FAST_POLLS) return null;
   return polls < FAST_POLLS + SLOW_POLLS ? 'slow' : 'paused';
@@ -223,9 +261,49 @@ export function nextActions(o: { stage: Stage; served: (page: string) => boolean
   return NEXT.filter((id) => o.served(NEXT_PAGE[id]) && (id !== 'key' || o.account));
 }
 
+/** Question 1's answer moves what it names up: its topics play next and its actions come first in What next (section
+ *  44d). Order only: nothing is added, marked or left out. */
+export const FIRST_GOAL_TOPICS: Readonly<Record<string, readonly CardId[]>> = {
+  ai_agents: ['agent', 'bots'],
+  browser: ['computers'],
+  learn: ['computers'],
+  files: ['files'],
+  host_app: ['programs'],
+  dev_env: ['computers', 'agent'],
+  automation: ['scripts'],
+  other: [],
+};
+export const FIRST_GOAL_NEXT: Readonly<Record<string, readonly NextId[]>> = {
+  ai_agents: ['bot', 'chat'],
+  browser: ['program'],
+  learn: ['guide'],
+  files: [],
+  host_app: ['program'],
+  dev_env: ['terminal'],
+  automation: ['terminal'],
+  other: ['guide'],
+};
+
+/** `base` with what the picks name first (in the picks' order, each once); the rest keep their order. Picks not in the
+ *  table, and named ids not in `base`, change nothing. */
+export function promoted<T extends string>(base: readonly T[], picks: readonly string[], table: Readonly<Record<string, readonly T[]>>): T[] {
+  const first = picks.flatMap((p) => table[p] ?? []).filter((id) => base.includes(id));
+  return [...new Set([...first, ...base])];
+}
+
 /** The cards, in the order a newcomer meets the ideas: a computer, what runs on it, who works on it, how it is kept apart. */
 export const CARDS = ['computers', 'programs', 'files', 'agent', 'bots', 'scripts', 'realms', 'keys'] as const;
 export type CardId = (typeof CARDS)[number];
 
 /** A card's text stays a short read: the layout rule's budget for one region of explanation (anatomy `explain.budget`). */
 export const CARD_BUDGET = 150;
+
+/** The example address of the Programs topic's second chip: `*.` and the deployment's own programs domain, or nothing
+ *  when that domain is not a plain host name. Display text only: the links come from the pages' own builders. */
+export function programsExampleHost(configured: string): string | undefined {
+  const domain = configured.trim().toLowerCase().replace(/\.$/, '');
+  const labels = domain.split('.');
+  const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+  if (domain.length > 253 || labels.length < 2 || labels.some((x) => !label.test(x))) return undefined;
+  return `*.${domain}`;
+}

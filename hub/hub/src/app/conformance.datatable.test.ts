@@ -81,7 +81,7 @@ describe('DataTable on pages', () => {
     expect(bad.map(where), `pages/${id}: pass countLabel={(n) => t('…count', { count: n })} so the toolbar says "8 computers", not "8 rows" (bare tables show no count and are exempt)`).toEqual([]);
   });
 
-  it('the countLabel migrating-page list only names pages that still lack it (shrink it, then tell the kit tables owner)', () => {
+  it('the countLabel migrating-page list only names pages that still lack it', () => {
     const stale = [...NO_COUNT_LABEL_PAGES].filter((p) => scoped(p) && !tags.some((t) => pageOf(t) === p && !isBare(t) && !attr(t, 'countLabel')));
     expect(stale, 'drop dataTable.noCountLabel from these pages\' hub/src/pages/<page>/conformance.allow.ts and tell the kit tables owner "countLabel migrated: <page>"').toEqual([]);
   });

@@ -1,7 +1,6 @@
-// Regression: after a field error, fixing the field did not let
-// Save go through (the page's error made the field natively invalid, so the browser refused the next submit and nothing
-// reached the page). Repro on EndpointEdit: clear Name, Save shows the name error; type a name, Save must
-// now send. The kit half is kit/forms/pageError.ts with its own Form.stale.test.tsx.
+// After a field error, fixing the field lets Save go through: the page's error never leaves the field natively
+// invalid, so the browser never refuses the next submit. On EndpointEdit: clear Name, Save shows the name error; type a
+// name, Save sends. The kit half is kit/forms/pageError.ts with its own Form.stale.test.tsx.
 import type { providers } from '@core';
 import { render, screen, userEvent, waitFor } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';

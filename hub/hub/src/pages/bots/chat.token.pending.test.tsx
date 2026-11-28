@@ -22,7 +22,7 @@ const app = (state: Channel['state']): Channel => ({
   id: 'ch-x', kind: 'telegram', label: 'X', enabled: true, state, needsOwner: false, people: 1, chats: 0, homeChat: null, reason: '',
   principals: [ana], chatRows: [], view: { settings: {}, effective: { dm_policy: { value: 'pairing', source: 'channel' } } }, notes: [],
 });
-const idle = { run: async () => ({ outcome: 'done' }), outcome: 'idle', running: false, readBack: async () => true, dismiss: () => undefined, reset: () => undefined };
+const idle = { run: async () => ({ outcome: 'done' }), outcome: 'idle', running: false, readBack: async () => true, dismiss: () => undefined, reset: () => undefined, held: (): { identity: unknown; hold: string }[] => [] };
 const settings = { ok: true, paused: false } as unknown as ChannelSettings;
 
 /** A change whose first send is answered "pending" (its answer lost); it then reads pending, as the page's change does. */
@@ -31,6 +31,8 @@ function Live({ first, calls }: { first: Channel | undefined; calls: ChannelVars
   const change = {
     ...idle,
     outcome,
+    // Core holds the send whose answer was lost: one hold for as long as the outcome reads pending.
+    held: () => (outcome === 'pending' ? [{ identity: {}, hold: 'h1' }] : []),
     run: async (v: ChannelVars) => {
       calls.push(v);
       // The hold refuses a second send while the first one's outcome is unknown.

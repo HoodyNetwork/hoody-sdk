@@ -4,12 +4,12 @@
  Files                 │  ‹ Notes  Esc
  Bots                  │  Note
  Board                 │
- Demo                  │                          ┌───────────────────────────────────────────┐
- Vault                 │                          │ This note's computer is not in this list. │
-                       │                          └───────────────────────────────────────────┘
-On atlas ▾             │
- Programs              │
- Schedules             │
+ Demo                  │             ┌──────────────────────────────────────────────────────────────────────┐
+ Vault                 │             │ This note's computer is not in this list.                            │
+                       │             │                                                                      │
+On atlas ▾             │             │ It may be in another realm, or no longer on this account. Choose its │
+ Programs              │             │ realm, or look for it in Computers.                                  │
+ Schedules             │             └──────────────────────────────────────────────────────────────────────┘
  Scripts               │
  Logs                  │
  Tunnels               │

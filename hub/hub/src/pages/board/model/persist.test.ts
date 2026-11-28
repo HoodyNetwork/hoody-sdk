@@ -88,11 +88,11 @@ describe('stored Boards', () => {
     expect(l.notice).toEqual({ kind: 'boards', n: 2 });
   });
   it('a tile keeps only its own fields; a token or URL never survives as a field', () => {
-    expect(parseTile({ project: 'p1', computer: 'c1', program: 'agent', session: 2, url: 'https://x', hdy_token: 'secret' }))
-      .toEqual({ project: 'p1', computer: 'c1', program: 'agent', session: 2 });
+    expect(parseTile({ project: 'p1', computer: 'c1', program: 'display', session: 2, url: 'https://x', hdy_token: 'secret' }))
+      .toEqual({ project: 'p1', computer: 'c1', program: 'display', session: 2 });
     expect(parseTile({ project: 'p1', computer: 'c1', program: 'cron', session: 1 })).toBeNull();
-    expect(parseTile({ project: 'p1', computer: 'c1', program: 'agent', session: 0 })).toBeNull();
-    expect(parseTile({ project: 'p1', computer: 'c1', program: 'agent', session: 1.5 })).toBeNull();
+    expect(parseTile({ project: 'p1', computer: 'c1', program: 'display', session: 0 })).toBeNull();
+    expect(parseTile({ project: 'p1', computer: 'c1', program: 'display', session: 1.5 })).toBeNull();
     expect(parseTile({ project: 'p1', computer: 'c1', program: 'files', session: 1, view: '../x' })).toBeNull();
     expect(parseTile({ project: 'p1', computer: 'c1', program: 'files', session: 1, params: { 'bad key': 1 } })).toBeNull();
     expect(parseTile({ project: 'p1', computer: 'c1', program: 'files', session: 1, params: { q: 'x'.repeat(9000) } })).toBeNull();
@@ -106,7 +106,20 @@ describe('stored Boards', () => {
     expect(toStored({ ...freshRealm(seq()), recents: [{ ...t, ssh } as TileRef] }).recents[0]).toEqual({ ...tRest, computer: tc, ssh });
     for (const bad of [{ ...ssh, host: '-oProxyCommand=x' }, { ...ssh, host: ' db.example.com' }, { ...ssh, user: '' }, { ...ssh, port: 0 }, { ...ssh, port: '22' }, { host: 'h', user: 'u' }, 'ops@h', null])
       expect(parseTile({ ...t, ssh: bad })).toBeNull();
-    expect(parseTile({ ...t, program: 'agent', ssh })).toBeNull();
+    expect(parseTile({ ...t, program: 'display', ssh })).toBeNull();
+  });
+  it('an Agent app tile an earlier Hub stored is read as a retired tile (never a program tile), and written back as it was', () => {
+    expect(parseTile({ project: 'p1', computer: 'c1', program: 'agent', session: 2, url: 'https://x', hdy_token: 'secret', name: 'Ops' }))
+      .toEqual({ project: 'p1', computer: 'c1', retired: 'agent', session: 2, name: 'Ops' });
+    expect(parseTile({ project: 'p1', computer: 'c1', program: 'agent', session: 0 })).toBeNull();
+    expect(parseTile({ project: 'p1', computer: 'c1', program: 'agent', session: 1.5 })).toBeNull();
+    // An older Hub's `container` names the computer too.
+    expect(parseTile({ project: 'p1', container: 'c1', program: 'agent', session: 1 })).toEqual({ project: 'p1', computer: 'c1', retired: 'agent', session: 1 });
+    // Round trip: nothing vanishes silently; the stored shape is the one an earlier Hub wrote.
+    const stored = { v: 1, active: 'bx000', boards: [{ id: 'bx000', name: '', layout: { slot: 'saaa' }, tiles: { saaa: { project: 'p1', program: 'agent', session: 3, tid: 'tagent1', computer: 'c1' } } }] };
+    const l = parseRealmBoards(stored, seq());
+    expect(l.state.boards[0]!.tiles.saaa).toEqual({ project: 'p1', computer: 'c1', retired: 'agent', session: 3, tid: 'tagent1' });
+    expect(toStored(l.state).boards[0]!.tiles.saaa).toEqual({ project: 'p1', program: 'agent', session: 3, tid: 'tagent1', computer: 'c1' });
   });
   it('a web tile keeps an http(s) address exactly as typed and its name; any other address is not a tile', () => {
     expect(parseTile({ url: 'https://user:pw@docs.example/a?b=1', name: '  Docs ' })).toEqual({ url: 'https://user:pw@docs.example/a?b=1', name: 'Docs' });

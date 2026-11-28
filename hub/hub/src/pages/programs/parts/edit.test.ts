@@ -84,14 +84,14 @@ describe('what a refusal means (the daemon\'s fixed sentences, on this id)', () 
 
 describe('the read', () => {
   it('reads the name and the command of a wrapped or a bare program, and whether an edit is applied at once', () => {
-    expect(editableOf({ success: true, program: { id: 7, name: 'web', command: 'node server.js', enabled: true, boot: false } })).toEqual({ name: 'web', command: 'node server.js', appliesNow: false });
-    expect(editableOf({ id: 7, name: 'web', command: 'x', boot: true })).toEqual({ name: 'web', command: 'x', appliesNow: true });
-    expect(editableOf({ id: 7, name: 'web', command: 'x', enabled: false, boot: true })?.appliesNow).toBe(false);
-    expect(editableOf({ id: 7, name: 'web', command: 'x', port_range: { start: 8000, end: 8003 } })?.appliesNow).toBe(true);
-    expect(editableOf({ id: 7, name: 'web', command: 'x', sandbox: { max_pids: 8 } })?.appliesNow).toBe(true);
-    expect(editableOf({ id: 7, name: 'web' })).toBeNull();
-    expect(editableOf({ error: 'BAD_GATEWAY' })).toBeNull();
-    expect(editableOf(null)).toBeNull();
+    expect(editableOf({ success: true, program: { id: 7, name: 'web', command: 'node server.js', enabled: true, boot: false } }, '7')).toEqual({ name: 'web', command: 'node server.js', appliesNow: false });
+    expect(editableOf({ id: 7, name: 'web', command: 'x', boot: true }, '7')).toEqual({ name: 'web', command: 'x', appliesNow: true });
+    expect(editableOf({ id: 7, name: 'web', command: 'x', enabled: false, boot: true }, '7')?.appliesNow).toBe(false);
+    expect(editableOf({ id: 7, name: 'web', command: 'x', port_range: { start: 8000, end: 8003 } }, '7')?.appliesNow).toBe(true);
+    expect(editableOf({ id: 7, name: 'web', command: 'x', sandbox: { max_pids: 8 } }, '7')?.appliesNow).toBe(true);
+    expect(editableOf({ id: 7, name: 'web' }, '7')).toBeNull();
+    expect(editableOf({ error: 'BAD_GATEWAY' }, '7')).toBeNull();
+    expect(editableOf(null, '7')).toBeNull();
   });
 
   it('leaves the raw answer empty (environment values never stay)', async () => {
@@ -105,10 +105,35 @@ describe('the read', () => {
   });
 
   it('a mark tells a name and a command apart and holds neither', () => {
-    expect(mark('web', 'node app.js')).toBe(mark('web', 'node app.js'));
-    expect(mark('web', 'node app.js')).not.toBe(mark('web', 'node server.js'));
-    expect(mark('web2', 'node app.js')).not.toBe(mark('web', 'node app.js'));
-    expect(mark('web', 'node app.js')).toMatch(/^[0-9a-f]{14}$/);
+    expect(mark('both', 'web', 'node app.js')).toBe(mark('both', 'web', 'node app.js'));
+    expect(mark('both', 'web', 'node app.js')).not.toBe(mark('both', 'web', 'node server.js'));
+    expect(mark('both', 'web2', 'node app.js')).not.toBe(mark('both', 'web', 'node app.js'));
+    expect(mark('both', 'web', 'node app.js')).toMatch(/^[0-9a-f]{14}$/);
+  });
+
+  it('a mark counts only the fields the send carried', () => {
+    expect(mark('name', 'api', 'node app.js')).toBe(mark('name', 'api', 'node other.js'));
+    expect(mark('command', 'web', 'node app.js')).toBe(mark('command', 'api', 'node app.js'));
+    expect(mark('name', 'api', 'x')).not.toBe(mark('name', 'web', 'x'));
+  });
+
+  it('the both-fields mark is pinned byte for byte: stored holds carry it (shared cyrb53)', () => {
+    expect(mark('both', 'web', 'node server.js')).toBe('1dcd468174c092');
+  });
+
+  it('an answer for another program is no answer for this one', () => {
+    expect(editableOf({ success: true, program: { id: 8, name: 'web', command: 'x' } }, '7')).toBeNull();
+    expect(editableOf({ id: 8, name: 'web', command: 'x' }, '7')).toBeNull();
+    expect(editableOf({ success: true, program: { id: '7', name: 'web', command: 'x' } }, '7')).not.toBeNull();
+    expect(editableOf({ success: true, program: { name: 'web', command: 'x' } }, '7')).toBeNull();
+    expect(editableOf({ success: true, program: { id: 7.5, name: 'web', command: 'x' } }, '7')).toBeNull();
+  });
+
+  it('an answer that says it did not succeed carries no program, whatever it holds', () => {
+    expect(editableOf({ success: false, program: { id: 7, name: 'web', command: 'x' } }, '7')).toBeNull();
+    expect(editableOf({ success: false, id: 7, name: 'web', command: 'x' }, '7')).toBeNull();
+    expect(editableOf({ success: 'true', program: { id: 7, name: 'web', command: 'x' } }, '7')).toBeNull();
+    expect(editableOf({ success: true, program: { id: 7, name: 'web', command: 'x' } }, '7')).not.toBeNull();
   });
 });
 
@@ -128,7 +153,7 @@ describe('one Save', () => {
     const w = world(() => ({ status: 200, body: { success: true } }));
     const target = boot(w);
     expect(await runEdit(K, vars(target))).toBeUndefined();
-    expect(editStore.get(K)).toMatchObject({ status: 'unknown', accepted: true, stuck: true, name: 'web', mark: mark('web', 'node app.js') });
+    expect(editStore.get(K)).toMatchObject({ status: 'unknown', accepted: true, stuck: true, name: 'web', mark: mark('command', 'web', 'node app.js') });
     expect(editStore.get(K)?.hold).toBeUndefined();
     // A second Save while it is unknown sends nothing.
     expect(await runEdit(K, vars(target))).toBeUndefined();
@@ -146,7 +171,7 @@ describe('one Save', () => {
     expect(held).toMatchObject({ status: 'unknown', stuck: true });
     expect(held?.hold).toEqual(expect.any(String));
     expect(held?.accepted).toBeUndefined();
-    expect(editHolds(target)).toEqual([{ id: '7', name: 'web', mark: mark('web', 'node app.js'), hold: held?.hold, own: true }]);
+    expect(editHolds(target)).toEqual([{ id: '7', name: 'web', fields: 'command', mark: mark('command', 'web', 'node app.js'), hold: held?.hold, own: true }]);
     // Still the old command: a check proves nothing and frees nothing.
     expect(await checkEdit(K, editStore.get(K))).toBe(false);
     expect(editHolds(target)).toHaveLength(1);
@@ -154,7 +179,7 @@ describe('one Save', () => {
     // THAT send asked for.
     editStore.reset();
     expect(await runEdit(K, vars(target, 'node other.js'))).toBeUndefined();
-    expect(editStore.get(K)).toMatchObject({ status: 'unknown', hold: held?.hold, mark: mark('web', 'node app.js') });
+    expect(editStore.get(K)).toMatchObject({ status: 'unknown', hold: held?.hold, mark: mark('command', 'web', 'node app.js') });
     // Another value than the one sent proves nothing either.
     w.stored = { name: 'web', command: 'node other.js' };
     expect(await checkEdit(K, editStore.get(K))).toBe(false);
@@ -209,6 +234,49 @@ describe('one Save', () => {
     w.answer = store(w);
     expect(await runEdit(K, vars(target))).toBe('saved');
     expect(w.sends).toHaveLength(2);
+  });
+
+  it('a rename settles while another client changes the command meanwhile', async () => {
+    const w = world(() => ({ status: 200, body: {} }));
+    w.answer = (_id, body) => {
+      // The rename is stored; another client changed the command before the read-back.
+      w.stored = { ...w.stored, ...body, command: 'node newer.js' };
+      return { status: 200, body: { success: true } };
+    };
+    const target = boot(w);
+    expect(await runEdit(K, { id: '7', name: 'api', command: 'node server.js', body: { name: 'api' }, target })).toBe('saved');
+    expect(editStore.get(K)).toBeUndefined();
+    expect(w.sends).toEqual([{ id: '7', body: { name: 'api' } }]);
+  });
+
+  it('a held rename is proved by the name alone, never by an unrelated command', async () => {
+    const w = world(() => ({ status: 502, body: { error: 'BAD_GATEWAY' } }));
+    const target = boot(w);
+    expect(await runEdit(K, { id: '7', name: 'api', command: 'node server.js', body: { name: 'api' }, target })).toBeUndefined();
+    expect(editHolds(target)).toEqual([expect.objectContaining({ fields: 'name', mark: mark('name', 'api', '') })]);
+    w.stored = { name: 'web', command: 'node newer.js' };
+    expect(await checkEdit(K, editStore.get(K))).toBe(false);
+    w.stored = { name: 'api', command: 'node newer.js' };
+    expect(await checkEdit(K, editStore.get(K))).toBe(true);
+    expect(editHolds(target)).toEqual([]);
+  });
+
+  it('a read-back answer for another program proves nothing', async () => {
+    const w = world(() => ({ status: 502, body: { error: 'BAD_GATEWAY' } }));
+    const target = boot(w);
+    await runEdit(K, vars(target));
+    w.read = () => ({ status: 200, body: { success: true, program: { id: 8, name: 'web', command: 'node app.js' } } });
+    expect(await checkEdit(K, editStore.get(K))).toBe(false);
+    expect(editHolds(target)).toHaveLength(1);
+  });
+
+  it('a read-back answer that says it did not succeed proves nothing, even with the sent fields', async () => {
+    const w = world(() => ({ status: 502, body: { error: 'BAD_GATEWAY' } }));
+    const target = boot(w);
+    await runEdit(K, vars(target));
+    w.read = () => ({ status: 200, body: { success: false, program: { id: 7, name: 'web', command: 'node app.js' } } });
+    expect(await checkEdit(K, editStore.get(K))).toBe(false);
+    expect(editHolds(target)).toHaveLength(1);
   });
 
   it('a 400 with no text may have saved it: unknown, read back, never refused', async () => {

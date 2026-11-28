@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Ordinateur à l’arrêt. Démarrez-le pour lire ses fichiers.",
+  "chooser.off.starting": "Démarrage en cours. Ses fichiers seront lisibles après le démarrage.",
+  "chooser.off.attention": "Vérifiez son état dans « Ordinateurs ». Ses fichiers sont inaccessibles pour le moment.",
+  "chooser.off.noAddress": "Ses fichiers ne sont pas encore accessibles.",
+  "chooser.place.home": "Dossiers personnels",
+  "chooser.place.root": "Dossier de l’administrateur",
+  "chooser.place.tmp": "Fichiers temporaires",
+  "chooser.lossy": "Ce nom contient des caractères qui ne peuvent pas être transmis à l’identique.",
+  "chooser.findTop": "Ouvrez d’abord un dossier. La recherche ne couvre pas tout l’ordinateur depuis sa racine.",
+  "chooser.preview.empty": "Ce fichier est vide.",
+  "chooser.preview.off": "L’aperçu des images est indisponible sur cet ordinateur.",
+  "chooser.preview.big": "Fichier trop volumineux pour un aperçu ici.",
+  "chooser.preview.notImage": "Cette image ne peut pas être affichée ici.",
+  "chooser.preview.notText": "Ce fichier n’est pas au format texte. Aucun aperçu n’est possible.",
+  "chooser.preview.gone": "Ce fichier n’est plus là."
+}

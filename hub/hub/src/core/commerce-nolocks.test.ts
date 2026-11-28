@@ -21,7 +21,7 @@ const entry = (key: string) => ({ kind: 'buy' as const, user_id: UA, key, max_ch
 function money(post: (c: Call) => Reply | Promise<Reply>, o: Parameters<typeof shop>[0] = {}) {
   const s = shop({ ...o, fetch: (c) => {
     const p = path(c);
-    if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+    if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
     if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
     if (c.method === 'POST') return post(c);
     return { status: 404, body: {} };
@@ -110,7 +110,7 @@ describe('buy and upgrade attempts without Web Locks', () => {
       let dropAtAuth = false;
       const s = shop({ local: { [store]: JSON.stringify([kept]) }, fetch: (c) => {
         const p = path(c);
-        if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+        if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
         if (p === '/users/auth/me') {
           if (dropAtAuth) localStorage.setItem(store, '[]'); // the other tab settles and drops the kept key now
           return { status: 200, body: envelope({ id: uidOf(c) }) };

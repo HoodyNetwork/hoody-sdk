@@ -213,7 +213,7 @@ test('a VM that was not created is removed after a plain question (no name to ty
 }, 180_000);
 
 // ── 4. Lost answers ──────────────────────────────────────────────────────────────────
-test('a reset whose answer is lost is held with its own words; Check again only reads; Shut down waits for it', async () => {
+test('a reset whose answer is lost is held with its own words; no Check again, only Stop tracking; Shut down waits for it', async () => {
   await open('power-lost', 'web-1');
   await main(strings['power.stop']);
   await menu(strings['power.reset']);
@@ -229,10 +229,9 @@ test('a reset whose answer is lost is held with its own words; Check again only 
   await until(() => says(held));
   expect(says(held)).toBe(true);
   expect(all('alertdialog', title).length).toBe(0);
-  // No read shows that a reset happened: Check again leaves it held.
-  await press(await find('button', CHECK));
-  await s!.releaseHeld();
-  await s!.settle();
+  // No read shows that a reset happened: the band offers no Check again, only its warned Stop tracking.
+  expect(all('button', CHECK).length).toBe(0);
+  expect(all('button', 'Stop tracking').length).toBe(1);
   expect(says(held)).toBe(true);
   expect(changeLog).toEqual([{ op: 'reset', name: 'web-1' }]);
   // While it is held, the main action says why and a press sends nothing.

@@ -23,8 +23,8 @@ import { defineMutation, heldChanges, isFramed, useChangesVersion, type HubError
 import type { OutcomeKind } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { vmQ, vmsQ } from './data';
-import { POLL_AFTER_CHANGE_MS, POLL_FAST_MS, vmCode, type VmCode } from './logic';
-import { CONFIRMED_OPS, detailsOf, heldVmId, listsOf, parseIdentity, proveChange, REPORTED_CODES, VM_OPS, type ChangeIdentity, type VmOp } from './power-logic';
+import { POLL_AFTER_CHANGE_MS, POLL_FAST_MS, vmCode, type RowKind, type Vm, type VmCode } from './logic';
+import { CONFIRMED_OPS, deletable, detailsOf, heldVmId, listsOf, parseIdentity, powerPlan, proveChange, REPORTED_CODES, runBound, VM_OPS, type ChangeIdentity, type VmOp } from './power-logic';
 import { routes } from './routes';
 
 /** The page that sends these changes (core's held change names it). */
@@ -83,6 +83,9 @@ export interface VmRef {
 /** A change of a VM that may have gone through. */
 export interface VmHeld {
   readonly vmId: string;
+  /** The computer the change was sent to (core's held change): its Check again reads that computer, never the one shown
+   *  later. */
+  readonly target: Target | null;
   /** This flow's own change (start, delete, …); null: another part of the page sent it (settings, a snapshot). */
   readonly id: ChangeIdentity | null;
   /** This page's power or delete change: Check again and Stop tracking act on it. False: read-only here. */
@@ -140,15 +143,69 @@ const reportedBy = new Map<string, VmCode>();
 const sameTarget = (a: { project: { id: string }; container: { id: string } } | null, b: Target | null): boolean =>
   !!a && !!b && a.container.id === b.container.id && a.project.id === b.project.id;
 
+/** A VM as the screen shows it now: its id, its run, and the actions its state offers (power-logic powerPlan). */
+export interface VmShown {
+  readonly vmId: string;
+  readonly run: string | null;
+  readonly offers: readonly VmOp[];
+}
+
+/** The VM shown under a press's name is still the one asked about: the same id, the same run, and the action is still
+ *  offered. A new run under the same id (stopped and started elsewhere) is another question. A reset acts on the run
+ *  itself, so it is bound only to a run the reads name: two reads that name none are not the same run. */
+export const stillShown = (shown: VmShown | null | undefined, op: VmOp, vm: Pick<VmRef, 'vmId' | 'run'>): boolean =>
+  !!shown && shown.vmId === vm.vmId && shown.run === vm.run && shown.offers.includes(op) && (op !== 'reset' || vm.run !== null);
+
+/** A VM's own read as the screen shows it (`kind`: its row kind); null when it has no id (nothing can be bound to it).
+ *  `offers` holds only what can be sent for it now from its state: Delete only while it does not run, and Reset or Power
+ *  off of a live VM only when the read names its run (a VM whose run failed may name none, and is still powered off). */
+export function shownOf(vm: Pick<Vm, 'vmId' | 'run' | 'monitorStalled'>, kind: RowKind): VmShown | null {
+  if (!vm.vmId) return null;
+  const stalled = vm.monitorStalled === true;
+  const plan = powerPlan(kind, stalled);
+  const all = plan.primary ? [plan.primary, ...plan.menu] : plan.menu;
+  const offers = all.filter((op) => (op === 'delete' ? deletable(kind) : !runBound(op, kind, stalled) || vm.run !== null));
+  return { vmId: vm.vmId, run: vm.run, offers };
+}
+
+/** What a question asked about a VM may act on now, judged from both reads: the VM's own read (`vm`, its state `kind`)
+ *  and the list's row of the name (`listKind`; undefined: the list has not answered). The two must give the VM the same
+ *  state: a Reset asked while both said Running is withdrawn (null) once either says Paused, whichever moved first. */
+export function shownByBoth(vm: Pick<Vm, 'vmId' | 'run' | 'monitorStalled'>, kind: RowKind, listKind: RowKind | undefined): VmShown | null {
+  return readsDisagree(kind, listKind) ? null : shownOf(vm, kind);
+}
+/** The one rule for "the two reads give the VM different states" (the list's row has answered and says another state
+ *  than the VM's own read): the list and the VM's screen both read it, so while it holds neither sends by the VM's
+ *  name and every action says it is still reading the VM, and shownByBoth withdraws an open question. */
+export const readsDisagree = (kind: RowKind, listKind: RowKind | undefined): boolean => listKind !== undefined && listKind !== kind;
+
+/** A delete seen done or proved removed the VM this screen shows: the same computer (the one the delete went to), the
+ *  same name, and both reads agree the name is not another VM's: the VM shown (if its read is on screen) is the one
+ *  deleted, and the list (`listed`: its rows, undefined when it has not answered or its last read failed) gives the name
+ *  to no other VM. With no VM read on screen the list must have answered: a replacement under the name whose own read is
+ *  still out is listed there. A delete on another computer, or of another VM under the name, leaves the screen alone. */
+export function deletedHere(
+  op: VmOp, vm: { vmId: string; name: string }, sentTo: Target,
+  screen: { name: string; shown: Pick<Vm, 'vmId'> | null | undefined; target: Target | null; listed: readonly { name: string; vmId: string | null }[] | undefined },
+): boolean {
+  if (op !== 'delete' || !sameTarget(sentTo, screen.target) || vm.name !== screen.name) return false;
+  if (screen.shown && screen.shown.vmId !== vm.vmId) return false;
+  if (!screen.shown && screen.listed === undefined) return false;
+  // A listed row under the name whose id is not given (null) may be a replacement: it keeps the screen too.
+  return !(screen.listed ?? []).some((r) => r.name === vm.name && r.vmId !== vm.vmId);
+}
+
 export interface VmFlowOptions {
   /** The computer shown. */
   readonly target: Target | null;
   /** Reads the screen's reads again after an answer (`name`: the VM the answer was about). */
   readonly reread: (name?: string) => void;
-  /** The id each name on screen has now (undefined: no read to tell): the dialog closes when its VM is not that. */
-  readonly present: ReadonlyMap<string, string | null> | undefined;
-  /** Called once a change this flow sent was seen done or proved. */
-  readonly onDone?: (op: VmOp, vm: { vmId: string; name: string }) => void;
+  /** What each name on screen is now (undefined: no read to tell; null: no VM the screen can act on): the dialog closes
+   *  when its VM is not that VM, in that run, still offering that action, and with no read to tell nothing is sent. */
+  readonly present: ReadonlyMap<string, VmShown | null> | undefined;
+  /** Called once a change this flow sent was seen done or proved; `target` is the computer it was sent to (captured at
+   *  the press), which the screen compares with the one it shows before acting on it. */
+  readonly onDone?: (op: VmOp, vm: { vmId: string; name: string }, target: Target) => void;
 }
 
 export function useVmFlow({ target, reread, present, onDone }: VmFlowOptions): VmFlow {
@@ -164,6 +221,11 @@ export function useVmFlow({ target, reread, present, onDone }: VmFlowOptions): V
   const [noted, setNoted] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
+  // A completion reaches the screen only while it is mounted: an answer or a Check again that lands after the person
+  // left calls nothing (the closure kept from its last render would act on a screen no longer shown).
+  const live = useRef(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const completed = useCallback((op: VmOp, vm: { vmId: string; name: string }, to: Target) => { if (live.current) done.current?.(op, vm, to); }, []);
 
   // The held changes of this computer's VMs (any part's), read again whenever core's registry moves.
   const allHeld = useMemo((): VmHeld[] => {
@@ -174,7 +236,7 @@ export function useVmFlow({ target, reread, present, onDone }: VmFlowOptions): V
       if (!vmId) continue;
       const id = parseIdentity(h.identity);
       const own = id !== null && vmChange[id.op].heldBy(h) === 'self';
-      rows.push({ vmId, id: own ? id : null, own, hold: h.hold, at: h.at, reported: (own && h.hold && reportedBy.get(h.hold)) || null });
+      rows.push({ vmId, target: (h.target as Target | null) ?? null, id: own ? id : null, own, hold: h.hold, at: h.at, reported: (own && h.hold && reportedBy.get(h.hold)) || null });
     }
     return rows.sort((a, b) => a.at - b.at);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version is core's held-change signal, noted the reasons'
@@ -190,31 +252,33 @@ export function useVmFlow({ target, reread, present, onDone }: VmFlowOptions): V
     setResults(({ [vmId]: _, ...rest }) => (r ? { ...rest, [vmId]: r } : rest));
   }, []);
 
+  // What the screen shows now: kept from its last committed render, so a handler made by an earlier render still judges
+  // against it.
+  const shownNow = useRef({ target, present });
+  useLayoutEffect(() => { shownNow.current = { target, present }; }, [target, present]);
+
   /** Sends one change, once, for the VM and computer captured at the press. */
   const send = useCallback(async (op: VmOp, vm: VmRef, to: Target): Promise<VmResult | 'pending' | 'busy'> => {
     if (framed || inFlight.current.has(vm.vmId) || allHeld.some((h) => h.vmId === vm.vmId)) return 'busy';
     mark(vm.vmId, true);
     setResult(vm.vmId, null);
     const r = await vmChange[op].run({ target: to, vmId: vm.vmId, name: vm.name, run: vm.run }).finally(() => mark(vm.vmId, false));
-    reread(vm.name);
+    // The screen's reads again only while it still shows the computer the change went to.
+    if (sameTarget(to, shownNow.current.target)) reread(vm.name);
     if (r.outcome === 'pending') {
       const code = vmCode(r.error);
       if (r.hold && code && REPORTED_CODES.includes(code)) { reportedBy.set(r.hold, code); setNoted((n) => n + 1); }
       return 'pending';
     }
-    if (r.outcome === 'done') done.current?.(op, { vmId: vm.vmId, name: vm.name });
+    if (r.outcome === 'done') completed(op, { vmId: vm.vmId, name: vm.name }, to);
     return { op, name: vm.name, outcome: r.outcome, ...(r.error ? { error: r.error } : {}) };
-  }, [framed, allHeld, mark, reread, setResult]);
-
-  // What the screen shows now: kept from its last committed render, so a handler made by an earlier render still judges
-  // against it.
-  const shownNow = useRef({ target, present });
-  useLayoutEffect(() => { shownNow.current = { target, present }; }, [target, present]);
+  }, [framed, allHeld, mark, reread, setResult, completed]);
   /** The press or dialog still names what the screen shows: the same computer, and the same VM under that name. */
   const bound = useCallback((a: VmAsk): boolean => {
     const now = shownNow.current;
     if (!sameTarget(a.target, now.target) || !sameTarget(a.target, target)) return false;
-    return (present === undefined || present.get(a.vm.name) === a.vm.vmId) && (now.present === undefined || now.present.get(a.vm.name) === a.vm.vmId);
+    // No read to tell what the name holds (undefined) binds nothing.
+    return stillShown(present?.get(a.vm.name), a.op, a.vm) && stillShown(now.present?.get(a.vm.name), a.op, a.vm);
   }, [target, present]);
   useEffect(() => {
     if (ask && !confirming && !bound(ask)) { setAsk(null); setAskResult(null); }
@@ -247,36 +311,43 @@ export function useVmFlow({ target, reread, present, onDone }: VmFlowOptions): V
 
   const cancel = useCallback(() => { if (!confirming) { setAsk(null); setAskResult(null); } }, [confirming]);
 
-  const varsOf = (h: VmHeld): VmVars | null => (h.own && h.id && target ? { target, vmId: h.id.vm, name: h.id.name, run: h.id.run } : null);
+  // The captured send: the computer it went to (core's held change), its VM and run, never what the screen shows now.
+  const varsOf = (h: VmHeld): VmVars | null => (h.own && h.id && h.target ? { target: h.target, vmId: h.id.vm, name: h.id.name, run: h.id.run } : null);
 
   const check = useCallback(async (h: VmHeld) => {
     const vars = varsOf(h);
-    if (!vars || !h.id) return false;
-    let ok = false;
+    const hold = h.hold;
+    if (!vars || !h.id || !hold || h.id.op === 'reset') return false;
+    // One read of the captured computer, sent now: a read already out may have been asked before the change, so it is
+    // never taken for this one (core readFresh). A failed, cancelled or cache-only read proves nothing. A start is
+    // proved by the VM's own read (it names the run), every other change by the whole list. The proof frees exactly
+    // the hold shown (complete(vars, hold)): a hold dismissed or replaced meanwhile is never taken as proved.
+    let proved = false;
     if (h.id.op === 'start') {
-      // One read of this VM, sent now: a read already out may have been asked before the change, so it is never taken
-      // for this one (core readFresh). A failed, cancelled or cache-only read proves nothing.
-      const got = h.hold ? await vmQ.readFresh(h.id.name).catch(() => null) : null;
-      if (got && h.hold && proveChange(h.id, [], detailsOf([got.data])) === 'applied') ok = await vmChange.start.complete(vars, h.hold);
-    } else ok = await vmChange[h.id.op].readBack(vars);
+      const got = await vmQ.readFresh({ name: h.id.name, target: vars.target }).catch(() => null);
+      proved = !!got && proveChange(h.id, [], detailsOf([got.data])) === 'applied';
+    } else {
+      const got = await vmsQ.readFresh(vars.target).catch(() => null);
+      proved = !!got && proveChange(h.id, listsOf([got.data]), []) === 'applied';
+    }
+    const ok = proved && (await vmChange[h.id.op].complete(vars, hold));
     if (ok) {
       if (h.hold) reportedBy.delete(h.hold);
-      done.current?.(h.id.op, { vmId: h.id.vm, name: h.id.name });
-      reread(h.id.name);
+      completed(h.id.op, { vmId: h.id.vm, name: h.id.name }, vars.target);
+      // The screen's reads again only while it still shows the computer the change went to.
+      if (sameTarget(vars.target, shownNow.current.target)) reread(h.id.name);
     }
     return ok;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- varsOf reads only target
-  }, [target, reread]);
+  }, [reread, completed]);
 
   const dismiss = useCallback(async (h: VmHeld) => {
     const vars = varsOf(h);
     if (!vars || !h.id || !h.hold) return false;
     const ok = await vmChange[h.id.op].dismiss(vars, h.hold);
     if (ok) reportedBy.delete(h.hold);
-    reread(h.id.name);
+    if (sameTarget(vars.target, shownNow.current.target)) reread(h.id.name);
     return ok;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- varsOf reads only target
-  }, [target, reread]);
+  }, [reread]);
 
   // A young hold with a proof is read again by the flow itself, at the fast pace, until it is proved or a minute old:
   // after that only the person's Check again reads.

@@ -45,6 +45,7 @@ import {
   followPageLink,
   usePageLink,
   usePageShortcuts,
+  useStopQuestion,
 } from '@kit';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { queuedLabel } from './parts/queuedLabel';
@@ -813,12 +814,40 @@ export interface ResumeShown {
   onClose: () => void;
 }
 
+/** One computer's held start: "may have gone through" with Check again, and the warned Stop tracking for a start this
+ *  mount sent. The warning belongs to the hold it was opened for (the kit's one rule, useStopQuestion): another hold of
+ *  the computer in its place, or none, closes it, and its confirm frees that hold only. */
+function StartHeldNotice({ h, name, onCheck, onDismiss }: { h: StartHold; name: string | null; onCheck: () => void; onDismiss: (shown: { computerId: string; hold: string }) => void }) {
+  const t = useStrings(strings);
+  const token = h.hold;
+  const stop = useStopQuestion(token, h.ours && token !== null);
+  return (
+    <NoticeBox>
+      <OutcomeBanner kind="pending" title={name ? t(h.op === 'start' ? 'start.heldTitle' : 'start.heldTitleOther', { name }) : undefined} onCheck={h.ours ? onCheck : undefined} onDismiss={h.ours && token !== null ? () => stop.ask(() => onDismiss({ computerId: h.computerId, hold: token })) : undefined} dismissWarned />
+      {!h.ours && (
+        <span className={p.note}>
+          {t('start.elsewhere')} <HeldFromLink page={h.from?.page || 'computers'}>{t('start.elsewhereLink')}</HeldFromLink>
+        </span>
+      )}
+      <ConfirmDialog
+        overlayId="bots-view-start-dismiss"
+        isOpen={stop.open}
+        onOpenChange={(o) => !o && stop.close()}
+        title={name ? t('start.dismissTitleNamed', { name }) : t('start.dismissTitle')}
+        body={t('start.dismissBody')}
+        confirmLabel={t('start.dismissGo')}
+        tone="danger"
+        onConfirm={stop.confirm}
+      />
+    </NoticeBox>
+  );
+}
+
 /** The list's notices, one stack: a held start, the sign-in, then each computer's notes. In the table's `toolbarNote`, or above an empty state. */
 export function ComputerNotesStrip({ computers, allComputers, holds, onRetry, rereadBots, onResume, resuming, resumed, starting, onCheckStart, onDismissStart, sayMore = () => true }: { computers: readonly Computer[]; allComputers: readonly Computer[]; holds: readonly StartHold[]; onRetry: () => void; sayMore?: (c: Computer) => boolean; rereadBots?: (computerId: string) => Promise<boolean>; onResume: (computerId: string) => void; resuming: boolean; resumed?: ResumeShown; starting: boolean; onCheckStart: () => void; onDismissStart: (shown: { computerId: string; hold: string }) => void }) {
   const t = useStrings(strings);
   const { target } = useCore();
-  const [dismissing, setDismissing] = useState<{ computerId: string; hold: string } | null>(null);
-  // C9: a Resume that may have gone through shows here with Check again (a read) and the warned Dismiss; a refused one says so.
+  // A Resume that may have gone through shows here with Check again (a read) and the warned Dismiss; a refused one says so.
   const resumeKind = resumed && (resumed.outcome === 'pending' || resumed.outcome === 'failed' || resumed.outcome === 'not_sent' || resumed.outcome === 'stale') ? resumed.outcome : null;
   const resumeRows = resumed && resumeKind === 'pending' ? resumed.held() : [];
   const resumeHeld = resumeRows ?? [];
@@ -829,67 +858,38 @@ export function ComputerNotesStrip({ computers, allComputers, holds, onRetry, re
   // Pending names only the computer of the one send this mount holds (fixture mode: the press's): a hold another mount or
   // tab sent may be another computer's.
   const resumeAt = resumeKind === 'pending' && resumeRows !== undefined ? (typeof heldOn === 'string' ? heldOn : null) : (resumed?.computerId ?? null);
-  // The sends the warning showed when it armed: its confirm frees those, never one held after.
-  const [resumeDismissing, setResumeDismissing] = useState<{ name: string | null; rows: ReadonlyArray<HeldSend> } | null>(null);
+  // The warning belongs to the sends shown when it armed (the kit's one rule, useStopQuestion): its confirm frees those,
+  // never one held after, and other sends in their place, or a settled Resume, close it.
+  const resumeStop = useStopQuestion(resumeRows === undefined ? undefined : resumeHeld.map((r) => r.hold).join(' '), !!resumed && resumeKind === 'pending' && resumeFreeable);
   // A sign-in acts only on the computer the Hub shows, so its box sits here whether or not that computer has a group row (which keeps the failed line).
   const signedOut = rereadBots ? allComputers.find((c) => c.agentOut === true && c.id === target?.container?.id) : undefined;
   // A computer's "more Bots" note counts only where the page says it now (sayMore).
   const rows = computers.filter((c) => hasNotes(c.hasMore && !sayMore(c) ? { ...c, hasMore: false } : c));
-  if (rows.length === 0 && !starting && holds.length === 0 && !signedOut && resumeKind === null && resumeDismissing === null) return null;
+  if (rows.length === 0 && !starting && holds.length === 0 && !signedOut && resumeKind === null) return null;
   const nameOf = (id: string): string | null => allComputers.find((c) => c.id === id)?.name ?? null;
   const resumeName = resumeAt ? nameOf(resumeAt) : null;
-  const dismissName = dismissing ? nameOf(dismissing.computerId) : null;
   return (
     <>
-      {holds.map((h) => {
-        const name = nameOf(h.computerId);
-        const token = h.hold;
-        return (
-          <NoticeBox key={h.computerId}>
-            <OutcomeBanner kind="pending" title={name ? t(h.op === 'start' ? 'start.heldTitle' : 'start.heldTitleOther', { name }) : undefined} onCheck={h.ours ? onCheckStart : undefined} onDismiss={h.ours && token !== null ? () => setDismissing({ computerId: h.computerId, hold: token }) : undefined} dismissWarned />
-            {!h.ours && (
-              <span className={p.note}>
-                {t('start.elsewhere')} <HeldFromLink page={h.from?.page || 'computers'}>{t('start.elsewhereLink')}</HeldFromLink>
-              </span>
-            )}
-          </NoticeBox>
-        );
-      })}
+      {holds.map((h) => <StartHeldNotice key={h.computerId} h={h} name={nameOf(h.computerId)} onCheck={onCheckStart} onDismiss={onDismissStart} />)}
       {resumed && resumeKind === 'pending' && (
         <NoticeBox>
-          <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show */ title={resumeName ? t('notice.resumeHeld', { name: resumeName }) : t('notice.resumeHeldAny')} onCheck={resumed.onCheck} /* Stop tracking only when this mount holds sends it can free: another sender's hold is freed by its own page */ {...(resumeFreeable ? { onDismiss: () => setResumeDismissing({ name: resumeName, rows: resumed.held() ?? [] }), dismissWarned: true } : {})} />
+          <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show */ title={resumeName ? t('notice.resumeHeld', { name: resumeName }) : t('notice.resumeHeldAny')} onCheck={resumed.onCheck} /* Stop tracking only when this mount holds sends it can free: another sender's hold is freed by its own page */ {...(resumeFreeable ? { onDismiss: () => { const rows = resumed.held() ?? []; resumeStop.ask(() => resumed.onDismiss(rows)); }, dismissWarned: true } : {})} />
         </NoticeBox>
       )}
       {resumed && resumeKind !== null && resumeKind !== 'pending' && (
         <NoticeBox>
-          <OutcomeBanner kind={resumeKind} /* noDetails: the hook keeps the refusal's kind, not the rejection */ onDismiss={resumed.onClose} />
+          <OutcomeBanner kind={resumeKind} /* noDetails: the hook keeps the refusal's kind, not the rejection */ attempt={resumeKind} onDismiss={resumed.onClose} />
         </NoticeBox>
       )}
       <ConfirmDialog
         overlayId="bots-view-resume-dismiss"
-        isOpen={resumeDismissing !== null}
-        onOpenChange={(o) => !o && setResumeDismissing(null)}
-        title={resumeDismissing?.name ? t('start.dismissTitleNamed', { name: resumeDismissing.name }) : t('start.dismissTitle')}
+        isOpen={resumeStop.open}
+        onOpenChange={(o) => !o && resumeStop.close()}
+        title={resumeName ? t('start.dismissTitleNamed', { name: resumeName }) : t('start.dismissTitle')}
         body={t('start.dismissBody')}
         confirmLabel={t('start.dismissGo')}
         tone="danger"
-        onConfirm={() => {
-          if (resumeDismissing && resumed) resumed.onDismiss(resumeDismissing.rows);
-          setResumeDismissing(null);
-        }}
-      />
-      <ConfirmDialog
-        overlayId="bots-view-start-dismiss"
-        isOpen={dismissing !== null}
-        onOpenChange={(o) => !o && setDismissing(null)}
-        title={dismissName ? t('start.dismissTitleNamed', { name: dismissName }) : t('start.dismissTitle')}
-        body={t('start.dismissBody')}
-        confirmLabel={t('start.dismissGo')}
-        tone="danger"
-        onConfirm={() => {
-          if (dismissing) onDismissStart(dismissing);
-          setDismissing(null);
-        }}
+        onConfirm={resumeStop.confirm}
       />
       {signedOut && rereadBots ? <NoticeBox><AgentOutNote key={signedOut.id} computer={signedOut} reread={rereadBots} /></NoticeBox> : null}
       {rows.map((c) => (

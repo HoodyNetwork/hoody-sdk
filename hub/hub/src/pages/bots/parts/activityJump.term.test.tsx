@@ -1,7 +1,7 @@
 // Jump to newest puts the keyboard in the chat box, in the terminal as on the web. The log column (ActivityLog) sits in a
 // scroll with the chat box below it, and the box fills the tab's slot as Say does (useChatBoxSlot). Pressing Jump (the
-// host's jumpRef) takes the log to its end and the focus to the box. Before, the move searched the page for a text area,
-// which the terminal's composer is not: the focus went nowhere once the button left, and the next Tab began at the top.
+// host's jumpRef) takes the log to its end and the focus to the box, so the focus never goes nowhere once the button
+// leaves, and the next Tab does not begin at the top.
 import { expect, test } from 'bun:test';
 import { useRef, useState, type MutableRefObject } from 'react';
 import { Composer } from '@kit';

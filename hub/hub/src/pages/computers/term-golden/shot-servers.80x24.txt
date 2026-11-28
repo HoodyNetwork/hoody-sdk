@@ -5,9 +5,9 @@
  ──────────────────────────────────────────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ Subscriptions                                                             │█
- │  Plan                            State                                    │█
- │› Large                           ● Active                                 │█
- │  Medium                          ● Payment overdue               [Pay now]│█
+ │  Plan              State             Renews                               │█
+ │› Large             ● Active          Renews Dec 10, 2026                  │█
+ │  Medium            ● Payment overdue Unpaid since Oct 20, 2026   [Pay now]│█
  └───────────────────────────────────────────────────────────────────────────┘█
                                                                               █
  / Search servers                         3 servers  ↻ Refresh  … More actions▀

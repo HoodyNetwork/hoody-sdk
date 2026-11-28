@@ -11,6 +11,7 @@ import { claudeOf, COMMANDS } from '../logic';
 import strings from '../strings.en.json';
 import { ConnectDrawer } from './Connect';
 import { AiProvider, type AiCtx } from './ctx';
+import { setupCreates, setupKey } from './setupCreates';
 
 type Settled = providers.Settled<unknown>;
 const ok = (body: unknown = {}): Settled => ({ ok: true, body });
@@ -58,7 +59,13 @@ const keyRadio = (d: HTMLElement) => within(d).getByRole('radio', { name: new Re
 const planRadio = (d: HTMLElement) => within(d).getByRole('radio', { name: new RegExp(`^${s('connect.plan')}`) });
 
 beforeEach(() => boot());
-afterEach(() => { vi.restoreAllMocks(); resetAttempts(); });
+// A setup create still waiting when a test ends is its computer's record (setupCreates, page-wide): it would hold the next test's
+// button, so it is settled here, as Claude.test.tsx does.
+afterEach(() => {
+  vi.restoreAllMocks();
+  resetAttempts();
+  for (const c of ['c1', 'c2']) { const a = setupCreates.get(setupKey('p1', c)); if (a) setupCreates.end(a, 'failed'); }
+});
 
 describe('Anthropic in the connect drawer: the plan way left while its terminal opens', () => {
   it('"Use an API key" picked while the terminal is readied: the terminal is closed and the sign-in command is never written', async () => {

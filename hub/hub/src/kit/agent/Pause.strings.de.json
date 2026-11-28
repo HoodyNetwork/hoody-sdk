@@ -1,0 +1,18 @@
+{
+  "pause.description": "Beim Pausieren halten alle Agenten auf {{computer}} in allen Realms vor ihrem nächsten Schritt an. Gesendete Nachrichten kommen an und bleiben in der Warteschlange. Ein bereits laufender Schritt wird abgeschlossen. Shell-Jobs laufen weiter. Nichts wird abgebrochen.",
+  "pause.pause": "Agenten pausieren",
+  "pause.pausing": "Wird pausiert …",
+  "pause.resume": "Fortsetzen",
+  "pause.resuming": "Wird fortgesetzt …",
+  "pause.strip": "Pausiert · Agenten warten vor dem nächsten Schritt",
+  "pause.band": "Die Agenten auf {{computer}} sind pausiert. Gesendete Nachrichten kommen an und warten, bis du auf „Fortsetzen“ klickst.",
+  "pause.unsure": "Die Agenten auf {{computer}} sind möglicherweise pausiert. Die Rückmeldung zur letzten Änderung fehlt. Der Status wird geprüft.",
+  "pause.unsureStrip": "Eventuell pausiert",
+  "pause.checkAgain": "Erneut prüfen",
+  "pause.readFailed": "Es ließ sich nicht prüfen, ob die Agenten auf {{computer}} pausiert sind.",
+  "pause.readFailedStrip": "Pausenstatus unbekannt",
+  "pause.tryAgain": "Erneut versuchen",
+  "pause.setFailed": "Der Agent hat die Änderung abgelehnt ({{code}}). Es hat sich nichts geändert.",
+  "pause.setFailedNoCode": "Der Agent hat die Änderung abgelehnt. Es hat sich nichts geändert.",
+  "pause.refusedStrip": "Änderung abgelehnt · nichts geändert"
+}

@@ -39,7 +39,7 @@ function fake(o: { fork?: () => Promise<F.ForkOutcome>; journal?: boolean } = {}
 }
 function Host({ eng, snap }: { eng: AskEngine; snap: Snapshot }) {
   const turnMenu = useAskTurnMenu(eng, snap);
-  return <Column eng={eng} snap={snap} agentUrl="" typing empty={null} turnMenu={turnMenu} />;
+  return <Column eng={eng} snap={snap} typing empty={null} turnMenu={turnMenu} />;
 }
 async function mount(f: Fake, snap: Snapshot, pages: PageManifest[] | null = [pg('ai')]) {
   const Component = () => {

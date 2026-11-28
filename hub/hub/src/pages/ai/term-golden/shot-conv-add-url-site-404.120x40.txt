@@ -27,9 +27,9 @@ Account                │ │     The page's main text, cleaned up by a hidden 
                        │ │   the address.                                                     │ick a model that can
  + Rent servers        │ │                                                                    │
  Guide                 │ │                                                 [Cancel]   Attach  │
- Support               │ └────────────────────────────────────────────────────────────────────┘one trusts them. You
+ Support               │ └────────────────────────────────────────────────────────────────────┘
+                       │  i Hooks in this computer's settings stop the agent's steps until someone trusts them. You
                        │  check and trust them in the Agent app.
-                       │
                        │
                        │
                        │

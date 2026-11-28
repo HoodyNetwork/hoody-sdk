@@ -39,6 +39,7 @@
   "held.sourceChanged": "{{name}} in {{folder}} has changed kind since it was copied, so this copy can't be checked.",
   "held.stop": "Stop tracking",
   "held.stopTitle": "Stop tracking this copy?",
+  "held.stopMoveTitle": "Stop tracking this move?",
   "held.stopBody": "The Hub stops checking it. It may have gone through: look in {{dest}}. Nothing is sent again.",
   "held.unchecked": "Copying {{name}} to {{dest}} was not checked. It may have gone through: look in {{dest}}.",
   "verdict.copyNone": "It wasn't copied: nothing new is in {{folder}}.",

@@ -16,17 +16,17 @@ On atlas ▾             │
  Notes                 │  │ State        ● Running                        Memory       8 GB                          │
  AI                    │  │ CPU          4 cores                          Disk         200 GB                        │
  VMs                   │  │                                                                                          │
-                       │  │ SSH address  atlas.ssh.hoody.example  ⧉ copy                                             │
+                       │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │
 Account                │  │ [□ off] Show usage                                                                       │█
  Plans & Billing       │  │ i Off. Turn it on to read CPU, memory and disk.                                          │█
  Referrals             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Keys and tokens       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  API                   │  │ On atlas                                                                                 │█
- Notifications      26 │  │ Programs    1 of 3 running ›                  Logs        What it logged ›               │
- Account               │  │ Backups     3 snapshots ›                     Bots        Bots working here ›            │
-                       │  │ Addresses   1 of your own ›                   Board       Pin it to a board ›            │
- + Rent servers        │  │ Files page  Open in Files ›                   SSH keys    All your SSH keys ›            │
- Guide                 │  │ Schedules   Commands on a timer ›                                                        │
+ Notifications      26 │  │ Programs   1 of 3 running ›                   Logs       What it logged ›                │
+ Account               │  │ Backups    See the list ›                     Bots       Bots working here ›             │
+                       │  │ Addresses  1 of your own ›                    Board      Pin it to a board ›             │
+ + Rent servers        │  │ Files      Open in Files ›                    SSH keys   All your SSH keys ›             │
+ Guide                 │  │ Schedules  Commands on a timer ›                                                         │
  Support               │  └──────────────────┌─ Access ─────────────────────────────┐────────────────────────────────┘
                        │                     │ Couldn't check                       │
                        │                     │ We couldn't check who can reach      │

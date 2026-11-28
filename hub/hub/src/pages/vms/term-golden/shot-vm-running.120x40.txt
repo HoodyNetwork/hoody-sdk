@@ -7,11 +7,11 @@
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Overview                                                                                  │
-On atlas ▾             │  │ Memory                  2 GB                  Disk connection         VirtIO              │
- Programs              │  │ CPUs                    2                     Screen                  On                  │
- Schedules             │  │ Disk                    20 GB                 Open ports              2                   │
- Scripts               │  │ Starts with             UEFI                  Starts with the         Yes                 │
- Logs                  │  │ TPM                     No                    computer                                    │
+On atlas ▾             │  │ Memory                2 GB                    Disk connection       VirtIO                │
+ Programs              │  │ CPUs                  2                       Screen                On                    │
+ Schedules             │  │ Disk                  20 GB                   Open ports            2                     │
+ Scripts               │  │ Starts with           UEFI                    Starts with computer  Yes                   │
+ Logs                  │  │ TPM                   No                                                                  │
  Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Notes                 │
  AI                    │

@@ -1,0 +1,17 @@
+{
+  "title": "Operazioni in corso",
+  "label": "Trasferimenti",
+  "col.item": "Elemento",
+  "col.progress": "Avanzamento",
+  "col.state": "Stato",
+  "state.running": "Download in corso",
+  "state.done": "Fatto",
+  "row.photos": "photos-2026.zip",
+  "row.backup": "backup.tar",
+  "row.notes": "notes.md",
+  "row.report": "report-q3.pdf",
+  "row.video": "a-very-long-video-file-name-from-the-trip-to-the-mountains.mp4",
+  "sub.photos": "Dal computer di backup",
+  "sub.video": "Salvato in Downloads sul computer condiviso dello studio, accanto alle copie precedenti dello stesso viaggio",
+  "sub.notes": "Condiviso"
+}

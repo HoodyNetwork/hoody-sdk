@@ -101,6 +101,7 @@ const input = scenarios('SecretInput', SecretInput, {
   ignored: {
     kind: 'browser autofill hints (autocomplete, password-manager opt-outs): no autofill in a terminal',
     inputMode: 'touch keyboard hint: no touch keyboard in a terminal',
+    'aria-describedby': 'ids of other web nodes (a refusal band); the terminal field is described by its own description and error props',
   },
   unsupported: {},
   cases: [
@@ -146,6 +147,19 @@ const input = scenarios('SecretInput', SecretInput, {
       props: { label: 'API key', value: '', onChange: () => undefined, isRequired: true, errorMessage: 'That key was refused.' },
       steps: [],
       expect: { nodes: [{ target: { role: 'textbox', name: 'API key' }, states: { required: true, invalid: true }, description: 'That key was refused.' }] },
+    },
+    {
+      name: 'isInvalid: marked invalid for a message shown elsewhere, with no error line of its own',
+      props: { label: 'Password', value: '', onChange: () => undefined, isInvalid: true },
+      steps: [],
+      expect: { nodes: [{ target: { role: 'textbox', name: 'Password' }, states: { invalid: true } }] },
+    },
+    {
+      name: 'a maskKey change masks a shown value again',
+      props: (s) => ({ label: 'API key', value: '', onChange: s.fn('onChange'), maskKey: 1 }),
+      control: { value: 'value', onChange: 'onChange' },
+      steps: [{ type: [{ role: 'textbox', name: 'API key' }, 'abc123'] }, { press: { role: 'button', name: 'Show what you typed' } }, { rerender: { maskKey: 2 } }],
+      expect: { nodes: [{ target: { role: 'textbox', name: 'API key' }, states: { secret: true } }, { target: { role: 'button', name: 'Show what you typed' } }] },
     },
     {
       name: 'a resetKey change clears what was typed',

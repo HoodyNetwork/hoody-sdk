@@ -1,0 +1,21 @@
+{
+  "ip.copy": "{{ip}} 복사",
+  "ip.details": "{{ip}} 세부 정보",
+  "ip.city": "도시",
+  "ip.region": "지역",
+  "ip.country": "국가",
+  "ip.postal": "우편번호",
+  "ip.timezone": "시간대",
+  "ip.loc": "좌표",
+  "ip.hostname": "호스트 이름",
+  "ip.network": "네트워크",
+  "ip.networkDomain": "네트워크 도메인",
+  "ip.networkType": "네트워크 유형",
+  "ip.v4": "IPv4 주소",
+  "ip.v6": "IPv6 주소",
+  "ip.hosting": "호스팅 또는 데이터 센터",
+  "ip.mobile": "모바일 네트워크",
+  "ip.anonymous": "익명 연결(VPN, 프록시 또는 Tor)",
+  "ip.satellite": "위성 링크",
+  "ip.anycast": "Anycast 주소"
+}

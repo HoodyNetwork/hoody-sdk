@@ -36,8 +36,9 @@ export const useCopy: typeof Web.useCopy = () => {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const { copy: put } = useClipboard();
   useEffect(() => () => clearTimeout(timer.current), []);
-  const copy = useCallback((text: string | null) => {
+  const copy = useCallback((text: string | null, onWritten?: () => void) => {
     const ok = text === null ? false : put(text);
+    if (ok) onWritten?.();
     setState(ok ? 'copied' : 'failed');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState('idle'), 1200);

@@ -13,7 +13,7 @@ On atlas ▾             │   The invoice for October lists Germany, but my bil
  Scripts               │   You Nov 11, 2026, 9:00 AM
  Logs                  │   Any news on this?
  Tunnels               │
- Notes                 │  We'll answer here. You'll get a notice when we reply.
+ Notes                 │
  AI                    │
  VMs                   │
                        │
@@ -23,8 +23,8 @@ Account                │
  Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  We'll answer here. You'll get a notice when we reply.
  + Rent servers        │  │ ◷ This may have gone through
  Guide                 │  │   Your message may have been sent. We couldn't confirm it.
 ▌Support               │  │   Check again looks through your tickets. It never sends anything.

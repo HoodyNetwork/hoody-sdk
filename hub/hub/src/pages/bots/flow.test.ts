@@ -7,7 +7,7 @@ import { PROVES, ROUTES, botCall, computerTarget, createBotFlow, guardrailsFlow,
 const vars: NewBotVars = { name: 'Support', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', instructions: '', withLink: true, label: 'support', yolo: true };
 const bot = { id: 'support', realm: 'global', uid: 'u-1' };
 const link = { data: { id: 'l-1', label: 'support', url: 'https://x.example/', status: 'active', keys: [] } };
-const key = { data: { key: { id: 'k-1', name: 'default' }, secret: 'sk-secret-1', curl: '' } };
+const key = { data: { key: { id: 'bk_000000000000000000000001', name: 'default' }, secret: 'sk-secret-1', curl: '' } };
 let sent: string[];
 let targets: Array<FixtureRequest['target']>;
 
@@ -60,6 +60,35 @@ describe('the New Bot flow', () => {
     const r = await createBotFlow(vars);
     expect(sent).toEqual(['create', 'urlCreate', 'keyCreate']);
     expect(r).toMatchObject({ state: 'done', botKey: 'c-atlas~global~support', secret: 'sk-secret-1' });
+  });
+
+  it('a key answer that names its key but not its secret is a lost credential, never done', async () => {
+    for (const body of [{ data: { key: { id: 'bk_000000000000000000000001', name: 'default' }, secret: '', curl: '' } }, { data: { key: { id: 'bk_000000000000000000000001', name: 'default' } } }]) {
+      boot({ key: answers.ok(body) });
+      const r = await createBotFlow(vars);
+      expect(r).toMatchObject({ state: 'keylost', secret: null });
+      expect(r.link?.id).toBe('l-1');
+    }
+  });
+
+  it('a key answer whose key id is not one the API issues is an unknown key: never done, never a lost one to rotate', async () => {
+    for (const id of ['   ', 'k-1', 'bk_', ' bk_000000000000000000000001', 'BK_000000000000000000000001', 7, null]) {
+      for (const secret of ['sk-secret-3', '']) {
+        boot({ key: answers.ok({ data: { key: { id, name: 'default' }, secret, curl: '' } }) });
+        const r = await createBotFlow(vars);
+        expect(r, JSON.stringify([id, secret])).toMatchObject({ state: 'keyunknown', secret: null });
+        expect(sent).toEqual(['create', 'urlCreate', 'keyCreate']);
+      }
+    }
+  });
+
+  it('a key answer that names no key is an unknown key, never a lost one to rotate', async () => {
+    for (const body of [{ data: { secret: 'sk-secret-2' } }, { data: { key: { name: 'default' }, secret: 'sk-secret-2' } }, { data: {} }]) {
+      boot({ key: answers.ok(body) });
+      const r = await createBotFlow(vars);
+      expect(r).toMatchObject({ state: 'keyunknown', secret: null });
+      expect(r.link?.id).toBe('l-1');
+    }
   });
 
   it('without a link it stops after the Bot', async () => {
@@ -155,7 +184,7 @@ describe('the other Bot calls', () => {
     expect(r.revision).toBe(8);
   });
 
-  // forms-required: the one refusal of the rules write that names its field (the Bot's card would be too long) is told apart,
+  // The one refusal of the rules write that names its field (the Bot's card would be too long) is told apart,
   // so the form can say "too long" instead of "save again" (the same rules are refused again).
   it('rules the agent refuses as too long (400 bad_request, field guardrails) are reported as too long, after the mode was', async () => {
     seen.length = 0;

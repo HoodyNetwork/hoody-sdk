@@ -66,10 +66,10 @@ describe('applies at once: read from the program before the edit', () => {
     const target = boot(ranged);
     expect((await readEditable('7', target))?.appliesNow).toBe(true);
     // Neither null nor absent is a range: no restart is promised for a program without one.
-    expect(editableOf({ ...ranged, port_range: null })?.appliesNow).toBe(false);
+    expect(editableOf({ ...ranged, port_range: null }, '7')?.appliesNow).toBe(false);
     const { port_range: _gone, ...bare } = ranged;
-    expect(editableOf(bare)?.appliesNow).toBe(false);
+    expect(editableOf(bare, '7')?.appliesNow).toBe(false);
     // A terminal alone does not apply at once (the daemon applies the edit on the program's next start).
-    expect(editableOf({ ...bare, terminal_id: 2 })?.appliesNow).toBe(false);
+    expect(editableOf({ ...bare, terminal_id: 2 }, '7')?.appliesNow).toBe(false);
   });
 });

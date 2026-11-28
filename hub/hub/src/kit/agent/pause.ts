@@ -7,7 +7,8 @@
 //     page is visible, and at once when the page returns to the screen or the window gets focus. No `pause` change
 //     topic exists; this is the notification, with event.pause_state on open session streams as the quick path.
 //   - set(paused): one PUT, one at a time (a second press while one is out does nothing). Idempotent by state at the
-//     agent. A refusal (the agent said no, nothing changed) is `error`. A lost answer is `unsure`: "may be paused",
+//     agent. A refusal (the agent said no, nothing changed) is `error` and also `refused`, which a later read does not
+//     clear: it stays until the next change, a reset, or a read showing the state it asked for. A lost answer is `unsure`: "may be paused",
 //     never "paused" and never "failed", until a GET answers; the PUT is not sent again, the read is retried (2, 5,
 //     10, then every pollMs) for as long as the store is held.
 //   - Nothing here cancels anything: pausing holds each session at its next step.
@@ -26,6 +27,10 @@ export interface PauseView {
   /** The last request the agent or the network refused (code and status), cleared by the next answered request.
    *  `facts`: the rejection as it came (its words and Details); null for an answer the Hub could not read. */
   error: { code: string; status: number; of: 'read' | 'set'; facts: unknown } | null;
+  /** The last change the agent refused (`wanted`: what it asked for), kept apart from the reads: a poll that answers
+   *  after it leaves it, so the place that offered the change can still say it. Cleared by the next change, a reset, or
+   *  a read that shows `wanted` in force. */
+  refused: { code: string; status: number; facts: unknown; wanted: boolean } | null;
 }
 
 export interface PauseDeps {
@@ -48,7 +53,7 @@ export interface PauseStore {
 }
 
 const RETRY = [2000, 5000, 10000] as const;
-const EMPTY: PauseView = { state: null, busy: null, unsure: null, error: null };
+const EMPTY: PauseView = { state: null, busy: null, unsure: null, error: null, refused: null };
 
 export function createPauseStore(deps: PauseDeps): PauseStore {
   const pollMs = deps.pollMs ?? 30000;
@@ -65,9 +70,12 @@ export function createPauseStore(deps: PauseDeps): PauseStore {
     v = { ...v, ...p };
     for (const f of [...subs]) { try { f(); } catch { /* a listener's */ } }
   };
-  const take = (s: agent.PauseState): void => {
-    if (v.state && s.gen < v.state.gen) return;
-    put({ state: s });
+  /** Accepts a state unless it is older than the one held. An accepted state that shows the refused change in force
+   *  ends the refusal; a dropped (older) one says nothing about what is in force now, so it never ends it. */
+  const take = (s: agent.PauseState): boolean => {
+    if (v.state && s.gen < v.state.gen) return false;
+    put({ state: s, ...(v.refused && s.paused === v.refused.wanted ? { refused: null } : {}) });
+    return true;
   };
   const clearTimer = (): void => { if (timer !== null) { clearTimeout(timer); timer = null; } };
   /** The next read: soon while a lost PUT or a failed read is unresolved, else every pollMs. */
@@ -104,7 +112,7 @@ export function createPauseStore(deps: PauseDeps): PauseStore {
   async function set(paused: boolean): Promise<void> {
     if (v.busy) return;
     const mine = gen;
-    put({ busy: paused ? 'pausing' : 'resuming', error: v.error?.of === 'set' ? null : v.error });
+    put({ busy: paused ? 'pausing' : 'resuming', error: v.error?.of === 'set' ? null : v.error, refused: null });
     let r: Settled;
     try { r = await deps.api.set(paused); } catch { r = LOST; }
     if (mine !== gen) return;
@@ -120,7 +128,7 @@ export function createPauseStore(deps: PauseDeps): PauseStore {
       unsureAfter = readSeq;
       put({ busy: null, unsure: { wanted: paused } });
     } else {
-      put({ busy: null, error: { code: r.err.code, status: r.err.status, of: 'set', facts: r.err } });
+      put({ busy: null, error: { code: r.err.code, status: r.err.status, of: 'set', facts: r.err }, refused: { code: r.err.code, status: r.err.status, facts: r.err, wanted: paused } });
       return;
     }
     fails = 0;
@@ -151,7 +159,7 @@ export function createPauseStore(deps: PauseDeps): PauseStore {
       };
     },
     refresh,
-    apply: take,
+    apply(s) { take(s); },
     set,
     reset() {
       gen++;

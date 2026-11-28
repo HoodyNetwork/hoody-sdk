@@ -11,7 +11,7 @@
  │                                                                           │█
  │ Address                                                                   │█
  │ People and programs call your script at this address.                     │█
- │ https://atlas-exec-1.hoody.example.test/weather ⧉ copy                    │
+ │ https://atlas-exec-1.cloud.example.test/weather ⧉ copy                    │
  │ The exec-1 part is this computer's script program, where the script runs. │
  │                                                                           │
  │ Computer  atlas                                                           │

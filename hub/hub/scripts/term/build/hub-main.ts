@@ -6,7 +6,7 @@ import { dropCacheEnv } from './hub-cache';
 import { storeNoticeText, storeNoticeToast, writeResume, type OpenedStore } from './hub-store-open';
 
 /** What the main needs of the ship bundle (build/ship-entry.ts). */
-export interface ShipReceipt { exitCode: number; ok?: boolean; reason?: string; lastView?: { page?: string } }
+export interface ShipReceipt { exitCode: number; ok?: boolean; reason?: string; lastView?: { page?: string; realm?: string } }
 export interface ShipHub { mountTerminalHub(o: unknown): Promise<ShipReceipt>; mountDemoHub(o: unknown): Promise<ShipReceipt> }
 
 export interface HubMainOptions {
@@ -30,10 +30,17 @@ export interface HubMainOptions {
 export function mountStore(store: OpenedStore): { area: OpenedStore['area']; openedAt: number; notice: { title: string; body: string } | null } {
   return { area: store.area, openedAt: store.openedAt, notice: storeNoticeToast(store.notice) };
 }
-/** Where the next start opens: only after a good run (a crash or a failed start keeps the last good place). */
-export function keepPlace(store: OpenedStore, receipt: ShipReceipt, realmId: string): boolean {
+/** Where the next start opens: only after a good run (a crash or a failed start keeps the last good place). The realm
+ *  is the one the run ended in (the receipt's), else the one it started in. */
+export function keepPlace(store: OpenedStore, receipt: ShipReceipt, startRealm: string): boolean {
   if (receipt.ok !== true) return false;
+  const realmId = resumeRealm(receipt, startRealm);
   try { return writeResume(store.area, { ...(receipt.lastView?.page ? { page: receipt.lastView.page } : {}), realmId }); } catch { return false; }
+}
+/** The realm a resume record keeps: the receipt's final realm when it is one of core's shapes, else the start realm. */
+export function resumeRealm(receipt: ShipReceipt, startRealm: string): string {
+  const r = receipt.lastView?.realm;
+  return typeof r === 'string' && (r === 'all' || /^[0-9a-f]{24}$/.test(r)) ? r : startRealm;
 }
 
 type Tier = 'truecolor' | 'ansi16' | 'mono';

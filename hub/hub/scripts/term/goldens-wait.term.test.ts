@@ -37,7 +37,8 @@ test('a late first frame is waited out at 80x24 and 120x40; a text that never co
       return Reflect.get(t, k);
     } });
   };
-  const r = await runPageGoldens('tunnels', { update: true, strict: false, render, dir });
+  const framesOut = path.join(TMP, 'frames');
+  const r = await runPageGoldens('tunnels', { update: true, strict: false, render, dir, framesOut });
   // Waited out: both stored frames of the late shot are the page, with its text.
   for (const size of ['80x24', '120x40']) {
     const f = fs.readFileSync(path.join(dir, `shot-pull-detail.${size}.txt`), 'utf8');
@@ -50,4 +51,21 @@ test('a late first frame is waited out at 80x24 and 120x40; a text that never co
   const hits = r.problems.filter((p) => p.rule === 'shot-wait-text');
   expect(hits.map((p) => p.message)).toEqual([expect.stringContaining('shot "shot-reconnecting-detail" at 80x24')]);
   expect(fs.readdirSync(dir).filter((f) => f.startsWith('shot-reconnecting-detail.'))).toEqual([]);
+  // The run names what it had to draw and what it left out, and the identity checker reads real frame files with it:
+  // two runs that BOTH miss this shot's frames are not identical runs (goldens-identity.ts, identity-verdict.ts).
+  const { frameFilesUnder, identityVerdict } = await import('./identity-verdict');
+  const missed = r.frameFiles.filter((f) => f.startsWith('shot-reconnecting-detail.'));
+  expect(missed.length).toBeGreaterThan(0);
+  for (const f of missed) expect(r.unstored[f]).toBe('wait-text');
+  expect(r.frameFiles).toContain('shot-pull-detail.120x40.txt');
+  const frames = frameFilesUnder(framesOut);
+  expect(frames).toContain(path.join('tunnels', 'shot-pull-detail.120x40.txt'));
+  expect(frames.some((f) => f.includes('shot-reconnecting-detail.'))).toBe(false);
+  const sideOf = { run: { results: [r], died: [] }, frames };
+  const v = identityVerdict(['tunnels'], sideOf, sideOf, (_s, f) => fs.readFileSync(path.join(framesOut, f), 'utf8'));
+  expect(v.ok).toBe(false);
+  expect(v.lines.filter((l) => l.startsWith('not covered: reference: tunnels/shot-reconnecting-detail.')).length).toBe(missed.length);
+  // The frames that were drawn are all accounted for: with the missed shot's files left out of the list, it passes.
+  const whole = { run: { results: [{ ...r, frameFiles: r.frameFiles.filter((f) => !missed.includes(f)) }], died: [] }, frames };
+  expect(identityVerdict(['tunnels'], whole, whole, (_s, f) => fs.readFileSync(path.join(framesOut, f), 'utf8')).lines).toEqual([]);
 }, 300_000);

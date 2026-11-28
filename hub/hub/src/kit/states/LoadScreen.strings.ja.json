@@ -1,0 +1,22 @@
+{
+  "progress": "全{{total}}ステップ中{{now}}",
+  "partial": "{{total}}件中{{done}}件が完了",
+  "ready": "準備完了",
+  "stuck": "対応待ち",
+  "count": "{{done}}/{{total}}",
+  "state.done": "完了",
+  "state.now": "進行中",
+  "state.next": "未開始",
+  "state.stuck": "対応待ち",
+  "cards.role": "カルーセル",
+  "cards.slide": "カード",
+  "cards.place": "{{total}}枚中{{n}}枚目",
+  "cards.controls": "カードの操作",
+  "cards.prev": "前のカード",
+  "cards.next": "次のカード",
+  "cards.pause": "カードを一時停止",
+  "cards.play": "カードを再生",
+  "cards.atStart": "最初のカードです。",
+  "cards.atEnd": "最後のステップです。",
+  "cards.stopped": "最後のステップでカードの切り替えが止まります。"
+}

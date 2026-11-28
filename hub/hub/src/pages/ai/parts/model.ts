@@ -2,24 +2,46 @@
 // one failing read leaves the other sections drawn.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { capture, providers, useCore, type Ctx, type Target } from '@core';
+import { parseAcpAgents } from '../acp';
 import { GONE } from '../api';
 import { useAiApi, useBundleSource, useComputer, usePageReads, type Query } from '../data';
 import {
-  accountsOf, botList, cap, CAPS, checkerOf, claudeOf, defaults, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
+  accountsOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
   type Account,
 } from '../logic';
 import type { Catalogue, ClaudeCode, Checker, Defaults, Model, Obj, Outcome, Settled } from '../types';
 
 export type Load = 'loading' | 'error' | 'ok';
 
-function settled(q: Query, acp = false): Settled<unknown> | null {
+/**
+ * A page read as a settled answer. `acp` (GET /acp/agents): a 404 keeps the code `unknown_agent` only when that is the code
+ * the agent itself sent (an agent with no Claude Code), which claudeOf reads as "not available on this computer". Every
+ * other 404 there (a realm the agent's login does not serve answers `not_found`; a missing route has no code) stays a
+ * plain failed read: Claude Code's state is then unknown with Try again, never "not available", and the connect drawer
+ * keeps offering the Claude plan.
+ */
+export function settled(q: Pick<Query, 'isPending' | 'error' | 'data'>, acp = false): Settled<unknown> | null {
   if (q.isPending) return null;
   if (q.error) {
-    const k = (q.error as { kind?: string }).kind;
-    const err: Outcome = { kind: k === 'network' || k === 'server' ? 'pending' : 'failed', code: k === 'not_found' ? 'not_found' : k === 'forbidden' ? 'forbidden' : '', status: k === 'not_found' ? 404 : k === 'forbidden' ? 403 : 0, retryAfter: null, details: {} };
-    return { ok: false, err: err.kind === 'failed' && k === 'not_found' && acp ? { ...err, code: 'unknown_agent' } : err };
+    const e = q.error as { kind?: string; code?: unknown };
+    const k = e.kind;
+    const said = typeof e.code === 'string' ? e.code.toLowerCase() : '';
+    const code = k === 'not_found' ? (acp && said === 'unknown_agent' ? 'unknown_agent' : 'not_found') : k === 'forbidden' ? 'forbidden' : '';
+    return { ok: false, err: { kind: k === 'network' || k === 'server' ? 'pending' : 'failed', code, status: k === 'not_found' ? 404 : k === 'forbidden' ? 403 : 0, retryAfter: null, details: {} } };
   }
   return q.data === undefined ? { ok: false, err: GONE } : { ok: true, body: q.data };
+}
+
+/**
+ * "Use your Claude plan" is offered beside Anthropic's API key (the connect drawer, and the model choosers of this page):
+ * wherever the computer's agent answers for Claude Code. A read that failed still offers it (the plan step shows what the
+ * read says), and so does one that has not answered yet, so a drawer opened by a link before that read lands opens on the
+ * plan. Only an agent that says it has no Claude Code ('unavailable') takes it away. Without a computer or a realm
+ * nothing is read (no Claude Code state at all), so nothing is offered.
+ */
+export function claudePlanOf(m: Pick<AiModel, 'computer' | 'realm' | 'claude' | 'loads'>): boolean {
+  if (m.claude) return m.claude.state !== 'unavailable';
+  return !!m.computer && m.realm !== null && m.loads.claude === 'loading';
 }
 
 const load = (...qs: Array<Query>): Load => (qs.some((q) => q.isPending) ? 'loading' : qs.some((q) => q.error) ? 'error' : 'ok');
@@ -139,13 +161,14 @@ export function useAiModel(): AiModel {
       checker,
       checkerChoices: r.jevModels.data ?? null,
       guarded: botRowsAll ? guarded(botRowsAll) : {},
-      summary: d && cat ? headline({ ...d, ...(claude ? { helperBackend: claude.selected ? 'claude_code' : 'hoody' } : {}) }, models, name) : null,
+      summary: d && cat ? headline({ ...d, ...(claude ? { helperBackend: helperBackend(claude) } : {}) }, models, name, claudeHead(claude) === 'unready') : null,
       problem: u && d ? problemOf(u, d, models) : null,
       loads: {
         catalogue: catLoad(),
         defaults: catLoad(r.agents),
         accounts: catLoad(),
-        claude: load(r.acp),
+        // An answer the parser cannot read is an error with Retry (the section's load failure), never "unavailable".
+        claude: r.acp.isSuccess && parseAcpAgents(r.acp.data) === null ? 'error' : load(r.acp),
         checker: load(r.jev),
         bots: load(r.bots),
       },

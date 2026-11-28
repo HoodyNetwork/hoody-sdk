@@ -1,0 +1,15 @@
+{
+  "title": "Approuver ces hooks ?",
+  "body": "Une fois approuvés, ces hooks s’exécutent sur {{computer}} en votre nom chaque fois que leur événement se produit.",
+  "off": "{{when}} · désactivé",
+  "none": "L’agent ne liste aucune commande de hook pour cet ensemble.",
+  "risk": "L’agent ne peut pas vérifier ces fichiers ou ces adresses. Leur contenu au moment où le hook se déclenche s’exécute aussi.",
+  "agree": "J’approuve aussi ces éléments",
+  "hidden": "Une commande ou une adresse contient des caractères que l’écran masquerait ou modifierait. Chaque caractère est signalé, par exemple par ⟨ESC⟩ ou ⟨U+200B⟩. Vérifiez le texte exact ci-dessus avant d’approuver : c’est ce texte qui sera utilisé lors de l’exécution.",
+  "hiddenSeen": "J’ai lu le texte exact, repères compris",
+  "toolong": "Une commande ou une adresse est trop longue pour être affichée en entier. Impossible d’approuver cet ensemble depuis cette page.",
+  "hash": "Ensemble vérifié",
+  "confirm": "Approuver ces hooks",
+  "confirmRisk": "Approuver, fichiers non vérifiés compris",
+  "target": "Fichier ou adresse"
+}

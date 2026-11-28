@@ -1,0 +1,20 @@
+{
+  "close": "닫기",
+  "cancel": "취소",
+  "confirm": "확인",
+  "more": "작업 더 보기",
+  "menuActions": "메뉴 작업",
+  "back": "뒤로 가기: {{title}}",
+  "discardAsk": "변경 사항을 버릴까요?",
+  "keepEditing": "계속 편집",
+  "discard": "버리기",
+  "busyHint": "응답이 올 때까지 기다린 후 닫으세요.",
+  "typeToConfirm": "확인하려면 {{text}} 입력",
+  "copied": "복사됨",
+  "copyFailed": "복사하지 못했어요. 텍스트를 직접 선택하세요.",
+  "busyLeave": "완료될 때까지 기다린 후 나가세요.",
+  "checkingHint": "아직 확인 중이에요. 확인이 끝나면 닫을 수 있어요.",
+  "pendingHint": "요청이 처리됐을 수 있어요. 닫으려면 작업을 선택하세요.",
+  "resize": "패널 크기 조절",
+  "resizeValue": "너비 {{width}}픽셀"
+}

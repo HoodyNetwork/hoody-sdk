@@ -1,4 +1,4 @@
-// Billing's plan rows are core's planFacts, in its order, with one vocabulary ("computers");
+// Billing's plan rows are core's planFacts (Computers first, as the plan cards, then core's order), with one vocabulary ("computers");
 // the plans lede claims nothing about AI.
 import { describe, expect, it } from 'vitest';
 import { commerceRules } from '@core';
@@ -14,8 +14,9 @@ const plan = {
 const T = strings as Record<string, string>;
 
 describe('Billing plan rows = core planFacts', () => {
-  it('the same rows, in the same order', () => {
-    expect(planRows(plan).map((r) => r.id)).toEqual(commerceRules.planFacts(plan).map((f) => f.id));
+  it('the same rows; Computers first (as the plan cards), then in the order of core', () => {
+    const core = commerceRules.planFacts(plan).map((f) => f.id);
+    expect(planRows(plan).map((r) => r.id)).toEqual(['computers', ...core.filter((id) => id !== 'computers')]);
   });
   it('the words: computers, custom computer URLs, snapshots per computer; never containers or aliases', () => {
     const labels = planRows(plan).map((r) => T[r.label] ?? '');
@@ -33,12 +34,11 @@ describe('Billing plan rows = core planFacts', () => {
   it('an AI multiple of 1 is no row and no claim (no AI claim from equal public multiples): the compare table keeps the tier word alone', () => {
     const one = { ...plan, resources: { ...(plan.resources as object), ai_multiplier: 1 } } as unknown as RawPlan;
     expect(planRows(one).some((r) => r.id === 'ai')).toBe(false);
-    expect(planRows(plan).find((r) => r.id === 'ai')?.value).toBe('×4');
+    // The multiple in the cards' translated words ("4×"), never a hard-coded sign.
+    expect(planRows(plan).find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMult', v: { n: 4 } });
     expect(comparison([one]).groups[0]?.rows[0]).toMatchObject({ id: 'ai', cells: [{ kind: 'ai', tier: 'plus', mult: null }] });
   });
-  it('the plans lede makes no AI claim, and the AI usage lede claims no bigger allowance for bigger plans', () => {
-    expect(T.plansLede).not.toMatch(/\bAI\b/);
-    expect(T.plansLede).toMatch(/a server of your own/);
+  it('the AI usage lede claims no bigger allowance for bigger plans', () => {
     expect(T['aiu.lede']).not.toMatch(/bigger|more/i);
     expect(T['aiu.lede']).toMatch(/own free AI allowance/);
   });

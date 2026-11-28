@@ -66,7 +66,7 @@ describe('the Next hints', () => {
   it('none while the plans are for a picked server: the note says what each column means for it', async () => {
     await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await screen.findByRole('group', { name: 'Medium' }, { timeout: 15_000 });
-    await waitFor(() => expect(screen.getAllByText(/in place\./).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(/in place$/).length).toBeGreaterThan(0));
     expect(screen.queryByText(/Next:/)).toBeNull();
   });
 });

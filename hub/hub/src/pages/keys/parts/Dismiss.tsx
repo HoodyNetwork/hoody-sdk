@@ -1,4 +1,4 @@
-// The person's warned Dismiss of a change that may have gone through (C9): offered beside Check again where no
+// The person's warned Dismiss of a change that may have gone through: offered beside Check again where no
 // read can prove what happened (a create that does not show up, a cut or unreadable list, a computer that cannot
 // be read). It asks first; only "Dismiss anyway" frees the hold, and the change may still have gone through.
 // The warning acts on what was shown when it opened: `onDismiss` is taken at the press, so a newer send that lands

@@ -1,4 +1,4 @@
-// board.ts: the Board's kit requests (items 34e, 36, 42b) over core's api(): one declared kit route per
+// board.ts: the Board's kit requests over core's api(): one declared kit route per
 // BOARD_KIT_ROUTES row, each guarded by boardRoute(), and boardSend(), the only way the Board sends them.
 //
 // Contract:
@@ -6,7 +6,7 @@
 //     {notSent: true, code: 'ROUTE_REFUSED'} and is never sent. Core's admission runs the same guard again, so a
 //     declared route called directly is refused unsent too (ROUTE_NOT_ALLOWED).
 //   - Answers are api()'s, unmapped: a success resolves the body; a rejection is core's error (notSent, pending,
-//     an answered status), so the page applies its own C9 rules. Never retried here.
+//     an answered status), so the page applies its own unknown-outcome rules. Never retried here.
 //   - path carries no query string; the query goes in opts.query.
 //   - boardFixtureRoute(kit, method, path) is for tests only: the declared Route a boardSend of that request goes
 //     through, so a fixture rule (transport.ts reply) can answer it. It throws when no row declares the request.

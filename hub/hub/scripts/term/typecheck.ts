@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { HUB, TermResolver, fixtureResolver, termPaths } from './resolve';
+import type * as SafeMod from '../../src/term/prim/safe';
 
 /** Where bun-types are looked for, in order: HUB_TERM_BUN_TYPES, a `types-bun/node_modules/@types` beside any
  *  directory above the hub (a local install of @types/bun@1.4.4, found from a copy too), the hub's node_modules. */
@@ -95,6 +96,8 @@ export function termRoots(hub: string): string[] {
   const scripts = path.join(hub, 'scripts', 'term');
   for (const e of ['build.ts', 'dev.ts', 'render.ts', 'build/measure.ts', 'build/measure-run.ts', 'build/ship-entry.ts']) if (fs.existsSync(path.join(scripts, e))) out.add(path.join(scripts, e));
   for (const f of new Bun.Glob('**/*.term.test.{ts,tsx}').scanSync(scripts)) out.add(path.join(scripts, f));
+  // The bundle-only entry beside scripts/term (scripts/term-bundle.ts): the build the `hoody` CLI embeds.
+  if (fs.existsSync(path.join(hub, 'scripts', 'term-bundle.ts'))) out.add(path.join(hub, 'scripts', 'term-bundle.ts'));
   return [...out].sort();
 }
 
@@ -169,7 +172,7 @@ export function applyTypecheckAllow(diags: CheckResult['diagnostics'], allow: Ty
 }
 
 if (import.meta.main) {
-  const { safeDiagnostic } = (await import(path.join(HUB, 'src/term/prim/safe.ts'))) as typeof import('../../src/term/prim/safe');
+  const { safeDiagnostic } = (await import(path.join(HUB, 'src/term/prim/safe.ts'))) as typeof SafeMod;
   const arg = (n: string): string | undefined => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : undefined; };
   if (!BUN_TYPE_ROOTS.length) {
     process.stderr.write(`TERM_TYPECHECK_TYPES: no bun-types found; looked in:\n${BUN_TYPE_CANDIDATES.map((d) => `  ${d}`).join('\n')}\n-> install @types/bun@1.4.4 into one of them (\`bun add @types/bun@1.4.4\` in a types-bun directory beside the api/ checkout), or set HUB_TERM_BUN_TYPES=<that>/node_modules/@types\n`);

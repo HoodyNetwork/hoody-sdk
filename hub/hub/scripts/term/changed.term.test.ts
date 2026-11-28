@@ -1,6 +1,6 @@
 // check.ts --changed and the new-versus-already-red view: changed.ts (scope) and red-record.ts (signatures).
 import { describe, expect, test } from 'bun:test';
-import { changedFiles, directImporters, scopeOf, sourceFiles } from './changed';
+import { changedFiles, directImporters, isTermScript, scopeOf, sourceFiles } from './changed';
 import { signatureOf, splitNew, type RedRecord } from './red-record';
 
 describe('changed files', () => {
@@ -19,6 +19,14 @@ describe('changed files', () => {
     expect(s.files).toContain('scripts/term/check.ts');
     expect(s.tests).toContain('scripts/term/changed.term.test.ts');
     expect(scopeOf(['src/nope/gone.ts']).files).toEqual([]);
+  }, 120_000);
+  test('the bundle-only entry beside scripts/term is in the tree, in scope with its test, and terminal script code', () => {
+    expect(sourceFiles()).toContain('scripts/term-bundle.ts');
+    const s = scopeOf(['scripts/term/ship-build.ts']);
+    expect(s.files).toContain('scripts/term-bundle.ts');
+    expect(s.tests).toContain('scripts/term/term-bundle.term.test.ts');
+    expect(scopeOf(['scripts/term-bundle.ts']).tests).toContain('scripts/term/term-bundle.term.test.ts');
+    expect(['scripts/term-bundle.ts', 'scripts/term/build.ts', 'scripts/terminal.ts', 'scripts/term-bundle.tsx', 'src/term/a.ts'].map(isTermScript)).toEqual([true, true, false, false, false]);
   }, 120_000);
 });
 

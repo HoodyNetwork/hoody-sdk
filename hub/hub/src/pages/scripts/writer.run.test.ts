@@ -1,6 +1,6 @@
 // Vitest on one ask of the writing assistant over core's real request path (writer.ts, advance): only the network is replaced, by
 // a fake agent that records every request. What is pinned: the order of the requests, what each carries (no model, one
-// Idempotency-Key per create and per turn), that nothing is sent to a session without the script-writer ceiling, and C9: a turn is
+// Idempotency-Key per create and per turn), that nothing is sent to a session without the script-writer ceiling, and the unknown-outcome rule: a turn is
 // sent once, a lost answer is read back from the session's own receipts, and unknown is never shown as failed.
 /* eslint-disable no-restricted-globals -- one test plays a browser that stops accepting writes (as pages/ai/holds.test.tsx) */
 import { claimScriptAsk, dropScriptAsks, providers, putScriptAsk, readScriptAsks, SCRIPT_ASKS_KEY, SCRIPT_ASKS_MAX, subscribeScriptAsksVersion, type ScriptAsk } from '@core';

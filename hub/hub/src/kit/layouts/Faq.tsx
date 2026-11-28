@@ -18,6 +18,7 @@ import { motionOff } from '../perf';
 import strings from '../strings.en.json';
 import { useStrings } from '../strings';
 import { isFaqHash, targetOf, validate } from './faq.pure';
+import { clearHere, markHere } from './hereMark';
 import s from './Faq.module.css';
 
 export { isFaqHash };
@@ -36,6 +37,10 @@ export interface FaqItem {
 /** Descriptors only, never a ReactNode. An empty `items` throws in dev. */
 export interface FaqSpec {
   items: readonly FaqItem[];
+  /** `quiet`: a calmer well for a page that already leads with its own marks (Referrals): roomier question rows, the
+   *  question underlined in ink on hover and keyboard focus instead of the accent hover bar, a muted chevron while
+   *  closed. The open card keeps its ink bar. Look only; the terminal draws the same questions. */
+  appearance?: 'quiet';
 }
 
 export interface FaqProps {
@@ -116,26 +121,7 @@ function triggerOf(id: string): HTMLElement | null {
 
 // ── "Here" mark and scroll ────────────────────────────────────────────────────────────
 
-/** How long a landed question says "here": the length of --dur-4 (Layouts' HERE_MS), which reduced motion zeroes. */
-const HERE_MS = 1200;
-let here: { el: HTMLElement; timer: number } | null = null;
-
-function clearHere(): void {
-  if (!here) return;
-  // A test file's environment may be gone by the time a stray mark is cleared: there is then no timer left to stop.
-  if (typeof window !== 'undefined') window.clearTimeout(here.timer);
-  here.el.removeAttribute('data-hub-here');
-  here = null;
-}
-
-/** Tints `el` for HERE_MS with the kit's data-hub-here pulse (global, styled in here.css); a new mark restarts it. */
-function markHere(el: HTMLElement): void {
-  clearHere();
-  // Off for one style pass (cleared above) so the pulse starts over.
-  void el.offsetWidth;
-  el.setAttribute('data-hub-here', '');
-  here = { el, timer: window.setTimeout(() => here?.el === el && clearHere(), HERE_MS) };
-}
+// The "here" mark (markHere) is the page's one mark, shared with settings sections: hereMark.ts.
 
 /** The element the item scrolls in: the nearest ancestor that scrolls (overflow auto or scroll, with room), else the page's. */
 function scrollParentOf(el: HTMLElement): HTMLElement {
@@ -284,14 +270,14 @@ export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
   useEffect(() => {
     const host = section.current;
     return () => {
-      if (here && host?.contains(here.el)) clearHere();
+      clearHere(host ?? null);
     };
   }, []);
 
   const H = `h${titleLevel}` as 'h2' | 'h3';
   const level = (titleLevel + 1) as 3 | 4;
   return (
-    <section id="faq" ref={section} className={[s.faq, className].filter(Boolean).join(' ')} aria-labelledby={titleId}>
+    <section id="faq" ref={section} className={[s.faq, faq.appearance === 'quiet' ? s.quiet : '', className].filter(Boolean).join(' ')} aria-labelledby={titleId}>
       <H id={titleId} className={s.title} data-faq-title="" tabIndex={-1}>
         {t('faq.title')}
       </H>

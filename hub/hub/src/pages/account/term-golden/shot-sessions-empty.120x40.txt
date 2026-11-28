@@ -14,13 +14,13 @@ On atlas ▾             │  │                                               
  Logs                  │  │ No ended sessions.                                                                    │
  Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Notes                 │
- AI                    │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ AI                    │  ┌───────────────────────────────────────────────────────────────────────────────────────┐▄
  VMs                   │  │ Agent sign-in                                                                         │█
                        │  │                                                                                       │█
 Account                │  │ Days signed in                  │ 90                                                  │█
  Plans & Billing       │  │ How long an agent stays signed  A whole number from 1 to 365. It applies the next     │█
  Referrals             │  │ in from this device.            time the agent's sign-in is renewed.                  │█
- Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────┘█
+ Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────┘
  API                   │
  Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
 ▌Account               │  │ Security history                                                                      │

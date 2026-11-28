@@ -1,4 +1,4 @@
-// Start / Resume from a tile's card (C9): only through core's shared computer lifecycle change.
+// Start / Resume from a tile's card: only through core's shared computer lifecycle change.
 //
 // Contract, in plain words:
 //   - powerOf(computer) says what the card offers: Resume for a paused computer, Start for a stopped one. A press

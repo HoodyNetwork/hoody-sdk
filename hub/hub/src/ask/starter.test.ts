@@ -574,6 +574,14 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
     expect(lastUser(r.eng)).toMatchObject({ state: 'notSent', reason: 'ask.defaultUnread' });
     expect(storedKeys(w!.fs), 'no key was kept for a create that never left').toEqual([]);
   });
+  it.each([[{}], [{ delegated_agent: null }], [{ delegated_agent: 'codex' }]])('acp_default answers 200 but unreadable (%j): nothing is sent, never a native start', async (body) => {
+    const r = await rig({ caps: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'acp_default'], acpDefault: body });
+    r.eng.send('Hello');
+    await settle(1500);
+    expect(posts('acpDefault')).toHaveLength(1);
+    expect(posts('create')).toHaveLength(0);
+    expect(lastUser(r.eng)).toMatchObject({ state: 'notSent', reason: 'ask.defaultUnread' });
+  });
 });
 
 describe('the attach carries helper_gates', () => {
@@ -711,7 +719,7 @@ describe('a reloaded page takes up the slot\'s unproven create', () => {
     } finally { showAccount(ACCOUNT); }
   });
 
-  it('Stop tracking is not undone on the same page; a later reload takes the key up once more (C9)', async () => {
+  it('Stop tracking is not undone on the same page; a later reload takes the key up once more', async () => {
     const r = await storedRig({ createLost: true });
     const s = open(r);
     expect(s.start('Build me a dashboard', HOODY)).toBe(true);
@@ -831,7 +839,7 @@ describe('the record is read again before any start; Stop tracking fences a Chec
     expect(s2.state().phase).toEqual({ k: 'unknown', taken: true });
   });
 
-  it('Check on this page’s own lost create proves the session through the engine, which hands its first message back (the walk: an empty chat)', async () => {
+  it('Check on this page’s own lost create proves the session through the engine, which hands its first message back', async () => {
     const r = await rig({ createLost: true });
     const s = open(r);
     expect(s.start('Build me a dashboard', HOODY)).toBe(true);
@@ -945,7 +953,7 @@ describe('the record is read again before any start; Stop tracking fences a Chec
   });
 });
 
-describe('the journal is where a reloaded start is found (the prod walk: the dock shows another chat)', () => {
+describe('the journal is where a reloaded start is found', () => {
   it('the dock holds a proven chat, then a start\'s create is lost and the page reloads: the start is taken up from the journal, no second create', async () => {
     const r = await storedRig({});
     const s = open(r);

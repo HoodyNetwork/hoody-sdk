@@ -12,7 +12,7 @@ On this computer       │              │ Your server was reinstalled         
  Schedules             │              │ The computers on it are gone. Delete them in Projects, then create │
  Scripts               │              │ a new computer.                                                    │
  Logs                  │              │                                                                    │
- Tunnels               │              │ [Open Projects]  [+ Create your first computer]  [Rent a server]   │
+ Tunnels               │              │ [Open Projects]  [+ Get your first computer]  [Rent a server]      │
  Notes                 │              └────────────────────────────────────────────────────────────────────┘
  AI                    │
  VMs                   │

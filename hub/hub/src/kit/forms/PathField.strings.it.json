@@ -1,0 +1,12 @@
+{
+  "path.browse": "Sfoglia",
+  "path.reading": "Lettura in corso…",
+  "path.failed": "Impossibile leggere la cartella.",
+  "path.typeOnly": "Qui le cartelle non sono elencate. Digita il percorso.",
+  "path.empty": "Questa cartella è vuota.",
+  "path.noFolders": "Nessuna cartella.",
+  "path.noMatch": "Nessuna corrispondenza.",
+  "path.hidden": "Digita un punto per vedere i nomi nascosti.",
+  "path.inside": "I percorsi si trovano in {{root}}.",
+  "path.outside": "L'elenco mostra solo i percorsi in {{root}}."
+}

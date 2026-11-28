@@ -3,7 +3,7 @@
 // reads (useModelCatalogue on the Bot's own computer) and the views; the drawers own their final action, which judges
 // the held choice against the newest evidence (providers.judge) before anything is sent.
 import { fixtureModeActive, handoff, providers, type ComputerRow, type Handoff, type Target } from '@core';
-import { useModelCatalogue, usePathname, useSearch, useSearchParam, type DecidedView, type FallbackRow, type GateChoice, type GateView, type ModelCatalogue } from '@kit';
+import { useClaudePlan, useModelCatalogue, usePathname, useSearch, useSearchParam, type DecidedView, type FallbackRow, type GateChoice, type GateView, type ModelCatalogue } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computerTarget, type Computer, type Gate, type ModelRow } from './data';
 import { messageText, scrubSecrets, type GateState } from './logic';
@@ -86,13 +86,17 @@ export interface BotChooser {
   fallback: FallbackRow[];
   /** The final action's judgement: the held choice for `spec` ('' = the Agent's default) against the newest evidence. */
   judge: (choice: Choice | null, spec: string) => providers.Verdict;
+  /** The computer's agent lists Claude Code in the Bot's realm (the kit's useClaudePlan): the chooser's Anthropic setup
+   *  then offers "Use your Claude plan" beside the API key. false without a realm, and until that read answers. */
+  claudePlan: boolean;
 }
 
 /**
  * One chooser's reads and rules for a Bot's computer; `value` is the held spec (it joins the fallback rows), `names` the
  * page's words for Hoody Free and for a model with no other public name (never the provider word alone, never the raw id).
+ * `realm`: the Bot's realm ('global' or its id), for the one read that is per realm (Claude Code); null reads nothing.
  */
-export function useBotChooser(computerId: string | undefined, computers: readonly Computer[], models: readonly ModelRow[], value: string, names: ModelNames): BotChooser {
+export function useBotChooser(computerId: string | undefined, computers: readonly Computer[], models: readonly ModelRow[], value: string, names: ModelNames, realm: string | null = null): BotChooser {
   const computer = chooserComputer(computerId, computers);
   const where = computer ? `${computer.row.project_id ?? ''}|${computer.id}|${computer.row.server_name ?? ''}` : '';
   // No read until the computers read registered the computer's address (chooserComputer is null until then): the
@@ -100,6 +104,7 @@ export function useBotChooser(computerId: string | undefined, computers: readonl
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `where` is the target's identity
   const target = useMemo(() => (computerId && computer ? botTarget(computerId, computers) : null), [where]);
   const catalogue = useModelCatalogue(target);
+  const claudePlan = useClaudePlan(target, realm);
   const { free, any } = names;
   const fb = useMemo(() => fallbackOf(models, value, { free, any }), [models, value, free, any]);
   const specsKey = fb.specs.join('\n');
@@ -107,7 +112,7 @@ export function useBotChooser(computerId: string | undefined, computers: readonl
   const rules = useMemo(() => providers.rulesFor('bot', { inherit: true, fallback: fb.specs }), [specsKey]);
   const judge = (choice: Choice | null, spec: string): providers.Verdict =>
     providers.judge(spec === '' ? { kind: 'inherit' } : choice, spec, catalogue.evidence, catalogue.scope, rules);
-  return { catalogue, computer, name: computerId ? nameOf(computerId, computers) : '', rules, fallback: fb.rows, judge };
+  return { catalogue, computer, name: computerId ? nameOf(computerId, computers) : '', rules, fallback: fb.rows, judge, claudePlan };
 }
 
 /** The held choice as the drawer keeps it: '' for the Agent's default, else the spec. */
@@ -190,7 +195,7 @@ export function useReturnTrip(computer: string | undefined, kind: 'newBot' | 'se
 
 // The Bots side of the kit GateCard: a Bot's gate as the card's view, and what the card shows for this
 // page's own send. The gate route decides one call (remember: false), so the card never offers a session choice. A send
-// whose answer is unknown ("may have gone through", C9) is the card's Unknown: Check again only reads, nothing is sent again.
+// whose answer is unknown ("may have gone through") is the card's Unknown: Check again only reads, nothing is sent again.
 
 // What a reader cannot see: invisible format characters (zero-width, soft hyphen, word joiner, bidi marks), blank fillers
 // and variation selectors (the kit's md.ts set, as the Bot channel renderer drops them).
@@ -218,7 +223,7 @@ export type GateShow = { k: 'open'; sending: boolean; failed: boolean } | { k: '
 const SENT_KIND = { once: 'once', session: 'session', deny: 'deny', answer: 'answered' } as const;
 
 /**
- * The card's state from the change's own state (logic.ts gateStateOf): on its way, unknown (C9), decided (by this send, or
+ * The card's state from the change's own state (logic.ts gateStateOf): on its way, unknown, decided (by this send, or
  * elsewhere), or open again (a definite refusal says so). `ours`: the daemon names this send's request as the one that
  * decided the gate, so "already decided" is this page's own decision.
  */

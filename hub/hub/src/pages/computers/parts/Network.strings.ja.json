@@ -1,0 +1,21 @@
+{
+  "network.tab": "ネットワーク",
+  "glance.title": "概要",
+  "glance.access": "インターネットアクセス",
+  "glance.access.tip": "{{name}}がインターネットに新規接続できるかを示します。下の「インターネットアクセス」で変更できます。",
+  "glance.exit": "通信の出口",
+  "glance.exit.tip": "{{name}}が外部に接続したときに、サイトに伝わるアドレスです。下の「通信の出口」で変更できます。",
+  "glance.exit.direct": "{{name}}自体のアドレス",
+  "glance.exit.down": "{{proxy}}（現在接続不可）",
+  "glance.exit.unsure": "{{proxy}}（接続可否の報告なし）",
+  "glance.exit.unnamed": "読み取れない出口",
+  "glance.exit.stopped": "{{name}}の停止中は読み取れません",
+  "glance.exit.noAddress": "まだ不明",
+  "glance.fw": "ファイアウォール",
+  "glance.fw.tip": "{{name}}の受信通信と送信通信に適用するルールです。下の「ファイアウォール」に一覧があります。",
+  "glance.fw.count_other": "ルール{{count}}件",
+  "glance.fw.max": "{{count}} / {{max}}",
+  "glance.fw.meter": "ファイアウォールルールを{{max}}件中{{count}}件使用",
+  "glance.cantTell": "判定できません",
+  "glance.reading": "読み取り中…"
+}

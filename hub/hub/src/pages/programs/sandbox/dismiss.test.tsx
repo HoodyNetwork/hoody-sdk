@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore, heldChanges, queryClient, type Target } from '@core';
 import { resetChanges } from '@core/changes';
-import { render, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { makeT } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- a test harness (fixture core render, query provider), not page code
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -14,11 +14,11 @@ import type { ReactNode } from 'react';
 import type { Row as ProgramRow } from '../logic';
 import { opsStore } from '../parts/ops';
 import { sandboxBusy } from './busy';
-import { SANDBOX_LOCK, usePart } from './data';
+import { SANDBOX_LOCK, dismissHold, sandboxHold, usePart } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
 import { check, fromBlock, toBlock, formRestricts } from './form';
 import { readStatus } from './model';
-import { getNote, putNote, swapNote } from './notes';
+import { getNote, noteSession, putNote, swapNote } from './notes';
 import { SandboxChip } from './SandboxChip';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import { statusSamples } from './samples';
@@ -72,6 +72,19 @@ describe('Dismiss of a save that may have gone through', () => {
     await userEvent.click(await screen.findByRole('button', { name: t('sb.out.dismissOk') }));
     await waitFor(() => expect(heldChanges(SANDBOX_LOCK)).toHaveLength(0));
     expect(screen.queryByText(t('sb.out.unknown'))).toBeNull();
+  });
+
+  it('a hold that goes while the question is open (settled or stopped elsewhere) takes the question with it', async () => {
+    panel({ status: {}, sent: [], edit: pending });
+    await addMemory();
+    expect(await screen.findByText(t('sb.out.unknown'))).toBeInTheDocument();
+    await userEvent.click(closeButton());
+    expect(await screen.findByRole('button', { name: t('sb.out.dismissOk') })).toBeInTheDocument();
+    expect(heldChanges(SANDBOX_LOCK)).toHaveLength(1);
+    // Freed elsewhere (another tab's Stop tracking, or a read that proved it): not by this question.
+    await act(async () => { expect(await dismissHold({ id: '7', target: target! }, sandboxHold('7', target)!)).toBe(true); });
+    await waitFor(() => expect(heldChanges(SANDBOX_LOCK)).toHaveLength(0));
+    await waitFor(() => expect(screen.queryByRole('button', { name: t('sb.out.dismissOk') })).toBeNull());
   });
 
   it('an unclear save asks too, and only then lets Save go again', async () => {
@@ -145,7 +158,7 @@ describe('Re-apply and Check', () => {
   it('Re-apply sends the block the failed save carried, and a Check needs a status that shows it applied', async () => {
     const w: SandboxWorld = { status: {}, sent: [] };
     w.edit = (req, id) => {
-      st(w)[id] = { ...(statusFor((req.body as { sandbox: never }).sandbox) as object), rev: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
+      st(w)[id] = { ...(statusFor((req.body as { sandbox: never }).sandbox) as object), rev: null, effective: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
       return { status: 400, body: { error: failing } };
     };
     panel(w);
@@ -173,7 +186,7 @@ describe('Re-apply and Check', () => {
     panel(w);
     await addMemory();
     await screen.findByText(t('sb.out.unknown'));
-    st(w)['7'] = { ...(statusFor({ process: { max_memory: '64M' } }) as object), rev: null };
+    st(w)['7'] = { ...(statusFor({ process: { max_memory: '64M' } }) as object), rev: null, effective: null };
     await userEvent.click(screen.getByRole('button', { name: /check again/i }));
     expect(await screen.findByText(t('sb.out.notAppliedT'))).toBeInTheDocument();
     expect(heldChanges(SANDBOX_LOCK)).toHaveLength(0);
@@ -246,11 +259,11 @@ describe('the form carries stored blocks exactly', () => {
     expect(check({ ...f, maxPids: 'abc' }, null).some((p) => p.field === 'maxPids')).toBe(true);
   });
   it('an unclear note is kept by token: a newer note is never replaced by an older action', () => {
-    putNote('p|prog:9', { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote('p|prog:9', { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     expect(sandboxBusy('p', null, 'prog:9', '9')).toBe(true);
     const old = getNote('p|prog:9')!.seq;
-    putNote('p|prog:9', { outcome: { kind: 'unclear' }, sentFp: 'c', sentBlock: null, beforeFp: 'b' });
-    expect(swapNote('p|prog:9', old, { outcome: { kind: 'saved' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' })).toBe(false);
+    putNote('p|prog:9', { outcome: { kind: 'unclear' }, sentFp: 'c', sentBlock: null, beforeFp: 'b' }, noteSession());
+    expect(swapNote('p|prog:9', old, { outcome: { kind: 'saved' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession())).toBe(false);
     expect(getNote('p|prog:9')?.sentFp).toBe('c');
   });
 });

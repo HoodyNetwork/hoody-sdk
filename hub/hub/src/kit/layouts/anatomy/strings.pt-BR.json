@@ -1,0 +1,11 @@
+{
+  "stillReading": "Ainda lendo",
+  "notRead": "Leia a lista primeiro",
+  "noMatch": "Nenhum resultado",
+  "partial": "Alguns itens não puderam ser lidos.",
+  "stale": "Mostrando a última leitura. A mais recente falhou.",
+  "glance.title": "Resumo",
+  "glance.reading": "Lendo…",
+  "glance.cantTell": "Indeterminado",
+  "glance.atLeast": "Pelo menos {{value}}"
+}

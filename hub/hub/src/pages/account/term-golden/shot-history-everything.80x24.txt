@@ -11,8 +11,8 @@
  │ › Signed in                     19 days ago  203.0.113.24 · SG            │
  │   Sign-in refused ! Refused     19 days ago  198.51.100.201 · country…    │
  │   Signed in                     20 days ago  192.0.2.88 · US              │
- │   Sign-in refused ! Refused     20 days ago  198.51.100.201 · country…    │▄
- │   Signed in                     20 days ago  198.51.100.130 · GB          │█
+ │   Sign-in refused ! Refused     20 days ago  198.51.100.201 · country…    │█
+ │   Signed in                     20 days ago  198.51.100.130 · GB          │▀
  │   Signed out                    20 days ago  192.0.2.12 · IN              │
  │   Signed in                     20 days ago  203.0.113.24 · SG            │
  │   Two-step sign-in turned on    21 days ago  198.51.100.7 · DE            │

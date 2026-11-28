@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "إجراءات علامة التبويب: {{name}}",
+  "tabs.rename": "أعد التسمية",
+  "tabs.renameLabel": "أعد تسمية {{name}}",
+  "tabs.moveLeft": "انقل إلى الموضع السابق",
+  "tabs.moveRight": "انقل إلى الموضع التالي",
+  "tabs.moved": "انتقل {{name}} إلى الموضع {{n}} من {{total}}"
+}

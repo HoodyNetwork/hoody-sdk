@@ -4,12 +4,12 @@
 
 
 
-      ! Could not load your computers
+    ! Could not check your account's setup
 
-      Nothing on this page can be shown until the list loads. Nothing was
-      changed.
+    Home could not read whether your first computer is being set up. Nothing
+    was changed.
 
-      [Try again]
+    [Try again]
 
 
 

@@ -77,8 +77,8 @@ describe("New Bot: the warning is the drawer's computer's own", () => {
     await show();
     expect((await press('c2')).outcome).toBe('pending');
     expect(borealis.outcome).toBe('pending');
-    // On Atlas: no warning, no Stop tracking, Create offered. Before, one change stood for every computer: Borealis's create
-    // showed here, held Create, and this Stop tracking freed nothing.
+    // On Atlas: no warning, no Stop tracking, Create offered: Borealis's create is its own change,
+    // so it does not show here, hold Create, or answer to this Stop tracking.
     expect(warned()).toBe(false);
     expect(stopButton()).toBeNull();
     expect(createButton()).not.toBeDisabled();

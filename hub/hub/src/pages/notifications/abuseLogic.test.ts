@@ -191,6 +191,15 @@ describe('reply rules', () => {
     expect(replySize(`ab\n${'😀'.repeat(5)}`).longestLine).toBe(5);
     expect(replySize('').longestLine).toBe(0);
   });
+  it('measures the text the API stores: decomposed accents count once, zero-width marks not at all', () => {
+    const decomposed = (n: number) => 'e\u0301'.repeat(n);
+    // 1,100 accents written as two code points each: 2,200 raw, 1,100 stored, one line under the limit.
+    expect(replySize(decomposed(1100)).longestLine).toBe(1100);
+    expect(replyFits(decomposed(1100))).toBe(true);
+    expect(replyFits(decomposed(REPLY_MAX_LINE + 1))).toBe(false);
+    // A text of nothing but zero-width marks is empty once cleaned: nothing to send.
+    expect(replyFits('\u200b'.repeat(10))).toBe(false);
+  });
   it('counts every line break the API counts (CR, CRLF once, NEL, U+2028, U+2029)', () => {
     for (const br of ['\r', '\u0085', '\u2028', '\u2029']) {
       expect(replySize(`a${br}b`).lines).toBe(2);

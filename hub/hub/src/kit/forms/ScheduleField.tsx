@@ -16,7 +16,7 @@ import { DAYS, type ScheduleFieldProps, useScheduleField } from './ScheduleField
 export type { ScheduleFieldProps } from './ScheduleField.pure';
 
 export function ScheduleField({ label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, value, onChange, isDisabled, errorMessage, now, kindRef, onValid }: ScheduleFieldProps) {
-  const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime } = useScheduleField({ value, onChange, now, onValid });
+  const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom } = useScheduleField({ value, onChange, now, onValid });
 
   return (
     <div role="group" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : label} aria-describedby={describedBy} data-schedule-field="">
@@ -41,7 +41,7 @@ export function ScheduleField({ label, 'aria-labelledby': labelledBy, 'aria-desc
             ))}
           </Row>
         ) : null}
-        {kind === 'custom' ? <TextField label={t('expr')} description={t('exprHelp')} value={value ?? ''} onChange={(v) => onChange(v)} mono isDisabled={isDisabled} errorMessage={errorMessage} /> : null}
+        {kind === 'custom' ? <TextField label={t('expr')} description={t('exprHelp')} value={value ?? ''} onChange={editCustom} mono isDisabled={isDisabled} errorMessage={errorMessage} /> : null}
       </Stack>
     </div>
   );

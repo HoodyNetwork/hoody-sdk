@@ -3,6 +3,14 @@
 // API is untrusted input and logic.ts checks each one before it shows it.
 import type strings from './strings.en.json';
 import type { StringKey } from '@kit';
+import type { commerceRules } from '@core';
+
+/** One billing term of a plan, parsed at the boundary (core's parsePlanBillingTerms): the API's own figures, never computed here. */
+export type BillingTerm = commerceRules.BillingTerm;
+/** A subscription's billing term and what its next renewal bills, parsed at the boundary (core's parseSubTerms). */
+export type SubTerms = commerceRules.SubTerms;
+/** A Change billing term quote (GET /subserver-subscriptions/:id/quote?action=switch), parsed by core. */
+export type SwitchQuote = commerceRules.SwitchQuote;
 
 export type Key = StringKey<typeof strings>;
 export type Vars = Readonly<Record<string, string | number>>;
@@ -45,6 +53,9 @@ export interface RawPlan {
     description?: string;
     features?: string[];
   };
+  /** The billing terms on sale, shortest first, as the plans read parsed them (data.ts: the raw `billing_terms` never
+   *  reaches the page). Empty when the answer lists none it can read. */
+  terms?: BillingTerm[];
 }
 
 /** The plan version a subscription holds, in the user's terms. */
@@ -74,6 +85,8 @@ export interface RawSub {
   country?: string;
   /** Where the server is ({region, country, city}); null or absent while it has none (a failed delivery, a closed one). */
   region?: { region?: unknown; country?: unknown; city?: unknown } | null;
+  /** The billing term and the next renewal, as the subscriptions read parsed them (data.ts); null when they could not be read. */
+  terms?: SubTerms | null;
 }
 
 export interface UsageLane {
@@ -107,6 +120,8 @@ export interface RawBonus {
 export interface BonusResult {
   result: string;
   amount_usd?: string;
+  /** A rate-limited claim's wait in seconds, when the answer named one (bonusCoolMs). */
+  retry_after_seconds?: number;
 }
 
 export type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'accent';

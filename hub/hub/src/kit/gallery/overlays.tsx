@@ -19,7 +19,7 @@ import ms from '../overlays/Menu.module.css';
 import overlayStrings from '../overlays/strings.en.json';
 import { PopoverAnchorSpecimen } from '../overlays/PopoverAnchorSpecimen';
 import { StatusLinePieces } from './statusLine';
-import { HUB_LOCALE, HUB_LOCALES, localeName } from '../locales';
+import { HUB_LANGUAGES, HUB_SOURCE_LANGUAGE, languageName } from '../lang';
 import { LanguageMenu } from '../pickers/LanguageMenu';
 import { PickerPanel } from '../pickers/PickerPanel';
 import { showToast } from '../states/Toast';
@@ -135,9 +135,9 @@ export function OverlaysTab() {
               ] },
             ]}
           />
-          {/* The language choice: as the Hub has it today (English only, the rest coming soon), then with every
+          {/* The language choice: a build that holds English only (the rest coming soon), then with every
               language available, where a choice is kept. */}
-          <LanguageMenu available={[HUB_LOCALE]} current={HUB_LOCALE} />
+          <LanguageMenu available={[HUB_SOURCE_LANGUAGE]} current={HUB_SOURCE_LANGUAGE} />
           <LanguageSample />
           {/* Below 600 px an ActionMenu is a tray; `phone="popover"` keeps the popover (the menufit
               geometry), and a long tray scrolls its rows under the head, with a copy item and an item that opens a dialog (left
@@ -533,11 +533,11 @@ function LanguageSample() {
   const [current, setCurrent] = useState('fr');
   return (
     <LanguageMenu
-      available={HUB_LOCALES.map((l) => l.code)}
+      available={HUB_LANGUAGES.map((l) => l.tag)}
       current={current}
       onChange={(code) => {
         setCurrent(code);
-        showToast({ title: localeName(code), tone: 'info' }, 3000);
+        showToast({ title: languageName(code), tone: 'info' }, 3000);
       }}
     />
   );

@@ -1,6 +1,5 @@
 // Vitest: the account's link list is read as one page (100 links, newest first: the API's largest). A Bot not on that page
 // while the API says more pages follow (next_cursor) is not "no link": its own computer's list is read and answers for it.
-// Before, such a Bot showed no link and offered Give it a link (which the API then refuses: one live link per Bot).
 // The reads go through a live transport (as noaddress.test.tsx): under a fixture transport the page's source answers from
 // the bots fixtures, never from a test's rules, so the GET /bot-urls answers below would not be seen.
 import { renderHook, waitFor } from '@app/testing';

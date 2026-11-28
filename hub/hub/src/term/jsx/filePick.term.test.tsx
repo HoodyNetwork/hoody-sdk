@@ -100,3 +100,31 @@ test('a pick keeps names and sizes, and reads back the file\'s bytes; ~ is the h
 test('the cap is the web upload\'s per-file limit', () => {
   expect(PICK_MAX_BYTES).toBe(LIMITS.fileBytes);
 });
+
+test('a path is taken as typed: a name ending in a space is that file, not its trimmed twin', async () => {
+  writeFileSync(join(dir, 'twin'), 'trimmed');
+  writeFileSync(join(dir, 'twin '), 'spaced!');
+  const r = await readPicked(`${join(dir, 'twin ')}\n\n`, { multiple: false });
+  if (!r.ok) throw new Error(r.why);
+  expect(r.files.map((f) => f.name)).toEqual(['twin ']);
+  expect(await r.files[0]!.text()).toBe('spaced!');
+  // A pasted Windows line end is not part of the path.
+  const crlf = await readPicked(`${join(dir, 'twin')}\r\n`, { multiple: false });
+  expect(crlf.ok && await crlf.files[0]!.text()).toBe('trimmed');
+});
+
+test('a relative name of spaces only is a file too, alone and among others; empty lines still separate', async () => {
+  writeFileSync(join(dir, '   '), 'spaces');
+  writeFileSync(join(dir, 'other.txt'), 'o');
+  const alone = await readPicked('   \n', { multiple: false, cwd: dir });
+  if (!alone.ok) throw new Error(alone.why);
+  expect(alone.files.map((f) => f.name)).toEqual(['   ']);
+  const many = await readPicked('other.txt\n\n   \n', { multiple: true, cwd: dir });
+  if (!many.ok) throw new Error(many.why);
+  expect(many.files.map((f) => f.name)).toEqual(['other.txt', '   ']);
+  // Among other paths a spaces-only line is never dropped: one that names no file refuses the pick.
+  const missing = await readPicked('other.txt\n  \n', { multiple: true, cwd: dir });
+  expect(missing).toEqual({ ok: false, why: 'There is no file at   .' });
+  // Spaces alone that name no file: nothing typed.
+  expect(await readPicked('  \n', { multiple: true, cwd: dir })).toEqual({ ok: false, why: 'Type the path of a file first.' });
+});

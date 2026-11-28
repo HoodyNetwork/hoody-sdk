@@ -5,11 +5,12 @@
 // link switch is off there and says why.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, within } from '@app/testing';
+import { act, cleanup, render, screen, within } from '@app/testing';
+const cleanupNow = cleanup;
 import { answers, bootFixtureCore, CoreQueryProvider, fixtureSession, reply } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
-import { createBotFlow, registerTargets, ROUTES, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
+import { createBotFlow, registerTargets, ROUTES, type BotRow, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
 import { NewBotDrawer } from './parts/NewBotDrawer';
 import strings from './strings.en.json';
 
@@ -24,10 +25,10 @@ const create = {
 } as unknown as Change<NewBotResult, NewBotVars>;
 const TOKEN_ALL = fixtureSession({ kind: 'token', caps: ['computers.read', 'projects.read'], realm: 'all' });
 
-async function mount() {
+async function mount(bots: BotRow[] = []) {
   h.create = create;
   registerTargets([{ id: atlas.id, project_id: 'p-1', server_name: atlas.server }]);
-  const ui = <NewBotDrawer open onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
+  const ui = <NewBotDrawer open onClose={() => undefined} computers={[atlas]} realms={[]} bots={bots} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
   const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
   await act(async () => {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
@@ -83,5 +84,71 @@ describe('New Bot: a token session pinned to All realms', () => {
     const r = await createBotFlow({ name: 'Support', computerId: 'c1', model: '', instructions: '', withLink: false, label: '', yolo: true });
     expect(sent).toEqual(['create']);
     expect(r).toMatchObject({ state: 'done', botKey: 'c1~global~support' });
+  });
+});
+
+describe('New Bot: a taken name is one of the same realm', () => {
+  const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
+  const R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
+  const row = (realm: string): BotRow => ({ key: `c1~${realm}~ops`, id: 'ops', computerId: 'c1', realm }) as unknown as BotRow;
+  const typeName = async (d: HTMLElement) => {
+    const { userEvent } = await import('@app/testing');
+    const field = within(d).getByRole('textbox', { name: strings['newBot.name'] });
+    await userEvent.clear(field);
+    await userEvent.type(field, 'ops');
+  };
+  it('a Bot of that name in another realm of the computer does not take it', async () => {
+    bootFixtureCore({ realm: R1 });
+    const { d } = await mount([row(R2), row('global')]);
+    await typeName(d);
+    expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
+  });
+  it('one in the same realm does', async () => {
+    bootFixtureCore({ realm: R1 });
+    const { d } = await mount([row(R1)]);
+    await typeName(d);
+    expect(within(d).getByText(strings['newBot.name.taken'])).toBeInTheDocument();
+  });
+  it('All realms makes a Global Bot: a Global one of that name takes it, a realm one does not', async () => {
+    bootFixtureCore({ realm: 'all' });
+    const { d } = await mount([row(R1)]);
+    await typeName(d);
+    expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
+    cleanupNow();
+    const again = await mount([row('global')]);
+    await typeName(again.d);
+    expect(within(again.d).getByText(strings['newBot.name.taken'])).toBeInTheDocument();
+  });
+});
+
+// The name the form suggests (on opening, and Suggest another) is never one the computer and realm
+// the Bot goes in already hold; one taken only in another realm is still offered.
+describe('New Bot: the suggested name avoids the names taken where the Bot goes', () => {
+  const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
+  const R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
+  const FIRST = 'quiet-amber-otter'; // suggestName(() => 0)
+  const row = (realm: string): BotRow => ({ key: `c1~${realm}~${FIRST}`, id: FIRST, computerId: 'c1', realm }) as unknown as BotRow;
+  const nameOf = (d: HTMLElement) => (within(d).getByRole('textbox', { name: strings['newBot.name'] }) as HTMLInputElement).value;
+  it('taken in the same realm: another name is offered, and the form does not refuse it', async () => {
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      bootFixtureCore({ realm: R1 });
+      const { d } = await mount([row(R1)]);
+      expect(nameOf(d)).not.toBe(FIRST);
+      expect(nameOf(d)).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+      expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
+    } finally {
+      rnd.mockRestore();
+    }
+  });
+  it('taken only in another realm: the name is free here and is offered', async () => {
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      bootFixtureCore({ realm: R1 });
+      const { d } = await mount([row(R2), row('global')]);
+      expect(nameOf(d)).toBe(FIRST);
+    } finally {
+      rnd.mockRestore();
+    }
   });
 });

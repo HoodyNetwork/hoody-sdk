@@ -91,6 +91,24 @@ describe('cards presentation', () => {
     expect(cards()[0]!.tabIndex).toBe(0);
   });
 
+  it('right to left, the arrows still name sides of the screen: the next card is on the left', () => {
+    // The direction is the computed one (jsdom does not derive it from `dir`, so the style says it).
+    document.documentElement.style.direction = 'rtl';
+    try {
+      render(<DataTable label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation="cards" />);
+      const [a, b] = cards();
+      a!.focus();
+      fireEvent.keyDown(a!, { key: 'ArrowRight' });
+      expect(cards()[0]!.tabIndex).toBe(0);
+      fireEvent.keyDown(a!, { key: 'ArrowLeft' });
+      expect(document.activeElement === b || b!.tabIndex === 0).toBe(true);
+      fireEvent.keyDown(b!, { key: 'ArrowRight' });
+      expect(cards()[0]!.tabIndex).toBe(0);
+    } finally {
+      document.documentElement.style.direction = '';
+    }
+  });
+
   it('shows a checkbox on each card while picks are made', () => {
     render(<DataTable label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation="cards" selectable selectedIds={new Set(['b'])} onSelectionChange={() => undefined} />);
     for (const r of cards()) expect(within(r).getByRole('checkbox')).toBeTruthy();

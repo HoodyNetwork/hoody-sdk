@@ -1,4 +1,4 @@
-// C9: the changes that may have gone through stay locked under the lock and key the table declares: a second
+// The changes that may have gone through stay locked under the lock and key the table declares: a second
 // press (new name, new command, another remount) sends nothing; another computer or project is not held.
 import { bootFixtureCore, useLockedChange } from '@core';
 import { act, renderHook } from '@testing-library/react';
@@ -54,7 +54,7 @@ describe('computers: an unknown change is not sent again', () => {
     expect(computersTable.changes!.retrySetup!.lock).toBe('setup.retry');
     expect(computersTable.changes!.redeem!.lock).toBe('invite.redeem');
   });
-  // The account has one setup-retry minute, taken through core's claimRetryMinute (core's retrySetup, Home's retry).
+  // The account has one setup-retry minute, taken through core's claimRetryMinute (this page's retry and Home's).
   // This page shows no retry, so it must not offer a send that skips that minute.
   it('offers no setup retry of its own, which would skip the account retry minute', async () => {
     expect(Object.keys(await import('./data'))).not.toContain('useRetrySetup');

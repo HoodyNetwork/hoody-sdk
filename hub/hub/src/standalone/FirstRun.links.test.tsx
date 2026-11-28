@@ -2,7 +2,7 @@
 // when an address fails it, no link is drawn. Covers the frame's "Open in a new tab", the memory card's
 // "Open <site>" and the device waiting card's "Open <site>" (the device-off band's link has its own test in
 // FirstRun.providers.test.tsx).
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Origin from '@core/origin';
 import type * as Session from '@core/session';
@@ -10,6 +10,7 @@ import type * as SignIn from '@core/signin';
 import type { HubConfigRead } from '@core/origin';
 import type { DeviceState } from './device';
 import { HUB_FILE_BUILD } from './build';
+import { signInCard } from './testCard';
 
 const ORIGIN = 'https://api.example.test:8443';
 const m = vi.hoisted(() => ({ framed: false, read: vi.fn(), config: vi.fn(), device: vi.fn(), set: vi.fn() }));
@@ -37,6 +38,9 @@ afterEach(() => {
 
 const setHref = (href: string) => { Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, href } }); };
 
+// The card's own links: the Hoody bar under it holds fixed https addresses on every screen (Card.test.tsx).
+const cardLinks = () => within(signInCard()).queryAllByRole('link');
+
 describe('links on the sign-in page pass the webAddress gate', () => {
   it('the frame card: "Open in a new tab" only for an http(s) page address', () => {
     m.framed = true;
@@ -49,7 +53,7 @@ describe('links on the sign-in page pass the webAddress gate', () => {
       setHref(bad);
       render(<FirstRun start={start} />);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Open this page on its own');
-      expect(screen.queryByRole('link')).toBeNull();
+      expect(cardLinks()).toHaveLength(0);
       cleanup();
     }
   });
@@ -59,7 +63,7 @@ describe('links on the sign-in page pass the webAddress gate', () => {
     expect(screen.getByRole('link', { name: /^Open / })).toHaveAttribute('href', `${ORIGIN}/auth/home`);
     cleanup();
     render(<FirstRun start={{ kind: 'first-run', step: 'blocked', why: 'memory', choice: { origin: 'javascript:alert(1)//', asked: 'default' } }} />);
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(cardLinks()).toHaveLength(0);
   });
 
   it('the device waiting card: "Open <site>" only for an http(s) approval address; the code still shows', async () => {
@@ -73,7 +77,7 @@ describe('links on the sign-in page pass the webAddress gate', () => {
       await act(async () => { onState({ kind: 'waiting', userCode: 'ABCD-EFGH', verifyUrl, expiresAt: Date.now() + 15 * 60_000 }); });
       expect(screen.getByText('ABCD-EFGH')).toBeInTheDocument();
       if (drawn) expect(screen.getByRole('link', { name: /^Open / })).toHaveAttribute('href', verifyUrl);
-      else expect(screen.queryByRole('link')).toBeNull();
+      else expect(cardLinks()).toHaveLength(0);
       cleanup();
     }
   });

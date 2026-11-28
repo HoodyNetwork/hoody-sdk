@@ -49,7 +49,9 @@
 
 /* A kit Section never adds its outer margin to its parent's gap. Sections that follow each other are one
    --gap-between-sections apart (anatomy.module.css); as direct children of a Stack the Stack's gap is part of that
-   step, so the Section's margin is only what is left of it (nothing when the gap is already as large). */
-.stack > :global([data-hub-section='']) + :global([data-hub-section='']) {
+   step, so the Section's margin is only what is left of it (nothing when the gap is already as large). A Section's
+   mark is the bare attribute, a SubSection's says sub: the :where keeps the rule's weight at one class and two marks. */
+/* stylelint-disable-next-line selector-attribute-quotes -- Stack.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.stack > [data-hub-section]:where(:not([data-hub-section=sub])) + [data-hub-section]:where(:not([data-hub-section=sub])) {
   margin-block-start: max(0px, calc(var(--gap-between-sections) - var(--form-gap, 0px)));
 }

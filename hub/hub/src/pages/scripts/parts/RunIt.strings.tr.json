@@ -1,0 +1,20 @@
+{
+  "run.title": "Terminalden çalıştırın",
+  "run.lede": "Bu betiği hoody CLI veya curl ile çağırın.",
+  "run.code": "Betiği çağıran komutlar",
+  "run.key": "Bu betiğin bir anahtarı var. Komutu çalıştırmadan önce <your key> yerine kendi anahtarınızı yazın. Hub anahtarınızı hiçbir zaman göstermez.",
+  "run.note.folder": "hoody CLI yalnızca 1 numaralı klasördeki betiklere erişebilir. Bu betik için curl komutu gösterilir.",
+  "run.note.typed": "Bu betiğin kendi seçenekleri var. CLI komutunu görmek için hoody exec --help komutunu çalıştırın.",
+  "run.note.typedKeyed": "hoody CLI, kendi seçenekleri olan bir betiğe henüz anahtar gönderemiyor. curl komutunu kullanın.",
+  "run.note.unknownKeyed": "Hub, hoody CLI'nin bu betiğin anahtarını gönderip gönderemediğini belirleyemiyor. curl komutunu kullanın.",
+  "run.note.noName": "hoody CLI'de bu adrese karşılık gelen komut yok. curl komutunu kullanın.",
+  "run.note.clash": "Başka bir betiğin adresi de aynı hoody CLI komutuna karşılık geliyor. Komut o betiği çağırabilir. curl komutunu kullanın.",
+  "run.cliCheck": "Hub, hoody CLI'nin erişebildiği tüm betikleri göremiyor. Bu komutu kullanmadan önce hoody exec --help çıktısında komut adının doğru betiğe karşılık geldiğini doğrulayın.",
+  "run.fill": "Bu adreste doldurulacak alanlar var. Komutu çalıştırmadan önce her <name> yerine bir değer yazın.",
+  "run.test": "Terminalde test et",
+  "run.testOpens": "{{computer}} üzerinde yeni bir terminal açar. Yukarıdan bir komut kopyalayıp terminale yapıştırın ve Enter tuşuna basın.",
+  "run.off": "{{computer}} çalışmıyor.",
+  "run.noTerminal": "{{computer}} için terminal adresi burada bilinmiyor.",
+  "run.note.unroutable": "Bu betiğin dosya adı adreste kullanılamayan karakterler içeriyor. Betik adresiyle çağrılamaz.",
+  "run.note.unserved": "Bu dosyanın kendine ait bir adresi yok, bu yüzden hiçbir şey onu adres üzerinden çağıramaz."
+}

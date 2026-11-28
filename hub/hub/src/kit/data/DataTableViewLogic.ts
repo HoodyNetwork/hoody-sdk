@@ -2,6 +2,8 @@
 // how each piece is written in the URL. No React here, so every rule has a unit test
 // (DataTableViewLogic.test.ts). Pages never call these directly; useDataView does.
 
+import { compareNatural } from '../lang';
+
 // ── Text ──────────────────────────────────────────────────────────────────────────────
 
 /** Case- and accent-insensitive form of a text: "Ünïcode Café" → "unicode cafe". */
@@ -69,17 +71,21 @@ export function passesFilter(rowValue: string | number | readonly (string | numb
 /** A value compareValues can order. */
 export type SortValue =string | number | boolean | Date | null | undefined;
 
-const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+/** A value that has nothing to order by: none, empty text, a number that is NaN, an invalid Date. One rule for
+ * compareValues and sortRows, so empty values sort last whichever the direction. */
+export function isEmptySortValue(v: SortValue): boolean {
+  return v === null || v === undefined || v === '' || (typeof v === 'number' && Number.isNaN(v)) || (v instanceof Date && Number.isNaN(v.getTime()));
+}
 
-/** Natural order: numbers by value, text by locale with numeric parts ("web-2" < "web-10"),
+/** Natural order: numbers by value, text in the Hub's language with numeric parts ("web-2" < "web-10", compareNatural),
  * empty values always last whichever the direction. */
 export function compareValues(a: SortValue, b: SortValue): number {
-  const empty = (v: SortValue) => v === null || v === undefined || v === '' || (typeof v === 'number' && Number.isNaN(v));
+  const empty = isEmptySortValue;
   if (empty(a) || empty(b)) return empty(a) === empty(b) ? 0 : empty(a) ? 1 : -1;
   const na = a instanceof Date ? a.getTime() : typeof a === 'boolean' ? Number(a) : a;
   const nb = b instanceof Date ? b.getTime() : typeof b === 'boolean' ? Number(b) : b;
   if (typeof na === 'number' && typeof nb === 'number') return na - nb;
-  return collator.compare(String(na), String(nb));
+  return compareNatural(String(na), String(nb));
 }
 
 /** Stable sort by one key; descending flips the order but keeps empty values last. */
@@ -88,8 +94,8 @@ export function sortRows<T>(rows: readonly T[], value: ((row: T) => SortValue) |
   return rows
     .map((row, i) => ({ row, i, v: value(row) }))
     .sort((x, y) => {
-      const emptyX = x.v === null || x.v === undefined || x.v === '';
-      const emptyY = y.v === null || y.v === undefined || y.v === '';
+      const emptyX = isEmptySortValue(x.v);
+      const emptyY = isEmptySortValue(y.v);
       if (emptyX !== emptyY) return emptyX ? 1 : -1;
       const c = compareValues(x.v, y.v);
       return (desc ? -c : c) || x.i - y.i;

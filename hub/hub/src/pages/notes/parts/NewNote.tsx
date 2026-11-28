@@ -1,4 +1,4 @@
-// The New note dialog: a title, Create, and the C9 answer inside the dialog where the action was. A note proven to
+// The New note dialog: a title, Create, and the unknown-outcome answer inside the dialog where the action was. A note proven to
 // exist (created, or found by Check again) ends the dialog: the page opens that note (onCreated); there is no
 // "created" screen. Closing and opening belong to THIS dialog while it is on screen: an answer that comes after it
 // went (a Check again pressed on its toast, a create answered after the page was left) only has the notes read again,
@@ -30,17 +30,18 @@ export interface NewNoteProps {
   sendingOut?: boolean;
   onClose: () => void;
   /** `note` is proven to exist (the create answered created, or Check again read it back) and this dialog is still
-   *  the one on screen: the page reads the computer's notes again, closes this dialog and opens the note. Never called
+   *  the one on screen: the page reads the computer's notes again, closes this dialog and opens the note, as `userId` (the
+   *  person's id in the notebook the note went to: a recovered hold's own, never the current notebook's). Never called
    *  for an unknown outcome, and never once this dialog has gone. */
-  onCreated: (note: SentNote) => void;
+  onCreated: (note: SentNote, userId: string) => void;
   /** A note was proven to exist after this dialog had gone: read the computer's notes again, nothing else. */
   onAdded: () => void;
   /** Takes the computer's hold for a new note before its send (true once the store keeps it); false: not sent. The
    *  hold is written before the send, so no way of leaving loses it. */
-  onClaim: (sent: SentNote) => Promise<boolean>;
+  onClaim: (sent: HeldNote) => Promise<boolean>;
   /** Moves this create's hold from `from` to a new id (the first was taken): true once the store keeps it; false: the
    *  new id is not sent. */
-  onMove: (from: string, sent: SentNote) => Promise<boolean>;
+  onMove: (from: string, sent: HeldNote) => Promise<boolean>;
   /** This dialog's send of `note` answered unknown: its record stops saying sending; it stays held. */
   onAnswered: (note: string) => void;
   /** This dialog's own create of `note` answered (created, definitely not sent, refused): its hold goes, only while it
@@ -56,8 +57,9 @@ type Phase =
   | { k: 'sending' }
   | { k: 'checking'; sent: SentNote }
   | { k: 'result'; r: Exclude<CreateResult, { kind: 'created' }> }
-  | { k: 'done'; sent: SentNote }
-  | { k: 'unsure'; sent: SentNote }
+  | { k: 'done'; sent: SentNote; uid: string }
+  // `blind`: Check again could not read (a held create kept without the notebook it went to).
+  | { k: 'unsure'; sent: SentNote; blind?: boolean }
   | { k: 'notClaimed' };
 
 export function NewNote({ api, computer, me, place, held = null, sendingOut = false, onClose, onCreated, onAdded, onClaim, onMove, onAnswered, onSettle, onRelease }: NewNoteProps) {
@@ -68,6 +70,24 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   // The held record now, for answers that come after a render (Check again's).
   const heldRef = useRef(held);
   heldRef.current = held;
+  // This dialog's own create whose answer is unknown (sent to me.notebookId). Shown held even when the store does not keep
+  // it; it goes only when Check again proves it or the person stops tracking it here.
+  const [mine, setMine] = useState<SentNote | null>(null);
+  const mineRef = useRef(mine);
+  mineRef.current = mine;
+  // Whether the store took this dialog's unknown create: its claim (or move) was confirmed, which is the store saying
+  // it holds that note. A create the store kept follows the store: once its hold goes (Check again or Stop tracking in
+  // another tab or on the Board), it is no longer shown held here, whether or not this dialog drew that hold in between
+  // (one let go before the unknown answer was drawn would otherwise stay locked here for good). One the store never
+  // kept stays shown.
+  const mineStored = useRef(false);
+  useEffect(() => {
+    if (!mine || !mineStored.current) return;
+    if (held?.id === mine.id) return;
+    mineStored.current = false;
+    setMine(null);
+    setPhase((p) => (p.k === 'checking' || p.k === 'sending' || p.k === 'done' ? p : { k: 'idle' }));
+  }, [held, mine]);
   // On screen: false once this dialog has gone (closed, the page left). Answers that come later check it.
   const here = useRef(false);
   useEffect(() => {
@@ -75,8 +95,8 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
     return () => { here.current = false; };
   }, []);
   // A proven note: on screen, the dialog draws itself settled first (done), then hands over to the page, once.
-  const proven = (sent: SentNote) => {
-    if (here.current) setPhase({ k: 'done', sent });
+  const proven = (sent: SentNote, uid: string) => {
+    if (here.current) setPhase({ k: 'done', sent, uid });
     else onAdded();
   };
   const created = useRef(onCreated);
@@ -85,7 +105,7 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   useEffect(() => {
     if (phase.k !== 'done' || handed.current) return;
     handed.current = true;
-    created.current(phase.sent);
+    created.current(phase.sent, phase.uid);
   }, [phase]);
 
   const create = async () => {
@@ -101,7 +121,10 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
     // (the id was taken) by moving the hold to it.
     const holdBeforeSend = async (sent: SentNote): Promise<boolean> => {
       if (sent.id === cur) return true;
-      const kept = cur !== undefined ? await onMove(cur, sent) : await onClaim(sent);
+      // The hold carries the notebook this create goes to, so Check again reads there whatever the computer says later.
+      // And the person's id there, so a recovered note opens with it.
+      const held: HeldNote = { ...sent, nb: me.notebookId, uid: me.userId };
+      const kept = cur !== undefined ? await onMove(cur, held) : await onClaim(held);
       if (kept) { cur = sent.id; return true; }
       refused = true;
       // A new id is let go, only while it is this create's (a write kept but not confirmed in time), never a hold
@@ -114,22 +137,41 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
       if (r.kind === 'unknown') onAnswered(cur);
       else onSettle(cur);
     }
-    if (r.kind === 'created') return proven(r.sent);
+    if (r.kind === 'created') return proven(r.sent, me.userId);
+    if (r.kind === 'unknown') {
+      // The store confirmed holding this very note (the last claim or move kept): only then does it follow the store.
+      mineStored.current = cur === r.sent.id;
+      setMine(r.sent);
+    }
     setPhase(r.kind === 'notSent' && refused ? { k: 'notClaimed' } : { k: 'result', r });
   };
   const check = async (sent: SentNote): Promise<boolean> => {
     if (phase.k === 'sending' || phase.k === 'checking') return false;
+    // A check of the store's hold reads the notebook that hold went to; one of this dialog's own unknown create, the
+    // notebook it sent to. A hold kept without its notebook has no known destination: nothing is read (it stays held).
+    const stored = heldRef.current?.id === sent.id;
+    const own = !stored && mineRef.current?.id === sent.id;
+    const nb = stored ? heldRef.current?.nb : own ? me.notebookId : undefined;
+    // The person's id in that notebook, to open the note with: a hold kept without it is not opened by a guess. One kept
+    // with its notebook only (written before holds kept the id) takes the id Notes gives for that same notebook now.
+    const uid = stored ? (heldRef.current?.uid ?? (nb !== undefined && nb === me.notebookId ? me.userId : undefined)) : own ? me.userId : undefined;
+    if (nb === undefined || uid === undefined) {
+      setPhase({ k: 'unsure', sent, blind: true });
+      return false;
+    }
     setPhase({ k: 'checking', sent });
-    const m = await checkNote(api, computer, me.notebookId, sent);
-    // The store no longer holds this note (stopped or replaced elsewhere): the answer is dropped.
+    const m = await checkNote(api, computer, nb, sent);
+    // The store no longer holds this note (stopped or replaced elsewhere): the answer is dropped. A check begun on the
+    // store's hold needs that same hold still there; one of this dialog's own unkept create, no other hold in its place.
     const h = heldRef.current;
-    if (h && h.id !== sent.id) {
+    if (stored ? h?.id !== sent.id : h && h.id !== sent.id) {
       setPhase({ k: 'idle' });
       return false;
     }
     if (m === 'matching') {
       onRelease(sent.id);
-      proven(sent);
+      if (mineRef.current?.id === sent.id) setMine(null);
+      proven(sent, uid);
       return true;
     }
     setPhase({ k: 'unsure', sent });
@@ -150,19 +192,20 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
     // Only the note the warning was opened for, while the store still holds it (a hold put in its place since stays).
     if (note === null || sendingOut || (held && held.id !== note)) return;
     onRelease(note);
+    if (mine?.id === note) setMine(null);
     setTitle(sentOf?.name ?? held?.name ?? title);
     setPhase({ k: 'idle' });
   };
 
-  // The create shown held: the store's record now (sent here, on the Board or in another tab); an unknown answer the
-  // store did not keep is still shown (C9). While this dialog sends, none.
-  const unknownSent = phase.k === 'result' && phase.r.kind === 'unknown' ? phase.r.sent : null;
-  const sentOf = phase.k === 'sending' || phase.k === 'done' ? null : held ?? unknownSent;
-  // The title can be typed while nothing is out: before a send, after one that definitely did not apply, or not kept.
-  const editable = phase.k === 'idle' || phase.k === 'notClaimed' || (phase.k === 'result' && phase.r.kind !== 'unknown');
+  // The create shown held: the store's record now (sent here, on the Board or in another tab); an unknown answer of this
+  // dialog the store did not keep is still shown. While this dialog sends, none.
+  const sentOf = phase.k === 'sending' || phase.k === 'done' ? null : held ?? mine;
+  // The title can be typed while nothing is out or held: before a send, after one that definitely did not apply or was
+  // not kept, and once a hold this dialog showed was let go elsewhere (its Check again or Stop tracking there).
+  const editable = !sentOf && phase.k !== 'sending' && phase.k !== 'checking' && phase.k !== 'done';
 
   let outcome: { kind: 'pending' | 'failed' | 'not_sent'; message: string } | undefined;
-  if (sentOf) outcome = { kind: 'pending', message: t(sendingOut ? 'new.sendingOut' : phase.k === 'unsure' && phase.sent.id === sentOf.id ? 'new.unsure' : 'new.pending') };
+  if (sentOf) outcome = { kind: 'pending', message: t(sendingOut ? 'new.sendingOut' : phase.k === 'unsure' && phase.sent.id === sentOf.id ? (phase.blind ? 'new.cantCheck' : 'new.unsure') : 'new.pending') };
   else if (phase.k === 'notClaimed') outcome = { kind: 'not_sent', message: t('new.notClaimed') };
   else if (phase.k === 'result') {
     const r = phase.r;

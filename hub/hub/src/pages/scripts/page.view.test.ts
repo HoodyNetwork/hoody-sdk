@@ -74,7 +74,7 @@ describe('a row run whose outcome is not known', () => {
     await vi.waitFor(() => expect(shown).toHaveLength(2));
     expect(shown[1]).toMatchObject({ tone: 'error', title: strings['run.failed'] });
   });
-  it('Try again runs on the computer the run was pressed for, even after a switch to another computer (C9)', async () => {
+  it('Try again runs on the computer the run was pressed for, even after a switch to another computer', async () => {
     sentRuns.length = 0;
     await pressRun('triggerFailed');
     const atlas = sentRuns[0]?.target?.container.id;

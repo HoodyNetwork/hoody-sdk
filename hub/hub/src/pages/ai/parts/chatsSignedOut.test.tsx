@@ -2,7 +2,7 @@
 // restriction_unknown): the list's place holds the shared agent sign-in with its own button,
 // never the generic "This didn't load" (kit agent.ts: a signed-out agent is not an outage). Real core on the fixture
 // transport (fixtures.chats.ts `signedOut`). Replaced in '@core': the sign-in (signInAgent) and Check again's status read
-// (checkAgentLogin). Pinned (C9): a sign-in that may have gone through holds across the list
+// (checkAgentLogin). Pinned: a sign-in that may have gone through holds across the list
 // reading again and a scope switch, so the place never offers a second one.
 import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient } from '@core';
 import kitStrings from '@kit/strings.en.json';
@@ -93,7 +93,7 @@ async function held() {
   expect(screen.queryByRole('button', { name: signIn['signin.press'] })).toBeNull();
 }
 
-it('a sign-in whose answer was lost holds while the list reads again and across a scope switch: never a second sign-in (C9)', async () => {
+it('a sign-in whose answer was lost holds while the list reads again and across a scope switch: never a second sign-in', async () => {
   const user = userEvent.setup();
   await show(true);
   await user.click(await screen.findByRole('button', { name: signIn['signin.press'] }));

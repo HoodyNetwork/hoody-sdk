@@ -5,7 +5,7 @@
 ▌Bots                  │  Chief  ● Idle                                                   [Bot settings] [Details] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything ┌─────────────────────────────────────────────┐
  Demo                  │                                               │›    Copy address                            │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2   │     Open computer                           │█
+ Vault                 │  ▸ Activity    Link and keys    Chat apps 2 wa│     Open computer                           │█
                        │  ─────────────────────────────────────────────│     Logs                                    │█
 On atlas ▾             │                                               │─────────────────────────────────────────────│█
  Programs              │     I opened a task to read the deploy log. It│  ↻  Restart the conversation                │█
@@ -28,7 +28,7 @@ Account                │     The deploy failed because the build step ran out 
  + Rent servers        │     Understood. I will change the limit and ask before any restart.
  Guide                 │     19 days ago
  Support               │
-                       │     ! The model stopped the answer
+                       │     ! Answer stopped
                        │     The model provider stopped the answer. Earlier steps may have completed.
                        │     19 days ago
                        │     Advanced details

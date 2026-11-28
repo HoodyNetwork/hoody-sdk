@@ -2,7 +2,7 @@
 // URL-kept tab and FAQ question is in it, and the reader fails closed on anything it cannot read.
 import { describe, expect, it } from 'vitest';
 import { DEEP } from 'virtual:hub-search-index';
-import { checkHosts, HOSTS, pageFiles, readSrc, searchIndex, TAB_HOSTS, wordsOf } from '../../../scripts/search-index-gen';
+import { checkHosts, HOSTS, pageFiles, readSrc, searchIndex, searchIndexModule, TAB_HOSTS, wordsOf } from '../../../scripts/search-index-gen';
 import { prepare, search } from './match';
 
 const files = pageFiles();
@@ -105,8 +105,8 @@ describe('the deep index of the pages', () => {
     }
   });
 
-  it('stays small: the lazy chunk under 64 KB of text', () => {
-    expect(JSON.stringify(index).length).toBeLessThan(64 * 1024);
+  it('stays small: the lazy chunk under 80 KB of text (58 KB of places and words, 17 KB naming where each text comes from)', () => {
+    expect(searchIndexModule(index).length).toBeLessThan(80 * 1024);
   });
 });
 
@@ -124,7 +124,8 @@ describe('the reader fails closed', () => {
   const listed = { hosts: { 'pages/x/view.tsx': '/sub' }, tabHosts: { 'pages/x/view.tsx': { a: '' } } };
   const run = (extra: Record<string, string>, h: Parameters<typeof searchIndex>[2] = listed) => {
     const fake: Record<string, string> = { 'pages/x/page.ts': page, 'pages/x/strings.en.json': strings, ...extra };
-    return () => searchIndex(Object.keys(fake).filter((f) => !f.endsWith('.json')), (f) => fake[f], h);
+    // Where each text comes from (refs) is checked on the real index in deep.test.ts; these cases read the places.
+    return () => searchIndex(Object.keys(fake).filter((f) => !f.endsWith('.json')), (f) => fake[f], h).map(({ refs: _refs, ...e }) => e);
   };
   const settings = (rows: string) => `${head}<SettingsPage sections={[{ id: 'a', title: t('s.a'), content: <>${rows}</> }]} />`;
 

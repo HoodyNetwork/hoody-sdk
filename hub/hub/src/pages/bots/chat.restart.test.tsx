@@ -1,7 +1,7 @@
 // Vitest: "Restart and check": the Telegram privacy step's restart is a pause then a resume of
 // the app, two writes, never sent again. Each outcome says what is known: a refused pause changed nothing; an unanswered pause
 // may have gone in with no resume sent; a refused resume leaves the app known paused; an unanswered resume may or may not have
-// turned it back on (C9). It shares one lock with every change that writes the app's `enabled`. A paused app, or a Bot whose
+// turned it back on. It shares one lock with every change that writes the app's `enabled`. A paused app, or a Bot whose
 // own pause of every app is on or changing, keeps Open Settings: a restart would resume what was paused or not start the app.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

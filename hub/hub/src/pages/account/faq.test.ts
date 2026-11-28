@@ -78,7 +78,7 @@ describe('account pageFaq', () => {
     expect(strings['lock.limit']).toMatch(/^The lock doesn't encrypt your sign-in/);
   });
 
-  it('Check again and Stop tracking never call an unknown outcome done or failed (C9)', () => {
+  it('Check again and Stop tracking never call an unknown outcome done or failed', () => {
     const a = byId.checkAgain.a;
     expect(a).toContain('instead of calling it done or failed');
     expect(a).toContain("It doesn't undo the change or mark it as failed");

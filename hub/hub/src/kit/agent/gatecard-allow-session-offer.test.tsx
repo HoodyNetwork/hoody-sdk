@@ -12,14 +12,17 @@ import { DecidedLine, GateCard, type CardProps, type GateView } from './GateCard
 import { SessionView } from './SessionView';
 import type { ActiveSource, ConvSnapshot, ConversationSource, GateEntry } from './source';
 import strings from './Conversation.strings.en.json';
+import kit from '../strings.en.json';
 
 const confirm: GateView = { kind: 'confirm', risk: 'exec', tool: 'bash', params: { command: 'make' } };
 const question: GateView = { kind: 'question', risk: '', question: 'Which branch?', options: ['main'] };
 const props = (o: Partial<CardProps>): CardProps => ({
-  gate: confirm, pending: false, unknown: false, agentUrl: 'https://agent.example', typing: true,
+  gate: confirm, pending: false, unknown: false, typing: true,
   onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(), ...o,
 });
 const btn = (name: string | RegExp) => screen.queryByRole('button', { name });
+// Stop tracking asks the kit Stop question first; this is its yes.
+const stopYes = () => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
 const LOST_ALLOW = 'We lost the answer to your Allow. The approval is no longer waiting, which does not tell us what happened.';
 
 afterEach(() => { cleanup(); });
@@ -91,6 +94,8 @@ describe('GateCard: a decision whose gate vanished without evidence stays unknow
     fireEvent.click(btn(strings['agent.checkAgain'])!);
     expect(p.onCheck).toHaveBeenCalledTimes(1);
     fireEvent.click(btn(strings['agent.dismissDecision'])!);
+    expect(onDismiss).not.toHaveBeenCalled();
+    stopYes();
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(p.onDecide).not.toHaveBeenCalled();
     expect(p.onAnswer).not.toHaveBeenCalled();
@@ -114,6 +119,7 @@ describe('GateCard: a decision whose gate vanished without evidence stays unknow
     expect(screen.queryByText(strings['agent.continueInAgent'])).toBeNull();
     fireEvent.click(btn(strings['agent.checkAgain'])!);
     fireEvent.click(btn(strings['agent.dismissDecision'])!);
+    stopYes();
     expect(p.onCheck).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(btn(/Allow|Deny|Send answer/)).toBeNull();

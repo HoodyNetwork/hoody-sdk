@@ -2,7 +2,7 @@
  Bots                                        ▸ Use with your agent   + New Bot
  Every Bot on your running computers, and the page of each one.
  Bots             Working now    ! Need you    In chat apps
- 4                1              13            2
+ 16               1              13            2
  on 1 computer    Show           Show          Show
  / Search               Filters                4 Bots  ↻ Refresh  View options█
  i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots██

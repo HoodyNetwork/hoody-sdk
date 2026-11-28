@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "QR 코드에는 {{cols}} × {{rows}}칸이 필요해요. 이 창은 그보다 작아요.",
+  "qr.term.noRoomReason": "잘린 QR 코드는 스캔할 수 없어요. 터미널을 넓히거나 웹에서 여세요.",
+  "qr.term.noRoomSecret": "이 코드는 여기서만 표시되는 키를 담고 있어 웹에 표시할 수 없어요. 터미널을 넓히거나 키를 복사하세요.",
+  "qr.term.what": "QR 코드",
+  "qr.term.unreadable": "여기서는 QR 코드를 표시할 수 없어요. 아래 키를 앱에 직접 입력하세요."
+}

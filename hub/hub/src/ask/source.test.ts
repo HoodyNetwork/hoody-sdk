@@ -54,7 +54,7 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     // While an approval or a question waits, a queued message is read after the answer (it never declines what waits).
     expect((blocksOf([{ k: 'user', key: 'b', msg: user({ state: 'queued' }) }], { gate: true })[0] as { note?: unknown }).note).toEqual({ text: w('ask.queuedGate') });
     expect((blocksOf([{ k: 'user', key: 'b', msg: user({ state: 'sending' }) }], { gate: true })[0] as { note?: unknown }).note).toEqual({ text: w('ask.sending') });
-    // C9: a send of unknown outcome is never shown as sent or as failed.
+    // A send of unknown outcome is never shown as sent or as failed.
     expect(note('unknown')).toEqual({ text: w('ask.mayHave') });
     expect(note('notSent')).toEqual({ text: w('ask.notSent'), bad: true });
     expect(note('refused')).toEqual({ text: w('ask.refused'), bad: true });
@@ -64,7 +64,7 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect((blocksOf([{ k: 'user', key: 'b', msg: user({ text: '', pics: [{ id: ID, name: '' }] }) }])[0] as { note?: unknown }).note).toBeUndefined();
   });
 
-  it('a reply carries no usage counts: the snapshot lists them per turn (:2140,:2143)', () => {
+  it('a reply carries no usage counts: the snapshot lists them per turn', () => {
     const bare = blocksOf([{ k: 'reply', key: 'r0:0', text: 'done', streaming: false, cut: false, cost: 0.5, at: 1, final: true } as never])[0]!;
     expect('responses' in bare || 'responsesSkipped' in bare).toBe(false);
     // Turn 0 asked and answered with no text (no reply block); turn 1 replied. Both are in the snapshot's usage, each named by its own question.
@@ -193,7 +193,7 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect(blocksOf([{ k: 'error', key: 'e', code: '', retryAt: null }])).toEqual([{ k: 'line', key: 'e', text: w('ask.o.failed'), tone: 'bad' }]);
     // An outcome that could not be told carries Check again (recheck: a read of the conversation, never a send).
     expect(blocksOf([{ k: 'unsure', key: 'u' }])).toEqual([{ k: 'line', key: 'u', text: w('ask.o.unsure'), tone: 'info', recheck: true }]);
-    expect(blocksOf([{ k: 'hooks', key: 'h' }])).toEqual([{ k: 'line', key: 'h', text: w('ask.hooksBody'), tone: 'info', agentApp: w('ask.hooksOpenAgent') }]);
+    expect(blocksOf([{ k: 'hooks', key: 'h' }])).toEqual([{ k: 'line', key: 'h', text: w('ask.hooksBody'), tone: 'info' }]);
   });
 
   it('a failure no Retry helps links to the models page, where its next step is taken; other failures carry no link', () => {
@@ -278,7 +278,7 @@ describe('the running turn id', () => {
   });
 });
 
-describe('an unavailable conversation is never an empty, idle chat (C9)', () => {
+describe('an unavailable conversation is never an empty, idle chat', () => {
   const blocked = (key: string, tone: 'warn' | 'bad' | 'muted' = 'warn') => ({ phase: 'blocked' as const, blocked: { key, act: 'retry' as const, tone, agent: false } });
   const head = (o: Partial<Snapshot>) => convSnapshot(snap(o), HOST, 0);
   it('a failed first read, a stopped computer, a lost connection and a refusal: not reachable, explained first, never Idle or Running', () => {

@@ -2,7 +2,7 @@
 // The section head's action opens a drawer whose Explain and "Tell the Agent what you want" start a NEW
 // conversation through the kit's startAgentConversation, bound to this computer, with the rules as context:
 // the name, never the id. The panel's answer about the start is said once (sent / not sent / may have reached it),
-// never re-sent (C9, the kit's hold per computer). A plain summary from the rules stays in the section.
+// never re-sent (the kit's hold per computer). A plain summary from the rules stays in the section.
 import { answers, bootFixtureCore, queryClient, reply } from '@core';
 import { useAskDock, type AskDock } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
@@ -200,7 +200,7 @@ describe('Network > Firewall: the Agent', () => {
     expect(box).toHaveValue('block ping instead');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
-  it('C9: after "may have reached it", pressing again unchanged starts nothing; the reason is said; only a warned "Stop tracking" lifts it', async () => {
+  it('after "may have reached it", pressing again unchanged starts nothing; the reason is said; only a warned "Stop tracking" lifts it', async () => {
     boot();
     await openAsk();
     const box = await boxOf();
@@ -234,7 +234,7 @@ describe('Network > Firewall: the Agent', () => {
     await userEvent.click(send);
     expect(take()?.text).toMatch(/^open port 8080/);
   });
-  it('C9: a second press before the first start has any answer starts nothing', async () => {
+  it('a second press before the first start has any answer starts nothing', async () => {
     boot();
     await openAsk();
     await userEvent.click(explainB());
@@ -249,7 +249,7 @@ describe('Network > Firewall: the Agent', () => {
     expect(explainB()).toBeEnabled();
     expect(screen.queryByText(ask['aa.held'])).toBeNull();
   });
-  it('C9: two presses in the same tick make one start, and the pause holds when it answers unknown', async () => {
+  it('two presses in the same tick make one start, and the pause holds when it answers unknown', async () => {
     boot();
     await openAsk();
     const explain = explainB();
@@ -481,7 +481,7 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     // Showing borealis reads its (stale) list once; no timed re-read follows.
     expect(reads).toBeLessThanOrEqual(before + 1);
   });
-  it('C9: leaving a computer and coming back keeps its pause; another computer is not paused by it', async () => {
+  it('leaving a computer and coming back keeps its pause; another computer is not paused by it', async () => {
     const show = boot2(B);
     await screen.findByText('No SSH from there');
     show(C);
@@ -511,7 +511,7 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     act(() => d?.onStart?.('notSent'));
     expect(sendB()).toBeEnabled();
   });
-  it('C9: after switching back, the warned choice still shows and is the only way to ask again', async () => {
+  it('after switching back, the warned choice still shows and is the only way to ask again', async () => {
     const show = boot2(B);
     await screen.findByText('No SSH from there');
     show(C);

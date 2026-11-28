@@ -1,6 +1,6 @@
 // Vitest on the live ask hook (data.ts, useAiTurn) over core's real request path, a fake agent standing in for the network: an
 // ask belongs to the store, not to the hook instance that made it, so a press made again at its place (a view opened again, a
-// second press, another hook instance) continues it instead of sending another turn, whatever words the new press carries (C9).
+// second press, another hook instance) continues it instead of sending another turn, whatever words the new press carries.
 // The answer is taken by one claim; the warned close ends the ask the same way, whichever comes first.
 import { renderHook } from '@app/testing';
 import { dropScriptAsks, readScriptAsks } from '@core';

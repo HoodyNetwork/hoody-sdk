@@ -1,0 +1,7 @@
+{
+  "none": "sin enlaces",
+  "one": "1 enlace",
+  "many": "{{n}} enlaces",
+  "moreOne": "+1 enlace en la tabla",
+  "moreMany": "+{{n}} enlaces en la tabla"
+}

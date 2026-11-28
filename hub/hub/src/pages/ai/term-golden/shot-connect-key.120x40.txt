@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
  Home                  │   Chats   Agent┃ Connect an account
  Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  atlas › Models┃ Anthropic API key * (required)
+ Files                 │  atlas › Models┃ Google Gemini API key * (required)
  Bots                  │  Models & keys ┃ ┃
  Board                 │  atlas uses Hoo┃ Stored on atlas only. It is never shown again.
  Demo                  │                ┃

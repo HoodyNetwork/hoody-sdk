@@ -78,7 +78,7 @@ describe('the lower Plans sections', () => {
     expect(within(free).getByText('3 computers', { selector: 'dt' })).toBeVisible();
     expect(fact(free, strings['col.price'])).toHaveTextContent('$0 · no card · no trial period');
     const grow = fact(free, strings['plans.more.free.grow']).textContent ?? '';
-    expect(grow).toMatch(/^Small is \$\d+(\.\d\d)? a month; Medium is \$\d+(\.\d\d)? a month; Large is \$\d+(\.\d\d)? a month\. /);
+    expect(grow).toMatch(/^Small is from \$\d+(\.\d\d)? a month; Medium is from \$\d+(\.\d\d)? a month; Large is from \$\d+(\.\d\d)? a month\. /);
     expect(grow).toContain(strings['plans.more.free.growAi']);
     await userEvent.click(within(free).getByRole('button', { name: new RegExp(`^${strings['plans.more.free.how']}`) }));
     expect(await within(free).findByText(strings['plans.more.free.backupsBody'])).toBeVisible();
@@ -100,23 +100,27 @@ describe('the lower Plans sections', () => {
     expect(fact(await region(strings['plans.more.all.title']), strings['plans.more.all.plans'])).toHaveTextContent(/^Free · Bare metal$/);
   });
 
-  it('the hardware and trust sections say who runs it, and give the addresses as text to copy', async () => {
+  it('the hardware and trust sections say who runs it; help is the Support page, never an address to write to', async () => {
     await renderPage(page, { path: '/billing' });
     const infra = await region(strings['plans.more.infra.title']);
     expect(fact(infra, strings['plans.hardware'])).toHaveTextContent(strings['plans.more.infra.lede']);
     expect(fact(infra, strings['plans.more.infra.payment'])).toHaveTextContent(strings['plans.more.infra.paymentBody']);
     const trust = await region(strings['plans.more.trust.title']);
     expect(fact(trust, strings['plans.more.trust.encryption'])).toHaveTextContent(strings['plans.more.trust.encryptionBody']);
-    expect(fact(trust, strings['plans.more.trust.support'])).toHaveTextContent('support@hoody.com');
+    const help = within(fact(trust, strings['plans.more.trust.help'])).getByRole('link', { name: strings['plans.more.trust.helpLink'] });
+    expect(help.getAttribute('href')).toMatch(/\/support$/);
+    expect(help.getAttribute('target')).toBeNull();
+    expect(trust.textContent).not.toContain('support@hoody.com');
     expect(fact(trust, strings['plans.more.trust.billing'])).toHaveTextContent('billing@hoody.com');
     expect(trust.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
-  it('every link goes to a hoody.com page over https in a new tab: no story page, no sign-up link, no in-Hub buy link', async () => {
+  it('every link but Support goes to a hoody.com page over https in a new tab: no story page, no sign-up link, no in-Hub buy link', async () => {
     await renderPage(page, { path: '/billing' });
     await region(strings['plans.more.trust.title']);
     await userEvent.click(within(await region(strings['plans.more.free.title'])).getByRole('button', { name: new RegExp(`^${strings['plans.more.free.how']}`) }));
-    const links = lower().flatMap((el) => [...el.querySelectorAll('a')]);
+    // The one in-Hub link is Support (checked above); it buys nothing.
+    const links = lower().flatMap((el) => [...el.querySelectorAll('a')]).filter((a) => a.textContent !== strings['plans.more.trust.helpLink']);
     expect(links.length).toBeGreaterThanOrEqual(12);
     for (const a of links) {
       const href = a.getAttribute('href') ?? '';
@@ -128,11 +132,11 @@ describe('the lower Plans sections', () => {
     for (const want of ['https://hoody.com/infrastructure/', 'https://hoody.com/terms-of-service/', 'https://hoody.com/privacy-policy/', 'https://hoody.com/aup/', 'https://hoody.com/subprocessors/']) expect(hrefs).toContain(want);
   });
 
-  it('nothing here buys or sends: the only buttons are the folds and the two copy buttons', async () => {
+  it('nothing here buys or sends: the only buttons are the folds and the billing address copy button', async () => {
     await renderPage(page, { path: '/billing' });
     await region(strings['plans.more.trust.title']);
     const names = lower().flatMap((el) => within(el).queryAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? ''));
-    expect(names).toHaveLength(5);
+    expect(names).toHaveLength(4);
     for (const n of names) expect(n).not.toMatch(/^(Get|Choose|Buy|Upgrade|Pay|Rent|Reserve|Add funds|Browse|Start)/);
   });
 

@@ -7,7 +7,7 @@
 //   - A preview runs out after ten minutes: Copy is then off and Preview again is offered (nothing sent).
 //   - A copy is sent once. Its token is spent by that send (marked before the request goes, so a second press before any
 //     render sends nothing), so after any answer the next step is a new preview: a stale plan or a changed target wrote
-//     nothing; a lost answer, or a 200 that is not a whole receipt, may have written part or all (C9) and is never sent again.
+//     nothing; a lost answer, or a 200 that is not a whole receipt, may have written part or all and is never sent again.
 //   - Such an unknown copy keeps the target paths it may have written, and stays shown ("may have copied") until later
 //     previews of that computer have read every one of those paths with a known state (settleCopies). A preview that could
 //     not check them, read other files or only some of them keeps the rest unknown. A preview that fails says the target
@@ -103,7 +103,7 @@ function useEnds(at: CopyAt, t: T) {
   const toChoices = all.filter((c) => c.id !== here && c.id !== ends.from).map(choice);
   const source: Source = ends.from === here ? { kind: 'host' } : { kind: 'container', id: ends.from };
   const nameOf = (id: string | undefined) => (id ? all.find((c) => c.id === id)?.name ?? id : '');
-  // Listed computers win; with none to offer, a list still loading or not read is never "no other computer" (C9).
+  // Listed computers win; with none to offer, a list still loading or not read is never "no other computer".
   const toRead = toChoices.length ? undefined : shell.computersRead;
   return { ends, setEnds, fromChoices, toChoices, source, nameOf, toRead, retry: shell.retryComputers };
 }
@@ -251,11 +251,11 @@ function FooterOutcome({ note }: { note: Note | null }) {
   );
 }
 
-/** One unknown copy's line (C9 words only). */
+/** One unknown copy's line (unknown-outcome words only). */
 function UnknownLine({ c, name, t }: { c: CopyRecord; name: string; t: T }) {
   return (
     <Outcome
-      // noDetails: a lost or unreadable answer has no rejection to show; C9 words only.
+      // noDetails: a lost or unreadable answer has no rejection to show; unknown-outcome words only.
       variant="block"
       outcome={UNKNOWN}
       onCheck={() => copyStore.check(c.id)}

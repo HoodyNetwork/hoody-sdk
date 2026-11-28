@@ -12,7 +12,7 @@ On atlas ▾             │  ┌───────────────�
  Schedules             │  │                                                                                          │█
 ▌Scripts               │  │ Address                                                                                  │█
  Logs                  │  │ People and programs call your script at this address.                                    │█
- Tunnels               │  │ https://atlas-exec-1.hoody.example.test/weather ⧉ copy                                   │█
+ Tunnels               │  │ https://atlas-exec-1.cloud.example.test/weather ⧉ copy                                   │█
  Notes                 │  │ The exec-1 part is this computer's script program, where the script runs.                │█
  AI                    │  │                                                                                          │█
  VMs                   │  │ Computer  atlas                               Schedule  None                             │█
@@ -35,6 +35,6 @@ Account                │  └────────────────�
                        │  │ Public links                                                                             │
                        │  │ A link anyone can open, without signing in, that runs this script.       [+ Make a link] │
                        │  │ ▸ Who can open a public link?                                                            │
-                       │  │ atlas-1.hoody.example.test                               [■ on ] On ⧉ copy [Remove link] │
+                       │  │ atlas-1.cloud.example.test                               [■ on ] On ⧉ copy [Remove link] │
                        │  │ /weather                                                                                 │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

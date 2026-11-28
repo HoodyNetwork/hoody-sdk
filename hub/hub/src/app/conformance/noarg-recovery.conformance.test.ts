@@ -6,7 +6,7 @@
 // A static scan cannot see a receiver's type, so every page call of `.settle()` / `.dismiss()` with no arguments
 // must be listed in its page's conformance.allow.ts, either as noarg.allowed (its receiver is not a
 // core source/query hook: a locked.ts control, a page wrapper that names its variables, a page-local machine) or as
-// noarg.pending (a core hook still to migrate, with its owner). A new call that is in neither list fails this
+// noarg.pending (a core hook call on the pending list, with its owner). A new call that is in neither list fails this
 // test. A listed call that is gone (a page migrated) passes, so migrating a page needs no edit here; drop its line when
 // convenient.
 import { readdirSync, readFileSync, statSync } from 'node:fs';

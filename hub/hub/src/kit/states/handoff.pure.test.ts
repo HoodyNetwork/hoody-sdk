@@ -20,7 +20,7 @@ describe('handoff.pure', () => {
     const known = [{ id: c, name: 'atlas' }];
     expect(hubWebAddress('/files', 'https://hub.example.com', { realm: r, computer: c, realms }, PAGES, known)).toBe(`https://hub.example.com/auth/home?realm=${r}&computer=${c}#/files`);
     // The computer is a 24 lower-hex id or nothing.
-    for (const bad of ['hdy_reviewcanary', 'c_7-x', c.toUpperCase(), `${c}0`, c.slice(1)]) expect(placeQuery({ computer: bad }, [{ id: bad, name: 'x' }])).toBe('');
+    for (const bad of ['hdy_pastedcanary', 'c_7-x', c.toUpperCase(), `${c}0`, c.slice(1)]) expect(placeQuery({ computer: bad }, [{ id: bad, name: 'x' }])).toBe('');
     expect(hubWebAddress('/files', null, { realm: 'all', realms }, PAGES)).toBe('/auth/home?realm=all#/files');
     expect(placeQuery({ realm: 'ALL', computer: 'a&b=c', realms })).toBe('');
     expect(placeQuery({ realm: null, computer: null })).toBe('');
@@ -49,7 +49,7 @@ describe('handoff.pure', () => {
     expect(hasRepeatedKey('')).toBe(false);
   });
   test('only the path travels; every search value and fragment is dropped, whatever it holds', () => {
-    const canary = 'hdy_R9canaryQz7x4Lp9Tv';
+    const canary = 'hdy_K5canaryQz7x4Lp9Tv';
     for (const to of [`/files?path=${canary}`, `/keys?token=${canary}&tab=2`, `/vault#${canary}`, `/ai?a=1#b=${canary}`]) {
       const a = hubWebAddress(to, 'https://hub.example.com', { realm: 'all', computer: 'pc_9' }, PAGES);
       expect(a).not.toContain(canary);
@@ -61,7 +61,7 @@ describe('handoff.pure', () => {
     expect(handoffRoute('/computers/pc_9/files')).toBe('/computers/pc_9/files');
   });
   test('only a DECLARED page path travels; anything below it is dropped, whatever its shape', () => {
-    const canary = 'hdy_R9canaryQz7x4Lp9Tv';
+    const canary = 'hdy_K5canaryQz7x4Lp9Tv';
     // A sub-path is free text below the page's splat route (a folder key, an id, a pasted token): never carried.
     expect(declaredRoute(`/vault/${canary}`, PAGES)).toBe('/vault');
     expect(declaredRoute('/schedules/abcdefabcdefabcdefabcdef/history', PAGES)).toBe('/schedules');
@@ -84,7 +84,7 @@ describe('handoff.pure', () => {
   test('a Board extra travels only when it names a computer of the account\'s list, rebuilt from it', () => {
     const atlas = { id: 'c0a7150000000000000000a1', name: 'atlas' };
     const known = [atlas, { id: '0123456789abcdef01234567', name: 'beta' }];
-    const key = 'hdy_r9canaryqz7x4lp9tv';
+    const key = 'hdy_k5canaryqz7x4lp9tv';
     expect(pageRoute('/board/open/atlas.00a1/terminal-1', '/board', known)).toBe('/board/open/atlas.00a1/terminal-1');
     expect(pageRoute('/board/open/beta.4567/port-8080', '/board', known)).toBe('/board/open/beta.4567/port-8080');
     expect(pageRoute(`/board?add=terminal-new&cid=${atlas.id}`, '/board', known)).toBe(`/board?add=terminal-new&cid=${atlas.id}`);

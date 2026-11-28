@@ -27,7 +27,7 @@ Then `src/term/env/strict-probes.ts` answers library probes of browser globals (
 
 The fork is a series of patches over the OpenTUI 0.8.4 source (https://github.com/anomalyco/opentui, tag `v0.8.4`).
 The series is published in [`hub/vendor/opentui/patches/`](../../../vendor/opentui/patches/), beside the tarballs it
-builds, so a checkout can rebuild the engine ("Building the patched engine" below). No script runs those steps yet:
+builds, so a checkout can rebuild the engine ("Building the patched engine" below). No script runs those steps:
 see [not-built.md](not-built.md).
 
 | Patch | Packages | Adds |

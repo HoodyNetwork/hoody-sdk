@@ -57,7 +57,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 // The pairs: a naturally unscoped filing, then the route of the same lock filed under the realm.
 const PAIRS: ReadonlyArray<readonly [Kind, Kind]> = [['base', 'realm'], ['kit', 'agent']];
 
-describe(':521 a naturally unscoped hold is another route\'s change, never this realm route\'s across filing', () => {
+describe('a naturally unscoped hold is another route\'s change, never this realm route\'s across filing', () => {
   for (const [plain, scoped] of PAIRS) {
     it(`${plain} hold, then a ${scoped} press in the same tab: not pending, sent once, holdOf names nothing`, async () => {
       const g = await graph(); fail502(g);

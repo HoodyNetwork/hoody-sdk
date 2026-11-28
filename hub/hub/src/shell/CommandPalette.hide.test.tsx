@@ -256,8 +256,7 @@ describe('CommandPalette and a page searchHide', () => {
 });
 
 // The empty field's Commands section leaves out a command its page's searchHide names (a command that would open
-// nothing now: Turn on two-step sign-in while two-step is on), as typed results do. Before, the probes ran only from
-// the first typed letter and the empty list listed every command.
+// nothing now: Turn on two-step sign-in while two-step is on), as typed results do.
 describe('CommandPalette: the empty field and a page searchHide', () => {
   // jsdom does not run the field's autoFocus on a portal mount: put the caret there as the open does, so the arrow
   // keys reach the list (the typed cases get it from userEvent.type's click).

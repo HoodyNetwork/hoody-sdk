@@ -16,7 +16,8 @@ import { HoodyLoader } from './HoodyLoader';
 import { LOAD_CARD_MS, LoadScreen } from './LoadScreen';
 import { readFileSync } from 'node:fs';
 import { HOODY_MARK, HOODY_PARTS } from './HoodyLoader';
-import { BRAND_MARK_PATH, BRAND_WIDTH } from '../data/BrandMark';
+import { HUB_MARK_PATH, HUB_MARK_PARTS } from '../hubMark.pure';
+import { BRAND_MARK_PATH, BRAND_WIDTH, HOODY_32_MARK_PATH } from '../data/BrandMark';
 
 let term: TestTerm | null = null;
 afterEach(() => { term?.renderer.destroy(); term = null; });
@@ -49,15 +50,19 @@ test('load screen hands off: the reason is drawn, the stages never are', async (
 
 test('mark values: the siblings\' HOODY_MARK, HOODY_PARTS and LOAD_CARD_MS equal the web modules\'', () => {
   // Read as text: importing the web module here would resolve to this sibling.
+  // Both modules re-export the one geometry (kit/hubMark.pure.ts), so the sibling's values are the shared ones and the
+  // web module's source carries the same re-export.
   const web = readFileSync(new URL('./HoodyLoader.tsx', import.meta.url), 'utf8');
-  expect(web).toContain(`export const HOODY_MARK = '${HOODY_MARK}';`);
-  for (const d of HOODY_PARTS) expect(web).toContain(`'${d}',`);
+  expect(HOODY_MARK).toBe(HUB_MARK_PATH);
+  expect([...HOODY_PARTS]).toEqual([...HUB_MARK_PARTS]);
+  expect(web).toContain("export { HUB_MARK_PATH as HOODY_MARK, HUB_MARK_PARTS as HOODY_PARTS } from '../hubMark.pure';");
   expect(readFileSync(new URL('./LoadScreen.tsx', import.meta.url), 'utf8')).toContain(`export const LOAD_CARD_MS = ${LOAD_CARD_MS};`);
 });
 
-test('brand values: the sibling\'s BRAND_MARK_PATH and BRAND_WIDTH equal the web module\'s', () => {
+test('brand values: the sibling\'s BRAND_MARK_PATH, BRAND_WIDTH and HOODY_32_MARK_PATH equal the web module\'s', () => {
   // Read as text: importing the web module here would resolve to this sibling.
   const web = readFileSync(new URL('../data/BrandMark.tsx', import.meta.url), 'utf8');
   expect(web).toContain(`export const BRAND_MARK_PATH = '${BRAND_MARK_PATH}';`);
   expect(web).toContain(`export const BRAND_WIDTH = { mark: ${BRAND_WIDTH.mark}, hoody: ${BRAND_WIDTH.hoody}, hub: ${BRAND_WIDTH.hub} } as const;`);
+  expect(web).toContain(`export const HOODY_32_MARK_PATH = '${HOODY_32_MARK_PATH}';`);
 });

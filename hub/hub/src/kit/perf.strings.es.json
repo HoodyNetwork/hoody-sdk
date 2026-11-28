@@ -1,0 +1,8 @@
+{
+  "perf.label": "Modo de rendimiento",
+  "perf.help": "Desactiva las sombras, las animaciones y las transiciones en este navegador. Las páginas se muestran más rápido y nada se mueve por sí solo.",
+  "perf.on": "Modo de rendimiento activado",
+  "perf.off": "Modo de rendimiento desactivado",
+  "perf.undo": "Deshacer",
+  "perf.notKept": "Este navegador no puede guardar el ajuste, así que solo se mantiene hasta que recargues esta pestaña."
+}

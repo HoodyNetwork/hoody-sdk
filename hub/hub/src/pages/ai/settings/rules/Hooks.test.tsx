@@ -802,7 +802,9 @@ describe('hooks: no read releases a hold', () => {
     expect(lists().length).toBeGreaterThan(before);
     expect(heldChanges(HOOKS_LOCK, { realm: R1 })).toHaveLength(2);
     let stopped = false;
-    await act(async () => { stopped = await direct!.ch.stopWaiting(); });
+    // Stop tracking frees the hold its warning showed.
+    const shown = direct!.ch.held!;
+    await act(async () => { stopped = await direct!.ch.stopWaiting(shown); });
     await flush();
     expect(stopped).toBe(true);
     expect(heldChanges(HOOKS_LOCK, { realm: R1 })).toHaveLength(1);
@@ -819,6 +821,14 @@ const TRUST = trustStrings.confirm;
 const dialog = async () => within(await screen.findByRole('dialog', { name: trustStrings.title }));
 
 describe('hooks: trusting the hooks', () => {
+  it('the dialog shows the matcher as the review marked it: a tab in it is drawn as a mark, not as a gap', async () => {
+    hooks = [{ event: 'PreToolUse', matcher: 'Ba\tsh', command: './guard.sh', source: U }];
+    pending();
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: REVIEW }));
+    const d = await dialog();
+    expect(d.getByText('Before a tool runs (Ba⟨TAB⟩sh)')).toBeInTheDocument();
+  });
   it('offers Review and trust only while the agent holds the hooks', async () => {
     await show();
     await screen.findByText('Guard shell');
@@ -1006,7 +1016,7 @@ describe('hooks: trusting the hooks', () => {
   });
 });
 
-// The condition line spelled out here, not read from the strings file, so a run on the old code fails on the behaviour itself.
+// The condition line spelled out here, not read from the strings file, so a regression fails on the behaviour itself.
 const whenLine = (atoms: string): string => `Runs only when: ${atoms}`;
 // The read-only condition line of a Stop hook (call_when), plain text, and the words for one the page cannot show.
 describe('hook conditions on the list', () => {

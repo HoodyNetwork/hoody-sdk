@@ -22,7 +22,7 @@ Account                │  │ otherwise.                                      
  Referrals             │  │                                                                                           │
  Keys and tokens       │  │ ▾ Not loading?                                                                            │
  API                   │  │   Start the app on the laptop, check this computer's access                               │
- Notifications      26 │  │   settings, or press Refresh.                                                             │
+ Notifications      26 │  │   settings, or press Refresh in the list.                                                 │
  Account               │  │   Each cause, explained                                                                   │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  + Rent servers        │

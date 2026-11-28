@@ -201,10 +201,10 @@ beforeEach(() => {
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   files.listings = {
     '/': [dirE('home')], '/home': [dirE('ada')], '/home/ada': [dirE('projects')], '/home/ada/projects': [dirE('shop')],
-    [FOLDER]: [dirE('src'), fileE('notes.txt', 18), fileE('shot.png', PNG.length), fileE('huge.bin', 64 * 1024 * 1024), fileE('long.log', 200 * 1024)],
+    [FOLDER]: [dirE('src'), fileE('notes.txt', 18), fileE('shot.png', PNG.length), fileE('huge.bin', 64 * 1024 * 1024), fileE('long.log', 200 * 1024), fileE('blank.txt', 4)],
     [`${BETA}:/`]: [dirE('srv')], [`${BETA}:/srv`]: [fileE('app.log', 12), fileE('my notes.md', 9)],
   };
-  files.bytes = { [`${FOLDER}/notes.txt`]: utf8('line one\nline two\n'), [`${FOLDER}/shot.png`]: PNG, [`${BETA}:/srv/app.log`]: utf8('started ok\n') };
+  files.bytes = { [`${FOLDER}/blank.txt`]: utf8('  \n\n'), [`${FOLDER}/notes.txt`]: utf8('line one\nline two\n'), [`${FOLDER}/shot.png`]: PNG, [`${BETA}:/srv/app.log`]: utf8('started ok\n') };
   files.read = [];
   files.fresh = [];
   // eslint-disable-next-line no-restricted-globals -- the kit chooser keeps its recent places itself; each test starts with none
@@ -401,6 +401,36 @@ describe('From a computer…', () => {
     await pressAttach(d);
     await waitFor(() => expect(chips()).toHaveLength(2));
     expect(files.read.map((r) => r.computer)).toEqual([atlas.id, BETA]);
+  });
+
+  // The chooser keeps a recent file only once the composer took it: a file its own rules refuse (an empty text file) is
+  // not offered again as recent.
+  const recentFiles = () => {
+    // eslint-disable-next-line no-restricted-globals -- what the kit chooser kept on this device
+    const kept = JSON.parse(localStorage.getItem('hub.v3.pane.filechooser.ai-attach') ?? '{}') as { files?: { path: string }[] };
+    return (kept.files ?? []).map((x) => x.path);
+  };
+  it('of a mixed pick, only the files the composer took are kept as recent', async () => {
+    await open(fake());
+    const d = await choose('conv.add.computer');
+    await press(fileRow(d, 'notes.txt'));
+    await press(fileRow(d, 'blank.txt'));
+    await pressAttach(d);
+    await waitFor(() => expect(chips()).toHaveLength(1));
+    expect(chips()[0]!.textContent).toContain('notes.txt');
+    expect(files.read.map((r) => r.path)).toEqual([`${FOLDER}/notes.txt`, `${FOLDER}/blank.txt`]);
+    expect(recentFiles()).toEqual([`${FOLDER.slice(1)}/notes.txt`]);
+  });
+
+  it('a pick the composer refuses in full keeps no recent file', async () => {
+    await open(fake());
+    const d = await choose('conv.add.computer');
+    await press(fileRow(d, 'blank.txt'));
+    await pressAttach(d);
+    await waitFor(() => expect(files.read).toHaveLength(1));
+    await settle();
+    expect(chips()).toHaveLength(0);
+    expect(recentFiles()).toEqual([]);
   });
 
   it('a stopped computer is listed with the reason and cannot be opened', async () => {

@@ -118,10 +118,6 @@
   transform: rotate(90deg);
 }
 
-:dir(rtl) .foldToggle:not([data-open]) .foldChevron {
-  transform: scaleX(-1);
-}
-
 .row {
   display: flex;
   align-items: flex-start;

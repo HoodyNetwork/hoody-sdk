@@ -1,4 +1,4 @@
-// The person's Try again on a computer list not known (C9): its own read keeps the button on screen, busy (focus stays
+// The person's Try again on a computer list not known: its own read keeps the button on screen, busy (focus stays
 // on it), instead of the loading screen; any other read of the list shows loading. The attempt ends when its read is
 // seen ending, or when the retry's promise settles while no loading shows: a read that failed before any loading render
 // was seen. A promise settling while loading still shows leaves the end to that read (no flash of the loading screen).

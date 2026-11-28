@@ -130,9 +130,11 @@ export default [
   { name: 'copy-taken', state: 'copyTaken', path: TWO('/home/ada', '/tmp'), act: [
     ...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { waitFor: 'text=nothing is replaced' },
   ] },
-  { name: 'copy-not-made', state: 'transferNone', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=It wasn\'t copied' }] },
+  // Nothing at the destination yet proves nothing: the copy may still be running there, so it stays "may have gone through".
+  { name: 'copy-not-there-yet', state: 'transferNone', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=This may have gone through >> nth=0' }] },
   { name: 'copy-left-out', state: 'copyBecameFolder', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=had become a folder' }] },
-  { name: 'held-not-made', state: 'transferNoneFlaky', path: TWO('/home/ada', '/tmp'), act: [...roMenu('report.pdf'), { click: 'role=menuitem[name=/^Move to the other side/]' }, { click: 'role=dialog >> role=button[name="Move"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { click: 'role=button[name=/Check again/] >> nth=0' }, { waitFor: 'text=It wasn\'t moved' }] },
+  // The source still there proves no move: it may still be waiting on the computer, so Check again keeps it held.
+  { name: 'held-move-still-there', state: 'transferNoneFlaky', path: TWO('/home/ada', '/tmp'), act: [...roMenu('report.pdf'), { click: 'role=menuitem[name=/^Move to the other side/]' }, { click: 'role=dialog >> role=button[name="Move"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { click: 'role=button[name=/Check again/] >> nth=0' }, { waitFor: 'text=Moving report.pdf to /tmp/report.pdf may have gone through. >> nth=0' }] },
   { name: 'copy-held', state: 'transferLost', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { waitFor: 'text=Copying notes.txt to /tmp/notes.txt may have gone through. >> nth=0' }] },
   // A folder copy walks the folder first; a cut copy says what is missing. An older files program (no skipped
   // list) is not read at all.

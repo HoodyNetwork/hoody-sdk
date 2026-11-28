@@ -2,6 +2,11 @@
 // Download and Open computer are the same actions the row menu has; a note the frame cannot address (no https address for the
 // computer's Notes) says so and keeps the new-tab fallback. A note the list does not hold (`unlisted`: a copied link to an
 // older note) is addressed by its id alone: it reads "Note" until Notes shows its own title in the frame.
+// The frame may read this device's clipboard only when the platform says the note's computer's project (`projectId`,
+// the one `base` is built on) is the signed-in account's own (core useOwnProject: GET /projects/:pid, its owner is this
+// account); until that read answers no frame is drawn. Another account's project, a failed read, no account or no
+// project id: no clipboard-read (NoteFrame).
+import { useOwnProject } from '@core';
 import { Button, DetailHeader, EmptyState, ErrorState, formatRelative, useStrings, type MenuEntry } from '@kit';
 import { noteUrl } from '../logic';
 import strings from '../strings.en.json';
@@ -10,11 +15,13 @@ import { GroupNote } from './GroupNote';
 import { NoteFrame } from './NoteFrame';
 import s from './parts.module.css';
 
-/** `focusFrame`: a note made just now; its frame takes the focus when Notes has drawn it. */
-export function NoteDetail({ row, base, onOpenTab, menu, unlisted = false, focusFrame = false }: { row: Row; base: string | null; onOpenTab: () => void; menu: readonly MenuEntry[]; unlisted?: boolean; focusFrame?: boolean }) {
+/** `projectId`: the project of the note's computer, the one `base` (its Notes address) is built on.
+ *  `focusFrame`: a note made just now; its frame takes the focus when Notes has drawn it. */
+export function NoteDetail({ row, base, projectId, onOpenTab, menu, unlisted = false, focusFrame = false }: { row: Row; base: string | null; projectId: string; onOpenTab: () => void; menu: readonly MenuEntry[]; unlisted?: boolean; focusFrame?: boolean }) {
   const t = useStrings(strings);
   const embed = noteUrl(base, row.userId, row.note.id, true);
   const tab = noteUrl(base, row.userId, row.note.id);
+  const own = useOwnProject(projectId);
   // An unlisted note has no title here, except the one made just now (the title it was created with).
   const title = unlisted ? row.title || t('note.title') : row.title || '—';
   return (
@@ -34,7 +41,7 @@ export function NoteDetail({ row, base, onOpenTab, menu, unlisted = false, focus
         }
         menu={menu}
       />
-      {embed && tab ? <NoteFrame src={embed} title={title} tabUrl={tab} focus={focusFrame} /> : <EmptyState icon="notes" title={t(base ? 'note.cantShow' : 'action.noAddress')} {...(base ? {} : { body: t('note.noAddressBody') })} />}
+      {embed && tab ? <NoteFrame src={embed} title={title} tabUrl={tab} focus={focusFrame} own={own} /> : <EmptyState icon="notes" title={t(base ? 'note.cantShow' : 'action.noAddress')} {...(base ? {} : { body: t('note.noAddressBody') })} />}
     </div>
   );
 }

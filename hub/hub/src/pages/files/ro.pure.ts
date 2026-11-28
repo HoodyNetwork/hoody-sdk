@@ -42,6 +42,19 @@ export const THUMB_BYTES = 512 * 1024;
 /** Text previews read the first lines, at most this many bytes. */
 export const TEXT_LINES = 400;
 export const TEXT_BYTES = 256 * 1024;
+/** The lines a text preview asks: one past TEXT_LINES, so a file of exactly TEXT_LINES lines is known to end there. */
+export const TEXT_ASK = `1-${TEXT_LINES + 1}`;
+/** The lines shown, asked again on their own when the look-ahead line made TEXT_ASK too big to read. */
+export const TEXT_FIRST = `1-${TEXT_LINES}`;
+/** A text preview from the lines read (TEXT_ASK): at most TEXT_LINES of them, and `more` only when the file holds a
+ *  line past those (the extra line was answered). One trailing newline ends the last line, never starts another. */
+export function textPreview(text: string): { text: string; lines: number; more: boolean } {
+  const body = text.endsWith('\n') ? text.slice(0, -1) : text;
+  const all = body === '' ? [] : body.split('\n');
+  const more = all.length > TEXT_LINES;
+  const kept = more ? all.slice(0, TEXT_LINES) : all;
+  return { text: kept.join('\n'), lines: kept.length, more };
+}
 
 const IMAGE_EXT: ReadonlySet<string> = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'tif', 'tiff', 'avif', 'heic']);
 export type PreviewKind = 'image' | 'text';
@@ -76,6 +89,18 @@ export function escapeUnsafe(s: string): string {
     const n = ch.charCodeAt(0);
     return n < 0x100 ? `\\x${hex(n, 2)}` : `\\u${hex(n, 4)}`;
   });
+}
+/** A text preview from the bytes TEXT_ASK answered. The look-ahead line only says the file goes on: it is never read as
+ *  text, so a NUL (or anything else) in it never hides the lines before it. Null when the shown lines are not text. */
+export function textPreviewOf(b: Uint8Array): { text: string; lines: number; more: boolean } | null {
+  let end = -1;
+  for (let i = 0, n = 0; i < b.length; i++) if (b[i] === 0x0a && ++n === TEXT_LINES) { end = i; break; }
+  if (end >= 0 && end + 1 < b.length) {
+    const t = textOf(b.subarray(0, end + 1));
+    return t === null ? null : { ...textPreview(t), more: true };
+  }
+  const t = textOf(b);
+  return t === null ? null : textPreview(t);
 }
 export function textOf(b: Uint8Array): string | null {
   if (b.includes(0)) return null;

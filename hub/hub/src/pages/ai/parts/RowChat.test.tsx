@@ -1,7 +1,9 @@
 // RowChat: the ⋯ menu of a chat list row, Rename, Close and Delete. A row has no source: the agent is the judge. The attempt
 // records are the open chat's own (same key), every row goes to ITS OWN computer, and every completion names the identity
 // it was made for (attempts bind to their target).
-import { boot } from '@core/test/env';
+import { boot, OTHER, signIn, UID } from '@core/test/env';
+import { bump, capture, identity as coreIdentity, initCore, page as corePage, setIdentity, tokenRealm as coreTokenRealm } from '@core/ctx';
+import { readPage, tokenRealmOf } from '@core/session';
 import type { Target } from '@core';
 import type { Settled } from '@core/providers/types';
 import { ActionMenu, can, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
@@ -320,6 +322,58 @@ describe('a dialog that has not sent is bound to the list it opened in', () => {
   });
 });
 
+function showAccount(uid: string) {
+  signIn(uid, uid === UID ? 'sid0000000000001' : 'sid0000000000002');
+  const page = readPage();
+  initCore({ page, tokenRealm: tokenRealmOf(page) });
+  setIdentity({ id: uid, banned: false });
+  bump('account');
+}
+
+describe('an attempt belongs to the account that made it', () => {
+  // Core's account is module state: put back what the tests after these run under.
+  let before: { page: ReturnType<typeof corePage>; identity: ReturnType<typeof coreIdentity>; tokenRealm: string | null } | null = null;
+  beforeEach(() => { before = { page: corePage(), identity: coreIdentity(), tokenRealm: coreTokenRealm() }; });
+  afterEach(() => {
+    // eslint-disable-next-line no-restricted-globals -- the test signs two accounts in (signIn writes the session): the next test starts with none
+    localStorage.clear();
+    if (before) { initCore({ page: before.page, tokenRealm: before.tokenRealm }); setIdentity(before.identity); }
+    bump('account');
+  });
+  it('another account shown in this tab, on the same chat of the same container, never sees an unknown rename nor stops it; the first account finds it again', async () => {
+    const a = fake({ rename: () => Promise.resolve(LOST) });
+    showAccount(UID);
+    let r = render(<Host rows={[ROW_A]} apis={{ 'c-atlas': a }} />);
+    await startRename('c-atlas', 'Private title');
+    await flush();
+    expect(ra.get(attemptKey(ID_A))?.phase).toBe('unknown');
+    r.unmount();
+
+    // Another account in this tab reaches the same container (a grant): A's attempt, its typed title and its Stop tracking are not its.
+    showAccount(OTHER);
+    expect(ra.get(attemptKey(ID_A)), 'the other account sees the first account\'s attempt').toBeUndefined();
+    r = render(<Host rows={[ROW_A]} apis={{ 'c-atlas': a }} />);
+    await openMenu('c-atlas');
+    await userEvent.click(await item(strings['menu.rename']));
+    let d = await dlg();
+    expect(within(d).queryByRole('button', { name: /check again/i })).toBeNull();
+    expect(within(d).queryByRole('button', { name: /stop tracking/i })).toBeNull();
+    expect(within(d).queryByDisplayValue('Private title')).toBeNull();
+    r.unmount();
+
+    // The first account shown again: the attempt is still unknown, offers only Check again, and nothing was sent twice.
+    showAccount(UID);
+    render(<Host rows={[ROW_A]} apis={{ 'c-atlas': a }} />);
+    await openMenu('c-atlas');
+    await userEvent.click(await item(strings['menu.rename']));
+    d = await dlg();
+    expect(ra.get(attemptKey(ID_A))?.phase).toBe('unknown');
+    expect(renameGo(d)).toBeDisabled();
+    expect(checkBtn(d)).toBeInTheDocument();
+    expect(a.rename).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('the attempt key is the chat on its container, not the computer\'s name', () => {
   it('a computer renamed while a rename is unknown: the row still finds the record and sends nothing again', async () => {
     const a = fake({ rename: () => Promise.resolve(LOST) });
@@ -542,7 +596,7 @@ describe('Delete from a row', () => {
     expect(onDeleted).toHaveBeenCalledWith(ID_A, 'not_found');
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
-  it('a lost answer is unknown with Check again; the read goes to the SAME computer\'s Api and finds the chat: not deleted', async () => {
+  it('a lost answer is unknown with Check again; the read goes to the SAME computer\'s Api and finds the chat: still unknown', async () => {
     const a = fake({ del: () => Promise.resolve(LOST) }), b = fake(), onDeleted = vi.fn();
     render(<Host rows={[ROW_A, ROW_B]} apis={{ 'c-atlas': a, 'c-borealis': b }} opts={{ onDeleted }} />);
     const d = await startDelete('c-atlas');
@@ -551,7 +605,7 @@ describe('Delete from a row', () => {
     await flush();
     expect(a.read).toHaveBeenCalledWith('s-1', 'global');
     expect(b.read).not.toHaveBeenCalled();
-    expect(within(d).getByText(strings['delete.there'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['delete.seenThere'], { exact: false })).toBeInTheDocument();
     expect(onDeleted).not.toHaveBeenCalled();
     expect(a.delete).toHaveBeenCalledTimes(1);
   });
@@ -930,8 +984,9 @@ describe('a container that names nothing: the handle stands in for it in the key
   const ID_0B = { computer: 'borealis.5678', realm: 'global', sid: 's-1', target: '' };
   const none = (r: ChatRow): RowChatWhere | null => (r.computer === 'c-atlas' ? { target: T0, handle: 'atlas.1234', scope: 'global' } : r.computer === 'c-borealis' ? { target: T0, handle: 'borealis.5678', scope: 'global' } : null);
 
-  it('the key of an empty target is "<empty>:<handle>|realm|sid": distinct per handle, distinct from a test Api\'s, equal across a re-render of the same handle', () => {
-    expect(attemptKey(ID_0A)).toBe(':atlas.1234|global|s-1');
+  it('the key of an empty target is "<account>|<empty>:<handle>|realm|sid": distinct per handle, distinct from a test Api\'s, equal across a re-render of the same handle', () => {
+    // The account shown comes first, as a JSON string.
+    expect(attemptKey(ID_0A)).toBe(`${JSON.stringify(capture().account ?? '')}|:atlas.1234|global|s-1`);
     expect(attemptKey(ID_0A)).not.toBe(attemptKey(ID_0B));
     expect(attemptKey(ID_0A)).not.toBe(attemptKey({ ...ID_0A, target: 'api' }));
     expect(attemptKey(ID_0A)).toBe(attemptKey({ ...ID_0A }));
@@ -942,8 +997,8 @@ describe('a container that names nothing: the handle stands in for it in the key
     const d = await startRename('c-atlas', 'Shop');
     await flush();
     expect(checkBtn(d)).toBeInTheDocument();
-    expect(ra.get(':atlas.1234|global|s-1')?.phase).toBe('unknown');
-    expect(ra.get(':borealis.5678|global|s-1')).toBeUndefined();
+    expect(ra.get(attemptKey(ID_0A))?.phase).toBe('unknown');
+    expect(ra.get(attemptKey(ID_0B))).toBeUndefined();
     await userEvent.click(within(d).getByRole('button', { name: /^cancel$/i }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     r.rerender(<Host rows={[ROW_A, ROW_B]} apis={{ '': a }} opts={{ where: none }} />);

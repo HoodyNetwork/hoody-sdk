@@ -21,6 +21,7 @@
 //     true while the rows come from an answer that was not whole. A computer change drops the old answer and aborts
 //     its read. A read only: nothing here installs or changes anything.
 import { boardSend, computerState } from '@core';
+import { hubLocale } from '@kit/pure';
 import { useEffect, useState } from 'react';
 import type { BoardComputer } from './computers';
 import { CATALOG } from './embed/catalog';
@@ -69,7 +70,7 @@ export function extensionsOf(body: unknown): CodeExtension[] {
     const s = rec(o[section]);
     if (s.status === 'ok' && Array.isArray(s.extensions)) for (const e of s.extensions) add(e, staged);
   }
-  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name) || a.publisher.localeCompare(b.publisher)).slice(0, MAX_EXTENSIONS);
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, hubLocale()) || a.publisher.localeCompare(b.publisher, hubLocale())).slice(0, MAX_EXTENSIONS);
 }
 
 export function listComplete(body: unknown): boolean {

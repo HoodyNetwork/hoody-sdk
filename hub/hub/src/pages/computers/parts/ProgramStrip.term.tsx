@@ -1,7 +1,7 @@
 // The Home card's launch strip in the terminal: one line per program, its name (the press that opens it, with the
 // new-tab mark) in a column as wide as the longest name, then its actions, starting at the same column on every line.
-// The web's five joined cells each hold three icon buttons. Here those are words ("⧉ copy [QR] [Put Terminal on
-// Board]", 35 cells): a fifth of the card cut them at both ends, and the web's narrow rows put each divider after its
+// The web's four joined cells each hold three icon buttons. Here those are words ("⧉ copy [QR] [Put Terminal on
+// Board]", 35 cells): a quarter of the card cut them at both ends, and the web's narrow rows put each divider after its
 // own name. A line too narrow for both puts the actions under the name.
 import { CopyButton, Icon, QrButton, TextButton, openOutside, qrReachOf, useStrings } from '@kit';
 import { Box, widestCells } from '@term/prim';

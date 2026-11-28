@@ -1,5 +1,5 @@
-// Test harness for the approver lease: a small port of the agent's lease record behind the stand-in
-// for core's ticket steps. One record per session (it keeps the verifier after expiry until a release or a rotation replaces it):
+// Test harness for the approver lease: a test model of the agent's lease record, used with approver.fakecore.ts.
+// One record per session (it keeps the verifier after expiry until a release or a rotation replaces it):
 // acquire (a proof rotates it, no proof meets `held`), renew and verified decision (each takes its time sample at ENTRY and applies
 // `sample + TTL` when it is processed, which may be much later, as the agent does), release; the epoch, the generation
 // (restarting from 0 after a cold restore), and a network that chooses separately when a request is processed and when its reply is

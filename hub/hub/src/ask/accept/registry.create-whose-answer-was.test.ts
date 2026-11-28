@@ -42,7 +42,7 @@ const COMPUTER = { project: slot.project, id: slot.computer, name: 'atlas' };
 const dir = { resolve: (h: string) => (h === HANDLE ? COMPUTER : null), handleOf: (id: string) => (id === COMPUTER.id ? HANDLE : null) };
 const target = { project: { id: slot.project }, container: { id: slot.computer, server_name: 'atlas' } } as any;
 
-describe('A5, S4: a create whose answer was lost is still on the dock after a reload', () => {
+describe('a create whose answer was lost is still on the dock after a reload', () => {
   it('the dock of the next page life shows it as a message that may have left (Check / Dismiss), not an empty chat', async () => {
     w = world();
     const R = await import('../registry');
@@ -65,7 +65,7 @@ describe('A5, S4: a create whose answer was lost is still on the dock after a re
   });
 });
 
-describe('S9: a pinned conversation lives by the same lifecycle as the dock', () => {
+describe('a pinned conversation lives by the same lifecycle as the dock', () => {
   it('a storage event of another tab heals and wakes the pinned engine', async () => {
     w = world();
     const R = await import('../registry');

@@ -43,7 +43,7 @@ afterEach(() => { cleanup(); Map.prototype.set = realSet; onlineManager.setOnlin
 const ok = (c: { method: string }) => (c.method === 'GET' ? { status: 200, body: { data: [] } } : { status: 200, body: { ok: true } });
 
 describe('coreSource hands TanStack no variables of a change that may carry a secret', () => {
-  it('s1a: a text-body route (secret false): the text is never in the cache or on `variables`, while out and after', async () => {
+  it('a text-body route (secret false): the text is never in the cache or on `variables`, while out and after', async () => {
     const textRoute = ({ ...defineRoute({ method: 'PUT', path: '/s/text', scope: 'agent' }), bodyText: true }) as Route;
     expect(textRoute.secret).toBe(false);
     let open!: () => void;
@@ -61,7 +61,7 @@ describe('coreSource hands TanStack no variables of a change that may carry a se
     expect(cached()).not.toContain(SECRET);
     expect(last.variables).toBeUndefined();
   });
-  it('s1b: a lockKey route that declares no secret: its variables are never in the cache, while out and after', async () => {
+  it('a lockKey route that declares no secret: its variables are never in the cache, while out and after', async () => {
     const r = defineRoute<unknown, { code: string }>({ method: 'POST', path: '/s/code', scope: 'base', body: ['code'] });
     expect(r.secret).toBe(false);
     let open!: () => void;
@@ -78,7 +78,7 @@ describe('coreSource hands TanStack no variables of a change that may carry a se
     expect(cached()).not.toContain(SECRET);
     expect(last.variables).toBeUndefined();
   });
-  it('s1c (control): a route with no lockKey, no secret and no text body keeps its `variables`, after it settles too', async () => {
+  it('(control): a route with no lockKey, no secret and no text body keeps its `variables`, after it settles too', async () => {
     const r = defineRoute<unknown, { name: string }>({ method: 'POST', path: '/s/plain', scope: 'agent', body: ['name'] });
     onFetch(async (c) => ok(c));
     const src = coreSource('s-plain', { reads: {}, changes: { go: { route: r, input: (v: { name: string }) => ({ body: v }) } } });
@@ -96,7 +96,7 @@ describe('the press handed to a send never outlives it', () => {
   const mk = (name: string) => coreSource(name, { reads: {}, changes: { go: { route: r, lock: name, lockKey: () => 'k', input: (v: { code: string }) => ({ body: v }) } } });
   const throwing = () => queryClient.setDefaultOptions({ ...defaults, mutations: { ...defaults.mutations, onMutate: () => { throw new Error('boom'); } } });
 
-  it('s2a: coreSource, onMutate throws before mutationFn: nothing is sent and no press is held (mutateAsync and mutate)', async () => {
+  it('coreSource, onMutate throws before mutationFn: nothing is sent and no press is held (mutateAsync and mutate)', async () => {
     onFetch(async (c) => ok(c));
     throwing();
     const src = mk('s-pre-src');
@@ -114,7 +114,7 @@ describe('the press handed to a send never outlives it', () => {
     expect(posts()).toBe(0);
     expect(held()).toBe(0);
   });
-  it('s2b: offline (TanStack would pause before mutationFn): a coreSource press is guarded at once, a second is refused BUSY, and no press outlives its send', async () => {
+  it('offline (TanStack would pause before mutationFn): a coreSource press is guarded at once, a second is refused BUSY, and no press outlives its send', async () => {
     let open!: () => void;
     const wait = new Promise<void>((res) => { open = res; });
     onFetch(async (c) => { if (c.method !== 'GET') await wait; return ok(c); });
@@ -133,7 +133,7 @@ describe('the press handed to a send never outlives it', () => {
     await act(async () => { open(); await within(first); });
     expect(held()).toBe(0);
   });
-  it('s2c: offline: defineMutation run() is guarded at once, a second press is refused BUSY, and both settle', async () => {
+  it('offline: defineMutation run() is guarded at once, a second press is refused BUSY, and both settle', async () => {
     let open!: () => void;
     const wait = new Promise<void>((res) => { open = res; });
     onFetch(async (c) => { if (c.method !== 'GET') await wait; return ok(c); });
@@ -170,7 +170,7 @@ describe('a send on a lock shared with useLockedChange clears a key kept for oth
     expect(cur().state).toBe('free');
     status = 400;
   }
-  it('s3a: defineMutation on a non-idempotent route: a definite 400 for other variables is failed, never pending', async () => {
+  it('defineMutation on a non-idempotent route: a definite 400 for other variables is failed, never pending', async () => {
     const lock = 's.redeem.def';
     const cur = home(lock);
     const m = defineMutation<{ code: string }>(rt, { input: (v) => ({ body: v }), lock, lockKey: () => 'invite', page: 'computers' });
@@ -180,7 +180,7 @@ describe('a send on a lock shared with useLockedChange clears a key kept for oth
     expect(r2.outcome).toBe('failed');
     expect(cur().state).toBe('free');
   });
-  it('s3b: coreSource on a non-idempotent route: the same', async () => {
+  it('coreSource on a non-idempotent route: the same', async () => {
     const lock = 's.redeem.src';
     const cur = home(lock);
     const src = coreSource('s-redeem-src', { reads: {}, changes: { go: { route: rt, lock, lockKey: () => 'invite', input: (v: { code: string }) => ({ body: v }) } } });

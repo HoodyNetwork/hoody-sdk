@@ -19,6 +19,7 @@ const col = (title: string, priceCents: number | null, ram: string | null, compu
   desc: '',
   features: [],
   holdDays: null,
+  terms: [],
   rows: ram === null ? [] : [{ id: 'ram', label: 'buy.resRam', value: ram, gb }],
 });
 const plus = col('Plus', 1000, '6 GB', 12);

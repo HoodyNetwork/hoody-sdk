@@ -1,7 +1,7 @@
-// Plans at 80x24 and 120x40 in a terminal, as dense as the web: "Plans for" names its subject (the server
-// choices, beside it in the kit setting row's field frame, or on the next line), one blank row at most before the first
-// plan card, and no blank rows between the card's lines. The web PlanCard once drew two blank rows above the card and one
-// between each line, so 24 rows showed three facts. PlanCard.term.tsx draws it dense.
+// Plans at 80x24 and 120x40 in a terminal, as dense as the web: the switch row (Buy a new server, Upgrade a server)
+// first, one blank row at most between it (and its note) and the first plan card, and no blank rows between the card's
+// lines. The web PlanCard once drew two blank rows above the card and one between each line, so 24 rows showed three
+// facts. PlanCard.term.tsx draws it dense.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import strings from './strings.en.json';
@@ -9,23 +9,20 @@ import strings from './strings.en.json';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-/** What item E asks of a frame; [] when it holds. Reads from the plan card's own column on, so the sidebar never counts. */
+/** What item E asks of a frame; [] when it holds. Reads from the cards' own column on, so the sidebar never counts. */
 function planDensityProblems(frame: string): string[] {
   const lines = frame.split('\n');
   const out: string[] = [];
-  const label = strings['plans.for'];
-  const forAt = lines.findIndex((l) => new RegExp(`(^|[│ ])${label}(\\s*[│█▀]?\\s*$|\\s{2,}\\((•| )\\))`).test(l.trimEnd()));
-  if (forAt < 0) return ['"Plans for" not drawn'];
-  const x = lines[forAt]!.indexOf(label);
-  const col = (l: string | undefined) => (l ?? '').slice(x);
-  // The setting row's field frame ("│ " before the label) puts the label 2 cells right of the cards' edge.
-  const cardX = lines[forAt]!.slice(Math.max(0, x - 2), x) === '│ ' ? x - 2 : x;
-  const beside = /^\s{2,}\((•| )\)/.test(col(lines[forAt]).slice(label.length));
-  if (!beside && !/^\((•| )\)/.test(col(lines[forAt + 1]))) out.push(`"Plans for" is not followed by its choices: "${col(lines[forAt + 1]).trim()}"`);
-  const top = lines.findIndex((l, i) => i > forAt && /^[┌┏]/.test(l.slice(cardX)));
-  if (top < 0) return [...out, 'no plan card drawn after the choices'];
-  const lead = lines.findIndex((l, i) => i > forAt && col(l).startsWith(strings['plans.forNewLine'].slice(0, 20)));
-  const blanksAbove = lines.slice(lead + 1, top).filter((l) => col(l).replace(/[█▀\s]/g, '') === '').length;
+  const buy = strings['plans.intentBuy'];
+  // The switch row: the chosen option drawn as a tab ("▸ Buy a new server"), Upgrade a server on the same row.
+  const at = lines.findIndex((l) => l.includes(`▸ ${buy}`) || l.includes(`  ${buy}`));
+  if (at < 0) return ['the switch row is not drawn'];
+  if (!lines[at]!.includes(strings['plans.intentUpgrade'])) out.push('Upgrade a server is not beside Buy a new server');
+  const top = lines.findIndex((l, i) => i > at && /[┌┏]/.test(l));
+  if (top < 0) return [...out, 'no plan card drawn after the switch row'];
+  const cardX = lines[top]!.search(/[┌┏]/);
+  // The row's note (the free server) may take the next row; nothing else, and at most one blank row.
+  const blanksAbove = lines.slice(at + 1, top).filter((l) => l.slice(cardX).replace(/[█▀\s]/g, '') === '').length;
   if (blanksAbove > 1) out.push(`${blanksAbove} blank rows above the first plan card`);
   // The Free card's first four inside rows: no blank row among them, its name first.
   const inside = lines.slice(top + 1, top + 5).map((l) => l.slice(cardX).replace(/^[│┃]/, '').replace(/[│┃][^│┃]*$/, '').trim());
@@ -51,7 +48,7 @@ test('the check finds the earlier frame wrong', () => {
 });
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
-  test(`${cols}x${rows}: Plans for, its choices, then a dense plan card`, async () => {
+  test(`${cols}x${rows}: the switch row, then a dense plan card`, async () => {
     s = await renderPage({ page: 'billing', cols, rows });
     const frame = await s.settle();
     expect(s.failures).toEqual([]);

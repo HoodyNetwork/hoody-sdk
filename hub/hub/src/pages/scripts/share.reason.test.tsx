@@ -126,7 +126,7 @@ describe('the Overview shows why Make a link is off', () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
-  it('a failed ownership read offers the rejection\'s Details (conformance.errors E1); a still-going read does not', async () => {
+  it('a failed ownership read offers the rejection\'s Details; a still-going read does not', async () => {
     const a = render(<OverviewTab item={{ ...base, ownershipUnknown: true } as never} comp={{ ...comp, instances: null, ownerRead: { k: 'failed', kind: 'network', error: { kind: 'network', status: 0 } } } as never} onChanged={() => undefined} />);
     await screen.findByRole('button', { name: S['share.make'] });
     expect(screen.getByRole('button', { name: KS['err.details'] })).toBeTruthy();

@@ -24,7 +24,7 @@ afterEach(() => {
   calls.length = 0;
 });
 
-const row = (entry: string): SchedRow => ({ key: `cron:${entry}`, src: 'cron', ref: { user: 'user', entry }, can: { history: true } }) as unknown as SchedRow;
+const row = (entry: string): SchedRow => ({ key: `cron:${entry}`, src: 'cron', ref: { user: 'user', entry }, can: { history: true }, last: { k: 'unknown' } }) as unknown as SchedRow;
 const runs = (id: string) => ({ runs: [{ run_id: id, started_at: '2026-10-25T08:00:00Z', status: 'done', exit_code: 1 }] });
 
 // Every render's answer, with the row it was rendered for: the committed renders are what a person can see.

@@ -1,0 +1,18 @@
+{
+  "pause.description": "La mise en pause suspend chaque agent sur {{computer}}, dans tous les espaces, avant sa prochaine étape. Les messages envoyés sont reçus et mis en attente. Les étapes en cours se terminent. Les tâches shell continuent de s’exécuter. Rien n’est annulé.",
+  "pause.pause": "Mettre les agents en pause",
+  "pause.pausing": "Mise en pause…",
+  "pause.resume": "Reprendre",
+  "pause.resuming": "Reprise…",
+  "pause.strip": "En pause · les échanges attendent à leur prochaine étape",
+  "pause.band": "Les agents sur {{computer}} sont en pause. Les messages envoyés sont reçus et restent en attente jusqu’à la reprise.",
+  "pause.unsure": "Les agents sur {{computer}} sont peut-être en pause. La réponse au dernier changement n’est pas arrivée. Vérification en cours.",
+  "pause.unsureStrip": "Peut-être en pause",
+  "pause.checkAgain": "Revérifier",
+  "pause.readFailed": "Impossible de savoir si les agents sur {{computer}} sont en pause.",
+  "pause.readFailedStrip": "État de la pause inconnu",
+  "pause.tryAgain": "Réessayer",
+  "pause.setFailed": "L’agent a refusé le changement. Rien n’a changé ({{code}}).",
+  "pause.setFailedNoCode": "L’agent a refusé le changement. Rien n’a changé.",
+  "pause.refusedStrip": "Modification refusée · rien n’a changé"
+}

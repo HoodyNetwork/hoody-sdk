@@ -1,5 +1,5 @@
 // The launcher's dialogs, wherever it is mounted: Options, the one-time share note, the Stop confirm and the warned
-// Dismiss of a launch that may still be starting (C9: removing it lifts the hold on a second copy).
+// Dismiss of a launch that may still be starting (removing it lifts the hold on a second copy).
 //   - options 'drawer' (default): Options in its own drawer; with `optionsBack` it replaces another drawer's body.
 //   - options 'inline': the place shows OptionsPanel itself (a panel inside a dialog opens no drawer).
 import { ConfirmDialog } from '@kit';

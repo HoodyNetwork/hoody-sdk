@@ -14,6 +14,10 @@
 //     settles: then it closes, or, when the API refused the code, asks again with `retry` true (a new id,
 //     so the shell clears the field and says the code was not accepted). Cancel while checking only
 //     closes the dialog: the change already went out and settles on its own.
+//   - Settling and asking again are bound to the change that sent the code (`op`, one object per change,
+//     api.ts withOtp): only that change's settle closes the checking state, and only it asks again with
+//     retry while it checks. Cancel while checking revokes it, so its late answer (done, or a refused
+//     code) neither closes nor replaces a newer change's prompt, nor reopens one of its own.
 //   - A realm switch, sign-out or account change closes an open prompt without an answer (realm.ts
 //     wipe → cancelOtpPrompt): a code is never typed into a context that is gone.
 //   - A cancelled prompt rejects the change with {cancelled: true}: nothing was applied while its
@@ -40,6 +44,9 @@ export interface OtpPromptState {
 const CLOSED = { open: false, retry: false, checking: false } as const;
 let state: OtpPromptState = Object.freeze({ ...CLOSED, id: 0 });
 let resolveOpen: ((code: string | null) => void) | null = null;
+// The change the open prompt asks for, and the one whose code is being checked (null: an ask without op).
+let askingOp: object | null = null;
+let checkingOp: object | null = null;
 const listeners = createListeners();
 
 function publish(next: OtpPromptState): void {
@@ -49,23 +56,30 @@ function publish(next: OtpPromptState): void {
 
 function answer(code: string | null): void {
   const r = resolveOpen;
-  if (!r) { if (code === null && state.checking) publish({ ...CLOSED, id: state.id }); return; }
+  if (!r) { if (code === null && state.checking) { checkingOp = null; publish({ ...CLOSED, id: state.id }); } return; }
   resolveOpen = null;
+  checkingOp = code === null ? null : askingOp;
+  askingOp = null;
   publish(code === null ? { ...CLOSED, id: state.id } : { open: true, id: state.id, retry: state.retry, checking: true });
   r(code);
 }
 
 /** The prompt api() asks by default (setOtpPrompt replaces it, for tests). */
 export const otpPrompt: OtpPrompt = Object.freeze({
-  ask(o?: { retry: boolean }): Promise<string | null> {
+  ask(o?: { retry: boolean; op?: object }): Promise<string | null> {
+    const op = (o && o.op) || null;
+    const retry = !!(o && o.retry);
     // While checking, only the change that sent the code asks again (with retry); anyone else waits their turn.
-    if (resolveOpen || (state.checking && !(o && o.retry))) return Promise.resolve(null);
+    // A retry is only ever that change's: once its checking state is gone (dismissed, settled) it asks nothing.
+    if (resolveOpen || (state.checking && !(retry && checkingOp === op)) || (retry && !state.checking)) return Promise.resolve(null);
     return new Promise<string | null>((resolve) => {
       resolveOpen = resolve;
-      publish({ open: true, id: state.id + 1, retry: !!(o && o.retry), checking: false });
+      askingOp = op;
+      checkingOp = null;
+      publish({ open: true, id: state.id + 1, retry, checking: false });
     });
   },
-  settle(): void { if (state.checking && !resolveOpen) publish({ ...CLOSED, id: state.id }); },
+  settle(op?: object): void { if (state.checking && !resolveOpen && checkingOp === (op || null)) { checkingOp = null; publish({ ...CLOSED, id: state.id }); } },
   cancel(): void { answer(null); },
 });
 
@@ -110,5 +124,7 @@ export function otpGate<R>(ok: Responder<R>): Responder<R> {
 /** Closes any open prompt and resets the state (session disposal, dispose.ts; tests). */
 export function resetOtp(): void {
   resolveOpen = null;
+  askingOp = null;
+  checkingOp = null;
   publish({ ...CLOSED, id: 0 });
 }

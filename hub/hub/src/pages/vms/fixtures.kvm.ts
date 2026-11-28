@@ -4,7 +4,7 @@
 //
 // Each state keeps its computers in its own small store, so a change shows on the next list read. Tests call
 // resetKvmFixtures() before each case. states() builds everything when fixtures.ts calls it (no work at import time).
-import { answers, capture, computerLifecycleRoute, containersRoute, fixtureWorld, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, capture, computerLifecycleRoute, computerReadRoute, containersRoute, fixtureWorld, manyComputers, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { CAPS, FX, world } from './fixtures';
 import { routes } from './routes';
 
@@ -38,8 +38,10 @@ export type KvmAnswer =
   | { readonly status: number; readonly code: string };
 
 const stores: Array<() => void> = [];
+/** Tests: while `wait` is set, a computer's own read is answered only once it settles (a Check again still reading). */
+export const kvmReadGate: { wait: Promise<void> | null } = { wait: null };
 /** Puts every state's computers back as they started. */
-export function resetKvmFixtures(): void { for (const r of stores) r(); }
+export function resetKvmFixtures(): void { for (const r of stores) r(); kvmReadGate.wait = null; }
 const patchers: Array<(id: string, p: Row) => void> = [];
 /** Changes a computer in every state's list, as another tab or the API would (tests: a computer that moved on while a
  *  dialog was open). */
@@ -56,16 +58,28 @@ const idOf = (path: string): { id: string; op: string } | null => {
 
 /** The rules of one KVM state: its computers (atlas as given), the KVM change, the lifecycle changes, then the page's
  *  read rules for atlas (fixtures.ts world). */
-function kvmWorld(atlas: Row, kvm: KvmAnswer, caps: FixtureAnswer = answers.ok(CAPS.ready)): FixtureRule[] {
+/** `far`: the list is paged (100 rows a page) and 100 other computers come first, so every world computer is on page 2. */
+function kvmWorld(atlas: Row, kvm: KvmAnswer, caps: FixtureAnswer = answers.ok(CAPS.ready), far = false): FixtureRule[] {
   let rows = baseRows(atlas);
   stores.push(() => { rows = baseRows(atlas); });
   const patch = (id: string, p: Row) => { rows = rows.map((r) => (r.id === id ? { ...r, ...p } : r)); };
   patchers.push(patch);
   return [
-    reply(containersRoute, () => {
+    reply(containersRoute, (req: FixtureRequest) => {
       const r = capture().realm;
       const shown = rows.filter((c) => r === 'all' || (Array.isArray(c.realm_ids) && c.realm_ids.includes(r)));
-      return { status: 200, body: { data: { computers: shown } } };
+      if (!far) return { status: 200, body: { data: { computers: shown } } };
+      const all = [...farRows().filter((c) => r === 'all' || (Array.isArray(c.realm_ids) && c.realm_ids.includes(r))), ...shown];
+      const page = Number(req.query.page ?? 1), limit = Number(req.query.limit ?? 100);
+      const totalPages = Math.max(1, Math.ceil(all.length / limit));
+      return { status: 200, body: { data: { computers: all.slice((page - 1) * limit, page * limit), pagination: { page, limit, total: all.length, totalPages } } } };
+    }),
+    // One computer's own row (every realm, as the base host answers it): a held change's Check again reads it.
+    reply(computerReadRoute, async (req: FixtureRequest): Promise<FixtureAnswer> => {
+      if (kvmReadGate.wait) await kvmReadGate.wait;
+      const m = /\/computers\/([^/]+)$/.exec(req.path);
+      const row = m ? rows.find((c) => c.id === decodeURIComponent(m[1]!)) : undefined;
+      return row ? answers.ok({ statusCode: 200, data: row }) : answers.refused(404, 'COMPUTER_NOT_FOUND');
     }),
     reply(routes.kvmSet, (req: FixtureRequest): FixtureAnswer => {
       const at = idOf(req.path);
@@ -96,6 +110,11 @@ function kvmWorld(atlas: Row, kvm: KvmAnswer, caps: FixtureAnswer = answers.ok(C
   ];
 }
 
+/** The computers a paged list shows before the world's own (kvmWorld `far`): a full first page, in every realm. Made on
+ *  first use (no work at import time). */
+let farFirst: Row[] | null = null;
+const farRows = (): Row[] => (farFirst ??= manyComputers(100, 7).map((c): Row => ({ ...c, realm_ids: W.realms.map((r) => r.id) })));
+
 /** The KVM states (prefix kvm-), spread into fixtures.ts's states. */
 export function states(): Record<string, FixtureRule[]> {
   const C = FX.COMPUTERS;
@@ -112,6 +131,8 @@ export function states(): Record<string, FixtureRule[]> {
     'kvm-lost': kvmWorld({ ...C.stopped, kvm: false }, { lost: true, applied: false }, answers.lost()),
     // The answer is lost and the change did arrive: Check again proves it.
     'kvm-lost-applied': kvmWorld({ ...C.stopped, kvm: false }, { lost: true, applied: true }, answers.lost()),
+    // As kvm-lost-applied, with atlas on the list's second page (100 computers come first).
+    'kvm-lost-applied-far': kvmWorld({ ...C.stopped, kvm: false }, { lost: true, applied: true }, answers.lost(), true),
     // The API stopped the change between host steps: not known whether it applied.
     'kvm-timeout': kvmWorld({ ...C.stopped, kvm: false }, { status: 409, code: 'KVM_CHANGE_TIMED_OUT' }, answers.lost()),
     // The API refuses: the server cannot hand out KVM.

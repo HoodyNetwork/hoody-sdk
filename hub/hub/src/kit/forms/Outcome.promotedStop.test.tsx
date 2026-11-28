@@ -1,5 +1,5 @@
 // Stop tracking belongs to a pending outcome the page tracks. A failed outcome whose facts say pending is drawn as the
-// pending line (C9), but the page never tracked it: the line offers Check again and no Stop tracking.
+// pending line, but the page never tracked it: the line offers Check again and no Stop tracking.
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { errorInfo } from '@core';

@@ -2,8 +2,9 @@
 // again (the drawer closed and opened, the page left and back) still shows "may have gone through" with Check again over
 // a locked form, and Save sends nothing; Check again only reads the endpoint back and compares it with what was sent.
 import { heldAttempts, type providers } from '@core';
-import { cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetAttempts } from '@core/attempts';
+import { readChanges, writeChanges } from '@core/change-store';
 import { boot } from '@core/test/env';
 import kit from '@kit/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -114,6 +115,33 @@ describe('EndpointEdit: an unknown save is held by core', () => {
     await waitFor(() => expect(heldAttempts(LOCK())).toHaveLength(0));
     await waitFor(() => expect(name()).toBeEnabled());
     expect(name()).toHaveValue('My endpoint');
+  });
+
+  it('another held edit taking the hold\'s place closes the open Stop tracking question, and stays held', async () => {
+    render(draw());
+    await screen.findByDisplayValue('My endpoint');
+    await userEvent.clear(name());
+    await userEvent.type(name(), 'Renamed');
+    await userEvent.click(save());
+    await band();
+    const stop = await screen.findByRole('button', { name: kit['held.dismiss'] });
+    await waitFor(() => expect(stop).not.toHaveAttribute('aria-disabled', 'true'));
+    await userEvent.click(stop);
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    // Another tab stopped tracking the shown hold and held another edit of this endpoint; this tab reads both in one
+    // storage change, so the band goes straight from one hold to the other (it is never taken off the page).
+    const first = heldAttempts(LOCK())[0]!;
+    const later = `${first.id}later`;
+    act(() => {
+      expect(writeChanges(readChanges()!.map((r) => (r.id === first.id ? { ...r, id: later } : r)))).toBe(true);
+      resetAttempts();
+    });
+    expect(heldAttempts(LOCK()).map((h) => h.id)).toEqual([later]);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(await band()).toBeInTheDocument();
+    // Nothing was stopped: the later hold is still core's.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(heldAttempts(LOCK()).map((h) => h.id)).toEqual([later]);
   });
 
   it('its lock: one per project, computer and endpoint, with no realm', () => {

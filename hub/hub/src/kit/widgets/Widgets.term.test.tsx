@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
+import { Box, Text } from '../../term/prim';
+import { layoutFaults } from '../../term/prim/layoutcheck';
 import { Meter, Sparkline, WidgetProgress, WidgetRow, WidgetStat, WidgetTitle } from './Widgets';
 
 test('Meter lights whole blocks; warn and danger carry their mark', async () => {
@@ -36,3 +38,27 @@ test('title, row, stat and progress', async () => {
   expect(f).toContain('█████░░░░░ 2 of 4');
   t.renderer.destroy();
 });
+
+// A fill meter in a box narrower than ten cells, each tone: nothing drawn past the box, its first frame included (the
+// box's width is known only once laid out), and no mark under four cells.
+for (const width of [1, 2, 3, 5, 9]) {
+  for (const [tone, value] of [['neutral', 50], ['warn', 80], ['danger', 95]] as const) {
+    test(`fill meter in ${width} cells, ${tone}: drawn cells stay within the box`, async () => {
+      const t = await drawTest(<Box dir="row"><Box dir="row" width={width} shrink={0}><Meter size="fill" value={value} label="x" /></Box><Text>|</Text></Box>, { width: 20, height: 1 });
+      const inBox = (frame: string) => {
+        expect(layoutFaults((t.renderer as unknown as { root: never }).root, { cols: 20, rows: 1 }), `${width} ${tone}`).toEqual([]);
+        const line = frame.split('\n')[0] ?? '';
+        // The sentinel sits right after the box, and nothing of the meter is drawn past it.
+        expect(line.indexOf('|'), `${width} ${tone}: ${JSON.stringify(line)}`).toBe(width);
+        expect(line.slice(width + 1).trim(), `${width} ${tone}: ${JSON.stringify(line)}`).toBe('');
+        return line.slice(0, width);
+      };
+      await t.renderOnce();
+      inBox(t.captureCharFrame());
+      const drawn = inBox(await t.settle());
+      expect(drawn.trimEnd().length, `${width} ${tone}: the meter fills its box`).toBe(width);
+      if (width < 4) expect(drawn).toMatch(/^[█░]+$/);
+      t.renderer.destroy();
+    });
+  }
+}

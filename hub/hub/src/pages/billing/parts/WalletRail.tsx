@@ -3,9 +3,10 @@
 // is the page's first card, above the sections, at every width. Add funds is never in the band: the page header has it at every width (the floating button on a phone),
 // so the page shows it once.
 import { Band, Button, ErrorState, Skeleton, StatusPill } from '@kit';
-import { useState } from 'react';
-import { type Balance, useBalance, useBonus, useClaimBonus } from '../data';
-import { bonusView, usd } from '../logic';
+import { useEffect, useState } from 'react';
+import { type Balance, useBalance, useBonus, useBonusCooling, useClaimBonus } from '../data';
+import { marketBalanceChanged } from '../servers/data';
+import { bonusCoolMs, bonusView, usd } from '../logic';
 import type { BonusResult, RawBonus } from '../types';
 import { type T, say } from './Bits';
 import { HoldDismiss } from './HoldDismiss';
@@ -52,10 +53,38 @@ function WalletTop({ t }: { t: T }) {
 function BonusLine({ t }: { t: T }) {
   const bonus = useBonus();
   const claim = useClaimBonus();
-  const [res, setRes] = useState<BonusResult | null>(null);
+  // A rate-limited claim cools until its deadline (the server's whole wait, kept per account outside this card, so a
+  // remount still waits), then the claim is offered again and the offer read again.
+  const cool = useBonusCooling();
+  const { refetch: refetchBonus } = bonus;
+  const { account, until, end: endCooling } = cool;
+  // A claim's answer belongs to the account that pressed Claim: the card can stay mounted across an account switch, and
+  // another account's answer (its rate limit above all) never shows for this one.
+  const [kept, setKept] = useState<{ account: string; r: BonusResult } | null>(null);
+  const res = kept?.account === account ? kept.r : null;
+  const setRes = (r: BonusResult | null) => setKept((cur) => (r ? { account, r } : cur?.account === account ? null : cur));
+  useEffect(() => {
+    if (until === 0) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      const left = until - Date.now();
+      if (left > 0) {
+        // A timer waits at most about 24.8 days; a longer wait is armed again from where it got to.
+        timer = setTimeout(arm, Math.min(left, 2 ** 31 - 1));
+        return;
+      }
+      endCooling();
+      setKept((cur) => (cur?.account === account && cur.r.result === 'rate_limited' ? null : cur));
+      void refetchBonus();
+    };
+    arm();
+    return () => clearTimeout(timer);
+  }, [account, until, endCooling, refetchBonus]);
   if (bonus.isPending || bonus.isError) return null;
   // Core's claim lock outlives this card and frees only when a read shows the offer claimed: until then the offer is unknown, even after a remount.
-  const v = bonusView(bonus.data as RawBonus | null, res ?? (claim.pending ? { result: 'retry' } : null));
+  // A cooling kept from an earlier visit is the rate-limited answer again.
+  const cooling: BonusResult | null = until > 0 ? { result: 'rate_limited' } : null;
+  const v = bonusView(bonus.data as RawBonus | null, res ?? (claim.pending ? { result: 'retry' } : cooling));
   if (!v) return null;
   const onClaim = () => {
     // After an unknown claim the action reads the offer again; it never sends a second claim.
@@ -68,14 +97,22 @@ function BonusLine({ t }: { t: T }) {
       return;
     }
     void claim.run().then((r) => {
-      if (r.outcome === 'done' && r.data) setRes(r.data);
+      if (r.outcome === 'done' && r.data) {
+        setRes(r.data);
+        if (r.data.result === 'rate_limited') cool.start(bonusCoolMs(r.data));
+        // A granted bonus is in the wallet: Bare metal's balance read is read again too (core re-reads Billing's).
+        if (r.data.result === 'granted') marketBalanceChanged();
+      }
       // A refusal because an earlier claim is unread is that claim still being unknown, never a new error.
       else if (r.code === 'READ_BACK_FIRST') setRes({ result: 'retry' });
       // Unknown: never "no bonus"; the claim is one per account, so reading the offer again is the check.
       else if (r.outcome === 'pending') {
         setRes({ result: 'retry' });
         void bonus.refetch();
-      } else setRes({ result: 'error' });
+      }
+      // The account changed under the press: nothing to say for it here (no refusal came back).
+      else if (r.outcome === 'stale') return;
+      else setRes({ result: 'error' });
     });
   };
   return (

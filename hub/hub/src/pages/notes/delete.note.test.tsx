@@ -64,6 +64,14 @@ const table = () => screen.findByRole('table', { name: strings.table }, { timeou
 const rowOf = async (title: RegExp) => within(await table()).findByRole('row', { name: title }, { timeout: 8000 });
 const theDialog = () => screen.findByRole('alertdialog', { name: strings['delete.title'] }, { timeout: 8000 });
 const noDialog = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), { timeout: 8000 });
+/** Stop tracking asks first (the question takes the dialog's place); one press frees nothing, its confirm frees the attempt. */
+async function stopTracking(stop: HTMLElement) {
+  await userEvent.click(stop);
+  const ask = await screen.findByRole('alertdialog', { name: strings['delete.stopTitle'] }, { timeout: 8000 });
+  expect(ask.textContent).toContain(strings['delete.stopEffect']);
+  expect(screen.queryByRole('alertdialog', { name: strings['delete.title'] })).toBeNull();
+  await userEvent.click(within(ask).getByRole('button', { name: strings['delete.dismiss'] }));
+}
 
 /** Opens the row menu of the note and presses its Delete (the item ends with "…": it opens a dialog). */
 async function pressDelete(title: RegExp) {
@@ -99,7 +107,7 @@ describe('Notes: Delete note', () => {
     expect(S.presents).toEqual([]);
   });
 
-  it('an unknown answer: only Check again (a read), on the dialog and from the row menu again; never a second delete', async () => {
+  it('an unknown answer: Check again (a read), on the dialog and from the row menu again; never a second delete', async () => {
     S.remove = lost;
     S.present = lost;
     await renderPage(page, {});
@@ -125,6 +133,70 @@ describe('Notes: Delete note', () => {
     expect(S.removes).toHaveLength(1);
     expect(S.toasts.some((x) => x.title === said('toast.deleteGone', 'Reading list'))).toBe(true);
     expect(S.toasts.some((x) => x.title === said('toast.deleted', 'Reading list'))).toBe(false);
+  });
+
+  it('Check again finds the note still there: the attempt stays (Delete note locked, never sent twice); the warned Stop tracking frees exactly it', async () => {
+    S.remove = lost;
+    await renderPage(page, {});
+    const dialog = await pressDelete(/Reading list/);
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['delete.go'] }));
+    const check = await within(dialog).findByRole('button', { name: kit['outcome.check'] }, { timeout: 8000 });
+    // The fixture Notes still lists the note: that proves nothing about a delete that may still be running.
+    await userEvent.click(check);
+    await waitFor(() => expect(S.presents).toHaveLength(1));
+    const still = await theDialog();
+    await waitFor(() => expect(still.textContent).toContain(strings['delete.seenThere']));
+    expect(still.textContent).toContain(strings['toast.deleteThere'].replace('{{note}}', strings['delete.noteNamed'].replace('{{title}}', 'Reading list')));
+    expect(within(still).getByRole('button', { name: strings['delete.dismiss'] })).toHaveAccessibleDescription(strings['delete.dismissWarn']);
+    expect(within(still).getByRole('button', { name: strings['delete.go'] })).toBeDisabled();
+    expect(S.toasts).toEqual([]);
+    expect(S.removes).toHaveLength(1);
+    // Closed and opened again: still the same record, still locked.
+    await userEvent.click(within(still).getByRole('button', { name: 'Cancel' }));
+    await noDialog();
+    const again = await pressDelete(/Reading list/);
+    expect(within(again).getByRole('button', { name: strings['delete.go'] })).toBeDisabled();
+    // One press only asks: Cancel brings the delete back, still locked, nothing freed.
+    await userEvent.click(within(again).getByRole('button', { name: strings['delete.dismiss'] }));
+    const ask = await screen.findByRole('alertdialog', { name: strings['delete.stopTitle'] }, { timeout: 8000 });
+    await userEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    const back = await theDialog();
+    expect(within(back).getByRole('button', { name: strings['delete.go'] })).toBeDisabled();
+    // The person's confirmed Stop tracking: the record goes, nothing is sent, and Delete note can be pressed again.
+    await stopTracking(within(back).getByRole('button', { name: strings['delete.dismiss'] }));
+    await noDialog();
+    expect(S.removes).toHaveLength(1);
+    S.remove = null;
+    const fresh = await pressDelete(/Reading list/);
+    expect(within(fresh).getByRole('button', { name: strings['delete.go'] })).toBeEnabled();
+    await userEvent.click(within(fresh).getByRole('button', { name: strings['delete.go'] }));
+    await waitFor(() => expect(S.removes).toHaveLength(2));
+  });
+
+  it('every Check again cannot tell (Notes unreachable): the warned Stop tracking is offered and frees exactly that attempt; Delete note works again', async () => {
+    S.remove = lost;
+    S.present = lost;
+    await renderPage(page, {});
+    const dialog = await pressDelete(/Reading list/);
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['delete.go'] }));
+    const check = await within(dialog).findByRole('button', { name: kit['outcome.check'] }, { timeout: 8000 });
+    await userEvent.click(check);
+    await waitFor(() => expect(S.presents).toHaveLength(1));
+    const unsure = await theDialog();
+    // Nothing was seen: the dialog says the delete could not be confirmed, not that the note is there.
+    expect(unsure.textContent).toContain(strings['delete.pending']);
+    expect(unsure.textContent).not.toContain(strings['delete.seenThere']);
+    expect(within(unsure).getByRole('button', { name: strings['delete.go'] })).toBeDisabled();
+    const stop = within(unsure).getByRole('button', { name: strings['delete.dismiss'] });
+    expect(stop).toHaveAccessibleDescription(strings['delete.dismissWarn']);
+    await stopTracking(stop);
+    await noDialog();
+    expect(S.removes).toHaveLength(1);
+    S.remove = null;
+    const fresh = await pressDelete(/Reading list/);
+    expect(within(fresh).getByRole('button', { name: strings['delete.go'] })).toBeEnabled();
+    await userEvent.click(within(fresh).getByRole('button', { name: strings['delete.go'] }));
+    await waitFor(() => expect(S.removes).toHaveLength(2));
   });
 
   it('a refusal of Notes closes the dialog and the note stays listed', async () => {

@@ -1,0 +1,18 @@
+{
+  "tab": "음성",
+  "sec.mic": "말하기 버튼",
+  "sec.micDesc": "Bot 대화에서 음성 대화를 시작해요. 여기서 음성 대화를 시작할 수 없을 때도 버튼에 포커스를 둘 수 있고 이유가 표시돼요.",
+  "sec.live": "말하기 표시줄 체험",
+  "sec.liveDesc": "누르고 말하기, 모드, 레벨, 음소거, 중지, 기기 설정을 제공해요. 버튼을 길게 누르거나 버튼에 포커스를 두고 Space 또는 Enter를 길게 누르세요. 손을 떼면 전송돼요.",
+  "sec.phases": "말하기 표시줄의 나머지 단계",
+  "sec.phasesDesc": "단계마다 해당 방식이 켜진 표시줄 하나를 보여 줘요.",
+  "sec.captions": "자막",
+  "sec.captionsDesc": "들은 내용은 즉시 표시돼요. 확정된 줄만 읽어 줘요.",
+  "sample.device": "탁상용 마이크",
+  "sample.speaker": "헤드폰",
+  "sample.stage": "음성 제공업체",
+  "sample.bot": "Juno",
+  "sample.you": "금요일 비행기 예약해 줘",
+  "sample.kitButton": "Kit 버튼",
+  "sample.reply": "그 작업을 시작할게요"
+}

@@ -310,6 +310,10 @@ describe('passwordFitsRule (the API rule)', () => {
     expect(passwordFitsRule('Aa1' + 'é'.repeat(35))).toBe(false); // 73 bytes
     expect(passwordFitsRule('Aa1' + 'é'.repeat(34) + 'x')).toBe(true); // 72 bytes
   });
+  it('counts characters as code points: an emoji is one, as the API schema counts it', () => {
+    expect(passwordFitsRule('Aa1' + '\u{1F600}'.repeat(8))).toBe(false); // 11 code points, 19 UTF-16 units
+    expect(passwordFitsRule('Aa1' + '\u{1F600}'.repeat(9))).toBe(true); // 12 code points, 39 bytes
+  });
 });
 
 describe('startSignup', () => {
@@ -351,11 +355,20 @@ describe('startSignup', () => {
       [[err(403, 'SIGNUP_DAILY_LIMIT_REACHED')], 'paused'],
       [[err(400, null)], 'invalid'],
       [[err(503, 'SIGNUP_STATE_UNAVAILABLE')], 'unavailable'],
-      [[{ err: { status: 0 } }], 'network'],
+      [[{ err: { status: 0, notSent: true } }], 'network'],
       [[err(0, 'FRAMED_ACTION_REFUSED')], 'framed'],
     ];
     for (const [replies, why] of cases) expect((await signup(replies)).last).toEqual({ kind: 'refused', why });
     expect((await signup([err(429, null, { retryAfter: 30 })])).last).toEqual({ kind: 'refused', why: 'retry', retryAfter: 30 });
+  });
+
+  it('a lost answer before any check (the network, a timeout, a 5xx naming no refusal): unknown, never refused', async () => {
+    for (const reply of [{ err: { status: 0 } }, { err: { status: 0, code: 'NETWORK_ERROR' } }, err(502, null), err(504, null), err(500, 'INTERNAL_ERROR')] as Reply[]) {
+      const { h, last, states } = await signup([reply]);
+      expect([reply, last]).toEqual([reply, { kind: 'unknown' }]);
+      expect(states.at(-1)).toEqual({ kind: 'unknown' });
+      expect(h.calls.length).toBe(1); // never sent again
+    }
   });
 
   it('gives up after 31 minutes of an open check, not sooner', async () => {
@@ -411,9 +424,23 @@ describe('startSignup', () => {
 describe('readSignupConfig / resendVerification', () => {
   it('reads open + invite; unreadable = null', async () => {
     const h = harness([ok({ signupEnabled: false, inviteRequired: true }), err(500, null)]);
-    expect(await readSignupConfig(h.deps)).toEqual({ open: false, invite: true, providers: [] });
+    expect(await readSignupConfig(h.deps)).toEqual({ open: false, unknown: false, invite: true, providers: [] });
     expect(h.calls[0]).toEqual({ path: '/auth/config', body: undefined });
     expect(await readSignupConfig(h.deps)).toBeNull();
+  });
+
+  it('closed only when the flag is exactly false: anything else (absent, null, a string, 0) reads open', async () => {
+    const h = harness([ok({}), ok({ signupEnabled: null }), ok({ signupEnabled: 'false' }), ok({ signupEnabled: 0 }), ok({ signupEnabled: true }), ok({ signupEnabled: false })]);
+    const seen: (boolean | undefined)[] = [];
+    for (let i = 0; i < 6; i += 1) seen.push((await readSignupConfig(h.deps))?.open);
+    expect(seen).toEqual([true, true, true, true, true, false]);
+  });
+
+  it('a flag that is not a boolean (absent, null, a string, 0) is unknown, never a confirmed setting; true and false are', async () => {
+    const h = harness([ok({}), ok({ signupEnabled: null }), ok({ signupEnabled: 'false' }), ok({ signupEnabled: 0 }), ok({ signupEnabled: true }), ok({ signupEnabled: false })]);
+    const seen: (boolean | undefined)[] = [];
+    for (let i = 0; i < 6; i += 1) seen.push((await readSignupConfig(h.deps))?.unknown);
+    expect(seen).toEqual([true, true, true, true, false, false]);
   });
 
   it('reads the providers Hoody offers: only a flag that is exactly true, GitHub first as on the served pages', async () => {

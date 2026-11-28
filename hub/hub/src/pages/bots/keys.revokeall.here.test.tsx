@@ -1,4 +1,5 @@
-// Vitest: what a Revoke all reads back, as its hook hands it to core's lock (not only the constant). The account's links,
+// Vitest: what a Revoke all, a mint and a key change read back (a mint and a key change the same lists as Revoke all),
+// as its hook hands it to core's lock (not only the constant). The account's links,
 // and of the computers' own lists only the one of the link's Bot's computer: another computer's list, still cached from a
 // Bot opened earlier, cannot hold the link and could only fail the read-back. With no computer known, every one is read.
 import { cleanup, renderHook } from '@app/testing';
@@ -8,7 +9,7 @@ import { bump } from '@core/ctx';
 import { installTransport, startFixtureMode, type Transport } from '@core/transport';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keyRevokeAllReads, registerTargets, useKeyRevokeAll } from './data';
+import { IDENTITIES, keyRevokeAllReads, linkMap, PROVES, registerTargets, useKeyChange, useKeyRevokeAll, useMintKey } from './data';
 
 // Each lock's read-back predicates as its hook passes them now, by change id.
 const h = vi.hoisted(() => ({ reads: new Map<string, ReadonlyArray<(k: readonly unknown[]) => boolean>>() }));
@@ -77,5 +78,28 @@ describe('a Revoke all reads back', () => {
     expect(reads(key('link', null))).toBe(true);
     expect(reads(key('linkHere', 'c-atlas'))).toBe(true);
     expect(reads(key('linkHere', 'c-boreal'))).toBe(false);
+  });
+});
+
+describe('a mint and a key change read back the same lists', () => {
+  it('the account\'s links and the Bot\'s computer\'s own list, never another computer\'s', () => {
+    renderHook(() => { useMintKey('link-one', 'c-atlas'); useKeyChange('link-one', 'c-atlas'); }, { wrapper: wrap });
+    for (const id of ['bots.mintKey.link-one', 'bots.keyChange.link-one']) {
+      const reads = readsOfHook(id);
+      expect(reads(key('link', null))).toBe(true);
+      expect(reads(key('linkHere', 'c-atlas'))).toBe(true);
+      expect(reads(key('linkHere', 'c-boreal'))).toBe(false);
+    }
+  });
+
+  it('a link that only its computer\'s own list shows settles a key change and a mint there', () => {
+    const wireKey = (id: string, o: Record<string, unknown> = {}) => ({ id, name: 'ci', prefix: 'bk_', enabled: true, ipv4_allow: [], expires_at: null, notes: null, holder_note: null, status: 'active', created_at: '', rotated_at: null, ...o });
+    const page = linkMap({ data: { bot_urls: [] } });
+    const here = linkMap({ data: { bot_urls: [{ id: 'link-one', label: 'l', computer_id: 'c-atlas', bot: { realm: 'global', id: 'chief' }, owner_enabled: true, cors: false, limits: {}, status: 'active', keys: [wireKey('bk_000000000000000000000001', { enabled: false }), wireKey('bk_000000000000000000000002')] }] } });
+    // One read (the hook's predicate) answers both lists.
+    const answers = [[page, here]];
+    expect(PROVES.keyChange!(IDENTITIES.keyChange!({ linkId: 'link-one', keyId: 'bk_000000000000000000000001', action: 'pause' }), answers)).toBe('applied');
+    expect(PROVES.mintKey!(IDENTITIES.mintKey!({ linkId: 'link-one', name: 'ci', allowlist: [], expiresAt: null, notes: '', knownKeyIds: ['bk_000000000000000000000001'] }), answers)).toBe('applied');
+    expect(PROVES.keyChange!(IDENTITIES.keyChange!({ linkId: 'link-one', keyId: 'bk_000000000000000000000001', action: 'pause' }), [[page]])).toBeUndefined();
   });
 });

@@ -1,0 +1,11 @@
+{
+  "keys": "Enter kirim · Alt+Enter atau Ctrl+J baris baru · / perintah · @ file · PgUp gulir",
+  "attach": "Lampirkan file",
+  "pathLabel": "Path file:",
+  "remove": "Hapus",
+  "file.not_found": "{{path}}: file tidak ditemukan.",
+  "file.not_file": "{{path}} bukan file.",
+  "file.too_big": "{{path}} terlalu besar untuk dilampirkan.",
+  "file.unreadable": "{{path}} tidak dapat dibaca.",
+  "file.unsupported": "File tidak dapat dilampirkan lewat path di sini."
+}

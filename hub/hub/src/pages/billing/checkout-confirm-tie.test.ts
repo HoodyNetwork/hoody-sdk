@@ -152,7 +152,7 @@ describe("the drawer takes Confirm's disabled state from confirmFooter alone", (
     const confirms = [...drawer.matchAll(/<Button\s+variant="primary"\s+isDisabled=\{([^}]*)\}\s+aria-describedby=\{[^}]*\}\s+onPress=\{co\.confirm\}/g)];
     expect(confirms.map((m) => m[1])).toEqual(['disabled']);
     // The reasoned Confirm beside it has no action (checkout-buy-reason.test.tsx); the Button stays disabled by `disabled`.
-    expect(drawer).toMatch(/\{why \? \(\s*<ReasonButton [^>]*>\s*\{confirmLabel\}\s*<\/ReasonButton>\s*\) : \(\s*<Button\s+variant="primary"\s+isDisabled=\{disabled\}/);
+    expect(drawer).toMatch(/primary: why \? \(\s*<ReasonButton [^>]*>\s*\{confirmLabel\}\s*<\/ReasonButton>\s*\) : \(\s*<Button\s+variant="primary"\s+isDisabled=\{disabled\}/);
     expect(drawer.match(/onPress=\{co\.confirm\}/g)).toHaveLength(1);
     expect(drawer).toContain('const cf = confirmFooter(shown, banned, kind);');
     expect(drawer).toContain('disabled: cf.disabled,');

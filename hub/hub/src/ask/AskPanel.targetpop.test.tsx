@@ -24,7 +24,7 @@ async function mount(el: ReactElement) {
   return router;
 }
 const header = (phone: boolean, onClose: () => void) => (
-  <Header t={t} phone={phone} onClose={onClose} realmName="Personal" computer="atlas" computerHref="/computers?sel=atlas.ab12" eng={null} snap={null} agentUrl="" />
+  <Header t={t} phone={phone} onClose={onClose} realmName="Personal" computer="atlas" computerHref="/computers?sel=atlas.ab12" eng={null} snap={null} />
 );
 const openPop = async () => {
   const chip = screen.getByRole('button', { name: /atlas/ });

@@ -1,5 +1,5 @@
 // Disconnect: the page's one change, DELETE /api/v1/tunnel/sessions/{id}, sent once per press
-// and never resent by the page (C9).
+// and never resent by the page.
 //
 // Contract, in plain words:
 //   - 202 (core: done): the kit started closing the session. The page keeps a "Disconnecting" mark for that computer and
@@ -18,7 +18,7 @@
 //   - Any other answer: "Could not disconnect" with its details (a definite refusal: the action comes back), or "Not
 //     sent" (nothing left the browser); the list names the session with its details, outside any control row.
 //   - A list cut at its bound proves nothing (logic.ts stillListed: unknown): a held disconnect then stays "May have
-//     disconnected", never settled either way, and no Disconnect again is offered on it (C9).
+//     disconnected", never settled either way, and no Disconnect again is offered on it.
 //   - The marks belong to the account shown: an account change or a sign-out drops them, mounted or not (core's
 //     rule, keepsChanges), and a press made before it leaves no mark, whatever it answers.
 import { defineMutation, heldChanges, keepsChanges, onBump, useChangesVersion, type HeldChange, type Target } from '@core';
@@ -132,6 +132,10 @@ export function useDisconnect(o: { computer: string; target: Target | null; snap
   const held = holdsOn(computer);
   const heldRef = useRef(held);
   heldRef.current = held;
+  // The snapshot shown now (null: the program is not running, or nothing complete was read). Read at send admission,
+  // after every await: a send goes out only while that snapshot positively lists the session.
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
   const refreshRef = useRef(o.refresh);
   useEffect(() => {
     refreshRef.current = o.refresh;
@@ -230,7 +234,10 @@ export function useDisconnect(o: { computer: string; target: Target | null; snap
   // another account (or none) is shown.
   const send = useCallback(
     async (k: string, id: string, asGen: number): Promise<DisconnectOutcome | null> => {
-      if (!target || marksGen !== asGen) {
+      const now = snapRef.current;
+      // Admission: the session must still be listed by the snapshot shown now (a stop, a restart, or it closed while
+      // Disconnect again freed its hold sends nothing; a list cut at its bound cannot tell, so nothing either).
+      if (!target || marksGen !== asGen || !now || stillListed(id, now.tunnels, now.bindings) !== true) {
         sending.delete(k);
         changed();
         return null;

@@ -1,8 +1,7 @@
-// A runner entry never sits in a static import cycle with a module it imports at run time. `bun scripts/term/goldens.ts
-// --page <id>` awaits `import('./render')` at top level; render.ts imported crashShown from goldens.ts, so the two were
-// one cycle and the entry waited on its own evaluation: every CLI golden run (check.ts, the ship gate) hung with 0
-// frames. secrets.ts had the same shape (it awaits goldens.ts, which imported golden-guard.ts, which imported
-// secrets.ts statically). The scan below follows static imports (import/export ... from, side-effect imports) of every
+// A runner entry never sits in a static import cycle with a module it imports at run time, or it waits on its own
+// evaluation and the run hangs with 0 frames. `bun scripts/term/goldens.ts --page <id>` awaits `import('./render')` at
+// top level, so render.ts never imports goldens.ts; secrets.ts awaits goldens.ts, so nothing goldens.ts imports
+// statically reaches secrets.ts. The scan below follows static imports (import/export ... from, side-effect imports) of every
 // run-time import target of every scripts/term entry (`import('./x')` and `import(path.join(import.meta.dir, 'x.ts'))`)
 // and fails when it reaches that entry again.
 import { expect, test } from 'bun:test';

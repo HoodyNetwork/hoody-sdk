@@ -1,0 +1,9 @@
+{
+  "needs.label": "بانتظارك",
+  "needs.more": "المزيد: {{n}}",
+  "needs.show": "أظهر",
+  "needs.approve": "هل تسمح بإجراء {{what}}؟",
+  "needs.approveTool": "هل تريد السماح بهذا الإجراء؟",
+  "needs.askQuestion": "هناك سؤال بانتظار إجابتك.",
+  "needs.aria": "بانتظارك"
+}

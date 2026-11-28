@@ -1,4 +1,4 @@
-// Vitest: two kit/data rows from the Keys walk. A failed read shows no result count
+// Vitest: two kit/data rows. A failed read shows no result count
 // (it is not "0 rows"), and a list-row field can carry its label on a phone when a column opts in.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,6 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createColumnHelper } from '@tanstack/react-table';
 import { DataTable } from './DataTable';
+import { errorSentence, infoOf } from '../states/errorDetails.pure';
 
 vi.mock('../nav', () => ({
   useSearchParam: () => [undefined, () => undefined],
@@ -42,9 +43,13 @@ describe('DataTable count under a failed read', () => {
 });
 
 describe('DataTable errorBody: the error state\'s sentence', () => {
-  it('no prop: the kit\'s sentence, as ever', () => {
-    render(<DataTable label="Keys" data={[]} columns={COLUMNS} getRowId={(r) => r.id} error={new Error('down')} onRetry={() => undefined} />);
-    expect(screen.getByText(/could.?n.t reach the server/i)).toBeInTheDocument();
+  // The table's error state takes the error (AGENTS.md "Errors"): with no prop the
+  // sentence is the kit's mapped one for that error, with its Details.
+  it('no prop: the kit\'s sentence for the error, with Details', () => {
+    const error = new Error('down');
+    render(<DataTable label="Keys" data={[]} columns={COLUMNS} getRowId={(r) => r.id} error={error} onRetry={() => undefined} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(errorSentence(infoOf(error)));
+    expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
   });
 
   it('the prop replaces the sentence and keeps Try again, with no count', () => {

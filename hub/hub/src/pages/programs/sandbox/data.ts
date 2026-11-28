@@ -1,5 +1,5 @@
 // The sandbox panel's data: status and host reads, the scrubbed program read, and the one change (a whole-block
-// save or a removal) under C9.
+// save or a removal) under the unknown-outcome rule.
 //
 // Settlement of a save (the daemon's own answers to a program update):
 //   - 2xx: saved. Nothing here says the running program is sandboxed: the status read that follows says what the
@@ -65,7 +65,7 @@ export function useHost(target: Target | null, enabled = true) {
 export async function readFacts(id: string, target: Target | null): Promise<ProgramFacts | null> {
   let facts: ProgramFacts | null = null;
   const scrub = (a: unknown) => {
-    facts = factsOf(a);
+    facts = factsOf(a, id);
     const p = typeof a === 'object' && a !== null ? (a as Record<string, unknown>) : null;
     const prog = p && typeof p.program === 'object' && p.program !== null ? (p.program as Record<string, unknown>) : p;
     if (prog) for (const k of Object.keys(prog)) delete prog[k];
@@ -146,11 +146,15 @@ export function daemonText(e: HubError | undefined): string {
 }
 
 /** The daemon's raw refusal text, uncut, or null when the answer carried none (kit.ts drops an error body over
- *  64 KiB, or one that is not JSON). */
-function rawText(e: HubError | undefined): string | null {
+ *  64 KiB, or one that is not JSON). One reading for every sender of the program routes (save, edit, removal, add). */
+export function rawText(e: HubError | undefined): string | null {
   const d = e?.data as { error?: unknown } | undefined;
   return typeof d?.error === 'string' ? d.error : null;
 }
+
+/** A refusal whose text says nothing: none at all, or only blanks. A 400 like that cannot be told from a post-save
+ *  failure, so its outcome is unknown, never "refused" (save, edit, removal, add read it the same way). */
+export const noText = (raw: string | null): boolean => raw === null || raw.trim() === '';
 
 /** A definite 400 after the edit was persisted: the four templates of the daemon's program update, anchored
  *  at the start and on this program's id, read on the RAW text (a pre-save refusal quoting a path that holds
@@ -184,10 +188,10 @@ export async function save(v: SaveVars): Promise<SaveOutcome> {
   const status = res.error?.status;
   if (status === 413) return { kind: 'refused', text: daemonText(res.error), tooLarge: true };
   const raw = rawText(res.error);
-  // A 400 with no readable text cannot be told apart from a post-save failure: its outcome is unknown. Core has
+  // A 400 with no readable text (none, or only blanks) cannot be told apart from a post-save failure: its outcome is unknown. Core has
   // already released its lock (a 4xx is 'failed' there), so the page holds it itself (SandboxPanel's tab hold),
   // until a status read proves the sent block or the person dismisses it.
-  if (status !== 400 || raw === null) return { kind: 'unclear' };
+  if (status !== 400 || raw === null || noText(raw)) return { kind: 'unclear' };
   if (persistedThenFailed(raw, v.id)) return { kind: 'savedNotApplied', text: daemonText(res.error) };
   return { kind: 'refused', text: daemonText(res.error), tooLarge: false };
 }

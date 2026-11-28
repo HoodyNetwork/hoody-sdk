@@ -1,0 +1,11 @@
+{
+  "stillReading": "読み取り中",
+  "notRead": "先に一覧を読み取る",
+  "noMatch": "一致する項目なし",
+  "partial": "一部の項目を読み取れませんでした。",
+  "stale": "前回読み取った内容を表示しています。最新の読み取りに失敗しました。",
+  "glance.title": "概要",
+  "glance.reading": "読み取り中…",
+  "glance.cantTell": "判定できません",
+  "glance.atLeast": "少なくとも{{value}}"
+}

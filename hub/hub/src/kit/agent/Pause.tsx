@@ -71,7 +71,9 @@ export function usePauseToggle(store: PauseStore): PauseToggle | null {
   if (v.state?.paused === true) {
     return { kind: 'resume', known: true, label: v.busy === 'resuming' ? t('pause.resuming') : t('pause.resume'), busy: v.busy === 'resuming', isDisabled: v.busy !== null, run: () => void store.set(false) };
   }
-  return { kind: 'pause', known: v.state !== null, label: v.busy === 'pausing' ? t('pause.pausing') : t('pause.pause'), busy: v.busy === 'pausing', isDisabled: v.busy !== null, run: () => void store.set(true) };
+  // Before the first read answers the computer may already be paused: the toggle is there (its place kept) but takes no press.
+  const known = v.state !== null;
+  return { kind: 'pause', known, label: v.busy === 'pausing' ? t('pause.pausing') : t('pause.pause'), busy: v.busy === 'pausing', isDisabled: v.busy !== null || !known, run: () => { if (known) void store.set(true); } };
 }
 
 /** The pane foot: a Pause button; paused it turns warn, "Paused · turns wait at their next step", with Resume. */
@@ -81,6 +83,13 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   const toggle = usePauseToggle(store);
   useHoldPause(store);
   const id = useId();
+  const ts = useStrings(stateStrings);
+  // Quiet (the rail's gear runs the toggle, Pause or Resume): a refused change is said here, at the foot that stays in
+  // view, with the mapped sentence and Details, until the next change (a poll does not clear it); a page that mounts
+  // the full control says it beside its own row.
+  const refusal = useErrorInfo(quiet && v.refused ? (v.refused.facts ?? v.refused) : null);
+  const refusalWords = refusal ? `${t('pause.refusedStrip')} ${errorSentence(refusal, undefined, ts)}` : null;
+  // No element of its own (the terminal draws this file): the words and Details sit in the quiet foot's one span.
   const description = t('pause.description', { computer });
   if (v.unsure) {
     return (
@@ -90,7 +99,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
       </span>
     );
   }
-  // C9: an unknown state is neither running nor paused, so no Pause button until a read answers.
+  // An unknown state is neither running nor paused, so no Pause button until a read answers.
   if (readFailed(v)) {
     return (
       <span className={`${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}`} data-pause="unread">
@@ -103,7 +112,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   if (toggle.kind === 'resume') {
     return (
       <span className={`${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}`} data-pause="paused">
-        <span className={s.strip}>{t('pause.strip')}</span>
+        <span className={s.strip}>{t('pause.strip')}{refusalWords ? ` ${refusalWords}` : null}{refusal && <>{' '}<ErrorDetails error={refusal} mode="button" /></>}</span>
         <Button size="sm" variant="secondary" busy={toggle.busy} isDisabled={toggle.isDisabled} onPress={toggle.run}>
           {toggle.busy ? t('pause.resuming') : t('pause.resume')}
         </Button>
@@ -111,7 +120,14 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
     );
   }
   // Quiet: the slot stays (an empty mark), so the foot's row keeps its two ends.
-  if (quiet) return <span className={s.foot} data-pause="running" />;
+  if (quiet) {
+    return (
+      <span className={refusal ? `${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}` : s.foot} data-pause={refusal ? 'refused' : 'running'}>
+        {refusalWords}
+        {refusal && <ErrorDetails error={refusal} mode="button" />}
+      </span>
+    );
+  }
   return (
     <span className={s.foot} data-pause="running">
       <Button size="sm" variant="ghost" icon="pause" {...(rail ? { className: s.railPause } : {})} busy={toggle.busy} isDisabled={toggle.isDisabled} aria-describedby={describedBy ?? id} onPress={toggle.run}>
@@ -130,7 +146,9 @@ export function PauseBand({ store, computer }: PauseProps) {
   const v = usePauseView(store);
   // The rejection's own facts (an unreadable answer has none: its code and status stand in) give the mapped sentence
   // and Details beside the pause's own words.
-  const info = useErrorInfo(v.error ? (v.error.facts ?? v.error) : null);
+  // A failed first read shows the read's error; otherwise the refused change's, which a later poll does not clear.
+  const shown = readFailed(v) ? v.error : v.refused;
+  const info = useErrorInfo(shown ? (shown.facts ?? shown) : null);
   const why = info ? <> {errorSentence(info, undefined, ts)} <ErrorDetails error={info} mode="button" /></> : null;
   useHoldPause(store);
   if (v.unsure) {
@@ -149,7 +167,7 @@ export function PauseBand({ store, computer }: PauseProps) {
     );
   }
   const paused = v.state?.paused === true;
-  const refused = v.error?.of === 'set' ? (v.error.code ? t('pause.setFailed', { code: v.error.code }) : t('pause.setFailedNoCode')) : null;
+  const refused = v.refused ? (v.refused.code ? t('pause.setFailed', { code: v.refused.code }) : t('pause.setFailedNoCode')) : null;
   // A refused change never takes the known state or its way back away: while paused, Resume stays beside the refusal.
   if (paused || refused) {
     const resume = paused ? (

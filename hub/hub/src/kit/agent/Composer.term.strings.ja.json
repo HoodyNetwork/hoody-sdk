@@ -1,0 +1,11 @@
+{
+  "keys": "Enter：送信・Alt+EnterまたはCtrl+J：改行・/：コマンド・@：ファイル・PgUp：スクロール",
+  "attach": "ファイルを添付",
+  "pathLabel": "ファイルのパス：",
+  "remove": "添付を解除",
+  "file.not_found": "{{path}}：ファイルがありません。",
+  "file.not_file": "{{path}}はファイルではありません。",
+  "file.too_big": "{{path}}は大きすぎて添付できません。",
+  "file.unreadable": "{{path}}を読み取れませんでした。",
+  "file.unsupported": "ここではパスを指定してファイルを添付できません。"
+}

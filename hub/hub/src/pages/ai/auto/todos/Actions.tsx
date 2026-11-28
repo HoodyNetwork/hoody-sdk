@@ -1,4 +1,4 @@
-// A TODO's actions (C9 outcomes): Run (unattended, confirmed) or, while a worker holds it, Cancel run
+// A TODO's actions (change outcomes): Run (unattended, confirmed) or, while a worker holds it, Cancel run
 // in its header; under it the runs waiting for approval, each once with its prompt (Approve, confirmed, starts
 // the run; Deny). A TODO a worker holds reads "Claimed by a worker", read only: the Hub does not claim TODOs (actions.ts).
 // One action at a time per TODO; a lost answer is "This may have gone through" until Check again reads the TODO and sees
@@ -16,9 +16,9 @@ import { pageFaq } from '../../faq';
 import { Bidi } from '../../parts/raw';
 import aiStrings from '../../strings.en.json';
 import { useBoundConfirm, useDeadlines } from '../confirm';
-import { useHeld, useKept, useView } from '../kept';
+import { keptTarget, useHeld, useKept, useView } from '../kept';
 import { createActionStore, past, todoApi, type Action, type ActionStore, type ActionView } from './actions';
-import { todoRoutes, useTodo } from './data';
+import { todoRoutes, useNamedRealm, useTodo } from './data';
 import type { Proposal, TodoRow } from './logic';
 import strings from './Actions.strings.en.json';
 import listStrings from './List.strings.en.json';
@@ -127,10 +127,17 @@ export interface TodoHeadAction {
   open: () => void;
 }
 
+/** A TODO's kept action store: per realm shown and TODO. */
+const keptKey = (shown: string | undefined, key: string) => `todo\n${shown ?? ''}\n${key}`;
+
 export function useTodoActions(row: TodoRow): { head: TodoHeadAction | null; ctl: TodoCtl; waiting: ReadonlySet<string> } {
   const t = useStrings(strings);
   const tl = useStrings(listStrings);
-  const store = useKept(`todo\n${row.key}`, (ctx) => createActionStore({ api: todoApi(row.id, row.realm, ctx), ctx }));
+  // The realm shown, as the TODO was read in (a global TODO in a realm's view is acted on in that realm, never in its
+  // row's 'global'); the store is kept per realm, so another realm's view never shows this one's change.
+  const shown = useNamedRealm();
+  const realm = shown ?? row.realm;
+  const store = useKept(keptKey(shown, row.key), (ctx) => createActionStore({ api: todoApi(row.id, realm, ctx), ctx }));
   const v = useView(store);
   const th = useTodo(row.id).data;
   const busy = v.phase === 'running' || v.phase === 'unsure';
@@ -142,9 +149,11 @@ export function useTodoActions(row: TodoRow): { head: TodoHeadAction | null; ctl
   // A proposal the agent has not yet marked expired (it does so lazily) is past its own expires_at: re-render then.
   useDeadlines(pending.map((p) => Date.parse(p.expiresAt)));
   const live = (pid: string) => pending.some((p) => p.id === pid && !past(p.expiresAt, Date.now()));
-  // What this TODO offers now: a confirm whose action it no longer offers is discarded, and sends nothing.
+  // What this TODO offers now: a confirm whose action it no longer offers is discarded, and sends nothing. Its target is
+  // the store's own key (computer ids, account and realm generation, the realm shown and the TODO): a global TODO keeps
+  // its row key in every realm's view, so a confirm opened in one realm closes when another is shown.
   const c = useBoundConfirm<Action>({
-    target: row.key,
+    target: keptTarget(keptKey(shown, row.key)),
     offered: (a, pid) => !closed && (a === 'cancelRun' ? row.running : !row.running && (a === 'run' || live(pid))),
     identify: (a, pid) => store.identify(a, pid),
   });
@@ -264,6 +273,6 @@ export function TodoActions({ ctl }: { ctl: TodoCtl }) {
 /** Where a TODO's row went away (archived or deleted elsewhere): its action, while one is kept, with Check again and
  *  Stop tracking. Nothing when none is. */
 export function HeldTodoAction({ todoKey }: { todoKey: string }) {
-  const store = useHeld<ActionStore>(`todo\n${todoKey}`);
+  const store = useHeld<ActionStore>(keptKey(useNamedRealm(), todoKey));
   return store ? <ActionOutcome store={store} /> : null;
 }

@@ -11,7 +11,7 @@ import { providers } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { checkDisconnect, disconnectAtOf, stopDisconnect, useHeldDisconnect } from '../disconnectHold';
 import { saveEndpointKey, saveKey, type KeyResult } from '../flows-key';
-import { readEndpoint } from '../flows-endpoint';
+import { readProviderRev } from '../flows-endpoint';
 import { checkKeySave, sendKeySave, stopKeySave, useHeldKeySave, type HeldKeySave } from '../keySaveHold';
 import { shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
@@ -93,6 +93,8 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
       setOut({ kind: 'failed', message: t('key.refusedTitle') });
     } else if (r.state === 'def_changed') setOut({ kind: 'failed', message: t('key.changed') });
     else if (r.state === 'not_confirmed') setOut(pendingUi());
+    // A built-in provider whose read failed: nothing was sent, the typed key stays.
+    else if (r.state === 'not_sent') setOut({ kind: 'not_sent', message: t('key.revUnread', { provider: providerLabel }) });
     else if (r.err) setOut(failedUi(r.err, { provider: providerLabel }));
   };
 
@@ -124,11 +126,17 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
     // Core holds the save before the key leaves (refused: nothing is sent and the typed key stays), and every call goes
     // only to the computer this step was drawn for.
     const r = await sendKeySave(api, env, at, providerId, on, async (a) => {
+      if (endpoint) {
+        if (live.current) setKey('');
+        return saveEndpointKey(a, env, providerId, k, epRev, () => live.current && guard());
+      }
+      // A built-in provider: its revision rides the save when the read gives one (no custom definition needed for it). A read
+      // that failed, or answered for another provider or with a revision it cannot use, sends nothing and the typed key stays.
+      const e = await readProviderRev(a, providerId);
+      if (e.state === 'stale') return { state: 'stale' as const };
+      if (e.state !== 'ok') return { state: 'not_sent' as const };
       if (live.current) setKey('');
-      if (endpoint) return saveEndpointKey(a, env, providerId, k, epRev, () => live.current && guard());
-      // A built-in provider: its revision rides the save when the read gives one.
-      const e = await readEndpoint(a, providerId);
-      return saveKey(a, env, providerId, k, e.state === 'ok' ? e.rev : null, () => live.current);
+      return saveKey(a, env, providerId, k, e.rev, () => live.current);
     });
     if (r.state !== 'held' && r.state !== 'not_held') mine.held = r.held ?? null;
     if (!live.current || saves.current !== mine.n) return;
@@ -146,7 +154,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
     const c = ++checks.current;
     if (live.current) setChecking(true);
     // Once the step went (the footer's leave toast runs this), its endpoint guard has ended with it: the read alone
-    // answers, in the send's scope, so the toast closes on proof (C9), as the kit's KeySetup does.
+    // answers, in the send's scope, so the toast closes on proof, as the kit's KeySetup does.
     const inScope = () => !mine.scope || providers.stepScopeLive(mine.scope);
     // The send's own hold, read back once by the fingerprint this tab kept (keySaveHold.ts), from the computer it went
     // to; the hold goes on proof.
@@ -227,6 +235,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
             readOnly={false}
             onCheck={checkRemoval}
             onDismiss={stopRemoval}
+            attempt={removal.id}
             dismissBody={t('dis.stopWarn')}
             overlayId="ai-key-removal-stop-tracking"
             note={stillThere ? t('dis.stillThere') : undefined}
@@ -239,6 +248,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
             readOnly={false}
             onCheck={checkSave}
             onDismiss={stopSave}
+            attempt={band.id}
             dismissBody={t('dis.stopWarn')}
             overlayId="ai-key-save-stop-tracking"
             note={saveNote === 'still' ? t('key.saveStill') : saveNote === 'unproved' ? t('key.saveUnproved') : saveNote === 'kept' ? t('dis.stopKept') : undefined}

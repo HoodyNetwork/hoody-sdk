@@ -66,7 +66,7 @@ export const CreditCard: typeof Web.CreditCard = ({ t, me }) => {
           ]}
         />
       )}
-      {canAsk && creator && <WithdrawInfo t={t} me={me} isOpen={withdraw} onOpenChange={setWithdraw} />}
+      {canAsk && creator && <WithdrawInfo t={t} isOpen={withdraw} onOpenChange={setWithdraw} />}
     </AnatomySection>
   );
 };

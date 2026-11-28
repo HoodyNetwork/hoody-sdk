@@ -64,7 +64,7 @@ function setup() {
 afterEach(() => { try { approvers().reset(); } catch { /* none */ } installTransport(null); vi.useRealTimers(); });
 const leasePaths = (m?: string) => d.seen.filter((x) => x.path.endsWith('/approver-lease') && (!m || x.method === m));
 
-describe('T38: an account bump before the answer hook', () => {
+describe('an account bump before the answer hook', () => {
   it('a create answer that arrives after the bump is blanked, custody stays empty, nothing is scheduled; old handles are inert', async () => {
     const { j, g } = setup();
     const h = approvers().open(ref(null), { strict: true });
@@ -111,7 +111,7 @@ describe('T38: an account bump before the answer hook', () => {
   });
 });
 
-describe('T48: the settled hook through real core', () => {
+describe('the settled hook through real core', () => {
   const flush = async () => { await vi.advanceTimersByTimeAsync(0); await microFlush(100); };
   async function held() {
     vi.useFakeTimers();

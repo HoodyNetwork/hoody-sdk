@@ -41,7 +41,7 @@ test('GateCard, a decision that may have gone through: [Check again] then [Stop 
   restore = withGateArm(0);
   const gate: GateView = { kind: 'confirm', risk: 'writes files', tool: 'bash', params: { command: 'npm run build' }, offerSession: true };
   const f = await frame(
-    <Box width={78}><GateCard gate={gate} pending={false} unknown agentUrl="" typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} onDismiss={() => {}} /></Box>,
+    <Box width={78}><GateCard gate={gate} pending={false} unknown typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} onDismiss={() => {}} /></Box>,
     80, 30,
   );
   expect(holdRow(f), f).toBeDefined();

@@ -1,0 +1,7 @@
+{
+  "none": "aucun lien",
+  "one": "1 lien",
+  "many": "{{n}} liens",
+  "moreOne": "+1 autre lien dans le tableau",
+  "moreMany": "+{{n}} autres liens dans le tableau"
+}

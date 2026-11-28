@@ -1,7 +1,7 @@
 // The one delete planner's dialog: every delete in pages/files opens this, and only this
 // sends a delete (changes.test.tsx conformance). It reads, fresh, where each item resolves and the computer's open
 // storages, asks plan.ts planDelete, then shows the refusal, a plain confirm, or a typed one. Items go one at a time
-// through core's C9 lock; the first that does not end done stops the rest.
+// through core's unknown-outcome lock; the first that does not end done stops the rest.
 //
 // One confirmed plan sends once. The press freezes what the person approved (title, lines, the typed words): from
 // then on the dialog shows only that frozen plan and its outcome, never a later read, and Delete stays off for good.

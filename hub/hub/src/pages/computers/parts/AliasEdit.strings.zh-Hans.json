@@ -1,0 +1,22 @@
+{
+  "edit.menu": "编辑",
+  "edit.title": "编辑 {{name}}",
+  "edit.lede": "更改别名的名称或其指向的端口。",
+  "edit.name": "别名",
+  "edit.rule": "使用 3 至 61 个小写字母、数字或连字符，开头和结尾不能是连字符。",
+  "edit.reserved": "此名称由平台保留，选择其他名称。",
+  "edit.port": "指向端口",
+  "edit.portRule": "输入 1 至 65535 的端口号。",
+  "edit.kit": "Hoody 使用端口 {{port}}，别名无法指向该端口。",
+  "edit.program": "此别名指向 Hoody 程序（{{program}}），并未指向端口。这里只能更改名称。",
+  "edit.go": "保存更改",
+  "edit.same": "尚未更改任何内容。",
+  "edit.reason.name": "修正别名后才能保存。",
+  "edit.reason.port": "修正端口后才能保存。",
+  "edit.reason.wait": "正在检查 Hoody 在这台电脑上使用的端口。",
+  "edit.rename": "名称更改后，地址也会变更。保存后 {{old}} 立即失效，使用该地址的链接也无法打开。",
+  "edit.cname": "如果你的域名指向 {{old}}，将其 DNS 记录指向新名称。旧名称将释放，其他人可以使用。",
+  "edit.taken": "此别名已被占用，选择其他名称。",
+  "edit.gone": "此别名已不在列表中。关闭此界面并查看“别名”表格。",
+  "edit.held": "对别名 {{name}} 的更改可能已生效。重试前先查看列表。"
+}

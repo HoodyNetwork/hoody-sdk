@@ -12,6 +12,8 @@ import page from './page';
 import strings from './strings.en.json';
 
 const fx = vi.hoisted(() => ({
+  /** The card's minimum the top-up machine answers (USD). */
+  cardMin: 5,
   opts: null as any,
   created: [] as any[],
   rentMarks: [] as any[],
@@ -101,13 +103,13 @@ vi.mock('@core', async (orig) => {
       checkRentPending: (...args: unknown[]) => fx.checkRent(...args),
       readTopupReturn: () => fx.ret,
       verifyReturn: async () => fx.verified,
-      useTopUp: () => ({ state: { pending: null, phase: 'ready', methods: [{ key: 'card', min: 5, max: 1000 }] }, machine: tuMachine }),
+      useTopUp: () => ({ state: { pending: null, phase: 'ready', methods: [{ key: 'card', min: fx.cardMin, max: 1000 }] }, machine: tuMachine }),
       createAttempt: (...args: unknown[]) => {
         fx.attArgs = args;
         fx.att = {
           quote: vi.fn(async () => {
             if (fx.quoteFails) throw { kind: 'server' };
-            return { charge_cents: 1200, price_cents_per_month: 1200 };
+            return { action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 };
           }),
           confirm: vi.fn(async () => fx.attConfirm),
           snapshot: vi.fn(() => ({ phase: 'review', error: { kind: 'typed', code: 'CHARGE_EXCEEDS_MAX' }, ceiling: 1200, pending: fx.attPending })),
@@ -160,6 +162,7 @@ beforeEach(() => {
   fx.marketPend = [];
   fx.attConfirm = { ok: false, reason: 'refused', definitive: true };
   fx.offer = null;
+  fx.cardMin = 5;
 });
 
 /** The money row whose label matches, as [label, amount]. Buy a plan says its money in two Ledgers (the order, then the
@@ -226,6 +229,15 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     await userEvent.clear(amount);
     await userEvent.type(amount, '42');
     expect(amount).toHaveValue('42');
+  });
+
+  it('a card minimum a hair over a whole cent: Add funds starts at the first whole cent inside it, and Continue is open', async () => {
+    fx.cardMin = 5.004;
+    const { dialog } = await openBuy('checkout-referral-partial');
+    await userEvent.click(await within(dialog).findByRole('button', { name: strings.addFunds }));
+    const amount = await within(dialog).findByRole('textbox', { name: strings['top.otherLabel'] });
+    await waitFor(() => expect(amount).toHaveValue('5.01'));
+    expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled();
   });
 
   it('unreadable_general_stays_unknown: Referral credit alone never lets an unreadable wallet confirm', async () => {

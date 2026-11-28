@@ -30,6 +30,12 @@ const HUB_SEARCH: readonly ActStep[] = [
   { click: 'role=dialog >> role=button[name="Search"]' }, { waitFor: 'role=dialog >> role=table' },
 ];
 
+// The default model's chooser, at Anthropic's setup step (its two ways).
+const CHOOSER_ANTHROPIC: readonly ActStep[] = [
+  { click: 'css=[data-def-change="helper"]' }, { click: 'role=dialog >> role=radio[name=/Needs setup/]' },
+  { click: 'role=dialog >> role=option[name=/Claude Sonnet/]' }, { waitFor: 'role=dialog >> role=radio[name=/Use your Claude plan/]' },
+];
+
 export default [
   { name: 'default', path: '/models' },
   { name: 'empty', state: 'empty', path: '/models' },
@@ -42,6 +48,10 @@ export default [
   { name: 'needs-key', state: 'needsKey', path: '/models' },
   { name: 'claude-ready', state: 'claude', path: '/models?section=claude', scrolled: true, extra: ['390-dark'] },
   { name: 'claude-signed-out', state: 'claudeSignedOut', path: '/models?section=claude', scrolled: true },
+  // The sign-in step: the link read from the setup terminal's output (Copy link, Open sign-in page) and the code field;
+  // then a terminal whose output shows no link (the page says so, Look again reads it again).
+  { name: 'claude-signin-link', state: 'claudeSignedOut', path: '/models?section=claude', scrolled: true, act: [{ click: 'Open a terminal to sign in' }, { waitFor: 'text=Sign-in link' }], extra: ['390-dark'] },
+  { name: 'claude-signin-no-link', state: 'claudeNoLink', path: '/models?section=claude', scrolled: true, act: [{ click: 'Open a terminal to sign in' }, { waitFor: 'role=button[name="Look again"]' }], extra: ['390-dark'] },
   { name: 'realms', state: 'noRealm', path: '/models' },
   { name: 'allowance', path: '/models?section=allowance', scrolled: true },
   { name: 'allowance-empty', state: 'empty', path: '/models?section=allowance', scrolled: true },
@@ -60,7 +70,13 @@ export default [
   { name: 'connect-plan-install', path: '/models?connect=anthropic' },
   { name: 'connect-plan-signed-out', state: 'claudeSignedOut', path: '/models?connect=anthropic', extra: ['390-dark'] },
   { name: 'connect-plan-ready', state: 'claude', path: '/models?connect=anthropic' },
+  // "Use your Claude plan", signing in: the same link and code field in the drawer.
+  { name: 'connect-plan-signin-link', state: 'claudeSignedOut', path: '/models?connect=anthropic', act: [{ click: 'role=dialog >> role=button[name="Open a terminal to sign in"]' }, { waitFor: 'role=dialog >> text=Sign-in link' }], extra: ['390-dark'] },
   { name: 'connect-plan-key', path: '/models?connect=anthropic', click: 'text=Use an API key' },
+  // The model chooser's own setup step for Anthropic (the default model's picker): the Claude plan beside the API key. The key
+  // is chosen (the way that works for a model from this list); the plan way says where a Claude plan works and leads to its setup.
+  { name: 'chooser-plan-ways', path: '/models', act: [...CHOOSER_ANTHROPIC], extra: ['390-dark'] },
+  { name: 'chooser-plan-explained', path: '/models', act: [...CHOOSER_ANTHROPIC, { click: 'role=dialog >> text=Use your Claude plan' }, { waitFor: 'role=dialog >> role=button[name="Set up your Claude plan"]' }], extra: ['390-dark'] },
   { name: 'connect-chatgpt', path: '/models?connect=openai', click: 'Sign in with ChatGPT' },
   { name: 'connect-openrouter-choice', path: '/models?connect=openrouter' },
   { name: 'connect-openrouter', path: '/models?connect=openrouter', click: 'Sign in with OpenRouter' },

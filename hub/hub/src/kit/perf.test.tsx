@@ -37,10 +37,11 @@ afterEach(() => {
 
 describe('fouc.js: Performance mode before the first paint', () => {
   it('?perf=1 stores the choice, sets the attribute and leaves the address, keeping path, other params and hash', () => {
-    fouc('/auth/hub/?view=keys&perf=1&lang=en#/keys/shared');
+    // (A ?lang= pair is fouc.js's own to take out of the address: app/lang-link.test.ts.)
+    fouc('/auth/hub/?view=keys&perf=1&tab=all#/keys/shared');
     expect(localStorage.getItem(PERF_KEY)).toBe('1');
     expect(root.getAttribute('data-hx-perf')).toBe('on');
-    expect(location.pathname + location.search + location.hash).toBe('/auth/hub/?view=keys&lang=en#/keys/shared');
+    expect(location.pathname + location.search + location.hash).toBe('/auth/hub/?view=keys&tab=all#/keys/shared');
   });
 
   it('?perf=0 clears it and removes the attribute, then leaves the address', () => {
@@ -85,9 +86,10 @@ describe('fouc.js: Performance mode before the first paint', () => {
     const rest = (foucSource as string).replace(/\n {2}\/\/ Performance mode \([^)\n]*hub\/src\/kit\/perf\.ts\)[\s\S]*?data-hx-perf', 'on'\);\n/, '');
     expect(rest).not.toBe(foucSource);
     // A missing or invalid hub_theme_v1 follows the device's scheme.
-    // One comment line lost its ticket reference; no code changed.
-    // The language list's comment lost its second line (a path in another repository); no code changed.
-    expect(createHash('sha256').update(rest).digest('hex')).toBe('b708158044262780f3bb5e82fe8b62fba9c73767da878dd818f80eb480d46d2f');
+    // The digest covers the rest of fouc.js byte for byte;
+    // a change to any other line of that file changes it (last: the language block, which stores a link's ?lang=
+    // and takes it out of the address; AGENTS.md "Languages").
+    expect(createHash('sha256').update(rest).digest('hex')).toBe('43b8bbae4eb9e7d87e74c393fedc3e2e3f874a88a6a96eca2dd191b69a03b451');
   });
 });
 

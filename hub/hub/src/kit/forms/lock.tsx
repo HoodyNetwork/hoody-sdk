@@ -1,4 +1,4 @@
-// The form lock (C9): while a send is in flight or its outcome is unknown, every kit field inside
+// The form lock: while a send is in flight or its outcome is unknown, every kit field inside
 // the Form (or a SettingRow with a pending outcome) is disabled, and the Form refuses to submit, so
 // nothing can be changed or sent again until a read-back settles it. Kit fields read the lock
 // through useFieldLock(); the FormFooter reads the outcome the Form was given, and reports the

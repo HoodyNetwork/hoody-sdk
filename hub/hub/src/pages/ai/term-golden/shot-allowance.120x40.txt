@@ -18,23 +18,23 @@ On atlas ▾             │  ┌───────────────�
  VMs                   │  │ › atlas               30% ███░…  10% █░░░░░░░░░   0% ░░░░… Not on th… No reading      │
                        │  │   build-box          100% ████…  80% ████████░…  50% ████…   0% ░░░░…  20% ██░░░░░…   │
 Account                │  │   spare              No reading No reading      No reading No reading No reading      │
- Plans & Billing       │  │   Can't read this                                                                     │
- Referrals             │  │   server right now.                                                                   │▄
- Keys and tokens       │  │   Try again in a                                                                      │█
- API                   │  │   minute.                                                                             │█
- Notifications      26 │  │                                                                                       │█
- Account               │  │ AI credit                                                                             │█
-                       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │█
- + Rent servers        │  │ │                                                                                   │ │█
- Guide                 │  │ │ Add AI credit                    Coming soon                      [Add AI credit] │ │▀
- Support               │  │ │ Buying AI credit on its own is                                                    │ │
-                       │  │ │ planned. Until then, your AI                                                      │ │
-                       │  │ │ comes with each server's                                                          │ │
-                       │  │ │ allowance.                                                                        │ │
+ Plans & Billing       │  │   Can't read it now.                                                                  │
+ Referrals             │  │                                                                                       │
+ Keys and tokens       │  │ AI credit                                                                             │█
+ API                   │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │█
+ Notifications      26 │  │ │                                                                                   │ │█
+ Account               │  │ │ Add AI credit                    Coming soon                      [Add AI credit] │ │█
+                       │  │ │ Buying AI credit on its own is                                                    │ │█
+ + Rent servers        │  │ │ planned. Until then, your AI                                                      │ │█
+ Guide                 │  │ │ comes with each server's                                                          │ │█
+ Support               │  │ │ allowance.                                                                        │ │
                        │  │ │                                                                                   │ │
                        │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
                        │  └───────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Spending                                                                              │
+                       │  │ What each model has cost, as this computer recorded it.                               │
+                       │  │ ‹ 7 days ›  30 days    All time                                                       │
+                       │  │ $4.20 credit left                                                                     │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

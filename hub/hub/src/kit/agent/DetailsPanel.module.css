@@ -42,7 +42,8 @@
 .section + .section { margin-block-start: var(--sp-5); }
 
 /* A tab's sub-sections (kit SubSection) stand apart: one's last line never runs into the next heading. */
-.body [data-hub-section='sub'] + [data-hub-section='sub'] { margin-block-start: var(--sp-4); }
+/* stylelint-disable-next-line selector-attribute-quotes -- DetailsPanel.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.body [data-hub-section=sub] + [data-hub-section=sub] { margin-block-start: var(--sp-4); }
 
 .p { margin: 0 0 var(--sp-2); font: var(--t-body); overflow-wrap: anywhere; }
 .muted { color: var(--hx-muted); font: var(--t-small); }

@@ -1,0 +1,17 @@
+{
+  "kept": "已保留的备份",
+  "kept.value": "3 / 10",
+  "kept.meter": "最多可保留 10 份备份，已保留 3 份",
+  "newest": "最新",
+  "space": "占用空间",
+  "space.value": "40 GB",
+  "access": "互联网访问",
+  "access.value": "已允许",
+  "access.tip": "下方的防火墙规则决定这台电脑上的程序能否访问互联网。",
+  "used": "上次使用",
+  "rules": "防火墙规则",
+  "rules.value": "4",
+  "rules.max": "4 / 10",
+  "rules.meter": "最多可设置 10 条防火墙规则，已设置 4 条",
+  "rules.tip": "这台电脑上的防火墙规则数量及上限。"
+}

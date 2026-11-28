@@ -7,11 +7,11 @@
  i Keys that work in Personal.                                [Show all realms]
  / Search               Filters (1)                                           █
  4 keys · 1 expired  ↻ Refresh  View options                                  █
-   Name ↑                Key            Works in          State               █
- ▌ ci-child              hdy_f054…      Personal          ● Active           ⋯█
-   ci-deploy             hdy_9e37…      Personal          ● Active           ⋯█
-   hoody-agent auto 7f3a hdy_77c1…      All realms        ● Active           ⋯█
-   sdk-readonly          hdy_b2e4…      All realms        ● Active           ⋯█
+   Name ↑                Works in          Ends (UTC)      State              █
+ ▌ ci-child              Personal          No end date     ● Active          ⋯█
+   ci-deploy             Personal          Jan 20, 2027    ● Active          ⋯█
+   hoody-agent auto 7f3a All realms        No end date     ● Active          ⋯█
+   sdk-readonly          All realms        Nov 20, 2026    ● Active          ⋯█
                                                                               █
  Questions                                                                    █
  ▸ Can I see a key's secret again?                                            █

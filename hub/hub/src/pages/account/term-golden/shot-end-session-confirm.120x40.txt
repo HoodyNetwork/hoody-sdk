@@ -9,7 +9,7 @@
                        │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
 On atlas ▾             │  │ ✓ │ ! End this session?                                Esc × │                        │█
  Programs              │  │ i │ ──────────────────────────────────────────────────────── │               [Review] │█
- Schedules             │  └───│ Firefox on Linux must sign in again.                     │────────────────────────┘▀
+ Schedules             │  └───│ Firefox on Linux must sign in again.                     │────────────────────────┘
  Scripts               │      │                                                          │
  Logs                  │  ┌───│                                          [Cancel]  [End] │────────────────────────┐
  Tunnels               │  │ Pr└──────────────────────────────────────────────────────────┘                        │

@@ -63,7 +63,7 @@ import { dropScriptAsks, type ScriptAsk, type ScriptAskWrite } from './script-as
 import { holdTabLock, resetTabLock } from './tab-lock';
 import { hostEnv, localStore, sessionStore } from './host-env';
 import { isStandalone } from './origin';
-import { holds, onBeforeAuthPurge, readPage, sessionUid, shared, tokenRealmOf } from './session';
+import { holds, onBeforeAuthPurge, readPage, sessionUid, shared, tokenRealmOf, type PageIdentity } from './session';
 import { bootToken, tokenRefused, type TokenEnd, type TokenNotice } from './token';
 
 export const meRoute = defineRoute<{ data?: { id?: unknown; email?: string; username?: string; alias?: unknown; onboarding?: unknown; is_banned?: unknown } }>({ method: 'GET', path: '/users/auth/me', scope: 'base' });
@@ -236,6 +236,9 @@ export async function bootLive(): Promise<BootResult> {
     return { state: 'ready', realms: bootRealms() };
   } catch (err) {
     const e = err as HubError;
+    // A sign-out during the identity read (a boot card's Try again, then Sign out): the sign-out owns the page
+    // (its purge-failed panel, or its wipe still running); this answer, refused as stale, decides nothing.
+    if (loggingOut()) return { state: 'leaving' };
     const pg = page();
     // Another session replaced this page's before the identity arrived: leave for it, never purge it.
     if (leaving || (pg && !holds(pg))) { superseded(); return { state: 'leaving' }; }
@@ -318,6 +321,47 @@ export function forgetHere(o: { terminal?: boolean } = {}): 'purged' | 'failed' 
   if (r !== 'purged') { leaving = was; return 'failed'; }
   leave('login', o.terminal ? '?error=locked_out' : '');
   return 'purged';
+}
+
+/** What a pre-boot "Sign out here" (standalone/FirstRun.tsx "Sign out first") ends, read once when its card is drawn:
+ *  the session storage holds then, or what a failed purge left of one (only its refresh token, no access token: the
+ *  remnant shared.js holdsRemnantOf names), or `null` when nothing usable is stored (a stray credential no session
+ *  owns). `undefined` from strayOutgoing(): storage could not be read at the draw, so the press purges nothing. */
+export type StrayOutgoing = { readonly page: PageIdentity | null };
+
+/** Read the outgoing session for a pre-boot sign-out card (see StrayOutgoing). */
+export function strayOutgoing(): StrayOutgoing | undefined {
+  try {
+    const pg = readPage();
+    if (pg) return { page: pg };
+    const s = shared();
+    const rt = globalThis.localStorage.getItem('refresh_token');
+    const uid = s.sessionTokenUid(rt);
+    if (uid) {
+      const remnant: PageIdentity = Object.freeze({ kind: 'account', uid, sid: s.sessionTokenSid(rt) });
+      if (s.holdsRemnantOf?.(remnant)) return { page: remnant };
+    }
+    return { page: null };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The pre-boot sign-out (no session booted, nothing torn down): shared.js's sign-out purge (reason 'signout') named
+ *  with exactly the session `shown` captured, purged only while storage still holds it or its remnant (purgeRemnant
+ *  ends a refresh-only leftover). With none captured (`page: null`) it purges only while storage holds no session
+ *  at all, a token session included (readPage), and no account token either (shared.js: 'kept' then). A newer session
+ *  stored since is 'kept'; a credential still readable afterwards, a throw, or nothing read at the draw is 'failed'
+ *  or 'kept': the caller never says "signed out" for either. */
+export function signOutStray(shown: StrayOutgoing | undefined): 'purged' | 'kept' | 'failed' {
+  if (!shown) return 'kept';
+  try {
+    if (shown.page) return shared().purgeOutgoingSession(shown.page, { reason: 'signout' });
+    if (readPage() !== null) return 'kept';
+    return shared().purgeOutgoingSession(null, { reason: 'signout' });
+  } catch {
+    return 'failed';
+  }
 }
 
 /** Sign out of this browser (see the contract). */
@@ -508,7 +552,7 @@ export type AsksDropped = ScriptAskWrite | 'not_run';
  *  swapped in meanwhile is never touched ('account_changed', nothing removed). Then signOutForgetting(account,
  *  holds, o, still), whatever the drop answered: a local drop never keeps a person signed in. `result` is that call's
  *  verdict, unchanged. An ask the drop did not remove stays stored under that account id, secret-free, read only by
- *  that account at its next sign-in (C9: no purge drops an ask whose outcome is unknown, a sign-out included). */
+ *  that account at its next sign-in (no purge drops an ask whose outcome is unknown, a sign-out included). */
 export async function signOutForgettingAsks(
   account: string, holds: readonly HoldRef[], asks: readonly ScriptAsk[], o: { minWaitMs?: number; endMs?: number } = {}, still?: () => boolean,
 ): Promise<{ result: SignOutForget; asksDropped: AsksDropped; forgot?: true }> {

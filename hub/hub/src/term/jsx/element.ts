@@ -316,7 +316,9 @@ function parseCompound(s: string, i: number, sel: string): [Simple, number] {
       i = end + 1;
     } else if (s.startsWith(':scope', i)) { simple.scope = true; i += 6; }
     else if (s.startsWith(':not(', i)) {
+      // No closing ')' is refused here: slicing to -1 and resuming at 0 would re-read the selector from its start forever.
       const end = s.indexOf(')', i);
+      if (end < 0) badSelector(sel);
       const [inner] = parseCompound(s.slice(i + 5, end), 0, sel);
       simple.not.push(inner);
       i = end + 1;

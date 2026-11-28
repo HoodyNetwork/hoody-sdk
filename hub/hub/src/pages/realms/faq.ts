@@ -1,5 +1,5 @@
 // The New realm page's questions: what a realm is, what a new one holds, and how to switch
-// or remove one. Every answer was checked against the Hub and API source.
+// or remove one. Every answer was checked against the product's behaviour.
 import type { FaqItem, Translate } from '@kit';
 import type strings from './strings.en.json';
 

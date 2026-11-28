@@ -1,0 +1,22 @@
+{
+  "progress": "الخطوة {{now}} من {{total}}",
+  "partial": "اكتمل {{done}} من {{total}}",
+  "ready": "جاهز",
+  "stuck": "يحتاج إلى تدخلك",
+  "count": "{{done}}/{{total}}",
+  "state.done": "تم",
+  "state.now": "قيد التنفيذ",
+  "state.next": "لم يبدأ",
+  "state.stuck": "يحتاج إلى تدخلك",
+  "cards.role": "عرض دوّار",
+  "cards.slide": "بطاقة",
+  "cards.place": "{{n}} من {{total}}",
+  "cards.controls": "عناصر التحكم في البطاقات",
+  "cards.prev": "البطاقة السابقة",
+  "cards.next": "البطاقة التالية",
+  "cards.pause": "أوقف عرض البطاقات مؤقتًا",
+  "cards.play": "شغّل عرض البطاقات",
+  "cards.atStart": "هذه البطاقة الأولى.",
+  "cards.atEnd": "هذه الخطوة الأخيرة.",
+  "cards.stopped": "يتوقف عرض البطاقات عند الخطوة الأخيرة."
+}

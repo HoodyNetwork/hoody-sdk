@@ -1,0 +1,5 @@
+{
+  "address.copy": "复制 {{what}}",
+  "address.open": "在新标签页中打开 {{what}}",
+  "address.openIdle": "在新标签页中打开 {{what}}（启动后才会响应）"
+}

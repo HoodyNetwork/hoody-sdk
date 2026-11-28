@@ -29,8 +29,8 @@ Account                │  ┌────────────────�
  Guide                 │  │ Two-step sign-in                                                                      │
  Support               │  │                                                                                       │
                        │  │ Two-step sign-in                Couldn't read your two-step sign-in       [Try again] │
-                       │  │ It is not off: the Hub just     status                                                │
-                       │  │ could not read it.                                                                    │
+                       │  │ The Hub could not tell whether  status                                                │
+                       │  │ it is on or off. Try again.                                                           │
                        │  └───────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐

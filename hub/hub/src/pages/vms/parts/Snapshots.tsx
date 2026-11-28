@@ -278,16 +278,16 @@ export function Snapshots({ vm }: { vm: VmReady }) {
             {take.held ? (
               <HeldBand
                 overlayId="vms-snap-held-take" elsewhere={null} text={t('snap.held.take', { label: heldLabel(take.held) })} note={noSpace ? t('snap.reason.InsufficientSpace') : undefined}
-                readOnly={take.elsewhere !== null} onCheck={async () => { await take.check(); await list.refetch(); }} onDismiss={take.dismiss} inFlight={take.busy}
+                readOnly={take.elsewhere !== null} onCheck={async () => { await take.check(); await list.refetch(); }} attempt={take.hold} onDismiss={take.dismiss} inFlight={take.busy}
               />
             ) : null}
             {restore.held ? (
-              <HeldBand overlayId="vms-snap-held-restore" elsewhere={null} text={t('snap.held.restore', { label: heldLabel(restore.held) })} readOnly={restore.elsewhere !== null} onCheck={restore.check} onDismiss={restore.dismiss} inFlight={restore.busy} />
+              <HeldBand overlayId="vms-snap-held-restore" elsewhere={null} text={t('snap.held.restore', { label: heldLabel(restore.held) })} readOnly={restore.elsewhere !== null} onCheck={restore.check} attempt={restore.hold} onDismiss={restore.dismiss} inFlight={restore.busy} />
             ) : null}
             {remove.held ? (
               <HeldBand
                 overlayId="vms-snap-held-remove" elsewhere={null} text={t('snap.held.remove', { label: heldLabel(remove.held) })}
-                readOnly={remove.elsewhere !== null} onCheck={async () => { await remove.check(); await list.refetch(); }} onDismiss={remove.dismiss} inFlight={remove.busy}
+                readOnly={remove.elsewhere !== null} onCheck={async () => { await remove.check(); await list.refetch(); }} attempt={remove.hold} onDismiss={remove.dismiss} inFlight={remove.busy}
               />
             ) : null}
             {otherHeld ? <Band tone="warn" size="table" /* noDetails: no request was refused; another part's held change is named by its own band */>{t('snap.held.other')}</Band> : null}

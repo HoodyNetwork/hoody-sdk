@@ -189,7 +189,7 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
   });
 
   // Once the key is taken, "How do I get a key?" folds away; opened again it still holds everything. Only a
-  // taken key folds it: a use the host refused, or whose outcome is not known, keeps it open (C9).
+  // taken key folds it: a use the host refused, or whose outcome is not known, keeps it open.
   describe('after "Use this key"', () => {
     const toSaved = async () => {
       await open();
@@ -364,7 +364,7 @@ describe('kit sshKey: OpenSSH formats', () => {
   });
 });
 
-// "Use this key" fills the form, so it waits while the enclosing Form is locked (C9). Making
+// "Use this key" fills the form, so it waits while the enclosing Form is locked. Making
 // another key sends nothing to the form and stays live.
 describe('kit SshKeyHelp: inside a locked Form', () => {
   it('"Use this key" is disabled and the form gets no key; Make another stays live', async () => {

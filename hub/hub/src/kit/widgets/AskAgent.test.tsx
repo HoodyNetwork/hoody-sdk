@@ -1,4 +1,4 @@
-// AskAgent.test.tsx: the kit's "Ask the Agent". One question per key at a time (C9): held while it waits
+// AskAgent.test.tsx: the kit's "Ask the Agent". One question per key at a time: held while it waits
 // to be taken or may have reached the Agent, across remounts and other keys; "Stop tracking" lifts the hold, never a
 // second send by itself; an older question's late answer neither speaks nor lifts; a question the page could not
 // build sends nothing and says so; Explain is the drawer's primary and has the focus (open, then Enter); placement in

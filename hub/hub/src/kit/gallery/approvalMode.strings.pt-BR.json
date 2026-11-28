@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Modo de aprovação",
+  "chipDesc": "O indicador no campo de mensagem do chat mostra o modo retornado pela consulta de aprovações, com um indicador por estado. O menu oferece os três estados do agente. Os dados são de exemplo. Nada é enviado.",
+  "liveTitle": "Exemplo interativo do modo de aprovação",
+  "liveDesc": "Escolha um estado no menu. O exemplo responde imediatamente com uma consulta que mostra a alteração. Permitir tudo abre primeiro uma confirmação de risco que indica o computador e o que a opção abrange. A confirmação fica vinculada ao chat que a abriu.",
+  "openConfirm": "Mostrar confirmação",
+  "computer": "atlas"
+}

@@ -6,7 +6,7 @@ import { numberProblem, sessionMax } from './sessionNumber';
 
 describe('Open by number rules', () => {
   it('every instance program goes up to 9999 at most', () => {
-    for (const p of ['agent', 'terminal', 'display', 'browser', 'code'] as const) expect(sessionMax(CATALOG, p)).toBe(9999);
+    for (const p of ['terminal', 'display', 'browser', 'code'] as const) expect(sessionMax(CATALOG, p)).toBe(9999);
   });
 
   it('a program whose catalogue range is smaller keeps its own maximum', () => {
@@ -24,7 +24,7 @@ describe('Open by number rules', () => {
     expect(numberProblem(CATALOG, 'display', 0)).toBe('range');
     expect(numberProblem(CATALOG, 'display', 2.5)).toBe('range');
     expect(numberProblem(CATALOG, 'display', Number.NaN)).toBe('range');
-    expect(numberProblem(CATALOG, 'agent', 10000)).toBe('range');
+    expect(numberProblem(CATALOG, 'display', 10000)).toBe('range');
   });
 
   it('a terminal or display in 8001-9999 never opens by number: a saved tile or a recent is not proof it exists', () => {

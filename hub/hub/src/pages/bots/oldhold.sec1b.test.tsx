@@ -1,6 +1,6 @@
-// Vitest: a change the previous build left unresolved is held under that build's id (its
-// definition named no lockKey, so the id is the digest of the whole variables). This build's LOCK_KEYS move
-// the id of saveSettings and keyChange, so core admission alone would not find that hold. The page still
+// Vitest: a change an earlier Hub version left unresolved is held under that version's id (its
+// definition named no lockKey, so the id is the digest of the whole variables). The current lockKeys of
+// saveSettings and keyChange give another id, so a lookup by id alone would not find that hold. The page still
 // shows the change as pending, because a page reads its lock scope-wide (isPending(scope)): Settings offers
 // Check again instead of Save, choosing a model sends nothing, the key drawer's Save stays disabled, and
 // only the person's Stop tracking frees it.

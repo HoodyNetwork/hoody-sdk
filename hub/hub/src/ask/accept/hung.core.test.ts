@@ -1,7 +1,7 @@
 // Acceptance, CORE: the REAL core api() and liveIO with a request that is never answered (it
 // ends only when the exchange aborts it, as a real fetch does). A create, a turn and a command (message and stop) are agent routes,
 // so core sends them through a kit plan bounded by route.timeoutMs or the kit default (core/kit.ts TIMEOUT): past it the send ends,
-// and because the entry was journaled before the wire it ends UNKNOWN (C9: it may have been admitted), never failed and never
+// and because the entry was journaled before the wire it ends UNKNOWN (it may have been admitted), never failed and never
 // "Sending…". The entry stays for the by-key read, and nothing is sent again.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from 'vitest';

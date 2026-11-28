@@ -7,6 +7,7 @@ import { useGo, useStrings, type RowActionEntry } from '@kit';
 import { links } from '../hrefs';
 import { findByHandle } from '../logic';
 import { sharesUiOn } from './flag';
+import type { MountRef } from '../plan';
 import { sharePathProblem } from './pathProblem';
 import strings from './strings.en.json';
 
@@ -18,16 +19,23 @@ export const SHARE_PARAM = 'share';
 export const shareHref = (handle: string, path: string, id?: string): string =>
   `${links.at(handle)}${id ? `&cid=${encodeURIComponent(id)}` : ''}&tab=storage&${SHARE_PARAM}=${encodeURIComponent(path)}`;
 
+/** Whether Files offers sharing at all now: the Shared folders switch on and a session that may change shares. */
+function useSharesOffered(): boolean {
+  const canWrite = useCan('account');
+  return sharesUiOn() && canWrite;
+}
+
 /** The menu entry for one folder of one computer ('bar': the folder shown; 'row': a folder in the list), or none.
- *  `listed`: the computers Files lists; the link carries the computer's id unless its handle names it alone there. */
-export function useShareEntry(): (computer: { id: string; name: string } | undefined, path: string, where: 'row' | 'bar', listed: readonly { id: string; name: string }[]) => RowActionEntry[] {
+ *  `listed`: the computers Files lists; the link carries the computer's id unless its handle names it alone there.
+ *  `mounts`: the computer's connected storage as known (useKnownMounts), so a folder on it is shown off with why. */
+export function useShareEntry(): (computer: { id: string; name: string } | undefined, path: string, where: 'row' | 'bar', listed: readonly { id: string; name: string }[], mounts?: readonly MountRef[]) => RowActionEntry[] {
   const t = useStrings(strings);
   const go = useGo();
-  const canWrite = useCan('account');
-  if (!sharesUiOn() || !canWrite) return () => [];
-  return (computer, path, where, listed) => {
+  const offered = useSharesOffered();
+  if (!offered) return () => [];
+  return (computer, path, where, listed, mounts = []) => {
     if (!computer) return [];
-    const problem = sharePathProblem(path);
+    const problem = sharePathProblem(path, mounts);
     return [{
       id: 'share',
       label: t(where === 'bar' ? 'act.shareThis' : 'act.shareRow'),

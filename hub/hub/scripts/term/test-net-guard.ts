@@ -28,6 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { connectVerdict, DNS_METHOD, fenceDgram, guardEnv, listenerOf, pinListenHost, spawnOptionsVerdict, spawnVerdict, V4 } from './net-policy.mjs';
 import { exeContext, trustedExecutables } from './net-exec.mjs';
+import type * as NetMod from 'node:net';
 // node:net / tls / http(s) / child_process are imported only AFTER Bun's own connect/spawn are wrapped (below): their
 // internals keep the Bun functions they find at load, and a named import (`import { connect } from 'node:net'`) is a
 // binding the default-object wraps never reach. Loaded after the wrap, every way through them ends in a wrapped call.
@@ -128,9 +129,9 @@ function isolateEnvironment(): void {
   home = inherited || makeTestHome();
   for (const k of HOME_KEYS) process.env[k] = home;
   process.env.NODE_ENV = 'test';
-  // os.homedir() asks the password database, not HOME: the default export answers the isolated dir. Known gap: a named
+  // os.homedir() asks the password database, not HOME: the default export answers the isolated dir. A named
   // `import { homedir } from 'node:os'` binds the original (Bun cannot override a builtin's named exports); Hub code
-  // does not read the home directory today (the CLI holds credentials).
+  // does not read the home directory itself.
   (os as unknown as { homedir: () => string }).homedir = () => home;
   // os.userInfo() reads the password database too: its homedir answers the isolated dir as well.
   const userInfo = os.userInfo.bind(os);
@@ -251,7 +252,7 @@ export async function installNetGuard(o: { mode?: 'runner' | 'test' } = {}): Pro
     // http(s).Server inherit net.Server's listen: wrap each own listen once (a double wrap records a listener twice).
     if (!Object.prototype.hasOwnProperty.call(S.prototype, 'listen')) continue;
     const listen = S.prototype.listen as (...a: unknown[]) => unknown;
-    S.prototype.listen = function (this: import('node:net').Server, ...a: unknown[]) {
+    S.prototype.listen = function (this: NetMod.Server, ...a: unknown[]) {
       // Pinned like Bun.serve: listen(port[, host]...) / listen({ port, host, ipv6Only }); a unix path is left alone.
       let ipv6Only = false;
       if (a[0] && typeof a[0] === 'object' && !(a[0] as { path?: string }).path) { const o = a[0] as { host?: string; ipv6Only?: boolean }; ipv6Only = o.ipv6Only === true; a[0] = { ...o, host: pinListenHost(o.host) }; }

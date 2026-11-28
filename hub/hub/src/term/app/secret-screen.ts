@@ -1,4 +1,4 @@
-// The secret-safe screen (admission row 7). The live boot
+// The secret-safe screen. The live boot
 // asks it; nothing here draws or writes to the terminal.
 //
 //   - `secretRevealOf(facts)` is row 7's capability `secretReveal`: a secret may be SHOWN only when the mount really runs

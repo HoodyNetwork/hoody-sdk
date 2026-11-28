@@ -42,6 +42,9 @@ test('domains', () => {
   expect(seamPlaces({ ...ok, proxyDomain: undefined })).toEqual({ ...ok, proxyDomain: null });
   expect(code(() => seamPlaces({ ...ok, apiOrigin: undefined }))).toBe('TERM_API_ORIGIN');
   expect(code(() => seamPlaces({ ...ok, realmApiDomain: 'x' }))).toBe('TERM_REALM_DOMAIN');
+  // '' is the platform's "no realm hosts" (hub/config realm_api_domain null): accepted, nothing nested to check.
+  expect(seamPlaces({ ...ok, realmApiDomain: '' })).toEqual({ ...ok, realmApiDomain: '' });
+  expect(code(() => seamPlaces({ ...ok, realmApiDomain: undefined }))).toBe('TERM_REALM_DOMAIN');
   expect(code(() => seamPlaces({ ...ok, proxyDomain: 'https://x.invalid' }))).toBe('TERM_PROXY_DOMAIN');
   // A computer address could then be the API itself, or a realm's API host.
   expect(code(() => seamPlaces({ ...ok, proxyDomain: 'example.invalid' })), 'the API host sits under it').toBe('TERM_PROXY_DOMAIN');

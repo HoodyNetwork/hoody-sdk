@@ -2,7 +2,7 @@
 // SHELL's computer in the address: the web Hub opened
 // another computer's page. The hand-off names the computer whose desktop this is: the one in the desktop's own address
 // (https://<project>-<computer>-…), verified against the shell's list like any other (placeQuery).
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import '../../term/env/router-globals';
 import type { ReactNode } from 'react';
@@ -14,6 +14,7 @@ import { parseSearch, stringifySearch } from '../../term/app/router';
 import { beginTermSession } from '../../term/env/session';
 import { ShellDataProvider, type ShellData } from '../../shell/context';
 import { DesktopFrame } from './parts/DesktopFrame';
+import { setProxyDomain } from '@core/hosts';
 
 const R = '0123456789abcdef01234567';
 const ATLAS = 'c0a7150000000000000000a1';
@@ -32,7 +33,10 @@ function paged(children: () => ReactNode): ReactNode {
 
 let t: TestTerm | null = null;
 let host: { end(): void } | null = null;
-afterEach(() => { t?.renderer.destroy(); t = null; host?.end(); host = null; });
+// The desktop addresses below are on this Hub's proxy domain, as buildPortUrl makes them (core/hosts.ts computerOfPortUrl
+// reads a computer only from an address on it).
+beforeEach(() => setProxyDomain('fixture.invalid'));
+afterEach(() => { t?.renderer.destroy(); t = null; host?.end(); host = null; setProxyDomain(null); });
 
 const flat = (f: string): string => f.split('\n').map((l) => l.replace(/^[│\s]+|[│\s]+$/g, '')).join('');
 

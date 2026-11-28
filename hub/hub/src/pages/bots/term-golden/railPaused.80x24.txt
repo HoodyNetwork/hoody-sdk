@@ -2,7 +2,7 @@
  Bots                                        ▸ Use with your agent   + New Bot
  Every Bot on your running computers, and the page of each one.
  Bots                                     Working now
- 2                                        0
+ 5                                        0
  on 2 computers                           All quiet
 
  ! Need you                               In chat apps

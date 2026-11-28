@@ -85,7 +85,7 @@ describe('Recent with the agent\'s word (recentState, orderRecent)', () => {
     expect(recentState('waiting', 'gone')).toBe('Gone');
     expect(recentState('working', 'gone')).toBe('Gone');
   });
-  it('an unknown send stays unknown, whatever the agent says of the session (C9)', () => {
+  it('an unknown send stays unknown, whatever the agent says of the session', () => {
     expect(recentState('unknown', 'idle')).toBe('Unknown');
     expect(recentState('unknown', 'gone')).toBe('Unknown');
     expect(recentState('unknown', 'running')).toBe('Unknown');
@@ -124,7 +124,7 @@ describe('Recent reads the phase with the activity it goes with', () => {
   });
 });
 
-describe('cleanIdle (Clear list, check 6: a strict reading of a fresh GET /state)', () => {
+describe('cleanIdle (Clear list: a strict reading of a fresh GET /state)', () => {
   const idle = (o: Record<string, unknown> = {}): Record<string, unknown> => ({ session_id: 's1', state: 'idle', ...o });
   it('the clean idle and closed bodies qualify', () => {
     expect(cleanIdle(idle(), 's1')).toBe(true);

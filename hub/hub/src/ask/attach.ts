@@ -21,7 +21,7 @@ export interface Img {
   bytes: number;
   /** An object URL of the same bytes, for the thumbnail (revoked when the image goes). */
   url: string;
-  /** Made smaller in the browser to fit (choice A): the size it had and the size it has. */
+  /** Made smaller in the browser to fit: the size it had and the size it has. */
   resized?: { from: number; to: number };
 }
 export interface TextFile {
@@ -246,7 +246,7 @@ export function wire(imgs: readonly Img[]): WireImage[] {
 /** A file read in the browser, before the limits that depend on what is already attached. */
 export type Prepared = { ok: true; att: Att } | { ok: false; why: Refusal };
 
-/** A file's bytes as an attachment, or why not. `shrunk` holds bytes the browser made smaller (choice A). */
+/** A file's bytes as an attachment, or why not. `shrunk` holds bytes the browser made smaller. */
 export function prepare(id: string, name: string, b: Uint8Array, url: () => string, shrunk?: { bytes: Uint8Array; from: number }): Prepared {
   const n = safeName(name, 'file');
   const bytes = shrunk ? shrunk.bytes : b;

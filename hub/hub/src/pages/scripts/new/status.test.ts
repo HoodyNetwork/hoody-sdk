@@ -1,4 +1,4 @@
-// Vitest (C9): what a stored build of one attempt reads as. Only an ended, completed turn with a readable reply
+// Vitest: what a stored build of one attempt reads as. Only an ended, completed turn with a readable reply
 // is ready (or no_script); a running turn is running; a turn that ended otherwise is failed with its code. Anything that cannot
 // be read (store, receipt, reply, an ask whose turn never started) is unknown, never failed or ready.
 import { putScriptAsk, readScriptAsks, dropScriptAsks, type ScriptAsk } from '@core';

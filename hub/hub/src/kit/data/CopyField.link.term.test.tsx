@@ -1,6 +1,6 @@
 // CopyField shows a web address as the web does (Ids.tsx: `link ? <ExtLink url={value} look="nav" /> : safeShown(value)`):
 // a link a reader can follow (role link, named with "opens in a new tab"), and an address holding an id as the masked
-// ExtLink button. Before, the terminal drew it as blue words with no link (Ids.term.tsx CopyField).
+// ExtLink button, never blue words with no link (Ids.term.tsx CopyField).
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { FocusRoot } from '../../term/prim';

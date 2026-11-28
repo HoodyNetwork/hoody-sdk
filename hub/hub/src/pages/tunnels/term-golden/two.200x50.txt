@@ -4,18 +4,18 @@
  Files                 │
  Bots                  │  / Search by address or port     Shared as ▾                                                                                                              6 entries  ↻ Refresh
  Board                 │
- Demo                  │      Shared as                                           Address                                                                                                   Port ↑
+ Demo                  │      Shared as                                             Address                                                                                                 Port ↑
  Vault                 │  ▾ Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024 · 3
-                       │  ▌   Web address                                         https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid                                                   3000    ⋯
-On atlas ▾             │      Web address                                         https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid                                                   5173    ⋯
- Programs              │      Inside this computer                                127.0.0.1:5432                                                                                              5432    ⋯
+                       │  ▌   Web address                                           https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid                                                 3000    ⋯
+On atlas ▾             │      Web address                                           https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid                                                 5173    ⋯
+ Programs              │      Inside this computer                                  127.0.0.1:5432                                                                                            5432    ⋯
  Schedules             │
  Scripts               │  ▾ Session 9b1d7e… · from 192.0.2.x · 0 streams of 1024 · 2
- Logs                  │      Inside this computer                                127.0.0.2:5432                                                                                              5432    ⋯
-▌Tunnels               │      Inside this computer                                127.0.0.1:6379                                                                                              6379    ⋯
+ Logs                  │      Inside this computer                                  127.0.0.2:5432                                                                                            5432    ⋯
+▌Tunnels               │      Inside this computer                                  127.0.0.1:6379                                                                                            6379    ⋯
  Notes                 │
  AI                    │  ▾ Reconnecting or closing · 1
- VMs                   │      Web address seen 09:00 AM                           https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid                                                   8080    ⋯
+ VMs                   │      Web address seen 09:00 AM                             https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid                                                 8080    ⋯
                        │
 Account                │
  Plans & Billing       │

@@ -1,4 +1,4 @@
-// A colour option (the terminal's and an agent tile's Background) opens the kit colour picker: a
+// A colour option (the terminal's Background) opens the kit colour picker: a
 // swatch picks, a typed colour is kept as typed (hex, #RRGGBBAA or a CSS name, as the program takes), the browser's
 // own picker is offered, and Back to default clears it to the theme's.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -25,7 +25,7 @@ const background = () => within(dialog()).getByRole('radiogroup', { name: 'Backg
 const save = () => press(within(dialog()).getByRole('button', { name: 'Save' }));
 
 describe('a colour option opens the kit colour picker', () => {
-  for (const program of ['terminal', 'agent'] as const) {
+  for (const program of ['terminal'] as const) {
     it(`${program}: a swatch picks the background; the browser's own picker is offered`, async () => {
       const onSave = vi.fn();
       render(<Host program={program} onSave={onSave} />);
@@ -55,7 +55,7 @@ describe('a colour option opens the kit colour picker', () => {
 
   it('the browser\'s own picker sets the background', async () => {
     const onSave = vi.fn();
-    render(<Host program="agent" onSave={onSave} />);
+    render(<Host program="terminal" onSave={onSave} />);
     await openColours();
     await act(async () => { fireEvent.change(within(dialog()).getByLabelText('Any colour'), { target: { value: '#123456' } }); });
     await save();

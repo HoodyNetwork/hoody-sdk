@@ -6,7 +6,7 @@
  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada                   █
                                               [Find] [New folder] [Upload] [⋯]█
                                                                               █
- ◷ May have gone through                       [Check again]                  █
+ ◷ May have gone through                       [Check again] [Stop tracking]  █
  Making the folder lost may have gone through.                                █
                                                                               █
  / Search               Filters               7 items  ↻ Refresh  View options█

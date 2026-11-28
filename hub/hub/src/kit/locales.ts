@@ -1,5 +1,5 @@
-// The languages Hoody's sign-in pages are written in, each under its own name. The Hub itself is in English: a
-// LanguageMenu lists these and offers only the ones its caller marks available.
+// The languages Hoody's sign-in pages are written in, each under its own name, with the codes those pages use. The
+// Hub's own languages are another list (kit/lang.ts); the terminal Hub, which is in English, names its language from this one.
 export interface HubLocale {
   /** The code the sign-in pages use ('zht', 'br'). */
   code: string;

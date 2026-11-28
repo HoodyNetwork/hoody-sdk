@@ -1,4 +1,4 @@
-// Vitest (:1806): a strip's edges follow overflow that changes inside a scroller of the same width, with no scroll: tabs
+// Vitest: a strip's edges follow overflow that changes inside a scroller of the same width, with no scroll: tabs
 // that grow (a rename, a late font), items added to a useStripEdges strip. And the hook leaves nothing behind: once the
 // strip unmounts, no observer it made reads the strip again.
 import { act, render, screen } from '@testing-library/react';

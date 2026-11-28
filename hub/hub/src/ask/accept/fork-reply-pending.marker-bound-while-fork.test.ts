@@ -105,7 +105,7 @@ describe('the marker bound while a fork press still waits for its reply', () => 
     expect(early.k, 'the Check does not open what the reply may refuse').not.toBe('opened');
     const handed = byK1(k1);
     expect(handed.map((r: any) => r.s), 'the read handed the record to its session').toEqual([sid]);
-    // A new fork now: MARKS_MAX - 1 markers + this fork, whose reply may still mark it, are at the bound. Red on live code: admitted.
+    // A new fork now: MARKS_MAX - 1 markers + this fork, whose reply may still mark it, are at the bound.
     const next = await pB.fork(spec(bounds, 0));
     expect(next.k, 'a new fork past the bound is refused').toBe('refused');
     expect((next as { key: string }).key).toBe('ask.forkMarksFull');

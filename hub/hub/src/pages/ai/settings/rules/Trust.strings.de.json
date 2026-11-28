@@ -1,0 +1,15 @@
+{
+  "title": "Diesen Hooks vertrauen?",
+  "body": "Wenn du diesen Hooks vertraust, werden sie bei jedem zugehörigen Ereignis auf {{computer}} mit deinen Benutzerrechten ausgeführt.",
+  "off": "{{when}} · aus",
+  "none": "Der Agent listet für diese Gruppe keine Hook-Befehle auf.",
+  "risk": "Der Agent kann diese Dateien oder Adressen nicht prüfen. Wenn ein Hook läuft, führt er auch aus, was sie zu diesem Zeitpunkt enthalten.",
+  "agree": "Diesen vertraue ich auch",
+  "hidden": "Ein Befehl oder eine Adresse enthält Zeichen, die auf dem Bildschirm unsichtbar sind oder anders dargestellt werden. Jedes dieser Zeichen ist markiert, etwa als ⟨ESC⟩ oder ⟨U+200B⟩. Prüfe den genauen Text oben, bevor du dein Vertrauen bestätigst. Genau dieser Text wird ausgeführt.",
+  "hiddenSeen": "Ich habe den genauen Text samt Markierungen gelesen",
+  "toolong": "Ein Befehl oder eine Adresse ist zu lang für die vollständige Anzeige. Deshalb kannst du dein Vertrauen in diese Gruppe hier nicht bestätigen.",
+  "hash": "Geprüfte Gruppe",
+  "confirm": "Diesen Hooks vertrauen",
+  "confirmRisk": "Hooks samt ungeprüften Dateien vertrauen",
+  "target": "Datei oder Adresse"
+}

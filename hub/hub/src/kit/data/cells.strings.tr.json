@@ -1,0 +1,10 @@
+{
+  "progress.of": "%{{pct}} · toplam {{total}}, tamamlanan {{done}}",
+  "progress.some": "Şu ana kadar {{done}}",
+  "progress.start": "Başlatılıyor",
+  "progress.meter": "{{name}}: {{words}}",
+  "unknown": "Sonuç bilinmiyor",
+  "check.again": "Tekrar kontrol et",
+  "check.busy": "Kontrol ediliyor…",
+  "check.busyWhy": "Yanıt tekrar okunuyor. Hiçbir şey yeniden gönderilmiyor."
+}

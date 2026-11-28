@@ -1,0 +1,22 @@
+{
+  "network.tab": "Netzwerk",
+  "glance.title": "Auf einen Blick",
+  "glance.access": "Internetzugang",
+  "glance.access.tip": "Ob {{name}} neue Internetverbindungen öffnen kann. Ändere das unten unter „Internetzugang“.",
+  "glance.exit": "Ausgangs-IP",
+  "glance.exit.tip": "Diese Adresse sehen Websites, wenn {{name}} eine Verbindung nach außen öffnet. Ändere sie unten unter „Ausgangs-IP für deinen Traffic“.",
+  "glance.exit.direct": "Eigene Adresse von {{name}}",
+  "glance.exit.down": "{{proxy}}, gerade nicht erreichbar",
+  "glance.exit.unsure": "{{proxy}}, Funktionsstatus unbekannt",
+  "glance.exit.unnamed": "Ausgang nicht lesbar",
+  "glance.exit.stopped": "Wird nicht gelesen, solange {{name}} gestoppt ist",
+  "glance.exit.noAddress": "Noch unbekannt",
+  "glance.fw": "Firewall",
+  "glance.fw.tip": "Regeln für Traffic zu und von {{name}}. Sie stehen unten unter „Firewall“.",
+  "glance.fw.count_one": "{{count}} Regel",
+  "glance.fw.count_other": "{{count}} Regeln",
+  "glance.fw.max": "{{count}} von {{max}}",
+  "glance.fw.meter": "{{count}} von {{max}} Firewall-Regeln in Gebrauch",
+  "glance.cantTell": "Unklar",
+  "glance.reading": "Wird gelesen …"
+}

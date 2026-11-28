@@ -79,8 +79,6 @@ export interface FlattenInput<T, R extends RowLike<T> = RowLike<T>> {
   rows: readonly R[];
   groupBy?: (row: T) => string | undefined;
   groups?: readonly TableGroup[];
-  /** The view menu's "Group by" switch (true without one). */
-  grouped: boolean;
   isCollapsed: (id: string) => boolean;
   expanded: ReadonlySet<string>;
   renderExpanded: boolean;
@@ -91,13 +89,13 @@ export interface FlattenInput<T, R extends RowLike<T> = RowLike<T>> {
 
 /** The table's lines in drawing order (rows under their groups, notes, expanded parts). */
 export function flattenItems<T, R extends RowLike<T> = RowLike<T>>(o: FlattenInput<T, R>): Item<T, R>[] {
-  const { rows, groupBy, groups, grouped, isCollapsed, expanded, renderExpanded, viewGroups, parents } = o;
+  const { rows, groupBy, groups, isCollapsed, expanded, renderExpanded, viewGroups, parents } = o;
   const out: Item<T, R>[] = [];
   const push = (r: R, index: number, inGroup = false, deep = false) => {
     out.push(deep ? { kind: 'row', row: r, index, inGroup, deep } : { kind: 'row', row: r, index, inGroup });
     if (renderExpanded && expanded.has(r.id)) out.push({ kind: 'expanded', row: r });
   };
-  if (!groupBy || !groups?.length || !grouped) {
+  if (!groupBy || !groups?.length) {
     rows.forEach((r, i) => push(r, i));
     return out;
   }
@@ -167,4 +165,61 @@ export function flattenItems<T, R extends RowLike<T> = RowLike<T>>(o: FlattenInp
     }
   }
   return out;
+}
+
+export interface DrawnGroups<T> {
+  groupBy?: (row: T) => string | undefined;
+  groups?: readonly TableGroup[];
+  viewGroups: boolean;
+  parents?: ReadonlyMap<string, string>;
+}
+
+/** Whether the table's own groups decide the drawing (flattenItems' rule): a group function, a non-empty group list,
+ *  and not a view's groups (whose rows are already in order). */
+const ownGrouping = <T>(o: DrawnGroups<T>): boolean => Boolean(o.groupBy && o.groups?.length && !o.viewGroups);
+
+/** Whether a row is drawn under the table's own groups: a row of a group the table does not list is never drawn, so
+ *  Select all and a bulk action leave it out too. */
+export function drawnMember<T>(o: DrawnGroups<T>): (row: T) => boolean {
+  if (!ownGrouping(o)) return () => true;
+  const listed = new Set(o.groups!.map((g) => g.id));
+  return (row) => {
+    const g = o.groupBy!(row);
+    return g === undefined || listed.has(g);
+  };
+}
+
+/** The picks a bulk action receives, in the order the person sees them: page by page, and inside a page as the table
+ *  draws it under its own groups (rows without a group first, then each group in `groups` order, a nested group after
+ *  its parent's rows). `order`: every row in the order the pages draw them (sort, filters), cut into pages of
+ *  `pageSize` (one page without it); a pick outside it goes last, in its own order. A row the table never draws (an
+ *  unlisted group) is left out. */
+export function bulkPicks<T>(picks: readonly T[], o: DrawnGroups<T> & { order?: readonly T[]; getId?: (row: T) => string; pageSize?: number }): T[] {
+  const own = ownGrouping(o);
+  const rank = new Map<string, number>();
+  if (own) {
+    if (!o.parents) o.groups!.forEach((g, i) => rank.set(g.id, i));
+    else
+      for (const g of o.groups!) {
+        if (o.parents.has(g.id)) continue;
+        rank.set(g.id, rank.size);
+        for (const c of o.groups!) if (o.parents.get(c.id) === g.id) rank.set(c.id, rank.size);
+      }
+  }
+  const at = new Map<string, number>();
+  if (o.order && o.getId) o.order.forEach((r, i) => at.set(o.getId!(r), i));
+  const out: { r: T; pos: number; p: number; k: number }[] = [];
+  picks.forEach((r, i) => {
+    let k = 0;
+    if (own) {
+      const g = o.groupBy!(r);
+      if (g !== undefined && !rank.has(g)) return;
+      k = g === undefined ? -1 : rank.get(g)!;
+    }
+    const known = o.getId ? at.get(o.getId(r)) : undefined;
+    const pos = known ?? at.size + i;
+    const p = known === undefined && at.size > 0 ? Number.MAX_SAFE_INTEGER : o.pageSize ? Math.floor(pos / o.pageSize) : 0;
+    out.push({ r, pos, p, k });
+  });
+  return out.sort((a, b) => a.p - b.p || a.k - b.k || a.pos - b.pos).map((x) => x.r);
 }

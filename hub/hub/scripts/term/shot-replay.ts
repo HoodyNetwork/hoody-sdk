@@ -265,6 +265,31 @@ export interface ReplayEnv {
   owns?(n: Node, x: number, y: number): boolean;
   /** How long a `waitFor` step waits (default WAIT_FOR_MS, shots.spec.ts's Playwright timeout). */
   waitForMs?: number;
+  /** Told the field and the text of each `fill`, before the text is typed (the secrets gate registers what goes into a
+   *  secret field as a needle). */
+  onFill?(field: Node, text: string): void;
+  /** Called (and awaited) before replay lets held answers go to find a step's target: the secrets gate judges the
+   *  state reached so far first. */
+  beforeRelease?(): Promise<void>;
+}
+
+/** The replay environment of a drawn page session, as goldens.ts and secrets.ts both replay a shot's action: its
+ *  semantics tree, a wheel notch sent as a terminal mouse report, and the renderer's hit test. `sem` is the
+ *  terminal's semantics module (src/term/prim/semantics.ts), loaded by the caller through its own hook. */
+export function replayEnvOf(
+  s: { renderer: unknown; settle(): Promise<unknown> },
+  cols: number,
+  rows: number,
+  sem: { semanticsOf(root: never): unknown; renderableOf(n: never): unknown },
+): ReplayEnv {
+  const r0 = s.renderer as { root: unknown; stdin?: { emit(e: 'data', b: Buffer): unknown } };
+  const wheel = async (x: number, y: number, dir: 'up' | 'down'): Promise<void> => {
+    r0.stdin?.emit('data', Buffer.from(`\x1b[<${dir === 'up' ? 64 : 65};${x + 1};${y + 1}M`));
+    await s.settle();
+  };
+  const hitAt = rendererHitAt(s.renderer);
+  const owns = rendererOwns(s.renderer, (n) => sem.renderableOf(n as never));
+  return { tree: () => sem.semanticsOf({ root: r0.root, stdin: r0.stdin } as never) as readonly Node[], cols, rows, wheel, ...(hitAt ? { hitAt } : {}), ...(owns ? { owns } : {}) };
 }
 
 /** hitAt for a renderer: its hit grid's renderable at the cell (OpenTUI's numbered renderables, read off the root's class). */
@@ -397,7 +422,7 @@ export async function replay(s: ReplaySession, steps: readonly ReplayStep[], env
     const find = plain === 'text' ? drawn : on;
     let hit = find(parts);
     // The web waits for its target (Playwright auto-wait): a held slow answer may be what draws it.
-    if (!hit) { await s.releaseHeld(); hit = find(parts); }
+    if (!hit) { await env.beforeRelease?.(); await s.releaseHeld(); hit = find(parts); }
     if (!hit && plain !== 'text') hit = await scrollTo(parts);
     return hit;
   };
@@ -417,13 +442,28 @@ export async function replay(s: ReplaySession, steps: readonly ReplayStep[], env
     v(env.tree());
     return control ? null : row;
   };
+  // Characters keyed into a focused secret field (a keys shot types a password one key at a time) go to onFill as one
+  // text when the field changes, another key ends the run, or the replay ends.
+  let keyed = null as { field: Node; at: string; text: string } | null;
+  const flushKeyed = (): void => { if (keyed?.text) env.onFill?.(keyed.field, keyed.text); keyed = null; };
+  const focusedSecret = (ns: readonly Node[]): Node | null => { for (const n of ns) { if (n.states.focused === true && n.states.secret === true) return n; const c = focusedSecret(n.children); if (c) return c; } return null; };
+  try {
   for (const [i, st] of steps.entries()) {
     const at = `step ${i + 1}`;
     if ('press' in st) {
       const k = termKey(st.press) as TermKey;
+      const f = focusedSecret(env.tree());
+      const ch = [...k.name].length === 1 && !k.mods?.ctrl ? (k.mods?.shift ? k.name.toUpperCase() : k.name) : null;
+      // The field is known by its name and where it starts: a masked field grows by a cell per key, so its width
+      // (box[2]) is not part of it, or every key after the growth would start a new run below the needle floor.
+      const key = f ? `${f.name}@${f.box[0]},${f.box[1]}` : '';
+      if (!f || keyed?.at !== key || (ch === null && k.name !== 'BACKSPACE')) flushKeyed();
+      if (f && ch !== null) { keyed ??= { field: f, at: key, text: '' }; keyed.text += ch; }
+      else if (f && k.name === 'BACKSPACE' && keyed) keyed.text = [...keyed.text].slice(0, -1).join('');
       await s.keys.press(k.name, k.mods);
       continue;
     }
+    flushKeyed();
     if ('waitFor' in st) {
       // Playwright waits up to 10 s for it (shots.spec.ts): an answer the settle does not see (WebCrypto, a worker) may
       // draw it later. Polled in real time (never the fixture clock), settling each round; never shown by then = skipped as before.
@@ -469,12 +509,14 @@ export async function replay(s: ReplaySession, steps: readonly ReplayStep[], env
         await s.keys.press('END');
         for (let j = 0; j < [...old].length; j++) await s.keys.press('BACKSPACE');
       }
+      env.onFill?.(n, st.text);
       await s.keys.type(st.text);
       const now = value();
       if (now !== undefined && now !== st.text) return `${at} fill ${JSON.stringify(st.fill)}: the field holds other text after typing in the terminal`;
       continue;
     }
   }
+  } finally { flushKeyed(); }
   await s.settle();
   return null;
 }

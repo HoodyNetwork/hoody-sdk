@@ -11,9 +11,9 @@
  └───────────────────────────────────────────────────────────────────────────┘
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ SSH keys                                                                  │
- │ Each computer takes one SSH key, set on that computer.                    │
- │ / Search                                           5 computers  ↻ Refresh │▄
- │   Computer ↑        Key                                                   │█
+ │ Each computer takes one SSH key, set on that computer.                    │▄
+ │ / Search                                           5 computers  ↻ Refresh │█
+ │   Computer ↑        Key                                                   │
  │ › atlas             ED25519 …AcctKey1                                     │
  │                     ada@laptop                                            │
  │   borealis          · No key                                              │

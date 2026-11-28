@@ -1,5 +1,5 @@
 // The requests of the workflow source editor, declared once with core's
-// defineRoute and sent through core's api(), settled (never rejects): an answer is {ok, body} or {ok:false, err} with a C9
+// defineRoute and sent through core's api(), settled (never rejects): an answer is {ok, body} or {ok:false, err} with a core
 // outcome. Every call names the realm the workflow was listed in (else the realm shown).
 //   - getWorkflow ?include_revision=true is a gated tool run: a 200 envelope whose output starts `revision: <opaque>`.
 //   - putWorkflow carries its compare-and-swap in the body (`expected_revision`); core refuses to send it without one.

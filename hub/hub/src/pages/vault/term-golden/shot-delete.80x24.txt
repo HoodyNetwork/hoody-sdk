@@ -17,8 +17,8 @@
  │ │ Protect with a password         [Encrypt…]                            │ │
  │ │ No encryption is recorded for                                         │ │
  │ │ this entry. To protect this                                           │ │
- │ │ value with a password, use                                            │ │
- │ │ Replace value and tick Encrypt                                        │ │
- │ │ with a password.                                                      │ │
+ │ │ value with a password, press                                          │ │
+ │ │ Encrypt.                                                              │ │
  │ │                                                                       │ │
+ │ └───────────────────────────────────────────────────────────────────────┘ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

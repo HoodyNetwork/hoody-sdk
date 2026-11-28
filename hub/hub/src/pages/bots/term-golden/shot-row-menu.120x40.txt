@@ -24,12 +24,12 @@ Account                │  › S Support                                       
  API                   │    D Digest                                  │     Copy address                            │░█
  Notifications      26 │      2 messages to read next · Writes the dai│     Open computer                           │░█
  Account               │       · atlas · Acme client · Model Hoody Fre│     Logs                                    │░█
-                       │      Only here in the Hub                    │  ■  Stop turn                               │░█
+                       │      Only here in the Hub                    │  ■  Stop reply                              │░█
  + Rent servers        │    S Scout                                   │─────────────────────────────────────────────│░█
  Guide                 │      Last active 19 days ago · Watches deploy│     Delete this Bot…                        │░█
  Support               │       · Model gpt-5                          └─────────────────────────────────────────────┘░█
                        │      Telegram  Public link                                                                  ░█
-                       │    N Notes                                                                 ● Idle          ⋯░█
+                       │    N Notes                                                                 ● Idle          ⋯░
                        │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░
                        │       · Model Hoody Free                                                                    ░
                        │      Only here in the Hub                                                                   ░

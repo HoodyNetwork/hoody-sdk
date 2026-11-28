@@ -21,5 +21,7 @@
   "viewAll": "View all",
   "status.active": "Active",
   "status.paused": "Paused",
-  "status.failed": "Failed"
+  "status.failed": "Failed",
+  "restart.known": "The restart was sent, but its answer never came: it may have gone through. Nothing on this page can tell whether it did.",
+  "restart.stopLine": "Stop tracking unlocks Restart failed. Pressing it again may restart the same runs a second time."
 }

@@ -1,6 +1,6 @@
-// Vitest: Set up two-step sign-in opens only while two-step sign-in reads off. Before, the
-// link `?sheet=setup` (the palette's "Turn on two-step sign-in", links.twoStep) opened the set-up's password step on an
-// account whose two-step was on: the server refuses a new set-up then, and the person got "This didn't go through".
+// Vitest: Set up two-step sign-in opens only while two-step sign-in reads off: the
+// link `?sheet=setup` (the palette's "Turn on two-step sign-in", links.twoStep) opens nothing on an account whose
+// two-step is on (the server refuses a new set-up then, so the person would only get "This didn't go through").
 // An unknown status (read failed, or an answer missing a field) opens nothing either. Turn off is never withheld for
 // the status: its link opens while the status is unknown.
 import { bootFixtureCore } from '@core';

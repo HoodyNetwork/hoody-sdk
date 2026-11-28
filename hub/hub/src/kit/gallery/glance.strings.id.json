@@ -1,0 +1,17 @@
+{
+  "kept": "Backup tersimpan",
+  "kept.value": "3 dari 10",
+  "kept.meter": "3 dari 10 backup tersimpan",
+  "newest": "Terbaru",
+  "space": "Ruang yang dipakai",
+  "space.value": "40 GB",
+  "access": "Akses internet",
+  "access.value": "Diizinkan",
+  "access.tip": "Menunjukkan apakah program di komputer ini dapat mengakses internet. Akses ditentukan oleh aturan firewall di bawah.",
+  "used": "Terakhir digunakan",
+  "rules": "Aturan firewall",
+  "rules.value": "4",
+  "rules.max": "4 dari 10",
+  "rules.meter": "4 dari 10 aturan firewall",
+  "rules.tip": "Jumlah aturan firewall di komputer ini dibandingkan dengan batasnya."
+}

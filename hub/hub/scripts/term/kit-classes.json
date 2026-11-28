@@ -2,7 +2,6 @@
   "_doc": "Kit exports the terminal still draws as placeholders (scripts/term/kit-classes.ts). Only shrinks: port one, then `bun scripts/term/check.ts --update`.",
   "placeholderAllowed": [],
   "auto": [
-    "AgentSettings",
     "ApprovalSection",
     "AskAgentButton",
     "AskAgentDrawer",
@@ -27,7 +26,6 @@
     "ModelPickField",
     "ModelPickPanel",
     "ModelPicker",
-    "NEW_DRAFT",
     "NO_PAGES",
     "NotifyHint",
     "OpenRouterSetup",

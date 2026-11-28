@@ -1,24 +1,24 @@
- ≡  ▐━┓┃ Choose a model                                                   Esc ×
-  Chats┃ For your AI helper and tasks
- ▌Model┃ ──────────────────────────────────────────────────────────────────────
- atlas ┃ Choose a model                                                       █
- Models┃                                                                      █
- atlas ┃ ┃ /  Search models and providers                                     █
- ▌Defau┃                                                                      █
- ──────┃ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾        █
- ┌─────┃                                                                      █
- │ Defa┃ 67 of 67 models                                                      █
- │ The ┃                                                                      █
- │ ┌───┃  (•) Hoody Free Current · Recommended
- │ │   ┃
- │ │ AI┃  O OpenAI Ready · 2 models
- │ │ Th┃  ( ) GPT-5
- │ │ ev┃  ( ) GPT-5 mini
- │ │ co┃
- │ │   ┃  A Anthropic Ready · 1 model
- │ │ Bo┃  ( ) Claude Sonnet
- │ │ Bo┃
- │ │   ┃  G Google Gemini Ready · 1 model
- │ └───┃  ( ) Gemini Pro
- └─────┃
- Typing┃  O OpenRouter Ready · 1 model
+┃ Choose a model                                                          Esc ×
+┃ For your AI helper and tasks
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ Choose a model                                                              █
+┃                                                                             █
+┃ ┃ /  Search models and providers                                            █
+┃                                                                             █
+┃ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾               █
+┃                                                                             █
+┃ 67 of 67 models                                                             █
+┃                                                                             █
+┃  (•) Hoody Free Current · Recommended
+┃
+┃  O OpenAI Ready · 2 models
+┃  ( ) GPT-5
+┃  ( ) GPT-5 mini
+┃
+┃  A Anthropic Ready · 1 model
+┃  ( ) Claude Sonnet
+┃
+┃  G Google Gemini Ready · 1 model
+┃  ( ) Gemini Pro
+┃
+┃  O OpenRouter Ready · 1 model

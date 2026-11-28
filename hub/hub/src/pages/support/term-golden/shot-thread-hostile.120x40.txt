@@ -12,7 +12,7 @@ On atlas ▾             │   <b>not bold</b> **not bold** <script>alert(1)</sc
  Schedules             │   [click](javascript:alert(1)) javascript:alert(2)
  Scripts               │   A real link:
  Logs                  │
- Tunnels               │  We'll answer here. You'll get a notice when we reply.
+ Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
@@ -28,8 +28,8 @@ Account                │
  + Rent servers        │
  Guide                 │
 ▌Support               │
-                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  We'll answer here. You'll get a notice when we reply.
                        │  Your reply
                        │  │
                        │

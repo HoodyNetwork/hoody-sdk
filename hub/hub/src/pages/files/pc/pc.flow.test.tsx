@@ -8,9 +8,10 @@
 // steps: install by every method (the script, PowerShell, npm, npx), what else the PC needs in the open, then the lines.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cliCommand, maskId, platformHosts } from '@kit';
-import { fixtureWorld } from '@core';
+import { containersRoute, fixtureWorld, reply } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetFiles } from '../fixtures';
+import { mountFolderName, mountPathOk } from '../logic';
 import page from '../page';
 import { CLI_INSTALL, NPX, SDK_INSTALL, WAYS, sh, wayOf } from './PcPanel';
 import ps from './pc.strings.en.json';
@@ -18,6 +19,8 @@ import ms from '../Mount.strings.en.json';
 import fs from '../strings.en.json';
 
 const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+/** The computer list with atlas renamed to `name` (the API sets no character rule on a rename). */
+const renamed = (name: string) => reply(containersRoute, () => ({ status: 200, body: { data: { computers: fixtureWorld.computers.map((c) => (c.id === ATLAS.id ? { ...c, name } : c)) } } }));
 const fill = (s: string, v: Record<string, string> = {}) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 const written: string[] = [];
 const block = (label: string) => screen.findByRole('figure', { name: label });
@@ -26,9 +29,9 @@ const step = (n: number, what: string) => fill(ps.step, { n: String(n), what });
 const wayRadio = (way: (typeof WAYS)[number]) => screen.findByRole('radio', { name: (n) => n.startsWith(fill(ps[`way.${way}`], { name: 'atlas' })) }, { timeout: 20_000 });
 const codes = (el: HTMLElement) => [...el.querySelectorAll('code')].map((c) => c.textContent ?? '');
 /** Open the mount section's Disclosure and return its block. */
-async function moreBlock() {
+async function moreBlock(name = 'atlas') {
   await userEvent.click(await screen.findByRole('button', { name: (n) => n.startsWith(ps['mount.more']) }));
-  return block(fill(ps['mount.moreLabel'], { name: 'atlas' }));
+  return block(fill(ps['mount.moreLabel'], { name }));
 }
 
 beforeEach(() => {
@@ -119,13 +122,52 @@ describe('Use from your PC', () => {
     await waitFor(() => expect(written.at(-1)).toBe('hoody unmount ~/hoody/app --force'));
   }, 40_000);
 
-  it('a path with a quote says how PowerShell writes it instead; one without says only that the lines are for macOS or Linux', async () => {
-    await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent("/srv/it's")}&tab=pc` });
+  it('a path with a quote gets no folder-only line (PowerShell would end the quoted path there): the other lines say only macOS or Linux', async () => {
+    await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent("/docs';calc;#")}&tab=pc` });
     const mount = await block(fill(ps['mount.label'], { name: 'atlas' }));
-    expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)}:'/srv/it'\\''s' ~/hoody/'it'\\''s'`);
-    // said under the lines it is about
+    expect(codes(mount)).toEqual([`hoody mount ${maskId(ATLAS.id)} ~/hoody/atlas`, `hoody mount ${maskId(ATLAS.id)} ~/hoody/atlas --read-only`, 'hoody unmount ~/hoody/atlas']);
+    const more = await moreBlock();
+    expect([...codes(mount), ...codes(more)].some((c) => c.includes('calc'))).toBe(false);
+    expect(document.body.textContent).not.toContain(fill(ps['mount.folder'], { folder: "docs';calc;#" }));
+    expect(mount.textContent).toContain(ps['shell.posix']);
+    expect(more.textContent).toContain(ps['shell.posix']);
+  }, 40_000);
+
+  it('a path the page cannot open (a backslash in a part) gets no folder-only line either', async () => {
+    await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent('/..\\x')}&tab=pc` });
+    const mount = await block(fill(ps['mount.label'], { name: 'atlas' }));
+    const more = await moreBlock();
+    expect([...codes(mount), ...codes(more)].filter((c) => c.includes(`${maskId(ATLAS.id)}:`) || c.includes('\\'))).toEqual([]);
+  }, 40_000);
+
+  it('a computer name with a quote says how PowerShell writes it, under both blocks of lines', async () => {
+    const name = "it's";
+    await renderPage(page, { path: `/files?a=${encodeURIComponent(`${name}.00a1`)}&tab=pc`, rules: [renamed(name)] });
+    const mount = await block(fill(ps['mount.label'], { name }));
+    expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)} ~/hoody/'it'\\''s'`);
+    // said under the lines it is about, in the open block and the folded one
     expect(mount.textContent).toContain(ps['shell.quote']);
     expect(mount.textContent).not.toContain(ps['shell.posix']);
+    const more = await moreBlock(name);
+    expect(more.textContent).toContain(ps['shell.quote']);
+    expect(more.textContent).not.toContain(ps['shell.posix']);
+  }, 40_000);
+
+  it('a computer name that would leave ~/hoody/ mounts at the id tail instead; a name with spaces stays, quoted', async () => {
+    for (const [name, folder] of [['../.config/autostart', '00a1'], ['..', '00a1'], ['.hidden', '.hidden'], ['a\\..\\b', '00a1'], ['my box', "'my box'"]] as const) {
+      const r = await renderPage(page, { path: `/files?a=${encodeURIComponent(`${name}.00a1`)}&tab=pc`, rules: [renamed(name)] });
+      const mount = await block(fill(ps['mount.label'], { name }));
+      expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)} ~/hoody/${folder}`);
+      expect(codes(mount)).toContain(`hoody unmount ~/hoody/${folder}`);
+      expect(codes(mount).some((c) => c.includes('..'))).toBe(false);
+      r.unmount();
+    }
+  }, 80_000);
+
+  it('a dot-folder leaf keeps its name under ~/hoody/, like any other leaf', async () => {
+    await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent('/home/.config')}&tab=pc` });
+    const mount = await block(fill(ps['mount.label'], { name: 'atlas' }));
+    expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)}:/home/.config ~/hoody/.config`);
   }, 40_000);
 
   it('the mount step: what the person gets, and the access-rules line as a notice above the lines; the sync caveat is in the questions', async () => {
@@ -253,6 +295,13 @@ describe('Use from your PC', () => {
     await renderPage(page, { path: '/files?tab=pc', computer: false });
     expect(await screen.findByText(ps['pick.title'], {}, { timeout: 20_000 })).toBeInTheDocument();
   }, 40_000);
+
+  it('mount folder names: kept unless they could leave ~/hoody/; mount paths: only ones the page opens, no quote', () => {
+    for (const n of ['atlas', 'my box', 'a..b', 'x.', "it's", 'ü-ñ', 'a:b', '.config', '...']) expect(mountFolderName(n, '00a1')).toBe(n);
+    for (const n of ['', '.', '..', '../x', 'a/b', 'a\\b', '..\\x']) expect(mountFolderName(n, '00a1')).toBe('00a1');
+    for (const p of ['/', '/srv/app', '/srv/my app', '/home/.config']) expect(mountPathOk(p)).toBe(true);
+    for (const p of ["/docs';calc;#", '/a\\b', '/a\nb', '/a\u007fb', '/a%b', '/stat/x', '/a/b/c/d/e/f/g/h/i']) expect(mountPathOk(p)).toBe(false);
+  });
 
   it('shell words are quoted only when they need it', () => {
     expect(sh('app')).toBe('app');

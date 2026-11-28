@@ -4,9 +4,9 @@
  Files                 │
  Bots                  │  ! Some tickets couldn't be loaded. The server had a problem. Try again in · Try again Details
  Board                 │    a moment.
- Demo                  │  │ i Some older tickets weren't checked for new replies.
+ Demo                  │  │ i The unread count isn't available.
  Vault                 │
-                       │  / Search                   ‹ All ›  Waiting for you    Waiting for support    Closed
+                       │  / Search subjects          ‹ All ›  Waiting for you    Waiting for support    Closed
 On atlas ▾             │  3 tickets  ↻ Refresh  View options
  Programs              │
  Schedules             │    Subject                               Category     Status                 Last message

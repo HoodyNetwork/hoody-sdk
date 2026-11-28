@@ -4,8 +4,12 @@
 // Contract, in plain words:
 //   - Attributes are fixed: allow = clipboard-read, clipboard-write, fullscreen, microphone, autoplay; sandbox = the
 //     stage's tokens + allow-pointer-lock; title names the program and computer. src is the tile's built address,
-//     with no token, except an agent tile's: SignedFrame hands it the address with its short-lived boot token
-//     (hdy_token), the agent's own sign-in.
+//     never with a token.
+//   - clipboard-read only with `clipboardRead` (FRAME_ALLOW): a program of a computer in the signed-in account's own
+//     project. Any other program frame (a computer in a project another account shares, or ownership not known) gets
+//     FRAME_ALLOW_SHARED, the same list without clipboard-read: that account controls what the frame shows, which must
+//     never read this device's clipboard. Absent means false. A frame's allow list counts only when it loads, so a
+//     caller whose grant changes draws a new frame (its key).
 //   - A foreign frame gets only fullscreen and autoplay (FRAME_ALLOW_FOREIGN: no clipboard read or write, no microphone) and is
 //     never registered for parent keys: a web address the person typed, and a port or script of their computer.
 //     Whatever listens on a port is a page, not a Hoody program: a page an agent started, or one
@@ -27,6 +31,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import s from './board.module.css';
 
 export const FRAME_ALLOW = 'clipboard-read; clipboard-write; fullscreen; microphone; autoplay';
+export const FRAME_ALLOW_SHARED = 'clipboard-write; fullscreen; microphone; autoplay';
 export const FRAME_ALLOW_FOREIGN = 'fullscreen; autoplay';
 export const FRAME_SANDBOX = 'allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock';
 export const SLOW_MS = 20_000;
@@ -43,6 +48,9 @@ export interface FrameProps {
   foreign?: boolean;
   /** A document rather than a Hoody program (web, port, script tile): the browser-tab ground. */
   page?: boolean;
+  /** The frame's computer is in the signed-in account's own project: the program may read this device's clipboard
+   *  (FRAME_ALLOW). Absent or false: FRAME_ALLOW_SHARED. A foreign frame never reads it, whatever this says. */
+  clipboardRead?: boolean;
 }
 
 export interface FrameHandle {
@@ -55,7 +63,7 @@ const originOf = (u: string): string => {
   try { return new URL(u).origin; } catch { return ''; }
 };
 
-export const Frame = forwardRef<FrameHandle, FrameProps>(function Frame({ src, title, inTabOrder, onState, register, foreign = false, page = false }, ref) {
+export const Frame = forwardRef<FrameHandle, FrameProps>(function Frame({ src, title, inTabOrder, onState, register, foreign = false, page = false, clipboardRead = false }, ref) {
   const el = useRef<HTMLIFrameElement>(null);
   const cb = useRef({ onState, register });
   cb.current = { onState, register };
@@ -98,5 +106,5 @@ export const Frame = forwardRef<FrameHandle, FrameProps>(function Frame({ src, t
 
   // Only the active tile's frame is a tab stop: tabIndex on the iframe is that rule, not a widget.
   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-  return <iframe ref={el} className={page ? `${s.frame} ${s.framePage}` : s.frame} src={src} title={title} allow={foreign ? FRAME_ALLOW_FOREIGN : FRAME_ALLOW} sandbox={FRAME_SANDBOX} tabIndex={inTabOrder ? 0 : -1} referrerPolicy="origin" />;
+  return <iframe ref={el} className={page ? `${s.frame} ${s.framePage}` : s.frame} src={src} title={title} allow={foreign ? FRAME_ALLOW_FOREIGN : clipboardRead === true ? FRAME_ALLOW : FRAME_ALLOW_SHARED} sandbox={FRAME_SANDBOX} tabIndex={inTabOrder ? 0 : -1} referrerPolicy="origin" />;
 });

@@ -26,6 +26,8 @@ export interface DetailProps {
   onScripts?: (row: SchedRow) => void;
   /** Absent where this load hides Bots. */
   onChat?: (row: SchedRow) => void;
+  /** The page's Refresh count: a new value reads the history again. */
+  historyTick?: number;
 }
 
 const hist = createColumnHelper<HistoryRun>();
@@ -199,7 +201,7 @@ function Advanced({ row }: { row: SchedRow }) {
   );
 }
 
-export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, onCheck, onDismiss, onScripts, onChat }: DetailProps) {
+export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, onCheck, onDismiss, onScripts, onChat, historyTick = 0 }: DetailProps) {
   const t = useStrings(strings);
   const held = isHeld(op);
   const name = labelText(t, row.label);
@@ -230,7 +232,7 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
   );
   // Why the last run failed, under Last result: the newest failed run's first output line (masked), and See output opens
   // that run in History. One read per row, passed to History, so both always show the same answer.
-  const history = useHistory(row);
+  const history = useHistory(row, historyTick);
   const failedRun = row.can.history && !history.isPending && !history.error ? newestFailed(history.data?.runs) : null;
   const failLine = failedRun ? firstOutputLine(failedRun.output) : '';
   // The ask names its row: one made for another row (this inspector stays mounted across rows) is never followed, and

@@ -136,7 +136,7 @@ describe('firewall: what is sent', () => {
   });
 });
 
-describe('firewall: lock-out warning (mutant-tested)', () => {
+describe('firewall: lock-out warning', () => {
   const f = (o: Partial<ReturnType<typeof blankForm>>) => ({ ...blankForm('ingress'), description: 'd', ...o });
   it('an inbound block or refuse on TCP covering a Hoody kit port warns, with the ports; SSH (22) is not one', () => {
     expect(cutsOff(f({ action: 'drop', ports: '1-1024' }))).toEqual(expect.arrayContaining([4, 5, 44, 78]));

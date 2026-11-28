@@ -1,0 +1,7 @@
+{
+  "trim.item": "Remover o que vem depois",
+  "trim.itemDesc": "Mantém esta resposta e tudo o que veio antes. As mensagens seguintes são removidas de forma definitiva.",
+  "trim.noChat": "Não há chat para encurtar.",
+  "trim.noComputer": "O computador deste chat não está selecionado. Não é possível enviar nada a ele.",
+  "trim.done": "Tudo o que veio depois da resposta {{n}} foi removido."
+}

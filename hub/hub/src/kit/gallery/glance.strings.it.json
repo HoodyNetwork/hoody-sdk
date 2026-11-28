@@ -1,0 +1,17 @@
+{
+  "kept": "Backup conservati",
+  "kept.value": "3 su 10",
+  "kept.meter": "3 backup conservati su 10",
+  "newest": "Più recente",
+  "space": "Spazio occupato",
+  "space.value": "40 GB",
+  "access": "Accesso a Internet",
+  "access.value": "Consentito",
+  "access.tip": "Indica se i programmi su questo computer possono accedere a Internet. Lo stabiliscono le regole del firewall qui sotto.",
+  "used": "Ultimo utilizzo",
+  "rules": "Regole firewall",
+  "rules.value": "4",
+  "rules.max": "4 su 10",
+  "rules.meter": "4 regole del firewall su 10",
+  "rules.tip": "Quante regole firewall sono in uso rispetto al massimo consentito su questo computer."
+}

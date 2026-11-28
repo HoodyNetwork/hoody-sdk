@@ -38,7 +38,7 @@ describe('STANDALONE_HANDOFF', () => {
     expect(errorWords(errorInfo({ status: 403, code: 'STANDALONE_HANDOFF' }, { page: 'billing' })).key).toBe('err.standaloneHandoff');
   });
 
-  it('a pending outcome keeps the C9 words whatever the code', () => {
+  it('a pending outcome keeps the unknown-outcome words whatever the code', () => {
     expect(errorWords(errorInfo({ ...refusal, notSent: false, pending: true }, { page: 'billing' })).key).toBe('err.pending');
   });
 
@@ -80,7 +80,7 @@ describe('STANDALONE_SETTINGS_HANDOFF', () => {
     expect(ERROR_WORD_KEYS).toContain('err.standaloneSettings');
   });
 
-  it('a pending outcome keeps the C9 words whatever the code', () => {
+  it('a pending outcome keeps the unknown-outcome words whatever the code', () => {
     expect(errorWords(errorInfo({ status: 403, code: 'STANDALONE_SETTINGS_HANDOFF', pending: true }, { page: 'billing' })).key).toBe('err.pending');
   });
 

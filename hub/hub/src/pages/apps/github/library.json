@@ -175,7 +175,7 @@
     "no-code"
    ],
    "popular": false,
-   "homepage": "http://www.langflow.org"
+   "homepage": "https://www.langflow.org"
   },
   {
    "id": "langfuse",
@@ -655,7 +655,7 @@
     "http"
    ],
    "popular": false,
-   "homepage": "http://nodered.org"
+   "homepage": "https://nodered.org"
   },
   {
    "id": "prefect",
@@ -1079,7 +1079,7 @@
     "jira-alternative"
    ],
    "popular": false,
-   "homepage": "http://plane.so"
+   "homepage": "https://plane.so"
   },
   {
    "id": "planka",
@@ -1789,7 +1789,7 @@
     "alerts"
    ],
    "popular": false,
-   "homepage": "http://redash.io/"
+   "homepage": "https://redash.io/"
   },
   {
    "id": "rybbit",
@@ -2807,7 +2807,7 @@
     "no-database"
    ],
    "popular": false,
-   "homepage": "http://www.dokuwiki.org"
+   "homepage": "https://www.dokuwiki.org"
   },
   {
    "id": "drawio",
@@ -3051,7 +3051,7 @@
     "scanning"
    ],
    "popular": true,
-   "homepage": "http://docs.paperless-ngx.com/"
+   "homepage": "https://docs.paperless-ngx.com/"
   },
   {
    "id": "silverbullet",
@@ -3383,7 +3383,7 @@
     "encryption"
    ],
    "popular": false,
-   "homepage": "http://seafile.com/"
+   "homepage": "https://seafile.com/"
   },
   {
    "id": "syncthing",
@@ -4068,7 +4068,7 @@
     "reader"
    ],
    "popular": false,
-   "homepage": "http://www.kavitareader.com"
+   "homepage": "https://www.kavitareader.com"
   },
   {
    "id": "koel",
@@ -4292,7 +4292,7 @@
     "servers"
    ],
    "popular": false,
-   "homepage": "http://www.cockpit-project.org/"
+   "homepage": "https://www.cockpit-project.org/"
   },
   {
    "id": "gatus",
@@ -4333,7 +4333,7 @@
     "api"
    ],
    "popular": false,
-   "homepage": "http://nicolargo.github.io/glances/"
+   "homepage": "https://nicolargo.github.io/glances/"
   },
   {
    "id": "grafana",

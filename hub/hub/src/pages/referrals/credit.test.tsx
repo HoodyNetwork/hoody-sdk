@@ -31,7 +31,7 @@ describe('Referral credit ledger', () => {
   it('a release day: the date, the hold and refund hint, and the "Why credit is held" FAQ peek, all under On hold', async () => {
     const dl = await ledger();
     const hold = row(dl, strings['credit.pending']);
-    expect(within(hold).getByText('Next credit due 3 Dec')).toBeInTheDocument();
+    expect(within(hold).getByText('Next credit due Dec 3')).toBeInTheDocument();
     expect(within(hold).getByText(strings['credit.releaseNote'], { exact: false })).toBeInTheDocument();
     expect(within(hold).getByText(strings['credit.holdWhy'])).toBeInTheDocument();
   });
@@ -45,7 +45,7 @@ describe('Referral credit ledger', () => {
     expect(within(hold).getByText(strings['credit.holdWhy'])).toBeInTheDocument();
   });
 
-  // releaseReferrerInTx releases nothing while the account is removed, so its due day is never shown
+  // The API releases nothing while the account is removed, so its due day is never shown
   // (the removed fixture keeps the member's next_release_at and $8.00 on hold)
   it('a removed account: the amount on hold stays, no due day', async () => {
     const dl = await ledger('removed');
@@ -72,23 +72,21 @@ describe('Referral credit ledger', () => {
     expect(within(hold).queryByText(strings['credit.holdWhy'])).toBeNull();
   });
 
-  it('Available takes its row of the strip (narrow rows) and keeps every digit of the largest amount', async () => {
-    await ledger('bigCredit');
+  // Available is the balance plate: a grey ticket, its amount whole and in ink at every amount, zero
+  // included (the plate and the accent pip say it is yours; muting a zero balance is gone).
+  it.each([
+    ['bigCredit', '$9,999,999,999,999.99'],
+    ['owed', '$0.00'],
+    [undefined, '$12.40'],
+    ['oddMoney', '—'],
+  ])('Available (%s) sits on the balance plate and shows %s whole, never muted', async (state, text) => {
+    await ledger(state);
     const strip = document.querySelector(`dl[aria-label="${strings['credit.title']}"]`) as HTMLElement;
-    expect(strip).toHaveAttribute('data-narrow', 'rows');
-    expect(within(strip).getByText('$9,999,999,999,999.99')).toBeInTheDocument();
-  });
-
-  it('Available is muted at $0.00 and full colour above it', async () => {
-    await ledger('owed');
-    const zero = document.querySelector(`dl[aria-label="${strings['credit.title']}"]`) as HTMLElement;
-    expect(within(zero).getByText('$0.00').className).toContain('muted');
-  });
-
-  it('Available above $0.00 is not muted', async () => {
-    await ledger();
-    const strip = document.querySelector(`dl[aria-label="${strings['credit.title']}"]`) as HTMLElement;
-    expect(within(strip).getByText('$12.40').className).not.toContain('muted');
+    expect(strip.closest('[data-ticket="plate"]')).not.toBeNull();
+    expect(strip).not.toHaveAttribute('data-narrow');
+    const amount = within(strip).getByText(text);
+    expect(amount.className).not.toContain('muted');
+    expect(within(strip).getByText(strings['credit.available'], { selector: 'dt' })).toBeInTheDocument();
   });
 
   it('owed above 0: an Owed row with its amount and note', async () => {

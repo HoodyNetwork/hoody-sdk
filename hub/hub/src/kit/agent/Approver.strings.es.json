@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "Otra ventana tiene el control de las aprobaciones de este chat.",
+  "approver.takeOver": "Tomar el control",
+  "approver.stillHeld": "Otra ventana aún tiene el control. Vuelve a intentarlo cuando se cierre o lleve unos minutos inactiva.",
+  "approver.required": "Esta ventana primero debe tomar el control de las aprobaciones del chat.",
+  "approver.invalid": "Otra ventana tiene ahora el control de las aprobaciones de este chat.",
+  "approver.expired": "El control de las aprobaciones en esta ventana venció. Hay que retomarlo."
+}

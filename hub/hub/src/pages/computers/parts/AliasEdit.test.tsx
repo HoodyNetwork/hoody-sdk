@@ -27,7 +27,7 @@ vi.mock('@core', async (orig) => {
   return {
     ...real,
     bootFixtureCore: (o: Parameters<typeof real.bootFixtureCore>[0] = {}) => {
-      const list = real.reply(real.aliasRoutes.list, () => (api.lists++, real.answers.ok({ data: { aliases: api.rows.map((r) => ({ ...r })) } })));
+      const list = real.reply(real.aliasRoutes.list, () => (api.lists++, real.answers.ok({ data: { aliases: api.rows.map((r) => ({ ...r })), count: api.rows.length } })));
       const edit = real.reply(api.edit as Parameters<typeof real.reply>[0], (r) => {
         const id = decodeURIComponent(r.path.split('/').pop() ?? '');
         api.sends.push({ id, body: r.body });
@@ -207,14 +207,16 @@ describe('computers: alias edit drawer', () => {
     await waitFor(() => expect(api.lists).toBeGreaterThan(before));
     expect(d).toHaveTextContent(HELD);
     expect(api.sends).toHaveLength(1);
-    // The change landed after all: a later read shows it and frees the hold. Nothing was sent again. (Pressed until a
-    // read made after the landing has answered: a press while an earlier read is still out joins that read.)
+    // The change landed after all: a later read shows it and frees the hold, and the drawer closes (its form was set
+    // from the old row: left open it would offer an edit back). Nothing was sent again. (Pressed until a read made
+    // after the landing has answered: a press while an earlier read is still out joins that read.)
     api.rows = [{ ...SHOP, alias: 'shop-two', url: 'https://shop-two.example.test' }];
     await waitFor(async () => {
       const b = checkAgain();
       if (b) await userEvent.click(b);
-      expect(d).not.toHaveTextContent(HELD);
+      expect(d.isConnected).toBe(false);
     }, { timeout: 10000, interval: 500 });
+    expect(screen.queryByRole('textbox', { name: strings['edit.name'] })).toBeNull();
     expect(api.sends).toHaveLength(1);
   }, 60000);
 

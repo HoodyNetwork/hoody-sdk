@@ -17,19 +17,34 @@
 //     is built and again after the worker fallback's await.
 import { hostEnv } from './host-env';
 import { passcodeStored } from './applock';
-import { apiOrigin, isStandalone } from './origin';
+import { isStandalone } from './origin';
 import { supportOf, alertStatus, TITLE_MAX, BODY_MAX, cleanAlertText, getChoice, setChoice, isBroken, flagBroken, clearBroken, GENERIC_ALERT } from './alerts.pure';
-export { platformOf, supportOf, alertStatus, firstHelp, TITLE_MAX, BODY_MAX, cleanAlertText, HINT_KINDS, SECTIONS, isHintKind, isSectionId, hintWanted, hintSection, MAX_SINGLE_ALERTS, SHOWN_RING, freshNotices, planAlerts, addShown, getChoice, setChoice, readList, isBroken, flagBroken, clearBroken, disableAlerts, GENERIC_ALERT } from './alerts.pure';
+export { platformOf, supportOf, alertStatus, firstHelp, TITLE_MAX, BODY_MAX, cleanAlertText, HINT_KINDS, SECTIONS, isHintKind, isSectionId, hintWanted, hintSection, MAX_SINGLE_ALERTS, SHOWN_RING, freshNotices, olderThanSeen, planAlerts, addShown, getChoice, setChoice, readList, isBroken, flagBroken, clearBroken, disableAlerts, GENERIC_ALERT } from './alerts.pure';
 export type { AlertNotice, BrowserEnv, PlatformInfo, WhyUnsupported, AlertState, AlertStatus, HintKind, SectionId, Seen, AlertPlan, EnableResult, AlertInfo, ShowResult } from './alerts.pure';
 import type { BrowserEnv, AlertStatus, EnableResult, AlertInfo, ShowResult } from './alerts.pure';
 
 const ALERT_ICON = '/auth/favicon-96x96.png';
 
+/** The icon the one-file Hub carries for its alerts: a PNG as a data: URL (hub:build-single), nothing else. */
+const FILE_ICON_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+
 /** A browser alert's icon: the served Hub's own. The standalone Hub (one HTML file, any origin or a file) has no /auth/
- *  folder of its own, so it names the chosen Hoody's icon when that Hoody is https, else none (the browser's own). */
-export function alertIcon(standalone: boolean, hoody: string | null): string | undefined {
+ *  folder of its own and loads no picture from outside itself (its CSP allows data: and blob: pictures only), so it
+ *  uses the PNG icon the file carries (`fileIcon`, a data: URL), else none (the browser's own). */
+export function alertIcon(standalone: boolean, fileIcon: string | null): string | undefined {
   if (!standalone) return ALERT_ICON;
-  return hoody && hoody.startsWith('https://') ? hoody + ALERT_ICON : undefined;
+  return fileIcon && FILE_ICON_RE.test(fileIcon) ? fileIcon : undefined;
+}
+
+/** The one-file page's own PNG icon (its `<link rel="icon" type="image/png">`, a data: URL), or null. Read on a web
+ *  page only: a terminal has no document. */
+function fileIcon(): string | null {
+  if (hostEnv().browserPage !== true) return null;
+  try {
+    return document.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href') ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function readEnv(): BrowserEnv {
@@ -112,7 +127,7 @@ export async function showAlert(
         tag: o.tag?.slice(0, 80),
         lang: root.lang || undefined,
         dir: root.dir === 'rtl' || root.dir === 'ltr' ? root.dir : undefined,
-        icon: alertIcon(isStandalone(), apiOrigin()),
+        icon: isStandalone() ? alertIcon(true, fileIcon()) : alertIcon(false, null),
       },
     };
   };

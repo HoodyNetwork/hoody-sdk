@@ -6,14 +6,14 @@
  Board                 │
  Demo                  │
  Vault                 │
-                       │                            ┌────────────────────────────────────────┐
-On this computer       │                            │ No room right now                      │
- Programs              │                            │                                        │
- Schedules             │                            │ All servers are full. Try again later. │
- Scripts               │                            │                                        │
- Logs                  │                            │ [Rent a server] [See plans]            │
- Tunnels               │                            └────────────────────────────────────────┘
- Notes                 │
+                       │               ┌──────────────────────────────────────────────────────────────────┐
+On this computer       │               │ No free server right now                                         │
+ Programs              │               │                                                                  │
+ Schedules             │               │ Free servers are all taken at the moment. Check again later, or  │
+ Scripts               │               │ rent a server.                                                   │
+ Logs                  │               │                                                                  │
+ Tunnels               │               │ [Rent a server] [See plans]                                      │
+ Notes                 │               └──────────────────────────────────────────────────────────────────┘
  AI                    │
  VMs                   │
                        │

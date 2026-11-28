@@ -44,7 +44,7 @@ async function fromCheckout() {
 
 async function ban(qc: Client) {
   await act(async () => {
-    const qs = qc.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes('identity'));
+    const qs = qc.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes('servers.account'));
     expect(qs.length).toBeGreaterThan(0);
     for (const q of qs) q.setState({ data: { banned: true }, status: 'success', fetchStatus: 'idle' });
   });

@@ -1,5 +1,5 @@
 // stream-live.ts: kit-io's stream() behind the stream budget, for the callers that keep their own reconnect
-// logic. Red-first: every agent stream counts against the 8 per computer.
+// logic. Every agent stream counts against the 8 per computer.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defineRoute } from './routes';
 import { installTransport, type Transport } from './transport';

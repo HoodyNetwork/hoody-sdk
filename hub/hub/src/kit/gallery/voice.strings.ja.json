@@ -1,0 +1,18 @@
+{
+  "tab": "音声",
+  "sec.mic": "話すボタン",
+  "sec.micDesc": "Botの会話で音声を始めます。音声を始められない場合もボタンにフォーカスでき、理由が表示されます。",
+  "sec.live": "音声操作バーの実演",
+  "sec.liveDesc": "押して話す、モード、音量レベル、ミュート、停止、デバイスを表示します。ボタンを押し続けるか、ボタンにフォーカスしてSpaceまたはEnterを押し続けます。離すと送信します。",
+  "sec.phases": "音声操作バーのその他の状態",
+  "sec.phasesDesc": "状態ごとに、次の操作を示すバーを表示します。",
+  "sec.captions": "字幕",
+  "sec.captionsDesc": "聞き取った内容をすぐに表示します。読み上げるのは確定した行だけです。",
+  "sample.device": "デスクマイク",
+  "sample.speaker": "ヘッドホン",
+  "sample.stage": "音声プロバイダー",
+  "sample.bot": "Juno",
+  "sample.you": "金曜日の飛行機を予約して",
+  "sample.kitButton": "Kitボタン",
+  "sample.reply": "予約のタスクを開始します"
+}

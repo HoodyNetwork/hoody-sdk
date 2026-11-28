@@ -6,7 +6,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient, refreshFresh, sourceReads, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
@@ -778,7 +778,11 @@ describe('rules: an editor does not follow a changed folder', () => {
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();
     // visit the other folder so both are cached, then come back to the first
-    const pick = async (v: string) => { await act(async () => { fireEvent.change(document.querySelector('select') as HTMLSelectElement, { target: { value: v } }); }); await flush(); };
+    const pick = async (v: string) => {
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(newStrings['folder.legend']) }));
+      await userEvent.click(await screen.findByRole('option', { name: v }));
+      await flush();
+    };
     live = [{ id: 'same', text: 'Other folder rule', kind: 'guidance', scope: 'project', folder: OTHER }];
     await pick(OTHER);
     live = [{ id: 'same', text: 'Project rule', kind: 'guidance', scope: 'project', folder: FOLDER }];
@@ -963,7 +967,7 @@ describe('rules: what a rule covers', () => {
   });
 });
 
-// The condition line spelled out here, not read from the strings file, so a run on the old code fails on the behaviour itself.
+// The condition line spelled out here, not read from the strings file, so a regression fails on the behaviour itself.
 const whenLine = (atoms: string): string => `Runs only when: ${atoms}`;
 // A limit or check-in may carry `when` (call_when). The page shows it on one read-only line and carries it verbatim through every
 // write of its scope (the agent refuses a list that drops it); it never edits it.

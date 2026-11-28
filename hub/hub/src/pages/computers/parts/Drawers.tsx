@@ -1,13 +1,13 @@
 // Drawers for the smaller edit flows: SSH key, realms (and picking a computer from another realm), copy a computer,
 // make an alias.
-// Each keeps its form only while open (nothing is kept after close) and shows the C9 outcome in
+// Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, Form, FormFooter, Verdict, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, InlineActions, Select, Row, SettingRow, Stack, SuggestionActions, TextField, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
+import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, Form, FormFooter, Verdict, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, InlineActions, Select, Row, SettingRow, Stack, SuggestionActions, TextButton, TextField, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
 import { useCan, useRealms } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
+import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
 import { holdWatch, sameSet, type ShownHold } from './holdWatch';
-import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, offered, sshHost, suggestAliasName, validName } from '../logic';
+import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, copyRoom, sshHost, suggestAliasName, validName } from '../logic';
 import { pageFaq } from '../faq';
 import { serverOptions } from '../create-logic';
 import { checkSshKey, secretLike } from '../ssh-logic';
@@ -65,8 +65,8 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
       if (!r.ok) {
         // A refused text may be a private key pasted by mistake: it does not stay in the box.
         setText('');
-        if (r.code === 'private') setRefusals((n) => n + 1);
-        setError(t(`ssh.error.${r.code}`));
+        if (r.why === 'private') setRefusals((n) => n + 1);
+        setError(t(`ssh.error.${r.why}`));
         return;
       }
     }
@@ -151,7 +151,7 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
 /** add: a realm ticked from the start (the import flow's own realm); nothing is sent until Save. */
 export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & { realms: Realm[] | undefined; add?: string }) {
   const t = useStrings(strings);
-  const set = useRunner(useSetRealms(), { lock: 'computer.realms', change: 'setRealms', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? ''), realmIds: Array.isArray(i.realms) ? (i.realms as string[]) : [] }) });
+  const set = useRunner<{ id: string; realmIds: string[]; expected?: string[] }>(useSetRealms(), { lock: 'computer.realms', change: 'setRealms', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? ''), realmIds: Array.isArray(i.realms) ? (i.realms as string[]) : [] }) });
   const [picked, setPicked] = useState<string[]>([]);
   const now = useShownRealm();
   // The shell's Rename realms dialog (null where renaming isn't offered: hide the action). Names come from core's realm
@@ -166,6 +166,17 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
   const newRealm = realmsPage !== null && account && pinned === null ? realmsPage : null;
   // The realms a read after a held change found, in place of the row's (which may be older): the form's baseline.
   const [base, setBase] = useState<string[] | null>(null);
+  // Save reads the computer's realms fresh first (the API takes the whole set, with no version to send against):
+  // 'reading' while that read is out; 'moved' when they differ from the form's baseline (another tab or person
+  // changed them: the form takes them, nothing is sent); 'unread' when the read did not answer (nothing is sent).
+  const [pre, setPre] = useState<'reading' | 'moved' | 'unread' | null>(null);
+  // The API answered that it cannot read this computer's stored realms (REALM_IDS_UNREADABLE: nothing saved, and every
+  // write that names the set read before is refused the same). `unreadable`: the one way on is offered, the person's
+  // confirmed replacement of the stored list by exactly the selection shown, sent once as a whole set WITHOUT the
+  // precondition (the API's own repair). `repairing`: that question, with the selection it was opened on. Never after
+  // any other refusal, and never without the question.
+  const [unreadable, setUnreadable] = useState(false);
+  const [repairing, setRepairing] = useState<string[] | null>(null);
   // A shown hold whose end is not settled yet (held now, or ended and not yet judged or released): the form stays
   // locked meanwhile, so nothing proved can be sent again before the drawer knows (the hold itself no longer
   // blocks once core freed it). Judgments and releases act only while their hold is still the one `ending` holds
@@ -187,6 +198,9 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
     const own = c?.realm_ids ?? [];
     setPicked(add && !own.includes(add) ? [...own, add] : own);
     setBase(null);
+    setPre(null);
+    setUnreadable(false);
+    setRepairing(null);
     set.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, add]);
@@ -225,7 +239,7 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
     watch.seen(shown, c?.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldKey, c?.id]);
-  const dismissHeld = () => watch.dismiss(() => set.dismiss());
+  const dismissHeld = () => watch.dismiss(set.dismiss);
   const settling = set.held !== null || ending !== null;
   const before = base ?? c?.realm_ids ?? [];
   const dirty = picked.length !== before.length || picked.some((r) => !before.includes(r));
@@ -241,18 +255,51 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
         <FormFooter
           dirty={dirty && picked.length > 0 && !settling}
           submitDisabled={settling}
-          busy={set.busy}
+          busy={set.busy || pre === 'reading'}
           outcome={set.held ? undefined : set.outcome}
           error={refusal(set.outcome)}
           onCheck={async () => { await set.check(); onDone(); }}
           submitLabel={t('realmsd.save')}
           onSubmit={() => {
-            if (!c) return;
-            void set.run({ id: c.id, realmIds: picked }).then((r) => {
-              if (r.outcome === 'done') {
-                onDone();
-                onClose();
+            if (!c || pre === 'reading') return;
+            // The set the form was built on (a row without realm_ids has none: never an empty baseline to write over).
+            const from = base ?? (Array.isArray(c.realm_ids) ? c.realm_ids : null);
+            const sent = picked;
+            const g = gen.current.n;
+            setUnreadable(false);
+            setPre('reading');
+            void readRealmIds(c.id, { own: true }).then((fresh) => {
+              if (gen.current.n !== g) return;
+              if (fresh === null) { setPre('unread'); return; }
+              if (from === null || !sameSet(fresh, from)) {
+                // Changed since the form was built (or never known): the form takes the fresh set, nothing is sent.
+                setBase(fresh);
+                setPicked(add && !fresh.includes(add) ? [...fresh, add] : fresh);
+                setPre('moved');
+                return;
               }
+              setPre(null);
+              // Sent with the set just read: the API saves only while the stored set is still that one.
+              void set.run({ id: c.id, realmIds: sent, expected: fresh }).then((r) => {
+                if (r.outcome === 'done') {
+                  onDone();
+                  onClose();
+                  return;
+                }
+                // Changed between that read and the write (REALM_IDS_CHANGED: nothing was saved): the same as a set
+                // found moved before the send. The form takes a new read; nothing is shown as refused.
+                if (r.outcome === 'failed' && r.code === 'REALM_IDS_UNREADABLE' && gen.current.n === g) { setUnreadable(true); return; }
+                if (r.outcome !== 'failed' || r.code !== 'REALM_IDS_CHANGED' || gen.current.n !== g) return;
+                set.reset();
+                setPre('reading');
+                void readRealmIds(c.id, { own: true }).then((again) => {
+                  if (gen.current.n !== g) return;
+                  if (again === null) { setPre('unread'); return; }
+                  setBase(again);
+                  setPicked(add && !again.includes(add) ? [...again, add] : again);
+                  setPre('moved');
+                });
+              });
             });
           }}
         />
@@ -278,7 +325,34 @@ export function RealmsDrawer({ c, realms, add, onClose, onDone }: DrawerProps & 
           searchLabel={t('realmsd.search')}
           emptyText={t('realmsd.none')}
           summary={(n) => (n === 0 ? t('realmsd.atLeastOne') : t('realmsd.summary', { count: n, name: c?.name ?? '' }))}
-          isDisabled={set.busy || settling}
+          isDisabled={set.busy || settling || pre === 'reading'}
+        />
+        {/* One band: what the read before Save found, or (after the API could not read the stored list: its refusal and
+            details are in the footer) the way on, the confirmed replacement. */}
+        {pre === 'moved' || pre === 'unread' || (unreadable && picked.length > 0 && !set.busy) ? (
+          <Band tone="warn" /* noDetails: the Hub's own read before Save, or a refusal whose details the footer shows */
+            actions={pre === null ? <TextButton onPress={() => setRepairing(picked)}>{t('realmsd.repair')}</TextButton> : undefined}>
+            {t(pre === 'moved' ? 'realmsd.moved' : pre === 'unread' ? 'realmsd.unread' : 'realmsd.unreadable', { name: c?.name ?? '' })}
+          </Band>
+        ) : null}
+        <ConfirmDialog
+          overlayId="computers-realms-repair"
+          isOpen={repairing !== null && unreadable}
+          onOpenChange={(o) => { if (!o) setRepairing(null); }}
+          tone="danger"
+          title={t('realmsd.repairTitle')}
+          body={t('realmsd.repairBody', { name: c?.name ?? '', realms: (repairing ?? []).map((id) => realms?.find((r) => r.id === id)?.name ?? id).join(', ') })}
+          confirmLabel={t('realmsd.repairGo')}
+          onConfirm={() => {
+            const sent = repairing;
+            setRepairing(null);
+            if (!c || sent === null || sent.length === 0) return;
+            setUnreadable(false);
+            // The whole set, with no expected_realm_ids: once, under the write's own lock, hold and proof.
+            void set.run({ id: c.id, realmIds: sent }).then((r) => {
+              if (r.outcome === 'done') { onDone(); onClose(); }
+            });
+          }}
         />
         {picked.length > 0 ? <Notice>{t('realmsd.note')}</Notice> : null}
         {/* The realm-wide actions under the list: the kit's inline group, so they stay beside each other at every width. */}
@@ -400,7 +474,8 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const [newAsk, setNewAsk] = useState(false);
   const [project, setProject] = useState('');
   const [server, setServer] = useState('');
-  const room = useMemo(() => offered(o.servers), [o.servers]);
+  // Only the computer's own server: a copy stays on its machine (logic.ts copyRoom).
+  const room = useMemo(() => (c ? copyRoom(o.servers, c) : []), [o.servers, c]);
   // The rows read as in Get a computer (flag, name, place, room): the same helper draws both lists.
   const serverRows = useMemo(() => serverOptions(room, { t: t as unknown as (k: string, v?: Record<string, string | number>) => string, computers: undefined, inRealm: shownRealm !== 'all', market: false }), [room, t, shownRealm]);
   useEffect(() => {
@@ -409,7 +484,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     setSuggested(validName(sug) ? sug : '');
     setName(validName(sug) ? sug : '');
     setProject(c.project_id);
-    setServer(room.find((x) => x.id === c.server_id)?.id ?? room[0]?.id ?? '');
+    setServer(room[0]?.id ?? '');
     copy.reset();
     // Once per source computer: a list read again behind the form never takes back what the person typed or picked.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -417,7 +492,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   // The server is picked again only when the one shown is no longer offered (or none was offered yet).
   useEffect(() => {
     if (!c || room.some((x) => x.id === server)) return;
-    setServer(room.find((x) => x.id === c.server_id)?.id ?? room[0]?.id ?? '');
+    setServer(room[0]?.id ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, room, server]);
   // The copy is made in this realm, which refuses a project it does not hold (ProjectPick).
@@ -435,7 +510,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const submit = () => {
     if (!c || !valid || copy.held) return;
     // Every computer the list shows now: a read-back proves the copy only by a row not among them (data.ts
-    // listMadeNew), so a copy to a taken name, refused, is never read as made, nor is one whose name a listed computer
+    // copyMadeNew), so a copy to a taken name, refused, is never read as made, nor is one whose name a listed computer
     // takes later. With no list read yet, or a list that may not be the whole list (a full page: data.ts pressBefore),
     // there is none, and no read proves it. The realm it lands in goes with them (pressRealm: 'all' when the page
     // names no realm API domain, as core then sends it to the base host, where the copy takes its source's realms).
@@ -461,15 +536,19 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       onSubmit={submit}
     />
   );
+  // The list shows a row that may be the held copy but does not say where it came from (copyOriginUnsaid): no read
+  // here can confirm it, and the band says so. The hold and its warned Stop tracking are unchanged.
+  const heldName = copy.held ? String(copy.held.name ?? '') : '';
+  const unsaid = copyOriginUnsaid(copy.held, listed);
   const held = copy.held ? (
-    <Held kind="copy" name={String(copy.held.name ?? '')} elsewhere={copy.elsewhere} onCheck={async () => { const ok = await copy.check(); o.onDone(); if (ok) o.onClose(); }} onDismiss={copy.dismiss} />
+    <Held kind="copy" name={heldName} {...(unsaid ? { text: t('held.copyUnsaid', { name: heldName }) } : {})} elsewhere={copy.elsewhere} onCheck={async () => { const ok = await copy.check(); o.onDone(); if (ok) o.onClose(); }} onDismiss={copy.dismiss} />
   ) : null;
   // Everything the copy sent is locked while it is in flight (the kit Form locks its fields while busy): a change
   // would show but never be sent. Enter sends the same guarded copy as the footer.
   const body = c ? (
     <Form busy={copy.busy} onSubmit={submit}>
       <TextField label={t('field.name')} value={name} onChange={setName} description={t('field.nameRule')} errorMessage={name && !validName(name) ? t('field.nameRule') : undefined} />
-      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={room.length ? undefined : t('field.noRoom')} />
+      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : t('copyd.noServer', { name: c?.name ?? '' })} />
       <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
       {inRealm ? <RealmRefusedNote text={t('copyd.realmRefused')} /> : null}
       <Notice>{t('copyd.note')}</Notice>
@@ -486,7 +565,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
         {(ids) => <TextField aria-label={t('field.name')} aria-describedby={ids.helpId} value={name} onChange={setName} errorMessage={name && !validName(name) ? t('field.nameRule') : undefined} />}
       </SettingRow>
       <SettingRow label={t('field.server')}>
-        <Select aria-label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={room.length ? undefined : t('field.noRoom')} />
+        <Select aria-label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : t('copyd.noServer', { name: c?.name ?? '' })} />
       </SettingRow>
       <SettingRow label={t('field.project')} align="start">
         <Stack gap={2}>
@@ -567,7 +646,10 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
   const port = preset ?? typedPort(typed);
   // The held create this drawer shows: its own port's; with no port given, any port alias of this computer that may
   // have gone through (a script alias's identity has no port), so reopening the drawer cannot hide it behind an empty form.
-  const create = useRunner(useCreateAlias(), { lock: 'proxy.alias', change: 'aliasCreate', pick: (i) => i.computer === c?.id && (ask ? typeof i.port === 'number' : i.port === preset), vars: (i) => ({ id: String(i.computer ?? ''), port: Number(i.port), name: String(i.name ?? '') }) });
+  // The computer's aliases at the press: a create's `before` (data.ts aliasesBefore: none until the list was read), so
+  // only a new alias proves it.
+  const aliasRead = useAliases(c?.id);
+  const create = useRunner(useCreateAlias(), { lock: 'proxy.alias', change: 'aliasCreate', pick: (i) => i.computer === c?.id && (ask ? typeof i.port === 'number' : i.port === preset), vars: (i) => ({ id: String(i.computer ?? ''), port: Number(i.port), name: String(i.name ?? ''), before: keptBefore(i.before) }) });
   // A suggested name fills the field; only a name the person typed counts as a change to discard.
   const [suggested, setSuggested] = useState('');
   const [name, setName] = useState('');
@@ -629,7 +711,7 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
           submitLabel={t('aliasd.go')}
           onSubmit={() => {
             if (!c || port === null || !valid || hoodyPort) return;
-            void create.run({ id: c.id, port, name }).then((r) => {
+            void create.run({ id: c.id, port, name, before: aliasesBefore(aliasRead) }).then((r) => {
               if (r.outcome === 'done') {
                 onDone();
                 onClose();
@@ -689,7 +771,7 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
 
 export function RemoveAlias({ c, alias, onClose, onDone }: DrawerProps & { alias: string | null }) {
   const t = useStrings(strings);
-  const remove = useRunner(useRemoveAlias(), { lock: 'proxy.alias', change: 'aliasRemove', guess: aliasSender, pick: (i) => i.alias === alias, vars: (i) => ({ id: '', alias: String(i.alias ?? '') }) });
+  const remove = useRunner(useRemoveAlias(), { lock: 'proxy.alias', change: 'aliasRemove', guess: aliasSender, pick: (i) => i.alias === alias, vars: (i) => ({ id: String(i.computer ?? ''), alias: String(i.alias ?? '') }) });
   // The drawer stays mounted between openings: each opening starts clean, never with an earlier removal's outcome.
   useEffect(() => {
     if (alias !== null) remove.reset();

@@ -1,6 +1,6 @@
 // Vitest: SecretInput `focusOnError` when the error appears while the field is still disabled (a Form's lock lifts one
 // commit after its footer's busy; AI's connect key step): the focus is owed and taken once the field is enabled, and
-// only once. Before, the focus() on the disabled input was lost and the person had to find the field again.
+// only once, so the person never has to find the field again.
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { boot } from '@core/test/env';

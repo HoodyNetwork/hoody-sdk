@@ -1,0 +1,22 @@
+{
+  "title": "Tarjetas de selección",
+  "grid": "Programas de ejemplo",
+  "gridNote": "Símbolos lg y xl, neutros y con color. La cuadrícula tiene un solo punto de foco al navegar con Tab. Usa las flechas para moverte, pulsa una letra para ir a un nombre y pulsa Enter para elegir y marcar la tarjeta de origen. Una tarjeta suelta es un solo botón.",
+  "here": "Abriste esto",
+  "web": "Página web",
+  "api": "API",
+  "terminal": "Terminal",
+  "kuma.line": "Monitor de disponibilidad con página de estado",
+  "kuma.why": "Entérate cuando uno de tus sitios web deje de funcionar. Recibe alertas y comparte la página de estado.",
+  "gitea.line": "Alojamiento de código con incidencias y revisiones",
+  "gitea.why": "Alojamiento de código ligero y propio para repositorios privados.",
+  "ollama.line": "Ejecuta modelos de IA en la computadora",
+  "ollama.why": "El servidor de modelos al que se conectan aplicaciones de chat como Open WebUI.",
+  "lazygit.line": "Git en una terminal con paneles",
+  "memos.line": "Notas rápidas en orden cronológico",
+  "memos.why": "Escribe notas breves desde cualquier dispositivo. Se guardan en una pequeña base de datos propia.",
+  "own": "licencia propia",
+  "unknown": "No está en la biblioteca",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

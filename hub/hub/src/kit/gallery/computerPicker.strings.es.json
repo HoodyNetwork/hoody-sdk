@@ -1,0 +1,11 @@
+{
+  "title": "Selector de computadoras",
+  "picked": "Computadora de ejemplo",
+  "none": "Computadora de ejemplo, sin selección",
+  "loading": "Computadora de ejemplo, cargando lista",
+  "long": "Computadora de ejemplo con un nombre de reino largo",
+  "running": "En ejecución",
+  "stopped": "Detenida",
+  "paused": "En pausa",
+  "startFirst": "Iníciala para elegirla aquí"
+}

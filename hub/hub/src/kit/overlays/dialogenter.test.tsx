@@ -3,7 +3,8 @@
 // control inside an aria-hidden box in the dialog, out of the Tab order or an <input type="hidden">. React Aria's Select
 // with up to 300 options keeps a <select tabindex="-1"> in an aria-hidden box for forms and autofill; an ordinary dialog
 // opened there, unseen, and arrow keys could change the choice. Its field is its own button.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Button as AriaButton, ListBox, ListBoxItem, Popover, Select as AriaSelect, SelectValue } from 'react-aria-components';
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,12 +55,25 @@ function WithSelect({ field = true, onPrimary = () => undefined }: { field?: boo
 }
 
 describe('focus never opens on a control hidden from people', () => {
-  it('the Select keeps a hidden <select> (so the cases below are real)', async () => {
+  it('a kit Select keeps no hidden <select> (patches/react-aria@3.53.1.patch); a named React Aria Select still does, and focus never opens on it', async () => {
     render(<WithSelect />);
+    await frames();
+    expect(document.querySelector('[data-dialog-body] select')).toBeNull();
+    cleanup();
+    render(
+      <Dialog isOpen onOpenChange={() => undefined} title="Move" primaryLabel="Move" onPrimary={() => undefined} size="lg">
+        <AriaSelect name="region" aria-label="Region" defaultSelectedKey="eu">
+          <AriaButton><SelectValue /></AriaButton>
+          <Popover><ListBox><ListBoxItem id="eu">Europe</ListBoxItem><ListBoxItem id="us">Americas</ListBoxItem></ListBox></Popover>
+        </AriaSelect>
+      </Dialog>,
+    );
     await frames();
     const hidden = document.querySelector('[data-dialog-body] select');
     expect(hidden).not.toBeNull();
     expect(hidden!.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(active()?.tagName).toBe('BUTTON');
+    expect(active()?.getAttribute('aria-haspopup')).toBe('listbox');
   });
 
   it('an ordinary dialog whose first field is a Select opens on its button, never on its hidden <select>', async () => {

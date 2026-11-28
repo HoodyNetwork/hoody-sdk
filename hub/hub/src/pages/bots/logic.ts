@@ -59,10 +59,20 @@ const ADJECTIVES = ['quiet', 'brisk', 'sunny', 'steady', 'clever', 'gentle', 'bo
 const COLORS = ['amber', 'indigo', 'coral', 'teal', 'violet', 'olive', 'crimson', 'cobalt', 'ivory', 'jade', 'slate', 'rose'];
 const ANIMALS = ['otter', 'heron', 'lynx', 'badger', 'falcon', 'gecko', 'marten', 'ibis', 'wren', 'bison', 'koala', 'panda'];
 
-/** A suggested Bot name: adjective-color-animal. `rng` returns [0, 1) (Math.random in the UI). */
-export function suggestName(rng: () => number): string {
+/** A suggested Bot name: adjective-color-animal. `rng` returns [0, 1) (Math.random in the UI). `taken`: the Bot ids the
+ *  name must not be (the Bots of the computer and realm the new one goes in): a suggestion the form would refuse at once
+ *  is never offered while another is free. A few draws first; then the first free combination in list order. */
+export function suggestName(rng: () => number, taken: readonly string[] = []): string {
   const pick = (list: readonly string[]): string => list[Math.min(list.length - 1, Math.floor(rng() * list.length))] ?? list[0] ?? '';
-  return `${pick(ADJECTIVES)}-${pick(COLORS)}-${pick(ANIMALS)}`;
+  const draw = (): string => `${pick(ADJECTIVES)}-${pick(COLORS)}-${pick(ANIMALS)}`;
+  const first = draw();
+  if (taken.length === 0) return first;
+  const used = new Set(taken);
+  let name = first;
+  for (let i = 0; i < 8 && used.has(name); i++) name = draw();
+  if (!used.has(name)) return name;
+  for (const a of ADJECTIVES) for (const c of COLORS) for (const n of ANIMALS) if (!used.has(`${a}-${c}-${n}`)) return `${a}-${c}-${n}`;
+  return first;
 }
 
 const BOT_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -98,7 +108,7 @@ const LABEL_RE = /^[a-z](?:[a-z0-9]|-(?!-)){6,46}[a-z0-9]$/;
 
 export type LabelProblem = 'empty' | 'bad_char' | 'too_short' | 'too_long' | 'bad_start' | 'bad_end' | 'double_hyphen' | 'invalid' | null;
 
-/** The public Bot label rule (External Bots contract 1.1): the first problem with what was typed. */
+/** The public Bot label rule: the first problem with what was typed. */
 export function labelProblem(s: string): LabelProblem {
   if (s === '') return 'empty';
   for (let i = 0; i < s.length; i++) {
@@ -211,7 +221,7 @@ export function keyStateOf(k: Pick<LinkKey, 'enabled' | 'expiresAt'>, now: numbe
   return k.enabled ? 'active' : 'paused';
 }
 
-// ── limits (contract 9) ─────────────────────────────────────────────────────────────
+// ── limits ─────────────────────────────────────────────────────────────
 
 export type LimitName = 'key_rpm' | 'bot_rpm' | 'key_concurrency' | 'bot_concurrency';
 
@@ -228,6 +238,69 @@ export function limitProblem(name: LimitName, raw: string): 'empty' | 'range' | 
   const n = Number(raw);
   if (!spec || !Number.isInteger(n) || n < spec.min || n > spec.max) return 'range';
   return null;
+}
+
+/** Two limit fields that say the same value: the same text, or the same number however it is typed ("060" is 60). An
+ *  empty or unreadable field equals only itself. A field is "edited" when it no longer says its baseline's value. */
+export function sameLimit(a: string, b: string): boolean {
+  const x = a.trim(), y = b.trim();
+  if (x === y) return true;
+  if (x === '' || y === '') return false;
+  const n = Number(x);
+  return Number.isFinite(n) && n === Number(y);
+}
+
+/**
+ * A form's fields while a record is edited and read again: what the fields say (`cur`), the value each edit started from
+ * (`base`), and, for a field the person edited that a fresh read then changed as well, what that read says (`theirs`: a
+ * conflict the person settles before a Save, never overwritten silently either way).
+ */
+export interface FieldsDraft<K extends string> {
+  cur: Record<K, string>;
+  base: Record<K, string>;
+  theirs: Partial<Record<K, string>>;
+}
+
+/**
+ * A fresh read of the same record, taken into the draft. A field the person left alone (it says its baseline's value by
+ * `same`) follows the read. An edited field keeps its text and its baseline: when the read still says the baseline
+ * nothing else happens; when it now says what the person typed, the edit is done already and the field follows; when it
+ * says a third value, that is a conflict (`theirs`), kept until the person picks one (settleField).
+ */
+export function followFields<K extends string>(d: FieldsDraft<K>, next: Record<K, string>, same: (name: K, a: string, b: string) => boolean = (_n, a, b) => a === b): FieldsDraft<K> {
+  const out: FieldsDraft<K> = { cur: { ...d.cur }, base: { ...d.base }, theirs: { ...d.theirs } };
+  for (const name of Object.keys(next) as K[]) {
+    const cur = d.cur[name];
+    if (same(name, cur, d.base[name]) || same(name, cur, next[name])) {
+      out.cur[name] = next[name];
+      out.base[name] = next[name];
+      delete out.theirs[name];
+    } else if (same(name, next[name], d.base[name])) delete out.theirs[name];
+    else out.theirs[name] = next[name];
+  }
+  return out;
+}
+
+/** The person's pick on a conflicted field: `theirs` takes the read's value into the field; `mine` keeps the typed one,
+ *  now an edit of the value that read gave. Either way the conflict is settled and the baseline is the read's. */
+export function settleField<K extends string>(d: FieldsDraft<K>, name: K, pick: 'mine' | 'theirs'): FieldsDraft<K> {
+  const theirs = d.theirs[name];
+  if (theirs === undefined) return d;
+  const rest = { ...d.theirs };
+  delete rest[name];
+  return { cur: pick === 'theirs' ? { ...d.cur, [name]: theirs } : d.cur, base: { ...d.base, [name]: theirs }, theirs: rest };
+}
+
+/** The Link settings limits while they are edited (FieldsDraft, the fields under `lim`), compared by value (sameLimit). */
+export interface LimitsDraft {
+  lim: Record<LimitName, string>;
+  base: Record<LimitName, string>;
+  theirs: Partial<Record<LimitName, string>>;
+}
+const limitsDraft = (d: FieldsDraft<LimitName>): LimitsDraft => ({ lim: d.cur, base: d.base, theirs: d.theirs });
+export const followLimits = (d: LimitsDraft, next: Record<LimitName, string>): LimitsDraft => limitsDraft(followFields({ cur: d.lim, base: d.base, theirs: d.theirs }, next, (_n, a, b) => sameLimit(a, b)));
+export function settleLimit(d: LimitsDraft, name: LimitName, pick: 'mine' | 'theirs'): LimitsDraft {
+  return d.theirs[name] === undefined ? d : limitsDraft(settleField({ cur: d.lim, base: d.base, theirs: d.theirs }, name, pick));
 }
 
 // ── link status ─────────────────────────────────────────────────────────────────────

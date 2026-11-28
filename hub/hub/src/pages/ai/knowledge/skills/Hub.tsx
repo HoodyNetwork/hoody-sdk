@@ -8,7 +8,7 @@
 // commands it runs once trusted, and every file with its size. Install sends the preview's package digest, so the agent
 // installs that package and no other (it never fetches again). It lands off and not trusted, said before
 // and after. Sent once; a lost answer is held until the list shows that folder with this skill's
-// record and a new install time, or Stop waiting (C9). A folder already holding a skill is replaced only after a warning.
+// record and a new install time, or Stop waiting. A folder already holding a skill is replaced only after a warning.
 import {
   Band, Button, CodeBlock, ConfirmDialog, createColumnHelper, DataTable, DetailBody, Drawer, EmptyState, ErrorState, ExtLink, Facts, FaqLink,
   formatBytes, formatNumber, Link, MarkdownViewer, Outcome, Row, scrubSecrets, SearchField, SettingGroup, SettingRow, Skeleton, Stack, SubSection, useDataView, useStrings,
@@ -18,7 +18,7 @@ import { refusal } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type SkillsAt, useHubPreview, useHubSearch, useInstall, usePress, useSkills } from './data';
 import {
-  commitUrl, fromHub, installTimes, newSince, publisherOf, recordedRow, shortCommit, sortedFrontmatter, sourceUrl, takenIn,
+  bodyFileName, commitUrl, fromHub, installTimes, newSince, publisherOf, recordedRow, shortCommit, sortedFrontmatter, sourceUrl, takenIn,
   type HubFile, type HubHit, type HubPreview, type HubRef,
 } from './logic';
 import strings from './strings.en.json';
@@ -190,7 +190,7 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
         </SubSection>
       )}
       <p>{t('hub.bodyNote')}</p>
-      <MarkdownViewer label={t('hub.body')} source={p.body} fileName={`${p.ref.skillId}-body.md`} />
+      <MarkdownViewer label={t('hub.body')} source={p.body} fileName={bodyFileName(p.ref.skillId)} />
       {p.commands.length > 0 ? (
         <>
           <Band

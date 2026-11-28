@@ -1,7 +1,7 @@
 // AI › Models, Connect your own endpoint, key sent but the endpoint changed since the step opened: the key field has the
 // focus afterwards, as it had when the person pressed Enter. The send locks the field (KeyStep.tsx isDisabled={busy …}),
 // which drops the focus (focus.ts dropDisabled); a 'changed' answer is no field error, so focusOnError never gave it
-// back and ai shot-connect-endpoint-key-changed lost the focus. Secret.term.tsx gives it back at the unlock when the
+// back and the key field lost the focus. Secret.term.tsx gives it back at the unlock when the
 // field held it at the lock and nothing holds it now.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';

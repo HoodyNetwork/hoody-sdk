@@ -58,11 +58,12 @@ vi.mock('@kit', async (orig) => {
 });
 
 const { heldAttempts, resetAttempts } = await import('@core/attempts');
-const { agentBaseFor, fixtureWorld } = await import('@core');
+const { fixtureWorld } = await import('@core');
 const { promptFor } = await import('./github');
 const { newChangeStoreTabForTests } = await import('@core/change-store');
 const { admitOn, heldHandle } = await import('./github/held');
 const { SENDING_STALE_MS } = await import('@core/change-store');
+const { CHANGE_STORE_KEY, readChanges, writeChanges } = await import('@core/change-store');
 const { askOn } = await import('@kit');
 const { harness } = await import('./launch/harness');
 const { useApps } = await import('./launch/useApps');
@@ -172,12 +173,11 @@ describe('a run', () => {
     await u.click(screen.getByRole('button', { name: fill('gh.start') }));
     await waitFor(() => expect(io.of('turn')).toHaveLength(1));
     expect(io.of('create')).toHaveLength(1);
-    // A gate only the Agent can decide points at the computer's own Agent address, never the (off) Ask dock.
+    // A gate only the Agent can decide says so and offers no link out of the Hub (and never the off Ask dock).
     await waitFor(() => expect(io.open()).toBe(true));
     act(() => io.frame('confirm_request', { gate_id: 5, tool_name: 'bash', params: { command: 'npm ci' }, detail: '', risk: '', offer_session_allow: false, lease_required: true }, { gate: { id: 'gate-5', generation: 1, type: 'confirm', lease_required: true } }));
     expect(await screen.findByText(fill('gh.inAgent', { computer: 'devbox' }))).toBeTruthy();
-    expect(screen.getByRole('link', { name: new RegExp(fill('gh.openAgent')) }).getAttribute('href')).toBe(agentBaseFor(target.project, target.container));
-    expect(agentBaseFor(target.project, target.container)).toMatch(new RegExp(`^https://${PID}-${CID}-`));
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
   });
 
   it('Start makes one run on this computer; steps and the gate show in place; Allow once answers the gate shown', async () => {
@@ -249,14 +249,13 @@ describe('a run', () => {
     await waitFor(() => expect(S.router?.state.location.pathname).toBe('/programs'));
   });
 
-  it('an agent that is not signed in offers the Agent: open it in a new tab, or put it on the Board', async () => {
+  it('an agent that is not signed in says so and offers no way out of the Hub (no Agent app link, no Agent on the Board)', async () => {
     await open({ authStatus: [{ ok: { account_id: '', auth_active: false, owner_fingerprint: '', restriction: 'none' } }] });
     const u = await ready('github.com/octo/demo');
     await u.click(screen.getByRole('button', { name: fill('gh.start') }));
     expect(await screen.findByText(new RegExp(fill('gh.block.signIn', { computer: 'devbox' }).slice(0, 30)))).toBeTruthy();
-    const link = await screen.findByRole('link', { name: new RegExp(fill('gh.openAgent')) });
-    expect(link.getAttribute('href')).toBe(agentBaseFor(target.project, target.container));
-    expect(screen.getByRole('button', { name: 'Put Agent on Board' })).toBeEnabled();
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Put Agent on Board' })).toBeNull();
     expect(S.io!.of('create')).toHaveLength(0);
   });
 
@@ -270,7 +269,7 @@ describe('a run', () => {
 });
 
 
-describe('C9 across a reload (core\'s held change)', () => {
+describe('the unknown-outcome rule across a reload (core\'s held change)', () => {
   it('(a) a reload while the create is unanswered shows unknown with Check and Dismiss; Check finds the session under the saved key, no second create', async () => {
     const first = await open({ create: ['hold'] });
     const u = await ready('github.com/octo/demo');
@@ -361,6 +360,26 @@ describe('C9 across a reload (core\'s held change)', () => {
     }
   });
 
+  it('the Dismiss question belongs to the held run it was opened for: another incarnation of the hold in its place closes it, and nothing is freed', async () => {
+    await open({ create: ['hold'] });
+    const u1 = await ready('github.com/octo/demo');
+    await u1.click(screen.getByRole('button', { name: fill('gh.start') }));
+    await waitFor(() => expect(mine()).toHaveLength(1));
+    await reload();
+    expect(await screen.findByText(fill('gh.unknown.create'))).toBeTruthy();
+    const first = mine()[0]!;
+    await user().click(screen.getByRole('button', { name: /dismiss|stop tracking/i }));
+    expect(await screen.findByRole('alertdialog')).toBeTruthy();
+    // The same lock held by a later send: its record's id carries another incarnation (told as another tab's write is).
+    act(() => {
+      writeChanges((readChanges() ?? []).map((r) => (r.id === first.id ? { ...r, id: `${r.id.slice(0, r.id.lastIndexOf('\u0000') + 1)}later` } : r)));
+      window.dispatchEvent(new StorageEvent('storage', { key: CHANGE_STORE_KEY }));
+    });
+    await waitFor(() => expect(mine()[0]?.incarnation).toBe('later'));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(mine()).toHaveLength(1);
+  });
+
   it('a card rebuilt after a reload adopts the step another tab saved since: Check repeats the stored turn, not the old create', async () => {
     await open({ create: ['hold'] });
     const u1 = await ready('github.com/octo/demo');
@@ -437,10 +456,9 @@ describe('gates the card cannot decide, and batches', () => {
     expect(await screen.findByText(fill('gh.inAgent', { computer: 'devbox' }))).toBeTruthy();
     expect(screen.queryByRole('button', { name: fill('gh.allowOnce') })).toBeNull();
     expect(screen.queryByRole('button', { name: fill('gh.deny') })).toBeNull();
-    expect(screen.getByRole('link', { name: new RegExp(fill('gh.openAgent')) }).getAttribute('href')).toMatch(/^https:\/\//);
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Put Agent on Board' })).toBeNull();
     expect(io.of('confirm')).toHaveLength(0);
-    // Beside the Agent's new-tab open: Put the Agent on this Hub's Board (its Add link: BoardAddButton's tests).
-    expect(screen.getByRole('button', { name: 'Put Agent on Board' })).toBeEnabled();
   });
 });
 

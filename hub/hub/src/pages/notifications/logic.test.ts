@@ -11,7 +11,7 @@ describe('filters', () => {
   });
 });
 
-// The notice rule. CASES equal the server's (tests/utils/notice-text.test.ts): the email renders the same text.
+// The notice rule: the cases below define the expected text.
 type Seg = { text: string; href?: string; bold?: boolean };
 const CASES: Array<[string, Seg[]]> = [
   ['plain text', [{ text: 'plain text' }]],
@@ -72,25 +72,33 @@ describe('noticeSegments', () => {
   });
 });
 
-// A fresh list answer does not say which box it is: an unread page holds unread rows, the archive read ones.
+// Each box is its own read and stamps its pages (data.ts boxRead): answers[0] the unread box, answers[1] the archive.
 const row = (id: string, read: boolean) => ({ id, title: id, message: '', severity: 'INFO' as const, at: null, read });
-const page = (rows: ReturnType<typeof row>[], total = rows.length) => ({ rows, total });
+const page = (rows: ReturnType<typeof row>[], total = rows.length, box: 'unread' | 'archive' = 'unread') => ({ box, rows, total });
+const arch = (rows: ReturnType<typeof row>[]) => page(rows, rows.length, 'archive');
 
 describe('what a fresh list proves about a mark-read', () => {
   it('proves it by the notice reading read, or by a whole unread box without it', () => {
-    expect(markReadProves({ id: 'a' }, [[page([row('a', true)])]])).toBe('applied');
+    expect(markReadProves({ id: 'a' }, [[], [arch([row('a', true)])]])).toBe('applied');
     expect(markReadProves({ id: 'a' }, [[page([row('b', false)])]])).toBe('applied');
-    // The last unread one: an empty box with nothing else shown.
+    // The last unread one: an empty, whole unread box.
     expect(markReadProves({ id: 'a' }, [[page([])]])).toBe('applied');
-    // Empty next to an archive page: the empty one is the unread box.
-    expect(markReadProves({ id: 'a' }, [[page([]), page([row('b', true)])]])).toBe('applied');
+    expect(markReadProves({ id: 'a' }, [[page([])], [arch([row('b', true)])]])).toBe('applied');
   });
-  it('proves nothing while the notice still reads unread, or the unread box is cut short', () => {
+  it('proves nothing while the notice still reads unread, or the unread box is cut short or unknown', () => {
     expect(markReadProves({ id: 'a' }, [[page([row('a', false)])]])).toBeUndefined();
     expect(markReadProves({ id: 'a' }, [[page([row('b', false)], 140)]])).toBeUndefined();
-    expect(markReadProves({ id: 'a' }, [[page([row('b', true)])]])).toBeUndefined();
+    expect(markReadProves({ id: 'a' }, [[], [arch([row('b', true)])]])).toBeUndefined();
     expect(markReadProves({ id: 'a' }, [[]])).toBeUndefined();
     expect(markReadProves(undefined, [[page([])]])).toBeUndefined();
+  });
+  it('an empty archive never stands in for the unread box, and an unreadable unread answer is unknown', () => {
+    // An empty archive is not the unread box, even when it is the only page that could be read.
+    expect(markReadProves({ id: 'a' }, [[], [arch([])]])).toBeUndefined();
+    expect(markReadProves({ id: 'a' }, [[undefined], [arch([])]])).toBeUndefined();
+    expect(markReadProves({ id: 'a' }, [[undefined, page([])]])).toBeUndefined();
+    // A page stamped as the archive among the unread answers is not the unread box.
+    expect(markReadProves({ id: 'a' }, [[arch([])]])).toBeUndefined();
   });
 });
 
@@ -103,14 +111,14 @@ describe('what a fresh list proves about Mark all read', () => {
     // One of them still reads unread, or the box is cut short: nothing proved.
     expect(markAllProves(at, [[page([row('c', false), row('b', false)])]])).toBeUndefined();
     expect(markAllProves(at, [[page([row('c', false)], 140)]])).toBeUndefined();
-    expect(markAllProves(at, [[page([row('a', true)])]])).toBeUndefined();
+    expect(markAllProves(at, [[arch([row('a', true)])]])).toBeUndefined();
     expect(markAllProves(at, [[]])).toBeUndefined();
   });
   it('without a list at the press, proves it only by an empty unread box', () => {
     expect(markAllProves(undefined, [[page([])]])).toBe('applied');
-    expect(markAllProves(undefined, [[page([]), page([row('b', true)])]])).toBe('applied');
     expect(markAllProves(undefined, [[page([row('b', false)])]])).toBeUndefined();
-    expect(markAllProves(undefined, [[page([row('b', true)])]])).toBeUndefined();
+    expect(markAllProves(undefined, [[arch([])]])).toBeUndefined();
+    expect(markAllProves(undefined, [[undefined]])).toBeUndefined();
     expect(markAllProves(undefined, [[]])).toBeUndefined();
   });
 });

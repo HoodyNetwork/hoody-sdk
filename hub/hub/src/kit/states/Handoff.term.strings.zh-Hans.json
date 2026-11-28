@@ -1,0 +1,18 @@
+{
+  "handoff.open": "打开",
+  "handoff.opened": "已打开",
+  "handoff.openFailed": "无法打开浏览器：复制地址",
+  "handoff.copy": "复制链接",
+  "handoff.copied": "已复制",
+  "handoff.copyFailed": "复制失败：选中地址",
+  "handoff.copyFailedQr": "复制失败：按 r 查看二维码",
+  "handoff.copyFailedOpen": "复制失败：按 o 打开",
+  "handoff.copyFailedBare": "复制失败",
+  "handoff.qr": "二维码",
+  "handoff.openThing": "在网页上打开 {{what}}：",
+  "handoff.openIt": "在网页上打开：",
+  "handoff.noOrigin": "（在你的 Hub 网址上）",
+  "handoff.qrName": "网页上的 {{what}}",
+  "handoff.qrNameIt": "网页上的内容",
+  "handoff.actions": "在网页上继续"
+}

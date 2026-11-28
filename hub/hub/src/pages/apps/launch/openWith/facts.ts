@@ -81,7 +81,7 @@ export function wordsFor(r: Row, o: { ready?: boolean; exec?: boolean } = {}): W
     default:
       if (r.code === 'checking') return w('w.checking');
       if (r.code === 'foreign_record') return w('w.foreign');
-      if (o.exec === false && (r.code === 'start_unconfirmed' || r.code === 'access_refused')) return w('w.execLost');
+      if (o.exec === false && (r.code === 'start_unconfirmed' || r.code === 'start_unread' || r.code === 'access_refused')) return w('w.execLost');
       return w('w.unknown');
   }
 }

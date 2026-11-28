@@ -21,11 +21,11 @@ import {
   usePathname,
   useSearch,
 } from '@kit';
-import { type ErrorInfo, isStandalone, servedHubUrl } from '@core';
+import { commerceRules, type ErrorInfo, isStandalone, servedHubUrl } from '@core';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { leaveTo, noteTopUpEnded, type TopUpShown, useBalance, useTopUp } from '../data';
 import { pageFaq } from '../faq';
-import { amountFits, cents, normalizeAmount, presets, usd } from '../logic';
+import { amountFits, boundsText, cents, normalizeAmount, presets, usd } from '../logic';
 import type { TopUpMethod, Word } from '../types';
 import { Band, type T, say } from './Bits';
 import { Resend } from './Resend';
@@ -140,7 +140,10 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   // A checkout's shortfall starts the amount: at least what is missing, within the chosen provider's bounds.
   useEffect(() => {
     if (held || need === null || need <= 0 || !chosen || amountTouched.current) return;
-    const c = Math.min(Math.max(need, Math.round(chosen.min * 100)), Math.round(chosen.max * 100));
+    // The same whole-cent interval the gate and the send check: an interval with no whole cent leaves the field alone.
+    const range = commerceRules.topUpCents(chosen);
+    if (range.min > range.max) return;
+    const c = Math.min(Math.max(need, range.min), range.max);
     if (preset !== null) quietCustom.current = true;
     setPreset(null);
     setOther(amountText(c));
@@ -318,7 +321,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   else if (shape === 'form') {
     const terms = legalUrl('terms');
     const privacy = legalUrl('privacy');
-    const bounds = chosen ? t('top.bounds', { min: usd(`${chosen.min}.00`), max: usd(`${chosen.max}.00`) }) : undefined;
+    const bounds = chosen ? t('top.bounds', boundsText(chosen)) : undefined;
     if (phase.kind === 'error') notice = phase.unknown ? pendingNotice : <OutcomeBanner kind="failed" error={phase.info} body={errorWords} />;
     main = (
       <>

@@ -1,8 +1,8 @@
 import type { PageAllow } from '@app/conformance/allow';
 
 // Conformance allow-list rows of the Support page (types and rule ids in app/conformance/allow.ts).
-// Paths are relative to this folder. Rows only shrink: a fixed site leaves its row in the same change. The page was
-// born with this anatomy debt: the list
+// Paths are relative to this folder. Rows only shrink: a fixed site leaves its row in the same change. The page has these
+// known deviations: the list
 // and thread slots the kit's slot table does not list yet (the drawer's are listed), the thread's states outside a Section, and the
 // message/unread looks the kit has no part for.
 export const allow: PageAllow = {

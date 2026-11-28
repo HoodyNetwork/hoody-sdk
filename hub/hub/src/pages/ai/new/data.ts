@@ -5,7 +5,8 @@
 import { coreSource, providers, type Target } from '@core';
 import { useMemo } from 'react';
 import { claudeOf } from '../logic';
-import { acpWire, foldersOf, homeOf, parseAcpAgents } from './logic';
+import { acpWire, parseAcpAgents } from '../acp';
+import { foldersOf, homeOf } from './logic';
 import { chatRoutes } from '../parts/data';
 import { routes } from '../routes';
 import type { ClaudeCode, Settled } from '../types';

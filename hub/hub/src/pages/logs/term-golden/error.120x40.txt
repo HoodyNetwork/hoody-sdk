@@ -6,7 +6,7 @@
  Board                 │  │ The computer list could not be read ▾ Result ▾  When: 1 hour │ / Search
  Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
  Vault                 │  ! Some of these logs could not be read.                                           [Try again]
-                       │    Time     Result   From    What happened                                  Visitor
+                       │    Time     Result   From    What happened                                 Visitor
 On this computer       │  ▌ 08:35:00          Changes Computer started
  Programs              │    06:25:00          Changes Computer renamed
  Schedules             │    04:15:00          Changes Realm assigned

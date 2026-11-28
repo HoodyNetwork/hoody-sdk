@@ -26,10 +26,10 @@ Account   │   [ ] Meeting notes: storefront review               atlas        
  Account  │                                                                               [Cancel]   Attach  │
           └──────────────────────────────────────────────────────────────────────────────────────────────────┘t can
  + Rent servers        │  hold more.
- Guide                 │
- Support               │  i Hooks in this computer's settings stop the agent's steps until someone trusts them. You
+ Guide                 │  [Open AI models]
+ Support               │
+                       │  i Hooks in this computer's settings stop the agent's steps until someone trusts them. You
                        │  check and trust them in the Agent app.
-                       │
                        │
                        │
                        │

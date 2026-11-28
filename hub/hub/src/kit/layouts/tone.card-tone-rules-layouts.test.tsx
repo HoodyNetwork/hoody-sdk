@@ -72,6 +72,7 @@ describe('pages pass the tone instead of colouring the frame', () => {
     const home = read('pages/home/parts/parts.module.css');
     expect(home).not.toMatch(/\.warnPanel\b/);
     expect(home).not.toMatch(/--card-edge/);
-    expect(read('pages/home/parts/SetupPanel.tsx')).toMatch(/tone=\{kind === 'stalled' \? 'warn' : undefined\}/);
+    // The setup panel is warn when setup stalled or its state could not be read: through the Widget's tone, never a class.
+    expect(read('pages/home/parts/SetupPanel.tsx')).toMatch(/<Widget [^>]*tone=\{unknown \|\| kind === 'stalled' \? 'warn' : undefined\}/);
   });
 });

@@ -1,6 +1,6 @@
 // Reply.term never draws a computer's host whole: the "(host)" after a link's words (the terminal's, when hyperlinks are
 // not known to show, and the parser's, after words naming another host) holds the project's and the computer's ids, so
-// they are masked as every shown address is (maskAddress). Before, both drew the host as written.
+// they are masked as every shown address is (maskAddress), never drawn as written.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
@@ -8,7 +8,7 @@ import { setProxyDomain } from '../../core/hosts';
 import { LinkHost, type HostComputer, type LinkHostValue } from './linkHost';
 import { Prose } from './Reply';
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const URL_ON = `https://${P}-${C}-http-3000.sg1.${PROXY}/`;

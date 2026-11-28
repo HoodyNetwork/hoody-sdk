@@ -1,16 +1,16 @@
 // Vitest: every field the agent publishes on the list row and the stop answer has a parser
-// check. The field names and types are read from the agent's own Go source (its bash-job routes: the list row's properties and the
-// stop response's Properties), not copied here, so a field the agent adds later fails this file until the parser checks it. Each
+// check. The field names and types are read from the agent's own route definitions (its bash-job routes: the list row's properties and the
+// stop response's properties), not copied here, so a field the agent adds later fails this file until the parser checks it. Each
 // field, set to a value of the wrong type on an otherwise valid payload, must make the parser answer unknown, and so must each
 // field left out when the agent marks it required. A missing source is a failure, not a skip.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingFile, siblingPath } from '@core/test/monorepo';
 import { parseJobList, parseJobStopReply } from './jobStop';
 
-// Outside the monorepo there is no agent source to read: both groups are skipped. Inside it a missing file fails.
-const AGENT = monorepoPath(process.env.HUB_AGENT_SRC, 'hoody-kit', 'hoody-agent');
-const SRC = AGENT === null ? '' : readFileSync(`${AGENT}/internal/httpapi/routes_sessions_bash_jobs.go`, 'utf8');
+// Without the agent's route definitions there is nothing to read: both groups are skipped. With it a missing file fails.
+const AGENT = siblingPath(process.env.HUB_AGENT_SRC, 'agent');
+const SRC = AGENT === null ? '' : readFileSync(siblingFile(AGENT, 'agent', 'bash-job-routes'), 'utf8');
 
 /** {Name: "x", Type: "t"} entries of a Go []BodyProp literal, in order. */
 function props(snippet: string): Map<string, string> {
@@ -77,7 +77,7 @@ describe.skipIf(AGENT === null)('totality: every published field has a parser ch
 });
 
 // Contract fixture, not the guard: the guard is the parser, which proves nothing from a success status other than 200 (core's
-// readsStatus hands the status over). This pins the agent's side of the contract from its Go source: every success its stop
+// readsStatus hands the status over). This pins the agent's side of the contract: every success its stop
 // handler writes is 200, and its published success is 200 alone, so a change there is seen here first.
 describe.skipIf(AGENT === null)('the stop answers success with 200 only', () => {
   it('handleStopSessionBashJob writes no success status other than http.StatusOK', () => {

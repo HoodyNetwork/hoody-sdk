@@ -12,7 +12,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient } from '@core';
-import { boot, calls, onFetch, settle, type Call, type Reply } from '@core/test/env';
+import { boot, calls, onFetch, R2, settle, type Call, type Reply } from '@core/test/env';
+import { setRealm as coreSetRealm } from '@core/ctx';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetKeptForTests } from '../kept';
 import { TodosList } from './List';
@@ -114,6 +115,62 @@ describe('run', () => {
     expect(w.map((c) => `${c.method} ${path(c.url).replace(/^.*\/agent/, '')}`)).toEqual(['POST /todos/todo_a/run']);
     expect(new URL(w[0]!.url).searchParams.get('realm')).toBe(R1);
     expect(screen.getByText(strings['o.done.run'])).toBeTruthy();
+  });
+
+  // A realm's view lists the global TODOs too; acting on one goes to the realm shown (the agent may be pinned to it),
+  // with the read before the send, never to the row's 'global'.
+  it('a global TODO in a realm view is read and run in the realm shown', async () => {
+    items.push(todo({ id: 'todo_g', num: 7, title: 'Renew the certificates', realm: 'global' }));
+    full.todo_g = { ...items[items.length - 1] };
+    writes['POST /todos/todo_g/run'] = () => ({ status: 202, body: { job_id: 'j1', session_id: 'w9' } });
+    const router = createRouter({
+      routeTree: createRootRoute({ component: () => <TodosList computer="atlas" /> }),
+      history: createMemoryHistory({ initialEntries: [`/ai/auto/todos?tab=open&sel=${encodeURIComponent('global/todo_g')}`] }),
+    });
+    await act(async () => {
+      render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
+      await router.load();
+    });
+    await flush();
+    await press(strings['a.run']);
+    await press(strings['run.confirm'], dialog());
+    const w = writeCalls();
+    expect(w).toHaveLength(1);
+    expect(new URL(w[0]!.url).searchParams.get('realm')).toBe(R1);
+    const pre = calls.filter((c) => c.method === 'GET' && path(c.url).endsWith('/todos/todo_g'));
+    expect(pre.length).toBeGreaterThan(0);
+    for (const c of pre) expect(new URL(c.url).searchParams.get('realm')).toBe(R1);
+  });
+
+  it('a Run confirm on a global TODO opened in one realm closes when another realm is shown, and sends nothing in either', async () => {
+    items.push(todo({ id: 'todo_g', num: 7, title: 'Renew the certificates', realm: 'global' }));
+    full.todo_g = { ...items[items.length - 1] };
+    writes['POST /todos/todo_g/run'] = () => ({ status: 202, body: { job_id: 'j1', session_id: 'w9' } });
+    const router = createRouter({
+      routeTree: createRootRoute({ component: () => <TodosList computer="atlas" /> }),
+      history: createMemoryHistory({ initialEntries: [`/ai/auto/todos?tab=open&sel=${encodeURIComponent('global/todo_g')}`] }),
+    });
+    await act(async () => {
+      render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
+      await router.load();
+    });
+    await flush();
+    // Both realms' lists are loaded: the other realm's view draws at once, with the same row selected.
+    await act(async () => { coreSetRealm(R2); });
+    await flush();
+    await act(async () => { coreSetRealm(R1); });
+    await flush();
+    await press(strings['a.run']);
+    const confirmButton = within(dialog()).getByRole('button', { name: strings['run.confirm'] });
+    expect(confirmButton.getAttribute('aria-disabled') === 'true' || confirmButton.hasAttribute('disabled')).toBe(false);
+    await act(async () => { coreSetRealm(R2); });
+    await flush();
+    // The view now reads the other realm (the same global TODO, the same row key).
+    expect(calls.some((c) => c.method === 'GET' && path(c.url).endsWith('/todos/todo_g') && new URL(c.url).searchParams.get('realm') === R2)).toBe(true);
+    const still = screen.queryByRole('alertdialog');
+    if (still) await press(strings['run.confirm'], still);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(writeCalls()).toHaveLength(0);
   });
 
   it('a lost run is never sent again, nor settled: Check shows a run_start it reads, and the run stays unknown', async () => {

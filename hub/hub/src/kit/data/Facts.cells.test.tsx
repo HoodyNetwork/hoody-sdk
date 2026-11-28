@@ -161,15 +161,15 @@ describe('Facts cells: the stylesheet', () => {
 
   it('rows: one label column per list on a subgrid, the same rules always and below the phone breakpoint', () => {
     for (const when of ['always', 'narrow']) {
-      const list = new RegExp(`\\.cells\\[data-rows='${when}'\\] \\{\\s*grid-template-columns: fit-content\\(45%\\) minmax\\(0, 1fr\\);`);
-      const cell = new RegExp(`\\.cells\\[data-rows='${when}'\\] \\.cell \\{\\s*display: grid;\\s*grid-template-columns: subgrid;\\s*grid-column: 1 / -1;`);
+      const list = new RegExp(`\\.cells\\[data-rows=${when}\\] \\{\\s*grid-template-columns: fit-content\\(45%\\) minmax\\(0, 1fr\\);`);
+      const cell = new RegExp(`\\.cells\\[data-rows=${when}\\] \\.cell \\{\\s*display: grid;\\s*grid-template-columns: subgrid;\\s*grid-column: 1 / -1;`);
       expect(css).toMatch(list);
       expect(css).toMatch(cell);
     }
-    expect(css).toMatch(/@container \(width < 600px\) \{\s*\.cells\[data-rows='narrow'\] \{/);
+    expect(css).toMatch(/@container \(width < 600px\) \{\s*\.cells\[data-rows=narrow\] \{/);
   });
 
   it('below the phone breakpoint: half rows, a full row for an odd last cell and for every cell of a long list', () => {
-    expect(css).toMatch(/@container \(width < 600px\) \{\s*\.cells:not\(\[data-rows\]\) \.cell \{\s*grid-column: span 6;\s*\}\s*\.cells:not\(\[data-rows\]\) \.cell:nth-child\(odd\):last-child,\s*\.cells:not\(\[data-rows\]\)\[data-phone='one'\] \.cell \{\s*grid-column: span 12;/);
+    expect(css).toMatch(/@container \(width < 600px\) \{\s*\.cells:not\(\[data-rows\]\) \.cell \{\s*grid-column: span 6;\s*\}\s*\.cells:not\(\[data-rows\]\) \.cell:nth-child\(odd\):last-child,\s*\.cells:not\(\[data-rows\]\)\[data-phone=one\] \.cell \{\s*grid-column: span 12;/);
   });
 });

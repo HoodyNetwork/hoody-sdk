@@ -37,7 +37,7 @@ export interface AgentRow {
 
 const NAME = /^[a-z0-9][a-z0-9_-]*$/;
 
-// The read is strict (C9): a field of the wrong type, or a row or list that breaks the contract, makes the whole
+// The read is strict: a field of the wrong type, or a row or list that breaks the contract, makes the whole
 // answer malformed, so the page says it could not read the agents instead of showing fewer rows or a default the
 // agent never reported. Absent stays absent; an empty list stays empty.
 class Malformed extends Error {}

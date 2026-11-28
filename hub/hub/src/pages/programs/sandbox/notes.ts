@@ -3,6 +3,12 @@
 // unclear save must keep blocking sends (here and in the list's row actions) when the person comes back to it.
 // Each record carries a token (seq): an action that awaited writes only while the record is still the one it
 // started from, so an older Check never replaces a newer outcome.
+//
+// The records end with the session, as the page's attempt stores do (parts/attemptStore.ts): a terminal process goes
+// on to the next session, where the last one's note would show, or block, for a save nobody there made. Every write
+// names the session it began in (noteSession(), taken before its request or read): a Check, save or re-apply still out
+// when the session ends writes nothing afterwards, even when the next session is the same account's.
+import { onAuthPurge } from '@core';
 import { useSyncExternalStore } from 'react';
 import type { SentOutcome } from './SandboxEditor';
 
@@ -24,6 +30,7 @@ const notes = new Map<string, Shown>();
 const listeners = new Set<() => void>();
 let ver = 0;
 let seq = 0;
+let session = 0;
 
 const subscribe = (f: () => void) => {
   listeners.add(f);
@@ -42,16 +49,46 @@ export function useNotesVersion(): number {
 export function getNote(at: string): Shown | null {
   return notes.get(at) ?? null;
 }
-/** A new outcome (a send, a proof): a fresh token. */
-export function putNote(at: string, s: Omit<Shown, 'at' | 'seq'>): void {
+let purgeHooked = false;
+function hookPurge(): void {
+  if (purgeHooked) return;
+  purgeHooked = true;
+  try {
+    onAuthPurge(() => {
+      session++;
+      notes.clear();
+      changed();
+    });
+  } catch {
+    /* a unit test's partial @core mock has no purge; the app's core always does */
+  }
+}
+
+/** The session a write starts in: take it before the request or read the write follows. */
+export function noteSession(): number {
+  hookPurge();
+  return session;
+}
+/** A new outcome (a send, a proof): a fresh token. Nothing is written when `sess` (noteSession() at the start)
+ *  has ended: false. */
+export function putNote(at: string, s: Omit<Shown, 'at' | 'seq'>, sess: number): boolean {
+  hookPurge();
+  if (sess !== session) return false;
   notes.set(at, { ...s, at, seq: ++seq });
   changed();
+  return true;
 }
-/** Writes only while `at` still holds the record with token `from` (undefined: no record): false when another
- *  outcome came meanwhile, and nothing changes. `s` null drops the record. */
-export function swapNote(at: string, from: number | undefined, s: Omit<Shown, 'at' | 'seq'> | null): boolean {
+/** Writes only while `at` still holds the record with token `from` (undefined: no record) and the session `sess`
+ *  the action began in is still current: false when another outcome came meanwhile or the session ended, and nothing
+ *  changes. `s` null drops the record. */
+export function swapNote(at: string, from: number | undefined, s: Omit<Shown, 'at' | 'seq'> | null, sess: number): boolean {
+  hookPurge();
+  if (sess !== session) return false;
   if (notes.get(at)?.seq !== from) return false;
-  if (s) notes.set(at, { ...s, at, seq: ++seq });
+  if (s) {
+    hookPurge();
+    notes.set(at, { ...s, at, seq: ++seq });
+  }
   else notes.delete(at);
   changed();
   return true;

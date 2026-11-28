@@ -49,8 +49,8 @@ const computer = (id: string, name: string, server_id: string): Computer => ({ i
 const computers = [computer('0123456789abcdef0000a1b2', 'atlas', SID), computer('0123456789abcdef0000c3d4', 'borealis', SID)];
 
 const uptime = { id: UP, name: 'Uptime', slug: 'check-uptime', description: 'Get system uptime', risk_level: 'low', requires_confirmation: false, parameter_schema: null };
-const reboot = { id: REBOOT, name: 'Immediate Reboot (Kexec)', slug: 'kexec-reboot', description: 'Immediate kernel reboot', risk_level: 'critical', requires_confirmation: true, parameter_schema: null };
-const info = { id: SID, name: 'node-7', is_ready: true, rental_status: 'active' };
+const reboot = { id: REBOOT, name: 'Forced reboot', slug: 'reboot-forced', description: 'Restarts the server immediately; running computers are not stopped first.', risk_level: 'critical', requires_confirmation: true, cooldown_seconds: 600, rate_limit_per_day: 10, parameter_schema: null };
+const info = { id: SID, name: 'node-7', is_ready: true, rental_status: 'rented', commands_available: true };
 
 const world = {
   rows: [row()] as unknown[],
@@ -62,7 +62,7 @@ const world = {
 };
 const serve = () =>
   onFetch((c) => {
-    if (c.method === 'POST' && c.url.includes('/execute-command')) return world.exec();
+    if (c.method === 'POST' && (c.url.includes('/execute-command') || c.url.includes('/reboot/'))) return world.exec();
     if (c.url.includes('/available-commands')) return { status: 200, body: { data: { commands: world.commands, server_info: world.info } } };
     if (c.url.includes('/runtime')) return { status: 200, body: { data: { scope: 'server', uptime_s: world.uptime, cpu: { busy_pct: 1 }, mem: { pct: 4 }, storage: { pct: 7 }, stale: world.runtimeStale } } };
     return { status: 200, body: { data: world.rows } };
@@ -150,11 +150,12 @@ describe('server control: when to try again', () => {
     world.exec = tooMany();
     await mount();
     await screen.findByText('Get system uptime');
-    await press(detail['sd.cmd.restart.run']);
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: interpolate(detail['sd.cmd.confirm.go'], { command: reboot.name }) }));
+    await press(detail['sd.cmd.reboot.forced.run']);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: detail['sd.cmd.reboot.forced.confirm.go'] }));
     await act(flush);
+    expect(posts()[0]?.url).toContain('/reboot/forced');
     expect(await screen.findByText(interpolate(detail['sd.cmd.refused.limitIn'], { command: reboot.name, wait: '2 minutes' }))).toBeInTheDocument();
     expect(held()).toBeNull();
-    expect(screen.getByRole('button', { name: detail['sd.cmd.restart.run'] })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: detail['sd.cmd.reboot.forced.run'] })).not.toHaveAttribute('aria-disabled');
   });
 });

@@ -46,7 +46,7 @@ const reply = (c: Call): Reply | Promise<Reply> => {
   if (c.url.includes('/proxy/aliases/')) return gated('alias', status(world.alias));
   if (c.url.includes('/exec/scripts/delete') || c.url.includes('/script-instances/delete')) return gated('remove', status(world.del));
   if (c.url.includes('/exec/tests/delete')) return gated('tests', status(world.tests));
-  if (c.url.includes('/exec/ops/settle')) return { status: 200, body: { opId: 'x', state: world.settle } };
+  if (c.url.includes('/exec/ops/settle')) return { status: 200, body: { opId: (c.body as { opId?: string } | null | undefined)?.opId, state: world.settle, ...(world.settle === 'forgotten' ? {} : { at: '2026-11-23T00:00:00.000Z' }), ...(world.settle === 'committed' ? { revision: null } : {}), ...(world.settle === 'refused' ? { code: 'REFUSED' } : {}) } };
   if (c.url.includes('/exec/scripts/list')) return { status: 200, body: { scripts: world.listed ? [{ path: 'default/1/a.ts' }, { path: 'default/1/b.ts' }] : [{ path: 'default/1/b.ts' }] } };
   return { status: 200, body: { data: {} } };
 };

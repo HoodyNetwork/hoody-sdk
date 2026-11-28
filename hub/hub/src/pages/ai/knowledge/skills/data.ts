@@ -1,5 +1,5 @@
 // Knowledge → Skills reads and its one change, on core. The list follows the top bar's computer and realm:
-// with All realms nothing is read (a skill lives in one realm). On/off is sent once and never resent (C9): a lost answer
+// with All realms nothing is read (a skill lives in one realm). On/off is sent once and never resent: a lost answer
 // is held under its lock until a fresh list of the same computer and realm shows the value sent, or the person dismisses it.
 // The source id 'ai-skills' is the held change's sender name: it stays when the view moves under the /ai routes.
 import { coreSource, isRealmOrGlobal, useCurrentComputer, useRunner, type HeldChange, type SourceTable, type Target } from '@core';

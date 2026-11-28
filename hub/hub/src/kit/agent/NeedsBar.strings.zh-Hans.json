@@ -1,0 +1,9 @@
+{
+  "needs.label": "等待你处理",
+  "needs.more": "另有 {{n}} 项",
+  "needs.show": "显示",
+  "needs.approve": "允许 {{what}}？",
+  "needs.approveTool": "允许此操作？",
+  "needs.askQuestion": "有一个问题待回答。",
+  "needs.aria": "等待你处理"
+}

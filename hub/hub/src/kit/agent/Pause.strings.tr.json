@@ -1,0 +1,18 @@
+{
+  "pause.description": "Duraklatma, {{computer}} bilgisayarındaki tüm gruplarda her ajanı bir sonraki adımından önce bekletir. Gönderdiğiniz mesajlar alınır ve bekletilir. Çalışan adımlar tamamlanır. Kabuk işleri çalışmaya devam eder. Hiçbir işlem iptal edilmez.",
+  "pause.pause": "Ajanları duraklatın",
+  "pause.pausing": "Duraklatılıyor…",
+  "pause.resume": "Sürdür",
+  "pause.resuming": "Sürdürülüyor…",
+  "pause.strip": "Duraklatıldı · işlemler sonraki adımda bekler",
+  "pause.band": "{{computer}} bilgisayarındaki ajanlar duraklatıldı. Gönderdiğiniz mesajlar alınır ve “Sürdür” seçilene kadar bekletilir.",
+  "pause.unsure": "Son değişiklik isteğine yanıt gelmedi. {{computer}} bilgisayarındaki ajanlar duraklatılmış olabilir. Durum kontrol ediliyor.",
+  "pause.unsureStrip": "Duraklatılmış olabilir",
+  "pause.checkAgain": "Tekrar kontrol et",
+  "pause.readFailed": "{{computer}} bilgisayarındaki ajanların duraklatma durumu belirlenemedi.",
+  "pause.readFailedStrip": "Duraklatma durumu bilinmiyor",
+  "pause.tryAgain": "Tekrar dene",
+  "pause.setFailed": "Ajan değişikliği reddetti. Hiçbir şey değişmedi ({{code}}).",
+  "pause.setFailedNoCode": "Ajan değişikliği reddetti. Hiçbir şey değişmedi.",
+  "pause.refusedStrip": "Değişiklik reddedildi · hiçbir şey değişmedi"
+}

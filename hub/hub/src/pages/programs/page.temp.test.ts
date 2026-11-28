@@ -1,4 +1,4 @@
-// A temporary program's stop holds its C9 lock until a fresh read PROVES it:
+// A temporary program's stop holds its unknown-outcome lock until a fresh read PROVES it:
 // the temp-stop route takes no idempotency key, so a lock freed without proof would let the
 // next press send a second stop. The program gone from the read, or reading stopped, proves it; a read still
 // showing it running, or no fresh read, proves nothing.

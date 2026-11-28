@@ -1,14 +1,15 @@
 // GateCard.test.tsx: an approval card the panel cannot decide yet says why and offers no click: a
 // decision waiting for the cross-tab lock, or eight earlier decisions still unsettled; the column draws the
 // engine's reason on the card.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { GateCard, type CardProps, type GateView } from './GateCard';
 import strings from './Conversation.strings.en.json';
+import kit from '../strings.en.json';
 
 const gate: GateView = { kind: 'confirm', risk: '', tool: 'bash', params: { command: 'make' } };
 const props = (o: Partial<CardProps>): CardProps => ({
-  gate, pending: false, unknown: false, agentUrl: '', typing: true,
+  gate, pending: false, unknown: false, typing: true,
   onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(), ...o,
 });
 const allow = () => screen.getByRole('button', { name: new RegExp(strings['agent.allowOnce']) });
@@ -83,11 +84,12 @@ describe('GateCard: Y and N answer only with focus inside the card', () => {
       unmount();
     }
   });
-  it('a gate the Hub cannot answer (policy) offers no buttons, only the way to the Agent', () => {
-    const p = props({ gate: { ...gate, blocked: 'policy' }, agentUrl: 'https://agent.example/x' });
+  it('a gate the Hub cannot answer (policy) offers no buttons and no link, only the words', () => {
+    const p = props({ gate: { ...gate, blocked: 'policy' } });
     render(<GateCard {...p} />);
     expect(screen.queryByRole('button', { name: new RegExp(strings['agent.allowOnce']) })).toBeNull();
-    expect(screen.getByRole('link', { name: strings['agent.openAgent'] })).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText(strings['agent.continueInAgent'])).toBeTruthy();
   });
 });
 
@@ -102,10 +104,15 @@ describe('GateCard: a question', () => {
     fireEvent.click(send);
     expect(p.onAnswer).toHaveBeenCalledWith('dev');
   });
-  it('Stop tracking shows only on a "not sure" card whose host offers it, and calls onDismiss', () => {
-    const p = props({ unknown: true, onDismiss: vi.fn() });
+  it('Stop tracking shows only on a "not sure" card whose host offers it, asks the kit Stop question, and calls onDismiss on the yes', () => {
+    const p = props({ unknown: true, onDismiss: vi.fn(), dismissAttempt: 'k:1' });
     const { unmount } = render(<GateCard {...p} />);
     fireEvent.click(screen.getByRole('button', { name: strings['agent.dismissDecision'] }));
+    expect(p.onDismiss, 'one press frees nothing: it only asks').not.toHaveBeenCalled();
+    const ask = screen.getByRole('alertdialog');
+    expect(within(ask).getByText(kit['held.dismissTitle'])).toBeTruthy();
+    expect(within(ask).getByText(kit['held.dismissBody'])).toBeTruthy();
+    fireEvent.click(within(ask).getByRole('button', { name: kit['held.dismissGo'] }));
     expect(p.onDismiss).toHaveBeenCalledTimes(1);
     expect(p.onDecide).not.toHaveBeenCalled();
     unmount();
@@ -113,11 +120,25 @@ describe('GateCard: a question', () => {
     expect(screen.queryByRole('button', { name: strings['agent.dismissDecision'] })).toBeNull();
     expect(screen.getByRole('button', { name: strings['agent.checkAgain'] })).toBeTruthy();
   });
-  it('a question card that is "not sure" offers Stop tracking too', () => {
-    const p = props({ gate: { kind: 'question', risk: '', question: 'Which?', options: ['a', 'b'] }, unknown: true, onDismiss: vi.fn() });
+  it('a question card that is "not sure" offers Stop tracking too, behind the same question', () => {
+    const p = props({ gate: { kind: 'question', risk: '', question: 'Which?', options: ['a', 'b'] }, unknown: true, onDismiss: vi.fn(), dismissAttempt: 'k:1' });
     render(<GateCard {...p} />);
     fireEvent.click(screen.getByRole('button', { name: strings['agent.dismissDecision'] }));
+    expect(p.onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
     expect(p.onDismiss).toHaveBeenCalledTimes(1);
+  });
+  it('the question belongs to the attempt it was asked for: another attempt on the card drops it, and nothing is freed', () => {
+    const first = vi.fn();
+    const p = props({ unknown: true, onDismiss: first, dismissAttempt: 'k:1' });
+    const { rerender } = render(<GateCard {...p} />);
+    fireEvent.click(screen.getByRole('button', { name: strings['agent.dismissDecision'] }));
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    const second = vi.fn();
+    rerender(<GateCard {...p} onDismiss={second} dismissAttempt="k:2" />);
+    expect(screen.queryByRole('alertdialog'), 'the question asked for attempt 1 is dropped').toBeNull();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
   });
 });
 

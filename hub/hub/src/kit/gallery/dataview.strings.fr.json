@@ -1,0 +1,14 @@
+{
+  "tab": "Vue des données",
+  "sec.server": "Mode serveur",
+  "sec.serverDesc": "La vue ne filtre rien elle-même. Elle attend 300 ms après la saisie, écrit les paramètres dans l’URL et transmet la requête à la page. Les dernières lignes restent visibles pendant le chargement de la réponse suivante, avec une barre d’actualisation et sans blocs de chargement.",
+  "sec.query": "Requête utilisée par la page",
+  "sec.queryDesc": "Voici le contenu actuel de view.query. Rechargez la page pour le récupérer depuis l’URL.",
+  "col.name": "Nom",
+  "col.state": "État",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "État",
+  "search": "Rechercher des ordinateurs",
+  "count": "{{count}} ordinateurs"
+}

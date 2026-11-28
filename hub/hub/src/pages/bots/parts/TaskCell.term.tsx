@@ -1,8 +1,7 @@
 // The Work tab's Task cell in the terminal: one line, as a table row is. The web's second line ("Waiting to: …", what
 // the task waits on: a Bot needs the user) stays on the title's line: a clock in the mark gutter (never gives way; its
 // label is the whole sentence) and a "Waiting" tag after the title whose tip shows the whole sentence on focus or press.
-import { Icon, Tag, type Translate } from '@kit';
-import { MarkCell } from '../../../kit/data/cells';
+import { Icon, Tag, type Translate, MarkCell } from '@kit';
 import type { Delegate } from '../data';
 import { plainLine, scrubSecrets } from '../logic';
 import type strings from '../strings.en.json';

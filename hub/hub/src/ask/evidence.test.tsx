@@ -1,7 +1,7 @@
 // A reopened conversation whose record says its last turn failed
 // shows "failed" only when the agent's turn list, read before AND after the transcript, names that same turn as the
 // newest and failed both times. Any disagreement or unreadable read shows "Couldn't tell" with Check again, never
-// failed and never done (C9), in the conversation and in Recent.
+// failed and never done, in the conversation and in Recent.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { act, render, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
@@ -123,7 +123,7 @@ const unsureShown = (eng: AskEngine) => blocks(eng).some((b) => b.k === 'unsure'
 const recent = (eng: AskEngine) => C.recentPhase((eng as any).rec);
 function Live({ eng }: { eng: AskEngine }) {
   const snap = useSyncExternalStore(eng.subscribe, () => eng.getSnapshot());
-  return <Column eng={eng} snap={snap} agentUrl="" typing empty={null} onEdit={() => {}} />;
+  return <Column eng={eng} snap={snap} typing empty={null} onEdit={() => {}} />;
 }
 
 describe('the failed outcome needs both turn-list reads to agree', () => {

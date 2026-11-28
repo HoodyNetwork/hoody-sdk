@@ -17,7 +17,6 @@
 //     lifecycle.ts): while it may have gone through, the card reads "Starting…" (pending: Check again, a read).
 //     "Needs a look" is split by the raw status: failed, expired (→ Billing), suspended, any other.
 //   - An SSH tile's frame waits for SshGate (the session still is that ssh); otherwise the gate's card shows.
-//   - An agent frame signs in with core's boot token on each mount (SignedFrame); the share URL never has it.
 //   - "Back to Board" follows the frame in the tab order (visually hidden until focused); it hands the keyboard
 //     back to the Board surface.
 //   - Which computer: the header's inline-start stripe and a square mark before the computer name are the
@@ -29,26 +28,37 @@
 //     with Check instead of its frame (the apps launcher's TileHold, loaded on demand) until a read proves it.
 //   - A conversation tile (tileInfo `conv`) while its computer runs: the conversation itself, drawn natively
 //     (ConvTile, read only), never a frame; its FrameHandle is the native body. Other states: the computer's cards.
+//   - A new conversation tile (tileInfo `newConv`) while its computer runs: the composer that starts the chat
+//     (NewConvTile); once the chat is made the Board turns the tile into that chat's conversation tile (onOpenedConv).
+//     Other states: the computer's cards. Without onOpenedConv (no Board to change) it is the can't-be-read card.
+//   - A retired tile (the Agent app a Board kept from before): whatever the computer's state, one card, "The Agent app is
+//     no longer on the Board", with Start a conversation (onRetiredStart: the tile becomes a new conversation tile on that
+//     computer; absent while the computer is not known) and Remove (onRemove; else the card actions). Never a frame.
 //   - Header order: name · computer, realm chip, ⇕ session (beside the name it changes), the state dot; then one
 //     group of actions at the end: options, maximise, reload, open-out, ⋯. Saved options are a count on the options
 //     button (a 6 px dot and the number; its name "Options for X (N changed)"), no separate chip. No key cap shows:
 //     keys are in tooltips, and in aria-keyshortcuts on the active tile only (the Board's keys act on the active
 //     tile; the tile menu's rows keep their caps).
 //   - The realm chip is a kit Button (`literal`: a realm's name is the person's own text) around the kit RealmChip.
-import { botKeyOf, computerColor } from '@core';
+//   - A program frame may read this device's clipboard only when the platform says the tile's project (the one its
+//     address is built on) is the signed-in account's own (core useOwnProject: GET /projects/:pid, its owner is this
+//     account; one read per project). Until that read answers, the frame waits (the skeleton shows); another account's project, a failed read
+//     or no account: the frame without clipboard-read (Frame.tsx FRAME_ALLOW_SHARED). A port, script or web tile never
+//     reads it.
+import { botKeyOf, computerColor, useOwnProject } from '@core';
 import { ActionMenu, Band, Button, ComputerMark, ConfirmDialog, CopyButton, IconButton, LinkButton, Outcome, Popover, RealmChip, Tooltip, cx, pressClasses, useContributions, useMedia, type IconName, type MenuEntry } from '@kit';
 import { lazy, Suspense, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
 import { useT, type T } from './text';
 import s from './board.module.css';
-import type { FrameHandle, FrameState } from './Frame';
+import { Frame, type FrameHandle, type FrameState } from './Frame';
 import type { Power } from './lifecycle';
-import { SignedFrame } from './SignedFrame';
 import { SshGate } from './SshGate';
 import { cutMiddle, groupLabel, type TileInfo } from './tileInfo';
 import { ConvTile } from './ConvTile';
+import { NewConvTile } from './NewConvTile';
 import { TileCard } from './TileCard';
 import { framedHere, hostOf } from './outside';
-import { isBotTile, isPortTile, isProgramTile, isUrlTile, type BotTile } from '../model/boards';
+import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type BotTile, type ConvRef } from '../model/boards';
 import { loadLauncher, useLaunchHeld, type AnyTile, type HoldComputer } from '../../apps/links';
 
 const TileHold = lazy(() => loadLauncher().then((m) => ({ default: m.TileHold })));
@@ -141,6 +151,12 @@ export interface TileProps {
   onSession?: () => void;
   /** The header's extra content (the program view's Add to Board). */
   headExtra?: ReactNode;
+  /** A new conversation tile's chat was made: the Board turns the tile into its conversation tile. False: not changed. */
+  onOpenedConv?: (ref: ConvRef, name: string) => boolean;
+  /** A retired tile's Start a conversation (the tile becomes a new conversation tile); null or absent: not offered. */
+  onRetiredStart?: (() => void) | null;
+  /** A retired tile's Remove; absent: the card actions. */
+  onRemove?: () => void;
 }
 
 /** The stripe's colour: the computer's, normalised here again (the stripe is a style sink); none falls back in CSS. */
@@ -158,11 +174,15 @@ export function Tile(p: TileProps) {
   const { info } = p;
   // A live Bot tile has no frame: the Bots page's view is its body (loaded once drawn; Reload remounts it).
   const botLive = info.state === 'live' && isBotTile(info.tile);
-  // A live conversation tile has no frame either: its body is the conversation itself (ConvTile).
-  const convLive = info.state === 'live' && !!info.conv && !!info.computer;
+  // A live conversation tile has no frame either: its body is the conversation itself (ConvTile), or the composer that
+  // starts one (NewConvTile).
+  const convLive = info.state === 'live' && (!!info.conv || !!info.newConv) && !!info.computer;
   const live = (info.state === 'live' && !!info.url) || botLive || convLive;
   const shown = botLive || convLive ? 'loaded' : p.frameState;
   const dot = live ? shown : 'stopped';
+  // A program frame's clipboard grant: its project is the account's own (read once per project; see the contract).
+  const programOn = info.state === 'live' && !!info.url && isProgramTile(info.tile) ? tileComputer(info.tile)?.project ?? '' : '';
+  const own = useOwnProject(programOn);
   const dotTip = live ? (info.unchecked ? t('tile.dot.unchecked') : t('tile.dot.' + shown)) : t('tile.dot.stopped');
   return (
     // The group's Escape leaves a locked program (focus on the header or its buttons); the Board's keys are elsewhere.
@@ -226,7 +246,7 @@ export function Tile(p: TileProps) {
           <ActionMenu items={p.menu} label={t('tile.menu')} size="sm" placement="bottom end" isOpen={p.menuOpen} onOpenChange={p.onMenuOpen} />
         </span>
       </div>
-      <div className={s.body}>{body(p, live, t)}</div>
+      <div className={s.body}>{body(p, live, t, own)}</div>
     </div>
   );
 }
@@ -250,10 +270,27 @@ function OptionsButton({ p, t }: { p: TileProps; t: T }) {
   );
 }
 
-function body(p: TileProps, live: boolean, t: T): ReactNode {
+function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode {
   const { info } = p;
   const vars = { name: info.name, computer: info.computerName };
   const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer') => <TileCard icon={icon} title={title} body={text} actions={actions} />;
+  // The Agent app a Board kept from before: never framed; the card offers a conversation instead, or removing the tile.
+  if (isRetiredTile(info.tile)) {
+    return card(t('tile.retiredTitle'), t('tile.retiredBody', vars), (
+      <>
+        {p.onRetiredStart ? (
+          <Button variant="primary" onPress={p.onRetiredStart}>
+            {t('tile.retiredStart')}
+          </Button>
+        ) : null}
+        {p.onRemove ? (
+          <Button variant="secondary" onPress={p.onRemove}>
+            {t('tile.retiredRemove')}
+          </Button>
+        ) : null}
+      </>
+    ), 'info');
+  }
   // A web tile the Hub's frame policy refuses (any outside site): the tile's own card (as a stopped computer's),
   // never a frame the browser would refuse.
   if (live && info.url && isUrlTile(info.tile) && !framedHere(info.url)) {
@@ -267,9 +304,14 @@ function body(p: TileProps, live: boolean, t: T): ReactNode {
     ), 'globe');
   }
   if (live && info.url) {
+    const foreign = isUrlTile(info.tile) || isPortTile(info.tile);
     const frame = (
       <>
-        <SignedFrame key={p.reloadKey} ref={p.frameRef} agent={!!info.tile && isProgramTile(info.tile) && info.tile.program === 'agent'} foreign={isUrlTile(info.tile) || isPortTile(info.tile)} page={isUrlTile(info.tile) || isPortTile(info.tile)} name={info.name} src={info.url} title={info.title} inTabOrder={p.active && !p.hidden} onState={p.onFrameState} register={p.onRegister} />
+        {/* A program frame waits for its project's owner (own null); keyed on the grant too, since a frame's allow list
+            counts only when it loads. */}
+        {foreign || own !== null ? (
+          <Frame key={`${p.reloadKey}#${own === true ? 'own' : 'other'}`} ref={p.frameRef} foreign={foreign} page={foreign} clipboardRead={!foreign && own === true} src={info.url} title={info.title} inTabOrder={p.active && !p.hidden} onState={p.onFrameState} register={p.onRegister} />
+        ) : null}
         {p.frameState === 'loading' && (
           <div className={s.skeleton} aria-hidden="true">
             <i />
@@ -338,6 +380,16 @@ function body(p: TileProps, live: boolean, t: T): ReactNode {
       <>
         <ConvTile key={p.reloadKey} ref={p.frameRef} conv={info.conv} computer={info.computer} inside={p.inside} hidden={p.hidden}
           fallback={card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), info.shareUrl ? <LinkButton href={info.shareUrl} variant="secondary" iconEnd="external">{t('tile.openInAi')}</LinkButton> : null, 'info')} />
+        {pw?.pending && pw.heldOp && <HeldCard power={pw} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
+      </>
+    );
+  }
+  // A new conversation tile while its computer runs: the composer that starts the chat (no frame, nothing sent yet).
+  if (live && info.newConv && info.computer) {
+    // No way to turn it into the chat's tile (a Tile drawn outside the Board's view): a card, nothing to send from.
+    return (
+      <>
+        {p.onOpenedConv ? <NewConvTile key={p.reloadKey} ref={p.frameRef} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
         {pw?.pending && pw.heldOp && <HeldCard power={pw} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
       </>
     );

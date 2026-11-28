@@ -8,8 +8,11 @@
 //   - Four cost bounds: a hidden tab sends nothing; one shared "attempt" clock per account in
 //     localStorage, so N tabs cost one poll per period (any visible tab polls when it is due: no leader); the period is
 //     the server's poll_interval_seconds, clamped to 1 min..1 h (default 5 min); failures back off exponentially in
-//     30 s ticks (5xx, 429, network, a malformed answer: up to 20 ticks; 404, a deploy skew: 20 ticks at once; 401,
+//     30 s ticks (5xx, 429, network, a malformed answer: up to 20 ticks; 404: 20 ticks at once; 401,
 //     after the session's own refresh: up to 10 ticks, then retried there so it heals). Any other 4xx stops it.
+//   - The same answer carries the account's live announcement bars (`data.bars`, parsed at the boundary by
+//     announcements.pure.ts parseBars; an older API that sends none is no bars). They ride the summary everywhere it
+//     goes (the cache other tabs read, the read marks), and announcements.ts draws them.
 //   - Account namespacing is a security property: keys are hub_notif:<uid>:summary / :attempt (registered, purged at
 //     sign-out), the cached summary names its own uid and is re-checked on read; another account's leftovers are
 //     removed at start. Each poll is bound to the shown account (api() with a captured ctx): when storage names
@@ -19,17 +22,30 @@
 //   - The writing tab paints from its own answer; other tabs repaint from the storage event; a new tab hydrates from
 //     the cache synchronously. Visibility and a bfcache restore check at once (not forced).
 //   - noteNotificationsRead(n) / noteAllNotificationsRead() apply a read the user just made (this tab and, through the
-//     cache, every tab) and poll again; an answer issued before that read is dropped, never painted over it.
+//     cache, every tab) and poll again; an answer issued before that read is dropped, never painted over it. Every
+//     read publishes a fresh mark under its own key (hub_notif:<uid>:ack), whether or not this tab has a summary yet,
+//     and a poll never writes that key, so every tab drops its own answer issued before a read made in ANOTHER tab
+//     too: a tab adopts a new mark from the storage event, and re-reads the mark just before it writes a poll answer
+//     (the event may not have arrived yet). A cached summary names the mark it was answered under (`ack`); one that
+//     names another mark than the current one predates a newer read and is never painted, so a poll write that loses
+//     the race to another tab's read never undoes it (the reading tab polls again). The mark is published as one record
+//     with the read itself (how many, or all) and the reading tab's count after it: a tab that adopts the mark paints
+//     that count at once (or its own count lowered by the read), and a summary key a losing poll overwrote reads back
+//     as the record's count, so no tab is left on a count from before the read. A read is bound to the shown account
+//     before it publishes, even as the module's first call.
 //   - readUnreadSince(older, ctx) reads unread notices newest first, 20 a page, until older(row) is true (every row
 //     after it is older) or 5 pages; `capped` says it stopped at the limit with unread notices left. A dead ctx is
-//     'stale' (nothing to show), a failed read 'error'. It touches no poller state.
+//     'stale' (nothing to show), a failed read, an answer without a list or a page with a row that does not check
+//     (no id, no readable time, not marked unread) 'error': the caller's baseline never moves past a notice it could
+//     not read. It touches no poller state.
 import { api, type HubError } from './api';
 import { hostEnv, localStore, registrationGroup } from './host-env';
 import { alive, capture, shownId, subscribe, tokenSession, type Ctx } from './ctx';
 import { onTeardown } from './realm';
 import { defineRoute } from './routes';
-import { storageEntry } from './session';
-import { stringOrEmpty as str } from './shape';
+import { realmDomain, storageEntry } from './session';
+import { isoTime, stringOrEmpty as str } from './shape';
+import { announcementWebHosts, barWire, parseBars, type Announcement } from './announcements.pure';
 
 export interface NotificationSummary {
   readonly uid: string;
@@ -38,6 +54,8 @@ export interface NotificationSummary {
   readonly unread_cap: number | null;
   readonly latest_id: string | null;
   readonly latest_created_at: string | null;
+  /** The live announcement bars of this answer, in the stack's order (none from an older API). */
+  readonly bars: readonly Announcement[];
 }
 
 export type NoticeSeverity = 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
@@ -56,7 +74,7 @@ export type UnreadSince =
   | { readonly state: 'ok'; readonly rows: readonly NotificationRow[]; readonly total: number; readonly capped: boolean }
   | { readonly state: 'stale' | 'error'; readonly rows: readonly NotificationRow[]; readonly capped: false };
 
-interface SummaryWire { unread_count?: unknown; is_capped?: unknown; unread_cap?: unknown; latest_id?: unknown; latest_created_at?: unknown; poll_interval_seconds?: unknown }
+interface SummaryWire { unread_count?: unknown; is_capped?: unknown; unread_cap?: unknown; latest_id?: unknown; latest_created_at?: unknown; poll_interval_seconds?: unknown; bars?: unknown }
 export const notificationSummaryRoute = defineRoute<{ data?: SummaryWire }>({ method: 'GET', path: '/notifications/summary', scope: 'base' });
 export const notificationListRoute = defineRoute<{ data?: unknown[]; pagination?: { total?: unknown; totalPages?: unknown } }>({
   method: 'GET', path: '/notifications', scope: 'base', query: ['unread_only', 'read_only', 'limit', 'page'],
@@ -79,13 +97,15 @@ let inFlight = false;
 let backoffTicks = 0, backoffLevel = 0;
 let pendingRefresh = false;
 let ackRevision = 0;
+// The newest read mark (`ack` in the cached summary) this tab has seen; another tab's new mark bumps ackRevision.
+let seenAck: string | null = null;
 let generation = 0;
 let wired = false;
 // Armed by the first public call; a test reset or a sign-out disarms it, so following the identity starts nothing.
 let armed = false;
 const listeners = new Set<(s: NotificationSummary | null) => void>();
 
-const keyFor = (kind: 'summary' | 'attempt'): string | null => (uid ? PREFIX + uid + ':' + kind : null);
+const keyFor = (kind: 'summary' | 'attempt' | 'ack'): string | null => (uid ? PREFIX + uid + ':' + kind : null);
 function lsGet(k: string): string | null { try { return localStore().getItem(k); } catch { return null; } }
 function lsSet(k: string, v: string): void {
   if (!storageEntry('local', k)) return; // never an unregistered key
@@ -93,6 +113,13 @@ function lsSet(k: string, v: string): void {
 }
 const clampPeriod = (s: unknown): number | null => (typeof s === 'number' && Number.isFinite(s) && s > 0 ? Math.min(MAX_PERIOD_MS, Math.max(MIN_PERIOD_MS, s * 1000)) : null);
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+/** The web hosts a bar's link may open on this page's platform: its realm API domain (api.<platform>) names it. */
+function barHosts(): readonly string[] {
+  let d = '';
+  try { d = realmDomain(); } catch { d = ''; }
+  return announcementWebHosts(d.toLowerCase().replace(/^api\./, ''));
+}
 
 function fromWire(d: SummaryWire, owner: string): NotificationSummary | null {
   if (typeof d.unread_count !== 'number' || !Number.isFinite(d.unread_count)) return null;
@@ -103,30 +130,89 @@ function fromWire(d: SummaryWire, owner: string): NotificationSummary | null {
     unread_cap: typeof d.unread_cap === 'number' && Number.isFinite(d.unread_cap) ? d.unread_cap : null,
     latest_id: strOrNull(d.latest_id),
     latest_created_at: strOrNull(d.latest_created_at),
+    bars: parseBars(d.bars, barHosts()),
   });
 }
 
 function readCache(): NotificationSummary | null {
   const k = keyFor('summary');
   if (!k || !uid) return null;
+  const ack = readAck();
   try {
-    const p = JSON.parse(lsGet(k) || 'null') as (SummaryWire & { user_id?: unknown }) | null;
-    if (!p || typeof p !== 'object' || p.user_id !== uid) return null; // names its own owner
-    const s = fromWire(p, uid);
-    if (!s) return null;
-    const per = clampPeriod(p.poll_interval_seconds);
-    if (per) periodMs = per;
-    return s;
-  } catch { return null; }
+    const p = JSON.parse(lsGet(k) || 'null') as (SummaryWire & { user_id?: unknown; ack?: unknown }) | null;
+    // Names its own owner, and the newest read's mark (one naming another was answered before a newer read).
+    if (p && typeof p === 'object' && p.user_id === uid && (typeof p.ack === 'string' && p.ack ? p.ack : null) === (ack ? ack.mark : null)) {
+      const s = fromWire(p, uid);
+      if (s) {
+        const per = clampPeriod(p.poll_interval_seconds);
+        if (per) periodMs = per;
+        return s;
+      }
+    }
+  } catch { /* unreadable: as missing */ }
+  // Missing, unreadable, or overwritten by a poll that lost the race to the newest read: that read's own count.
+  return ack ? ack.after : null;
 }
+const wireOf = (s: NotificationSummary) => ({
+  unread_count: s.unread_count, is_capped: s.is_capped, unread_cap: s.unread_cap, latest_id: s.latest_id, latest_created_at: s.latest_created_at,
+  bars: s.bars.map(barWire),
+});
 function writeCache(s: NotificationSummary): void {
   const k = keyFor('summary');
   if (!k) return;
   lsSet(k, JSON.stringify({
-    user_id: s.uid, unread_count: s.unread_count, is_capped: s.is_capped, unread_cap: s.unread_cap,
-    latest_id: s.latest_id, latest_created_at: s.latest_created_at,
+    user_id: s.uid, ...wireOf(s),
     poll_interval_seconds: Math.round(periodMs / 1000), fetched_at: Date.now(),
+    ...(seenAck ? { ack: seenAck } : {}),
   }));
+}
+/** A read: n notices, or all of them. */
+type ReadDelta = number | 'all';
+/** This account's newest read (any tab's): its mark, the read, and the reading tab's count after it (null: it had none). */
+interface AckRecord { readonly mark: string; readonly delta: ReadDelta; readonly after: NotificationSummary | null }
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+function readAck(): AckRecord | null {
+  const k = keyFor('ack');
+  if (!k || !uid) return null;
+  try {
+    const p = JSON.parse(lsGet(k) || 'null') as unknown;
+    if (!isObj(p) || p.user_id !== uid || typeof p.mark !== 'string' || !/^[\w.-]{1,64}$/.test(p.mark)) return null;
+    const delta = p.delta === 'all' ? 'all' : typeof p.delta === 'number' && Number.isInteger(p.delta) && p.delta >= 0 ? p.delta : null;
+    if (delta === null) return null;
+    if (p.after !== null && !isObj(p.after)) return null;
+    const after = p.after === null ? null : fromWire(p.after as SummaryWire, uid);
+    if (p.after !== null && !after) return null;
+    return { mark: p.mark, delta, after };
+  } catch { return null; }
+}
+/** This account's newest read mark (any tab's), or null. */
+function cachedAck(): string | null { const a = readAck(); return a ? a.mark : null; }
+function afterRead(s: NotificationSummary, d: ReadDelta): NotificationSummary {
+  return Object.freeze(d === 'all' ? { ...s, unread_count: 0, is_capped: false } : { ...s, unread_count: Math.max(0, s.unread_count - d) });
+}
+/**
+ * Adopts a read mark another tab wrote; true when there was one (every answer issued before that mark is stale).
+ * The read's count is painted at once: the reading tab's count after it, else this tab's count lowered by the read.
+ */
+function observeAck(): boolean {
+  const a = readAck();
+  if (!a || a.mark === seenAck) return false;
+  seenAck = a.mark;
+  ackRevision++;
+  const next = a.after ?? (summary && summary.uid === uid ? afterRead(summary, a.delta) : null);
+  if (next) setSummary(next);
+  return true;
+}
+let ackSeq = 0;
+/** Publishes a read (mark, read and count after it in one record no poll writes), then lowers the count here. */
+function markRead(d: ReadDelta): void {
+  ackRevision++;
+  seenAck = Date.now().toString(36) + '.' + (++ackSeq).toString(36) + '.' + Math.random().toString(36).slice(2, 8);
+  const after = summary && uid && summary.uid === uid ? afterRead(summary, d) : null;
+  const k = keyFor('ack');
+  // published with or without a summary in this tab
+  if (k) lsSet(k, JSON.stringify({ mark: seenAck, user_id: uid, delta: d, after: after ? wireOf(after) : null }));
+  if (after) { writeCache(after); setSummary(after); }
 }
 function lastAttempt(): number {
   const k = keyFor('attempt');
@@ -157,6 +243,7 @@ function poll(): void {
   if (!ctx) { stop(); return; }
   inFlight = true;
   noteAttempt();
+  observeAck();
   const gen = generation, issuedAt = ackRevision, owner = uid;
   const stale = () => gen !== generation || stopped;
   api(notificationSummaryRoute, { ctx, timeoutMs: REQUEST_TIMEOUT_MS }).then((r) => {
@@ -166,9 +253,13 @@ function poll(): void {
     if (!s) { transient(); return; }
     backoffTicks = 0; backoffLevel = 0;
     if (issuedAt !== ackRevision) return; // a read the user made after this was issued wins
+    if (observeAck()) return; // ...in another tab too, even before its storage event reached this one
     const per = clampPeriod(r.data && r.data.poll_interval_seconds);
     if (per) periodMs = per;
     writeCache(s);
+    // A read another tab made between that check and this write: its mark stands (this write names the older one, so
+    // no tab paints it) and this answer is not painted either.
+    if (observeAck()) return;
     setSummary(s);
   }, (e: unknown) => {
     if (stale()) return;
@@ -178,8 +269,9 @@ function poll(): void {
     // alive(ctx) just said): a failed poll, not a refusal. A real account or session change took the branch above.
     if (x.superseded) { transient(); return; }
     // The token refresh reached no verdict (the API or the network is down; the session is kept): it also sent
-    // nothing, but it is an outage, not a refusal, so it backs off like a failed poll.
-    if (x.code === 'REFRESH_UNAVAILABLE') { transient(); return; }
+    // nothing, but it is an outage, not a refusal, so it backs off like a failed poll. So does a refresh the API refused
+    // for maintenance (API_MAINTENANCE, unsent): the poll comes back once the work is done.
+    if (x.code === 'REFRESH_UNAVAILABLE' || x.code === 'API_MAINTENANCE') { transient(); return; }
     // Refused before sending (not allowed here): never retried on a timer. The call's TIMEOUT bound reached while the
     // token refresh ran also sent nothing, but it is a slow network, not a refusal: it backs off below like a failed poll.
     if (x.notSent && x.code !== 'TIMEOUT') { stopped = true; return; }
@@ -231,10 +323,12 @@ function start(next: string): void {
   generation++;
   backoffTicks = 0; backoffLevel = 0;
   ackRevision++;
+  seenAck = null;
   inFlight = false;
   pendingRefresh = false;
   if (switched || summary?.uid !== next) { periodMs = DEFAULT_PERIOD_MS; if (summary) setSummary(null); }
   cleanupOrphans(next);
+  seenAck = cachedAck();
   const cached = readCache();
   if (cached) setSummary(cached);
   tick(wasStopped);
@@ -276,12 +370,13 @@ function wire(): void {
       hostEnv().onExternalChange((_area, key) => {
         if (!uid) return;
         if ((key === 'access_token' || key === null) && !stopped && !ownCtx()) { stop(); return; }
-        if (key !== keyFor('summary')) return;
+        if (key !== keyFor('summary') && key !== keyFor('ack')) return;
+        observeAck();
         const c = readCache();
         if (c) setSummary(c);
       });
       hostEnv().onLifecycle('pageshow', (e) => {
-        if (e.persisted && !stopped && uid) { const c = readCache(); if (c) setSummary(c); tick(false); schedule(); }
+        if (e.persisted && !stopped && uid) { observeAck(); const c = readCache(); if (c) setSummary(c); tick(false); schedule(); }
       });
     }, () => { /* no document: tests without a DOM */ });
   } catch { /* no document: tests without a DOM */ }
@@ -314,24 +409,23 @@ export function refreshNotificationSummary(): void {
 
 /** The user just read n notices: lower the count here and in every tab, then poll. */
 export function noteNotificationsRead(n: number): void {
-  ackRevision++;
-  if (summary) {
-    const next = Object.freeze({ ...summary, unread_count: Math.max(0, summary.unread_count - (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0)) });
-    writeCache(next);
-    setSummary(next);
-  }
+  bindShown();
+  markRead(Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
   refreshNotificationSummary();
 }
 
 /** The user marked every notice read. */
 export function noteAllNotificationsRead(): void {
-  ackRevision++;
-  if (summary) {
-    const next = Object.freeze({ ...summary, unread_count: 0, is_capped: false });
-    writeCache(next);
-    setSummary(next);
-  }
+  bindShown();
+  markRead('all');
   refreshNotificationSummary();
+}
+
+// A read may be the module's first call, or come before the identity event: it is bound to the shown account first, so
+// its mark goes to that account's key (none for a token session or no account).
+function bindShown(): void {
+  wire();
+  if (armed && uid !== shownId()) follow();
 }
 
 // ---- rows and the bounded unread read ----
@@ -351,6 +445,17 @@ export function notificationRow(n: unknown): NotificationRow {
   });
 }
 
+// The API's date-time (core/shape isoTime: ISO 8601 with a time and a zone, a real calendar date). A bare year or date
+// ("2000") parses too, and Date.parse rolls February 30 over to March 2: neither orders anything.
+const apiDateTime = (v: unknown): v is string => isoTime(v) !== undefined;
+
+/** Whether a row of the unread list can be told apart and ordered: an id, an API date-time and is_read false. */
+function unreadRowOk(n: unknown): boolean {
+  if (!n || typeof n !== 'object') return false;
+  const x = n as Record<string, unknown>;
+  return typeof x.id === 'string' && x.id !== '' && apiDateTime(x.created_at) && x.is_read === false;
+}
+
 /** Unread notices newest first until older(row) or SINCE_PAGES pages (see the contract). */
 export async function readUnreadSince(older: (row: NotificationRow) => boolean, ctx: Ctx): Promise<UnreadSince> {
   if (!alive(ctx) || tokenSession()) return { state: 'stale', rows: [], capped: false };
@@ -361,7 +466,10 @@ export async function readUnreadSince(older: (row: NotificationRow) => boolean, 
     for (let p = 1; ; p++) {
       const r = await api(notificationListRoute, { ctx, query: { unread_only: 'true', limit: SINCE_SIZE, page: p } });
       if (!alive(ctx)) return { state: 'stale', rows: [], capped: false };
-      const raw = r && Array.isArray(r.data) ? r.data : [];
+      // A 200 without a list is not an empty inbox: it is unreadable, and the caller's baseline must not move.
+      if (!r || !Array.isArray(r.data)) return { state: 'error', rows: [], capped: false };
+      const raw = r.data;
+      if (!raw.every(unreadRowOk)) return { state: 'error', rows: [], capped: false };
       for (const n of raw) {
         const x = notificationRow(n);
         if (ids.has(x.id)) continue; // a notice that arrived between pages moves the rest down one place
@@ -386,6 +494,7 @@ export function resetNotifications(): void {
   forget();
   stopped = false;
   ackRevision = 0;
+  seenAck = null;
   listeners.clear();
 }
 

@@ -1,4 +1,4 @@
-// The held operation of one program (C9): working, "may have gone through" with a read-back
+// The held operation of one program: working, "may have gone through" with a read-back
 // button, or a definite failure. The kit Outcome line in a table cell, a full banner in the inspector.
 import { ConfirmDialog, HeldFromLink, Outcome, OutcomeBanner, Spinner, useStrings, type StringKey } from '@kit';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ export interface OpNoteProps {
   op: Op;
   name: string;
   compact?: boolean;
-  /** Each control names the op it showed (C9): a Check or Dismiss acts on exactly that send, never on a newer one
+  /** Each control names the op it showed: a Check or Dismiss acts on exactly that send, never on a newer one
    *  the page's store holds by the time it runs. Dismiss answers true when that send was let go. */
   onCheck: (shown: Op) => void;
   onDismiss: (shown: Op) => Promise<boolean>;
@@ -27,7 +27,7 @@ const SENDER_NAMES: Readonly<Record<string, Key>> = { computers: 'page.computers
 
 export function OpNote({ op, name, compact, onCheck, onDismiss, senderPath }: OpNoteProps) {
   const t = useStrings(strings);
-  // Dismissing "may have gone through" frees the held change, so the next press sends again: ask first (C9).
+  // Dismissing "may have gone through" frees the held change, so the next press sends again: ask first.
   // The ask belongs to the op it was raised on: another op (a new press, another program) never inherits it.
   const [askedFor, setAskedFor] = useState<Op | null>(null);
   // A confirmed Dismiss that freed nothing: its send was settled or sent again meanwhile, so the row stays and says so.
@@ -46,7 +46,7 @@ export function OpNote({ op, name, compact, onCheck, onDismiss, senderPath }: Op
     );
   }
 
-  // A change another page sent and core holds for it (C9): only that page can check or dismiss it, so this page
+  // A change another page sent and core holds for it: only that page can check or dismiss it, so this page
   // shows it read-only, with the way there; a Dismiss here would free nothing (core frees only its own sender's).
   if (op.status === 'unknown' && op.from === 'other') {
     const named = op.fromPage ? SENDER_NAMES[op.fromPage] : undefined;

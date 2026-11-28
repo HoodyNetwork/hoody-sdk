@@ -35,10 +35,11 @@ export default [
   { name: 'funds', path: '?sheet=funds' },
   { name: 'funds-unknown', state: 'topup-unknown', path: '?sheet=funds', act: [{ click: 'Continue to payment' }] },
   { name: 'funds-balance-unread', state: 'widget-balance-error', path: '?sheet=funds' },
-  { name: 'funds-why', path: '?sheet=funds', act: [{ click: 'How does adding funds work?' }] },
+  // The drawer's own question (the page's FAQ behind it asks the same).
+  { name: 'funds-why', path: '?sheet=funds', act: [{ click: 'role=dialog >> role=button[name="How does adding funds work?"]' }] },
   // The funds step of a checkout that is short: the wallet Ledger adds what the purchase still needs.
   { name: 'funds-from-checkout', state: 'wallet-short', path: BUY, act: [{ click: 'role=dialog >> role=button[name="Add funds"]' }, { waitFor: 'text=Still needed for' }] },
-  // The drawer closed on an unknown top-up: the hold stays on the page as a band (C9).
+  // The drawer closed on an unknown top-up: the hold stays on the page as a band.
   {
     name: 'funds-held-band',
     state: 'topup-unknown',
@@ -120,4 +121,54 @@ export default [
   { name: 'servers-res-error', state: 'servers-res-error', path: '?view=servers&tab=reservations', noOutcome: 'a read-only page: the state is a failed read, shown by its own band or state, not a saved change' },
   // Suspended with a listing in the URL: no inspector, no Add funds, no primary.
   { name: 'servers-banned-selected', state: 'servers-banned', path: '?view=servers&sel=l01' },
+  // Billing terms. Plans: what the plans are for (Buy a new server, Upgrade a server), then the term row for a new
+  // server (each longer term's badge says what it saves), each card's price for the term shown, a plan that does not
+  // sell it on its own term; one term on sale draws no row.
+  { name: 'plans-terms-monthly', state: 'plans-terms', waitForText: 'Paid monthly from your wallet', extra: ['768-dark', '390-dark'] },
+  { name: 'plans-terms-yearly', state: 'plans-terms', path: '?term=12', waitForText: '$120.00 billed yearly', extra: ['1350-light', '1350-dark', '768-dark', '390-dark'] },
+  { name: 'plans-terms-same', state: 'plans-terms-same', path: '?term=12', waitForText: 'billed yearly' },
+  // One term on sale (yearly): no term row; every card on that term (brought into view on a phone).
+  { name: 'plans-one-term', state: 'plans-one-term', waitForText: 'Bare metal', extra: ['390-dark'], act: [{ hover: 'text=$120.00 billed yearly' }] },
+  // Upgrade a server: one server that can (the switch row names it), two (a Select in the row picks one, shown open), a
+  // link to a server that cannot upgrade now (the band under the row says why), an account with its free server only
+  // (Upgrade off; its reason shows on hover).
+  { name: 'plans-upgrade-one', state: 'plans-one-server', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
+  { name: 'plans-upgrade-many', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
+  { name: 'plans-upgrade-many-open', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=button[name=/Server to upgrade/]' }, { click: 'role=button[name=/Server to upgrade/]' }, { waitFor: 'role=option[name=/Singapore M/]' }] },
+  { name: 'plans-upgrade-blocked', state: 'plans-sub-held', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: "can't be upgraded right now", extra: ['768-dark', '390-dark'] },
+  { name: 'plans-free-only', state: 'plans-free-only', waitForText: 'Bare metal', extra: ['768-dark', '390-dark'] },
+  { name: 'plans-free-only-why', state: 'plans-free-only', act: [{ waitFor: 'role=radio[name="Upgrade a server"]' }, { hover: 'role=radio[name="Upgrade a server"]' }, { waitFor: 'role=tooltip' }] },
+  { name: 'plans-compare-yearly', state: 'plans-terms', path: '?term=12', act: [{ click: 'text=Compare plans' }] },
+  // Buy a plan on each term: the term choice above the location, every amount from the quote of the term picked.
+  // The wait reads the drawer's own term field: the page's FAQ answers say "billing term" too (hidden until opened).
+  { name: 'checkout-buy-monthly', state: 'plans-terms', path: BUY, act: [{ waitFor: 'role=dialog >> text=Billing term' }] },
+  { name: 'checkout-buy-yearly', state: 'plans-terms', path: `${BUY}&term=12`, waitForText: 'Savings', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'checkout-buy-quarterly', state: 'checkout-terms-medium', path: '?checkout=buy&plan=fam-pro&term=3', waitForText: 'Savings' },
+  { name: 'checkout-buy-yearly-medium', state: 'checkout-terms-medium', path: '?checkout=buy&plan=fam-pro&term=12', waitForText: 'Savings' },
+  { name: 'checkout-term-refused', state: 'checkout-term-refused', path: `${BUY}&term=12`, act: [{ waitFor: 'text=Savings' }, ...SEND, { waitFor: 'text=no longer available' }] },
+  { name: 'checkout-upgrade-fallback', state: 'checkout-upgrade-fallback', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-max' },
+  { name: 'checkout-pay-term', state: 'checkout-pay-term', path: '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02' },
+  // Wallet: each subscription's next renewal (its charge and period, a switch or a fall back to monthly tagged).
+  // Brought into view by a hover (on a phone the list is below the wallet): its prices, tags and dates.
+  { name: 'subs-terms', state: 'subs-terms', path: '?view=wallet#subscriptions', scrolled: true, act: [{ hover: 'css=#subscriptions' }], extra: ['390-dark'] },
+  // The row whose term is no longer sold, brought into view (on a phone it is below the wallet).
+  { name: 'subs-terms-fallback', state: 'subs-terms-fallback', path: '?view=wallet#subscriptions', scrolled: true, act: [{ hover: 'text=Monthly next' }] },
+  // Change billing term: n12 is on yearly billing (it opens on its current term: one quiet line, no ledger); picking
+  // Monthly shows what the switch changes. Singapore M has a switch to yearly scheduled.
+  { name: 'term-switch', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }], extra: ['1350-dark', '390-dark'] },
+  { name: 'term-switch-pick', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }] },
+  // The Scheduled mark sits beside its term (a radio on the web; the terminal's term Select shows it when opened).
+  { name: 'term-switch-scheduled', state: 'term-switch-scheduled', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b03', act: [{ waitFor: 'role=dialog >> text=Scheduled' }] },
+  {
+    name: 'term-switch-unknown',
+    state: 'term-switch-unknown',
+    path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01',
+    act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }, { click: 'role=dialog >> role=button[name="Schedule switch"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
+  },
+  // Long and right-to-left languages: German plans, French checkout, Arabic wallet.
+  { name: 'plans-terms-yearly-de', state: 'plans-terms', path: '?term=12', lang: 'de', waitForText: 'Bare metal' },
+  { name: 'plans-terms-yearly-ar', state: 'plans-terms', path: '?term=12', lang: 'ar', waitForText: 'Bare metal' },
+  { name: 'checkout-buy-yearly-fr', state: 'plans-terms', path: `${BUY}&term=12`, lang: 'fr' },
+  { name: 'term-switch-de', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', lang: 'de' },
+  { name: 'subs-terms-ar', state: 'subs-terms', path: '?view=wallet#subscriptions', scrolled: true, lang: 'ar', act: [{ hover: 'css=#subscriptions' }] },
 ];

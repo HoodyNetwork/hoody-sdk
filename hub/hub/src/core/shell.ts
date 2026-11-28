@@ -16,12 +16,14 @@ export { currentStage, type Stage, type StageClose } from './kit-io';
 export { readScriptAsks, sameScriptAsk, useScriptAsksVersion, type ScriptAsk } from './script-asks';
 // The bell: the notification summary poller and the bounded unread read behind browser alerts.
 export { notificationSummary, onNotificationSummary, refreshNotificationSummary, readUnreadSince, type NotificationSummary, type NotificationRow, type UnreadSince } from './notifications';
+// The announcement bars at the top of the shell: what to draw, closing one, and the views it counts.
+export { announcements, announcementShown, announcementsSettled, closeAnnouncement, onAnnouncements, useAnnouncements, type Announcement, type AnnouncementLink, type BarKind, type CloseReason } from './announcements';
 // Browser alerts and discovery hints: the notifications page and the shell's alert runner share one copy.
 export {
   type AlertNotice, type BrowserEnv, type PlatformInfo, type WhyUnsupported, type AlertState, type AlertStatus, type HintKind, type SectionId, type Seen, type AlertPlan,
   type EnableResult, type AlertInfo, type ShowResult,
   platformOf, supportOf, alertStatus, firstHelp, TITLE_MAX, BODY_MAX, cleanAlertText, HINT_KINDS, SECTIONS, isHintKind, isSectionId, hintWanted, hintSection,
-  MAX_SINGLE_ALERTS, SHOWN_RING, freshNotices, planAlerts, addShown,
+  MAX_SINGLE_ALERTS, SHOWN_RING, freshNotices, olderThanSeen, planAlerts, addShown,
   readEnv, getChoice, setChoice, readList, isBroken, flagBroken, clearBroken, currentStatus, enableAlerts, disableAlerts, showAlert, isAway,
 } from './alerts';
 export { containersRoute } from './computer';
@@ -33,3 +35,6 @@ export { forgetHere } from './lifecycle';
 export { useBotsWaiting, useBotsWaitingRead, type BotsWaitingRead } from './bots';
 // The AI chats nobody is looking at: the observer the shell mounts once (chat-attention.ts).
 export { useChatAttention } from './chat-attention';
+// The Hoody API's maintenance: the panel's one source (the status read), and the boot's wiring (web only).
+export { checkMaintenance, maintenanceError, maintenanceSettled, maintenanceState, maintenanceTrigger, onMaintenance, setMaintenanceLift, useMaintenance, type MaintenanceState } from './maintenance';
+export { setMaintenanceHandler } from './api';

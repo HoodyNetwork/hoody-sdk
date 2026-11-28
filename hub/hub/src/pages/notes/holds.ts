@@ -12,6 +12,12 @@ export const ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 /** A held create. `phase: 'sending'` + `sentAt` (ms): its send is out right now (the Board's New page writes it with
  *  its claim and clears it when the send answers), so no surface checks or stops tracking it meanwhile. */
 export interface HeldNote extends SentNote {
+  /** The notebook the create was sent to: Check again reads that notebook, never the computer's current one. A hold
+   *  kept without it has no known destination and cannot be checked, only stopped. */
+  nb?: string;
+  /** The person's user id in that notebook (a page address names it): a recovered note opens with it, never with the
+   *  current notebook's. A hold kept without it cannot be opened by a guess, so it is not checked either. */
+  uid?: string;
   phase?: 'sending';
   sentAt?: number;
 }
@@ -81,7 +87,9 @@ export const parseKept = (raw: unknown): Kept => {
     const x = s && typeof s === 'object' ? (s as Record<string, unknown>) : {};
     if (ID.test(id) && typeof x.id === 'string' && typeof x.parentId === 'string' && typeof x.name === 'string' && x.id.length <= 64 && x.parentId.length <= 64 && x.name.length <= 200) {
       const sending = x.phase === 'sending' && typeof x.sentAt === 'number' && Number.isFinite(x.sentAt);
-      holds[id] = { id: x.id, parentId: x.parentId, name: x.name, ...(sending ? { phase: 'sending' as const, sentAt: x.sentAt as number } : {}) };
+      const nb = typeof x.nb === 'string' && ID.test(x.nb) ? x.nb : null;
+      const uid = typeof x.uid === 'string' && ID.test(x.uid) ? x.uid : null;
+      holds[id] = { id: x.id, parentId: x.parentId, name: x.name, ...(nb ? { nb } : {}), ...(uid ? { uid } : {}), ...(sending ? { phase: 'sending' as const, sentAt: x.sentAt as number } : {}) };
     }
   }
   return { computer: typeof o.computer === 'string' && ID.test(o.computer) ? o.computer : '', holds };
@@ -145,8 +153,6 @@ export function useNotesKept() {
   /** The sender settles its own create (its answer came, or its claim or move was not kept): `note`'s hold goes, its
    *  own 'sending' record included, never a hold of another note. */
   const settle = (computer: string, note: string) => { stopBeat(computer, note); drop(computer, note, true); };
-  // The dialog's own pending toast (kit usePendingToast) is the one notice; the page holds each create before it is sent.
-  const hold = (computer: string, sent: SentNote) => patch((now) => ({ holds: { ...now.holds, [computer]: sent } }));
 
   // ---- the Board's New page: a claim, never an overwrite ----
   const statusRef = useRef(status);
@@ -180,11 +186,11 @@ export function useNotesKept() {
       waiters.current.add(w);
     });
   };
-  const sending = (sent: SentNote): HeldNote => ({ id: sent.id, parentId: sent.parentId, name: sent.name, phase: 'sending', sentAt: Date.now() });
+  const sending = (sent: HeldNote): HeldNote => ({ id: sent.id, parentId: sent.parentId, name: sent.name, ...(sent.nb ? { nb: sent.nb } : {}), ...(sent.uid ? { uid: sent.uid } : {}), phase: 'sending', sentAt: Date.now() });
   /** confirm() for a change that marks `sent` sending: its beat starts once the change is written (a refused one starts
    *  none and leaves any beat of this page as it is), and stops if the store then does not keep it (the sender then
    *  settles it). */
-  const confirmSending = (computer: string, sent: SentNote, fn: (now: Kept) => Kept | null): Promise<boolean> => {
+  const confirmSending = (computer: string, sent: HeldNote, fn: (now: Kept) => Kept | null): Promise<boolean> => {
     let mine: ReturnType<typeof setInterval> | undefined;
     return confirm(computer, sent.id, fn, () => { mine = startBeat(computer, sent.id); }).then((won) => {
       // Only the beat this change started: a refused Send again of a note whose send is out keeps that send's beat.
@@ -194,8 +200,8 @@ export function useNotesKept() {
   };
   /** Takes the computer's hold for `sent`, marked sending, only when none is there (the rendered value or the one
    *  stored now, another tab's included). false: not won (a hold is there, the prefs are not open, or the store did
-   *  not keep it); nothing may be sent then. */
-  const claim = (computer: string, sent: SentNote): Promise<boolean> => {
+   *  not keep it); nothing may be sent then. `sent.nb`: the notebook it goes to (kept for Check again). */
+  const claim = (computer: string, sent: HeldNote): Promise<boolean> => {
     if (storeRef.current.holds[computer]) return Promise.resolve(false);
     return confirmSending(computer, sent, (now) => {
       const h = now.holds[computer];
@@ -205,19 +211,11 @@ export function useNotesKept() {
   };
   /** A claimed create about to be sent again under a new id (Notes said the id was taken): the claim moves to it only
    *  while it is still this create's. Resolves true once the store holds the new id; the new id is sent only then. */
-  const move = (computer: string, from: string, sent: SentNote): Promise<boolean> =>
+  const move = (computer: string, from: string, sent: HeldNote): Promise<boolean> =>
     confirmSending(computer, sent, (now) => {
       const h = now.holds[computer]?.id;
       if (h === sent.id) return now;
       return h === from ? { ...now, holds: { ...now.holds, [computer]: sending(sent) } } : null;
-    });
-  /** A held create sent again under its own id (the Notes page's Send again): marked sending only while the store still
-   *  holds that note and its send is not out (here, on the Board or in another tab). Resolves true once the store holds
-   *  it marked; it is sent again only then. */
-  const resend = (computer: string, sent: SentNote): Promise<boolean> =>
-    confirmSending(computer, sent, (now) => {
-      const h = now.holds[computer];
-      return h?.id === sent.id && !inFlight(h) ? { ...now, holds: { ...now.holds, [computer]: sending(sent) } } : null;
     });
   /** The send of `note` answered unknown: its record stops saying sending (Check again and Stop tracking open). */
   const answered = (computer: string, note: string) => {
@@ -225,8 +223,8 @@ export function useNotesKept() {
     patch((now) => {
       const h = now.holds[computer];
       if (h?.id !== note || h.phase === undefined) return {};
-      return { holds: { ...now.holds, [computer]: { id: h.id, parentId: h.parentId, name: h.name } } };
+      return { holds: { ...now.holds, [computer]: { id: h.id, parentId: h.parentId, name: h.name, ...(h.nb ? { nb: h.nb } : {}), ...(h.uid ? { uid: h.uid } : {}) } } };
     });
   };
-  return { store, storeRef, keep, release, settle, hold, claim, move, resend, answered };
+  return { store, storeRef, keep, release, settle, claim, move, answered };
 }

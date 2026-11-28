@@ -1,6 +1,6 @@
 // Vitest: what the page says after a Cancel of a waiting email change that did not succeed. A cancel the API refused
 // is said as a refusal, never in the page's done banner. A check that proves nothing says nothing there either: the
-// cancel's own row keeps saying the outcome is unknown, with Check again (C9).
+// cancel's own row keeps saying the outcome is unknown, with Check again.
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -135,6 +135,7 @@ function FeatureHeld({ c, feature, flow, t, overlayId }: { c: Computer; feature:
       overlayId={overlayId}
       text={t(held.on ? 'feat.held.on' : 'feat.held.off', { what: t(`feat.${feature}`), name: c.name })}
       readOnly={!held.own}
+      attempt={held.hold}
       onCheck={() => flow.check(c.id, feature)}
       onDismiss={() => flow.dismiss(c.id, feature)}
     />
@@ -234,6 +235,7 @@ function KvmAfter({ c, k, block, t }: { c: Computer; k: KvmParts; block: ToggleB
           overlayId="computers-feature-held-dismiss-kvm"
           text={kt(kvmHeldKey(held.what, held.want), { name: target.name })}
           readOnly={!held.own}
+          attempt={held.hold}
           onCheck={() => flow.check(target.id)}
           onDismiss={() => flow.dismiss(target.id)}
         />

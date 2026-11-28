@@ -1,6 +1,6 @@
 // "No internet" on real core (fixture transport): Internet access is three marked
 // outbound Block rules created and removed as one group, its state read from the rules (all = on, none = off, else
-// partial with Finish / Remove), each rule sent once (C9: a lost answer is held, nothing resent), a fresh read before
+// partial with Finish / Remove), each rule sent once (a lost answer is held, nothing resent), a fresh read before
 // any send, and the rules table shows the group as one note, never as three loose rows.
 import { answers, bootFixtureCore, queryClient, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
@@ -206,7 +206,7 @@ describe('Internet access: one choice, three marked outbound blocks', () => {
     await isBlocked();
   });
 
-  it('C9: a lost answer stops the group there; nothing after it is sent and nothing is resent', async () => {
+  it('a lost answer stops the group there; nothing after it is sent and nothing is resent', async () => {
     const h = boot({ addAnswer: (n) => (n === 2 ? answers.pending5xx() : null) });
     mount();
     await flip();

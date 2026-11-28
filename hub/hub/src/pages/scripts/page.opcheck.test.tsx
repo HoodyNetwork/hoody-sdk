@@ -40,7 +40,7 @@ const item = (extra: object = {}) => ({ id: 'atlas.1111~a.ts', compId: 'c1', com
 const comp = { id: 'c1', name: 'atlas', handle: 'atlas.1111', state: 'on', serverName: 'sv1', realmIds: [R1], origin: 'https://x', err: null, caps: { revisions: true, history: true, env: true, executions: true, tests: true, publishable: true }, agent: { templates: true, writer: true, guardedDelete: true }, agentRealm: null, instances: {}, rows: [{ path: PATH }], summary: {}, aliases: [], deleted: [{ path: PATH, version: 1, retainedUntil: '2026-12-01T00:00:00Z' }] } as unknown as CompScripts;
 const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
 const reply = (c: Call): Reply => {
-  if (c.url.includes('/exec/ops/settle')) return { status: 200, body: { opId: 'x', state: world.settle, ...(world.settleCode ? { code: world.settleCode } : {}) } };
+  if (c.url.includes('/exec/ops/settle')) return { status: 200, body: { opId: (c.body as { opId?: string } | null | undefined)?.opId, state: world.settle, ...(world.settle === 'forgotten' ? {} : { at: '2026-11-23T00:00:00.000Z' }), ...(world.settle === 'committed' ? { revision: null } : {}), ...(world.settle === 'refused' ? { code: world.settleCode ?? 'REFUSED' } : {}) } };
   // The computer still lists the script and still has it deleted: a read proves nothing about a change that may have gone through.
   if (c.url.includes('/exec/scripts/list')) return { status: 200, body: { scripts: [{ path: PATH }] } };
   if (c.url.includes('/exec/scripts/history/deleted')) return { status: 200, body: { entries: [{ path: PATH, version: 1 }] } };
@@ -170,7 +170,8 @@ describe('Saved tests: Check again by op; the last case goes through tests/delet
   const c = (id: string) => ({ id, name: id, method: 'GET', route: '/a' });
 
   it('Run on another saved test while a send may have gone through sends nothing, and Send again resends the held request', async () => {
-    world.cases = [{ id: 'held', name: 'held', method: 'POST', route: '/held', body: { value: 'B1' } }, { id: 'other', name: 'other', method: 'GET', route: '/other' }];
+    // A JSON body: the test env's fetch records bodies as JSON (a text body's bytes are pinned in testtab.savedbody.wire).
+    world.cases = [{ id: 'held', name: 'held', method: 'POST', route: '/held', body: { type: 'json', value: 'B1' } }, { id: 'other', name: 'other', method: 'GET', route: '/other' }];
     mount();
     world.status = 502;
     await act(async () => { fireEvent.click((await screen.findAllByRole('button', { name: strings['test.run'] }))[0]!); await flush(); });
@@ -184,7 +185,7 @@ describe('Saved tests: Check again by op; the last case goes through tests/delet
     const ask = await screen.findByRole('alertdialog');
     await act(async () => { fireEvent.click(within(ask).getByRole('button', { name: strings['test.sendAgainConfirm'] })); await flush(); });
     expect(calls.filter((c) => c.url.includes('/other'))).toEqual([]);
-    expect(calls.filter((c) => c.url.includes('/held'))).toHaveLength(2);
+    expect(calls.filter((c) => c.url.includes('/held')).map((c) => c.body)).toEqual(['B1', 'B1']);
   });
 
   it('Remove asks first: nothing is sent until the dialog\'s Remove, and Cancel sends nothing', async () => {

@@ -56,7 +56,7 @@ const show = async (reduced = false) => {
   media(reduced);
   Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, writable: true, value: HandObserver });
   const { container } = render(
-    <Card title="Sign in" choice={null} below={<p>Under the card</p>}>
+    <Card title="Sign in" choice={null} foot={<p>Under the card</p>}>
       <p>Card body</p>
     </Card>,
   );
@@ -89,9 +89,10 @@ describe('the backdrop behind the sign-in card', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('leaves the card as it is: main holds the backdrop and the column, the title is the one h1, body and line show', async () => {
+  it('leaves the card as it is: main holds the backdrop, the light / dark switch and the column, the title is the one h1, body and line show', async () => {
     const { main, column } = await show();
-    expect(main.children).toHaveLength(2);
+    expect(main.children).toHaveLength(3);
+    expect(main.children[1]?.querySelectorAll('button')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Sign in']);
     expect(column.contains(screen.getByText('Card body'))).toBe(true);
     expect(column.contains(screen.getByText('Under the card'))).toBe(true);
@@ -174,6 +175,8 @@ describe('the backdrop behind the sign-in card', () => {
     clock += 1400;
     await moveTo(main, 130, 50);
     expect(tiles(grid)).toEqual(['40,0 80x80']);
+    expect(grid.querySelector('rect[fill-opacity]')).toHaveAttribute('fill-opacity', '0.03');
+    expect(grid.querySelector('[style]')).toBeNull();
     expect(lit(grid)).toEqual(['translate(148 28)']);
     clock += 1440;
     await moveTo(main, 50, 130);

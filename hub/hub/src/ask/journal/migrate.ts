@@ -1,4 +1,4 @@
-// migrate.ts: an earlier release's evidence (hub_ask_v1, one array of chat records per account) copied into hub_ai_mig_v1, and the
+// migrate.ts: older stored evidence (hub_ask_v1, one array of chat records per account) copied into hub_ai_mig_v1, and the
 // dock's journaled writer. Migration never closes:
 //   - It runs on every trigger the registry names (a computer directory, a storage event, every dock write first).
 //   - One `update` of hub_ai_mig_v1: records newest first, a record's keys all or none, while the value stays within
@@ -6,7 +6,7 @@
 //   - An unreadable source concludes nothing. A key that is a member or a tombstone, or is in its record's own `dk`, is never added.
 //   - Nothing retained is invisible: scan() shows every uncovered source key as a source row (m 2), so the person can see and
 //     clear a request whether or not it could be imported.
-//   - dockApply is the dock's StoreIO.apply (one per-key op on the fresh list): only evidence of an earlier release ever reaches the source, and
+//   - dockApply is the dock's StoreIO.apply (one per-key op on the fresh list): only older stored evidence ever reaches the source, and
 //     none of it is lost. dockRemove is Clear list's single removal.
 import type { AskRecord } from '../logic';
 import * as L from '../logic';
@@ -82,16 +82,16 @@ export class Migrator {
 
   // ---- the dock writer ----
   /** The dock's StoreIO.apply: ONE per-key operation applied to the fresh stored list, never a snapshot, so a record
-   *  another tab added is never dropped by a stale view. D1 migrate first; D2 evidence stripped, never a record whose `s` is null that
-   *  the source does not already hold; D3 copy-through of evidence nothing covers (judged on fresh reads; unreadable = all uncovered);
-   *  D4 a write that would lose such evidence is refused (false). The order is the stored order with the op applied (no re-sort).
+   *  another tab added is never dropped by a stale view. Migrate first; evidence is stripped, and a record whose `s` is null is never
+   *  written unless the source already holds it; evidence nothing covers is copied through (judged on fresh reads; unreadable = all
+   *  uncovered); a write that would lose such evidence is refused (false). The order is the stored order with the op applied (no re-sort).
    *  Capacity: a put that leaves more than MAX_RECS rotates out the last settled, evidence-free reference, else is refused
    *  ('recentFull') and writes nothing: no live, unknown or evidence-holding record ever goes. Synchronous and unlocked: the caller
    *  holds the dock lock (index.ts dockApplyLocked) or has no Web Locks. */
   dockApply(account: string, op: DockOp): DockAnswer {
     if (!account || account !== currentAccount()) return false;
     const handleOf = this.entries.resolver();
-    // D1
+    // Migrate first.
     if (handleOf) this.migrate(legacyRead(), handleOf);
     const covered = this.entries.covered();
     const uncovered = (key: string): boolean => !covered || !covered(key);
@@ -109,12 +109,12 @@ export class Migrator {
       if (!valid) { refused = true; return null; }
       const base = stripEvidence(valid);
       const old = stored.find((x) => sameRec(x, base));
-      // D2: a record whose chat has no session yet is evidence (its k1); only one the source already holds may be written.
+      // A record whose chat has no session yet is evidence (its k1); only one the source already holds may be written.
       if (!old && base.s === null) return null;
       let rec = base;
       if (old) {
         const kept = keepEvidence(old, uncovered, base);
-        // Evidence travels with its identity: a lossless representation that does not fit refuses the write (D4).
+        // Evidence travels with its identity: a lossless representation that does not fit refuses the write.
         if (kept.refuse) { refused = true; return null; }
         rec = { ...base, ...kept.fields, ...(kept.dk.length || base.dk ? { dk: [...new Set([...(base.dk ?? []), ...kept.dk])].slice(-L.K3_MAX) } : {}) };
       }

@@ -1,0 +1,11 @@
+{
+  "keys": "Enter enviar · Alt+Enter ou Ctrl+J nova linha · / comandos · @ arquivos · PgUp rolar",
+  "attach": "Anexar arquivo",
+  "pathLabel": "Caminho do arquivo:",
+  "remove": "Remover",
+  "file.not_found": "{{path}}: arquivo inexistente.",
+  "file.not_file": "{{path}} não é um arquivo.",
+  "file.too_big": "{{path}} é grande demais para anexar.",
+  "file.unreadable": "Não foi possível ler {{path}}.",
+  "file.unsupported": "Aqui não é possível anexar arquivos pelo caminho."
+}

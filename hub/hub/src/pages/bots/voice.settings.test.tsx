@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BotView, Change, GuardrailsResult, SavedSettings, SettingsPatch, SpeechConfig } from './data';
 import { registerTargets } from './data';
-import { SettingsDrawer } from './parts/SettingsDrawer';
+import { SettingsDrawer, useSettingsLastSaves, withLastSave } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -419,10 +419,24 @@ describe('turning the Bot\'s own voice settings off', () => {
 });
 
 describe('a refused save', () => {
+  // The refusal is this section's own Save's (savedFrom): turn the setting off and save it here first.
+  const saveHere = async (): Promise<void> => {
+    await userEvent.click(screen.getByRole('switch', { name: strings['voice.custom'] }));
+    await userEvent.click(save());
+    await flush();
+  };
+  it('a refusal of another section\'s save is not said here', async () => {
+    outcome = { outcome: 'failed', code: 'internal_error', details: undefined };
+    shownFailed = true;
+    await show(botWith(own));
+    expect(screen.queryByText(strings['voice.refused.generic'])).toBeNull();
+  });
+
   it('own daily limits the realm no longer allows: says so, and that they cannot be changed here', async () => {
     outcome = { outcome: 'failed', code: 'bad_request', details: { field: 'speech.limits.tts_chars' } };
     shownFailed = true;
     await show(botWith(own));
+    await saveHere();
     expect(screen.getAllByText(strings['voice.refused.limits']).length).toBeGreaterThan(0);
   });
 
@@ -430,13 +444,79 @@ describe('a refused save', () => {
     outcome = { outcome: 'failed', code: 'model_unavailable', details: { field: 'speech.tts_model', reason: 'not_tts' } };
     shownFailed = true;
     await show(botWith(own));
+    await saveHere();
     expect(screen.getAllByText(strings['voice.refused.tts_model.not_tts']).length).toBeGreaterThan(0);
+  });
+
+  it('a Voice save refused while the drawer was closed is said again when Voice is opened anew', async () => {
+    outcome = { outcome: 'failed', code: 'internal_error', details: undefined };
+    shownFailed = true;
+    // The saves' owner (BotPane) kept which section's Save it was; the form is mounted fresh, as on a reopening.
+    const last = { bot: `${KEY}:u-chief`, hook: 'save' as const, section: 'voice' as const };
+    const router = createRouter({
+      routeTree: createRootRoute({ component: () => <SettingsDrawer section="voice" onSection={() => undefined} onClose={() => undefined} bot={botWith(own)} models={[]} computers={[]} save={saveChange()} saveRules={rules as never} lastSave={{ [last.bot]: last }} onSaveStart={() => undefined} /> }),
+      history: createMemoryHistory({ initialEntries: ['/bots'] }),
+    });
+    await act(async () => {
+      render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
+      await router.load();
+    });
+    await flush();
+    expect(screen.getAllByText(strings['voice.refused.generic']).length).toBeGreaterThan(0);
+  });
+
+  it('a refusal kept for another section is not said in Voice', async () => {
+    outcome = { outcome: 'failed', code: 'internal_error', details: undefined };
+    shownFailed = true;
+    const last = { bot: `${KEY}:u-chief`, hook: 'save' as const, section: 'behaviour' as const };
+    const router = createRouter({
+      routeTree: createRootRoute({ component: () => <SettingsDrawer section="voice" onSection={() => undefined} onClose={() => undefined} bot={botWith(own)} models={[]} computers={[]} save={saveChange()} saveRules={rules as never} lastSave={{ [last.bot]: last }} onSaveStart={() => undefined} /> }),
+      history: createMemoryHistory({ initialEntries: ['/bots'] }),
+    });
+    await act(async () => {
+      render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
+      await router.load();
+    });
+    await flush();
+    expect(screen.queryByText(strings['voice.refused.generic'])).toBeNull();
+  });
+
+  it("a save started on another Bot since does not hide this Bot's kept Voice refusal", async () => {
+    outcome = { outcome: 'failed', code: 'internal_error', details: undefined };
+    shownFailed = true;
+    const A = `${KEY}:u-chief`, B = `c1~${R1}~other:u-other`;
+    // The pane's state, as BotPane holds it: A's Voice save was refused, then a save was started on Bot B, then A's
+    // Voice is opened anew. Each Bot keeps its own entry, so B's save never hides A's refusal.
+    function Pane() {
+      const [last, start] = useSettingsLastSaves();
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => start({ bot: A, hook: 'save', section: 'voice' })}>A saves Voice</button>
+          <button type="button" onClick={() => start({ bot: B, hook: 'save', section: 'model' })}>B saves Model</button>
+          <button type="button" onClick={() => setOpen(true)}>open A</button>
+          {open && <SettingsDrawer section="voice" onSection={() => undefined} onClose={() => undefined} bot={botWith(own)} models={[]} computers={[]} save={saveChange()} saveRules={rules as never} lastSave={last} onSaveStart={start} />}
+        </>
+      );
+    }
+    const router = createRouter({ routeTree: createRootRoute({ component: () => <Pane /> }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
+    await act(async () => {
+      render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
+      await router.load();
+    });
+    for (const name of ['A saves Voice', 'B saves Model', 'open A']) await act(async () => { screen.getByText(name).click(); });
+    await flush();
+    expect(screen.getAllByText(strings['voice.refused.generic']).length).toBeGreaterThan(0);
+    // The rule itself: each Bot keeps its own entry.
+    const all = withLastSave(withLastSave({}, { bot: A, hook: 'save', section: 'voice' }), { bot: B, hook: 'rules' });
+    expect(all).toEqual({ [A]: { bot: A, hook: 'save', section: 'voice' }, [B]: { bot: B, hook: 'rules' } });
   });
 
   it('an unknown refusal still says nothing was changed', async () => {
     outcome = { outcome: 'failed', code: 'internal_error', details: undefined };
     shownFailed = true;
     await show(botWith(own));
+    await saveHere();
     expect(screen.getAllByText(strings['voice.refused.generic']).length).toBeGreaterThan(0);
   });
 });

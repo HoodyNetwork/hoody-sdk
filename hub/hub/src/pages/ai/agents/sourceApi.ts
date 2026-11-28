@@ -1,6 +1,6 @@
 // The requests of the agent source editor: getAgentSource, putAgentSource,
 // deleteAgent and resetAgentToShipped, declared once with core's defineRoute and sent through core's api(), settled
-// (never rejects): an answer is {ok, body} or {ok:false, err} with a C9 outcome.
+// (never rejects): an answer is {ok, body} or {ok:false, err} with a change outcome.
 //   - putAgentSource carries its compare-and-swap in the body (`expected_revision`, getAgentSource's `revision`); core
 //     refuses to send it without one. 409 revision_conflict is the agent's refusal before anything was written
 //     (`notApplied`), with the current revision in details.

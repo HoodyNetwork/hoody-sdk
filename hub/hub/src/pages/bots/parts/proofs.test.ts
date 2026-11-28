@@ -605,7 +605,7 @@ describe('channelChange', () => {
 });
 
 describe('toLinkIndex (built from the raw bot_urls array, never from the Bot-keyed map)', () => {
-  const rawKey = (over: Record<string, unknown> = {}) => ({ id: 'k1', name: 'ci', prefix: 'bk_ab', enabled: true, ipv4_allow: [], expires_at: null, notes: null, rotated_at: null, status: 'active', ...over });
+  const rawKey = (over: Record<string, unknown> = {}) => ({ id: 'bk_000000000000000000000001', name: 'ci', prefix: 'bk_ab', enabled: true, ipv4_allow: [], expires_at: null, notes: null, rotated_at: null, status: 'active', ...over });
   const rawLink = (over: Record<string, unknown> = {}) => ({ id: 'bu_1', label: 'x', computer_id: 'c1', bot: { realm: 'global', id: 'chief', uid: UID }, owner_enabled: true, cors: false, limits: { key_rpm: 3, bad: 'x' }, keys: [rawKey()], ...over });
   const ans = (raw: unknown, cursor: unknown): Answers => [[toLinkIndex(raw, cursor)]];
 
@@ -614,7 +614,7 @@ describe('toLinkIndex (built from the raw bot_urls array, never from the Bot-key
     expect(a.complete).toBe(true);
     expect(a.links).toHaveLength(1);
     expect(a.links[0]).toMatchObject({ id: 'bu_1', botKey: KEY, botUid: UID, ownerEnabled: true, cors: false, keysKnown: true, limits: { key_rpm: 3 } });
-    expect(a.links[0]!.keys[0]).toMatchObject({ id: 'k1', notes: '', rotatedAt: null, enabled: true });
+    expect(a.links[0]!.keys[0]).toMatchObject({ id: 'bk_000000000000000000000001', notes: '', rotatedAt: null, enabled: true });
     expect(toLinkIndex([rawLink()], 'next').complete).toBe(false);
     expect(toLinkIndex([rawLink()], undefined).complete).toBe(false);
     expect(toLinkIndex(undefined, null)).toEqual({ complete: false, links: [] });
@@ -648,12 +648,24 @@ describe('toLinkIndex (built from the raw bot_urls array, never from the Bot-key
     expect(judge('panic', { linkId: 'bu_1' }, ans([rawLink({ keys: [], owner_enabled: false })], null))).toBe('applied');
   });
   it('a revoked key is not live, and a missing note is the empty note', () => {
-    const a = toLinkIndex([rawLink({ keys: [rawKey({ id: 'k1', status: 'revoked' }), rawKey({ id: 'k2', notes: 'n' })] })], null);
-    expect(a.links[0]!.keys.map((k) => [k.id, k.notes])).toEqual([['k2', 'n']]);
+    const a = toLinkIndex([rawLink({ keys: [rawKey({ id: 'bk_000000000000000000000001', status: 'revoked' }), rawKey({ id: 'bk_000000000000000000000002', notes: 'n' })] })], null);
+    expect(a.links[0]!.keys.map((k) => [k.id, k.notes])).toEqual([['bk_000000000000000000000002', 'n']]);
+  });
+  it('a key id the API never issues, or one id twice, makes the link unreadable and the index not whole', () => {
+    const K2 = 'bk_000000000000000000000002';
+    for (const id of ['   ', 'k1', 'bk_', ' ' + K2, K2.toUpperCase(), K2 + '0']) {
+      const a = toLinkIndex([rawLink({ keys: [rawKey({ id })] })], null);
+      expect(a, JSON.stringify(id)).toEqual({ complete: false, links: [] });
+      expect(judge('keyChange', { linkId: 'bu_1', keyId: K2, action: 'revoke' }, [[a]])).toBeUndefined();
+    }
+    expect(toLinkIndex([rawLink({ keys: [rawKey({ id: K2 }), rawKey({ id: K2, enabled: false })] })], null)).toEqual({ complete: false, links: [] });
+    // Facts handed to the judges with one id twice are no index either.
+    expect(judge('keyChange', { linkId: 'bu_1', keyId: 'k1', action: 'pause' }, idx([link({ keys: [key({ enabled: false }), key()] })]))).toBeUndefined();
+    expect(judge('keyChange', { linkId: 'bu_1', keyId: K2, action: 'revoke' }, [[toLinkIndex([rawLink({ keys: [rawKey()] })], null)]])).toBe('applied');
   });
   it('the index it builds is what the judges accept, end to end', () => {
-    const raw = rawLink({ owner_enabled: false, keys: [rawKey({ id: 'k2', enabled: false })] });
-    expect(judge('keyChange', { linkId: 'bu_1', keyId: 'k2', action: 'pause' }, ans([raw], null))).toBe('applied');
+    const raw = rawLink({ owner_enabled: false, keys: [rawKey({ id: 'bk_000000000000000000000002', enabled: false })] });
+    expect(judge('keyChange', { linkId: 'bu_1', keyId: 'bk_000000000000000000000002', action: 'pause' }, ans([raw], null))).toBe('applied');
     expect(judge('patchLink', { linkId: 'bu_1', enabled: false }, ans([raw], 'more'))).toBe('applied');
     expect(judge('createLink', { botKey: KEY, uid: UID }, ans([raw], 'more'))).toBe('applied');
     expect(judge('botAction', { action: 'deleteLink', botKey: KEY, linkId: 'bu_9' }, actionReads({ linkIndex: toLinkIndex([raw], 'more') as never }))).toBeUndefined();
@@ -969,7 +981,7 @@ describe('a key edit with a holder note', () => {
     expect(judge('mintKey', mv, idx([link({ keys: [key({ allowlist: ['10.0.0.1'], notes: 'n', holderNote: 'other' })] })]))).toBeUndefined();
   });
   it('the raw answer is read: holder_note is the key\'s note, absent is none', () => {
-    const raw = (extra: Record<string, unknown>) => toLinkIndex([{ id: 'bu_1', label: 'x', computer_id: 'c1', bot: { realm: 'global', id: 'chief', uid: UID }, owner_enabled: true, cors: false, limits: {}, keys: [{ id: 'k1', name: 'ci', enabled: true, ipv4_allow: [], expires_at: null, notes: null, rotated_at: null, ...extra }] }], null);
+    const raw = (extra: Record<string, unknown>) => toLinkIndex([{ id: 'bu_1', label: 'x', computer_id: 'c1', bot: { realm: 'global', id: 'chief', uid: UID }, owner_enabled: true, cors: false, limits: {}, keys: [{ id: 'bk_000000000000000000000001', name: 'ci', enabled: true, ipv4_allow: [], expires_at: null, notes: null, rotated_at: null, ...extra }] }], null);
     expect(raw({ holder_note: 'Ask Dana' }).links[0]?.keys[0]?.holderNote).toBe('Ask Dana');
     expect(raw({}).links[0]?.keys[0]?.holderNote).toBe('');
     expect(raw({ holder_note: null }).links[0]?.keys[0]?.holderNote).toBe('');

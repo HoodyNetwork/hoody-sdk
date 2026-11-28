@@ -1,4 +1,4 @@
-// Load-time deltas edit dependency code by syntax (F5), and refuse a changed shape instead of doing nothing.
+// Load-time deltas edit dependency code by syntax, and refuse a changed shape instead of doing nothing.
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import { editSpecifiers, historyBlockers, libDomJsx } from './fork-deltas';

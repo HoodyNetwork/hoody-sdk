@@ -1,0 +1,15 @@
+{
+  "note.maySent": "Potrebbe essere stato inviato. Controlla la conversazione",
+  "note.notConfirmed": "Impossibile confermare questo messaggio vocale",
+  "note.someSpeech": "Potrebbe essere stata inviata una parte del parlato",
+  "note.damaged": "Una parte dell'audio è andata persa",
+  "note.unsure": "Non è chiaro se hai sentito tutto",
+  "note.suspended": "Il browser ha messo in pausa l'audio. Premi “Tieni premuto per parlare” per riattivarlo",
+  "note.announced": "Annuncio vocale: {{task}} è in attesa di una tua azione",
+  "note.announcedBare": "Annuncio vocale: un'attività è in attesa di una tua azione",
+  "stop.stopped": "Risposta interrotta",
+  "stop.alreadyFinished": "La risposta era già terminata",
+  "stop.mayNotHaveStopped": "Potrebbe non essersi interrotta. Controlla la conversazione",
+  "stage.stt": "In ascolto",
+  "stage.tts": "Sta parlando"
+}

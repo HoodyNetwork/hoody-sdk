@@ -1,0 +1,7 @@
+{
+  "trim.item": "Hapus semua setelah ini",
+  "trim.itemDesc": "Simpan balasan ini dan semua pesan sebelumnya. Pesan setelahnya dihapus permanen.",
+  "trim.noChat": "Tidak ada chat yang dapat dipangkas.",
+  "trim.noComputer": "Komputer chat ini tidak ditampilkan, sehingga tidak ada yang dapat dikirim ke sana.",
+  "trim.done": "Semua setelah balasan {{n}} telah dihapus."
+}

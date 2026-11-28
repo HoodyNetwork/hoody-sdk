@@ -1,8 +1,8 @@
-// C9 release safety of the program holds, run through real core: the warned Dismiss and a
+// unknown-outcome release safety of the program holds, run through real core: the warned Dismiss and a
 // restart's receipt free exactly the hold they were taken for (core's token for that one send), captured before
 // any await. A later send of the same program (another hold, another key) is never freed by a stale Dismiss or
 // receipt, another page's hold is untouched, and the legitimate paths still free exactly their own.
-import { CoreQueryProvider, defineMutation, fixtureWorld, heldChanges, programLock, programOp, programRoutes } from '@core';
+import { CoreQueryProvider, defineMutation, fixtureWorld, heldChanges, programLock, programOp, programRoutes, queryClient } from '@core';
 import { describe, expect, it } from 'vitest';
 import { act, renderHook, renderPage } from '@app/testing';
 import { subjectOf, targetOf, useProgramAction } from './data';
@@ -47,7 +47,7 @@ function ops(g: { p: Promise<unknown> } | null, receipt?: { g: { p: Promise<unkn
 }
 
 describe('program holds: Dismiss and the receipt free only their own hold', () => {
-  it('(1) a Dismiss paused at the digest while H1 is replaced by H2 leaves H2 held, and the second press is refused', async () => {
+  it('a Dismiss paused at the digest while H1 is replaced by H2 leaves H2 held, and the second press is refused', async () => {
     const { atlas, vars, replace } = await setup();
     const g = gate();
     const hook = ops(g);
@@ -145,4 +145,20 @@ describe('program holds: Dismiss and the receipt free only their own hold', () =
     expect(holdsOf('restart')).toHaveLength(0);
     expect(holdsOf('stop', '2')).toHaveLength(1);
   });
+
+  it('a read-back without the shown token reads nothing and judges no hold', async () => {
+    const { direct, vars } = await setup();
+    await act(async () => { await direct.result.current.mutateAsync(vars('stop', '1')); });
+    expect(holdsOf('stop', '1')).toHaveLength(1);
+    // Every fetch core starts while the read-back runs (a judged read-back reads the overview fresh).
+    let fetches = 0;
+    const stop = queryClient.getQueryCache().subscribe((e) => { if (e.type === 'updated' && e.action.type === 'fetch') fetches++; });
+    let ok: boolean | undefined;
+    try {
+      await act(async () => { ok = await direct.result.current.readBack('stop'); });
+    } finally { stop(); }
+    expect(ok).toBe(false);
+    expect(fetches).toBe(0);
+    expect(holdsOf('stop', '1')).toHaveLength(1);
+  }, 30000);
 });

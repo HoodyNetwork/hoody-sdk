@@ -142,8 +142,8 @@ describe('planColumns: fit and fill', () => {
     };
     for (let run = 0; run < 4000; run++) {
       // Every second table is tight: fit columns only, few distinct contents, a room just under their total, so
-      // water-filling leaves several columns on one fractional level and flooring leaves several pixels to hand out
-      // (an earlier rounding failed 40 of these).
+      // water-filling leaves several columns on one fractional level and flooring leaves several pixels to hand out.
+      //
       const tight = run % 2 === 1;
       const n = (tight ? 2 : 1) + rnd(tight ? 5 : 6);
       const cols: ColumnSpec[] = Array.from({ length: n }, (_, i) => {

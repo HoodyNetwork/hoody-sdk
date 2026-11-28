@@ -25,7 +25,6 @@ import { pageFaq } from './faq';
 import { Detail, type Confirm } from './parts/Detail';
 import { OpNote } from './parts/OpNote';
 import { EditNote, useEditProgram } from './parts/EditProgram';
-import { editBusy, editStore } from './parts/edit';
 import { RemoveNote, useRemoveProgram } from './parts/RemoveProgram';
 import { removeBusy, removeStore } from './parts/remove';
 import { nameCell, TabsBlock } from './parts/NameCell';
@@ -36,7 +35,7 @@ import strings from './strings.en.json';
 import sbStrings from './sandbox/strings.en.json';
 import { sandboxColumns } from './sandbox/SandboxChip';
 import { NewProgram } from './sandbox/NewProgram';
-import { editOut, lifecycleOut, removalOut, sandboxBusy as sandboxBusyNow, useSandboxBusy } from './sandbox/busy';
+import { lifecycleOut, pressBlocked, removalOut, useSandboxBusy } from './sandbox/busy';
 
 const col = createColumnHelper<Row>();
 const TAB_IDS: readonly ProgramsTab[] = ['running', 'apps', 'ports'];
@@ -128,16 +127,14 @@ export default function ProgramsPage() {
   const edit = useEditProgram({ part, target, rows: m?.rows, refetch: refetchList, blocked: (r) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || removeBusy(removeStore.get(opKey(part, r.key))) || lifecycleOut(target, r.key, r.id) || removalOut(target, r.id) });
   const remove = useRemoveProgram({ part, target, rows: m?.rows, refetch: refetchList, blocked: (r) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || edit.busy(r.key) });
 
-  // ── Actions (C9: one request per press, never resent) ──────────────────────────────
+  // ── Actions (one request per press, never resent) ──────────────────────────────
 
   const run = useCallback(
     async (row: Row, action: Action, o: { port: number | null; range: boolean; boot?: boolean }, at: { part: string; target: Target }) => {
       const k = opKey(at.part, row.key);
-      if (sandboxBusyNow(at.part, at.target, row.key, row.id)) return;
-      // A removal of the program that is being sent or is not known yet holds every other action of it.
-      if (removeBusy(removeStore.get(k))) return;
-      // So does an edit of it (a save can restart the program), this tab's or one out or held in any tab.
-      if (editBusy(editStore.get(k)) || (row.key.startsWith('prog:') && editOut(at.target, row.id))) return;
+      // A sandbox save, a removal or an edit of the program out, held or not known yet (this tab's or any tab's)
+      // holds every other action of it (sandbox/busy.ts pressBlocked).
+      if (pressBlocked(at.part, at.target, row)) return;
       const cur = opsStore.get(k);
       // A row of this page's whose send core no longer holds blocks nothing (core refuses what it still holds).
       if (isHeld(cur) && !(cur?.status === 'unknown' && !liveHold(cur.press, cur.hold))) return;
@@ -471,7 +468,7 @@ export default function ProgramsPage() {
         meta: { list: 'meta', table: false },
         cell: (c) => upCell(c.row.original),
       }),
-      // The row's last change sent from here while it is in flight (OpNote, C9: working, Unsure with Check again, a
+      // The row's last change sent from here while it is in flight (OpNote: working, Unsure with Check again, a
       // failure with Dismiss), else its ports: one place in a table and in a list row, so no column stands empty
       // waiting for a change. Priority 1: the note and its Check again never drop; kit tableFits turns the table into a
       // list first. The row's actions are the kit row actions: one inline (Start, else Restart), the
@@ -567,7 +564,7 @@ export default function ProgramsPage() {
 
   // No computer shown (All computers): the shared none state, with the pick in place. While the
   // shell's computer list loads or failed, ComputerRequired shows loading or not loaded with Try again, and the header
-  // asks for no pick (C9).
+  // asks for no pick.
   if (computer.data === null) {
     return <ComputerRequired state="none" header={{ title: t('title'), ...(computer.read ? {} : { subtitle: t('subtitle.none') }), actions: hint }} title={t('st.title.noComputer')} body={t('st.pick')} />;
   }
@@ -749,7 +746,10 @@ export default function ProgramsPage() {
       }
       detail={
         selected === undefined ? null : current ? (
+          // Keyed by the partition (account, realm, computer) and the row: another computer's program under the same
+          // row key is another program, so no dialog, draft or late update of the last one's carries over to it.
           <Detail
+            key={`${part}|${current.key}`}
             row={current}
             systemFaq={byId.systemPrograms}
             op={ops.get(current.key)}

@@ -1,0 +1,6 @@
+{
+  "state.running": "Çalışıyor",
+  "state.stopped": "Durduruldu",
+  "state.starting": "Başlatılıyor",
+  "state.attention": "Durum bilinmiyor"
+}

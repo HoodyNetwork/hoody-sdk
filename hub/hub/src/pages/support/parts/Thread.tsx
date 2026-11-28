@@ -22,9 +22,10 @@ import {
   maskId,
   useStrings,
   type MenuEntry,
+  formatTime,
 } from '@kit';
-import { useState } from 'react';
-import { closeLanded, closeLock, closeTicket, replyLock, stopTracking, useHeld, useThread, type CloseResult, type SendResult } from '../data';
+import { useEffect, useState } from 'react';
+import { closeLanded, closeLock, closeTicket, replyLock, stopTracking, useCloseWait, useHeld, useStopping, useThread, type CloseResult, type SendResult } from '../data';
 import { categoryKey, closedForGood, noAccessOf, type Message, type Ticket } from '../logic';
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
@@ -33,7 +34,8 @@ import s from './parts.module.css';
 import { TicketStatus } from './Status';
 import { busyUntil, refusalWords } from './words';
 
-const clock = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+// The kit's one clock format (the Hub language; "—" for a time that does not read).
+const clock = (ms: number): string => formatTime(ms);
 /** A refused close as the send words take it: its verdict and its wait. */
 const sendOf = (r: Exclude<CloseResult, { outcome: 'done' }>): SendResult => ({ verdict: r.verdict ?? 'other', ...(r.retryAfterMs !== undefined ? { retryAfterMs: r.retryAfterMs } : {}) });
 
@@ -44,11 +46,24 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
   const [confirm, setConfirm] = useState(false);
   const [closing, setClosing] = useState<CloseResult | null>(null);
   // When a close refused busy may be sent again: taken at its answer, so the banner names that one time on every draw.
-  const [closeTill, setCloseTill] = useState<number | undefined>(undefined);
+  // Per account and ticket, outside this thread: leaving the ticket and coming back keeps it.
+  const [closeTill, setCloseTill] = useCloseWait(id);
   const [checking, setChecking] = useState(false);
   const [closeHint, setCloseHint] = useState<{ open: boolean; at: number } | null>(null);
   const [closingNow, setClosingNow] = useState(false);
   const heldClose = useHeld(closeLock(id))[0];
+  const closeStopping = useStopping(heldClose?.id ?? '');
+  // A close refused busy is not sent again before the time its answer named: the confirm stays off until then, and the
+  // wait ends by itself at that time (the refusal's words go with it).
+  useEffect(() => {
+    if (closeTill === undefined) return undefined;
+    const timer = setTimeout(() => {
+      setCloseTill(undefined);
+      setClosing((c) => (c && c.outcome === 'failed' && c.verdict === 'busy' ? null : c));
+    }, Math.max(0, closeTill - Date.now()));
+    return () => clearTimeout(timer);
+  }, [closeTill, setCloseTill]);
+  const closeWait = closeTill !== undefined && Date.now() < closeTill;
   const heldReplies = useHeld(replyLock(id));
   const ended = end?.id === id ? end.end : null;
   const ticket = th.ticket;
@@ -70,7 +85,7 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
     { id: 'copy', label: t('action.copyRef'), icon: 'copy' as const, copy: ticket.id, onAction: () => undefined },
   ];
   const doClose = async () => {
-    if (closingNow) return;
+    if (closingNow || closeWait) return;
     setClosingNow(true);
     setCloseHint(null);
     try {
@@ -95,7 +110,10 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
       setChecking(false);
     }
   };
-  const closeWords = closing && closing.outcome === 'failed' && closing.verdict ? refusalWords(t, sendOf(closing), Date.now(), closeTill) : null;
+  // The wait is said once on screen: while the Close question is open it is the reason beside its disabled Confirm, so
+  // the banner under it says only that the ticket was not closed (never the kit's general sentence for the error, which
+  // names another wait); with the question shut the banner names the wait.
+  const closeWords = closing && closing.outcome === 'failed' && closing.verdict ? (confirm && closeWait ? t('close.notClosed') : refusalWords(t, sendOf(closing), Date.now(), closeTill)) : null;
 
   return (
     <>
@@ -144,8 +162,12 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
             checkLine={t('close.checkLine')}
             onCheck={() => void checkClose(heldClose)}
             checking={checking}
+            dismissing={closeStopping}
+            attempt={heldClose.incarnation}
             onDismiss={() => {
-              if (stopTracking(heldClose)) setClosing(null);
+              void stopTracking(heldClose).then((freed) => {
+                if (freed) setClosing(null);
+              });
             }}
             /* noDetails: a held close is read from storage (another tab, a reload); this tab's lost answer passes its error above */
           />
@@ -153,7 +175,7 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
         {/* No reply box (closed for good, or the message cap): a reply still held shows here, never nowhere. */}
         {(forGood || cap) && heldReplies.filter(answerOwed).map((h) => <AttemptBanner key={h.id} held={h} />)}
         {closing && closing.outcome !== 'pending' && closing.outcome !== 'done' && (
-          <OutcomeBanner kind={closing.outcome === 'failed' ? 'failed' : closing.outcome} {...(closeWords ? { body: closeWords } : {})} error={closing.error} onDismiss={() => setClosing(null)} />
+          <OutcomeBanner kind={closing.outcome === 'failed' ? 'failed' : closing.outcome} {...(closeWords ? { body: closeWords } : {})} error={closing.error} attempt={closing} onDismiss={() => setClosing(null)} />
         )}
         {th.olderError && <ErrorState size="compact" title={t('thread.olderFailed')} error={th.olderError} onRetry={th.showOlder} />}
         {th.hasOlder && !th.olderError && (
@@ -176,7 +198,9 @@ export function Thread({ id, onBack, onNewTicket }: { id: string; onBack: () => 
         title={t('close.title')}
         body={t('close.body')}
         confirmLabel={t('close.confirm')}
-        confirmDisabled={closingNow}
+        confirmDisabled={closingNow || closeWait}
+        // The wait is kept per account and ticket, so a thread opened again knows it even with no answer of its own.
+        {...(closeWait && closeTill !== undefined ? { confirmDisabledReason: refusalWords(t, { verdict: 'busy', retryAfterMs: Math.max(0, closeTill - Date.now()) }, Date.now(), closeTill) ?? undefined } : {})}
         busy={closingNow}
         onConfirm={() => void doClose()}
       />

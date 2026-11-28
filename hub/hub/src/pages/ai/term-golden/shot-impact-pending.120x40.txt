@@ -13,7 +13,7 @@ On atlas ▾             │  ┌───────────────�
  Scripts               │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │█
  Logs                  │  │ │                                                                                   │ │█
  Tunnels               │  │ │ AI helper and tasks             Hoody Free  Included                              │ │█
- Notes                 │  │ │ The model for chat and                                                            │ │▀
+ Notes                 │  │ │ The model for chat and                                                            │ │█
 ▌AI                    │  │ │ everyday work on this                                                             │ │
  VMs                   │  │ │ computer.                                                                         │ │
                        │  │ │ ◷ May have gone through                                                           │ │

@@ -67,7 +67,7 @@ describe('older records convert at the start of every store-lock turn', () => {
     return id.slice(C.changeOwner().length, id.lastIndexOf('\u0000'));
   }
 
-  it('n1a: an older record with a live stamp that took a send\'s id converts once its stamp goes stale, with no reload or storage event', async () => {
+  it('an older record with a live stamp that took a send\'s id converts once its stamp goes stale, with no reload or storage event', async () => {
     const m = keyed('f3n.h1');
     const S = await scopeOf(m);
     const gate = deferred<void>();
@@ -88,7 +88,7 @@ describe('older records convert at the start of every store-lock turn', () => {
     expect(raw().filter((x) => x.id.startsWith(C.changeOwner() + S + Q)).length).toBe(1);
   });
 
-  it('n1b: any lock turn that leaves a live older record in place arms its stale re-read', async () => {
+  it('any lock turn that leaves a live older record in place arms its stale re-read', async () => {
     addQuietly(older('lock:f3n.live', 'Dsecret', { pending: false, sending: { tab: 'otherTab', at: Date.now() - SENDING_STALE_MS + 3000 } }));
     await underChangeStore(() => 0);
     expect(rawStr()).toContain(SECRET); // live: left in place for its tab
@@ -98,7 +98,7 @@ describe('older records convert at the start of every store-lock turn', () => {
     expect(C.pendingOf('lock:f3n.live').length).toBe(1);
   });
 
-  it('n2: one older record keeps one quarantine id across an admission\'s writes and its step back in the same turn', async () => {
+  it('one older record keeps one quarantine id across an admission\'s writes and its step back in the same turn', async () => {
     addQuietly(older('lock:f3n.other', 'Dsecret'));
     // The attempt's first write lands; its read-back and the step back's read are refused, so the step back writes
     // over the list the admission wrote.
@@ -111,7 +111,7 @@ describe('older records convert at the start of every store-lock turn', () => {
     allConverted();
   });
 
-  it('n3a: a forget whose removal is not read back rolls back to what was stored and answers failed, one quarantine id throughout', async () => {
+  it('a forget whose removal is not read back rolls back to what was stored and answers failed, one quarantine id throughout', async () => {
     const m = keyed('f3n.m2a');
     expect((await m.run({ n: 1, password: 'pw' })).outcome).toBe('pending');
     const mineId = raw()[0]!.id;
@@ -126,7 +126,7 @@ describe('older records convert at the start of every store-lock turn', () => {
     allConverted();
   });
 
-  it('n3b: an older hold of this account that the warning showed is never reported unknown; nothing is removed and one quarantine stays', async () => {
+  it('an older hold of this account that the warning showed is never reported unknown; nothing is removed and one quarantine stays', async () => {
     const m = keyed('f3n.m2b');
     expect((await m.run({ n: 1, password: 'pw' })).outcome).toBe('pending');
     const mineId = raw()[0]!.id;
@@ -143,7 +143,7 @@ describe('older records convert at the start of every store-lock turn', () => {
     allConverted();
   });
 
-  it('n4: a conversion that cannot be written refuses the turn: nothing of the press is stored and nothing is sent', async () => {
+  it('a conversion that cannot be written refuses the turn: nothing of the press is stored and nothing is sent', async () => {
     const m = keyed('f3n.d');
     put([older('lock:f3n.idle', 'Dsecret')]);
     // Every write that would store a converted record is refused; any other write lands.

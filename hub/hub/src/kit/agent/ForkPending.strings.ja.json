@@ -1,0 +1,14 @@
+{
+  "fp.title": "返信{{n}}からの分岐",
+  "fp.titleWhole": "このチャットからの分岐",
+  "fp.titleBad": "分岐（詳細を読み取れません）",
+  "fp.making": "分岐中…",
+  "fp.unconfirmed": "未確認",
+  "fp.checking": "確認中…",
+  "fp.result": "{{title}}：確認済み",
+  "fp.check": "再確認",
+  "fp.hide": "非表示",
+  "fp.hidden": "非表示",
+  "fp.more": "未確認の分岐について",
+  "fp.elsewhere": "{{computer}}・{{realm}}：未確認{{n}}件"
+}

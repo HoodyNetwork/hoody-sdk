@@ -9,32 +9,32 @@
                        │  │ This computer                                                                            │█
 On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
  Programs              │  │                                                                                          │█
- Schedules             │  │ What this computer can run                                                               │█
+ Schedules             │  │ KVM                                                                                      │█
  Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
  Logs                  │  │ │                                                                                      │ │█
- Tunnels               │  │ │ Run VMs on this computer (KVM)  [■ on ]                                              │ │█
+ Tunnels               │  │ │ Run VMs on this computer        [■ on ]                                              │ │█
  Notes                 │  │ │ KVM is on for this computer.                                                         │ │█
  AI                    │  │ │                                                                                      │ │█
 ▌VMs                   │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
-                       │  │ Server  Bare metal                                                                       │█
-Account                │  │                                                                                          │█
- Plans & Billing       │  │ Room for VMs                                                                             │█
- Referrals             │  │ Memory for VMs          █████░░░░░            Running VMs             3 of 16            │█
- Keys and tokens       │  │                         7.8 GB of 16 GB in    VM CPUs in use          8 of 64            │█
- API                   │  │                         use                                                              │█
- Notifications      26 │  │ Largest VM that can     8 GB                                                             │█
- Account               │  │ start                                                                                    │█
-                       │  │ Free disk               410 GB                                                           │█
- + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Guide                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Support               │  │ VMs                                                                                      │█
-                       │  │/ Search                  State ▾                           3 VMs  ↻ Refresh  View options│█
+                       │  │                                                                                          │█
+Account                │  │ Room for VMs                                                                             │█
+ Plans & Billing       │  │ Server               Bare metal                                                          │█
+ Referrals             │  │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                                   │█
+ Keys and tokens       │  │ Largest VM to start  8 GB                                                                │█
+ API                   │  │ Running VMs          ██░░░░░░░░ 3 of 16                                                  │█
+ Notifications      26 │  │ VM CPUs in use       ██░░░░░░░░ 8 of 64                                                  │█
+ Account               │  │ Free disk            410 GB                                                              │█
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ + Rent servers        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Guide                 │  │ VMs                                                                                      │█
+ Support               │  │/ Search                  State ▾                           3 VMs  ↻ Refresh  View options│█
                        │  │                                                                                          │█
                        │  │  Name                     State ↑                     Memory        CPUs                 │█
-                       │  │› build                    ● Creating                                                     │
-                       │  │  web-1                    ● Running                     2 GB           2    [Shut down] ⋯│
+                       │  │› build                    ● Creating                                                     │█
+                       │  │  web-1                    ● Running                     2 GB           2    [Shut down] ⋯│▀
                        │  │  win11                    ● Stopped                     4 GB           2        [Start] ⋯│
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  Questions
+                       │  ▸ What is a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

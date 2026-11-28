@@ -1,0 +1,13 @@
+{
+  "dev.label": "테스트 설정",
+  "dev.short": "FX",
+  "dev.open": "테스트 설정 표시",
+  "dev.close": "테스트 설정 숨기기",
+  "dev.hide": "숨기기",
+  "dev.page": "페이지: {{id}}",
+  "dev.noPage": "페이지 없음",
+  "dev.state": "테스트 상태",
+  "dev.latency": "지연 시간",
+  "dev.light": "라이트",
+  "dev.dark": "다크"
+}

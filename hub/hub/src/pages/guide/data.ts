@@ -1,7 +1,7 @@
 // The guide page's data: the live facts that fill commands and addresses, read through @core
 // (the computer list of the shown realm, the realm view, the proxy domain from the agent base
 // address), and the topics other pages contribute through their manifests.
-import { agentBaseFor, computersPage, computerState, containersRoute as coreContainersRoute, pickComputer, stringOrEmpty as str, useCurrentComputer, useRealms, type ComputerRow } from '@core';
+import { computersPage, computerState, containersRoute as coreContainersRoute, pickComputer, realmSetOf, stringOrEmpty as str, proxyDomain, useCurrentComputer, useRealms, type ComputerRow } from '@core';
 import { countryFlag, useContributions } from '@kit';
 import { currentPlatformHosts } from '@kit';
 import { useCallback, useMemo } from 'react';
@@ -36,11 +36,12 @@ const rowsOf = (wire: readonly unknown[]): RawComputer[] => wire.filter((x): x i
 /**
  * The rows the shown realm holds. With realm host scoping off the list is the whole account's: core's one rule
  * (pickComputer answers a row asked for by its own id only when the realm holds it) filters it, as Home and the
- * shell's picker do.
+ * shell's picker do. The realm list is read by core's strict reader (realmSetOf): a list holding anything but realm ids
+ * is no membership, never the ids that parse.
  */
-function inRealm(rows: readonly RawComputer[], realm: string): RawComputer[] {
+export function inRealm(rows: readonly RawComputer[], realm: string): RawComputer[] {
   return rows.filter((r) => {
-    const c: ComputerRow = { id: String(r.id), status: r.status, project_id: typeof r.project_id === 'string' ? r.project_id : '', realm_ids: Array.isArray(r.realm_ids) ? r.realm_ids.filter((x): x is string => typeof x === 'string') : [] };
+    const c: ComputerRow = { id: String(r.id), status: r.status, project_id: typeof r.project_id === 'string' ? r.project_id : '', realm_ids: realmSetOf(r.realm_ids) ?? [] };
     return pickComputer([c], { realm, remembered: c.id }) === c;
   });
 }
@@ -74,13 +75,9 @@ export function useGuideFacts(): GuideFactsResult {
       const id = str(pick.id);
       const project = str(pick.project_id);
       const node = str(pick.server_name);
-      // The agent address is <project>-<computer>-agent-1.<node>.<domain>: the domain is what follows the node.
-      const base = agentBaseFor({ id: project }, { id, server_name: node });
-      try {
-        domain = new URL(base).hostname.split('.').slice(2).join('.');
-      } catch {
-        domain = '';
-      }
+      // A computer's addresses are <project>-<computer>-<slug>-<n>.<node>.<domain>: the page's proxy domain, known only
+      // with the computer's node (kitUrl checks its shape).
+      domain = project && id && node ? proxyDomain().toLowerCase() : '';
       const city = str(pick.server?.city);
       computer = {
         id,
@@ -89,7 +86,7 @@ export function useGuideFacts(): GuideFactsResult {
         node,
         serverName: city ? `${node} ${city}` : node,
         flag: flagOf(str(pick.server?.country).toUpperCase()),
-        running: computerState(pick.status) === 'running',
+        state: computerState(pick.status),
         ssh: str(pick.ssh_hostname) || undefined,
       };
     }

@@ -65,8 +65,8 @@
     color var(--dur-press) linear;
 }
 
-.segment[data-hovered],
-.segment[data-pressed] {
+.segment[data-hovered]:not([data-disabled]),
+.segment[data-pressed]:not([data-disabled]) {
   color: var(--hx-tog-ink);
 }
 
@@ -113,6 +113,60 @@
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
+}
+
+/* fit="content": the track keeps its content's width at the start of its box and never squeezes a label; the box
+   (`.fit`) measures it, and a track wider than its box is drawn as a Select instead (SegmentedControl). */
+.content {
+  max-width: none;
+}
+
+.content .segment {
+  flex: none;
+  min-width: max-content;
+}
+
+.fitContent > :not(.track) {
+  align-self: var(--seg-fit-select-align, stretch);
+  max-inline-size: 100%;
+}
+
+/* A badge: a short second line under the label ("2 months free"), in normal case. A track with badges grows to its
+   tallest option and every option takes that height (one row of equal options); an option keeps at least `--tog-h`. */
+.track[data-badges] {
+  align-items: stretch;
+}
+
+.track[data-badges] .segment {
+  height: auto;
+  min-height: var(--tog-h);
+}
+
+.segment[data-badge] {
+  flex-direction: column;
+  gap: var(--sp-half);
+  padding-block: var(--sp-1);
+}
+
+.labelLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tog-gap);
+  min-width: 0;
+}
+
+.badge {
+  font-family: var(--font-text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: var(--lh-tight);
+  color: var(--hx-ok);
+}
+
+.segment[data-selected] .badge {
+  color: var(--hx-tog-ink);
 }
 
 /* Touch (the kit's coarse-pointer rule, tokens.css): every size is at least one touch target (`--touch-min`) tall, each
@@ -254,36 +308,36 @@
     outline-offset: calc(-1 * (var(--bw) + var(--bw-2)));
   }
 
-  .track:not(.folder) .segment {
+  .track:not(.folder, .underline) .segment {
     border-color: canvas;
     background: canvas;
     color: canvastext;
   }
 
-  .track:not(.folder) .segment[data-selected] {
+  .track:not(.folder, .underline) .segment[data-selected] {
     forced-color-adjust: none;
     border-color: selecteditem;
     background: selecteditem;
     color: selecteditemtext;
   }
 
-  .track:not(.folder) .segment[data-selected][data-focus-visible] {
+  .track:not(.folder, .underline) .segment[data-selected][data-focus-visible] {
     outline-color: canvastext;
   }
 
   /* The label clips its overflow (one ellipsis) in a 1-line-high box, so the line needs room inside it: `--sp-1` above
      and below keeps the text centred and the line drawn. */
-  .track:not(.folder) .segment[data-selected] .label {
+  .track:not(.folder, .underline) .segment[data-selected] .label {
     padding-block: var(--sp-1);
     text-decoration: underline var(--bw);
     text-underline-offset: 3px;
   }
 
-  .track:not(.folder) .segment[data-disabled] .label {
+  .track:not(.folder, .underline) .segment[data-disabled] .label {
     text-decoration: none;
   }
 
-  .track:not(.folder) .segment[data-disabled] {
+  .track:not(.folder, .underline) .segment[data-disabled] {
     border-color: canvas;
     background: canvas;
     color: graytext;
@@ -295,3 +349,155 @@
   align-self: flex-start;
 }
 
+
+/* variant="underline": flush words on the row they sit in, no track. Each option is the row's full height (the box
+   around it stretches it; PlanGrid's bar), the chosen one in ink with a 2 px ink bar at its bottom edge, which lies on
+   the row's bottom line. Sentence case in the text face; a count is a small chip after the label. */
+.underline {
+  flex: var(--seg-underline-track, none);
+  align-items: stretch;
+  align-self: stretch;
+  height: auto;
+  padding: 0;
+  gap: var(--seg-underline-gap, var(--sp-5));
+  border: 0;
+  background: transparent;
+}
+
+.underline .segment {
+  flex: var(--seg-underline-cell, none);
+  height: auto;
+  min-height: var(--tog-h);
+  padding-inline: 0;
+  padding-block-end: var(--bw-2); /* the label centred above the 2 px bar, not on it */
+  border: 0;
+  font-family: var(--font-text);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--hx-muted-text);
+}
+
+.underline .segment[data-hovered]:not([data-disabled]),
+.underline .segment[data-pressed]:not([data-disabled]) {
+  color: var(--hx-ink);
+}
+
+.underline .segment[data-selected] {
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-ink);
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+}
+
+.underline .segment[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.underline .segment[data-selected][data-focus-visible] {
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-ink), var(--focus-ring-inset);
+}
+
+/* The count: a small chip after the label, ink-filled on the chosen option. */
+.underline .count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--tag-h);
+  height: var(--tag-h);
+  padding-inline: var(--sp-1);
+  border: var(--bw) solid var(--hx-line-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--hx-muted-text);
+}
+
+.underline .segment[data-selected] .count {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-bg);
+}
+
+/* The option's box is already the row's full height: no touch extension. */
+.underline .segment::after {
+  content: none;
+}
+
+/* variant="pricing": the segments' track in sentence case, the text face; each badge an offer chip on its label's line
+   (the ok tag's colours), so the control stays one row high. */
+.pricing .segment {
+  --seg-pad-inline: var(--sp-2); /* tighter than a plain switch: three labels and two chips fit a 1100 px row */
+
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.pricing .segment[data-badge] {
+  flex-direction: row;
+  gap: var(--gap-dot);
+  padding-block: 0;
+}
+
+.pricing .badge {
+  /* The chip's own height: a tag's, but never taller than the option less a 2 px rim each side, so it fits the 32 px
+     toolbar scope's shorter option too. */
+  --seg-badge-h: min(var(--tag-h), calc(var(--tog-h) - 4px));
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--seg-badge-h);
+  padding-inline: var(--gap-dot);
+  border: var(--bw) solid var(--hx-tag-ok-edge);
+  background: var(--hx-tag-ok-bg);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  color: var(--hx-tag-ok-ink);
+}
+
+.pricing .segment[data-selected] .badge {
+  color: var(--hx-tag-ok-ink);
+}
+
+/* A content-fit control's alignment in its box: a caller's box may set it (PlanGrid's bar end puts it at the end). */
+.fitContent {
+  align-items: var(--seg-fit-align, flex-start);
+}
+
+@media (forced-colors: active) {
+  .underline .segment,
+  .underline .segment[data-selected] {
+    forced-color-adjust: none;
+    border: 0;
+    background: canvas;
+    color: canvastext;
+  }
+
+  .underline .segment[data-selected] {
+    box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 canvastext;
+  }
+
+  .underline .segment[data-selected] .label {
+    padding-block: 0;
+  }
+
+  /* A disabled tab (soft or hard) in the system's disabled colour, as every other kit control in forced colours. */
+  .underline .segment[data-disabled] {
+    opacity: 1;
+    color: graytext;
+  }
+
+  .underline .segment[data-disabled] .count {
+    border-color: graytext;
+    color: graytext;
+  }
+
+  .pricing .badge {
+    border-color: canvastext;
+  }
+}

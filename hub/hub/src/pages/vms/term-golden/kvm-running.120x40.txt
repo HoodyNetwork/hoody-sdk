@@ -9,32 +9,32 @@
                        │  │ This computer                                                                            │█
 On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
  Programs              │  │                                                                                          │█
- Schedules             │  │ What this computer can run                                                               │█
+ Schedules             │  │ KVM                                                                                      │█
  Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
  Logs                  │  │ │                                                                                      │ │█
- Tunnels               │  │ │ Run VMs on this computer (KVM)  [□ off]                                              │ │█
+ Tunnels               │  │ │ Run VMs on this computer        [□ off]                                              │ │█
  Notes                 │  │ │ KVM is off, so no VM can                                                             │ │█
  AI                    │  │ │ start. VMs can still be made                                                         │ │█
 ▌VMs                   │  │ │ and changed.                                                                         │ │█
                        │  │ │                                                                                      │ │█
 Account                │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- Plans & Billing       │  │ Server  Bare metal                                                                       │█
- Referrals             │  │                                                                                          │█
- Keys and tokens       │  │ Room for VMs                                                                             │█
- API                   │  │ Memory for VMs          ░░░░░░░░░░            Free disk               410 GB             │█
- Notifications      26 │  │                         0 B of 16 GB in                                                  │█
- Account               │  │                         use                                                              │█
-                       │  │ Largest VM that can     16 GB                                                            │█
- + Rent servers        │  │ start                                                                                    │▀
- Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Support               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ VMs                                                                                      │
-                       │  │/ Search                  State ▾                          17 VMs  ↻ Refresh  View options│
-                       │  │                                                                                          │
-                       │  │  Name             State ↑                    Memory       CPUs                           │
+ Plans & Billing       │  │                                                                                          │█
+ Referrals             │  │ Room for VMs                                                                             │█
+ Keys and tokens       │  │ Server          Bare metal                    Free disk       410 GB                     │█
+ API                   │  │ Memory for VMs  ░░░░░░ 0 B of 16 GB in use                                               │█
+ Notifications      26 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Account               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+                       │  │ VMs                                                                                      │█
+ + Rent servers        │  │/ Search                  State ▾                          17 VMs  ↻ Refresh  View options│█
+ Guide                 │  │                                                                                          │█
+ Support               │  │  Name             State ↑                    Memory       CPUs                           │▀
                        │  │› batch            ● Failed                    32 GB          8                  [Start] ⋯│
                        │  │  import-1         ● Not created                                    [Remove from the list]│
                        │  │  ghost            ● Needs repair               2 GB          2                           │
                        │  │  build            ● Creating                                                             │
                        │  │  cache            ● Starting                   1 GB          1                          ⋯│
+                       │  │  old-api          ● Stopping                   2 GB          2                          ⋯│
+                       │  │  web-1            ● Running                    2 GB          2              [Shut down] ⋯│
+                       │  │  stuck            ● Running                    1 GB          1              [Power off] ⋯│
+                       │  │  db-1             ● Paused                     4 GB          4                 [Resume] ⋯│
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

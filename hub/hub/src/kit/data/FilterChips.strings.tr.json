@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "{{min}} ile {{max}} arası",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "Başlangıç",
+  "range.max": "Bitiş",
+  "range.any": "Fark etmez",
+  "range.apply": "Uygula",
+  "clearAll": "Tümünü temizle"
+}

@@ -1,7 +1,7 @@
 // `?sel=` is the computer's handle, `name.last4` (logic.ts handleOf). A rename changes the name and leaves the
 // link's old name behind (this tab's own rename, one made in another tab, a bookmark). The selection then resolves by
 // the id's last four when exactly one listed computer ends with them, and the page puts the current handle into the
-// URL in place (replace: no new history entry, the other keys kept). Before: the detail drew "no longer here".
+// URL in place (replace: no new history entry, the other keys kept). The detail never draws "no longer here".
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, waitFor } from '@app/testing';
 import { computers } from './fixtures';
@@ -29,6 +29,13 @@ describe('findByHandle: a handle whose name is out of date', () => {
   it('an exact handle wins over a computer that only shares the tail', () => {
     expect(findByHandle([A2, A], 'alpha.a1b2')).toBe(A);
     expect(findByHandle([A, A2], 'gamma.a1b2')).toBe(A2);
+  });
+
+  it('while the list is still being read only an exact handle names a computer (byTail: false)', () => {
+    expect(findByHandle([A, B], 'before-rename.a1b2', { byTail: false })).toBeUndefined();
+    expect(findByHandle([A2, B], 'alpha.a1b2', { byTail: false })).toBeUndefined();
+    expect(findByHandle([A, B], 'alpha.a1b2', { byTail: false })).toBe(A);
+    expect(findByHandle([A, B], 'alpha', { byTail: false })).toBe(A);
   });
 
   it('a tail two listed computers share names neither; a tail that is not four characters names none', () => {

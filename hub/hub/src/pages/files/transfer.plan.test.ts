@@ -84,10 +84,10 @@ describe('placeOf', () => {
 
 describe('copyProved', () => {
   const file = { kind: 'copy', computer: C, path: '/home/ada/notes.txt', dest: '/tmp/notes.txt', dir: false, size: 10, modified: 1000 };
-  it('a file: absent → not applied; same SHA-256 as the source, read now → applied; other bytes → not applied', () => {
-    expect(copyProved(file, [[listing('/tmp', [])]])).toBe('not_applied');
+  it('a file: absent → no verdict (the program names a copy only once complete, and it goes on after a lost answer); same SHA-256 as the source, read now → applied; other bytes → no verdict (the source or the copy may have changed since the copy landed)', () => {
+    expect(copyProved(file, [[listing('/tmp', [])]])).toBeUndefined();
     expect(copyProved(file, [[listing('/tmp', [{ name: 'notes.txt', size: 10 }]), hash('/tmp/notes.txt', H1), hash('/home/ada/notes.txt', H1)]])).toBe('applied');
-    expect(copyProved(file, [[listing('/tmp', [{ name: 'notes.txt', size: 10 }]), hash('/tmp/notes.txt', H2), hash('/home/ada/notes.txt', H1)]])).toBe('not_applied');
+    expect(copyProved(file, [[listing('/tmp', [{ name: 'notes.txt', size: 10 }]), hash('/tmp/notes.txt', H2), hash('/home/ada/notes.txt', H1)]])).toBeUndefined();
   });
   it('proves nothing without the destination folder, or with a hash missing, or from another computer', () => {
     expect(copyProved(file, [[listing('/home/ada', [{ name: 'notes.txt' }])]])).toBeUndefined();
@@ -113,11 +113,12 @@ describe('copyJudge', () => {
   const HASHES = [hash('/srv/app/server.js', H1), hash('/tmp/app/server.js', H1)];
   it('a file copy is copyProved\'s', () => {
     expect(copyJudge(file, [[listing('/tmp', [{ name: 'notes.txt', size: 10 }]), hash('/tmp/notes.txt', H1), hash('/home/ada/notes.txt', H1)]])).toEqual({ verdict: 'applied' });
-    expect(copyJudge(file, [[listing('/tmp', [])]])).toEqual({ verdict: 'not_applied' });
+    expect(copyJudge(file, [[listing('/tmp', [])]])).toEqual({ verdict: undefined });
+    expect(copyJudge(file, [[listing('/tmp', [{ name: 'notes.txt', size: 10 }]), hash('/tmp/notes.txt', H2), hash('/home/ada/notes.txt', H1)]])).toEqual({ verdict: undefined });
   });
-  it('a folder: nothing at the name → not applied; a file there while the source is a folder → not applied', () => {
-    expect(copyJudge(folder, [[listing('/tmp', [])]])).toEqual({ verdict: 'not_applied' });
-    expect(copyJudge(folder, [[listing('/tmp', [{ name: 'app' }]), listing('/srv', [{ name: 'app', dir: true }])]])).toEqual({ verdict: 'not_applied' });
+  it('a folder: nothing at the name yet → no verdict (the copy may still be running: it goes on after a lost answer); a file there while the source is a folder → no verdict either (the copy can still land once that file is gone)', () => {
+    expect(copyJudge(folder, [[listing('/tmp', [])]])).toEqual({ verdict: undefined });
+    expect(copyJudge(folder, [[listing('/tmp', [{ name: 'app' }]), listing('/srv', [{ name: 'app', dir: true }])]])).toEqual({ verdict: undefined });
   });
   it('a file there proves nothing when the source is a file now or not read (the program copied what it found)', () => {
     expect(copyJudge(folder, [[listing('/tmp', [{ name: 'app' }]), listing('/srv', [{ name: 'app' }])]])).toEqual({ verdict: undefined });
@@ -170,8 +171,8 @@ describe('moveProved', () => {
   it('applied: the destination holds the approved version and the source is empty', () => {
     expect(moveProved(id, [[from(false), to(true)]])).toBe('applied');
   });
-  it('not applied: the source holds the approved version and the destination is empty', () => {
-    expect(moveProved(id, [[from(true), to(false)]])).toBe('not_applied');
+  it('the source still holding the approved version and the destination empty is no verdict: the move may still be waiting on the computer', () => {
+    expect(moveProved(id, [[from(true), to(false)]])).toBeUndefined();
   });
   it('anything else proves nothing: both, neither, another version, a folder missing', () => {
     expect(moveProved(id, [[from(true), to(true)]])).toBeUndefined();

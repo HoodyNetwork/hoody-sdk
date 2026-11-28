@@ -1,7 +1,7 @@
 // The state machine shared by "New key" and "Copy with a new secret": send once, then show the secret once,
 // or say plainly that the outcome is unknown.
 //
-// Rules (C9): the sends go out once and are never repeated; an unknown outcome reads the list back and never
+// Rules: the sends go out once and are never repeated; an unknown outcome reads the list back and never
 // attributes a new key to this send ("a key of this name appeared", never "your key"); the secret lives only
 // in a HeldSecret, dropped when the drawer closes, the realm changes or the page unmounts.
 import {
@@ -53,6 +53,8 @@ export type Phase =
       settled?: boolean;
       /** The core attempt (its id) this phase shows: Dismiss and Check act only while it is still the one held. */
       hold?: string;
+      /** That attempt's meta version as this phase shows it (0 at admission): what the warned Dismiss frees it at. */
+      holdVersion?: number;
     }
   | {
       kind: "nosecret";
@@ -91,8 +93,10 @@ export interface MintFlow {
   check(): Promise<void>;
   /** The person's warned Dismiss ("a key may have been made") of the phase it was shown (`shown`, taken when the
    *  warning opened): forgets that send only and shows the form. Refused while the request is still out; when a
-   *  later send holds the operation, nothing is freed, the later one is shown and the person is told (false). */
-  dismiss(shown: Phase): boolean;
+   *  later send holds the operation, nothing is freed, the later one is shown and the person is told (false).
+   *  The hold goes only when core says so (free('dismissed') answered 'freed'): a removal it refused or could not
+   *  store leaves the phase as shown, the person is told, and it answers false. */
+  dismiss(shown: Phase): Promise<boolean>;
   /** Delete the key that was made without its secret, then back to the form. */
   deleteMade(): Promise<void>;
   /** After a delete that may have gone through: read the list back; only a complete read without the key settles
@@ -183,6 +187,7 @@ const pendingOf = (h: HeldAttempt): Phase => ({
   failed: false,
   checked: false,
   hold: h.id,
+  holdVersion: h.metaVersion,
 });
 
 /**
@@ -415,6 +420,7 @@ export function useMintFlow(
           failed: !after,
           checked: false,
           hold: hold.id,
+          holdVersion: 0,
         });
         return undefined;
       }
@@ -479,14 +485,17 @@ export function useMintFlow(
       failed: !after,
       checked: !!after,
       hold: now.id,
+      holdVersion: now.metaVersion,
       ...(proved ? { settled: true } : {}),
     });
     if (after) onChanged();
   }, [cat, onChanged, op, read, setPhase]);
 
+  const dismissing = useRef(false);
   const dismiss = useCallback(
-    (shown: Phase): boolean => {
+    async (shown: Phase): Promise<boolean> => {
       const p = phaseRef.current;
+      if (dismissing.current) return false;
       if (shown.kind !== "pending" || shown.settled) return false;
       if (p.kind !== "pending" || p.reading) return false;
       const h = heldFor(op);
@@ -497,7 +506,31 @@ export function useMintFlow(
         setPhase(pendingOf(h));
         return false;
       }
-      if (h) attemptFor(h.id, BY)?.dismiss(true);
+      if (h) {
+        // Core's judged free of the hold shown, at the meta version it was shown with. Anything but 'freed' (its
+        // request still out, a record that moved since, another account, a removal storage refused) leaves it held
+        // and shown.
+        const handle = attemptFor(h.id, BY);
+        let out: "freed" | "refused" | "unresolved";
+        if (handle) {
+          dismissing.current = true;
+          out = await handle.free("dismissed", { metaVersion: shown.holdVersion ?? 0 }).catch(() => "unresolved" as const);
+          dismissing.current = false;
+        } else out = heldFor(op)?.id === h.id ? "refused" : "freed";
+        if (out !== "freed") {
+          mintNotSettled();
+          return false;
+        }
+        if (!mounted.current) return true;
+        // Another send took the operation while core answered: it is shown, not the form.
+        const q = phaseRef.current;
+        if (q.kind !== "pending" || q.hold !== shown.hold) return true;
+        const later = heldFor(op);
+        if (later) {
+          setPhase(pendingOf(later));
+          return true;
+        }
+      }
       setBanner(null);
       setPhase({ kind: "form" });
       return true;
@@ -583,7 +616,7 @@ export function useMintFlow(
       if (shown.kind !== "nosecret" || !shown.unsure || shown.away) return;
       if (p.kind !== "nosecret" || !p.unsure || p.reading || p.away) return;
       // Only the delete the warning was opened for: a later delete of the key stays held.
-      const away = await settleChange.remove({ id: shown.key.id }, shown.hold);
+      const away = await settleChange.dismiss.remove({ id: shown.key.id }, shown.hold);
       if (away === NOT_SETTLED) {
         notSettled(nameOf(shown.key));
         return;

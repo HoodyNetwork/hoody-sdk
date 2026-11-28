@@ -15,22 +15,22 @@ On atlas ▾             │  │ Encryption     Not marked as encrypted        
  Tunnels               │  │ │ Protect with a password         [Encrypt…]                                            │ │
  Notes                 │  │ │ No encryption is recorded for                                                         │ │
  AI                    │  │ │ this entry. To protect this                                                           │ │
- VMs                   │  │ │ value with a password, use                                                            │ │
-                       │  │ │ Replace value and tick Encrypt                                                        │ │
-Account                │  │ │ with a password.                                                                      │ │
- Plans & Billing       │  │ │                                                                                       │ │
- Referrals             │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Keys and tokens       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- API                   │
- Notifications      26 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Account               │  │ Value                                                                                     │
-                       │  │ Value    Formatted  ‹ Raw ›                                                               │
- + Rent servers        │  │ │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}                   │
- Guide                 │  │   [Hide value] [Copy value]                                                               │
- Support               │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                   │
-                       │  │                                                                                           │
+ VMs                   │  │ │ value with a password, press                                                          │ │
+                       │  │ │ Encrypt.                                                                              │ │
+Account                │  │ │                                                                                       │ │
+ Plans & Billing       │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
+ Referrals             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Keys and tokens       │
+ API                   │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Notifications      26 │  │ Value                                                                                     │
+ Account               │  │ Value    Formatted  ‹ Raw ›                                                               │
+                       │  │ │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}                   │
+ + Rent servers        │  │   [Hide value] [Copy value]                                                               │
+ Guide                 │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                   │
+ Support               │  │                                                                                           │
                        │  │ ▸ How is the value read, and what about encrypted values?                                 │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
                        │
                        │
                        │

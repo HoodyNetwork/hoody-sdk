@@ -210,7 +210,9 @@ export interface Taken {
   expires: unknown;
 }
 
-/** The token, then the metadata kept: an id that could be (or hold) a token is no id, so no URL ever carries it. */
+/** The token, then the metadata kept: only a key id as the API writes it (24 lowercase hex, SHARE_RE) is an id. Any
+ *  other (one that could be or hold a token, a blank, a malformed one) is none: a share known only by such an id could
+ *  be concluded gone from a complete list that cannot hold it, so it stays known by its alias instead. */
 export function take(raw: unknown): Taken {
   const root =
     raw && typeof raw === "object" ? (raw as { data?: unknown }) : {};
@@ -223,7 +225,7 @@ export function take(raw: unknown): Taken {
   const id = d.id;
   return {
     token: tok && TOKEN_RE.test(tok) ? tok : null,
-    id: typeof id === "string" && id && !id.includes("hdy_") ? id : null,
+    id: typeof id === "string" && SHARE_RE.test(id) ? id : null,
     expires: d.expires_at,
   };
 }
@@ -243,6 +245,8 @@ export interface LedgerEntry {
   id: string | null;
   /** Core's hold of this create (holdAttempt): while it is out or unknown, every tab sees it and none sends again. */
   hold?: string;
+  /** That hold's meta version when this ledger first showed it (0 at admission): what a warned Dismiss frees it at. */
+  holdVersion?: number;
   /** Known only from core's hold (another tab sent it, or this one before a reload). */
   adopted?: true;
 }
@@ -348,20 +352,43 @@ export function unknownAliases(ledger: readonly LedgerEntry[]): string[] {
  *  opened) are forgotten, so Create is offered again; one may still have been made (it is listed under Shared like
  *  any live share, where it can be stopped). A create that became unresolved after the warning opened is never
  *  ended by it. True when every shown create was still unresolved and has been ended; false when one moved meanwhile
- *  (settled, or freed by another tab), and the person is told so. */
-export function dismissUnknown(
+ *  (settled, or freed by another tab), or core did not let its hold go (free('dismissed') answered anything but
+ *  'freed': its request is still out, the stored record moved, another account, or storage refused the removal): that
+ *  create stays unresolved and shown, and the person is told so. */
+export async function dismissUnknown(
   ledger: LedgerEntry[],
   shown: readonly string[],
-): boolean {
+): Promise<boolean> {
   const asked = new Set(shown);
   const ended = new Set<string>();
-  for (const x of ledger) {
-    if (x.state !== "unknown" || !asked.has(x.alias)) continue;
-    if (x.hold) attemptFor(x.hold, SHARE_BY)?.dismiss(true);
-    x.state = "none";
-    ended.add(x.alias);
+  for (const x of ledger.filter((e) => e.state === "unknown" && asked.has(e.alias))) {
+    if (x.hold && !(await freeShareHold(x.hold, x.holdVersion ?? 0))) {
+      // Core kept the hold. The ledger's sync may have read it as gone while its removal was queued (hidden then).
+      if (x.state === "none") x.state = "unknown";
+      continue;
+    }
+    // While core answered, the ledger's own sync may already have seen the hold go (it reads "none" then). Any other
+    // state (settled, or taken up again) is no longer this warning's to end.
+    if (x.state === "unknown") x.state = "none";
+    if (x.state === "none") ended.add(x.alias);
   }
   return [...asked].every((a) => ended.has(a));
+}
+
+/** Core's judged free of one share create's hold at the meta version the ledger showed it with. True: freed, or no
+ *  record of it is left; a record that moved since, a request still out, another account or a removal storage refused
+ *  is false. */
+async function freeShareHold(hold: string, metaVersion: number): Promise<boolean> {
+  let stored: ReturnType<typeof heldAttempts>[number] | undefined;
+  try {
+    stored = heldAttempts().find((h) => h.id === hold && h.by === SHARE_BY);
+  } catch {
+    return false;
+  }
+  if (!stored) return true;
+  const handle = attemptFor(hold, SHARE_BY);
+  if (!handle) return false;
+  return (await handle.free("dismissed", { metaVersion }).catch(() => "unresolved" as const)) === "freed";
 }
 
 /**
@@ -386,6 +413,7 @@ function syncHolds(ledger: LedgerEntry[], realm: string): void {
         state: h.inFlight ? "out" : "unknown",
         id: null,
         hold: h.id,
+        holdVersion: h.metaVersion,
         adopted: true,
       });
     else if (x.adopted && (x.state === "out" || x.state === "unknown"))
@@ -484,13 +512,13 @@ export interface OfferedRight {
 
 /**
  * Every share can see this realm's computers and projects; shown ticked and locked. Both are the sign-in minimum:
- * the API's token sign-in page refuses a key without them (public/auth/token-login.js MIN_LEAVES) and a
+ * the API's token sign-in page refuses a key without them and a
  * session without them is invalid (core/token.ts minimumHeld), so a share without either could never be opened.
  */
 export const SHARE_BASE: readonly string[] = Object.freeze(["computers.read", "projects.read"]);
 const BASE_AREA: Readonly<Record<string, ShareArea>> = Object.freeze({ "computers.read": "computers", "projects.read": "projects" });
-/** Until the API change that keeps a realm-limited key to its own projects is in place,
- *  projects.read also shows account-wide invitations and members. */
+/** The base project right carries the "account" tag in the list a person sees:
+ *  it covers account-wide invitations and members. */
 const BASE_TAGS: Readonly<Record<string, readonly ShareTag[]>> = Object.freeze({ "projects.read": Object.freeze(["account"] as ShareTag[]) });
 
 const offer = (area: ShareArea, right: string, needs: string[] = [], tags: ShareTag[] = []): OfferedRight =>
@@ -528,13 +556,13 @@ export const SHARE_OFFER: readonly OfferedRight[] = Object.freeze([
   offer("network", "resources.bot_urls", [], ["outlast"]),
 ]);
 
-export type NeverReason = "staff" | "keys" | "history" | "account" | "realms" | "members" | "money";
+export type NeverReason = "keys" | "history" | "account" | "realms" | "members" | "money";
 
 /** What no share holds: a right here, or anything under it. */
 export const SHARE_NEVER: readonly { right: string; reason: NeverReason }[] = Object.freeze(
   (
     [
-      ["admin", "staff"],
+      ["admin", "account"],
       ["resources.create_tokens", "keys"],
       ["resources.vault", "keys"],
       ["vault_access", "keys"],
@@ -795,11 +823,20 @@ export function cantList(effective: readonly string[]): CantLine[] {
   return out;
 }
 
+/** An address allowlist as the server checks it (the exact entry "*" lets every address in), for
+ *  display and editing: a list holding "*" lets every address in, whatever else it lists, so it reads as none
+ *  (anywhere); otherwise its non-empty string entries, as stored (" * " is not the wildcard, and is not trimmed into
+ *  one). The one reading of the wildcard for the inspector, the share editors and the proofs (addressSet). */
+export function effectiveIps(list: unknown): string[] {
+  const l = (Array.isArray(list) ? list : []).filter((x): x is string => typeof x === "string" && x.trim() !== "");
+  return l.includes("*") ? [] : l;
+}
+
 /** A replacement share's starting form (Change what they can do): the old share's offered rights, its end while
  *  that end is still one a share may have, its addresses and who it is for. */
 export function replaceStart(r: RawToken, now = Date.now()): { ticked: string[]; at: number | null; ips: string; who: string } {
   const end = typeof r.expires_at === "string" ? wholeSeconds(Date.parse(r.expires_at)) : NaN;
-  const ips = Array.isArray(r.ip_whitelist) ? r.ip_whitelist.filter((x) => typeof x === "string" && x !== "*") : [];
+  const ips = effectiveIps(r.ip_whitelist);
   return {
     ticked: heldOffered(r) ?? [],
     at: Number.isFinite(end) && endProblem(end, now) === null ? end : null,
@@ -815,13 +852,24 @@ export function rightsDiff(before: readonly string[], after: readonly string[]):
   return { added: inOrder(new Set(after.filter((r) => !b.has(r)))), removed: inOrder(new Set(before.filter((r) => !a.has(r)))) };
 }
 
-/** Two address lists as the server checks them: a bare address is its /32, and "*" or none lets every address in. */
+/** An address list as the server checks it, as a comparable set: [] is
+ *  anywhere (an empty list, or one holding the exact entry "*"); a bare IPv4 address is the /32 range the server stores
+ *  it as. Every other entry counts as stored, a blank one included: [" "] is a non-empty list that lets no address in,
+ *  never anywhere. null: the list holds an entry that is not text, so what the server lets in is unknown. Unlike
+ *  effectiveIps (display), nothing is dropped. */
+export function addressSet(list: unknown): string[] | null {
+  const l: unknown[] = Array.isArray(list) ? list : [];
+  if (!l.every((x) => typeof x === "string")) return null;
+  const s = l as string[];
+  if (s.includes("*")) return [];
+  return [...new Set(s.map((v) => (v.trim() === "" || v.includes("/") ? v : `${v}/32`)))].sort();
+}
+
+/** True only when both lists are known and let in the same addresses: an unknown stored list never suppresses a change. */
 function sameAddresses(a: unknown, b: readonly string[]): boolean {
-  const norm = (x: unknown) => {
-    const l = (Array.isArray(x) ? x : []).map((v) => String(v).trim()).filter(Boolean);
-    return l.includes("*") ? [] : [...new Set(l.map((v) => (v.includes("/") ? v : `${v}/32`)))].sort();
-  };
-  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+  const x = addressSet(a);
+  const y = addressSet(b);
+  return x !== null && y !== null && JSON.stringify(x) === JSON.stringify(y);
 }
 
 export type ShareField = "who" | "ends" | "ips";
@@ -860,4 +908,25 @@ export function shareFieldEditBody(
   const list = parseAllowlist(ips).entries;
   const sent = list.length ? list : ["*"];
   return sameAddresses(before.ip_whitelist, sent) ? null : { ip_whitelist: sent };
+}
+
+/**
+ * The Shared tab's rows after a hold sync: what core still holds replaces what was synced before. A send on its way
+ * stays, and a held one keeps what its last Check said while it is still that send (same hold, same away). A sync made
+ * stale by a later change never gets here (the tab drops it on core's change version). The same entries return the
+ * same object.
+ */
+export function mergeHeldOps<O extends { kind: string; hold?: string; away?: unknown }>(
+  o: Record<string, O>,
+  found: Record<string, O>,
+): Record<string, O> {
+  const next: Record<string, O> = {};
+  for (const [id, v] of Object.entries(o)) if (v.kind === "busy") next[id] = v;
+  for (const [id, v] of Object.entries(found)) {
+    const was = o[id];
+    if (next[id]) continue;
+    next[id] = was?.kind === "unknown" && was.hold === v.hold && !was.away === !v.away ? was : v;
+  }
+  const same = Object.keys(next).length === Object.keys(o).length && Object.entries(next).every(([k, v]) => o[k] === v);
+  return same ? o : next;
 }

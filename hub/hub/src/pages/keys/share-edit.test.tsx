@@ -12,6 +12,7 @@ import { ATTEMPT_PREFIX, readChanges, writeChanges } from "@core/change-store";
 import { REALM_A, REALM_B, createBodies, managedShare, sharedServer, shares } from "./fixtures";
 import { defineMutation } from "@core";
 import { routes } from "./routes";
+import { useRemoveKey } from "./data";
 import { resetLedgers, settle } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -227,6 +228,113 @@ describe("Shared tab: Stop waits for an edit of the share", () => {
     await act(async () => release());
   }, 40000);
 
+  it("pressed again once the edit is answered: the first attempt's reason is gone while this one is out", async () => {
+    sharedServer.reset([robin()]);
+    let release = () => {};
+    sharedServer.beforeWrite = () => new Promise<void>((r) => (release = r));
+    await openShared();
+    await saveWho("Sam");
+    await waitFor(() => expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]));
+    await userEvent.keyboard("{Escape}");
+    const dlg = await stopFrom("Robin");
+    expect(await within(dlg).findByText(strings["out.refused.KEY_SENDING"])).toBeInTheDocument();
+    await act(async () => release());
+    // The stop goes out this time; its write is held, so the dialog is mid-send when it is read.
+    let releaseStop = () => {};
+    sharedServer.beforeWrite = () => new Promise<void>((r) => (releaseStop = r));
+    await waitFor(async () => {
+      await userEvent.click(within(dlg).getByRole("button", { name: strings["share.stopGo"] }));
+      expect(sharedServer.sent.map((x) => x.kind)).toContain("remove");
+    }, { timeout: 10000 });
+    expect(within(dlg).queryByText(strings["out.refused.KEY_SENDING"])).toBeNull();
+    await act(async () => releaseStop());
+  }, 40000);
+
+  it("pressed again and refused for another reason: the dialog says the second attempt's own reason", async () => {
+    sharedServer.reset([robin()]);
+    // The edit's answer will be lost ("may have gone through"), so the second Stop is refused for that, not for sending.
+    sharedServer.update = "lost";
+    let release = () => {};
+    sharedServer.beforeWrite = () => new Promise<void>((r) => (release = r));
+    await openShared();
+    await saveWho("Sam");
+    await waitFor(() => expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]));
+    await userEvent.keyboard("{Escape}");
+    const dlg = await stopFrom("Robin");
+    expect(await within(dlg).findByText(strings["out.refused.KEY_SENDING"])).toBeInTheDocument();
+    await act(async () => release());
+    await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await userEvent.click(within(dlg).getByRole("button", { name: strings["share.stopGo"] }));
+    expect(await within(dlg).findByText(strings["out.refused.KEY_BUSY"])).toBeInTheDocument();
+    expect(within(notSentSlot(dlg)).getByRole("alert")).toHaveTextContent(strings["out.refused.KEY_BUSY"]);
+    expect(within(dlg).queryByText(strings["out.refused.KEY_SENDING"])).toBeNull();
+    expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]);
+  }, 40000);
+
+  // The second press passes the synchronous guard and reaches stop(); the reason the
+  // dialog then shows is the one stop() returned, never the first attempt's.
+  it("pressed again, sent and refused by the server: the dialog shows that answer, not the first attempt's reason", async () => {
+    sharedServer.reset([robin()]);
+    let release = () => {};
+    sharedServer.beforeWrite = () => new Promise<void>((r) => (release = r));
+    await openShared();
+    await saveWho("Sam");
+    await waitFor(() => expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]));
+    await userEvent.keyboard("{Escape}");
+    const dlg = await stopFrom("Robin");
+    expect(await within(dlg).findByText(strings["out.refused.KEY_SENDING"])).toBeInTheDocument();
+    sharedServer.remove = "otp";
+    await act(async () => release());
+    sharedServer.beforeWrite = null;
+    await waitFor(async () => {
+      await userEvent.click(within(dlg).getByRole("button", { name: strings["share.stopGo"] }));
+      expect(sharedServer.sent.map((x) => x.kind)).toContain("remove");
+    }, { timeout: 10000 });
+    // The sign-in code the server asked for: this attempt's own answer.
+    await waitFor(() => expect(otpState().open).toBe(true));
+    act(() => cancelOtp());
+    await waitFor(() => expect(within(dlg).getByRole("button", { name: strings["share.stopGo"] })).toBeEnabled());
+    expect(within(dlg).queryByText(strings["out.refused.KEY_SENDING"])).toBeNull();
+    expect(sharedServer.rows).toHaveLength(1);
+  }, 40000);
+
+  // The returned not_sent-with-code branch of doStop (SharedTab.tsx: `else setStopping({ … said: outcomeText(t, r, …) })`):
+  // reached when a remove of the same share is on its way from elsewhere on this page (the Keys tab's Delete: the same
+  // change, so core refuses this press, BUSY) after the tab's own synchronous guard passed.
+  it("pressed again and refused by core with a code: the dialog says that returned reason, not the first one", async () => {
+    sharedServer.reset([robin()]);
+    let release = () => {};
+    sharedServer.beforeWrite = () => new Promise<void>((r) => (release = r));
+    await openShared();
+    await saveWho("Sam");
+    await waitFor(() => expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]));
+    await userEvent.keyboard("{Escape}");
+    const dlg = await stopFrom("Robin");
+    expect(await within(dlg).findByText(strings["out.refused.KEY_SENDING"])).toBeInTheDocument();
+    await act(async () => release());
+    // Meanwhile the same share's remove goes out from elsewhere on this page and is still on its way.
+    let releaseRemove = () => {};
+    sharedServer.beforeWrite = () => new Promise<void>((r) => (releaseRemove = r));
+    const id = (sharedServer.rows[0] as { id: string }).id;
+    let other: Promise<unknown> = Promise.resolve();
+    act(() => {
+      other = useRemoveKey()({ id });
+    });
+    await waitFor(() => expect(sharedServer.sent.filter((x) => x.kind === "remove")).toHaveLength(1));
+    await userEvent.click(within(dlg).getByRole("button", { name: strings["share.stopGo"] }));
+    const said = strings["out.refused.other"].replace("{{what}}", strings["share.nameOf"].replace("{{realm}}", "Personal"));
+    expect(await within(dlg).findByText(said)).toBeInTheDocument();
+    expect(within(notSentSlot(dlg)).getByRole("alert")).toHaveTextContent(said);
+    expect(within(dlg).queryByText(strings["out.refused.KEY_SENDING"])).toBeNull();
+    // Core refused it: no second remove went out.
+    expect(sharedServer.sent.filter((x) => x.kind === "remove")).toHaveLength(1);
+    sharedServer.beforeWrite = null;
+    await act(async () => {
+      releaseRemove();
+      await other;
+    });
+  }, 40000);
+
   it("Stop while an edit of the share may have gone through sends nothing and says why", async () => {
     sharedServer.reset([robin()]);
     sharedServer.update = "lost";
@@ -363,6 +471,15 @@ describe("Shared tab: Edit details", () => {
   it("an edit answered 404 says the share has ended", async () => {
     sharedServer.reset([robin()]);
     sharedServer.update = "gone";
+    await openShared();
+    const d = await openEdit("Robin");
+    await saveIn(await typeWho(d, "Sam"));
+    expect(await within(d).findByText(strings["share.editEnded"])).toBeInTheDocument();
+  }, 30000);
+
+  it("an edit answered 404 TOKEN_NOT_FOUND (the spec's code) says the share has ended too", async () => {
+    sharedServer.reset([robin()]);
+    sharedServer.update = "goneToken";
     await openShared();
     const d = await openEdit("Robin");
     await saveIn(await typeWho(d, "Sam"));

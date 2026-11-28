@@ -58,7 +58,7 @@ describe('FakeOptions.seed', () => {
     await w.flush(3000);
     const bs = C.blocks(eng.getSnapshot().conv, 0);
     expect(bs.filter((b: any) => b.k === 'user').map((b: any) => b.msg.text)).toEqual(['Plan the backup job', 'Run it once now']);
-    // The second turn's steps: a failed one and one of unknown outcome (C9). The turn's own failed line (proved by the agent's turn
+    // The second turn's steps: a failed one and one of unknown outcome. The turn's own failed line (proved by the agent's turn
     // list on a cold open) is pinned in engine.coldfail.test.ts.
     const trails = bs.filter((b: any) => b.k === 'trail') as any[];
     expect(trails).toHaveLength(2);

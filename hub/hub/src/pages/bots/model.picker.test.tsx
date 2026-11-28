@@ -32,7 +32,7 @@ const R_MAIN = 'a1b2c3d4e5f60718293a4b5c';
 // Scout holds an explicit model (Chief holds none, so the Agent's default would be no change for it).
 const SCOUT = `c-cinder~${R_MAIN}~scout`;
 
-const W = vi.hoisted(() => ({ catalogueFails: false, hold: false, sent: [] as { model: unknown; route: string; revision?: unknown }[], readOn: [] as string[] }));
+const W = vi.hoisted(() => ({ catalogueFails: false, hold: false, failSave: false, sent: [] as { model: unknown; route: string; revision?: unknown }[], readOn: [] as string[] }));
 
 // The computer's answers as the kit catalogue reads them (providers, models, ready models).
 const BODIES = {
@@ -88,7 +88,8 @@ vi.mock('@app/fixtures', async (orig) => {
             if (key === 'createBot' && v && 'model' in v) W.sent.push({ model: v.model, route: 'POST /bots' });
             if (key === 'saveSettings' && v?.patch && 'model' in v.patch) W.sent.push({ model: v.patch.model, route: 'PATCH /bots/:id', revision: v.revision });
           };
-          return { ...mu, mutateAsync: (vars: V, o?: unknown) => { note(vars); return (mu.mutateAsync as (a: V, b?: unknown) => Promise<unknown>)(vars, o); } } as typeof mu;
+          // failSave: a Settings save is refused (a definite failure: nothing changed).
+          return { ...mu, mutateAsync: (vars: V, o?: unknown) => { note(vars); if (key === 'saveSettings' && W.failSave) return Promise.resolve({ outcome: 'failed', code: 'bad_request' }); return (mu.mutateAsync as (a: V, b?: unknown) => Promise<unknown>)(vars, o); } } as typeof mu;
         },
       };
     },
@@ -98,6 +99,7 @@ vi.mock('@app/fixtures', async (orig) => {
 beforeEach(() => {
   W.catalogueFails = false;
   W.hold = false;
+  W.failSave = false;
   W.sent = [];
   W.readOn = [];
   handoff.removeHandoff('c-atlas'); // a trip left by an earlier case (only this account's entry)
@@ -351,6 +353,19 @@ describe('Bot Settings > Model on the kit chooser', () => {
     await waitFor(() => expect(W.sent.filter((s) => s.route.startsWith('PATCH'))).toHaveLength(1));
     expect(W.sent.find((s) => s.route.startsWith('PATCH'))?.model).toBe('acme/model-1');
     expect(await screen.findByText("Saved. We can't tell yet if it runs on cinder.")).toBeInTheDocument();
+  });
+
+  it('a refused pick goes back to the model the Bot holds, so picking it again sends again', async () => {
+    W.failSave = true;
+    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
+    await settled(document.body);
+    const patches = () => W.sent.filter((s) => s.route.startsWith('PATCH'));
+    await userEvent.click(screen.getByRole('option', { name: new RegExp(MC.inherit) }));
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole('option', { name: new RegExp(MC.inherit) }).getAttribute('aria-selected')).not.toBe('true'));
+    W.failSave = false;
+    await userEvent.click(screen.getByRole('option', { name: new RegExp(MC.inherit) }));
+    await waitFor(() => expect(patches()).toHaveLength(2));
   });
 
   it("offers the Agent's default, and picking it saves model ''", async () => {

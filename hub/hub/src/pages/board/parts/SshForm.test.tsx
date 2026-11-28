@@ -52,6 +52,33 @@ describe('SshForm: the computer', () => {
     expect(props.onPick).not.toHaveBeenCalled();
   });
 
+  it('a link whose handle two listed computers share (one stopped) selects neither: nothing runs from a guess', async () => {
+    const user = userEvent.setup();
+    // Recreated under the same name: the same handle (name and last four of the id), one running, one stopped.
+    const twin = pc('c0000000000000000001b002', 'beta', 'stopped');
+    render(<SshForm computers={[alpha, beta, twin]} prefill={{ computer: handleOf(beta), host: 'db.example.com', user: 'ops' }} {...props} />);
+    expect(handleOf(twin)).toBe(handleOf(beta));
+    expect(picked()).not.toMatch(/alpha|beta/);
+    expect(screen.getByText(GONE)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(props.onPick).not.toHaveBeenCalled();
+  });
+
+  it('a link from a partial list selects none, even with one running match: its twin may be further down', async () => {
+    const user = userEvent.setup();
+    const v = render(<SshForm computers={[alpha, beta]} complete={false} prefill={{ computer: handleOf(beta), host: 'db.example.com', user: 'ops' }} {...props} />);
+    expect(picked()).not.toMatch(/alpha|beta/);
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(props.onPick).not.toHaveBeenCalled();
+    // The person may still pick it themselves.
+    await pick(user, 'beta');
+    expect(picked()).toContain('beta');
+    // The whole list, with that handle unique, selects it from the link.
+    v.unmount();
+    render(<SshForm computers={[alpha, beta]} prefill={{ computer: handleOf(beta), host: 'db.example.com', user: 'ops' }} {...props} />);
+    expect(picked()).toContain('beta');
+  });
+
   it('a computer the person picked that stops is not replaced by another', async () => {
     const user = userEvent.setup();
     const v = render(<SshForm computers={[alpha, beta]} {...props} />);

@@ -8,6 +8,7 @@
 import '../netns-required'; // refuses outside the OS boundary; compiled into the --compile proof, so no re-run
 import fs from 'node:fs';
 import { fakeClient, type FakeCall, type FakeMode } from './measure';
+import { freezeClock } from '../clock';
 
 const [bundle, page, route, resultFile, stopFile, modeArg] = process.argv.slice(2);
 const demo = modeArg === 'demo';
@@ -16,6 +17,10 @@ if (!bundle || !page || !route || !resultFile || !stopFile) {
   process.stderr.write('usage: ship-run.ts <bundle.js> <page> <path> <result.json> <stop file>\n');
   process.exit(2);
 }
+// The golden modes are drawn at the fixture instant (clock.ts GOLDEN_NOW, a morning in UTC): Home greets by the hour,
+// so on the real clock its two ship goldens match only during the hours whose greeting is the fixture's, and fail
+// for the rest of the day. The demo mount keeps the real clock: its checks are words, not frames.
+if (!demo) freezeClock();
 const calls: FakeCall[] = [];
 const ac = new AbortController();
 const stdin = process.stdin;

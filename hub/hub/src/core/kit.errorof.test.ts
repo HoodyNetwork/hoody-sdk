@@ -127,3 +127,34 @@ describe('errorOf through sendFile (upload.ts): never promoted', () => {
     }
   });
 });
+
+describe('the edge\'s errorCode and X-Hoody-Error-Code never move a write outcome (the code is the body\'s code, else error)', () => {
+  const copy = defineRoute({ method: 'POST', path: '/things/:id', scope: 'agent', body: ['x'], unknownCodes: ['COPY_INCOMPLETE'], refuses: ['revision_conflict'] });
+  const send = () => outcome(api(copy, { params: { id: 'a' }, body: { x: 1 } }));
+  it('a 409 a route lists as under way stays pending whatever errorCode or the header say', async () => {
+    boot({ realm: R1 });
+    for (const reply of [
+      { status: 409, body: { error: 'COPY_INCOMPLETE' }, headers: { 'x-hoody-error-code': 'DESTINATION_EXISTS' } },
+      { status: 409, body: { error: 'COPY_INCOMPLETE', errorCode: 'DESTINATION_EXISTS' } },
+      { status: 409, body: { code: 'COPY_INCOMPLETE', errorCode: 'DESTINATION_EXISTS' }, headers: { 'x-hoody-error-code': 'DESTINATION_EXISTS' } },
+    ]) {
+      onFetch(() => reply);
+      const e = (await send()) as HubError;
+      expect({ reply: JSON.stringify(reply), kind: e.kind, code: e.code, notApplied: e.notApplied })
+        .toEqual({ reply: JSON.stringify(reply), kind: 'pending', code: 'COPY_INCOMPLETE', notApplied: undefined });
+    }
+  });
+  it('a code named only in errorCode or the header is neither under way nor a listed refusal', async () => {
+    boot({ realm: R1 });
+    for (const reply of [
+      { status: 409, body: { error: 'Something went wrong.', errorCode: 'COPY_INCOMPLETE' } },
+      { status: 409, body: { error: 'Something went wrong.' }, headers: { 'x-hoody-error-code': 'revision_conflict' } },
+      { status: 409, body: { code: '', error: 'revision_conflict' } },
+    ]) {
+      onFetch(() => reply);
+      const e = (await send()) as HubError;
+      expect({ reply: JSON.stringify(reply), pending: e.kind === 'pending', notApplied: e.notApplied })
+        .toEqual({ reply: JSON.stringify(reply), pending: false, notApplied: undefined });
+    }
+  });
+});

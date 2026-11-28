@@ -9,7 +9,7 @@ import { LinkCard } from './LinkCard';
 const table = strings as Record<string, string>;
 const t = ((k: string, o?: Record<string, unknown>) => (table[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(o?.[x] ?? ''))) as never;
 
-const LINK = 'https://hoody.example/auth/signup?ref=ALPHA7';
+const LINK = 'https://cloud.example/auth/signup?ref=ALPHA7';
 const me = (codes: Me['codes']): Me => ({
   eligible: true,
   enrolled: true,
@@ -71,6 +71,11 @@ export default scenarios('LinkCard', LinkCard, {
       props: { t, copy: true, noCustom: false, me: me([{ code: 'ALPHA7', kind: 'random', state: 'blocked', link: null }]) },
       steps: [],
       expect: { nodes: [{ target: { role: 'heading', name: 'Your links' } }, { target: { text: 'ALPHA7' } }, { target: { role: 'link', name: /^Media kit/ }, absent: true }, { target: { text: 'Share material' }, absent: true }] },
+    },    {
+      name: 'no codes of your own can be made: Your own codes still shows, with the plain unavailable line',
+      props: { t, copy: true, noCustom: true, me: me([{ code: 'ALPHA7', kind: 'random', state: 'active', link: LINK }]) },
+      steps: [],
+      expect: { nodes: [{ target: { role: 'heading', name: 'Your own codes' } }, { target: { text: 'No more codes of your own can be made now.' } }] },
     },
   ],
 });

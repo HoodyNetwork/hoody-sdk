@@ -1,6 +1,6 @@
 // child-group.ts: the gate runners' children, each in a process group of its own, stopped with the runner.
-// A signal to check.ts (SIGTERM from a caller stopping it, SIGINT, SIGHUP) used to leave its children running: a
-// spawnSync child never saw it and the runner could not act while blocked. Now:
+// A signal to check.ts (SIGTERM from a caller stopping it, SIGINT, SIGHUP) stops its children too (a spawnSync child
+// would never see it, and a blocked runner could not act):
 //   - every child starts detached (its own process group, pgid = pid), so the group holds it and everything it starts
 //     without detaching (goldens.ts --page workers, scenario mutants, bun test processes);
 //   - installGroupReaper(): on SIGTERM / SIGINT / SIGHUP the runner sends the same signal to every live group, waits

@@ -392,7 +392,7 @@ describe('purchase machine', () => {
     spy.mockRestore();
     expect(calls).toHaveLength(0);
   });
-  it('C9: reserve outcome unknown: one advisory read, then it stays unknown and nothing is sent again', async () => {
+  it('reserve outcome unknown: one advisory read, then it stays unknown and nothing is sent again', async () => {
     let n = 0;
     onFetch((c) => {
       if (c.method === 'POST') { n++; return n === 1 ? { status: 500, body: {} } : env({ id: 'res1', replayed: true }); }
@@ -412,7 +412,7 @@ describe('purchase machine', () => {
     expect(ps).toHaveLength(2);
     expect(ps[1]!.body.idempotency_key).toBe(ps[0]!.body.idempotency_key);
   });
-  it('C9: a failed advisory read sends nothing again either', async () => {
+  it('a failed advisory read sends nothing again either', async () => {
     onFetch((c) => (c.method === 'POST' ? { status: 500, body: {} } : { status: 503, body: {} }));
     const p = createPurchase(offerRow(), '30');
     p.confirm(true);
@@ -695,7 +695,7 @@ const router = (over: Record<string, (c: Call) => unknown> = {}) => (c: Call) =>
   const k = c.method + ' ' + p;
   if (over[k]) return over[k]!(c) as never;
   if (k === 'GET /users/auth/me') return env({ id: UID });
-  if (c.method === 'GET' && /quote$/.test(p)) return env({ charge_cents: 900, price_cents_per_month: 900 });
+  if (c.method === 'GET' && /quote$/.test(p)) return env({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 });
   return env(OK(c));
 };
 describe('attempts', () => {
@@ -790,7 +790,7 @@ describe('attempts', () => {
     await a.quote();
     await a.confirm(true);
     const sent = posts()[0]!.body;
-    onFetch(router({ 'GET /subserver-subscriptions/quote': () => env({ charge_cents: 1234, price_cents_per_month: 1234 }) }));
+    onFetch(router({ 'GET /subserver-subscriptions/quote': () => env({ action: 'purchase', charge_cents: 1234, price_cents_per_month: 1234, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1234, savings_cents: 0, effective_cents_per_month: 1234 }) }));
     const b = createAttempt('buy', buyTarget);
     expect(b.snapshot().pending).toBe(true);
     await b.quote();
@@ -1145,7 +1145,7 @@ describe('market drop under the lock, top-up pending', () => {
     expect(await u.submit('10')).toMatchObject({ ok: true });
     expect(posts().pop()!.body).not.toMatchObject({ idempotency_key: k });
   });
-  it('forgetting a held top-up after the options read failed goes back to "could not read", never to "no method" (C9)', async () => {
+  it('forgetting a held top-up after the options read failed goes back to "could not read", never to "no method"', async () => {
     const { k } = await pendingTopUp();
     onFetch((c) => (c.method === 'GET' ? env({}) : env({ checkout_url: 'https://checkout.stripe.com/x' })));
     const u = createTopUp();
@@ -1176,7 +1176,7 @@ describe('market drop under the lock, top-up pending', () => {
   });
 });
 
-describe('billing Forget 1222: in-flight stamp, attempt fence, pending lock', () => {
+describe('billing Forget: in-flight stamp, attempt fence, pending lock', () => {
   const avail = () => env({ card: { enabled: true }, crypto: { enabled: true } });
   const stored = () => JSON.parse(localStorage.getItem('hub.v3.topup_pending') || '[]') as Array<Record<string, unknown>>;
   it('a drawer restoring a top-up whose POST is still out cannot forget it; once answered it can', async () => {

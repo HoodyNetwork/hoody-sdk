@@ -224,7 +224,7 @@ describe('AgentsView', () => {
     expect(screen.getByText(strings['state.failed'])).toBeTruthy();
   });
 
-  it('a failed refresh over an earlier empty answer never says the open agent is gone: the list read failed, so it is unknown (C9)', async () => {
+  it('a failed refresh over an earlier empty answer never says the open agent is gone: the list read failed, so it is unknown', async () => {
     W.read = ok({ rows: [], failed: true });
     await mount(<AgentsView selected="general" />);
     expect(screen.queryByText(strings['state.gone'].replace('{{name}}', 'general'))).toBeNull();

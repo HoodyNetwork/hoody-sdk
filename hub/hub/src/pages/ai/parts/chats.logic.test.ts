@@ -1,6 +1,7 @@
 // Chat list rules: what is listed, groups and marks, gate paging ("and more"), the bounded
 // state reads and the change tokens.
 import { describe, expect, it } from 'vitest';
+import { ASK_REQUEST_MARK, chatTitle } from '@kit/ask';
 import {
   chatRows, dayGroup, gatesOf, gatesSoFar, botsOf, delegatesOf, keyOf, listed, missingGateChats, moved, sessionAnswerOf, sessionOf, sessionsOf,
   stateReads, titleOf, tokensOf, type ChatRow, type Session,
@@ -29,6 +30,9 @@ describe('what the list shows', () => {
   it('titles: the name, else the first non-empty line of the first message', () => {
     expect(titleOf({ name: ' Fix it ', firstMessage: 'x' })).toBe('Fix it');
     expect(titleOf({ firstMessage: '\n  first line \nsecond' })).toBe('first line');
+    // The one rule (kit chatTitle) the Board's picker and the dock's Recent use: an action's message by its one-line title.
+    expect(titleOf({ firstMessage: 'Check who can open these computers' + ASK_REQUEST_MARK + 'List every rule.' })).toBe('Check who can open these computers');
+    expect(titleOf({ firstMessage: '\n  a \t b \nc' })).toBe(chatTitle(null, '\n  a \t b \nc'));
   });
 
   it('one row per chat and realm: the same sid in two realms is two rows; a repeat is dropped', () => {

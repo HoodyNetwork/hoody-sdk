@@ -13,7 +13,7 @@ On atlas ▾             │   Where do I add my own domain?
  Scripts               │   Hoody support Nov 1, 2026, 3:50 AM
  Logs                  │   Open Domains in the left menu: https://docs.hoody.com/domains ⇗ explains each step.
  Tunnels               │
- Notes                 │  Closed on Nov 1, 2026. Reply within 30 days of closing to open it again.
+ Notes                 │
  AI                    │
  VMs                   │
                        │
@@ -28,8 +28,8 @@ Account                │
  + Rent servers        │
  Guide                 │
 ▌Support               │
-                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Closed on Nov 1, 2026. Reply within 30 days of closing to open it again.
                        │  Your reply
                        │  │
                        │

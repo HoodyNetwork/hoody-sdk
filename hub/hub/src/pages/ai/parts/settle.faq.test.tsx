@@ -189,8 +189,9 @@ const atlas = fixtureWorld.computers[0]!;
 const HANDLE = `atlas.${atlas.id.slice(-4)}`;
 const PERSONAL = fixtureWorld.realms[0]!.id;
 const SID = 's-today';
-const KEY = attemptKey({ computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id });
-const HELD = { key: KEY, chat: { computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id }, sid: SID, realm: PERSONAL, calls, phase: 'unknown' as const };
+// Built at each use: the key names the account shown then (closeAttempts.ts attemptKey).
+const key = () => attemptKey({ computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id });
+const heldRec = () => ({ key: key(), chat: { computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id }, sid: SID, realm: PERSONAL, calls, phase: 'unknown' as const });
 const shell: ShellData = { realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running: true }] as ShellData['computers'] };
 const OPEN: ConvSnapshot = {
   facts: { ...ACTIVE, completedTurns: 2 }, title: 'Fix the cart total', gates: [],
@@ -238,7 +239,7 @@ describe('the AI tab passes the settle answer to every mount', () => {
   });
   afterEach(() => {
     cleanup();
-    for (const s of [closeAttempts, renameAttempts, trimAttempts, deleteAttempts] as const) { const a = s.get(KEY); if (a) s.end(a as never, 'failed'); }
+    for (const s of [closeAttempts, renameAttempts, trimAttempts, deleteAttempts] as const) { const a = s.get(key()); if (a) s.end(a as never, 'failed'); }
     resetAttemptsForTests();
     resetChatScopeForTests();
     provideActiveConversations(null);
@@ -249,8 +250,8 @@ describe('the AI tab passes the settle answer to every mount', () => {
   // Every dialog the open chat's ⋯ menu mounts, each with another change of the chat waiting.
   for (const [kind, held] of [['rename', 'close'], ['close', 'rename'], ['delete', 'rename']] as const) {
     it(`the open chat's ⋯ ${kind}, with its ${held} still waiting, links the settle answer`, async () => {
-      if (held === 'close') closeAttempts.set(HELD as unknown as CloseAttempt);
-      else renameAttempts.set({ ...HELD, name: 'Cart' } as unknown as RenameAttempt);
+      if (held === 'close') closeAttempts.set(heldRec() as unknown as CloseAttempt);
+      else renameAttempts.set({ ...heldRec(), name: 'Cart' } as unknown as RenameAttempt);
       await openTab(chatPath);
       await screen.findByText('Round the cart total half up, please.');
       await act(async () => { fireEvent.click(await screen.findByRole('button', { name: menu['menu.label'] })); });
@@ -262,7 +263,7 @@ describe('the AI tab passes the settle answer to every mount', () => {
   }
 
   it('a reply\'s Remove what follows, with a rename of the chat still waiting, links the settle answer', async () => {
-    renameAttempts.set({ ...HELD, name: 'Cart' } as unknown as RenameAttempt);
+    renameAttempts.set({ ...heldRec(), name: 'Cart' } as unknown as RenameAttempt);
     await openTab(chatPath);
     await screen.findByText('Added cart.test.ts.');
     await act(async () => { fireEvent.click((await screen.findAllByRole('button', { name: fm['tm.more'] }))[0]!); });
@@ -275,7 +276,7 @@ describe('the AI tab passes the settle answer to every mount', () => {
   for (const scope of ['here', 'all'] as const) {
     for (const kind of ['rename', 'close', 'delete'] as const) {
       it(`the chat list (${scope}) row ${kind}, with a trim of the chat still waiting, links the settle answer`, async () => {
-        trimAttempts.set({ key: KEY, chat: HELD.chat, turn: 0, calls, phase: 'unknown' } as TrimAttempt);
+        trimAttempts.set({ key: key(), chat: heldRec().chat, turn: 0, calls, phase: 'unknown' } as TrimAttempt);
         await openTab('/ai');
         const rowId = scope === 'all' ? `${atlas.id}|${PERSONAL}/${SID}` : `${PERSONAL}/${SID}`;
         if (scope === 'all') {

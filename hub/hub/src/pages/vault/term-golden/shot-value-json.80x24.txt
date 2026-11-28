@@ -3,16 +3,16 @@
  ‹ Vault  Esc
  app.config                                        ⧉ copy [✎ Replace value] [⋯]
 
+ │ Created        Oct 20, 2026, 9:15 AM                                      │
  │ Other details  None                                                       │
  │                                                                           │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │
- │ │                                                                       │ │▄
+ │ ┌───────────────────────────────────────────────────────────────────────┐ │█
+ │ │                                                                       │ │█
  │ │ Protect with a password         [Encrypt…]                            │ │█
  │ │ No encryption is recorded for                                         │ │█
  │ │ this entry. To protect this                                           │ │█
- │ │ value with a password, use                                            │ │█
- │ │ Replace value and tick Encrypt                                        │ │█
- │ │ with a password.                                                      │ │█
+ │ │ value with a password, press                                          │ │█
+ │ │ Encrypt.                                                              │ │█
  │ │                                                                       │ │█
  │ └───────────────────────────────────────────────────────────────────────┘ │▀
  └───────────────────────────────────────────────────────────────────────────┘

@@ -146,8 +146,16 @@ describe('route declarations', () => {
     expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', deleteBody: true })).toThrow(/ROUTE_INVALID: deleteBody/);
     expect(() => ok({ method: 'DELETE', path: '/x', scope: 'kit', kit: 'egress', index: 1, body: ['a'], deleteBody: true })).toThrow(/ROUTE_INVALID: deleteBody/);
   });
-  it('refuses, envelope, readsEtag, cwd and lease are agent-only and strict', () => {
-    expect(() => ok({ method: 'PUT', path: '/x', scope: 'realm', refuses: ['a_b'] })).toThrow(/ROUTE_INVALID: refuses/);
+  it('refuses, envelope, readsEtag, cwd and lease are agent-only and strict (refuses also on Hoody API changes)', () => {
+    expect(() => ok({ method: 'GET', path: '/x', scope: 'realm', refuses: ['a_b'] })).toThrow(/ROUTE_INVALID: refuses/);
+    expect(() => ok({ method: 'HEAD', path: '/x', scope: 'base', refuses: ['a_b'] })).toThrow(/ROUTE_INVALID: refuses/);
+    expect(() => ok({ method: 'PUT', path: '/x', scope: 'kit', kit: 'egress', index: 1, refuses: ['a_b'] })).toThrow(/ROUTE_INVALID: refuses/);
+    expect(() => ok({ method: 'PUT', path: '/x', scope: 'realm', refuses: [] })).toThrow(/ROUTE_INVALID: refuses/);
+    expect(ok({ method: 'PUT', path: '/x', scope: 'realm', refuses: ['A_B'] }).refuses).toEqual(['A_B']);
+    expect(ok({ method: 'POST', path: '/x', scope: 'base', refuses: ['A_B'] }).refuses).toEqual(['A_B']);
+    // One code cannot mean both "not applied" and "may still be under way".
+    expect(() => ok({ method: 'PATCH', path: '/x', scope: 'realm', refuses: ['A_B'], unknownCodes: ['C_D', 'A_B'] })).toThrow(/ROUTE_INVALID: refuses/);
+    expect(ok({ method: 'PATCH', path: '/x', scope: 'realm', refuses: ['A_B'], unknownCodes: ['C_D'] }).unknownCodes).toEqual(['C_D']);
     expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', refuses: [] })).toThrow(/ROUTE_INVALID: refuses/);
     expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', refuses: ['A-1'] })).toThrow(/ROUTE_INVALID: refuses/);
     expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', envelope: true })).toThrow(/ROUTE_INVALID: envelope/);

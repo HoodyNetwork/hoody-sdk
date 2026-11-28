@@ -6,6 +6,5 @@ import strings from './strings.en.json';
 describe('Apps strings name the Agent app', () => {
   it('agent_app_words_apps_github_pane', () => {
     expect(strings['gh.inAgent']).toContain('the Agent app');
-    expect(strings['gh.openAgent']).toBe('Open the Agent app');
   });
 });

@@ -1,5 +1,5 @@
 // Vitest: every field the agent can put on the wire shapes decisionEvidence parses has a
-// parser check. The field lists are read from the agent's own Go source, not copied here, so a field the agent adds later
+// parser check. The field lists are read from the agent's protocol definitions, not copied here, so a field the agent adds later
 // fails this file until the parser checks it. "Checked" is proved, not listed: each field, set to a value of the wrong type
 // on an otherwise valid payload that carries it, must make the parser answer unknown. A missing source is a failure, not a skip.
 //   - the protocol types: the event.gate_resolved frame and the gate decision (struct json tags and Go types);
@@ -7,11 +7,11 @@
 //   - the 409 gate_cancelled details map.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingFile, siblingPath } from '@core/test/monorepo';
 import { parseConfirmReply, parseDecision, parseGateResolved } from './decisionEvidence';
 
-const AGENT = monorepoPath(process.env.HUB_AGENT_SRC, 'hoody-kit', 'hoody-agent');
-const read = (rel: string): string => readFileSync(`${AGENT}/${rel}`, 'utf8');
+const AGENT = siblingPath(process.env.HUB_AGENT_SRC, 'agent');
+const read = (file: string): string => readFileSync(siblingFile(AGENT ?? '', 'agent', file), 'utf8');
 
 /** The json fields of a Go struct, with their Go types. */
 function goFields(src: string, name: string): Map<string, string> {
@@ -42,17 +42,17 @@ const wrong = (t: string): unknown => {
 const ours = { gate: { id: 'i7:3', generation: 2 }, requestId: 'hub-r-1' };
 const decisionAll = { approved: true, persist_dirs: false, session_scope: true, trust_computer: false, remember: true, superseded: false };
 
-// Outside the monorepo there is no agent source to read: skipped. Inside it a missing file fails.
+// Without the agent protocol definitions there is nothing to read: skipped. With it a missing file fails.
 describe.skipIf(AGENT === null)('totality: every agent wire field has a parser check', () => {
   it('GateDecision (the wire type)', () => {
-    const fields = goFields(read('internal/protocol/types.go'), 'GateDecision');
+    const fields = goFields(read('protocol-types'), 'GateDecision');
     expect([...fields.keys()].sort()).toEqual(Object.keys(decisionAll).sort());
     expect(parseDecision(decisionAll)).not.toBe('unknown');
     for (const [f, t] of fields) expect(parseDecision({ ...decisionAll, [f]: wrong(t) }), f).toBe('unknown');
   });
 
   it('EventGateResolved (the wire type)', () => {
-    const fields = goFields(read('internal/protocol/types.go'), 'EventGateResolved');
+    const fields = goFields(read('protocol-types'), 'EventGateResolved');
     // Every field the confirm frame can carry, at once: the agent's answered, scope-limited resolution of a helper's gate.
     const frame: Record<string, unknown> = {
       kind: 'confirm', gate_id: 3, outcome: 'answered', provenance: 'decision', holder: 'h', generation: 1, request_id: 'gw-1',
@@ -67,7 +67,7 @@ describe.skipIf(AGENT === null)('totality: every agent wire field has a parser c
   });
 
   it('409 gate_already_resolved details (the confirm record)', () => {
-    const src = read('internal/httpapi/session_confirm.go');
+    const src = read('gate-confirm');
     const start = src.indexOf('func (rec *confirmRecord) details()');
     expect(start, 'confirmRecord.details not found').toBeGreaterThan(-1);
     const keys = mapKeys(src.slice(start, src.indexOf('\n}', start)));
@@ -86,7 +86,7 @@ describe.skipIf(AGENT === null)('totality: every agent wire field has a parser c
   });
 
   it('409 gate_cancelled details', () => {
-    const line = read('internal/httpapi/session_handlers.go').split('\n').find((l) => l.includes('"gate_cancelled"') && l.includes('writeError'));
+    const line = read('session-handlers').split('\n').find((l) => l.includes('"gate_cancelled"') && l.includes('writeError'));
     expect(line, 'the gate_cancelled refusal not found').toBeTruthy();
     const keys = mapKeys(line!);
     const TYPES: Record<string, string> = { gate_id: 'string', generation: 'int', outcome: 'string', provenance: 'string' };

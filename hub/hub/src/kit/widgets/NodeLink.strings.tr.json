@@ -1,0 +1,7 @@
+{
+  "none": "bağlantı yok",
+  "one": "1 bağlantı",
+  "many": "{{n}} bağlantı",
+  "moreOne": "Tabloda +1 bağlantı",
+  "moreMany": "Tabloda +{{n}} bağlantı"
+}

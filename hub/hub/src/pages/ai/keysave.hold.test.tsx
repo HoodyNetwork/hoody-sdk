@@ -106,7 +106,7 @@ beforeEach(() => {
     keyPut,
     keyDelete,
     signOut,
-    provider: (pid: string) => Promise.resolve(pid === 'my-ep' ? DEF : lost),
+    provider: (pid: string) => Promise.resolve(pid === 'my-ep' ? DEF : ok({ provider: { id: pid } })),
     auth: () => {
       reads++;
       const once = nextRead;

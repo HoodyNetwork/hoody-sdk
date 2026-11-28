@@ -1,7 +1,7 @@
 // The Support page's words for a send's answer. The text a person typed is
 // never echoed: a text refusal names the field, the rule and the character offset only.
 import type { Translate } from '@kit';
-import { formatNumber } from '@kit/pure';
+import { formatNumber, formatTime } from '@kit/pure';
 import type { SendResult } from '../data';
 import { duplicateRefusal, nextUtcMidnight, quotaRefusal, textRefusal, waitUnit, type LimitRow } from '../logic';
 import type strings from '../strings.en.json';
@@ -13,7 +13,8 @@ export const waitWords = (t: T, ms: number): string => {
   return t(`wait.${w.unit}`, { count: w.count });
 };
 
-const timeOf = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+// The kit's one clock format (the Hub language; "—" for a time that does not read).
+const timeOf = (ms: number): string => formatTime(ms);
 
 /** A field error from SUPPORT_TEXT_INVALID: which field, and its words. */
 export function fieldError(t: T, r: SendResult): { field: 'subject' | 'body'; words: string } | null {

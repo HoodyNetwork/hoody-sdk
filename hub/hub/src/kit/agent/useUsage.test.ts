@@ -237,3 +237,36 @@ describe('reset', () => {
     expect(s.view().rows.map((r) => r.id)).toEqual([9]);
   });
 });
+
+describe('turnDone: usage follows the chat', () => {
+  it('reads again after the first read; a turn that finishes during a read gets one follow-up read', async () => {
+    const f = fake();
+    const s = createUsageStore({ api: f.api, id: 's1' });
+    await s.turnDone(); // before the first read: nothing
+    expect(f.asked).toHaveLength(0);
+    const p = s.load();
+    void s.turnDone(); // finishes while the first read is out
+    void s.turnDone();
+    f.waiting[0]!(page([1]));
+    await tick();
+    expect(f.asked).toHaveLength(2); // one follow-up, however many turns finished meanwhile
+    f.waiting[1]!(page([1, 2]));
+    await p;
+    expect(s.view().rows.map((r) => r.id)).toEqual([1, 2]);
+    const q = s.turnDone();
+    expect(f.asked).toHaveLength(3);
+    f.waiting[2]!(page([1, 2, 3]));
+    await q;
+    expect(s.view().rows.map((r) => r.id)).toEqual([1, 2, 3]);
+  });
+  it('a follow-up owed by a failed first read is dropped, and reset forgets it', async () => {
+    const f = fake();
+    const s = createUsageStore({ api: f.api, id: 's1' });
+    const p = s.load();
+    void s.turnDone();
+    f.waiting[0]!(bad(500));
+    await p;
+    expect(f.asked).toHaveLength(1);
+    expect(s.view().phase).toBe('failed');
+  });
+});

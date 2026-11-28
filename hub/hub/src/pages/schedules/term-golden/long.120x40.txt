@@ -9,7 +9,7 @@
                        │
 On atlas ▾             │    Name                             Next run ↑              Last result                On
  Programs              │  ▌   ping-api   Web request         in 3 minutes            ● Worked             [■ on ]    ⋯█
-▌Schedules             │    ! queue-drain   Script           in 4 minutes            ● Failed                        ⋯█
+▌Schedules             │    ! queue-drain   Script           in 4 minutes            ● Failed                    −   ⋯█
  Scripts               │      Watch the build   Agent loop   in 4 minutes            ● Worked             [■ on ]    ⋯█
  Logs                  │    ! sync-photos   Command          in 8 minutes            ● Failed             [■ on ]    ⋯█
  Tunnels               │      Nightly backup   Command       in 9 hours              ● Worked             [■ on ]    ⋯█

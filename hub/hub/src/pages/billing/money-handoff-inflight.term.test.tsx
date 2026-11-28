@@ -1,5 +1,5 @@
 // The live terminal's money hand-off ("… nothing was sent and nothing was charged", parts/moneyHandoff.term.tsx) is
-// never drawn beside a payment that is not confirmed or held (C9: a pending outcome is never said not to have
+// never drawn beside a payment that is not confirmed or held (a pending outcome is never said not to have
 // happened). The live terminal reaches that state only from a record an earlier build left; the guard holds if it does.
 // The hold is made the way a person makes one (held-opened.term.test.tsx): state `topup-unknown` answers the top-up
 // pending, the drawer is closed (the hold stays on the page). Then the live gate is installed and Add funds is opened

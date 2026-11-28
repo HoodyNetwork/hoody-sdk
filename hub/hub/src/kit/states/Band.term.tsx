@@ -1,6 +1,7 @@
 // Band and Notice in the terminal. Band: the tone's mark (its icon glyph: i ! ✗, the pending ◷), the sentence, the
 // actions and Details, then the close; `page` size has a tone-coloured start rule, `table` is one plain line, `flush`
-// a row inside a table's frame with a hairline under it. The same C9 rules as the web: facts saying pending turn the
+// a row inside a table's frame with a hairline under it. `lead` takes the mark's place and `end` stands before the close
+// (both as the web, not with flush or attach); `live="off"` drops the live role; `closeLabel` names the close. The same unknown-outcome rules as the web: facts saying pending turn the
 // band warn with the pending mark, swap the actions for `pendingActions` and drop the close; `held` (a held change,
 // kit HeldBand; the web's data-outcome="pending") gives the band the pending mark alone. `attach`: the field,
 // then the band under it in the `table` look; with nothing to say (no sentence, action, rejection or close) the field
@@ -26,15 +27,15 @@ import { useContext, useEffect } from 'react';
 
 export type { BandProps, BandTone, NoticeLevel, NoticeProps } from './Band';
 
-const ICON: Record<Web.BandTone, IconName> = { neutral: 'info', accent: 'info', warn: 'warn', danger: 'error' };
-const COLOUR: Record<Web.BandTone, Colour> = { neutral: 'blueText', accent: 'blueText', warn: 'warn', danger: 'danger' };
+const ICON: Record<Web.BandTone, IconName> = { neutral: 'info', accent: 'info', ok: 'sparkle', warn: 'warn', danger: 'error' };
+const COLOUR: Record<Web.BandTone, Colour> = { neutral: 'blueText', accent: 'blueText', ok: 'ok', warn: 'warn', danger: 'danger' };
 
 /** The mark's icon: the caller's when the terminal has a sign for it, else the tone's own. An icon that draws nothing
  *  here (a page or object mark: database, key) would leave only its accessible label, and the label is the tone's
  *  name: AI Memory's place band read "neutral Realm Personal · …". */
 const markIcon = (given: IconName | undefined, own: IconName): IconName => (given && ICON_GLYPHS[given]?.kind !== 'none' ? given : own);
 
-export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, held = false }) => {
+export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, held = false, live = 'auto', lead, end, closeLabel }) => {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
   // A flush Band frames itself: it tells the container it sits in (a DataTable group note) to draw no frame around it.
@@ -50,17 +51,26 @@ export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize
   const size = attach ? 'table' : givenSize;
   const text = (pending ? undefined : children) ?? (info ? errorSentence(info, errorWords, ts) : null);
   const actions = pending ? pendingActions : givenActions;
+  // As the web: `live="off"` drops the live role (an attached band keeps its status); a lead takes the mark's place, and
+  // the end controls stand before the close.
+  const role = live === 'off' && !attach ? undefined : attach || tone === 'neutral' || tone === 'accent' || tone === 'ok' ? 'status' as const : 'alert' as const;
+  const led = lead != null && !flush && !attach;
   const band = (
-    <Box dir="row" gap={1} shrink={0} padX={size === 'page' && !flush ? 1 : 0} sem={{ role: attach || tone === 'neutral' || tone === 'accent' ? 'status' : 'alert' }}
+    <Box dir="row" gap={1} shrink={0} padX={size === 'page' && !flush ? 1 : 0} sem={role ? { role } : undefined}
       border={flush ? ['bottom'] : size === 'page' ? ['left'] : false} borderColour={flush ? 'line' : COLOUR[tone]}>
       {/* The mark never shrinks: in a narrow pane a squeezed mark vanished and the tone went with it. */}
-      <Text colour={COLOUR[tone]} bold shrink={0}><Icon name={pending || held ? OUTCOME_ICON.pending : markIcon(icon, ICON[tone])} label={tone} /></Text>
+      {led && !pending ? (
+        <Box dir="row" shrink={0}>{lead}</Box>
+      ) : (
+        <Text colour={COLOUR[tone]} bold shrink={0}><Icon name={pending || held ? OUTCOME_ICON.pending : markIcon(icon, ICON[tone])} label={tone} /></Text>
+      )}
       {/* The web's wrap (Band.module.css): the sentence keeps a readable measure (flex 1 1 240px, 160px when flush);
           actions that do not fit beside it go under it as a group, then wrap among themselves. */}
       <Box dir="row" wrap gapX={1} grow={1} shrink={1}>
         <Box dir="column" grow={1} shrink={1} basis={flush ? 20 : 30}>{text !== null && text !== undefined && <Inline colour="ink">{text}</Inline>}</Box>
         {(actions || info) && <Box dir="row" wrap gapX={2} shrink={1}>{actions}{info && <ErrorDetails error={info} mode="button" />}</Box>}
-        {onDismiss && !pending && <IconButton size="sm" icon="x" onPress={onDismiss} label={t('action.close')} />}
+        {led && end != null && <Box dir="row" gapX={1} shrink={0}>{end}</Box>}
+        {onDismiss && !pending && <IconButton size="sm" icon="x" onPress={onDismiss} label={closeLabel ?? t('action.close')} />}
       </Box>
     </Box>
   );

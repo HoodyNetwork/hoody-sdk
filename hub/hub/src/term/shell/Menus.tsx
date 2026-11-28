@@ -1,8 +1,8 @@
 // The shell's menus, drawn at the shell root over the page when open (menus-store.ts): the realm and computer
 // switchers and the account menu with the web's rows and rules (shell/Switchers.tsx), and the page list of a narrow
 // terminal (the web's phone drawer). Rows are picked with the arrows and Enter, or a click; Esc closes.
-// Left out here (web has them): Rename realms (its dialog is not ported), the theme and performance rows of the account
-// menu (a terminal has neither).
+// Left out here (web has them): the theme and performance rows of the account menu (a terminal has neither). Rename
+// realms ends the realm list, as on the web.
 import { useEffect, useState } from 'react';
 import { useCan } from '@core';
 import { lockNow, lockSettings } from '@core/shell';
@@ -29,8 +29,8 @@ export const SEARCH_ABOVE = 7;
 
 interface Row extends PickItem { run: () => void }
 
-/** One menu: a list of rows, an optional search line filtering the rows marked `filter`. */
-function MenuFrame({ title, rows, open, search, initial, width = 56 }: { title: string; rows: Row[]; open: boolean; search?: { placeholder: string; filter: (r: Row, q: string) => boolean; none: string }; initial?: string; width?: number }) {
+/** One menu: a list of rows, an optional search line filtering the rows marked `filter`. Exported for its tests. */
+export function MenuFrame({ title, rows, open, search, initial, width = 56 }: { title: string; rows: Row[]; open: boolean; search?: { placeholder: string; filter: (r: Row, q: string) => boolean; none: string }; initial?: string; width?: number }) {
   const t = useStrings(strings);
   const { height } = useTerminalSize();
   const edit = useLineEdit();
@@ -39,7 +39,9 @@ function MenuFrame({ title, rows, open, search, initial, width = 56 }: { title: 
   const list: Row[] = shown.length > 0 || !search ? shown : [{ id: 'none', label: search.none, disabled: true, run: () => {} }];
   const start = Math.max(0, list.findIndex((r) => r.id === initial));
   const [active, setActive] = useState(start);
-  useEffect(() => { if (open) { edit.set(''); setActive(Math.max(0, firstPickable(list, start))); } }, [open]);
+  // Opening clears the search, so the row to start on is found in the FULL list: an index read in the list a search had
+  // filtered (left from the last time the menu was open) pointed at another row once every row came back.
+  useEffect(() => { if (open) { edit.set(''); setActive(Math.max(0, firstPickable(rows, Math.max(0, rows.findIndex((r) => r.id === initial))))); } }, [open]);
   useEffect(() => { if (q) setActive(firstPickable(list)); }, [q]);
   const at = active < list.length && !list[active]?.disabled ? active : firstPickable(list);
   const pick = (i: number) => {
@@ -160,6 +162,7 @@ function AccountMenuOverlay({ go, onShortcuts, onLeave }: { go: (to: string) => 
  *  top bar has no bell, so this list is where the counts show. */
 function NavMenu({ pages, current, go }: { pages: readonly PageManifest[]; current: string | undefined; go: (to: string) => void }) {
   const t = useStrings(strings);
+  const shellT = useStrings(shellStrings);
   const open = useOpenMenu() === 'nav';
   const groupLabel = useGroupLabel();
   const badge = useBadge();
@@ -174,6 +177,18 @@ function NavMenu({ pages, current, go }: { pages: readonly PageManifest[]; curre
     const count = badge(e.page);
     return { id: e.page.id, label: navLabel(e.page), checked: e.page.id === current, ...(count ? { detail: count } : {}), ...(section ? { section } : {}), run: () => go(e.page.path) };
   });
+  // The sidebar's "+ Rent servers" (Sidebar.tsx, Market has no nav entry of its own): in the same place, first in the
+  // last section, before the help entries; the help section's title moves up onto it.
+  const rent = usePageLink('market');
+  if (rent) {
+    const row: Row = { id: 'market', label: '+ ' + shellT('nav.rent'), checked: current === 'market', run: () => go(rent.href) };
+    const at = entries.findIndex((e) => e.group === 'help');
+    if (at < 0) rows.push({ ...row, ...(rows.length ? { section: '—' } : {}) });
+    else {
+      const { section, ...first } = rows[at]!;
+      rows.splice(at, 1, { ...row, ...(section ? { section } : {}) }, first);
+    }
+  }
   return <MenuFrame title={t('nav.title')} open={open} rows={rows} initial={current} width={40} />;
 }
 

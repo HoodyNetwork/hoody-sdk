@@ -1,8 +1,9 @@
 // What a snapshot offers beyond take, delete and copy: restore (the row's one button), rename (its ⋯ menu),
 // how long to keep one, the glance's last-used fact and the row's Disk only / Disk + memory tag, and the folder picker
-// (the Add folder drawer) opening at the top of the computer. Restore and rename follow C9:
-// one send, an unknown outcome held until a fresh read proves it, never shown as failed.
-import { answers, bootFixtureCore, containersRoute, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
+// (the Add folder drawer) opening at the top of the computer. Restore and rename follow the unknown-outcome rule: one send, an unknown
+// outcome held until a fresh read proves it (a rename: the new label in the list; a restore: the computer's receipt
+// naming the request id sent) or the person stops tracking it, never shown as failed.
+import { answers, bootFixtureCore, containersRoute, heldChanges, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the tab, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -14,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { routes } from '../routes';
 import type { Computer } from '../types';
 import { countRoute, folderRoute, rootRoute } from './files';
+import { RESTORE_LOCK } from './data';
 import { snapshotRoutes } from './routes';
 import { SnapshotsTab } from './SnapshotsTab';
 import { ZipBackup } from './ZipBackup';
@@ -28,16 +30,23 @@ const S1 = 's'.repeat(24);
 const C: Computer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: S1, server_name: 'n12' } as Computer;
 
 type Row = Record<string, unknown>;
-interface World { owner?: string; listFail: boolean; containerReads: number; snaps: Row[]; restores: Array<{ name: string; body: unknown }>; renames: Array<{ name: string; body: unknown }>; takes: unknown[]; lists: number }
+interface World {
+  owner?: string; listFail: boolean; containerReads: number; snaps: Row[]; lists: number; takes: unknown[];
+  restores: Array<{ name: string; body: unknown; query?: Record<string, string> }>; renames: Array<{ name: string; body: unknown; query?: Record<string, string> }>;
+  /** The computer's own row as GET /computers/:id answers it (the restore receipt), and how often it was read. */
+  detail: Row; detailReads: number;
+}
 const row = (name: string, more: Row = {}): Row => ({ name, alias: null, created_at: '2026-10-20T09:12:00.000Z', last_used_at: null, expires_at: null, stateful: false, size: 1024 ** 3, ...more });
 const world = (): World => ({
   snaps: [row('before-upgrade', { alias: 'before-upgrade' }), row('snap-20261018-2140', { stateful: true, last_used_at: '2026-10-21T10:00:00.000Z', expires_at: '2026-11-17T21:40:00.000Z' })],
-  restores: [], renames: [], takes: [], lists: 0, containerReads: 0, listFail: false,
+  restores: [], renames: [], takes: [], lists: 0, containerReads: 0, listFail: false, detail: { id: C.id, last_restore_request_id: null }, detailReads: 0,
 });
 
 const nameOf = (r: FixtureRequest) => decodeURIComponent(/\/snapshots\/([^/?]+)/.exec(r.path)?.[1] ?? '');
 
-function rules(w: World, o: { restore?: 'ok' | 'pending' | string; rename?: 'ok' | 'pending' | string; remove?: 'gone' | 'gone-unnamed' | 'gone-listfail' | 'refused' } = {}): FixtureRule[] {
+/** `restore: 'lost'`: the host confirms it (the receipt names its request id) but the answer is lost. A code answers
+ *  that refusal: 409, or 412 for SNAPSHOT_REPLACED. */
+function rules(w: World, o: { restore?: 'ok' | 'pending' | 'lost' | string; rename?: 'ok' | 'pending' | string; remove?: 'gone' | 'gone-unnamed' | 'gone-listfail' | 'refused' } = {}): FixtureRule[] {
   const unknown = answers.pending5xx(502);
   return [
     reply(snapshotRoutes.list, () => {
@@ -52,17 +61,23 @@ function rules(w: World, o: { restore?: 'ok' | 'pending' | string; rename?: 'ok'
       return answers.ok({ statusCode: 201, data: { snapshot: { name: alias, alias } } });
     }),
     reply(snapshotRoutes.restore, (r: FixtureRequest) => {
-      w.restores.push({ name: nameOf(r), body: r.body });
+      w.restores.push({ name: nameOf(r), body: r.body, query: { ...r.query } as Record<string, string> });
       const k = o.restore ?? 'ok';
       if (k === 'pending') return unknown;
-      if (k !== 'ok') return answers.refused(409, k);
+      if (k === 'SNAPSHOT_REPLACED') return answers.refused(412, k);
+      if (k === 'SNAPSHOT_INVENTORY_UNAVAILABLE') return answers.refused(503, k);
+      if (k !== 'ok' && k !== 'lost') return answers.refused(409, k);
       w.snaps = w.snaps.map((x) => (x.name === nameOf(r) ? { ...x, last_used_at: '2026-10-25T08:00:00.000Z' } : x));
-      return answers.ok({ data: { success: true, message: 'Container restored from snapshot successfully' } });
+      w.detail = { ...w.detail, last_restored_snapshot: nameOf(r), last_restore_request_id: r.query.request_id ?? null, last_restore_operation_id: 'o'.repeat(32) };
+      if (k === 'lost') return unknown;
+      return answers.ok({ data: { success: true, computer_id: C.id, snapshot_name: nameOf(r), operation_id: 'o'.repeat(32), request_id: r.query.request_id ?? null, receipt_recorded: true, last_restored_snapshot: nameOf(r), last_restored_at: '2026-10-25T08:00:00.000Z' } });
     }),
+    reply(routes.read, () => { w.detailReads += 1; return answers.ok({ data: w.detail }); }),
     reply(snapshotRoutes.rename, (r: FixtureRequest) => {
-      w.renames.push({ name: nameOf(r), body: r.body });
+      w.renames.push({ name: nameOf(r), body: r.body, query: { ...r.query } as Record<string, string> });
       const k = o.rename ?? 'ok';
       if (k === 'pending') return unknown;
+      if (k === 'SNAPSHOT_REPLACED') return answers.refused(412, k);
       if (k !== 'ok') return answers.refused(400, k);
       const alias = (r.body as { alias: string | null }).alias;
       w.snaps = w.snaps.map((x) => (x.name === nameOf(r) ? { ...x, alias } : x));
@@ -132,14 +147,14 @@ describe('a snapshot row: the facts the API gives', () => {
     expect(fact(strings['glance.space'])).toHaveTextContent(/^2 GB$/);
   });
 
-  it('a row without its taken time leaves Newest unsaid (the order cannot be told)', async () => {
+  it('a row without its taken time leaves Newest unsaid, and the list is not whole (two of one name cannot be told apart)', async () => {
     const w = world();
     w.snaps = [w.snaps[0]!, { ...w.snaps[1]!, created_at: null }];
     bootFixtureCore({ rules: rules(w) });
     mount();
     await within(tab()).findByText('before-upgrade');
     expect(fact(strings['glance.newest'])).toHaveTextContent(strings['glance.cantTell']);
-    expect(fact(strings['glance.used'])).toHaveTextContent(/\(snap-20261018-2140\)$/);
+    expect(fact(strings['glance.used'])).toHaveTextContent(strings['glance.cantTell']);
   });
 
   it('a taken time that is not a time leaves Newest unsaid; times are compared as times, not as text', async () => {
@@ -191,12 +206,13 @@ describe('a snapshot row: the facts the API gives', () => {
     expect(await within(tab()).findByText(strings['snap.partialOld'])).toBeInTheDocument();
   });
 
-  it('an answer naming another computer is not this one\'s list: the glance says Can\'t tell', async () => {
+  it('an answer naming another computer is not this one\'s list: none of its rows shows and the glance says Can\'t tell', async () => {
     const w = world();
     w.owner = 'd'.repeat(24);
     bootFixtureCore({ rules: rules(w) });
     mount();
-    await within(tab()).findByText('before-upgrade');
+    expect(await within(tab()).findByText(strings['snap.error'])).toBeInTheDocument();
+    expect(within(tab()).queryByText('before-upgrade')).toBeNull();
     for (const k of ['glance.kept', 'glance.newest', 'glance.space', 'glance.used'] as const) expect(fact(strings[k])).toHaveTextContent(strings['glance.cantTell']);
   });
 
@@ -251,8 +267,39 @@ describe('restore', () => {
     await user().click(restoreIn('snap-20261018-2140'));
     await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
     expect(await within(tab()).findByText(strings['restore.done'])).toBeInTheDocument();
-    expect(w.restores).toEqual([{ name: 'snap-20261018-2140', body: {} }]);
+    // The snapshot's created time exactly as the list gave it, and a fresh request id of the API's shape.
+    expect(w.restores).toEqual([{ name: 'snap-20261018-2140', body: {}, query: { request_id: expect.stringMatching(/^hub-[A-Za-z0-9]{16}$/), expected_created_at: '2026-10-20T09:12:00.000Z' } }]);
     await waitFor(() => expect(w.lists).toBeGreaterThan(before));
+  });
+
+  it('each restore sends its own request id', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    for (const n of ['before-upgrade', 'snap-20261018-2140']) {
+      await user().click(restoreIn(n));
+      await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+      await waitFor(() => expect(w.restores.map((x) => x.name)).toContain(n));
+      await settle();
+    }
+    const ids = w.restores.map((x) => x.query?.request_id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('SNAPSHOT_REPLACED (412): its own sentence, nothing held, and the list is read again', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'SNAPSHOT_REPLACED' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    const lists = w.lists;
+    expect(await within(tab()).findByText(strings['err.SNAPSHOT_REPLACED'])).toBeInTheDocument();
+    expect(within(tab()).queryByText(/may already have gone through/)).toBeNull();
+    await waitFor(() => expect(w.lists).toBeGreaterThan(lists));
+    expect(w.restores).toHaveLength(1);
   });
 
   it('a refusal shows its own sentence and is not held', async () => {
@@ -281,7 +328,7 @@ describe('restore', () => {
     expect(d).not.toHaveTextContent(strings['held.dismissBody']);
   });
 
-  it('an unknown outcome is held, blocks every row action, and is freed only by a moved last_used_at', async () => {
+  it('an unknown outcome is held, blocks every row action, and only the computer\'s receipt of that request id frees it', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { restore: 'pending' }) });
     mount();
@@ -297,34 +344,102 @@ describe('restore', () => {
       expect(b).toHaveAccessibleDescription(`${b.getAttribute('aria-label') ?? ''}. ${strings['row.busy']}`);
     }
     await allOff(strings['snap.row.delete']);
-    // The snapshot has not been used since: nothing is proved.
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
-    await settle();
-    expect(within(tab()).getByText(/may already have gone through/)).toBeInTheDocument();
-    // The API moved last_used_at: the restore reached it.
+    expect(within(tab()).getByRole('button', { name: strings['held.dismiss'] })).toBeInTheDocument();
+    const sent = w.restores[0]?.query?.request_id ?? '';
+    expect(sent).toMatch(/^hub-/);
+    const check = async () => {
+      const reads = w.detailReads;
+      await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+      await waitFor(() => expect(w.detailReads).toBeGreaterThan(reads));
+      await settle();
+    };
+    // Nothing that is not this restore's receipt frees it: a moved last_used_at (a copy moves it too), no receipt, a
+    // receipt of another restore, and another computer's row naming the id.
     w.snaps = w.snaps.map((x) => (x.name === 'before-upgrade' ? { ...x, last_used_at: '2026-10-25T08:00:00.000Z' } : x));
-    const reads = w.containerReads;
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
+    for (const detail of [{ id: C.id, last_restore_request_id: null }, { id: C.id, last_restore_request_id: 'hub-another000000000' }, { id: 'd'.repeat(24), last_restore_request_id: sent }]) {
+      w.detail = detail;
+      await check();
+      expect(within(tab()).getByText(/may already have gone through/)).toBeInTheDocument();
+    }
+    // The computer's receipt names the request id sent: Check again proves it, and the band goes.
+    w.detail = { id: C.id, last_restored_snapshot: 'before-upgrade', last_restore_request_id: sent };
+    await check();
     await waitFor(() => expect(within(tab()).queryByText(/may already have gone through/)).toBeNull());
     expect(w.restores).toHaveLength(1);
-    // A proved restore moves the page's computers list, as a proved take or delete does.
-    await waitFor(() => expect(w.containerReads).toBeGreaterThan(reads));
   });
 
-  it('a snapshot already used before the send is proved only by a later last_used_at', async () => {
+  it('SNAPSHOT_INVENTORY_UNAVAILABLE (503, nothing done): its own sentence and nothing held', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'SNAPSHOT_INVENTORY_UNAVAILABLE' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    expect(await within(tab()).findByText(strings['err.SNAPSHOT_INVENTORY_UNAVAILABLE'])).toBeInTheDocument();
+    expect(within(tab()).queryByText(/may already have gone through/)).toBeNull();
+    expect(heldChanges(RESTORE_LOCK, { realm: 'all' })).toHaveLength(0);
+    expect(w.restores).toHaveLength(1);
+  });
+
+  it('a restore whose receipt names another restore says it may no longer be confirmed here; Stop tracking ends exactly that hold', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { restore: 'pending' }) });
     mount();
     await within(tab()).findByText('before-upgrade');
-    await user().click(restoreIn('snap-20261018-2140'));
+    await user().click(restoreIn('before-upgrade'));
     await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
-    await within(tab()).findByText(/may already have gone through/);
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
+    await within(tab()).findByText(/Restoring before-upgrade may already have gone through/);
+    const sent = w.restores[0]?.query?.request_id ?? '';
+    // No receipt yet: no note (this restore may still be published).
+    const reads = w.detailReads;
+    await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+    await waitFor(() => expect(w.detailReads).toBeGreaterThan(reads));
     await settle();
+    expect(within(tab()).queryByText(strings['held.restoreOvertaken'])).toBeNull();
+    // Another person's restore is recorded: still held, and the band says this one may no longer be confirmed here.
+    w.detail = { id: C.id, last_restore_request_id: 'hub-someoneelse00000' };
+    await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+    expect(await within(tab()).findByText(strings['held.restoreOvertaken'])).toBeInTheDocument();
     expect(within(tab()).getByText(/may already have gone through/)).toBeInTheDocument();
-    w.snaps = w.snaps.map((x) => (x.name === 'snap-20261018-2140' ? { ...x, last_used_at: '2026-10-25T08:30:00.000Z' } : x));
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
+    const before = heldChanges(RESTORE_LOCK, { realm: 'all' });
+    expect(before).toHaveLength(1);
+    expect(before[0]?.identity).toMatchObject({ computer: C.id, requestId: sent });
+    // The warned Stop tracking ends that hold, and nothing is sent again.
+    await user().click(within(tab()).getByRole('button', { name: new RegExp(`^${strings['held.dismiss']}`) }));
+    await user().click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['held.dismissGo'] }));
     await waitFor(() => expect(within(tab()).queryByText(/may already have gone through/)).toBeNull());
+    expect(heldChanges(RESTORE_LOCK, { realm: 'all' })).toHaveLength(0);
+    expect(w.restores).toHaveLength(1);
+  });
+
+  it('a held restore is shown again after a remount, and Check again there proves it by the receipt', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'pending' }) });
+    const first = mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    await within(tab()).findByText(/Restoring before-upgrade may already have gone through/);
+    first.unmount();
+    mount();
+    expect(await within(tab()).findByText(/Restoring before-upgrade may already have gone through/)).toBeInTheDocument();
+    w.detail = { id: C.id, last_restore_request_id: w.restores[0]?.query?.request_id ?? '' };
+    await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+    await waitFor(() => expect(within(tab()).queryByText(/may already have gone through/)).toBeNull());
+    expect(w.restores).toHaveLength(1);
+  });
+
+  it('a restore the host confirmed whose answer was lost is proved by Check again', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'lost' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    expect(await within(tab()).findByText(/Restoring before-upgrade may already have gone through/)).toBeInTheDocument();
+    await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+    await waitFor(() => expect(within(tab()).queryByText(/may already have gone through/)).toBeNull());
+    expect(w.restores).toHaveLength(1);
   });
 
   it('is not offered to a session that cannot write', async () => {
@@ -354,7 +469,7 @@ describe('rename', () => {
     await user().clear(field);
     await user().type(field, '  pre-deploy  ');
     await user().click(screen.getByRole('button', { name: strings['rename.go'] }));
-    await waitFor(() => expect(w.renames).toEqual([{ name: 'before-upgrade', body: { alias: 'pre-deploy' } }]));
+    await waitFor(() => expect(w.renames).toEqual([{ name: 'before-upgrade', body: { alias: 'pre-deploy' }, query: { expected_created_at: '2026-10-20T09:12:00.000Z' } }]));
     // The label first, the snapshot's own name after it.
     const renamed = await within(tab()).findByText('pre-deploy (before-upgrade)');
     expect(renamed.closest('[data-row-id]')).not.toBeNull();
@@ -367,7 +482,7 @@ describe('rename', () => {
     const field = await open('before-upgrade');
     await user().clear(field);
     await user().click(screen.getByRole('button', { name: strings['rename.go'] }));
-    await waitFor(() => expect(w.renames).toEqual([{ name: 'before-upgrade', body: { alias: null } }]));
+    await waitFor(() => expect(w.renames).toEqual([{ name: 'before-upgrade', body: { alias: null }, query: { expected_created_at: '2026-10-20T09:12:00.000Z' } }]));
   });
 
   it('a hidden character keeps Save off and sends nothing', async () => {
@@ -381,6 +496,22 @@ describe('rename', () => {
     expect(screen.getAllByText(strings['field.labelRule']).length).toBeGreaterThan(1);
     await settle();
     expect(w.renames).toEqual([]);
+  });
+
+  it('SNAPSHOT_REPLACED (412): its own sentence, nothing held, and the list is read again', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { rename: 'SNAPSHOT_REPLACED' }) });
+    mount();
+    const field = await open('before-upgrade');
+    await user().clear(field);
+    await user().type(field, 'kept');
+    const lists = w.lists;
+    await user().click(screen.getByRole('button', { name: strings['rename.go'] }));
+    expect((await screen.findAllByText(strings['err.SNAPSHOT_REPLACED'])).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/may already have changed/)).toBeNull();
+    // One read before the send (the form's check), one after the refusal.
+    await waitFor(() => expect(w.lists).toBeGreaterThan(lists + 1));
+    expect(w.renames).toHaveLength(1);
   });
 
   it('an unknown outcome is held and proved only by the new label in a fresh list', async () => {
@@ -463,7 +594,7 @@ describe('restore asks the server\'s list first and never sends for a snapshot t
     expect(await within(tab()).findByText(/could not be read just before sending, so nothing was restored/)).toBeInTheDocument();
     expect(w.restores).toEqual([]);
   });
-  it('the baseline of the proof is the fresh read, not the older row: an unknown restore is not proved by a timestamp it already had', async () => {
+  it('a snapshot another session used after the list was drawn: the restore is sent for it and stays held', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { restore: 'pending' }) });
     mount();
@@ -472,7 +603,7 @@ describe('restore asks the server\'s list first and never sends for a snapshot t
     w.snaps = w.snaps.map((x) => (x.name === 'before-upgrade' ? { ...x, last_used_at: '2026-10-25T07:30:00.000Z' } : x));
     await user().click(within(q).getByRole('button', { name: strings['restore.go'] }));
     expect(await within(tab()).findByText(/may already have gone through/)).toBeInTheDocument();
-    await user().click(within(tab()).getAllByRole('button', { name: strings['held.check'] })[0]!);
+    await act(async () => { await queryClient.refetchQueries(); });
     await settle();
     expect(within(tab()).getByText(/may already have gone through/)).toBeInTheDocument();
   });

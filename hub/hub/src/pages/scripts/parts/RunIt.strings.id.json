@@ -1,0 +1,20 @@
+{
+  "run.title": "Jalankan dari terminal",
+  "run.lede": "Panggil skrip ini dengan hoody CLI atau curl.",
+  "run.code": "Perintah untuk memanggil skrip ini",
+  "run.key": "Skrip ini memakai kunci: ganti <your key> dengan kunci Anda sebelum menjalankan perintah. Hub tidak pernah menampilkan kunci Anda.",
+  "run.note.folder": "Gunakan perintah curl yang ditampilkan karena hoody CLI hanya dapat memanggil skrip di folder 1.",
+  "run.note.typed": "Skrip ini memiliki opsi sendiri. Untuk melihat perintah CLI untuk skrip ini, jalankan hoody exec --help.",
+  "run.note.typedKeyed": "Skrip ini memiliki opsi sendiri, jadi hoody CLI belum dapat mengirim kunci ke skrip ini. Gunakan perintah curl.",
+  "run.note.unknownKeyed": "Hub tidak dapat memastikan apakah hoody CLI dapat mengirim kunci skrip ini. Gunakan perintah curl.",
+  "run.note.noName": "Alamat ini tidak memiliki perintah hoody CLI. Gunakan perintah curl.",
+  "run.note.clash": "Alamat skrip lain menghasilkan perintah hoody CLI yang sama, sehingga perintah itu mungkin memanggil skrip lain tersebut. Gunakan perintah curl.",
+  "run.cliCheck": "Hub tidak dapat melihat semua skrip yang dapat dilihat hoody CLI. Sebelum mengandalkan perintah ini, jalankan hoody exec --help untuk memastikan nama yang ditampilkan adalah nama skrip ini.",
+  "run.fill": "Alamat ini memiliki bagian yang harus diisi: ganti setiap <name> dengan nilai sebelum menjalankan perintah.",
+  "run.test": "Uji di terminal",
+  "run.testOpens": "Membuka terminal baru di {{computer}}. Salin perintah di atas, tempel di terminal, lalu tekan Enter.",
+  "run.off": "{{computer}} tidak sedang berjalan.",
+  "run.noTerminal": "Alamat terminal untuk {{computer}} tidak diketahui di sini.",
+  "run.note.unroutable": "Nama file skrip ini mengandung karakter yang tidak dapat dipakai dalam alamat, jadi skrip ini tidak dapat dipanggil melalui alamat.",
+  "run.note.unserved": "File ini tidak memiliki alamat sendiri, jadi tidak ada yang dapat memanggilnya lewat alamat."
+}

@@ -1,6 +1,6 @@
 // Keys, the "shown once" panel in the terminal: after Make key the key is still held (Show and Copy key work). The
 // panel is a raw `<div tabIndex={-1}>` that focuses itself on mount; a focus must never remount what is inside it, or the
-// secret field's unmount dropped the key one tick after it was made ("The key is no longer shown here").
+// secret field's unmount would drop the key one tick after it was made ("The key is no longer shown here").
 import { expect, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 import { act, getByRef, semanticsOf, type SemNode } from '../../term/prim/semantics';

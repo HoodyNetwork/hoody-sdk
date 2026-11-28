@@ -11,7 +11,7 @@ describe('approver exports', () => {
     for (const n of ['approverApi', 'approverRoutes', 'approverGrantsOf', 'blankApproverGrants', 'approverEpochOf', 'approverGenerationOf', 'approverErrorOf'])
       expect((core.agent as Record<string, unknown>)[n], n).toBeDefined();
     expect(core.agent.APPROVER_TTL_MS).toBe(600_000);
-    // no lease-source setter or leaseFor on core's surface (the names are built so the conformance grep stays clean)
+    // no lease-source setter or lease lookup on core's surface (the names are built so the conformance grep stays clean)
     for (const n of ['set' + 'ApproverLeaseSource', 'lease' + 'For']) expect((core as Record<string, unknown>)[n], n).toBeUndefined();
   });
 });

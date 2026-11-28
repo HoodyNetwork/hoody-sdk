@@ -1,5 +1,5 @@
 // captureDisplay on the REAL core (download, admit, send) over a recorded transport: what goes out, what is never a File, how a
-// press ends, and the framed page. From the first code read of this feature (reader 1), kept as tests.
+// press ends, and the framed page.
 import { afterEach, describe, expect, it } from 'vitest';
 import { bump } from '../../core/ctx';
 import { endAccount } from '../../core/realm';

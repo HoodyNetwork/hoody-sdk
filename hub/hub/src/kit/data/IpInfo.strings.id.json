@@ -1,0 +1,21 @@
+{
+  "ip.copy": "Salin {{ip}}",
+  "ip.details": "Detail {{ip}}",
+  "ip.city": "Kota",
+  "ip.region": "Region",
+  "ip.country": "Negara",
+  "ip.postal": "Kode pos",
+  "ip.timezone": "Zona waktu",
+  "ip.loc": "Koordinat",
+  "ip.hostname": "Nama host",
+  "ip.network": "Jaringan",
+  "ip.networkDomain": "Domain jaringan",
+  "ip.networkType": "Jenis jaringan",
+  "ip.v4": "Alamat IPv4",
+  "ip.v6": "Alamat IPv6",
+  "ip.hosting": "Hosting atau pusat data",
+  "ip.mobile": "Jaringan seluler",
+  "ip.anonymous": "Anonim (VPN, proxy, atau Tor)",
+  "ip.satellite": "Link satelit",
+  "ip.anycast": "Alamat anycast"
+}

@@ -1,0 +1,20 @@
+{
+  "pager.range": "من {{start}} إلى {{end}} من أصل {{total}}",
+  "pager.rangeNamed": "من {{start}} إلى {{end}} من أصل {{count}}",
+  "pager.prev": "الصفحة السابقة",
+  "pager.next": "الصفحة التالية",
+  "pager.label": "الصفحات",
+  "showing.newest": "عرض أحدث {{shown}} من أصل {{total}}",
+  "showing.first": "عرض {{shown}} من أصل {{total}}",
+  "select.start": "حدد الصفوف",
+  "select.stop": "أوقف التحديد",
+  "select.clearHint": "امسح التحديد (Esc)",
+  "sort.label": "رتّب حسب {{name}}",
+  "expand.show": "أظهر",
+  "expand.hide": "أخف",
+  "filters.title": "عوامل التصفية",
+  "filters.done": "تم",
+  "refreshing": "جار التحديث",
+  "more": "أظهر المزيد",
+  "refresh": "حدّث"
+}

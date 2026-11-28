@@ -1,0 +1,11 @@
+{
+  "stillReading": "Ancora in lettura",
+  "notRead": "Leggi prima l'elenco",
+  "noMatch": "Nessuna corrispondenza",
+  "partial": "Impossibile leggere alcuni elementi.",
+  "stale": "Vedi i dati dell'ultima lettura riuscita. La lettura più recente non è riuscita.",
+  "glance.title": "In breve",
+  "glance.reading": "Lettura in corso…",
+  "glance.cantTell": "Non determinabile",
+  "glance.atLeast": "Almeno {{value}}"
+}

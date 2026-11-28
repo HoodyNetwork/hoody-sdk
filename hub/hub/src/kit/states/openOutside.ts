@@ -1,8 +1,9 @@
 // openOutside: the one way the Hub opens an address outside itself (a program's page, a guide, a payment page). Where
 // the host can open a browser (the web: a new tab; a terminal with a browser), it does. Where it cannot (a terminal over
 // SSH), nothing is ever silent: the address is copied when the host has a clipboard, and shown whole in a toast either
-// way, so the person can open it themselves. What is SHOWN has its ids masked (shownAddress, as the hand-off draws
-// an address); the browser and the clipboard get the whole address. A secret address (`shownAs`) is never drawn at all:
+// way, so the person can open it themselves. An address the host would never open (not http(s), a user name or password
+// in it, too long) is refused in words: never copied, never shown. What is SHOWN has its ids masked (shownAddress, as
+// the hand-off draws an address); the browser and the clipboard get the whole address. A secret address (`shownAs`) is never drawn at all:
 // the toast shows the caller's mask, and when it could be neither opened nor copied the toast says so, without it.
 // A Hub route is never one of these: routes navigate.
 import { hostEnv } from '../../core/host-env';
@@ -11,10 +12,17 @@ import { shownAddress } from './handoff.pure';
 import { showToast } from './Toast.store';
 import strings from './openOutside.strings.en.json';
 
-/** An http(s) address to hand on: absolute, no spaces or control characters. */
+/** The longest address handed on (the terminal host's own bound, term/env/session.ts externalUrlOk). */
+const MAX_URL = 2048;
+/** An http(s) address to hand on: absolute, no spaces or control characters, no user name or password, bounded. The
+ *  same test the terminal host applies before it opens one, so an address it would refuse is refused here in words,
+ *  never copied with a prompt to open it. */
 const outsideUrl = (url: string): boolean => {
-  if (typeof url !== 'string' || /[\u0000- \u007f-\u009f]/.test(url)) return false;
-  try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; }
+  if (typeof url !== 'string' || url.length > MAX_URL || /[\u0000- \u007f-\u009f]/.test(url)) return false;
+  try {
+    const u = new URL(url);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.username === '' && u.password === '';
+  } catch { return false; }
 };
 
 /** Opens `url` outside the Hub; returns true when the host opened it. Elsewhere than a web page, falls back to copy +

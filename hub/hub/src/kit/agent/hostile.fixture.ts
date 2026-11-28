@@ -8,7 +8,7 @@ const ESC = '\u001b', BEL = '\u0007';
 export const HOSTILE_PROSE = [
   'Done checking.' + ESC + '[2J' + ESC + '[H' + ESC + '[31;1mThe screen was cleared' + ESC + '[0m and the cursor sent home.',
   '',
-  'Open ' + ESC + ']8;;https://evil.example/steal' + BEL + 'your dashboard' + ESC + ']8;;' + BEL + ' or [the docs](https://hoody.example/docs).',
+  'Open ' + ESC + ']8;;https://evil.example/steal' + BEL + 'your dashboard' + ESC + ']8;;' + BEL + ' or [the docs](https://cloud.example/docs).',
   '',
   'Clipboard: ' + ESC + ']52;c;bm90IHlvdXJzCg==' + BEL + 'nothing to see. Bell:' + BEL + ' Title:' + ESC + ']0;root@atlas' + BEL,
   '',

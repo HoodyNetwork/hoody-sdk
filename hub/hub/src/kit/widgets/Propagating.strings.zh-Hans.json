@@ -1,0 +1,4 @@
+{
+  "propagating.created": "新链接可能需要约 1 分钟才能使用，需等待 DNS 记录传播。",
+  "propagating.row": "创建尚不足 1 分钟：DNS 记录可能仍在传播，链接暂时可能没有响应。"
+}

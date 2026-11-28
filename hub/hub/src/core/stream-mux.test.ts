@@ -1,5 +1,5 @@
-// stream-mux.ts: per-session agent streams carried by one GET /sessions:events connection. Red-first:
-// one stream for N sessions, per-session gaps, and the budget counts it once.
+// stream-mux.ts: per-session agent streams carried by one GET /sessions:events connection.
+// One stream for N sessions, per-session gaps, and the budget counts it once.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defineRoute } from './routes';
 import { installTransport, type Transport } from './transport';

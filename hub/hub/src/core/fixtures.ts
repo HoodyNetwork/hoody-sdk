@@ -5,10 +5,12 @@
 //   switchFails  the target realm does not answer: the switch is refused and says so
 //   slowSwitch   the probe takes 2.5 s (the switcher's busy state)
 //   every state also answers GET /computers (containersRoute, realm-filtered world computers) and the bell (summary and list) from fixtureWorld's notifications
+//   announcement bars ride the summary only when the address asks (`?announce=`, fixtureBars below), so no other page's
+//                shots or specs change; closing one and its view answer 200
 //   lifecycleFixtures (not a state: rules a page spreads into its own states, first) answer the shared computer
 //                Start/Resume/Stop: ok, refused (409), or unknown (a 5xx: "may have gone through"; the world's
 //                computers keep their status, so a read-back proves nothing and the change stays held)
-//   setupInvite / setupInviteFailed / setupCapacity / setupMailbox / setupExpired / setupEmpty
+//   setupInvite / setupInviteFailed / setupWaiting / setupCapacity / setupMailbox / setupExpired / setupEmpty
 //                the account setup state (useSetupState) when the account has no computer; default is
 //                the free server claimed (setupFixtures 'provisioning', read as 'empty'). Redeem answers 'refresh', retry answers 'queued'.
 import { containersRoute } from './computer';
@@ -18,6 +20,7 @@ import { realm as selectedRealm } from './ctx';
 import { meRoute } from './lifecycle';
 import { computerLifecycleRoute } from './power';
 import { notificationListRoute, notificationSummaryRoute } from './notifications';
+import { barDismissRoute, barSeenRoute } from './announcements';
 import { probeRoute, realmsRoute, vaultKeyPutRoute, vaultKeyRoute } from './realm';
 import { redeemRoute, retrySetupRoute, setupFixtures, type SetupKind } from './setup';
 import { answers, defineFixtures, reply, type FixtureRule } from './transport';
@@ -57,11 +60,50 @@ export const aliasesReply = (aliases: Readonly<Record<string, string>>): Fixture
   reply(vaultKeyRoute, { ...answers.ok({ data: { value: JSON.stringify(aliases) } }), headers: { etag: '"aliases-1"' } });
 const vault = [aliasesReply(worldAliases()), reply(vaultKeyPutRoute, answers.ok({}))];
 
+// Announcement bars (dev and shots), by the page's `?announce=`: a kind (`incident`, `maintenance`, `good_news`,
+// `notice`), `stack` (an incident nobody may close, a maintenance and a good news: the "+2 more" stack), `all` (every
+// kind, the incident twice: two that cannot be closed), `long` (a good news whose sentence wraps on a phone) or
+// `seconds` (a good news that closes itself after 15 s). Without the parameter the summary carries none, as an API
+// with no live bar.
+const minutesAgo = (m: number): string => new Date(Date.now() - m * 60_000).toISOString();
+const inHours = (h: number): string => new Date(Date.now() + h * 3_600_000).toISOString();
+const bar = (id: string, kind: string, text: string, more: Record<string, unknown> = {}) => ({
+  id, bar_kind: kind, display: 'bar', title: text, bar_text: text, dismissible: true, auto_close_after_seconds: null, auto_close_after_views: null,
+  link_url: null, link_label: null, bar_rev: 1, bar_views: 0, starts_at: null, expires_at: null, created_at: minutesAgo(30), ...more,
+});
+const BAR = {
+  incident: bar('ann_incident', 'incident', 'Some computers are slow to start. We are working on it and will post an update within the hour.', {
+    dismissible: false, link_url: 'https://status.hoody.com/', link_label: 'Status page', expires_at: inHours(6), created_at: minutesAgo(12),
+  }),
+  incident2: bar('ann_incident_2', 'incident', 'Sign-in by email code is delayed. Signing in with a password works.', { dismissible: false, expires_at: inHours(2), created_at: minutesAgo(40) }),
+  maintenance: bar('ann_maintenance', 'maintenance', 'Planned maintenance on Sunday from 02:00 to 02:30 UTC: changes may wait a few minutes.', {
+    display: 'both', link_url: '/notifications', link_label: 'Details', expires_at: inHours(72),
+  }),
+  good_news: bar('ann_good_news', 'good_news', 'Computers now keep their files when you change plans.', {
+    link_url: 'https://docs.hoody.com/', link_label: 'Read more', created_at: minutesAgo(90),
+  }),
+  notice: bar('ann_notice', 'notice', 'Your monthly AI credit renews on the 1st.', { created_at: minutesAgo(200) }),
+  long: bar('ann_long', 'good_news', 'Computers now keep their files, their programs and their settings when you change plans, and moving one to a bigger plan takes under a minute.', {
+    link_url: '/billing', link_label: 'See plans',
+  }),
+  seconds: bar('ann_seconds', 'good_news', 'Welcome back, Ada. Your computers are ready.', { auto_close_after_seconds: 15 }),
+} as const;
+/** The bars the summary carries for the page's `?announce=` (see above); none without it. */
+export function fixtureBars(): readonly Record<string, unknown>[] {
+  const which = new URLSearchParams(hostEnv().pageAddress?.search ?? '').get('announce') ?? '';
+  if (which === 'stack') return [BAR.incident, BAR.maintenance, BAR.good_news];
+  if (which === 'all') return [BAR.incident, BAR.incident2, BAR.maintenance, BAR.good_news, BAR.notice];
+  if (which === 'incident' || which === 'maintenance' || which === 'good_news' || which === 'notice' || which === 'long' || which === 'seconds') return [BAR[which]];
+  return [];
+}
+
 // The bell: fixtureWorld's notifications, newest first; the list answers either box, one page.
 const unread = W.notifications.filter((n) => !n.read);
 const wireNotice = (n: (typeof W.notifications)[number]) => ({ id: n.id, title: n.title, message: n.body, severity: n.kind.toUpperCase(), created_at: n.at, is_read: n.read });
 const notices = [
-  reply(notificationSummaryRoute, answers.ok({ data: { unread_count: unread.length, is_capped: false, latest_id: unread[0]?.id ?? null, latest_created_at: unread[0]?.at ?? null, poll_interval_seconds: 300 } })),
+  reply(notificationSummaryRoute, () => answers.ok({ data: { unread_count: unread.length, is_capped: false, latest_id: unread[0]?.id ?? null, latest_created_at: unread[0]?.at ?? null, poll_interval_seconds: 300, bars: fixtureBars() } })),
+  reply(barDismissRoute, answers.ok({ data: {} })),
+  reply(barSeenRoute, answers.ok({ data: {} })),
   reply(notificationListRoute, (req) => {
     const rows = W.notifications.filter((n) => (req.query.unread_only === 'true' ? !n.read : req.query.read_only === 'true' ? n.read : true));
     return { status: 200, body: { data: rows.map(wireNotice), pagination: { total: rows.length, totalPages: 1 } } };
@@ -91,8 +133,12 @@ export const coreFixtures = defineFixtures({
     default: setup('provisioning'),
     setupInvite: setup('invite'),
     setupInviteFailed: setup('invite', true),
+    setupWaiting: setup('waiting'),
     setupCapacity: setup('capacity'),
     setupMailbox: setup('mailbox'),
+    setupReview: setup('review'),
+    setupHeld: setup('held'),
+    setupEmailChange: setup('emailChange'),
     setupExpired: setup('expired'),
     setupEmpty: setup('empty'),
     suspended: [me(true), realms, reply(probeRoute, answers.ok({ data: [] })), ...vault, ...setupActs, ...setupFixtures('provisioning'), ...notices],

@@ -1,5 +1,5 @@
 // The computers page's change runner: core's (core/storage/runner.ts, moved there from this file so Storage and Files
-// run changes with the same C9 rules), one copy. The page keeps naming its own change by its key in data.ts
+// run changes with the same unknown-outcome rules), one copy. The page keeps naming its own change by its key in data.ts
 // (`change`); this turns it into core's `heldBy`, so a hold this page sent is told from another page's as before.
 import {
   asUnknown,

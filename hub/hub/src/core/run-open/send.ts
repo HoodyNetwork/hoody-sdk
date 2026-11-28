@@ -4,7 +4,7 @@
 //   - Each request matches one declared kit route below (one per RUN_OPEN_ROUTES row). Its guard runs route(), so
 //     the band rule, the incarnation rule and the raw-only terminal-0 rule hold in core's admission as well; a
 //     request no row admits rejects {notSent: true, code: 'ROUTE_REFUSED'} and is never sent.
-//   - Answers: a success resolves {status: 200, body}. A rejection maps as the old adapter did:
+//   - Answers: a success resolves {status: 200, body}. A rejection maps as follows:
 //       pending (a change that may have applied)   → reject {ambiguous: true}, except a resolve answered 4xx/5xx,
 //                                                    which is that answer {status, body: {code}} (resolve applies
 //                                                    nothing; the machine branches on its codes), and any answered
@@ -14,7 +14,7 @@
 //       an answered 4xx/5xx                        → resolve {status, body: data or {code}}
 //       anything else                              → reject {ambiguous: true}
 //     retryAfterMs rides along when the answer had one.
-//   - Never retried here, never a fresh key: the machine decides any re-send, always the identical request (C9).
+//   - Never retried here, never a fresh key: the machine decides any re-send, always the identical request.
 //   - The resolve answer is a secret: core scrubs it through `scrub`, which blanks launch_env only when the answer
 //     will be dropped (the caller's signal aborted or its view died); a live answer goes to the machine whole and
 //     the machine blanks it after use. A secret rejection keeps only RESOLVE_CODES.
@@ -162,7 +162,7 @@ export function runOpenSend(o: RunSendOptions = {}): RunSend {
         if (e.pending && typeof e.status === 'number' && e.status >= 500 && e.status <= 599) {
           return withWait({ status: e.status, body: typeof e.code === 'string' && e.code ? { code: e.code } : undefined });
         }
-        // A change whose outcome is unknown is never "not sent" or "refused", whatever else it carries (C9).
+        // A change whose outcome is unknown is never "not sent" or "refused", whatever else it carries.
         if (e.pending) throw withWait({ ambiguous: true });
         if (e.code === 'preflight_refused' || e.kind === 'preflight_refused') throw { code: 'preflight_refused' };
         if (e.notSent || e.stale) throw { notSent: true, code: typeof e.code === 'string' ? e.code : e.stale ? 'stale' : null };

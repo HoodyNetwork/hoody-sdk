@@ -478,7 +478,7 @@ const FAILED: Record<string, [string, Action | null]> = {
   policy_denied: ['fail.policy', 'pick'], args_unsupported: ['fail.args', 'plain'], needs_pick: ['fail.pick', 'pick'], resolve_failed: ['fail.lookup', 'retry'],
   too_many_apps: ['fail.tooMany', 'apps'], busy: ['fail.busy', 'retry'], unsafe_setup: ['fail.unsafe', null], staging_unavailable: ['fail.staging', 'retry'],
   couldnt_start: ['fail.start', 'retry'], cancelled: ['fail.cancelled', null], replaced: ['fail.replaced', null], needs_tools: ['fail.tools', 'pick'],
-  exec_off: ['fail.execOff', null], warming_manual: ['fail.warmingManual', 'retry'],
+  exec_off: ['fail.execOff', null], warming_manual: ['fail.warmingManual', 'retry'], open_full: ['fail.openFull', null],
   folder_refused: ['fail.folder', null], shell_unsupported: ['fail.shell', 'retry'],
 };
 
@@ -512,10 +512,12 @@ export function view(l: Launch): LaunchView {
       switch (l.code) {
         case 'checking': return v('busy', 'st.checking', null, [], true);
         case 'tracker_lost': return v('warn', 'st.lost', 'terminal', ['stop']);
-        // Read it back first (C9); Stop again stays in the row's menu.
+        // Read it back first; Stop again stays in the row's menu.
         case 'stop_unconfirmed': return v('warn', 'st.stopUnsure', 'check', ['stopAgain', 'terminal']);
         case 'other_user': return v('warn', 'st.admin', 'terminal', ['stopAgain']);
         case 'start_unconfirmed': return v('warn', 'st.startUnsure', 'check', ['openAgain']);
+        // No handle came: nothing can be read back, so no Check (it would read nothing). Stop tracking stays in the menu.
+        case 'start_unread': return v('warn', 'st.startUnread');
         case 'access_refused': return v('warn', 'fail.access', 'check');
         // The record at its handle names another launch: Check only, never a Stop of it.
         case 'foreign_record': return v('warn', 'st.foreign', 'check', ['terminal']);
@@ -579,7 +581,7 @@ export interface OpenApp {
   phase?: string;
 }
 
-/** A row whose Open may still be going through: it holds a second Open of the same app (C9). Removing it from
+/** A row whose Open may still be going through: it holds a second Open of the same app. Removing it from
  *  the list lifts that hold, so the page asks first. */
 export function heldOpen(r: Pick<OpenApp, 'state'>): boolean {
   // `started`: admitted, not proven running yet; a second copy over it is a double open too.
@@ -587,7 +589,7 @@ export function heldOpen(r: Pick<OpenApp, 'state'>): boolean {
 }
 
 /** Before another Open of an app: its copies that still hold an Open (heldOpen). Nothing new starts over them
- *  (C9: two presses must not start two copies). */
+ *  (two presses must not start two copies). */
 export function unresolved(rows: readonly OpenApp[], item: { catalogId?: string; app?: string; candidate?: string }): OpenApp[] {
   return rows.filter((r) => heldOpen(r) && sameApp(r, item));
 }

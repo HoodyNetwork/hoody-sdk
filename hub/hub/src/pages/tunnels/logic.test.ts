@@ -1,6 +1,6 @@
 // The Tunnels page's pure rules: the program gate, the kit's answers, the row join and the masked address.
 import { describe, expect, it } from 'vitest';
-import { disconnectProved, disconnectState, failOf, hostPort, joinRows, markEnded, maskIp, MAX_BINDINGS, MAX_SESSIONS, nextSnapshot, parseBindings, parseHealth, parseSessions, parseTunnels, peerIp, shortSession, stillListed, STILL_MS, tunnelProgram, Unreadable, type Snapshot } from './logic';
+import { disconnectProved, disconnectState, failOf, hostPort, joinRows, markEnded, maskIp, MAX_BINDINGS, MAX_SESSIONS, nextEpoch, nextSnapshot, parseBindings, readSince, parseHealth, parseSessions, parseTunnels, peerIp, shortSession, stillListed, STILL_MS, tunnelProgram, Unreadable, type Snapshot } from './logic';
 
 const S1 = 'S-4f2a9c1e-0000-4000-8000-000000000001';
 const S2 = 'S-9b1d7e20-0000-4000-8000-000000000002';
@@ -128,6 +128,25 @@ describe('joinRows', () => {
     expect(j.groups.find((g) => g.id === S1)?.maxStreams).toBe(1024);
     expect(j.groups.find((g) => g.id === S2)?.maxStreams).toBeNull();
   });
+  it('a session list cut at its bound calls no unmatched listener reconnecting: its session may be one left out', () => {
+    const many = Array.from({ length: MAX_SESSIONS + 1 }, (_, i) => ({ sessionId: `S-${String(i).padStart(4, '0')}`, exposeBindings: [], pullBindings: [] }));
+    const cut = parseTunnels({ sessions: many, orphanedSessions: 0 });
+    expect(cut.full).toBe(false);
+    const omitted = `S-${String(MAX_SESSIONS).padStart(4, '0')}`;
+    const l = parseBindings({ bindings: [{ port: 9000, mode: 'expose', sessionId: omitted, bindId: 1 }] }).list;
+    const j = joinRows(cut, null, l);
+    expect(j.rows.some((r) => r.reconnecting)).toBe(false);
+    expect(j.reconnecting).toBe(0);
+  });
+  it('below the bound, a session list that left an entry out calls no unmatched listener reconnecting', () => {
+    const l = parseBindings({ bindings: [{ port: 9000, mode: 'expose', sessionId: S2, bindId: 1 }] }).list;
+    for (const sessions of [[{ sessionId: S1 }, { sessionId: 'bad id' }], [{ sessionId: S1 }, { sessionId: S1 }]]) {
+      const t = parseTunnels({ sessions, orphanedSessions: 0 });
+      expect(t.full).toBe(false);
+      expect(joinRows(t, null, l).reconnecting).toBe(0);
+    }
+    expect(joinRows(parseTunnels({ sessions: [{ sessionId: S1 }], orphanedSessions: 0 }), null, l).reconnecting).toBe(1);
+  });
   it('the orphan count shows only when nothing else accounts for it', () => {
     expect(joinRows(tunnels, null, []).orphanNote).toBe(1);
     expect(joinRows(tunnels, null, null).orphanNote).toBe(1);
@@ -213,6 +232,25 @@ describe('disconnect: what a read proves', () => {
     expect(disconnectProved({ id: ID }, [[cutT], [empty]])).toBeUndefined();
     expect(disconnectProved({ id: ID }, [[none], [cutB]])).toBeUndefined();
   });
+  it("a listener naming no owner may be the session's: nothing proved", () => {
+    const ownerless = parseBindings({ bindings: [{ port: 3000, mode: 'expose', bindId: 1 }] });
+    expect(ownerless.full).toBe(false);
+    expect(stillListed(ID, none, ownerless)).toBeNull();
+    expect(disconnectProved({ computer: 'c', id: ID }, [[none], [ownerless]])).toBeUndefined();
+  });
+  it('below the bound, a session entry without a valid or with a repeated id, or a listener whose owner is not a valid id, proves nothing', () => {
+    // The missing session may be the one left out: neither list proves it gone, though both are well under the cap.
+    const badT = parseTunnels({ sessions: [{ sessionId: ' ' }], orphanedSessions: 0 });
+    const dupT = parseTunnels({ sessions: [{ sessionId: S1 }, { sessionId: S1 }], orphanedSessions: 0 });
+    const badB = parseBindings({ bindings: [{ port: 3000, mode: 'expose', sessionId: '   ', bindId: 1 }] });
+    expect([badT.full, dupT.full, badB.full]).toEqual([false, false, false]);
+    expect(stillListed(ID, badT, empty)).toBeNull();
+    expect(disconnectProved({ id: ID }, [[badT], [empty]])).toBeUndefined();
+    expect(disconnectProved({ id: ID }, [[dupT], [empty]])).toBeUndefined();
+    expect(disconnectProved({ id: ID }, [[none], [badB]])).toBeUndefined();
+    // An identity whose id is not a session id proves nothing either.
+    expect(disconnectProved({ id: ' ' }, [[none], [empty]])).toBeUndefined();
+  });
   it('no answer, two answers, an unparsed answer or no id: nothing proved', () => {
     expect(disconnectProved({ id: ID }, [[], [empty]])).toBeUndefined();
     expect(disconnectProved({ id: ID }, [[none, none], [empty]])).toBeUndefined();
@@ -249,5 +287,30 @@ describe('disconnect: the state shown', () => {
     const m = { kind: 'already' as const, at: 1000 };
     expect(markEnded(m, snapOf(live, empty, 999), ID)).toBe(false);
     expect(markEnded(m, snapOf(live, empty, 2000), ID)).toBe(true);
+  });
+});
+
+describe('the run the rows belong to', () => {
+  const h = (data: number | null | undefined, at: number, ok = true) => ({ data, ok, fetching: false, at });
+  it('the first health answer names the start; the same start keeps the epoch; another start begins a new one at its answer', () => {
+    const e0 = { start: undefined, at: 100 };
+    const e1 = nextEpoch(e0, h(5, 150));
+    expect(e1).toEqual({ start: 5, at: 100 });
+    expect(nextEpoch(e1, h(5, 200))).toBe(e1);
+    expect(nextEpoch(e1, h(6, 300))).toEqual({ start: 6, at: 300, restart: true });
+    // A start the answer could not name is another identity too.
+    expect(nextEpoch(e1, h(null, 300))).toEqual({ start: null, at: 300, restart: true });
+  });
+  it('a failed, in-flight, empty or older health read proves nothing', () => {
+    const e = { start: 5, at: 100 };
+    expect(nextEpoch(e, h(6, 300, false))).toBe(e);
+    expect(nextEpoch(e, { ...h(6, 300), fetching: true })).toBe(e);
+    expect(nextEpoch(e, h(undefined, 300))).toBe(e);
+    expect(nextEpoch(e, h(6, 50))).toBe(e);
+  });
+  it('a read answered before the epoch began does not count', () => {
+    const r = { data: 1, ok: true, fetching: false, at: 99 };
+    expect(readSince(r, 100).ok).toBe(false);
+    expect(readSince(r, 99)).toBe(r);
   });
 });

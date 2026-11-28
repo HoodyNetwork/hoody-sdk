@@ -1,12 +1,12 @@
 // Skill trust: trusting or no longer trusting one installed skill, apart from its on/off.
 //
-// What the agent does (hoody-agent POST /skills/trust, daemon skills.set_trust):
+// What the agent does (hoody-agent POST /skills/trust):
 //   - the skill is named by its root folder and its folder under it (root_dir + rel_dir);
 //   - only an installed skill has trust to set: one made here (no record) is refused 404 not_found, nothing written;
 //   - a grant records the digests of the skill's files as they are on disk when the agent applies it. With
 //     verify_unchanged it is refused (400, nothing written) when those files differ from the bytes recorded at install,
 //     so the grant covers exactly what the list showed for a skill that had not changed;
-//   - a lost answer, or a 5xx (a store write that may have landed), is unknown: never sent again on its own (C9). It stays
+//   - a lost answer, or a 5xx (a store write that may have landed), is unknown: never sent again on its own. It stays
 //     held until a fresh list of the same computer and realm shows the skill at the trust sent, or the person dismisses it.
 // The change shares the list's read (source 'ai-skills', read 'skills'), so its read-back re-reads the list the page shows.
 import { coreSource, defineRoute, useRunner, type HeldChange, type SourceTable, type Target } from '@core';

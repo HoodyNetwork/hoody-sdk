@@ -4,8 +4,9 @@
  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! This computer needs an update before the Hub can show its logs.  [Try again]
-   Time     Result              From    What happened                  Took
+ ! This computer needs an update before the Hub can show all of its [Try again]
+   logs. The Guide shows how to update it.
+   Time     Result              From    What happened                     Took
  ▌ 08:59:49 ● OK                Visits  GET 200 …/session/resize        295 ms█
    08:59:38 ● OK                Visits  GET 200 …/session               258 ms░
    08:59:27 ● OK                Visits  DELETE 200 …/health             221 ms░
@@ -17,7 +18,6 @@
    08:58:22 ● Not found         Visits  DELETE 404 …/health             479 ms░
    08:58:11 ● OK                Visits  PUT 200 Browser: changed …/1    442 ms░
  [Show older]
-
 
 
 

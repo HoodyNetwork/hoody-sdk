@@ -7,6 +7,8 @@
   "send.busy": "A chat is still being started",
   "send.pickFolder": "Pick a folder first, or use the home folder",
   "send.agentLoading": "Reading the agents on this computer…",
+  "send.prefsLoading": "Reading your saved choices…",
+  "send.prefsLocked": "Your saved choices could not be opened on this browser. Choose approvals in Options to start.",
   "start.waiting": "Starting the chat on {{computer}} once the agent panel's last message has settled.",
   "start.starting": "Starting the chat on {{computer}}…",
   "start.notSent": "Not sent; nothing ran.",

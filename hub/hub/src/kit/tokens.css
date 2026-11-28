@@ -107,6 +107,18 @@
   --hx-blue-hover: #0535cc; /* darker than the rest colour: 6.5:1 on --hx-bg, 7:1 on --hx-card */
   --hx-blue-shade: #0035e6;
   --hx-blue-t2: rgb(7 65 255 / 16%);
+  --hx-blue-auth-meter: #0741ff; /* the sign-up strength meter's fourth step; paint only in standalone/PasswordStrength.module.css */
+
+  /* ── Sign-up strength meter (standalone/Signup.tsx) ──
+     Four steps, Weak to Very strong: a 4-segment bar and a small square before the level word. The word is ink and the
+     detail muted, so the colour is never the only signal; the light red, amber and teal are under 3:1 on the track
+     (the word carries the level, so that contrast is acceptable). Same values as the sign-up page a Hoody
+     serves. */
+  --auth-meter-1: #ef4433;
+  --auth-meter-2: #f59e0b;
+  --auth-meter-3: #14b0c4;
+  --auth-meter-4: var(--hx-blue-auth-meter);
+  --auth-meter-track: #d3d0d0;
 
   /* ── Accent (the yellow role; swapped by data-hx-hl) ─────── */
   --hx-acc: #ef2;
@@ -117,7 +129,12 @@
   --hx-acc-text-on: #1e1e1e;
   --hx-acc-hover: #e3f30c; /* the primary plate under the pointer; another highlight derives its own (the data-hx-hl rule below) */
   --hx-acc-press: #d3e300;
+  --hx-brand-yellow: #ef2; /* the Hoody yellow of a mark plate (ink mark on yellow): fixed, whatever the highlight */
+  --hx-tour-run-alt: #cbdc00; /* the darker stripe of a running step on the setup tour; another highlight takes its pressed shade */
+  --hx-tour-plate: var(--hx-grey); /* the setup tour's Getting started card */
+  --hx-tour-stage: #f7f7f7; /* the setup tour's learning stage, What next and selected tab */
   --hx-count-line: var(--hx-acc); /* an accent CountBadge's edge: the fill itself, except a grey line under the chalk highlight in light, where white would meet a near-white ground */
+  --hx-mark-lit: var(--hx-ink); /* a Hoody or Hub mark the Hub lights on a neutral ground (the sign-in grid's H under the pointer, the maintenance art's lifted corner): ink on the light ground, never the highlight, which is yellow or white there (no yellow mark on white, no white mark on yellow) */
 
   /* ── Buttons and inputs per theme ────────────────────────── */
   --hx-sec-bg: #e5e5e5;
@@ -136,6 +153,9 @@
   --hx-btn-primary-line: #101010;
   --hx-btn-danger-hover: #d9d9d9; /* a danger plate under the pointer or pressed: the darkest plate that keeps --hx-danger at 4.5:1 */
   --hx-btn-pager-hover: #ececec; /* a frameless pager arrow under the pointer */
+  --hx-btn-off-plate: #e3e3e3; /* a disabled primary: the grey plate (--hx-btn-plate's value; a plate token of its own, so the contrast inventory lists it), its line and text (then --ctl-off-opacity) */
+  --hx-btn-off-line: var(--hx-btn-line);
+  --hx-btn-off-text: var(--hx-btn-text);
   --hx-grey: #e8e8e8;
 
   /* Plans tab: the plan cards' three fills, the highlighted card's frame (also its cut-corner diagonal),
@@ -191,7 +211,7 @@
   --hx-codeline-copy-bg: var(--hx-grey);
 
   /* The Verdict `state` tone, an ink plate in a CutFrame. The tints are given; every text tint reaches
-     4.5:1 on the plate in light and dark (verdict-dark.tokens.test.ts). Dark keeps the plate the deepest surface and
+     4.5:1 on the plate in light and dark. Dark keeps the plate the deepest surface and
      draws its edge, since a dark plate on a dark drawer has no edge of its own. */
   --hx-verdict-bg: #101010;
   --hx-verdict-edge: var(--hx-verdict-bg);
@@ -266,7 +286,7 @@
   --hx-ok: #006144;
   --hx-ok-t: #00ff7b57;
   --hx-warn-fill: #a6b300;
-  --hx-warn-text: #5b6300; /* 5:1 on bg; 4.5:1 or more on every ground (theme.tokens-contrast.test.ts) */
+  --hx-warn-text: #5b6300; /* 5:1 on bg; 4.5:1 or more on every ground */
   --hx-warn: var(--hx-warn-text);
   --hx-warn-t: rgb(166 179 0 / 12%);
   --hx-danger-fill: #fe361b;
@@ -288,6 +308,14 @@
   --hx-warn-stripe: repeating-linear-gradient(-45deg, var(--hx-warn-fill) 0 4px, var(--hx-stripe-gap) 4px 8px);
   --hx-notice-danger: var(--hx-danger-t); /* a danger notice's tint (Band, States, Outcome), following the theme with --hx-danger-t */
   --hx-notice-danger-line: color-mix(in srgb, var(--hx-danger-fill) 30%, transparent); /* its frame: the danger red at 30 percent, read over either ground */
+
+  /* Good news (the Band's ok tone: a platform announcement that something got better, shell/notices.tsx NoticeRow): a soft
+     green fill, a green frame and a solid green bar, never the accent (its default yellow reads as a warning, and a
+     highlight theme turns it coral or chalk). Text #3a3a3a on the fill 10:1, the link 4.5:1 or more, the bar 3:1 or more
+     on the fill. */
+  --hx-notice-ok: #e5f7ec;
+  --hx-notice-ok-line: #9ad8b4;
+  --hx-notice-ok-bar: #0e7a43;
   --hx-danger: var(--hx-danger-text);
   --hx-danger-t: rgb(254 54 27 / 12%);
 
@@ -365,7 +393,7 @@
 
   /* --focus-ring resolves --ring-gap here, on :root, and passes the result down: a surface that sets its own
      --ring-gap (the grey under its controls) declares --focus-ring again in the same rule, with the same shape, or its
-     gap never reaches a ring (app/conformance.ringgap.test.ts). */
+     gap never reaches a ring. */
   --ring-gap: var(--hx-card);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
   --focus-ring-inset: inset 0 0 0 2px var(--hx-focus);
@@ -390,11 +418,26 @@
   --lh-box-body: 20px; /* --t-body, --t-body-strong: 13px text */
   --lh-box-small: 16px; /* --t-small, --t-mono: 12px text */
   --lh-box-heading: 24px; /* --t-heading: 18px text */
+  --lh-box-offer: 42px; /* PlanCard's offer-first price (.offerPrice): 38px text */
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
   --tracking-caps: 0.03em;
+
+  /* The language flags' own colours (pickers/LanguageFlag.tsx): artwork, the same in light and dark, never text or a
+     ground. */
+  --flag-red: #d8323c;
+  --flag-blue: #2b4a9b;
+  --flag-navy: #22357a;
+  --flag-green: #2f8f4e;
+  --flag-spain-red: #c8202e;
+  --flag-script: #0741ff; /* the ground of the Arabic script mark */
+  --flag-script-ink: #f2f2f2;
+  --flag-gold: #f2c230;
+  --flag-white: #fff;
+  --flag-ink: #111;
+
   --tracking-head: -0.02em;
   --tracking-title: -0.01em; /* a dialog or drawer title */
   --tracking-label: 0.06em; /* a mono uppercase control label (segmented control) */
@@ -577,6 +620,8 @@
   --dur-loop: var(--dur-4);
   --dur-pulse: 900ms;
   --dur-blink: 1000ms;
+  --dur-tour-topic: 15000ms; /* one learning topic of the setup tour */
+  --dur-tour-stripe: 550ms; /* one step of a running step's stripes */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -648,6 +693,7 @@
   --fab-h: 56px;
   --pad-page: 24px;
   --content-max: 1600px;
+  --content-max-centered: 1440px; /* a centred dashboard's measure (Home; DashboardPage centered) */
   --measure: 72ch;
   --form-max: 720px;
 
@@ -674,7 +720,7 @@
 
   /* Control roles: one name per role, each resolved where it is declared, and that value is what inherits (as
      --focus-ring, above): a rule that redeclares --ctl-h for an area also redeclares --ctl-h-md (the compact area below,
-     ListDetailPage's footer; controlRoles.test.ts). Buttons do not read these: their heights are the --btn-h tokens. */
+     ListDetailPage's footer). Buttons do not read these: their heights are the --btn-h tokens. */
   --ctl-h-md: var(--ctl-h); /* every field box */
   --ctl-h-xs: 24px; /* a dense row's xs action: drawn at 24, its press at least --touch-min on a coarse pointer */
   --ctl-line-field: var(--hx-field-line); /* every field box's line, 3:1 beside its fill */
@@ -752,6 +798,25 @@
   --toolbar-search-min: 200px; /* the least a table toolbar's search keeps: about 16 characters past its icons */
   --toolbar-search-min-tight: 144px; /* only at the toolbar's tightest step, on the narrowest phones */
 
+  /* Tickets (kit CutFrame `ticket`, the Referrals page): two neutral greys for a filled ticket's body and stub, the
+     ticket's own line, a quieter line for blank tickets and secondary frames, and three graded lines for the tickets
+     behind a wallet (nearest strongest). Never white or black; text on them is --hx-ink / --hx-muted. */
+  --hx-ticket-face: #eee;
+  --hx-ticket-stub: #e6e6e6;
+  --hx-ticket-line: rgb(22 22 22 / 58%);
+  --hx-ticket-quiet-line: rgb(22 22 22 / 34%);
+  --hx-ticket-back-1: rgb(22 22 22 / 46%);
+  --hx-ticket-back-2: rgb(22 22 22 / 34%);
+  --hx-ticket-back-3: rgb(22 22 22 / 24%);
+  --hx-ticket-pip-edge: rgb(22 22 22 / 55%); /* a 1 px frame that keeps an accent pip visible on light grey */
+  --ticket-owner-edge: 3px; /* the accent edge inside a ticket that is yours */
+  --ticket-pip: 6px;
+  --ticket-stack-step: var(--sp-2); /* a wallet's ticket behind is offset by this much per slot */
+  --ticket-cut-compact: 18px; /* a wallet's or tier ticket's corner under 600 px of content (22 px above) */
+  --ticket-entry-h: 44px; /* an entry written on a ticket's line (TextField appearance="line"), never under --ctl-h */
+  --tracking-ticket: 0.12em; /* mono capitals on a ticket (MAIN, a field label on a blank slot) */
+  --lh-ticket-code: 0.95; /* the large code on a wallet ticket */
+
   color-scheme: light;
 }
 
@@ -805,7 +870,13 @@
   --hx-blue-hover: #a9bcff;
   --hx-blue-shade: #2450e8; /* #0035e6 is a light-theme value; dark keeps its brighter shade */
   --hx-blue-t2: rgb(61 107 255 / 26%);
+  --hx-blue-auth-meter: #8aa4ff;
+  --auth-meter-1: #ff7b6b;
+  --auth-meter-2: #f5b041;
+  --auth-meter-3: #45c4d6;
+  --auth-meter-track: #333337;
   --hx-acc-soft: #2a2d10;
+  --hx-mark-lit: var(--hx-acc); /* dark: the highlight on the dark ground (a yellow or light mark on ink) */
   --hx-sec-bg: var(--hx-raised);
   --hx-btn-plate: #222225; /* one quiet step above the card */
   --hx-btn-plate-hover: #2d2d31;
@@ -817,6 +888,12 @@
   --hx-btn-primary-line: var(--hx-acc); /* the frame is the plate's own colour on a dark page */
   --hx-btn-danger-hover: #2d2d31;
   --hx-btn-pager-hover: #26262a;
+
+  /* A disabled primary on a dark page steps back from an enabled secondary (whose plate it would otherwise share): no
+     plate, the faint line and the muted text, under the same --ctl-off-opacity. */
+  --hx-btn-off-plate: transparent;
+  --hx-btn-off-line: var(--hx-line-2);
+  --hx-btn-off-text: var(--hx-muted);
   --hx-plan-card: var(--hx-card);
   --hx-plan-card-calm: var(--hx-card);
   --hx-plan-card-lift: #1f1f22;
@@ -830,6 +907,8 @@
   --hx-table-stripe: rgb(255 255 255 / 2.5%);
   --hx-do-line: rgb(255 255 255 / 16%);
   --hx-grey: var(--hx-fill);
+  --hx-tour-plate: var(--hx-raised);
+  --hx-tour-stage: var(--hx-card);
   --hx-panel-line: var(--hx-line-2);
   --hx-tog-track: var(--hx-field-bg);
   --hx-tog-line: var(--hx-field-line);
@@ -896,6 +975,9 @@
   --hx-notice-warn: rgb(255 255 255 / 4%);
   --hx-notice-warn-line: rgb(255 255 255 / 12%);
   --hx-stripe-gap: #111112;
+  --hx-notice-ok: #122b1d;
+  --hx-notice-ok-line: #265c3e;
+  --hx-notice-ok-bar: #6bb998;
 
   /* Tags, dark (derived): dark grounds of the same hues, the light theme's dots, lighter text steps. Text on
      its own fill: ok 9.2:1, warn 8.3:1, bad 7.6:1, neutral 7.2:1. */
@@ -950,6 +1032,15 @@
   --pop-sep: var(--hx-line-2);
   --pop-off: var(--hx-frame);
 
+  --hx-ticket-face: #222225;
+  --hx-ticket-stub: #29292d;
+  --hx-ticket-line: rgb(240 240 240 / 46%);
+  --hx-ticket-quiet-line: rgb(240 240 240 / 26%);
+  --hx-ticket-back-1: rgb(240 240 240 / 34%);
+  --hx-ticket-back-2: rgb(240 240 240 / 24%);
+  --hx-ticket-back-3: rgb(240 240 240 / 16%);
+  --hx-ticket-pip-edge: transparent;
+
   color-scheme: dark;
 }
 
@@ -961,7 +1052,7 @@
 :root[data-hx-hl="chalk"] { --hx-acc: #fff; --hx-acc-soft-lt: #f2f2f2; --hx-acc-edge: #bdbdbd; --hx-count-line: var(--hx-muted-fill); }
 
 /* A highlight other than the yellow derives the primary plate's hover and pressed steps from its own colour. */
-:root:is([data-hx-hl="mint"], [data-hx-hl="sky"], [data-hx-hl="coral"], [data-hx-hl="lilac"], [data-hx-hl="chalk"]) { --hx-acc-hover: color-mix(in srgb, var(--hx-acc) 93%, #101010); --hx-acc-press: color-mix(in srgb, var(--hx-acc) 85%, #101010); }
+:root:is([data-hx-hl="mint"], [data-hx-hl="sky"], [data-hx-hl="coral"], [data-hx-hl="lilac"], [data-hx-hl="chalk"]) { --hx-acc-hover: color-mix(in srgb, var(--hx-acc) 93%, #101010); --hx-acc-press: color-mix(in srgb, var(--hx-acc) 85%, #101010); --hx-tour-run-alt: var(--hx-acc-press); }
 :root[data-hx-theme="dark"][data-hx-hl="mint"] { --hx-acc-soft: #123a2a; }
 :root[data-hx-theme="dark"][data-hx-hl="sky"] { --hx-acc-soft: #10343d; }
 :root[data-hx-theme="dark"][data-hx-hl="coral"] { --hx-acc-soft: #3d2117; }
@@ -969,7 +1060,11 @@
 :root[data-hx-theme="dark"][data-hx-hl="chalk"] { --hx-acc-soft: #333; --hx-count-line: var(--hx-acc); }
 
 /* Scripts without case or tracking. */
-:lang(ar), :lang(th), :lang(ja), :lang(ko), :lang(zh) { --case-caps: none; --tracking-caps: normal; --tracking-tag: normal; --tracking-faq: normal; --tracking-label: normal; }
+:lang(ar), :lang(th), :lang(ja), :lang(ko), :lang(zh) { --case-caps: none; --tracking-caps: normal; --tracking-ticket: normal; --tracking-tag: normal; --tracking-faq: normal; --tracking-label: normal; }
+
+/* Arabic joins its letters: no tracking anywhere (spacing would pull the joins apart), and its words in a mono label
+   are drawn by a text face, since a system's monospaced Arabic spaces every letter. Latin stays in Geist Mono. */
+:lang(ar) { --btn-tracking: normal; --tracking-head: normal; --tracking-title: normal; --tracking-code: normal; --font-mono: "Geist Mono", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif, ui-monospace, "SF Mono", menlo, consolas, monospace; }
 
 /* Density: compact tables and toolbars. Compact makes rows dense and never makes a control shorter: a control keeps
    the size it asks for (44 on a coarse pointer), and a dense row that needs a smaller one asks for xs. */
@@ -1021,6 +1116,8 @@
     --dur-loop: 0ms;
     --dur-pulse: 0ms;
     --dur-blink: 0ms;
+    --dur-tour-topic: 0ms;
+    --dur-tour-stripe: 0ms;
   }
 }
 
@@ -1046,6 +1143,8 @@
   --dur-loop: 0ms;
   --dur-pulse: 0ms;
   --dur-blink: 0ms;
+  --dur-tour-topic: 0ms;
+  --dur-tour-stripe: 0ms;
 }
 
 /* Realm colours as classes (no style attributes needed). */

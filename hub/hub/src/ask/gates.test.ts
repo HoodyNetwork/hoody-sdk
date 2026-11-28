@@ -20,7 +20,7 @@ const opening = (seq: number, turn: string, generation = 1) => ({
 const ids = (b: G.Book) => b.list.map((x) => x.gate.id + '#' + x.gate.generation);
 
 describe('gates: a snapshot watermark is not an opening sequence', () => {
-  it('A3 a snapshot read at watermark 10 shows turn B\'s gate; turn A\'s end (11) and the gate\'s opening (12) follow: the gate stays', () => {
+  it('a snapshot read at watermark 10 shows turn B\'s gate; turn A\'s end (11) and the gate\'s opening (12) follow: the gate stays', () => {
     let b = G.onState(G.emptyBook(), parked(10, 'turn-B')).book;
     expect(ids(b)).toEqual(['gate-7#1']);
     const end = G.onEnvelope(b, done(11, 'turn-A'));

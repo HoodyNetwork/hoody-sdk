@@ -1,9 +1,9 @@
-// One lifecycle press at a time per computer (C9): a second press while the first is out sends
+// One lifecycle press at a time per computer: a second press while the first is out sends
 // nothing; an answer that may have gone through stays "pending" until the list is read again. The pending state
 // is core's lock ('computer.lifecycle'), not this hook's state, so a remount, another page or a closed pane keeps it.
 import { capture, computerLifecycle, heldChanges, useChangesVersion, type HeldChange, type HeldFrom, type HubError, type RefusalFacts } from '@core';
 import type { OutcomeKind } from '@kit';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useLifecycle } from '../data';
 import { asUnknown, useShownRealm } from './runner';
 import type { Op } from '../logic';
@@ -87,11 +87,16 @@ export function useLifecycleOps(reload: () => Promise<unknown>) {
     });
   }, []);
 
+  // The computers with a press out, kept outside the render: two presses before React commits the first one's
+  // 'busy' both see the old `ops`, and the second would be refused by core (BUSY) and replace the first one's
+  // busy state while its request is still out.
+  const inFlight = useRef(new Set<string>());
   const run = useCallback(
     async (c: Computer, op: Op) => {
-      if (ops[c.id]?.kind === 'busy' || ops[c.id]?.kind === 'pending') return;
+      if (inFlight.current.has(c.id) || ops[c.id]?.kind === 'busy' || ops[c.id]?.kind === 'pending') return;
+      inFlight.current.add(c.id);
       set(c.id, { kind: 'busy', op });
-      const res = await lifecycle.run({ id: c.id, op }).catch(() => null);
+      const res = await lifecycle.run({ id: c.id, op }).catch(() => null).finally(() => inFlight.current.delete(c.id));
       const r = asUnknown({ outcome: (res ? res.outcome : 'pending') as OutcomeKind, code: res?.error?.code ?? undefined });
       if (r.outcome === 'done') {
         set(c.id, undefined);
@@ -106,12 +111,16 @@ export function useLifecycleOps(reload: () => Promise<unknown>) {
   /** Read the list again (never resend); the press is settled when the row shows the asked-for state. */
   const check = useCallback(
     async (c: Computer) => {
-      // Read back first (nothing is sent); the unknown state clears only after a fresh, successful read.
-      const ok = await lifecycle.readBack().catch(() => false);
+      // Read back first (nothing is sent); the unknown state clears only after a fresh, successful read. Only the
+      // hold this row shows (its token, taken before any await) is read and judged: another computer's held
+      // change stays as it is. A row without a token is not judged at all: the list is read again for display and
+      // every hold stays (a bare read-back would judge every pending send of the lifecycle, other rows' included).
+      const hold = ops[c.id]?.hold;
+      const ok = hold !== undefined && hold !== '' ? await lifecycle.readBack({ hold }).catch(() => false) : false;
       await reload();
       if (ok) set(c.id, undefined);
     },
-    [reload, set, lifecycle],
+    [reload, set, lifecycle, ops],
   );
 
   /** A held change (may have gone through) is released in core's lock only after the person's warned Dismiss, and

@@ -169,9 +169,9 @@ export function matrixPath(m: QrMatrix, quiet = 4): string {
   return parts.join('');
 }
 
-/** The kit logo (icons.tsx FILLED.logo, 24 × 24 grid, its square at 1..23): the brand's pixel h is cut out of the
- *  square. */
-export const LOGO_PATH = 'M1 1h22v22H1zM4.4375 4.4375h2.75v8.25h-2.75zM4.4375 15.4375h2.75v4.125h-2.75zM7.1875 12.6875h12.375v6.875h-2.75v-4.125H7.1875z';
+/** The kit logo (icons.tsx FILLED.logo, the Hub mark of kit/hubMark.pure.ts: a 16-unit square with the brand's pixel
+ *  h cut out of it, evenodd). Qr.tsx draws it in a 0 0 16 16 box, so the square fills the ring. */
+export { HUB_MARK_PATH as LOGO_PATH } from '../hubMark.pure';
 /** The Bot B, verbatim from the brand's 24 px dark logo file: a 0..24 square in the ink with this path in the ground
  *  (drawn like the Hoody mark). Never redrawn. */
 export const BOT_LOGO_PATH = 'M17 20H7V17H17V20ZM7 10H17V13H7V17H4V4H7V10ZM20 17H17V13H20V17Z';

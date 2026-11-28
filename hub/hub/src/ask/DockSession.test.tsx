@@ -1,5 +1,5 @@
-// The part of the Agent dock that draws a source with the kit's SessionView (DockSessionView). The hooks card keeps its
-// working link to the Agent app, a Not sent message with files can be taken back here (the dock's composer owns files), and the shell
+// The part of the Agent dock that draws a source with the kit's SessionView (DockSessionView). The hooks card stays (it
+// offers no link), a Not sent message with files can be taken back here (the dock's composer owns files), and the shell
 // jobs the chat runs show above the composer. The source is a fake; the dock over its real engine is dock.sameEngine.test.tsx's.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,7 @@ function fake(blocks: ConvSnapshot['blocks'], o: { jobs?: unknown[] } = {}): Fak
 let current: Fake | null = null;
 const provide = (x: Fake) => { current = x; };
 const View = (p: { onTakeBack?: (t: string) => void }) => (
-  <DockSessionView source={current!.source} eng={null as any} conv={REF} host={{ computer: 'atlas', realm: 'global' }} agentUrl="https://agent.example/" typing={false} empty={<p>Nothing yet</p>} onTakeBack={p.onTakeBack ?? (() => undefined)} fallback={null} />
+  <DockSessionView source={current!.source} eng={null as any} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={p.onTakeBack ?? (() => undefined)} fallback={null} />
 );
 
 afterEach(() => { cleanup(); current = null; queryClient.clear(); vi.restoreAllMocks(); });
@@ -58,18 +58,13 @@ describe('DockSessionView', () => {
     expect(screen.getByText('Fix the tests')).toBeTruthy();
   });
 
-  it('a hook that holds the agent keeps its card with a working link to the Agent app, and the plain line is not drawn twice', async () => {
+  it('a hook that holds the agent keeps its card with no link out of the Hub, and the plain line is not drawn twice', async () => {
     boot();
     provide(fake([{ k: 'line', key: 'h0', text: S['ask.hooksBody']!, tone: 'info' }]));
     render(<View />);
     await act(async () => { await Promise.resolve(); });
-    const link = screen.getByRole('link', { name: S['ask.hooksOpenAgent']! });
-    expect(link.getAttribute('href')).toBe('https://agent.example/');
-    expect(link.getAttribute('target')).toBe('_blank');
-    const seen = vi.fn();
-    link.addEventListener('click', (e) => { seen(e.defaultPrevented); e.preventDefault(); });
-    fireEvent.click(link);
-    expect(seen).toHaveBeenCalledWith(false);
+    expect(screen.getByRole('region', { name: S['ask.hooksTitle']! })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
     expect(screen.getAllByText(S['ask.hooksBody']!)).toHaveLength(1);
   });
 
@@ -99,7 +94,7 @@ describe('DockSessionView', () => {
   it('what the dock puts above the transcript (the fork band, the page\'s lines) is drawn above the log, whether or not a hook holds the agent', async () => {
     boot();
     provide(fake([{ k: 'user', key: 'u1', text: 'Hello', at: 1 }]));
-    render(<DockSessionView source={current!.source} eng={null as any} conv={REF} host={{ computer: 'atlas', realm: 'global' }} agentUrl="https://agent.example/" typing={false} empty={null} top={<p>BAND</p>} onTakeBack={() => undefined} fallback={null} />);
+    render(<DockSessionView source={current!.source} eng={null as any} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={null} top={<p>BAND</p>} onTakeBack={() => undefined} fallback={null} />);
     await act(async () => { await Promise.resolve(); });
     const band = screen.getByText('BAND');
     const log = screen.getByRole('log', { name: 'Conversation' });
@@ -133,7 +128,7 @@ describe('DockSessionView', () => {
     provide(fake([{ k: 'line', key: 'q', text: 'Not sure it finished', tone: 'info' }]));
     const snapshot = { conv: { ...emptyConv('s1'), unsure: true }, gates: [], users: {} } as any;
     const eng = { getSnapshot: () => snapshot, subscribe: () => () => undefined, checkOutcome: vi.fn(), journaled: false, newConversation: vi.fn() } as any;
-    render(<DockSessionView source={current!.source} eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} agentUrl="" typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
+    render(<DockSessionView source={current!.source} eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     expect(eng.checkOutcome).toHaveBeenCalledTimes(1);

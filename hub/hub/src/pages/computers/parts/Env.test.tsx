@@ -175,7 +175,8 @@ describe('computers: environment variables, the rules (pure)', () => {
     const read = (names: string[]) => [[{ computer: 'c1', names, syncing: false }]];
     expect(stepProved({ computer: 'c1', act: 'remove', name: 'A' }, read(['B']))).toBe('applied');
     expect(stepProved({ computer: 'c1', act: 'remove', name: 'A' }, read(['A', 'B']))).toBeUndefined();
-    expect(stepProved({ computer: 'c1', act: 'set', name: 'C', fresh: true }, read(['A', 'C']))).toBe('applied');
+    // A new name now listed may hold another writer's value (names only are read): it proves nothing.
+    expect(stepProved({ computer: 'c1', act: 'set', name: 'C', fresh: true }, read(['A', 'C']))).toBeUndefined();
     expect(stepProved({ computer: 'c1', act: 'set', name: 'C', fresh: true }, read(['A']))).toBeUndefined();
     // A replaced value: the name was listed before and after, and values are never read.
     expect(stepProved({ computer: 'c1', act: 'set', name: 'A', fresh: false }, read(['A']))).toBeUndefined();

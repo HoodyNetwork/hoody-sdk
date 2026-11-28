@@ -67,7 +67,8 @@ describe('Add a program in the wide dialog', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('row', { name: new RegExp('^' + S['picker.newSession']) })).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ computer: 'c1', program: 'terminal', session: 2 }));
+    // A new session by number: the picker filled in the program's start view itself, and says so.
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ computer: 'c1', program: 'terminal', session: 2 }), { startView: true });
     unmount();
     render(picker({ roomy: true, start: { step: 'session', computer: 'c1', program: 'terminal' } }));
     await waitFor(() => expect(screen.getAllByRole('row')[0]).toHaveFocus());

@@ -1,0 +1,18 @@
+{
+  "tab": "Suara",
+  "sec.mic": "Tombol bicara",
+  "sec.micDesc": "Memulai mode suara di percakapan Bot. Jika mode suara tidak dapat dimulai di sini, tombol tetap dapat difokuskan dan menampilkan alasannya.",
+  "sec.live": "Bilah bicara, aktif",
+  "sec.liveDesc": "Tahan untuk bicara, mode, tingkat, bisukan, hentikan, dan perangkat. Tahan tombol, atau tahan Space atau Enter saat tombol terfokus, lalu lepaskan untuk mengirim.",
+  "sec.phases": "Bilah bicara, tahap lainnya",
+  "sec.phasesDesc": "Setiap tahap tampil dalam satu bilah yang menunjukkan cara melanjutkan.",
+  "sec.captions": "Takarir",
+  "sec.captionsDesc": "Ucapan yang terdengar langsung ditampilkan. Hanya baris final yang diumumkan.",
+  "sample.device": "Mikrofon meja",
+  "sample.speaker": "Headphone",
+  "sample.stage": "penyedia layanan suara",
+  "sample.bot": "Juno",
+  "sample.you": "pesan tiket pesawat untuk Jumat",
+  "sample.kitButton": "Tombol Kit",
+  "sample.reply": "Saya akan memulai tugas untuk itu"
+}

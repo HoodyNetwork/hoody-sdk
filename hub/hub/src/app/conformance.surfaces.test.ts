@@ -675,7 +675,7 @@ describe('surfaces: the kit draws from the surface tokens', () => {
   });
   it('finds the page classes passed to the shared cards (the consumer scan reads the pages)', () => {
     expect(CARD_CONSUMERS).toContainEqual(['pages/home/parts/parts.module.css', 'setupPanel']);
-    expect(CARD_CONSUMERS).toContainEqual(['pages/home/parts/home.module.css', 'welcomeCard']);
+    expect(CARD_CONSUMERS).toContainEqual(['pages/home/parts/home.module.css', 'fitsCard']);
     expect(CARD_CONSUMERS).toContainEqual(['pages/computers/parts/parts.module.css', 'tileBars']);
   });
   it('every popover draws the one frame', () => expect(judgePopovers(REAL)).toEqual([]));
@@ -684,7 +684,7 @@ describe('surfaces: the kit draws from the surface tokens', () => {
   it('column tables draw the --col-line dividers and nothing overrides them', () => expect(judgeDividers(REAL)).toEqual([]));
   it('card surfaces fill, band and pad from the card tokens, frames in --card-edge', () => expect(judgeCards(REAL)).toEqual([]));
   it('the surface tokens are palette references, never a new colour', () => expect(judgeTokens(REAL)).toEqual([]));
-  it('K-b: only PlanCard sets the price type', () => expect(judgePriceType(REAL)).toEqual([]));
+  it('only PlanCard sets the price type', () => expect(judgePriceType(REAL)).toEqual([]));
   it('the non-popover rows are still needed', () => {
     const lifted = new Set(
       Object.keys(REAL).flatMap((f) =>
@@ -730,7 +730,7 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a narrow settings summary goes back to static', judgeCards, () => append(LAY, '@media (width < 600px) { .hasWide .settingsSummaryCard { position: static; } }')],
   ['a card row hides its overflow again', judgeCards, () => append(DT, '.cards .tr { overflow: hidden; }')],
   ['a page card class goes back to static', judgeCards, () => replaceIn(HOME_PARTS, /(\.askCard \{\s*)min-height: 0;/, '$1position: static;\n  min-height: 0;')],
-  ['a page card class hides its overflow', judgeCards, () => replaceIn(HOME_CARD, /(\.welcomeCard \{[^}]*?)overflow: clip;/, '$1overflow: hidden;')],
+  ['a page card class hides its overflow', judgeCards, () => replaceIn(HOME_CARD, /(\.fitsCard \{\s*)min-height: 0;/, '$1overflow: hidden;\n  min-height: 0;')],
   // A base-row rule reaches card rows without spelling.cards, and
   // !important or a CSS-wide keyword still computes static.
   ['a base row rule puts card rows back to static', judgeCards, () => append(DT, '.tr { position: static; }')],

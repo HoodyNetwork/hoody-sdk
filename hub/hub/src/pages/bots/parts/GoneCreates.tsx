@@ -8,12 +8,12 @@
 // and every token session (its calls go to its pinned realm's host, whose 404 proves nothing on the base host). The
 // held rows are taken before the read and only they are freed (dismissShown: identity and hold token), so a hold
 // that replaced them is not freed. Each computer is checked once per mount of the page.
-import { alive, api, capture, changesOverview, defineRoute, fixtureModeActive, useChangesVersion, useRealms } from '@core';
+import { alive, api, capture, changesOverview, computerReadRoute, fixtureModeActive, useChangesVersion, useRealms } from '@core';
 import { useEffect, useRef } from 'react';
 import { changeId, useCreateBot } from '../data';
 
 // The computer's own read, on the base host (every realm), as the Computers page reads it.
-const computerRead = defineRoute({ method: 'GET', path: '/computers/:id', scope: 'base' });
+const computerRead = computerReadRoute;
 
 /** True only when the computer's base-host read answered 404 under the context taken here, still alive. */
 export async function goneOnBase(computerId: string): Promise<boolean> {

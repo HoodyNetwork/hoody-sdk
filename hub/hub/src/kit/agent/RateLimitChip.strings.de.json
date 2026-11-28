@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "5-Stunden-Zeitraum",
+  "rl.window.seven_day": "Wochenzeitraum",
+  "rl.window.seven_day_opus": "Opus-Wochenzeitraum",
+  "rl.window.seven_day_sonnet": "Sonnet-Wochenzeitraum",
+  "rl.window.seven_day_overage_included": "Fable-Wochenzeitraum",
+  "rl.window.overage": "Nutzungsguthaben",
+  "rl.used": "{{window}} {{percent}} %",
+  "rl.usedResets": "{{window}} {{percent}} %, wird {{at}} zurückgesetzt",
+  "rl.resets": "{{window}}, wird {{at}} zurückgesetzt",
+  "rl.usedUp": "{{window}} ausgeschöpft",
+  "rl.usedUpResets": "{{window}} ausgeschöpft, wird {{at}} zurückgesetzt"
+}

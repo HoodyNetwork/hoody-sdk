@@ -451,7 +451,7 @@ describe('verification', () => {
     }
   });
 
-  it('a killed tab\'s pending reservation folds as one wrong try with its wait (B.2b)', async () => {
+  it('a killed tab\'s pending reservation folds as one wrong try with its wait', async () => {
     await withPasscode();
     writeTries({ n: 5, pending: { id: 'dead', at: clock.now } });
     const a = await load();
@@ -460,7 +460,7 @@ describe('verification', () => {
     expect(await a.m.checkPasscode(PASS)).toEqual({ k: 'wait', until: clock.now + 30_000 });
   });
 
-  it('an abandoned reservation 10 → reload → out, terminal path after release (B.25)', async () => {
+  it('an abandoned reservation 10 → reload → out, terminal path after release', async () => {
     await withPasscode();
     writeTries({ n: 10, pending: { id: 'dead', at: clock.now } });
     const a = await load();
@@ -493,7 +493,7 @@ describe('verification', () => {
     expect(a.terminals).toEqual([]);
   });
 
-  it('a crypto error refunds only its own try (B.2c)', async () => {
+  it('a crypto error refunds only its own try', async () => {
     await withPasscode();
     writeTries({ n: 2 });
     const a = await load();
@@ -519,7 +519,7 @@ describe('verification', () => {
     expect(a.m.isLocked()).toBe(true);
   });
 
-  it('a backgrounded tab\'s late right answer leaves it locked, tries 0 (B.4)', async () => {
+  it('a backgrounded tab\'s late right answer leaves it locked, tries 0', async () => {
     await withPasscode();
     const a = await load();
     await flush();
@@ -739,6 +739,22 @@ describe('setup and settings', () => {
     expect(a.m.lockView().removed).toBe(true);
   });
 
+  it('a set, change or removal in this tab tells its own subscribers once it settled, and lockSettings reads the new record', async () => {
+    const a = await tab();
+    const seen: Array<boolean | number | null> = [];
+    const stop = a.m.onLockChange(() => { seen.push(a.m.lockSettings()?.idleMin ?? null); });
+    expect(await a.m.setPasscode(PASS, settings)).toBe('set');
+    expect(seen).toEqual([settings.idleMin]);
+    expect(await a.m.changeLock(PASS, { ...settings, idleMin: 15 })).toEqual({ k: 'saved' });
+    expect(seen).toEqual([settings.idleMin, 15]);
+    expect(await a.m.removePasscode(PASS)).toEqual({ k: 'deleted' });
+    expect(seen).toEqual([settings.idleMin, 15, null]);
+    // A refused change writes nothing and tells nobody.
+    expect(await a.m.setPasscode('123', settings)).toBe('short');
+    expect(seen).toHaveLength(3);
+    stop();
+  });
+
   it('settings verify and write in ONE hold', async () => {
     await withPasscode();
     const b = await load();
@@ -752,7 +768,7 @@ describe('setup and settings', () => {
 
 // ── writeRecordChecked ──────────────────────────────
 
-describe('writeRecordChecked: no writer recreates a record a Forget deleted (F.1)', () => {
+describe('writeRecordChecked: no writer recreates a record a Forget deleted', () => {
   it('the CANCEL refund after a Forget writes nothing', async () => {
     await withPasscode();
     const a = await load();
@@ -867,7 +883,7 @@ describe('writeRecordChecked: no writer recreates a record a Forget deleted (F.1
   });
 });
 
-describe('writeRecordChecked: a Forget landing at each writer\'s own checked read (F.1, targeted)', () => {
+describe('writeRecordChecked: a Forget landing at each writer\'s own checked read', () => {
   it('the reservation', async () => {
     await withPasscode();
     const a = await load();
@@ -1079,7 +1095,7 @@ describe('the record changed in another tab', () => {
   });
 });
 
-describe('no Web Locks (C.8)', () => {
+describe('no Web Locks', () => {
   it('settings refuse to set; an existing record locks with Forget only', async () => {
     await withPasscode();
     const a = await tab();
@@ -1196,9 +1212,9 @@ describe('conformance: only writeRecordChecked writes hub_lock:, only it, Remove
     }
   });
 
-  // Red first: each test below fails on a session.ts without reserveLockKeys, where the registered row
-  // (purge:false) let every one of these writers take `hub_lock:<uid>` (mutants "no reservation of the passcode keys
-  // in shared()", "installShared skips the reservation", "reservation checks only hub_lock:").
+  // Each test below fails on a session.ts without reserveLockKeys, where the registered row
+  // (purge:false) let every one of these writers take `hub_lock:<uid>`: the passcode keys are reserved
+  // in shared() and by installShared, and the reservation covers every passcode key, not only hub_lock:.
   describe('the reservation (session.ts reserveLockKeys): no generic reader or writer can take a passcode key', () => {
     const real = { authStorageEntry: (area: 'local' | 'session', k: string) => registryEntry(area, k) } as unknown as Shared;
     const RECORD = '{"v":1,"the":"record"}';
@@ -1299,13 +1315,13 @@ describe('conformance: only writeRecordChecked writes hub_lock:, only it, Remove
 
   it('the files that look storage keys up in the registry (the only way to reach the family without naming it)', () => {
     const uses = files.filter((f) => /\b(storageEntry|registryEntry|authStorageEntry)\(|\bSTORAGE_REGISTRY\b/.test(readFileSync(f, 'utf8')));
-    // Each one: cryptStore/kit-io/notifications/prefs/realm write only keys shared() answers for (never hub_lock,
-    // see above); transport.ts removes only purge:true entries; fixture-boot.ts clears registered keys in the
+    // Each one: announcements/cryptStore/kit-io/notifications/prefs/realm write only keys shared() answers for (never hub_lock,
+    // see above; announcements.ts writes hub_notif:<uid>:bar_ack and hub_bar_session_v1 only); transport.ts removes only purge:true entries; fixture-boot.ts clears registered keys in the
     // fixtures build only; registry.ts and session.ts are the lookups; shared.js is checked line by line below;
     // term/env/client-shared.ts (the terminal's Shared) removes only purge:true entries of its own memory stores, like
     // transport.ts, and its authStorageEntry is the registry lookup.
     expect(uses.map((f) => relative(join(HERE, '../../..'), f)).sort()).toEqual([
-      'hub/src/core/cryptStore.ts', 'hub/src/core/fixture-boot.ts', 'hub/src/core/kit-io.ts', 'hub/src/core/notifications.ts',
+      'hub/src/core/announcements.ts', 'hub/src/core/cryptStore.ts', 'hub/src/core/fixture-boot.ts', 'hub/src/core/kit-io.ts', 'hub/src/core/notifications.ts',
       'hub/src/core/prefs.ts', 'hub/src/core/realm.ts', 'hub/src/core/registry.ts', 'hub/src/core/session.ts',
       'hub/src/core/transport.ts', 'hub/src/term/app/live-wire.ts', 'hub/src/term/env/client-shared.ts', 'public/auth/shared.js',
     ]);
@@ -1364,6 +1380,7 @@ const SHARED_STORAGE_SITES = [
   "localStorage.setItem('refresh_token_expires_at', payload.refresh_expires_at || '');",
   "localStorage.setItem(AUTH_REV_KEY, v);",
   "try { localStorage.setItem(REF_REV_KEY, randomLowerId(16)); } catch (e) { /* the fence stays as it was */ }",
+  "try { sessionStorage.removeItem('auth_2fa_step'); } catch (e4) {}",
   "localStorage.setItem(REF_LS_KEY, JSON.stringify({ code: code, at: Date.now(), source: 'link' }));",
   "localStorage.setItem(REF_LS_KEY, JSON.stringify({ code: ref.code, at: ticket.at, source: ref.source === 'link' ? 'link' : 'typed' }));",
   "localStorage.setItem(SELF_PKCE_KEYS[i], JSON.stringify(rec));",
@@ -1386,4 +1403,6 @@ const SHARED_STORAGE_SITES = [
   "try { localStorage.removeItem('refresh_token'); } catch (e1) {}",
   "try { localStorage.removeItem('refresh_token_expires_at'); } catch (e2) {}",
   "try { localStorage.removeItem('hub_boot_token:' + s.uid); } catch (e3) {}",
+  // purgeRemnant: an empty access token beside the remnant, a credential key.
+  "try { if (localStorage.getItem('access_token') === '') localStorage.removeItem('access_token'); } catch (e5) {}",
 ].sort();

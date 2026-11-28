@@ -10,7 +10,7 @@ import strings from './Conversation.strings.en.json';
 import mode from './ApprovalMode.strings.en.json';
 
 const bash: GateView = { kind: 'confirm', risk: 'write', tool: 'bash', params: { command: 'npm install chart.js' }, offerSession: true };
-const props = (o: Partial<CardProps> = {}): CardProps => ({ gate: bash, pending: false, unknown: false, agentUrl: '', typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(), ...o });
+const props = (o: Partial<CardProps> = {}): CardProps => ({ gate: bash, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(), ...o });
 const all = () => screen.queryByRole('button', { name: mode['am.card.all'] });
 const withHost = (p: CardProps, ask: (() => void) | null) => render(<GateAllowAll.Provider value={ask}><GateCard {...p} /></GateAllowAll.Provider>);
 

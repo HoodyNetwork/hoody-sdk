@@ -385,7 +385,7 @@ export function editPlan(old: FwRule, f: FwForm): EditPlan {
   return { kind: 'replace', add: next };
 }
 
-// ── proofs (C9: only a fresh read of that computer frees a held change) ────────────────────────────────────────────
+// ── proofs (only a fresh read of that computer frees a held change) ────────────────────────────────────────────
 
 type Answers = readonly (readonly unknown[])[];
 const listsOf = (answers: Answers, computer: unknown): FwList[] =>

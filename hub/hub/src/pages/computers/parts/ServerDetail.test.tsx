@@ -6,6 +6,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
 import { boot, calls, onFetch, settle } from '@core/test/env';
+import { commerceRules } from '@core';
 import { interpolate } from '@kit';
 import type { Computer, Server, Subscription } from '../types';
 import { ServerDetailBody, ServerDetailDrawer } from './ServerDetail';
@@ -265,10 +266,46 @@ describe('server detail', () => {
     const sub: Subscription = { id: 's1', state: 'past_due', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
     await mount(<ServerDetailBody server={server} computers={computers} subs={[sub]} />);
     expect(await screen.findByText(strings['sub.stPastDue'])).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings['sub.renews'], { date: 'Oct 20, 2026' }))).toBeInTheDocument();
+    // Nothing renews on the past paid_through date: it says since when it is unpaid (no plan price in this answer: the date alone).
+    expect(screen.getByText(detail['sub.fact.unpaidSince']).nextElementSibling?.textContent).toBe('Oct 20, 2026');
+    expect(screen.queryByText(detail['sub.fact.nextRenewal'])).toBeNull();
+    expect(screen.queryByText(interpolate(strings['sub.renews'], { date: 'Oct 20, 2026' }))).toBeNull();
     screen.getByRole('button', { name: strings['sub.payNow'] }).click();
     expect(out.billing).toHaveBeenCalledTimes(1);
     expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
+  it('yearly billing: an owing row shows "Unpaid since" with the monthly price Pay now charges instead of Next renewal; a paid hold and an active row keep their yearly renewal', async () => {
+    // Terms as the page's boundary parses them (data.ts select): yearly, $15.00 a month at list, 2 months free.
+    const yearly = (rules: [number, number][]) =>
+      rules.map(([m, free]) => ({ term_months: m, billed_months: m - free, free_months: free, discount_percent: 0, list_cents: 1500 * m, charge_cents: 1500 * (m - free), savings_cents: 1500 * free, effective_cents_per_month: Math.floor((1500 * (m - free)) / m) }));
+    const terms = commerceRules.parseSubTerms({
+      billing_term_months: 12,
+      next_billing_term_months: null,
+      renewal: { ...yearly([[12, 2]])[0], falls_back_to_monthly: false },
+      plan: { price_cents_per_month: 1500, billing_terms: yearly([[1, 0], [12, 2]]) },
+    });
+    const base: Subscription = { id: 's1', state: 'held', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, plan: { title: 'Small', price_cents_per_month: 1500 }, terms };
+    const unpaid = interpolate(detail['sub.fact.unpaidSinceValue'], { date: 'Oct 20, 2026', price: '$15.00' });
+    const cases: [string, Partial<Subscription>, string, string][] = [
+      ['unpaid hold', { state: 'held', delete_at: '2026-10-27T00:00:00.000Z' }, detail['sub.fact.unpaidSince'], unpaid],
+      ['overdue', { state: 'past_due', delete_at: null }, detail['sub.fact.unpaidSince'], unpaid],
+      ['overdue, no plan price', { state: 'past_due', delete_at: null, plan: { title: 'Small' } }, detail['sub.fact.unpaidSince'], 'Oct 20, 2026'],
+      ['paid hold', { state: 'held', delete_at: null }, detail['sub.fact.nextRenewal'], interpolate(detail['sub.fact.nextRenewalValue'], { date: 'Oct 20, 2026', price: '$150.00' })],
+      ['active', { state: 'active', delete_at: null }, detail['sub.fact.nextRenewal'], interpolate(detail['sub.fact.nextRenewalValue'], { date: 'Oct 20, 2026', price: '$150.00' })],
+    ];
+    for (const [name, o, label, want] of cases) {
+      cleanup();
+      queryClient.clear();
+      serve([row()]);
+      await mount(<ServerDetailBody server={server} computers={computers} subs={[{ ...base, ...o }]} />);
+      await screen.findByText(label);
+      expect(screen.getByText(label).nextElementSibling?.textContent, name).toBe(want);
+      // One of the two facts, never both; the Renews words are not shown beside them.
+      const other = label === detail['sub.fact.unpaidSince'] ? detail['sub.fact.nextRenewal'] : detail['sub.fact.unpaidSince'];
+      expect(screen.queryByText(other), name).toBeNull();
+      expect(screen.queryByText(strings['srv.sub.renews']), name).toBeNull();
+    }
   });
 
   it('with no billing page to go to, no billing button is offered', async () => {

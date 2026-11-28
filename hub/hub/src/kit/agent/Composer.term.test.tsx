@@ -111,7 +111,7 @@ test('a host that takes no files (New chat): a long paste is kept in the box and
 test('a pasted path attaches the file; a missing one says so', async () => {
   // The test home (HOME under the preload: .term-cache/test-homes, swept by test-homes.mjs), never the top of /tmp.
   // os.homedir() through the default export: the preload answers the test home there. A named `homedir` import binds
-  // the original (the account's real home, a 16 MB tmpfs inside netns.sh), which a full run had filled: ENOSPC here.
+  // the original (the account's real home, which may be small).
   const dir = mkdtempSync(join(os.homedir(), 'cmp-'));
   expect(dir.startsWith(process.env.HOME + '/')).toBe(true);
   try {

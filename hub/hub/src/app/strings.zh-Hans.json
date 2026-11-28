@@ -1,0 +1,13 @@
+{
+  "dev.label": "测试数据控件",
+  "dev.short": "FX",
+  "dev.open": "显示测试数据控件",
+  "dev.close": "隐藏测试数据控件",
+  "dev.hide": "隐藏",
+  "dev.page": "页面：{{id}}",
+  "dev.noPage": "无页面",
+  "dev.state": "测试数据状态",
+  "dev.latency": "延迟",
+  "dev.light": "浅色",
+  "dev.dark": "深色"
+}

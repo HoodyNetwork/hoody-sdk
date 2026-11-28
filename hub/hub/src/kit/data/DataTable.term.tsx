@@ -37,9 +37,10 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import tableStrings from './DataTable.strings.en.json';
 import { CHIP_FACETS_MAX, formatSort, pageSlice, parseSort, planList } from './DataTableLayout';
+import { decodeTablePrefs, mergeTablePrefs, tablePrefsKey, type TablePrefs } from './tablePrefs';
 import { planTerm, keepInView, scrollBy, thumb, lineOffsets, windowOf, TIP_CELLS, PX_PER_CELL, type TermColumn } from './DataTableTermLayout';
 import { splitActions, type RowAction, type RowActionEntry } from './DataTableActions';
-import { flattenItems, groupParents, itemKey, type Item, type TableGroup } from './DataTableItems';
+import { bulkPicks, drawnMember, flattenItems, groupParents, itemKey, type Item, type TableGroup } from './DataTableItems';
 import { FilterChips, FiltersButton, isSegmentedFilter } from './FilterChips';
 import { FilterRefocusCtx } from './filterRefocus';
 import { ActionMenu } from '../overlays/Menu';
@@ -50,6 +51,9 @@ import { withIcon } from './termIcons';
 import { tableMark } from '../../term/prim/TableCheck';
 import { NameStartCtx } from './listRow';
 import { FlushHostCtx } from '../states/flushHost';
+import { ErrorDetails } from '../states/ErrorDetails';
+import { errorSentence, useErrorInfo } from '../states/errorDetails.pure';
+import stateStrings from '../states/strings.en.json';
 import { useFieldLock } from '../forms/lock';
 import type { BoxRenderable, MouseEvent, ScrollBoxRenderable } from '../../term/prim/otui';
 
@@ -178,15 +182,11 @@ function renderColumnCell<T>(cell: Cell<T, unknown>): ReactNode {
   return flexRender(def, ctx);
 }
 
-interface Stored { hidden?: string[]; shown?: string[]; collapsed?: string[]; grouped?: boolean; density?: 'normal' | 'compact' }
+type Stored = TablePrefs;
 function readStored(key: string | undefined): Stored {
   if (!key) return {};
   try {
-    const v: unknown = JSON.parse(hostEnv().local?.getItem(`hub.v3.table.${key}`) ?? '{}');
-    if (!v || typeof v !== 'object') return {};
-    const o = v as Record<string, unknown>;
-    const ids = (x: unknown) => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : undefined);
-    return { hidden: ids(o.hidden), shown: ids(o.shown), collapsed: ids(o.collapsed), grouped: typeof o.grouped === 'boolean' ? o.grouped : undefined, density: o.density === 'compact' || o.density === 'normal' ? o.density : undefined };
+    return decodeTablePrefs(hostEnv().local?.getItem(tablePrefsKey(key)));
   } catch {
     return {};
   }
@@ -196,12 +196,49 @@ function writeStored(key: string | undefined, v: Stored): void {
   try {
     const store = hostEnv().local;
     if (!store) return;
-    // Density is the web's own choice: keep what the web stored there.
-    const old = JSON.parse(store.getItem(`hub.v3.table.${key}`) ?? '{}') as Record<string, unknown>;
-    store.setItem(`hub.v3.table.${key}`, JSON.stringify({ ...old, ...v }));
+    // Density is the web's own choice: keep what the web stored there (the shared decoder: a broken entry is replaced).
+    store.setItem(tablePrefsKey(key), mergeTablePrefs(store.getItem(tablePrefsKey(key)), v));
   } catch {
     /* not remembered */
   }
+}
+
+/** A first read that failed (nothing to keep on screen): the table's name and why (the page's own words, else the
+ *  error's mapped sentence, else the generic title), then Try again and the error's Details, as the web's ErrorState. */
+function FirstReadError({ label, errorBody, error, onRetry }: { label: string; errorBody?: ReactNode; error: unknown; onRetry?: () => void }) {
+  const t = useStrings(kitStrings);
+  const ts = useStrings(stateStrings);
+  const info = useErrorInfo(error);
+  const why = errorBody ?? (info ? errorSentence(info, undefined, ts) : t('state.errorTitle'));
+  return (
+    <>
+      <Text colour="danger">{'✗ '}{label}: {why}</Text>
+      {(onRetry || info) && (
+        <Box dir="row" gap={2}>
+          {onRetry && <Word label={t('action.retry')} onPress={onRetry} colour="blueText" />}
+          {info && <ErrorDetails error={error} />}
+        </Box>
+      )}
+    </>
+  );
+}
+
+/** Kept rows under a failed refresh (the web's StaleBand): the warning, why (the error's mapped sentence), Try again
+ *  and the error's Details. */
+function StaleBand({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const t = useStrings(kitStrings);
+  const ts = useStrings(stateStrings);
+  const info = useErrorInfo(error);
+  return (
+    <Box dir="column" shrink={0}>
+      <Box dir="row" gap={2} shrink={0}>
+        <Text colour="warn">{'! '}{t('table.staleData')}</Text>
+        {onRetry && <Word label={t('action.retry')} onPress={onRetry} colour="blueText" />}
+      </Box>
+      {info && <Text colour="muted">{errorSentence(info, undefined, ts)}</Text>}
+      {info && <ErrorDetails error={error} />}
+    </Box>
+  );
 }
 
 /** A row action run outside a menu: a copy item copies (OSC 52, the caller's renderer-bound copy) and then acts. */
@@ -326,7 +363,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const {
     label, columns, onRetry, errorBody, empty, noMatch, searchParam = 'q', searchText, countLabel, onActiveChange, selectable, bulkActions,
     actions, toolbarEnd, toolbarActions, toolbarNote, presentChoice, onRefresh, storageKey, initialSort, noViewMenu,
-    presentation = 'auto', groupBy: ownGroupBy, groupToggle, groups: ownGroups, collapsedGroups, onCollapsedGroupsChange,
+    presentation = 'auto', groupBy: ownGroupBy, groups: ownGroups, collapsedGroups, onCollapsedGroupsChange,
     renderExpanded, canExpand, pageParam = 'page', totalOrder = 'first', loadingMore, fill: fillProp, bare, openRow: openAsk, onRowOpened, rowMark,
   } = props;
   const pane = useListPane();
@@ -340,7 +377,9 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const tt = useStrings(tableStrings);
   // A view supplies the data and every piece of state; the plain props stay for simple tables (as the web).
   const data = view ? (view.hasData && (view.rows.length > 0 || !view.isLoading) ? view.rows : undefined) : props.data;
-  const getRowId = props.getRowId ?? view?.getRowId ?? ((r: T) => String((r as { id?: unknown }).id));
+  // One row identity: with a view, the view's (its picks, its open row and its selectedRows read the same ids the
+  // checkboxes write); a plain table takes its own, else the rows' `id`.
+  const getRowId = view ? view.getRowId : (props.getRowId ?? ((r: T) => String((r as { id?: unknown }).id)));
   const isLoading = view ? view.isLoading : props.isLoading;
   const error = view ? view.error : props.error;
   const search = view ? (props.search === false || !view.searchable ? false : (props.search ?? true)) : props.search;
@@ -402,13 +441,11 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const collapsed = useMemo(() => (collapsedGroups ? new Set(collapsedGroups) : ownCollapsed), [collapsedGroups, ownCollapsed]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [listSelecting, setListSelecting] = useState(false);
-  const [groupedPref, setGroupedPref] = useState<boolean>(stored.grouped ?? groupToggle?.defaultOn ?? true);
-  const grouped = groupToggle ? groupedPref : true;
   useEffect(() => {
     const hidden = Object.entries(visibility).filter(([, v]) => !v).map(([k]) => k);
     const shown = Object.entries(visibility).filter(([, v]) => v).map(([k]) => k);
-    writeStored(storageKey, { hidden, shown, collapsed: [...ownCollapsed], grouped: groupToggle ? groupedPref : undefined });
-  }, [storageKey, visibility, ownCollapsed, groupToggle, groupedPref]);
+    writeStored(storageKey, { hidden, shown, collapsed: [...ownCollapsed] });
+  }, [storageKey, visibility, ownCollapsed]);
 
   const rows = useMemo(() => (data ?? []) as T[], [data]);
   const table = useReactTable<T>({
@@ -504,7 +541,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const leafs = table.getAllLeafColumns();
   const statusId = leafs.find((c) => c.columnDef.meta?.list === 'status')?.id;
   const fitRows = table.getFilteredRowModel().rows;
-  const indent = groupBy && groups?.length && grouped ? (parents ? 2 * INDENT : INDENT) : 0;
+  const indent = groupBy && groups?.length ? (parents ? 2 * INDENT : INDENT) : 0;
   // Each element column's widest drawn cell (ClipRow's natural width), for this row set: a fixed-px column grows to it
   // from slack (DataTableTermLayout growFixed). Only ever raised for one row set; a new row set starts over, and every
   // drawn cell measures again for it (ClipRow `remeasure` is this callback, which changes with the row set). The row
@@ -570,14 +607,16 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     if (collapsedGroups) onCollapsedGroupsChange?.([...next]); else setOwnCollapsed(next);
   };
   const items = useMemo<It<T>[]>(
-    () => flattenItems<T, Row<T>>({ rows: visibleRows, groupBy, groups, grouped, isCollapsed, expanded, renderExpanded: Boolean(renderExpanded), viewGroups: Boolean(viewGroups), parents }),
-    [visibleRows, groupBy, groups, grouped, isCollapsed, expanded, renderExpanded, viewGroups, parents],
+    () => flattenItems<T, Row<T>>({ rows: visibleRows, groupBy, groups, isCollapsed, expanded, renderExpanded: Boolean(renderExpanded), viewGroups: Boolean(viewGroups), parents }),
+    [visibleRows, groupBy, groups, isCollapsed, expanded, renderExpanded, viewGroups, parents],
   );
   const rowItems = useMemo(() => items.flatMap((x, i) => (x.kind === 'row' ? [{ item: x, at: i }] : [])), [items]);
 
   // Cursor (a row index among rows), selection, the row menu.
   const [cursor, setCursor] = useState(0);
   const cursorId = useRef<string | undefined>(undefined);
+  // The person has moved the cursor or the view since the rows' context began (see the window below).
+  const steered = useRef(false);
   useEffect(() => { if (activeId === undefined) return; const i = rowItems.findIndex((x) => x.item.row.id === activeId); if (i >= 0) setCursor(i); }, [activeId, rowItems]);
   // Row identity: the cursor is a row id. When the rows change (a streamed update, a sort, a filter), the cursor stays
   // on the same row wherever it went; only when that row is gone does it keep its index (clamped).
@@ -602,6 +641,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     if (lastContext.current === contextKey) return;
     lastContext.current = contextKey;
     setExpanded(new Set()); setListSelecting(false); setCursor(0); setMenu(null);
+    steered.current = false;
   }, [contextKey]);
   const selected = selectedIds ?? new Set<string>();
   // Keys can arrive faster than renders: the next selection is counted from the latest one, not from this render's.
@@ -616,7 +656,9 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     if (next.has(id)) next.delete(id); else next.add(id);
     setSelected(next);
   };
-  const allIds = visibleRows.map((r) => r.id);
+  // Select all takes the rows this page draws: a row of a group the table does not list is never drawn, never picked.
+  const isDrawn = drawnMember<T>({ groupBy, groups, viewGroups: Boolean(viewGroups), parents });
+  const allIds = visibleRows.filter((r) => isDrawn(r.original)).map((r) => r.id);
   const allSelected = allIds.length > 0 && allIds.every((id) => selected.has(id));
   const someSelected = !allSelected && allIds.some((id) => selected.has(id));
   const listChecks = Boolean(selectable) && asList && (listSelecting || selected.size > 0 || pick);
@@ -690,7 +732,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // Footer: the "Showing n of m" note, Show more / Load more, the pager.
   const shownCount = serverMore && view ? view.total : view ? view.rows.length : rows.length;
   const footerNote = total !== undefined && total > shownCount && !(view && view.pages > 1) ? tt(totalOrder === 'newest' ? 'showing.newest' : 'showing.first', { shown: shownCount, total }) : undefined;
-  const viewPager = view && view.pages > 1 && view.pageSize ? { page: view.page, pages: view.pages, start: (view.page - 1) * view.pageSize, end: (view.page - 1) * view.pageSize + view.rows.length } : null;
+  const viewPager = view && view.pages > 1 && view.pageSize ? { page: view.page, pages: view.pages, start: view.rowOffset, end: view.rowOffset + view.rows.length } : null;
   const pager = viewPager ?? (slice && slice.pages > 1 ? slice : null);
   const pagerTotal = view ? view.matched : filteredRows.length;
   const goPage = (n: number) => (view ? view.setPage(n) : setPageUrl(n <= 1 ? undefined : String(n)));
@@ -718,7 +760,11 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // draw the header out and take the focus with it. A cursor move, a wheel step or the header losing the focus ends it.
   const held = useRef<string | null>(null);
   const heldAt = held.current === null ? -1 : items.findIndex((x) => itemKey(x) === held.current);
-  const topNow = heldAt >= 0 ? keepInView(top, (offsets[heldAt] ?? 0) + groupPad(items[heldAt]!, heldAt), 1, viewH, totalLines) : keepInView(top, cursorLine(at), cursorH(at), viewH, totalLines);
+  // Until the person moves the cursor or the view (a key, the wheel, a group folded or opened), the window starts as
+  // high as the cursor row allows: rows that arrive above it later (a second source answering late) are drawn, not left
+  // above a window that kept the scroll a smaller window needed. Once they steer, their row stays where they put it
+  // (`steered`, declared with the cursor).
+  const topNow = heldAt >= 0 ? keepInView(top, (offsets[heldAt] ?? 0) + groupPad(items[heldAt]!, heldAt), 1, viewH, totalLines) : keepInView(steered.current ? top : 0, cursorLine(at), cursorH(at), viewH, totalLines);
   const topRef = useRef(topNow);
   topRef.current = topNow;
   useEffect(() => { if (topNow !== top) setTop(topNow); }, [topNow, top]);
@@ -733,6 +779,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   activeLive.current = view?.activeId;
   const moveTo = (i: number, extend = false) => {
     held.current = null;
+    steered.current = true;
     const n = Math.max(0, Math.min(rowItems.length - 1, i));
     const from = rowItems[live.current]?.item.row;
     live.current = n;
@@ -847,8 +894,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   if (error && !staleKept) {
     state = (
       <Box dir="column" padY={1}>
-        <Text colour="danger">{'✗ '}{label}: {errorBody ?? t('state.errorTitle')}</Text>
-        {onRetry && <Box dir="row"><Word label={t('action.retry')} onPress={onRetry} colour="blueText" /></Box>}
+        <FirstReadError label={label} errorBody={errorBody} error={error} onRetry={onRetry} />
       </Box>
     );
   } else if (isLoading && !data) {
@@ -868,7 +914,14 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const [viewOpen, setViewOpen] = useState(false);
   const showViewMenu = !noViewMenu;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const selectedRows = useMemo(() => (selected.size === 0 ? [] : rows.filter((r) => selected.has(getRowId(r)))), [rows, selected]);
+  const pageSelected = useMemo(() => (selected.size === 0 ? [] : rows.filter((r) => selected.has(getRowId(r)))), [rows, selected]);
+  // As on the web: the picks in the order the person sees them (page by page, then as each page draws them under the
+  // table's own groups), never a row the table does not draw; a view that owns them gives every page's matched picks.
+  const groupsDrawn = { groupBy, groups, viewGroups: Boolean(viewGroups), parents, getId: getRowId };
+  const selectedRows =
+    view && props.selectedIds === undefined
+      ? bulkPicks(view.selectedRows, { ...groupsDrawn, order: view.matchedRows, ...(view.pageSize && !view.more && !view.serverMode ? { pageSize: view.pageSize } : {}) })
+      : bulkPicks(pageSelected, { ...groupsDrawn, order: filteredRows.map((r) => r.original), ...(slice && pageSize ? { pageSize } : {}) });
   const showBulk = Boolean(selectable && selectedRows.length > 0 && bulkActions);
   const showSearch = Boolean(search);
   // The `?` sheet lists `/` only while a search field is on screen (term/prim/searchPresence); the bulk bar takes its place.
@@ -900,7 +953,6 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         viewLines.push({ id: 'h:cols', label: t('table.columns'), head: true });
         for (const c of hideable) viewLines.push({ id: `col:${c.id}`, label: headerLabel(c.columnDef as ColumnDef<T, unknown>) || c.id, check: 'box', on: visibility[c.id] !== false, onPick: () => setVisibility((v) => ({ ...v, [c.id]: v[c.id] === false })) });
       }
-      if (groupToggle) viewLines.push({ id: 'group', label: groupToggle.label, check: 'box', on: groupedPref, onPick: () => setGroupedPref((v) => !v) });
       if (selectable && asList && !pick) viewLines.push({ id: 'select', label: listChecks ? tt('select.stop') : tt('select.start'), onPick: () => { setListSelecting((v) => !v); if (listSelecting) setSelected(new Set()); } });
     }
   }
@@ -1029,7 +1081,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [asList, shown, plan, showChecks, pickOne, indent, renderExpanded, canExpand, expanded, listLayout, actionsWidth, actionMap, selectable, t, reportMeta, reportMetaLines, reportLines, pane.rail, listGap, cardsAsRows, reportWant, footCols, reportFootLines]);
   const drawGroup = (x: Extract<It<T>, { kind: 'group' }>, i: number) => (
-    <GroupLine key={itemKey(x)} padTop={groupPad(x, i)} group={x.group} count={x.count} closed={isCollapsed(x.group.id)} depth={x.depth ?? 0} onToggle={() => { held.current = itemKey(x); toggleGroup(x.group.id); }} onLeave={() => { if (held.current === itemKey(x)) held.current = null; }} onStep={(dir) => api.current.fromGroup(itemKey(x), dir)} />
+    <GroupLine key={itemKey(x)} padTop={groupPad(x, i)} group={x.group} count={x.count} closed={isCollapsed(x.group.id)} depth={x.depth ?? 0} onToggle={() => { held.current = itemKey(x); steered.current = true; toggleGroup(x.group.id); }} onLeave={() => { if (held.current === itemKey(x)) held.current = null; }} onStep={(dir) => api.current.fromGroup(itemKey(x), dir)} />
   );
   const remember = (key: string) => (_w: number, h: number) => setMeasured((m) => (m.get(key) === h ? m : new Map(m).set(key, h)));
 
@@ -1048,10 +1100,12 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     else if (x.kind === 'note') drawn.push(<GroupNoteBox key={itemKey(x)} pad={LEAD + INDENT} onSize={remember(itemKey(x))}>{x.group.note}</GroupNoteBox>);
     else drawn.push(<Box key={itemKey(x)} dir="column" shrink={0} pad={{ left: LEAD + INDENT + 2 }} onSize={remember(itemKey(x))}>{renderExpanded?.(x.row.original)}</Box>);
   }
-  // A filling table asks for the lines it still has below the window (at most a screen), not only the ones drawn: in a
-  // parent sized by its content the drawn window would otherwise fix its own height (its first measure, rows hidden
-  // under a scrollbar beside empty space). A sized parent shrinks it as before (grow implies shrink).
-  const tailRoom = fill ? Math.max(0, Math.min(totalLines - topNow, termRows) - ((offsets[to] ?? totalLines) - topNow)) : 0;
+  // A filling table asks for room for all its lines (at most a screen), not only the ones drawn: in a parent sized by its
+  // content the drawn window would otherwise fix its own height (its first measure, rows hidden under a scrollbar beside
+  // empty space). The lines above the window count too: a window scrolled while it was smaller (rows that arrived above
+  // the cursor) otherwise kept exactly its height, and the rows above it stayed hidden beside free rows. A sized parent
+  // shrinks it as before (grow implies shrink).
+  const tailRoom = fill ? Math.max(0, Math.min(totalLines, termRows) - ((offsets[to] ?? totalLines) - topNow)) : 0;
   // The scrollbar is read off the items in view alone. An item not drawn yet has no known height (in the offsets it
   // counts as a short one), so a total made of the offsets depended on how many rows had ever been drawn, and one list
   // drew thumbs of different lengths by the order its rows and its own height arrived in (Bots, Servers). The items
@@ -1071,7 +1125,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const wheel = (e: MouseEvent) => {
     const dir = e.scroll?.direction;
     const by = (dir === 'up' ? -1 : dir === 'down' ? 1 : 0) * 3;
-    if (by) held.current = null;
+    if (by) { held.current = null; steered.current = true; }
     if (by) setTop((tp) => (wheelTop.current = scrollBy(keepInView(tp, cursorLine(live.current), cursorH(live.current), viewH, totalLines), by, viewH, totalLines)));
   };
   // The wheel moved the view off the cursor: keepInView would pull it back, so the cursor follows into the view.
@@ -1108,12 +1162,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       {/* The toolbar is a block of its own: one blank row parts it from the rows (the web's toolbar margin). A short
           terminal keeps the row for the list (SHORT_ROWS, as the page header's blank row). */}
       {toolbar && termRows >= SHORT_ROWS && <Box height={1} shrink={0} />}
-      {error !== undefined && error !== null && staleKept && (
-        <Box dir="row" gap={2} shrink={0}>
-          <Text colour="warn">{'! '}{t('table.staleData')}</Text>
-          {onRetry && <Word label={t('action.retry')} onPress={onRetry} colour="blueText" />}
-        </Box>
-      )}
+      {error !== undefined && error !== null && staleKept && <StaleBand error={error} onRetry={onRetry} />}
       {state ?? (
         <Box dir="column" grow={fill ? 1 : 0} boxRef={focus.ref}>
           {header}

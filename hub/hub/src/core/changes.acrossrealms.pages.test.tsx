@@ -1,6 +1,6 @@
 // The acrossRealms fixes (changes.acrossrealms.test.tsx) on the Computers page's own definitions (computersTable):
-// project.create and project.update are filed across realms today; computer.rename/remove turn it on once these
-// fixes are in. A refused repeat press reads back in the realm the held send was made in, and
+// project.create and project.update are filed across realms; computer.rename/remove may be filed across realms
+// too, with these fixes. A refused repeat press reads back in the realm the held send was made in, and
 // a hold filed under the old realm-scoped id holds, shows in every realm view and is freed only by warned Dismiss
 // or a proof.
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -33,7 +33,7 @@ function serve(): void {
     return { status: 200, body: { data: { computers: inR1 && r1Has ? [{ id: 'c9', name: 'c9' }] : [{ id: 'cX', name: 'cX' }] } } };
   });
 }
-/** computersTable with these changes filed across realms (as computers-r turns them on). */
+/** computersTable with these changes filed across realms (as a definition may file them). */
 function tableWith(across: readonly string[], src = computersTable): SourceTable {
   const changes: Record<string, LiveChange<unknown>> = { ...(src.changes as Record<string, LiveChange<unknown>>) };
   for (const k of across) changes[k] = { ...changes[k]!, acrossRealms: true };

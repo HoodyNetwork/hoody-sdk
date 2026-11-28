@@ -94,8 +94,67 @@ describe('IntroPanel', () => {
     expect(paths.length).toBe(2);
   });
 
+  it('Tab order is the actions, then Hide (Hide sits after the actions in the text column, drawn at the top end corner)', () => {
+    draw(computer);
+    const open = screen.getByRole('button', { name: 'Open' });
+    const hide = screen.getByRole('button', { name: 'Hide' });
+    expect(open.compareDocumentPosition(hide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the land is a layer of its own (it fades at the edges); the pin, its halo and the wires are drawn over it', () => {
+    const { stage } = draw(computer);
+    const land = stage.querySelector('[data-intro-land]')!;
+    expect(land.querySelectorAll('path')).toHaveLength(2);
+    expect(land.querySelector('circle')).toBeNull();
+    expect(stage.querySelectorAll('[data-intro-pin]')).toHaveLength(1);
+    expect(stage.querySelectorAll('[data-intro-halo]')).toHaveLength(1);
+    expect(stage.querySelectorAll('[data-intro-mini]')).toHaveLength(1);
+    expect([...stage.querySelectorAll('[data-intro-way]')].map((el) => el.getAttribute('data-intro-way'))).toEqual(['terminal', 'display', 'agent']);
+  });
+
   it('the stage is a picture: nothing in it can be focused or pressed', () => {
     const { stage } = draw(computer);
     expect(stage.querySelector('a, button, [tabindex]')).toBeNull();
+  });
+});
+
+describe('IntroPanel: the call on the map side', () => {
+  const drawCall = (c?: IntroPanelComputer) =>
+    render(
+      <IntroPanel
+        labelId="intro-lead"
+        eyebrow="What is Hoody?"
+        lead={LEAD}
+        actions={<button type="button">Open</button>}
+        hide={<button type="button">Hide</button>}
+        computer={c}
+        calloutLine="Open-source SDK and CLI"
+        calloutAction={<a href="https://example.test/repo">Star on GitHub</a>}
+      />,
+    );
+
+  it('without a computer: a group named by its caption, outside the picture, with its button after Hide', () => {
+    const { container } = drawCall();
+    const call = screen.getByRole('group', { name: 'Open-source SDK and CLI' });
+    expect(call.closest('[aria-hidden="true"]')).toBeNull();
+    const star = screen.getByRole('link', { name: 'Star on GitHub' });
+    expect(call.contains(star)).toBe(true);
+    // After the first actions and Hide in the document, so Tab reaches it after them.
+    const hide = screen.getByRole('button', { name: 'Hide' });
+    expect(hide.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelectorAll('[data-intro-callout]').length).toBe(1);
+  });
+
+  it('with a computer on the map the call is not drawn: the card has that place', () => {
+    const { container } = drawCall(computer);
+    expect(container.querySelector('[data-intro-callout]')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Star on GitHub' })).toBeNull();
+  });
+
+  it('without a button the caption alone is not drawn', () => {
+    const { container } = render(
+      <IntroPanel labelId="intro-lead" eyebrow="What is Hoody?" lead={LEAD} actions={<button type="button">Open</button>} hide={<button type="button">Hide</button>} calloutLine="Open-source SDK and CLI" />,
+    );
+    expect(container.querySelector('[data-intro-callout]')).toBeNull();
   });
 });

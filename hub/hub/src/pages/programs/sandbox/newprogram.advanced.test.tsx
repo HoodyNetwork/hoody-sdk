@@ -427,7 +427,7 @@ describe('New program: an entered environment value is never shown back', () => 
     await renderPage(page, { state: 'many' });
     w.add = () => ({ status: 400, body: { success: false, error: 'program 21 saved but NOT applied: K=tok-SECRET-9' } });
     const out = await sendAdd({ ...EMPTY_ADD, name: 'job', command: 'x' }, snapshot().target as Target, extra);
-    expect(out).toEqual({ kind: 'doneProblem', key: 'prog:21', name: 'job', text: '', withheld: true });
+    expect(out).toEqual({ kind: 'doneProblem', mode: 'keep', key: 'prog:21', name: 'job', text: '', withheld: true });
   });
 
   it('a refusal naming only the variable keeps the computer’s words', async () => {

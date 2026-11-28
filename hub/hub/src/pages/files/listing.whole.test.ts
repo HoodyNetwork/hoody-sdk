@@ -75,46 +75,46 @@ describe('an absence proved only on a whole listing', () => {
     expect(deleteProved(id, [[cut('/home', [])]])).toBeUndefined();
     expect(deleteProved(id, [[bare('/home', [])]])).toBeUndefined();
     expect(deleteProved(id, [[whole('/home', [])]])).toBe('applied');
-    // Still there (version proof) needs no absence: a cut listing that shows it answers as before.
-    expect(deleteProved(id, [[cut('/home', [{ name: 'a', size: 10, modified: 1000 }])]])).toBe('not_applied');
+    // Still there proves nothing either way: the delete may still be waiting on the computer.
+    expect(deleteProved(id, [[cut('/home', [{ name: 'a', size: 10, modified: 1000 }])]])).toBeUndefined();
   });
-  it('mkdir: the name missing from a cut listing is no verdict; whole: not applied', () => {
+  it('mkdir: the name missing is no verdict, from a cut listing and from a whole one (the mkdir may still be waiting)', () => {
     const id = { computer: C, path: '/home/new' };
     expect(mkdirProved(id, [[cut('/home', [])]])).toBeUndefined();
     expect(mkdirProved(id, [[bare('/home', [])]])).toBeUndefined();
-    expect(mkdirProved(id, [[whole('/home', [])]])).toBe('not_applied');
+    expect(mkdirProved(id, [[whole('/home', [])]])).toBeUndefined();
     expect(mkdirProved(id, [[cut('/home', [{ name: 'new', dir: true }])]])).toBe('applied');
   });
-  it('a file copy: the destination missing from a cut listing is no verdict; whole: not applied', () => {
+  it('a file copy: the destination missing is no verdict, from a cut listing and from a whole one (the copy is named only once complete, and may still be running)', () => {
     const id = { kind: 'copy', computer: C, path: '/home/ada/notes.txt', dest: '/tmp/notes.txt', dir: false, size: 10, modified: 1000 };
     expect(copyProved(id, [[cut('/tmp', [])]])).toBeUndefined();
     expect(copyProved(id, [[bare('/tmp', [])]])).toBeUndefined();
-    expect(copyProved(id, [[whole('/tmp', [])]])).toBe('not_applied');
+    expect(copyProved(id, [[whole('/tmp', [])]])).toBeUndefined();
     expect(copyProved(id, [[cut('/tmp', [{ name: 'notes.txt', size: 10 }]), hash('/tmp/notes.txt', H1), hash('/home/ada/notes.txt', H1)]])).toBe('applied');
   });
-  it('a folder copy: the destination missing from a cut listing is no verdict; whole: not applied', () => {
+  it('a folder copy: the destination missing is no verdict, from a cut listing and from a whole one (the copy may still be running)', () => {
     const id = { kind: 'copy', computer: C, path: '/srv/app', dest: '/tmp/app', dir: true, size: null, modified: 1000 };
     expect(copyJudge(id, [[cut('/tmp', [])]])).toEqual({ verdict: undefined });
     expect(copyJudge(id, [[bare('/tmp', [])]])).toEqual({ verdict: undefined });
-    expect(copyJudge(id, [[whole('/tmp', [])]])).toEqual({ verdict: 'not_applied' });
+    expect(copyJudge(id, [[whole('/tmp', [])]])).toEqual({ verdict: undefined });
   });
-  it('rename: the old name missing from a cut listing is no "done"; the new one missing is no "not done"', () => {
+  it('rename: the old name missing from a cut listing is no "done"; the old name still there is no verdict', () => {
     const id = { computer: C, path: '/home/a', to: 'b', dir: false, size: 10, modified: 1000 };
     expect(renameProved(id, [[cut('/home', [{ name: 'b', size: 10, modified: 1000 }])]])).toBeUndefined();
     expect(renameProved(id, [[cut('/home', [{ name: 'a', size: 10, modified: 1000 }])]])).toBeUndefined();
     expect(renameProved(id, [[bare('/home', [{ name: 'b', size: 10, modified: 1000 }])]])).toBeUndefined();
     expect(renameProved(id, [[whole('/home', [{ name: 'b', size: 10, modified: 1000 }])]])).toBe('applied');
-    expect(renameProved(id, [[whole('/home', [{ name: 'a', size: 10, modified: 1000 }])]])).toBe('not_applied');
+    expect(renameProved(id, [[whole('/home', [{ name: 'a', size: 10, modified: 1000 }])]])).toBeUndefined();
   });
-  it('move: each end proves its own absence (the source for done, the destination for not done)', () => {
+  it('move: the source\'s absence proves done; the source still there is no verdict', () => {
     const id = { kind: 'move', computer: C, path: '/home/ada/notes.txt', dest: '/tmp/notes.txt', dir: false, size: 10, modified: 1000 };
     const there = [{ name: 'notes.txt', size: 10, modified: 1000 }];
     expect(moveProved(id, [[cut('/home/ada', []), whole('/tmp', there)]])).toBeUndefined();
     expect(moveProved(id, [[whole('/home/ada', []), cut('/tmp', there)]])).toBe('applied');
     expect(moveProved(id, [[whole('/home/ada', there), cut('/tmp', [])]])).toBeUndefined();
-    expect(moveProved(id, [[cut('/home/ada', there), whole('/tmp', [])]])).toBe('not_applied');
+    expect(moveProved(id, [[cut('/home/ada', there), whole('/tmp', [])]])).toBeUndefined();
     expect(moveProved(id, [[whole('/home/ada', []), whole('/tmp', there)]])).toBe('applied');
-    expect(moveProved(id, [[whole('/home/ada', there), whole('/tmp', [])]])).toBe('not_applied');
+    expect(moveProved(id, [[whole('/home/ada', there), whole('/tmp', [])]])).toBeUndefined();
   });
   it('presentAt: a name shown is true on any listing; a name missing is false only on a whole one', () => {
     const id = { kind: 'copy', computer: C, path: '/home/ada/notes.txt', dest: '/tmp/notes.txt' };
@@ -134,8 +134,8 @@ describe('a top-level item: its folder is the top folder, never whole', () => {
     expect(copyJudge({ kind: 'copy', computer: C, path: '/srv/app', dest: '/app', dir: true }, [[top([])]])).toEqual({ verdict: undefined });
     expect(moveProved({ kind: 'move', computer: C, path: '/x', dest: '/tmp/x', dir: false, size: 1, modified: 1 }, [[top([]), whole('/tmp', [{ name: 'x', size: 1, modified: 1 }])]])).toBeUndefined();
   });
-  it('what it shows still proves presence', () => {
+  it('what it shows still proves a folder made; a delete\'s item still there proves nothing', () => {
     expect(mkdirProved({ computer: C, path: '/new' }, [[top([{ name: 'new', dir: true }])]])).toBe('applied');
-    expect(deleteProved({ computer: C, path: '/a', dir: false, size: 1, modified: 1 }, [[top([{ name: 'a', size: 1, modified: 1 }])]])).toBe('not_applied');
+    expect(deleteProved({ computer: C, path: '/a', dir: false, size: 1, modified: 1 }, [[top([{ name: 'a', size: 1, modified: 1 }])]])).toBeUndefined();
   });
 });

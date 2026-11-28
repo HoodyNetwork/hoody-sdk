@@ -1,4 +1,4 @@
-// Check again on a queued follow-up whose take-back answer was lost, on a journaled engine (every page's). Check again only READS (C9):
+// Check again on a queued follow-up whose take-back answer was lost, on a journaled engine (every page's). Check again only READS:
 // the row's command was admitted (the agent gave it a command id), so a read by its key that misses is a receipt the agent no longer
 // keeps, and a retire could prove nothing about it; nothing is written to the agent, the row stays unknown and says so.
 /* eslint-disable @typescript-eslint/no-explicit-any */

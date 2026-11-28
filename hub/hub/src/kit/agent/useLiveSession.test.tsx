@@ -1,4 +1,4 @@
-// useLiveSession's unproven attempts (C9): a change whose outcome is not proven is kept outside the render, by its
+// useLiveSession's unproven attempts: a change whose outcome is not proven is kept outside the render, by its
 // target (computer, realm, conversation), across an unmount and a remount, and no second change is sent until a read-back proves the
 // first. Another conversation, realm or computer never sees it; a definite refusal and a proof leave nothing behind.
 import { act, renderHook, waitFor } from '@testing-library/react';

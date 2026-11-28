@@ -5,8 +5,8 @@
  Bots                  │  / Search                   Status ▾                                   ↻ Refresh  View options
  Board                 │
 ▌Demo                  │
- Vault                 │  ✗ Demo: This didn't load
-                       │  Try again
+ Vault                 │  ✗ Demo: No answer from the server. Check your connection, then try again.
+                       │  Try again  ▸ Details
 On this computer       │
  Programs              │
  Schedules             │

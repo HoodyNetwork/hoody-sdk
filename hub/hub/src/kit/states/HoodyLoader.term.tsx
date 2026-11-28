@@ -6,13 +6,8 @@ import { Box, Text } from '../../term/prim';
 export type { HoodyLoaderProps } from './HoodyLoader';
 
 /** The mark and its three parts, the web module's values (the terminal draws neither; LoadScreen's web view reads them,
- *  and a sibling exports every runtime name of its module). Kept equal by HoodyLoader.term's test. */
-export const HOODY_MARK = 'M1 1h22v22H1zM4.4375 4.4375h2.75v8.25h-2.75zM4.4375 15.4375h2.75v4.125h-2.75zM7.1875 12.6875h12.375v6.875h-2.75v-4.125H7.1875z';
-export const HOODY_PARTS = [
-  'M4.4375 15.4375h2.75v4.125h-2.75z',
-  'M4.4375 4.4375h2.75v8.25h-2.75z',
-  'M7.1875 12.6875h12.375v6.875h-2.75v-4.125H7.1875z',
-] as const;
+ *  and a sibling exports every runtime name of its module): the same re-export of kit/hubMark.pure.ts. */
+export { HUB_MARK_PATH as HOODY_MARK, HUB_MARK_PARTS as HOODY_PARTS } from '../hubMark.pure';
 
 export const HoodyLoader: typeof Web.HoodyLoader = ({ size, label, text }) => {
   const hasText = text !== undefined && text !== null && text !== false && text !== '';

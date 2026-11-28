@@ -1,23 +1,23 @@
  ▐━┓ HOODY HUB                          ┃ Edit night-sweep                                                        Esc ×
  Home                  │  Schedules     ┃ Runs a command on a timer.
  Computers             │  16 schedules o┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  9 programs run┃
- Bots                  │                ┃   Name
- Board                 │  / Search sched┃   ┃ night-sweep
- Demo                  │  ‹ Any ›  Comma┃
- Vault                 │  16 schedules  ┃   Command
-                       │                ┃   │ Unchanged
-On atlas ▾             │    Name        ┃   Leave empty to keep the current command.
- Programs              │  ›   ping-api  ┃
-▌Schedules             │    ! queue-drai┃   Runs
- Scripts               │      Watch the ┃   │ Custom ▾
+ Files                 │  9 programs run┃ Name
+ Bots                  │                ┃ ┃ night-sweep
+ Board                 │  / Search sched┃
+ Demo                  │  ‹ Any ›  Comma┃ Command
+ Vault                 │  16 schedules  ┃ │ Unchanged
+                       │                ┃ Leave empty to keep the current command.
+On atlas ▾             │    Name        ┃
+ Programs              │  ›   ping-api  ┃ Runs
+▌Schedules             │    ! queue-drai┃ │ Custom ▾
+ Scripts               │      Watch the ┃
  Logs                  │    ! sync-photo┃
- Tunnels               │      Nightly ba┃
- Notes                 │      nightly-di┃   Cron expression
- AI                    │      morning-ch┃   ┃ 0 24 * * *
- VMs                   │    ! POST hooks┃   ✗ Hour must be 0 to 23.
-                       │      rotate-log┃
-Account                │      cleanup-tm┃   ✗ Hour must be 0 to 23.
+ Tunnels               │      Nightly ba┃ Cron expression
+ Notes                 │      nightly-di┃ ┃ 0 24 * * *
+ AI                    │      morning-ch┃ ✗ Hour must be 0 to 23.
+ VMs                   │    ! POST hooks┃
+                       │      rotate-log┃ ✗ Hour must be 0 to 23.
+Account                │      cleanup-tm┃
  Plans & Billing       │    ! Unnamed lo┃
  Referrals             │      archive   ┃
  Keys and tokens       │      night-swee┃

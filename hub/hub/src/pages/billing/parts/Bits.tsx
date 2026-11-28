@@ -1,18 +1,28 @@
 // Small shared pieces of the billing page: flat sections, money text, bands, a segmented choice, a flag.
 export { say } from './Bits.pure';
 export type { T } from './Bits.pure';
-import { Band as KitBand, type BandTone, countryFlag, cx, type Tone } from '@kit';
+import { Band as KitBand, type BandTone, SR_ONLY, countryFlag, cx, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 import { cents } from '../logic';
 import s from './parts.module.css';
 
-export function Money({ cents: c, className }: { cents: number | null | undefined; className?: string }) {
-  return <span className={cx(s.money, className)}>{c === null || c === undefined ? '—' : cents(c)}</span>;
+/** An amount of money. `sign="-"`: an amount taken off (a saving), drawn "−$24.00"; the sign and the figure are one
+ *  left-to-right run (bdi), so a right-to-left page never moves the sign to the other end. */
+export function Money({ cents: c, className, sign }: { cents: number | null | undefined; className?: string; sign?: '-' }) {
+  const text = c === null || c === undefined ? '—' : `${sign && c !== 0 ? '\u2212' : ''}${cents(c)}`;
+  return (
+    <span className={cx(s.money, className)}>
+      <bdi dir="ltr">{text}</bdi>
+    </span>
+  );
 }
 
 export interface SectionProps {
   id: string;
   title: string;
+  /** The title is for a screen reader and the page's focus only (a page tab or the content right under it already says
+   *  it): it takes no room. */
+  titleHidden?: boolean;
   description?: ReactNode;
   actions?: ReactNode;
   titleRef?: (el: HTMLElement | null) => void;
@@ -22,10 +32,10 @@ export interface SectionProps {
 /** A section of the main column, in the settings pages' section look (Account, AI models): the heading in the heading
  * grey and size, a description under it, a hairline below. The id is the in-page anchor and the title takes focus when
  * asked (the #plans hand-off). */
-export function Section({ id, title, description, actions, titleRef, children }: SectionProps) {
+export function Section({ id, title, titleHidden, description, actions, titleRef, children }: SectionProps) {
   return (
     <section id={id} data-section={id} className={s.section} aria-labelledby={`billing-${id}-title`}>
-      <header className={s.sectionHead}>
+      <header className={titleHidden ? SR_ONLY : s.sectionHead}>
         <span className={s.sectionTitleRow}>
           <h2 id={`billing-${id}-title`} className={s.sectionTitle} ref={titleRef} tabIndex={-1}>
             {title}

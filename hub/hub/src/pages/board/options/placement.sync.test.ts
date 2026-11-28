@@ -10,7 +10,7 @@ const PROGRAMS = Object.keys(PLACEMENT) as TileProgram[];
 
 describe('PLACEMENT matches the panels', () => {
   it('covers the same programs', () => {
-    expect([...PROGRAMS].sort()).toEqual(['agent', 'browser', 'code', 'display', 'files', 'notes', 'sqlite', 'terminal']);
+    expect([...PROGRAMS].sort()).toEqual(['browser', 'code', 'display', 'files', 'notes', 'sqlite', 'terminal']);
   });
 
   for (const program of PROGRAMS) {

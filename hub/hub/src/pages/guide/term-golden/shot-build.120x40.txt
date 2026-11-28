@@ -6,10 +6,10 @@
  Board                 │  │▌Build your own            │ same calls, within what its key or sign-in may do, so you    │
  Demo                  │  │ Every link                │ can build the interface you want, or run your account from   │
  Vault                 │  │ Bots                      │ your own agents.                                             │
-                       │  │ Tools                     │                                                              │
+                       │  │ Tools                     │                                                              │ ▄
 On atlas ▾             │  │ Try this                  │ See the Hub's own calls                                      │ █
  Programs              │  │ Realms                    │ These steps are for the web Hub, since a terminal has no     │ █
- Schedules             │  │ Topics                    │ developer tools. To find the call behind something the Hub   │ █
+ Schedules             │  │ Topics                    │ developer tools. To find the call behind something the Hub   │ ▀
  Scripts               │  │ Keyboard                  │ shows, do it in the web Hub with the Network tab open, then  │
  Logs                  │  │ Look                      │ give your agent the method and address.                      │
  Tunnels               │                              │                                                              │

@@ -5,7 +5,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bump } from '../../core/ctx';
 import { boot, UID } from '../../core/test/env';
-import { provideConversations, useConversation, useConversationHold, useConversationList, type ConversationProvider, type ConvListRow, type ShownComputer } from './conversations';
+import { provideConversations, useConversation, useConversationHold, useConversationList, type ConversationProvider, type ConvListAnswer, type ConvListRow, type ShownComputer } from './conversations';
 import type { ConversationSource, ConvRef } from './source';
 
 const AT: ShownComputer = { project: 'p1', id: 'c0a7150000000000000000a1', name: 'atlas' };
@@ -193,7 +193,7 @@ describe('useConversationList', () => {
     return null;
   }
   function lister() {
-    const asks: Array<{ at: ShownComputer; realm: string; ok: (r: readonly ConvListRow[]) => void; no: (e: unknown) => void }> = [];
+    const asks: Array<{ at: ShownComputer; realm: string; ok: (r: ConvListAnswer) => void; no: (e: unknown) => void }> = [];
     const p: ConversationProvider = { open: () => null, list: (_a, at, realm) => new Promise((ok, no) => { asks.push({ at, realm, ok, no }); }) };
     return { p, asks };
   }
@@ -213,6 +213,42 @@ describe('useConversationList', () => {
     expect(out.at(-1)).toMatchObject({ available: true, rows: [ROW('a')], failed: false });
     r.rerender(<ListProbe at={null} realm="global" out={out} />);
     expect(out.at(-1)!.rows).toBeNull();
+  });
+
+  it('a part answers More: loadMore reads the next part and adds its rows (a repeat listed once); a failed part keeps the rows and can be tried again', async () => {
+    const out: Array<ReturnType<typeof useConversationList>> = [];
+    const { p, asks } = lister();
+    provideConversations(p);
+    render(<ListProbe at={AT} realm="global" out={out} />);
+    const parts: Array<{ ok: (a: ConvListAnswer) => void; no: (e: unknown) => void }> = [];
+    const more = vi.fn(() => new Promise<ConvListAnswer>((ok, no) => { parts.push({ ok, no }); }));
+    await act(async () => { asks[0]!.ok({ rows: [ROW('a'), ROW('b')], more }); });
+    expect(out.at(-1)).toMatchObject({ rows: [ROW('a'), ROW('b')], more: true, loadingMore: false, moreFailed: false });
+    act(() => out.at(-1)!.loadMore());
+    expect(more).toHaveBeenCalledTimes(1);
+    expect(out.at(-1)).toMatchObject({ loadingMore: true, more: true });
+    act(() => out.at(-1)!.loadMore());
+    expect(more, 'one part read at a time').toHaveBeenCalledTimes(1);
+    await act(async () => { parts[0]!.no(new Error('down')); });
+    expect(out.at(-1)).toMatchObject({ rows: [ROW('a'), ROW('b')], more: true, loadingMore: false, moreFailed: true });
+    act(() => out.at(-1)!.loadMore());
+    expect(more).toHaveBeenCalledTimes(2);
+    await act(async () => { parts[1]!.ok([ROW('b'), ROW('c')]); });
+    expect(out.at(-1)).toMatchObject({ rows: [ROW('a'), ROW('b'), ROW('c')], more: false, loadingMore: false, moreFailed: false });
+  });
+
+  it('a part answering after the list moved to another realm adds nothing to the new list', async () => {
+    const out: Array<ReturnType<typeof useConversationList>> = [];
+    const { p, asks } = lister();
+    provideConversations(p);
+    const r = render(<ListProbe at={AT} realm="global" out={out} />);
+    let finish: (a: ConvListAnswer) => void = () => {};
+    await act(async () => { asks[0]!.ok({ rows: [ROW('a')], more: () => new Promise<ConvListAnswer>((ok) => { finish = ok; }) }); });
+    act(() => out.at(-1)!.loadMore());
+    r.rerender(<ListProbe at={AT} realm="f1f1f1f1f1f1f1f1f1f1f1f1" out={out} />);
+    await act(async () => { asks[1]!.ok([ROW('x')]); });
+    await act(async () => { finish([ROW('late')]); });
+    expect(out.at(-1)).toMatchObject({ rows: [ROW('x')], more: false });
   });
 
   it("a read for an earlier computer, realm or core generation is never shown; a failure says so and retry reads again", async () => {

@@ -369,7 +369,7 @@ describe('status', () => {
 
 describe('link', () => {
   const name = 'bc-' + 'Z'.repeat(32);
-  const row = (o: Record<string, unknown> = {}) => ({ id: 'al1', alias: 'f'.repeat(48), program: 'pipe', index: 1, target_path: targetPathOf(name), allow_path_override: false, enabled: true, expires_at: '2026-10-24T18:00:00.000Z', created_at: '2026-10-24T06:00:00.000Z', url: 'https://' + 'f'.repeat(48) + '.sv1.alias.hoody.test', ...o });
+  const row = (o: Record<string, unknown> = {}) => ({ id: 'al1', alias: 'f'.repeat(48), program: 'pipe', index: 1, target_path: targetPathOf(name), allow_path_override: false, enabled: true, expires_at: '2026-10-24T18:00:00.000Z', created_at: '2026-10-24T06:00:00.000Z', url: 'https://' + 'f'.repeat(48) + '.sv1.alias.cloud.test', ...o });
   it('the create body pins one path on pipe-1, lets the service draw the alias name, and expires in 15 min; a renew moves it 15 min on', () => {
     const b = aliasBody('c1', name, renewBody(Date.UTC(2026, 9, 24, 6)).expires_at);
     expect(b).toEqual({ computer_id: 'c1', program: 'pipe', index: 1, target_path: targetPathOf(name), allow_path_override: false, expires_at: '2026-10-24T06:15:00.000Z' });
@@ -382,7 +382,7 @@ describe('link', () => {
     const id = { alias: 'al1', computer: 'c1', until: '2026-10-24T18:00:00.000Z' };
     // A fixed clock before the asked expiry: the real clock passes it (the earlier-expiry case is the next test's).
     const early = Date.parse(id.until) - 60_000;
-    const ans = (rs: unknown[]) => [[aliasListOf({ data: { aliases: rs } }, 'c1')]];
+    const ans = (rs: unknown[]) => [[aliasListOf({ data: { aliases: rs, count: rs.length } }, 'c1')]];
     expect(renewProves(id, ans([row()]), early)).toBe('applied');
     expect(renewProves(id, ans([row({ expires_at: '2026-10-24T19:00:00.000Z' })]), early)).toBe('applied');
     expect(renewProves(id, ans([row({ expires_at: '2026-10-24T17:59:59.000Z' })]), early)).toBeUndefined();
@@ -393,7 +393,7 @@ describe('link', () => {
   });
   it('renewProves: listed with an earlier expiry once the asked one plus the settle window passed proves not applied (the link has expired either way)', () => {
     const id = { alias: 'al1', computer: 'c1', until: '2026-10-24T18:00:00.000Z' };
-    const ans = [[aliasListOf({ data: { aliases: [row({ expires_at: '2026-10-24T17:55:00.000Z' })] } }, 'c1')]];
+    const ans = [[aliasListOf({ data: { aliases: [row({ expires_at: '2026-10-24T17:55:00.000Z' })], count: 1 } }, 'c1')]];
     const until = Date.parse(id.until);
     expect(renewProves(id, ans, until + CREATE_SETTLE_MS - 1)).toBeUndefined();
     expect(renewProves(id, ans, until + CREATE_SETTLE_MS)).toBe('not_applied');
@@ -401,23 +401,31 @@ describe('link', () => {
   it('renewProves: past the settle window, a listed row with no readable expiry, or an id whose row is not a broadcast alias, proves nothing', () => {
     const id = { alias: 'al1', computer: 'c1', until: '2026-10-24T18:00:00.000Z' };
     const late = Date.parse(id.until) + CREATE_SETTLE_MS + 1;
-    const ans = (rs: unknown[]) => [[aliasListOf({ data: { aliases: rs } }, 'c1')]];
+    const ans = (rs: unknown[]) => [[aliasListOf({ data: { aliases: rs, count: rs.length } }, 'c1')]];
     expect(renewProves(id, ans([row({ expires_at: undefined })]), late)).toBeUndefined();
     expect(renewProves(id, ans([row({ expires_at: 'soon' })]), late)).toBeUndefined();
     expect(renewProves(id, ans([row({ program: 'terminal' })]), late)).toBeUndefined();
     expect(renewProves(id, ans([row({ id: 'other' })]), late)).toBe('not_applied');
   });
   it('shows only broadcast aliases (pipe, pinned, a broadcast target) but keeps every alias id', () => {
-    const list = { data: { aliases: [row(), row({ id: 'x1', program: 'terminal' }), row({ id: 'x2', allow_path_override: true }), row({ id: 'x3', target_path: '/' }), row({ id: '' })] } };
+    const list = { data: { aliases: [row(), row({ id: 'x1', program: 'terminal' }), row({ id: 'x2', allow_path_override: true }), row({ id: 'x3', target_path: '/' })], count: 4 } };
     const l = aliasListOf(list, 'c1')!;
     expect(l.rows.map((a) => a.id)).toEqual(['al1']);
     expect(l.ids).toEqual(['al1', 'x1', 'x2', 'x3']);
     expect(aliasListOf({ data: {} }, 'c1')).toBeNull();
+    // A row without an id (or an empty one) makes the whole list unreadable (core aliasListRows), never a shorter list.
+    for (const bad of [row({ id: '' }), row({ id: undefined }), {}, null]) expect(aliasListOf({ data: { aliases: [row(), bad], count: 2 } }, 'c1')).toBeNull();
+    // Not the computer's whole list (core aliasListWhole): no count, a count that disagrees with the rows, or a
+    // row of another computer.
+    expect(aliasListOf({ data: { aliases: [row()] } }, 'c1')).toBeNull();
+    expect(aliasListOf({ data: { aliases: [row()], count: 2 } }, 'c1')).toBeNull();
+    expect(aliasListOf({ data: { aliases: [row({ computer_id: 'c2' })], count: 1 } }, 'c1')).toBeNull();
+    expect(aliasListOf({ data: { aliases: [row({ computer_id: 'c1' })], count: 1 } }, 'c1')?.ids).toEqual(['al1']);
     expect(aliasOf(row())).toMatchObject({ id: 'al1', name, enabled: true });
     expect(aliasOf(row({ url: 'http://plain.test' }))?.url).toBe('');
     expect(aliasOf(row({ url: 'https://x.test/path?q' }))?.url).toBe('');
   });
-  it('C9 verdicts read only lists of the change\'s own computer', () => {
+  it('read-back verdicts read only lists of the change\'s own computer', () => {
     const a = aliasOf(row())!;
     const L = (rows: typeof a[], ids = rows.map((r) => r.id), computer = 'c1') => ({ computer, rows, ids });
     const until = '2026-10-24T06:15:00.000Z', t0 = Date.parse(until);
@@ -430,6 +438,9 @@ describe('link', () => {
     expect(createProves({ computer: 'c1', name, until }, [[L([a], undefined, 'c2')]], t0)).toBeUndefined();
     expect(createProves({ computer: 'c1', name: 'bc-other', until }, [[L([], [], 'c2')]], t0 + 10 * CREATE_SETTLE_MS)).toBeUndefined();
     expect(removeProves({ computer: 'c1', alias: 'al1' }, [[L([])]])).toBe('applied');
+    // An answer holding an unidentified row is no list: the row may be the alias, so the removal stays unresolved.
+    expect(removeProves({ computer: 'c1', alias: 'al1' }, [[aliasListOf({ data: { aliases: [{ alias: 'x', program: 'pipe' }], count: 1 } }, 'c1')]])).toBeUndefined();
+    expect(removeProves({ computer: 'c1', alias: 'al1' }, [[aliasListOf({ data: { aliases: [row({ id: 'other' }), row({ id: '' })], count: 2 } }, 'c1')]])).toBeUndefined();
     expect(removeProves({ computer: 'c1', alias: 'al1' }, [[L([a])]])).toBeUndefined();
     // Another computer's empty list never proves this computer's remove.
     expect(removeProves({ computer: 'c1', alias: 'al1' }, [[L([], [], 'c2')]])).toBeUndefined();

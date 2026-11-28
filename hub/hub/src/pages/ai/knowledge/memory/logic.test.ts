@@ -404,7 +404,7 @@ describe('a new memory', () => {
   });
 });
 
-describe('memhub-edit-settles: editAnswered', () => {
+describe('editAnswered', () => {
   it('status ok and the record named: an id, or a slot\'s name', () => {
     expect(editAnswered({ status: 'ok', id: 'm1' }, 'memory')).toBe(true);
     expect(editAnswered({ status: 'ok', id: '7' }, 'lesson')).toBe(true);

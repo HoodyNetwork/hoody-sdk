@@ -35,7 +35,7 @@ function withStep(result: Record<string, unknown>): C.Conv {
 const fakeEng = () => ({ send: vi.fn(), newConversation: vi.fn(), newWaits: () => false, decide: vi.fn(), answer: vi.fn(), checkDecision: vi.fn() }) as unknown as AskEngine & { send: any; newConversation: any };
 function draw(conv: C.Conv, eng = fakeEng()) {
   const snap = { phase: 'ready', conv, status: null, dormant: false, gates: [] } as unknown as Snapshot;
-  const r = render(<Column eng={eng} snap={snap} agentUrl="" typing empty={null} />);
+  const r = render(<Column eng={eng} snap={snap} typing empty={null} />);
   // The step trail's button: collapsed, and its name ends with an outcome word (its mark).
   const words = ['ask.mark.running', 'ask.mark.ok', 'ask.mark.failed', 'ask.mark.unknown'].map((k) => strings[k as keyof typeof strings]);
   const show = screen.queryAllByRole('button', { expanded: false }).find((b) => words.some((w) => (b.textContent ?? '').endsWith(w)));

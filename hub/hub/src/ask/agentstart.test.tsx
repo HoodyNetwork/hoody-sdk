@@ -1,6 +1,6 @@
 // agentstart.test.tsx: startAgentConversation (the export pages call to ask the Agent something, e.g. Access's
-// "Explain my permissions"). Item 114's rules: always a NEW conversation, the one open before untouched (its
-// approval still answerable), one send, C9 outcomes; the page's context is sent and shown, never hidden.
+// "Explain my permissions"). The rules: always a NEW conversation, the one open before untouched (its
+// approval still answerable), one send, change outcomes; the page's context is sent and shown, never hidden.
 import { act, render, renderHook, screen } from '@testing-library/react';
 import type * as Core from '@core';
 import { afterEach, describe, expect, it, vi } from 'vitest';

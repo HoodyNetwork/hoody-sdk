@@ -148,9 +148,10 @@ describe('Export transcript', () => {
     expect(text).not.toContain('\u001b');
   });
   it('a reply cut by one character says so in the singular, by two in the plural', async () => {
+    // Words, not one long run of letters: the chat (and so the export) shows a run that long as [hidden], a key-shaped word.
     for (const [over, said] of [[1, '*1 character of this message is not included.*'], [2, '*2 characters of this message are not included.*']] as const) {
       const save = vi.fn();
-      const snap: ConvSnapshot = { ...SNAP, blocks: [{ k: 'reply', key: 'r', text: 'x'.repeat(EXPORT_BLOCK_MAX + over), streaming: false, final: true, cost: null, at: 1 }] };
+      const snap: ConvSnapshot = { ...SNAP, blocks: [{ k: 'reply', key: 'r', text: 'word '.repeat(EXPORT_BLOCK_MAX / 5) + 'x'.repeat(over), streaming: false, final: true, cost: null, at: 1 }] };
       render(<ConvMenu attempts={att} source={source({ snap })} target={null} save={save} />);
       await openMenu();
       await userEvent.click(await item(strings['menu.export']));

@@ -34,7 +34,7 @@ describe('New key: a name the API refuses', () => {
     let runs = 0;
     const change = (outcome = 'idle', code?: string) =>
       ({ run: async () => { runs += 1; return { outcome: 'failed' as const, code }; }, outcome, data: undefined, code, details: undefined, idem: undefined, running: false, readBack: async () => true, dismiss: () => undefined, reset: () => undefined }) as never;
-    const ui: ReactNode = <KeyDrawer open onClose={() => undefined} editing={null} mint={change('failed', 'BOT_KEY_NAME_TAKEN')} edit={change()} />;
+    const ui: ReactNode = <KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} mint={change('failed', 'BOT_KEY_NAME_TAKEN')} edit={change()} />;
     const router = createRouter({ routeTree: createRootRoute({ component: () => <>{ui}</> }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
     await act(async () => {
       render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);

@@ -11,7 +11,7 @@
 //   - Unknown outcomes. A decision whose answer was lost (a gate entry with decision 'unknown') and every send the host
 //     reports in `unsettled()` count in `facts.unsettledSends`, which is what makes Check again possible. An operation
 //     that throws, rejects or answers something that is not a SendOutcome comes back as `unknown`, never as done or failed
-//     (C9): after a request may have left, nobody knows.
+//    : after a request may have left, nobody knows.
 //   - Refusals are typed and nothing is called: a refused action returns { k: 'refused', code: <the capability reason> }.
 // The host's operations write their key to the journal BEFORE the first request (the ask engine does); this module
 // cannot do that for them, it only refuses to call them while the journal is missing.
@@ -38,8 +38,8 @@ export interface SourceOps {
   takeBack?(p: PendingRef): TakeBack;
   /** Asks the agent to take a queued follow-up back; the host never sends it twice for one row. */
   withdraw?(p: PendingRef, then: 'remove' | 'edit'): Promise<WithdrawOutcome>;
-  dismissDecision(g: GateRef): void;
-  canDismiss(g: GateRef): boolean;
+  dismissDecision(g: GateRef, tok: number): void;
+  canDismiss(g: GateRef): number | false;
   /** Optional: a host that cannot fork leaves them out and the active source has no fork. */
   fork?(o?: { turn: number; pin?: number }): Promise<ForkOutcome>;
   checkFork?(k1: string): Promise<ForkOutcome>;
@@ -146,9 +146,9 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
   const forked = async (fn: () => Promise<ForkOutcome>): Promise<ForkOutcome> => forkGate(snapshot().facts) ?? fn();
 
   // Only a journaled, readable chat has an entry to give up on; the host says whether this gate has one.
-  const canDismiss = (g: GateRef): boolean => {
+  const canDismiss = (g: GateRef): number | false => {
     const f = snapshot().facts;
-    return f.reach === 'ok' && f.prereq.journal && ops.canDismiss(g);
+    return f.reach === 'ok' && f.prereq.journal ? ops.canDismiss(g) : false;
   };
 
   return {
@@ -195,8 +195,9 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
       },
     } : {}),
     canDismiss,
-    dismissDecision(g) {
-      if (canDismiss(g)) ops.dismissDecision(g);
+    dismissDecision(g, tok) {
+      // Only the attempt the card was drawn for, still the one there (a stale tok frees nothing).
+      if (canDismiss(g) === tok) ops.dismissDecision(g, tok);
     },
     ...(ops.fork ? { fork: (o?: { turn: number; pin?: number }) => forked(() => ops.fork!(o)) } : {}),
     ...(ops.checkFork ? { checkFork: (k1: string) => ops.checkFork!(k1) } : {}),

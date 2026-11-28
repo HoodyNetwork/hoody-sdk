@@ -1,0 +1,21 @@
+{
+  "cp.hex": "十六进制色值",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "任意颜色",
+  "cp.hexInvalid": "输入十六进制色值，例如 #4ECDC4 或 #4CC。",
+  "cp.c.FF6B6B": "珊瑚红",
+  "cp.c.4ECDC4": "绿松石色",
+  "cp.c.45B7D1": "天蓝色",
+  "cp.c.96CEB4": "鼠尾草绿",
+  "cp.c.FFEAA7": "奶油色",
+  "cp.c.DDA0DD": "梅紫色",
+  "cp.c.98D8C8": "薄荷绿",
+  "cp.c.F7DC6F": "向日葵黄",
+  "cp.c.BB8FCE": "薰衣草紫",
+  "cp.c.85C1E9": "浅蓝色",
+  "cp.c.82E0AA": "浅绿色",
+  "cp.c.F8C471": "杏色",
+  "cp.c.F1948A": "鲑红色",
+  "cp.c.AED6F1": "粉蓝色",
+  "cp.c.A9DFBF": "淡绿色"
+}

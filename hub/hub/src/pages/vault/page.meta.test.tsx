@@ -27,7 +27,7 @@ type PutBody = { value: string; metadata: Record<string, unknown> };
 const puts = () => requestLog.filter((r) => r.method === 'PUT');
 const lastPut = () => puts().at(-1)!.body as PutBody;
 const fill = (text: string) => text.replace(/[{[]/g, (c) => c + c); // userEvent.type treats { and [ as keys
-// Metadata sits in the closed "Advanced" fold (OP-C); role queries see only what the fold shows.
+// Metadata sits in the closed "Advanced" fold; role queries see only what the fold shows.
 const advanced = () => screen.getByRole('button', { name: new RegExp(strings['edit.advanced']) });
 const metaBox = () => screen.getByRole('textbox', { name: strings['edit.meta'] }) as HTMLTextAreaElement;
 
@@ -142,7 +142,7 @@ describe('the palette', () => {
   });
 });
 
-describe('OP-C: metadata under a closed "Advanced" fold', () => {
+describe('metadata under a closed "Advanced" fold', () => {
   it('New: closed by default, the metadata field not shown; opening it shows the field', async () => {
     await renderPage(page, { path: '/vault?edit=new' });
     await screen.findByLabelText(strings['edit.name']);

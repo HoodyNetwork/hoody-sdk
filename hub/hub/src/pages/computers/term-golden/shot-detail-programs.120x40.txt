@@ -17,15 +17,15 @@ On atlas ▾             │
  AI                    │
  VMs                   │  / Search programs                                                       6 programs  ↻ Refresh
                        │
-Account                │      Name ↑                     State                Logs        Up for
+Account                │      Name ↑              State     Logs       Up for   Ports           At boot
  Plans & Billing       │  ▾ Needs a look · 1
- Referrals             │  ›   worker                     ● Failed             Logs ›      —                 [Restart] ⋯
+ Referrals             │  ›   worker              ● Failed  Logs ›     —        —               On            [Start] ⋯
  Keys and tokens       │
  API                   │  ▾ Running · 1
- Notifications      26 │      web                        ● Running            Logs ›      3d 2h                       ⋯
+ Notifications      26 │      web                 ● Running Logs ›     3d 2h    3000            On                    ⋯
  Account               │
                        │  ▾ Stopped · 1
- + Rent servers        │      cron-sync                  ● Stopped            Logs ›      —                           ⋯
+ + Rent servers        │      cron-sync           ● Stopped Logs ›     —        —               Off                   ⋯
  Guide                 │
  Support               │  ▸ System programs · 3
                        │

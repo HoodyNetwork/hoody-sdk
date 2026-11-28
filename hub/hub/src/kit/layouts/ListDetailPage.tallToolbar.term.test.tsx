@@ -1,6 +1,6 @@
 // A list toolbar taller than half the pane (Memory at 80x24 with its realm band's details open and its settings card)
 // makes the page one document, as a tall header does: the toolbar and the list under it both laid out in full, with no
-// layout cut. Before, only the header counted: the toolbar filled the clipped list pane and the list was cut to nothing.
+// layout cut. The toolbar counts as the header does, so the list is never cut to nothing.
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, Text } from '../../term/prim';

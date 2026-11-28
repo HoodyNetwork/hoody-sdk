@@ -1,0 +1,22 @@
+{
+  "title": "Cartes de sélection",
+  "grid": "Exemples de programmes",
+  "gridNote": "Pictogrammes lg et xl, neutres ou teintés. La grille ne prend qu’une position lors de la navigation avec Tab. Déplacez-vous avec les flèches ou tapez une lettre pour aller au nom correspondant. La touche Enter sélectionne et marque la carte de départ. Une carte seule forme un bouton.",
+  "here": "Vous avez ouvert cette carte",
+  "web": "Page web",
+  "api": "API",
+  "terminal": "Terminal",
+  "kuma.line": "Suivi de disponibilité avec page de statut",
+  "kuma.why": "Recevez une alerte si l’un de vos sites tombe en panne et partagez son statut sur une page dédiée.",
+  "gitea.line": "Hébergement de code avec tickets et revues",
+  "gitea.why": "Votre propre hébergement de code léger pour les dépôts privés.",
+  "ollama.line": "Exécute des modèles IA sur l’ordinateur",
+  "ollama.why": "Le serveur de modèles auquel se connectent les applications de chat comme Open WebUI.",
+  "lazygit.line": "Git dans un terminal, avec des panneaux",
+  "memos.line": "Notes rapides en ordre chronologique",
+  "memos.why": "Prenez des notes courtes depuis n’importe quel appareil. Elles restent dans une petite base de données qui vous appartient.",
+  "own": "licence propre",
+  "unknown": "Absent de la bibliothèque",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

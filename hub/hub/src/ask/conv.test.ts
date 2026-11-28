@@ -131,6 +131,20 @@ describe('blocks: outcomes and errors', () => {
   });
 });
 
+describe('decided blocks', () => {
+  it('two cards decided the same way at the same step get distinct keys, and keep them as the turn goes on', () => {
+    let c = C.onTurn(started(), frame(env('event.tool_call', { tool_id: 'a', name: 'bash' })));
+    c = C.addDecided(c, { kind: 'once', tool: 'bash', text: 'npm install chart.js' });
+    c = C.addDecided(c, { kind: 'once', tool: 'bash', text: 'npm test' });
+    const keys = (x: C.Conv) => C.blocks(x, 0).filter((b) => b.k === 'decided').map((b) => b.key);
+    const before = keys(c);
+    expect(before).toHaveLength(2);
+    expect(new Set(before).size, 'duplicate React keys').toBe(2);
+    c = C.onTurn(c, frame(env('event.tool_call', { tool_id: 'b', name: 'bash' })));
+    expect(keys(c)).toEqual(before);
+  });
+});
+
 describe('command frames', () => {
   it('reads committed and settled frames by their data type', () => {
     const e = { seq: 9, event: { type: 'event.command_committed', data: { command_ids: ['cmd_1', 5], turn_id: 'T1', how: 'next_step' } } };
@@ -139,6 +153,15 @@ describe('command frames', () => {
     expect(C.commandFrame('stream_chunk', e)).toBeNull();
     const s = { seq: 10, event: { type: 'event.command_settled', data: { command_ids: ['cmd_2'], state: 'refused', reason: 'hook' } } };
     expect(C.commandFrame('command_settled', s)).toMatchObject({ kind: 'settled', state: 'refused', reason: 'hook' });
+  });
+  it('a committed frame without the turn it reached or how is not a settlement: it is not read', () => {
+    const c = (data: Record<string, unknown>) => C.commandFrame('command_committed', { seq: 9, event: { type: 'event.command_committed', data: { command_ids: ['cmd_1'], ...data } } });
+    expect(c({ turn_id: 'T1', how: 'new_turn' })).toMatchObject({ kind: 'committed', turnId: 'T1', how: 'new_turn' });
+    expect(c({ how: 'next_step' }), 'no turn_id').toBeNull();
+    expect(c({ turn_id: '', how: 'next_step' }), 'an empty turn_id').toBeNull();
+    expect(c({ turn_id: 'T1' }), 'no how').toBeNull();
+    expect(c({ turn_id: 'T1', how: 'later' }), 'a how the contract does not have').toBeNull();
+    expect(c({}), 'neither').toBeNull();
   });
 });
 
@@ -195,7 +218,9 @@ describe('status line', () => {
 
 describe('titles', () => {
   it('first message, one line, 48 code points', () => {
-    expect(C.titleOf('  a\n b  ')).toBe('a b');
+    // The chat title rule (kit chatTitle): the first line that is not blank, as the AI list and the Board's picker title it.
+    expect(C.titleOf('  a\n b  ')).toBe('a');
+    expect(C.titleOf('\n  a  b \n c')).toBe('a b');
     const t = C.titleOf('x'.repeat(60));
     expect(Array.from(t)).toHaveLength(48);
     expect(t.endsWith('…')).toBe(true);
@@ -257,7 +282,7 @@ describe('withoutCommandHeader', () => {
 });
 
 describe('Recent row state', () => {
-  it('an unknown send is its own state, never Running, Failed or Done (C9)', () => {
+  it('an unknown send is its own state, never Running, Failed or Done', () => {
     expect(C.rowState('unknown')).toBe('Unknown');
   });
   it('maps every phase to one state', () => {
@@ -283,7 +308,7 @@ describe('Recent never says Done over an unsettled message', () => {
   });
 });
 
-describe('usageTurns: each turn\'s streamed responses, read from the turn (:2140,:2143)', () => {
+describe('usageTurns: each turn\'s streamed responses, read from the turn', () => {
   const done = (n: number, extra: Record<string, unknown> = {}, o: any = {}) => frame(env('event.stream_done', { cost_usd: 0.1 * n, input_tokens: 10 * n, output_tokens: n, cache_read_tokens: 100 * n, cache_creation_tokens: 0, ...extra }, o));
   const counts = (n: number) => ({ input: 10 * n, output: n, cacheRead: 100 * n, cacheWrite: 0 });
   const replies = (c: C.Conv) => C.blocks(c, 9000).filter((b) => b.k === 'reply') as Array<Extract<C.Block, { k: 'reply' }>>;
@@ -328,7 +353,19 @@ describe('usageTurns: each turn\'s streamed responses, read from the turn (:2140
     c = C.onTurn(c, frame(env('event.stream_chunk', { text: 'Hi.' })));
     expect(C.usageTurns(c)).toEqual([]);
   });
-  it(':2140 a turn that ends with no reply text (no reply block) keeps its responses', () => {
+  it('a finished response moves the usage revision even when it lists no row; a background one does not', () => {
+    let c = started();
+    expect(C.usageRev(c)).toBe(0);
+    c = C.onTurn(c, frame(env('event.stream_chunk', { text: 'Hi.' })));
+    c = C.onTurn(c, frame(env('event.stream_done', { cost_usd: 0.2 })));
+    expect(C.usageTurns(c)).toEqual([]);
+    expect(C.usageRev(c)).toBe(1);
+    c = C.onTurn(c, frame(env('event.stream_done', { cost_usd: 0.1, background: true })));
+    expect(C.usageRev(c)).toBe(1);
+    c = C.onTurn(c, done(2));
+    expect(C.usageRev(c)).toBe(2);
+  });
+  it('a turn that ends with no reply text (no reply block) keeps its responses', () => {
     let c = started('Look at the logs');
     c = C.onTurn(c, frame(env('event.tool_call', { tool_id: 'a', name: 'bash', summary: '$ tail log' }), 2000));
     c = C.onTurn(c, done(1));
@@ -395,7 +432,7 @@ describe('usageTurns: each turn\'s streamed responses, read from the turn (:2140
     const [u] = C.mergeUsage([{ ...k, promptless: undefined }], [{ key: 't:A', turn: 1, asked: 'the question', responses: [counts(1)] }]);
     expect(u!.asked, 'a question not shown before is taken').toBe('the question');
   });
-  it(':2143 a turn that drew no block keeps its own question; the next turn is named by its own', () => {
+  it('a turn that drew no block keeps its own question; the next turn is named by its own', () => {
     let c = started('Look at the logs');
     c = C.onTurn(c, done(1));                                          // a response, and no text, step or decision: no block names turn 0
     c = next(c, 'And the disk?');

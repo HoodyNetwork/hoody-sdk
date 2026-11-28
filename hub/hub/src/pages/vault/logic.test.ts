@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALIAS_KEY, GLOBAL, KEY_MAX, METADATA_MAX_BYTES, heldIdentity, isHoodyKey, keyProblem, looksEncrypted, partitionOf, partitionQuery,
+  ALIAS_KEY, GLOBAL, KEY_MAX, METADATA_MAX_BYTES, forgetSeen, heldIdentity, isHoodyKey, keyProblem, looksEncrypted, noteRead, partitionOf, partitionQuery,
   putProved, rowsOf, typedConfirmMatches, writeMetadata, type VaultRow,
 } from './logic';
 import { sdkVectors } from './crypto.vectors';
@@ -61,10 +61,59 @@ describe('list rows and the lock hint', () => {
     for (const bad of [{ data: 'x' }, { data: {} }, {}, null, 'x']) expect(() => rowsOf(bad)).toThrow(expect.objectContaining({ code: 'BAD_LIST' }));
   });
   it('encrypted = the reserved marker, or seen as an envelope in this view', () => {
-    expect(looksEncrypted(row('a', { encrypted: true }), new Set())).toBe(true);
-    expect(looksEncrypted(row('a', { encrypted: 'true' }), new Set())).toBe(false);
-    expect(looksEncrypted(row('a'), new Set(['a']))).toBe(true);
-    expect(looksEncrypted(row('a'), new Set())).toBe(false);
+    const v1 = { ...row('a'), updated_at: '2026-11-01T00:00:00Z' };
+    expect(looksEncrypted(row('a', { encrypted: true }), new Map())).toBe(true);
+    expect(looksEncrypted(row('a', { encrypted: 'true' }), new Map())).toBe(false);
+    expect(looksEncrypted(v1, noteRead(new Map(), 'a', v1.updated_at, true))).toBe(true);
+    expect(looksEncrypted(v1, new Map())).toBe(false);
+  });
+  it('an envelope seen is bound to the version its read answered: a replacement (another updated_at) is not called encrypted', () => {
+    const v1 = { ...row('a'), updated_at: '2026-11-01T00:00:00Z' };
+    const v2 = { ...row('a'), updated_at: '2026-11-02T00:00:00Z' };
+    const seen = noteRead(new Map(), 'a', v1.updated_at, true);
+    expect(looksEncrypted(v1, seen)).toBe(true);
+    expect(looksEncrypted(v2, seen)).toBe(false);
+  });
+  it('a version-less row or read never matches, and a plain read clears what an earlier read saw', () => {
+    // Unversioned list rows: an old envelope sighting must not carry over to a plain replacement.
+    expect(looksEncrypted(row('a'), noteRead(new Map(), 'a', '', true))).toBe(false);
+    const t = '2026-11-01T00:00:00Z';
+    const seen = noteRead(new Map(), 'a', t, true);
+    expect(looksEncrypted(row('a'), seen)).toBe(false);
+    // The list still shows the old timestamp, but the value read now is plain: the hint goes.
+    const after = noteRead(seen, 'a', t, false);
+    expect(looksEncrypted({ ...row('a'), updated_at: t }, after)).toBe(false);
+    // A read whose answer gave no version clears too; an unchanged note keeps the same map.
+    expect(noteRead(seen, 'a', '', true).has('a')).toBe(false);
+    expect(noteRead(seen, 'a', t, true)).toBe(seen);
+    // A plain read is an observation of its own now (it overrides the marker at that version, below).
+    expect(noteRead(new Map(), 'b', t, false).get('b')).toEqual({ version: t, encrypted: false });
+  });
+  it('a plain read overrides a stale encrypted marker at the version read, and only there', () => {
+    const t = '2026-11-01T00:00:00Z';
+    const marked = { ...row('a', { encrypted: true }), updated_at: t };
+    const plain = noteRead(new Map(), 'a', t, false);
+    expect(looksEncrypted(marked, new Map())).toBe(true);
+    expect(looksEncrypted(marked, plain)).toBe(false);
+    // A later version the view has not read: the marker decides again.
+    expect(looksEncrypted({ ...marked, updated_at: '2026-11-02T00:00:00Z' }, plain)).toBe(true);
+  });
+  it('only a valid version is an observation, and a gone key forgets what was seen', () => {
+    const t = '2026-11-01T00:00:00Z';
+    // A malformed version is no version: nothing recorded, so a row carrying the same text never matches.
+    expect(noteRead(new Map(), 'a', 'not-a-time', true).size).toBe(0);
+    expect(looksEncrypted({ ...row('a'), updated_at: 'not-a-time' }, noteRead(new Map(), 'a', 'not-a-time', true))).toBe(false);
+    // Deleted (or no longer listed), then made again with the same version: the new entry inherits nothing.
+    const seen = noteRead(new Map(), 'a', t, true);
+    const after = forgetSeen(seen, (k) => k === 'a');
+    expect(looksEncrypted({ ...row('a'), updated_at: t }, after)).toBe(false);
+    expect(forgetSeen(seen, (k) => k === 'b')).toBe(seen);
+  });
+  it('. and .. are refused names: the route refuses them unsent', () => {
+    expect(keyProblem('.')).toBe('dots');
+    expect(keyProblem('..')).toBe('dots');
+    expect(keyProblem('...')).toBeNull();
+    expect(keyProblem('.env')).toBeNull();
   });
 });
 

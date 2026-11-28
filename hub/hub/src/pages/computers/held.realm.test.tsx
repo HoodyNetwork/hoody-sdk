@@ -1,4 +1,4 @@
-// C9: only the holds of the realm shown count: a hold sent in another realm can neither be checked nor dismissed
+// Only the holds of the realm shown count: a hold sent in another realm can neither be checked nor dismissed
 // here, so it never blocks a send here (heldChanges(lock, { realm })).
 // The runner is core's (core/storage/runner.ts): it reads holds from core's changes module, so the spy sits there.
 import { bootFixtureCore, realmsView } from '@core';

@@ -4,14 +4,14 @@
  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]  █
  │ ● █ SG atlas · █ Personal ▾ Result ▾  When: 1 hour                         █
  │ / Search                                         [□ off] Live [Refresh] [⋯]█
- ! Problems jumped around Nov 11, 08:46 AM (41 in a few   [Around this moment]█
-   minutes).                                                                  █
-                                         Failed 40 times Files [More actions] █
-                                         Problem 9 times Agent [More actions] █
- What keeps going wrong ▾               Problem 9 times Screen [More actions] █
-                                      Problem 7 times Terminal [More actions] █
-                                       Problem 7 times Browser [More actions] █
-   Time     Result              From    What happened                 Took    █
+ ! Problems jumped around Nov 11, 08:46 AM (41 in a short [Around this moment]█
+   span).                                                                     █
+ What keeps going wrong ▾                                                     █
+  Failed 40 times Files [More actions]   Problem 9 times Agent [More actions] █
+  Problem 9 times Screen [More actions]                                       █
+  Problem 7 times Terminal [More actions]                                     █
+  Problem 7 times Browser [More actions]                                      █
+   Time     Result              From    What happened                    Took █
  ▌ 08:59:49 ● OK                Visits  GET 200 …/session/resize       295 ms██
    08:59:38 ● OK                Visits  GET 200 …/session              258 ms░█
    08:59:27 ● OK                Visits  DELETE 200 …/health            221 ms░█

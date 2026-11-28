@@ -16,6 +16,7 @@ const profile: Profile = {
   undoUntil: null,
   hasPassword: true,
   supportMail: true,
+  updatesMail: true,
 };
 
 const on: TwoFactor = { enabled: true, setupUnfinished: false, codesLeft: 8, gate: true };
@@ -170,6 +171,7 @@ const base = {
   emailStart: done,
   emailCancel: done,
   supportMail: done,
+  updatesMail: done,
   mailReset: done,
   mailVerify: done,
   'history-signins': { data: hpage(signins) },
@@ -250,10 +252,24 @@ export default defineFixtures({
     'email-unverified': { ...base, profile: { data: { ...profile, emailVerified: false } } },
     'email-unverified-rate': { ...base, profile: { data: { ...profile, emailVerified: false } }, mailVerify: { outcome: 'failed' as const, code: 'RATE_LIMITED', data: { retryAfter: 2400 } } },
     // An API that reports neither field: the page is as it was before them.
-    'profile-older': { ...base, profile: { data: { ...profile, hasPassword: undefined, supportMail: undefined } } },
+    'profile-older': { ...base, profile: { data: { ...profile, hasPassword: undefined, supportMail: undefined, updatesMail: undefined } } },
     'support-mail-off': { ...base, profile: { data: { ...profile, supportMail: false } } },
     'support-mail-pending': { ...base, supportMail: { outcome: 'pending' as const } },
     'support-mail-failed': { ...base, supportMail: { outcome: 'failed' as const, code: 'SERVER', status: 500 } },
+    // Product updates email: off; a change whose outcome is unknown; a refusal; the refusal for a change made by anyone
+    // but the account itself (403 INSUFFICIENT_PERMISSIONS); and a profile that does not report it (the row is not
+    // drawn, Support replies stays).
+    'updates-mail-off': { ...base, profile: { data: { ...profile, updatesMail: false } } },
+    'updates-mail-pending': { ...base, updatesMail: { outcome: 'pending' as const } },
+    'updates-mail-failed': { ...base, updatesMail: { outcome: 'failed' as const, code: 'SERVER', status: 500 } },
+    'updates-mail-not-own': { ...base, updatesMail: { outcome: 'failed' as const, code: 'INSUFFICIENT_PERMISSIONS', status: 403 } },
+    // A 403 with another code (a suspended account) keeps the kit's words for that code.
+    'updates-mail-banned': { ...base, updatesMail: { outcome: 'failed' as const, code: 'ACCOUNT_BANNED', status: 403 } },
+    // Refused before it was sent (the demo): said as not sent.
+    'updates-mail-not-sent': { ...base, updatesMail: { outcome: 'not_sent' as const, code: 'DEMO_READ_ONLY' } },
+    'updates-mail-absent': { ...base, profile: { data: { ...profile, updatesMail: undefined } } },
+    // The profile still loading: both email switches are drawn and cannot be pressed yet.
+    'emails-loading': { ...base, profile: { pending: true } },
     'rename-failed': { ...base, rename: { outcome: 'failed' as const, code: 'SERVER' } },
     'history-empty': { ...base, 'history-signins': { data: hpage([]) }, 'history-all': { data: hpage([]) } },
     'history-error': { ...base, 'history-signins': { error: 'server' }, 'history-all': { error: 'server' } },

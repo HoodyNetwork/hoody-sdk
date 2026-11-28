@@ -12,7 +12,7 @@ import { removeTestLocks } from './test/locks';
 import { resetToken } from './token';
 const hostOf = (c: { url: string }) => (/^https:\/\/([^/]+)/.exec(c.url) || [, 'base'])[1];
 afterEach(() => { while (offs.length) offs.pop()!(); resetToken(); removeTestLocks(); });
-describe('rd: token session, the regions read through api()', () => {
+describe('token session, the regions read through api()', () => {
   const TOKEN = 'hdy_' + 'a'.repeat(24) + '_' + 'b'.repeat(48);
   const record = (realm: string) => JSON.stringify({ v: 1, token: TOKEN, realm, sid: 'tsid000000000001', at: 1, owner: { id: UID, username: 'owner' } });
   const intro = (permissions: unknown) => ({ data: { token: { id: 'tok1', alias: 'shared-1', realm_ids: [R1], allow_no_realm: false, permissions, expires_at: null } } });

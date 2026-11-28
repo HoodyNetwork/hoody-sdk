@@ -300,7 +300,7 @@ describe('a shown hold that turned live before the forget', () => {
 
 // An outcome write that lands and then throws (an installed adapter) is read back,
 // so the re-adopted copy still takes the outcome; settleCopy never touches a later request's busy lock
-// queued behind the outcome write (the n6 guard is reachable).
+// queued behind the outcome write (the guard that spares a later request's lock is reachable).
 describe('outcome writes that throw after landing; a later lock queued behind the outcome', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
   afterEach(() => { setChangeStoreAdapter(null); });

@@ -1,0 +1,5 @@
+{
+  "address.copy": "Copiar {{what}}",
+  "address.open": "Abrir {{what}} em nova guia",
+  "address.openIdle": "Abrir {{what}} em nova guia (só responde depois de iniciar)"
+}

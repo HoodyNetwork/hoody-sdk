@@ -8,8 +8,8 @@
 import { showToast, useStrings } from '@kit';
 import type { HeldRow } from '@core';
 import { useCallback, useRef } from 'react';
-import { useSettle } from '../data';
-import { execOf, settleView } from '../logic';
+import { settleAnswerFor, useSettle } from '../data';
+import { execOf } from '../logic';
 import strings from '../strings.en.json';
 import { ownHoldOf } from './ops';
 /** Core's read-back of one held send: readBackNow({ hold }) (core/source.ts) reads back only the change holding that token; the
@@ -42,7 +42,7 @@ export function sentOf(m: object, o: { compId: string; path: string; opId: strin
   // no proof. Nothing is recorded, and what was recorded for the older send stays.
   if (r.code === 'READ_BACK_FIRST' || r.code === 'BUSY' || r.code === 'HELD_BY_OTHER') return undefined;
   const rel = m as Release;
-  return { compId: o.compId, exec: execOf(o.path), opId: o.opId, m: rel, vars: o.vars as never, hold: Promise.resolve(ownHoldOf(rel, o.path, o.compId, r.hold)) };
+  return { compId: o.compId, exec: execOf(o.path), opId: o.opId, m: rel, vars: o.vars as never, hold: Promise.resolve(ownHoldOf(rel, o.path, o.compId, r.hold, o.opId)) };
 }
 
 export type OpVerdict = 'done' | 'not_sent' | 'failed' | 'unknown';
@@ -77,15 +77,18 @@ export function useOpCheck() {
     if (own) await (settle.readBack as ReadBackOne)({ hold: own }).catch(() => false);
     const r = await settle.mutateAsync(vars).catch(() => null);
     if (sent.current !== mem) return unknown;
-    const v = settleView(r?.data ?? null);
+    // The one settle parser: only an answer naming this op, with what its state must carry, proves anything.
+    const v = settleAnswerFor(r?.data ?? null, rec.opId);
     if (v.state === 'done') {
-      await rec.m.complete(rec.vars, hold);
+      // A free core refused (its hold changed or is gone, another context) frees nothing: the send stays held, its banner and
+      // its Check stay, and nothing is called done.
+      if ((await rec.m.complete(rec.vars, hold).catch(() => false)) !== true) return unknown;
       // A send remembered while this hold was being freed is its own: only this Check's send is forgotten.
       if (sent.current === mem) sent.current = null;
       return { verdict: 'done' };
     }
     if (v.state === 'not_sent' || v.state === 'failed') {
-      await rec.m.discard(rec.vars, hold);
+      if ((await rec.m.discard(rec.vars, hold).catch(() => false)) !== true) return unknown;
       if (sent.current === mem) sent.current = null;
       return v.state === 'failed' ? { verdict: 'failed', code: v.code } : { verdict: 'not_sent' };
     }

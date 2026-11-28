@@ -200,8 +200,7 @@ const privateHeaders = new WeakMap<KitPlan, Readonly<Record<string, string>>>();
 /** The realm an agent call carries, the same for every leg (api, download, stream): none for a realm:'none' route;
  *  the pinned realm of a token session bound to ONE realm, whatever the caller asked; otherwise the caller's, else the
  *  context's. A token that opens the whole account (pinned 'all') is the All realms view of an account session: a
- *  call that names its realm (one Bot, one chat) acts there. With the pin always winning, such a call was planned
- *  with 'all' and refused before it was sent (AGENT_REALM_REQUIRED). */
+ *  call that names its realm (one Bot, one chat) acts there. */
 export function agentRealm(route: Route, asked: string | undefined, ctx: Ctx): string | undefined {
   if (route.realm === 'none') return undefined;
   if (tokenSession() && tokenRealm() !== 'all') return tokenRealm() ?? undefined;
@@ -282,18 +281,20 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
   // The latest accepted row of this computer withholds its server, or names another one (routing.ts): no new request goes to
   // the server this target was frozen with. Refused as a target with no server is, so every caller already reads it as "no address".
   if (tg && !routingAllows(tg.container.id, tg.container.server_name)) return { refused: agent ? 'NO_AGENT_URL' : 'NO_KIT_URL' };
-  // A bodyText route sends its string as it is (routes.ts buildRequest checked it); every other body is JSON.
-  const json = built.body === null || built.body === undefined ? undefined : route.bodyText ? String(built.body) : JSON.stringify(built.body);
+  // A bodyText route sends its string as it is (routes.ts buildRequest checked it); every other body is JSON. A run's body says
+  // which it is (Built.as): its text as it is, or JSON, the value null included.
+  const asText = route.bodyText || built.as === 'text';
+  const json = built.as === 'json' ? JSON.stringify(built.body) : built.body === null || built.body === undefined ? undefined : asText ? String(built.body) : JSON.stringify(built.body);
   // The last step: the call's tickets are checked (ticket.ts). Nothing is spent here: the send spends them once its own resources
   // are set up, and a lease ticket's spend is the only source of X-Hoody-Approver-Lease.
-  const tk = checkTickets(route.tickets, o.tickets, { route, container: tg?.container?.id ?? '', sid: o.sid ?? null, idem: o.idem ?? null, realm: o.realm }, route.bodyText ? undefined : json);
+  const tk = checkTickets(route.tickets, o.tickets, { route, container: tg?.container?.id ?? '', sid: o.sid ?? null, idem: o.idem ?? null, realm: o.realm }, asText ? undefined : json);
   if (!tk.ok) return { refused: tk.code };
   const withExtra = Object.keys(extra).length > 0 || tk.set?.leases === true;
   const hasQuery = built.url.includes('?');
   let url = base + (agent ? '/api/v1/agent' : '') + built.url;
   if (agent && o.realm && route.realm !== 'none') url += (hasQuery ? '&' : '?') + 'realm=' + encodeURIComponent(o.realm);
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (json !== undefined) headers['Content-Type'] = route.bodyText ? 'text/plain; charset=utf-8' : 'application/json';
+  if (json !== undefined) headers['Content-Type'] = asText ? 'text/plain; charset=utf-8' : 'application/json';
   if (route.idem && o.idem) headers[route.idem] = o.idem;
   Object.assign(headers, extra);
   // A file route's checked headers travel on the plan (the transfer worker sends it); nothing in them is private.

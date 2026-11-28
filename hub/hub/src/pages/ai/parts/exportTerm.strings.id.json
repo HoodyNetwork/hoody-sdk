@@ -1,0 +1,6 @@
+{
+  "export.copied": "Chat tersalin sebagai Markdown",
+  "export.copiedBody": "Terminal tidak menyimpan file. Tempel chat ke {{name}} atau tempat Anda biasa menyimpannya.",
+  "export.notCopied": "Chat tidak tersalin",
+  "export.notCopiedBody": "Terminal ini gagal menyalin chat. Chat mungkin terlalu panjang. Ekspor dari Hub versi web untuk menyimpannya sebagai file."
+}

@@ -11,29 +11,29 @@ On atlas ▾             │  │ People and programs call your script at its ad
  Programs              │  │ │ ● atlas ▾                                                                              │█
  Schedules             │  │ Address                                                                                  │█
 ▌Scripts               │  │ │ /count-last-week                                                                ✓ Free │█
- Logs                  │  │ People and programs call your script at this address.                                    │█
- Tunnels               │  │ https://atlas-exec-1.hoody.example.test/count-last-week ⧉ copy                           │█
- Notes                 │  │ The exec-1 part is this computer's script program, where the script runs.                │█
- AI                    │  │ When it runs                                                                             │█
- VMs                   │  │ ┌─────────────────────────────────────────┐ ┌─────────────────────────────────────────┐  │█
-                       │  │ │ (•) Only when its address is called     │ │ ( ) Also on a schedule                  │  │█
-Account                │  │ │     It runs each time someone or a      │ │     It also runs by itself at the times │  │█
- Plans & Billing       │  │ │     program calls its address.          │ │     you set, and still answers its      │  │█
- Referrals             │  │ │                                         │ │     address.                            │  │█
- Keys and tokens       │  │ └─────────────────────────────────────────┘ └─────────────────────────────────────────┘  │█
- API                   │  │ [□ off] Also make a public link                                                          │█
- Notifications      26 │  │         Once the script is live, make a link anyone can open. Off by default.            │█
- Account               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │                                                                                              █
- + Rent servers        │  Questions                                                                                   █
- Guide                 │  ▸ What is a script?                                                                         █
- Support               │  ▸ Do I need to know how to code?                                                            █
-                       │  ▸ What can a script do?                                                                     █
+ Logs                  │  │ https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy                           │█
+ Tunnels               │  │ The exec-1 part is this computer's script program, where the script runs.                │█
+ Notes                 │  │ When it runs                                                                             │█
+ AI                    │  │ ┌─────────────────────────────────────────┐ ┌─────────────────────────────────────────┐  │█
+ VMs                   │  │ │ (•) Only when its address is called     │ │ ( ) Also on a schedule                  │  │█
+                       │  │ │     It runs each time someone or a      │ │     It also runs by itself at the times │  │█
+Account                │  │ │     program calls its address.          │ │     you set, and still answers its      │  │█
+ Plans & Billing       │  │ │                                         │ │     address.                            │  │█
+ Referrals             │  │ └─────────────────────────────────────────┘ └─────────────────────────────────────────┘  │█
+ Keys and tokens       │  │ [□ off] Also make a public link                                                          │█
+ API                   │  │         Once the script is live, make a link anyone can open. Off by default.            │█
+ Notifications      26 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Account               │                                                                                              █
+                       │  Questions                                                                                   █
+ + Rent servers        │  ▸ What is a script?                                                                         █
+ Guide                 │  ▸ Do I need to know how to code?                                                            █
+ Support               │  ▸ What can a script do?                                                                     █
                        │  ▸ How does the assistant write a script?                                                    █
                        │  ▸ How do I make a script run on a schedule?                                                 █
                        │  ▸ What is a public link, and how is its name chosen?                                        █
-                       │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
+                       │  ▸ How does a script key work?                                                               █
+                       │  ▸ Where do I keep secrets such as passwords or API keys?                                    █
+                       │  ▸ What are magic comments, and what do the settings do?
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The assistant writes the code next. You check it before it goes live.
                        │  [Back]                                                                   [Cancel]   Build it

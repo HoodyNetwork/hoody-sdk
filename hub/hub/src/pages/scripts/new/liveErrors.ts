@@ -4,7 +4,7 @@
 //
 // The route contract (routes.ts) decides what reaches here: core keeps a refusal's code only when the route lists it,
 // and a listed unknownCode (OP_IN_PROGRESS, OP_OUTCOME_UNKNOWN) or a 5xx arrives as pending, never as failed. So
-// `failed` here is always a definite refusal, `pending` always "may have been made" (C9).
+// `failed` here is always a definite refusal, `pending` always "may have been made".
 
 /** How the create was sent: written by exec (code the person or the assistant wrote) or made from an idea by the agent. */
 export type LiveVia = 'write' | 'idea';
@@ -58,7 +58,7 @@ export const INSTANTIATE_CODES = ['script_exists', 'path_reserved', 'template_ne
 
 /**
  * script_exists after an unknown send of the same idea (same computer and path, this mount) may be that send's own effect:
- * the agent made the script and the later key finds it. It is not a refusal (C9): the page takes it as pending, so the
+ * the agent made the script and the later key finds it. It is not a refusal: the page takes it as pending, so the
  * banner, the lock and Check again (which reads the computer's list) are an unknown outcome's, never a failed one's.
  * Any other answer passes through unchanged.
  */

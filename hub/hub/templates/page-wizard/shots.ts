@@ -13,6 +13,7 @@ export default [
   { name: 'review', act: [{ fill: 'Name', text: 'atlas' }, { click: 'Next' }, { click: 'Next' }] },
   { name: 'empty', state: 'empty', act: [{ fill: 'Name', text: 'atlas' }, { click: 'Next' }] },
   { name: 'error', state: 'error' },
+  { name: 'names-error', state: 'names-error' },
   { name: 'loading', state: 'loading' },
   { name: 'save-unknown', state: 'save-unknown', act: create },
   { name: 'save-failed', state: 'save-failed', act: create },

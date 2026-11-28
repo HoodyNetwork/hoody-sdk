@@ -113,7 +113,7 @@ export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 
 
 /** A button that goes somewhere: a Hub path through the router. An absolute web address cannot be opened from here; the
  *  press does nothing more than the caller's own onPress (ExtLink shows such an address as a terminal link). */
-export const LinkButton: typeof Web.LinkButton = ({ href, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink }) => {
+export const LinkButton: typeof Web.LinkButton = ({ href, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, 'aria-describedby': describedBy }) => {
   const go = useGoTerm();
   // An absolute http(s) address is the web's new tab: here the one way out of the Hub (openOutside: the host's
   // browser, else the address copied and shown, never nothing). A Hub route navigates; outside a router (a bare
@@ -123,7 +123,7 @@ export const LinkButton: typeof Web.LinkButton = ({ href, variant = 'secondary',
   const soft = softDisabled(disabledReason, isDisabled);
   return (
     <SoftPress off={isDisabled === true} soft={soft} reason={disabledReason} autoFocus={autoFocus} shrink={shrink || wrap} onPress={() => { onPress?.(PRESS); if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) ? { shownAs: maskedLabel(href) } : {}); else if (href.startsWith('/auth/')) openOnWeb(href); else if (routed) go(href); }}
-      sem={{ role: 'link', name: textOf(children) }}>
+      sem={{ role: 'link', name: textOf(children), describedBy }}>
       {({ focused, hovered }) => <Face hovered={hovered} label={children} look={buttonLook(variant, tone)} size={size} focused={focused} disabled={isDisabled === true} busy={false} wrap={wrap} />}
     </SoftPress>
   );
@@ -131,7 +131,7 @@ export const LinkButton: typeof Web.LinkButton = ({ href, variant = 'secondary',
 
 /** IconButton's info form: "ⓘ", named by its label; the label shows as a tip while the focus is on it, after a press,
  *  or while the pointer rests on it. Esc hides it until the focus leaves and comes back. */
-function InfoMark({ label, description, autoFocus }: { label: string; description?: string; autoFocus?: boolean }) {
+function InfoMark({ label, description, describedBy, autoFocus }: { label: string; description?: string; describedBy?: string; autoFocus?: boolean }) {
   const anchor = useAnchor();
   const [hover, setHover] = useState(false);
   const [focusIn, setFocusIn] = useState(false);
@@ -141,7 +141,7 @@ function InfoMark({ label, description, autoFocus }: { label: string; descriptio
   return (
     <>
       <Box boxRef={anchor.ref} dir="row" shrink={0} raw={{ onMouseOver: () => setHover(true), onMouseOut: () => setHover(false) }}>
-        <SoftPress off={false} soft={false} autoFocus={autoFocus} onPress={() => setMuted(false)} sem={{ name: label, description }}>
+        <SoftPress off={false} soft={false} autoFocus={autoFocus} onPress={() => setMuted(false)} sem={{ name: label, description, describedBy }}>
           {({ focused }) => <Text colour={show ? 'focus' : 'muted'} {...focusInk(focused)}>ⓘ</Text>}
         </SoftPress>
       </Box>
@@ -160,7 +160,7 @@ export const IconButton: typeof Web.IconButton = ({ icon, label, tooltip, varian
   // An info mark with no action (CreateDrawer's feature tips): on the web an ⓘ whose label is its tooltip. Drawn as its
   // label it was the whole sentence (76 cells past the row); it is the ⓘ with the label as a tip on
   // focus, press or pointer, as InfoTip's icon form. A press handler (a Popover trigger: withPress) keeps the button.
-  if (icon === 'info' && !onPress && tooltip === undefined && !isDisabled && !busy && type !== 'submit' && !form) return <InfoMark label={label} description={description} autoFocus={autoFocus} />;
+  if (icon === 'info' && !onPress && tooltip === undefined && !isDisabled && !busy && type !== 'submit' && !form) return <InfoMark label={label} description={description} describedBy={describedBy} autoFocus={autoFocus} />;
   return (
     <SoftPress off={isDisabled === true} busy={busy === true} soft={soft} reason={reason} autoFocus={autoFocus} onPress={() => { onPress?.(PRESS); submit(); }}
       sem={{ name: labelledBy ? undefined : label, labelledBy, describedBy, busy: busy || undefined, pressed: pressed === undefined ? undefined : pressed, description: soft ? undefined : description }}>

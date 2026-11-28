@@ -11,7 +11,7 @@
 // no realm domain reads the base API (core hubApiBase), so the plain words stay. With one realm's list the words say
 // so, and point at the realm menu only when this session can switch to All realms and there is more than one realm.
 import { realmDomain, useRealms } from '@core';
-import { DataTable, EmptyState, RowNote, StatusPill, createColumnHelper, followPageLink, useDataView, useGo, usePageLink, useStrings } from '@kit';
+import { DataTable, EmptyState, RowNote, StatusPill, createColumnHelper, followPageLink, maskId, useDataView, useGo, usePageLink, useStrings } from '@kit';
 import { useMemo } from 'react';
 import { links as computers } from '../../computers/links';
 import { type ComputerKey, useComputerKeys } from '../data';
@@ -20,6 +20,9 @@ import strings from '../strings.en.json';
 import m from './Mono.module.css';
 
 const col = createColumnHelper<ComputerKey>();
+
+/** The name a row shows and is named by: the computer's own, else its masked id (a full 24-hex id never shows). */
+const shownName = (r: ComputerKey): string => r.name ?? maskId(r.id);
 
 /** Which words the section uses: every realm's computers, one realm's, or one realm's with a way to the rest. */
 function useKeysScope(): 'all' | 'realm' | 'realmSwitch' {
@@ -40,7 +43,7 @@ export function KeysSection() {
 
   const columns = useMemo(
     () => [
-      col.accessor((r) => r.name, {
+      col.accessor(shownName, {
         id: 'computer',
         header: t('k.col.computer'),
         meta: { pinned: true },
@@ -78,7 +81,7 @@ export function KeysSection() {
     rows: q.data?.rows,
     columns,
     getRowId: (r) => r.id,
-    search: (r) => [r.name, keySummary(r.key)?.comment ?? ''],
+    search: (r) => [shownName(r), keySummary(r.key)?.comment ?? ''],
     param: 'keys',
     sort: 'computer',
     pageSize: 50,
@@ -99,7 +102,7 @@ export function KeysSection() {
         actions={(r) => {
           if (!open) return [];
           // The row's own open (never a drawn button or a ⋯ item); its label names the chevron on a touch screen.
-          const name = cleanLabel(r.name, 40);
+          const name = cleanLabel(shownName(r), 40);
           const add = !keySummary(r.key);
           return [{ id: 'ssh', label: t(add ? 'k.add' : 'k.open', { name }), rowOpen: true, onAction: () => open(r) }];
         }}

@@ -12,7 +12,6 @@
  │ Your computer    ┃ │ [■ on ] Your realms                           [↑] [↓] │
  │ atlas ● Running S┃ │ [■ on ] Shortcuts                             [↑] [↓] │
  │                  ┃ └───────────────────────────────────────────────────────┘
- │ Agent ⇗     ⧉ cop┃
  │ Terminal ⇗  ⧉ cop┃
  │ Desktop ⇗   ⧉ cop┃
  │ Files ⇗     ⧉ cop┃
@@ -20,5 +19,6 @@
  │                  ┃
  │ Programs: 10 runn┃
  └──────────────────┃
- ┌──────────────────┃ ─────────────────────────────────────────────────────────
+ ┌──────────────────┃
+ │ Start something  ┃ ─────────────────────────────────────────────────────────
  Tab move · Enter op┃ [Reset to default]   Done

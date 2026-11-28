@@ -83,7 +83,7 @@ describe('the page transcript (source.ts)', () => {
 
 describe('the dock column', () => {
   it('a running trail shows no key, closed (the step kind only) and opened (its command)', () => {
-    const { container } = render(<Column eng={eng} snap={snapOf(said(false), 'working')} agentUrl="" typing={false} empty={null} />);
+    const { container } = render(<Column eng={eng} snap={snapOf(said(false), 'working')} typing={false} empty={null} />);
     hidden(container.textContent ?? '');
     const trail = [...container.querySelectorAll<HTMLElement>('[aria-expanded="false"]')].find((e) => /\b1 step(?!s)/.test(e.textContent ?? ''));
     expect(trail).toBeTruthy();
@@ -93,7 +93,7 @@ describe('the dock column', () => {
   });
 
   it('an opened trail (step, reason, note), the reply and its live region show no key', () => {
-    const { container } = render(<Column eng={eng} snap={snapOf(said(true), null)} agentUrl="" typing={false} empty={null} />);
+    const { container } = render(<Column eng={eng} snap={snapOf(said(true), null)} typing={false} empty={null} />);
     const trail = [...container.querySelectorAll<HTMLElement>('[aria-expanded="false"]')].find((e) => /\b1 step(?!s)/.test(e.textContent ?? ''));
     expect(trail).toBeTruthy();
     fireEvent.click(trail as HTMLElement);
@@ -109,7 +109,7 @@ describe('the dock column', () => {
   });
 
   it('a reply holding a percent-encoded key: the reply and its live region show it hidden', () => {
-    const { container } = render(<Column eng={eng} snap={snapOf(saidEncoded(), null)} agentUrl="" typing={false} empty={null} />);
+    const { container } = render(<Column eng={eng} snap={snapOf(saidEncoded(), null)} typing={false} empty={null} />);
     expect(container.textContent).toContain('did not work.');
     hidden(container.textContent ?? '');
     const polite = [...container.querySelectorAll('[aria-live="polite"]')].map((e) => e.textContent ?? '');
@@ -136,7 +136,7 @@ describe('the dock transcript', () => {
       } as unknown as ActiveSource;
       const engSnap = snapOf(conv(), null);
       const dockEng = { subscribe: () => () => undefined, getSnapshot: () => engSnap, stop: vi.fn() } as unknown as AskEngine;
-      const { container } = render(<DockSessionView source={source} eng={dockEng} conv={{ computer: 'atlas.1234', realm: 'global', sid: 's1' }} host={{ computer: 'atlas', realm: 'global' }} agentUrl="" typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} fallback={null} />);
+      const { container } = render(<DockSessionView source={source} eng={dockEng} conv={{ computer: 'atlas.1234', realm: 'global', sid: 's1' }} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} fallback={null} />);
       await act(async () => { await Promise.resolve(); });
       const polite = [...container.querySelectorAll('[aria-live="polite"]')].map((e) => e.textContent ?? '');
       expect(polite.some((x) => x.includes(words))).toBe(true);

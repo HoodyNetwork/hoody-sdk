@@ -88,7 +88,7 @@ async function aligned(ta: Locator, label: string) {
 
 for (const width of [1440, 390]) {
   for (const caller of [false, true]) {
-    test(`@kec1b at ${width}px${caller ? ' with a caller textarea rule' : ''} the mirror lies under the textarea`, async ({ page }) => {
+    test(`at ${width}px${caller ? ' with a caller textarea rule' : ''} the mirror lies under the textarea`, async ({ page }) => {
       // Four aligned() passes of five reads each plus a 64 KiB text: past the default 30 s on a loaded host.
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 900 });
@@ -140,7 +140,7 @@ async function gutterGap(ta: Locator) {
 // The scripts Code tab is the real caller (`.editor textarea { line-height: 1.5 }`, no lang, so no mirror); the gallery
 // editor (lang ts) gets the same rule's sharper copy.
 for (const where of ['scripts', 'gallery'] as const) {
-  test(`@kec1b ${where} editor: each line sits beside its line number under a caller textarea rule`, async ({ page }) => {
+  test(`${where} editor: each line sits beside its line number under a caller textarea rule`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     let ta: Locator;
     if (where === 'scripts') {

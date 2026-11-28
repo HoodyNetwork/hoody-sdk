@@ -15,20 +15,19 @@ On production-build-ru…│  │ [What is running on production-build-runner-si
  Tunnels               │  │ Your computer                                                                 View all › │█
  Notes                 │  │ production-build-runner-singapore-01 ● Running SG n12 Up 5d 0h                           │█
  AI                    │  │                                                                                          │█
- VMs                   │  │ Agent ⇗     ⧉ copy [QR] [Put Agent on Board]                                             │█
-                       │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                          │█
-Account                │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                           │█
- Plans & Billing       │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                             │█
- Referrals             │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                           │
- Keys and tokens       │  │                                                                                          │
- API                   │  │ Programs: 10 running ! 3 need a look                                       All computers │
- Notifications      26 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Account               │
-                       │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
- + Rent servers        │  │ Start something                            │ │ Bots                           View all › │
- Guide                 │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
- Support               │  │ New Bot               Open the Board       │ │ i Support · atlas               i Working │
-                       │  │ Assistants that work  Programs, terminals  │ │ i Digest · atlas     i 2 messages waiting │
+ VMs                   │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                          │█
+                       │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                           │█
+Account                │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                             │█
+ Plans & Billing       │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                           │█
+ Referrals             │  │                                                                                          │
+ Keys and tokens       │  │ Programs: 10 running ! 4 need a look                                       All computers │
+ API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Notifications      26 │
+ Account               │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
+                       │  │ Start something                            │ │ Bots                           View all › │
+ + Rent servers        │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
+ Guide                 │  │ New Bot               Open the Board       │ │ i Support · atlas               i Working │
+ Support               │  │ Assistants that work  Programs, terminals  │ │ i Digest · atlas     i 2 messages waiting │
                        │  │ on your computers     and displays side by │ │ ! Ledger · cinder                ! Paused │
                        │  │                       side                 │ │ · Scout · cinder                   · Idle │
                        │  │                                            │ │                                           │
@@ -37,4 +36,5 @@ Account                │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Boar
                        │  │ can run again         hour, day or week    │ │                                           │
                        │  │                                            │ │                                           │
                        │  │ MORE                                       │ │                                           │
+                       │  │ Open Keys and tokens  Open Vault           │ │                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

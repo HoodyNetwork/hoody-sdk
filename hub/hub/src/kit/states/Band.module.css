@@ -24,6 +24,13 @@
   --nt-bar: var(--hx-acc);
 }
 
+/* Good news (the shell's announcements): a soft green fill and frame with a solid green bar, never the accent. */
+.ok {
+  --nt-fill: var(--hx-notice-ok);
+  --nt-line: var(--hx-notice-ok-line);
+  --nt-bar: var(--hx-notice-ok-bar);
+}
+
 .warn {
   --nt-fill: var(--hx-notice-warn);
   --nt-line: var(--hx-notice-warn-line);
@@ -103,6 +110,54 @@
 
 .danger .icon {
   color: var(--hx-danger);
+}
+
+.ok .icon {
+  color: var(--hx-ok);
+}
+
+/* A band with a lead (Band `lead`: the shell's announcement pill in place of the icon). Wide, the one flex row of every
+   band: lead, sentence, actions, then the end group (a "+2 more" toggle and the close). Under 640 px (a phone: the row
+   spans the window) a grid: the lead and the end group share the first row, the sentence and the actions run under
+   them at full width, so wrapped words never meet a button. Absent parts take no room. */
+.lead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+}
+
+.end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+@media (width < 640px) {
+  .withLead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-3);
+  }
+
+  .withLead > .lead,
+  .withLead > .icon {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+
+  .withLead > .end {
+    grid-area: 1 / 2;
+  }
+
+  .withLead > .text,
+  .withLead > .actions {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-inline-start: 0;
+  }
 }
 
 /* One row of a stack inside a table's frame: the icon out of the wrap, in the lead column, so wrapped text stays on the

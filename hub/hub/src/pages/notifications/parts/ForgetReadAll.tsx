@@ -1,4 +1,4 @@
-// Forget a change that may have gone through (C9): the person's explicit release of the hold, behind a warning
+// Forget a change that may have gone through: the person's explicit release of the hold, behind a warning
 // that the next press is a new one. Shown only while the hold exists and no read has proved it, and only with the
 // hold(s) shown: the press frees exactly those, so a hold sent again meanwhile stays (and the note says nothing
 // was dismissed). No hold, no Forget.

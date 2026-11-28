@@ -1,0 +1,20 @@
+{
+  "close": "Kapat",
+  "cancel": "İptal",
+  "confirm": "Onayla",
+  "more": "Diğer işlemler",
+  "menuActions": "Menü işlemleri",
+  "back": "{{title}} ekranına dön",
+  "discardAsk": "Değişiklikler atılsın mı?",
+  "keepEditing": "Düzenlemeyi sürdür",
+  "discard": "Vazgeç",
+  "busyHint": "Kapatmadan önce yanıtı bekleyin",
+  "typeToConfirm": "Onaylamak için {{text}} yazın",
+  "copied": "Kopyalandı",
+  "copyFailed": "Kopyalanamadı. Metni seçin.",
+  "busyLeave": "Ayrılmadan önce işlemin bitmesini bekleyin.",
+  "checkingHint": "Kontrol sürüyor. Bitince bu pencereyi kapatabilirsiniz.",
+  "pendingHint": "İşlem uygulanmış olabilir. Bu pencereyi kapatmak için bir işlem seçin.",
+  "resize": "Paneli boyutlandır",
+  "resizeValue": "{{width}} piksel genişliğinde"
+}

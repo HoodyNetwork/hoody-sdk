@@ -51,7 +51,7 @@ const tabBLive = (r1: Rec, t: number): Rec => ({ ...r1, inc: 'incB', nonce: 'nB'
 
 describe('a release never writes another send\'s record', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
-  it('h1a: queued release, then a storage event adopts tab B\'s live R2: R2 keeps its stamp and a third runtime sends nothing', async () => {
+  it('queued release, then a storage event adopts tab B\'s live R2: R2 keeps its stamp and a third runtime sends nothing', async () => {
     expect((await pressOnce('K1')).outcome).toBe('pending');
     const r1 = c2()[0]!;
     const hold = C.holdOfLock('s', 'c2')!;
@@ -69,7 +69,7 @@ describe('a release never writes another send\'s record', () => {
     expect(await pressOnce('N3')).toMatchObject({ outcome: 'not_sent', sent: 0 });
   });
   for (const how of ['discard', 'complete'] as const) {
-    it(`h1b (${how}): release then ${how} before the lock turn: tab B's live R2 at the same version stays`, async () => {
+    it(`(${how}): release then ${how} before the lock turn: tab B's live R2 at the same version stays`, async () => {
       expect((await pressOnce('K1')).outcome).toBe('pending');
       const r1 = c2()[0]!;
       const hold = C.holdOfLock('s', 'c2')!;
@@ -84,7 +84,7 @@ describe('a release never writes another send\'s record', () => {
       expect(await pressOnce('N3')).toMatchObject({ outcome: 'not_sent', sent: 0 });
     });
   }
-  it('h1c: release then an immediate press: B\'s live R2 is adopted, nothing is sent', async () => {
+  it('release then an immediate press: B\'s live R2 is adopted, nothing is sent', async () => {
     expect((await pressOnce('K1')).outcome).toBe('pending');
     const r1 = c2()[0]!;
     const hold = C.holdOfLock('s', 'c2')!;
@@ -103,7 +103,7 @@ describe('a release keeping the key survives a press that marks the copy busy fi
   // While R1 is out (beat) or its answer is queued, only the warned Dismiss frees the copy, in its own lock
   // turn after the queued write; a press meanwhile is refused unsent, as the copy stays pending until then.
   for (const queued of ['answer', 'beat'] as const) {
-    it(`h2 (${queued}): R1 out across X->Y->X, ${queued} queued, copy released keeping K0, R2 pressed: refused unsent meanwhile, then ${queued === 'answer' ? 'R2 replays K0' : 'BUSY until R1 answers'}`, async () => {
+    it(`(${queued}): R1 out across X->Y->X, ${queued} queued, copy released keeping K0, R2 pressed: refused unsent meanwhile, then ${queued === 'answer' ? 'R2 replays K0' : 'BUSY until R1 answers'}`, async () => {
       expect((await pressOnce('K0')).outcome).toBe('pending');
       expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);
       await spins();
@@ -130,7 +130,7 @@ describe('a release keeping the key survives a press that marks the copy busy fi
 
 describe('release then a press while another tab already removed the record', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
-  it('h3: the removed record is not written back and the press carries a fresh key', async () => {
+  it('the removed record is not written back and the press carries a fresh key', async () => {
     expect((await pressOnce('K')).outcome).toBe('pending');
     const hold = C.holdOfLock('s', 'c2')!;
     writeChanges([]);
@@ -143,9 +143,9 @@ describe('release then a press while another tab already removed the record', ()
   });
 });
 
-describe('h4: a tokenless legacy kept-key record is an older build\'s: never replayed, removed', () => {
+describe('a tokenless legacy kept-key record is an older build\'s: never replayed, removed', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
-  it('h4: legacy record K is not replayed (the press sends afresh and the record goes); across X->Y->X, then done, nothing stays pending', async () => {
+  it('legacy record K is not replayed (the press sends afresh and the record goes); across X->Y->X, then done, nothing stays pending', async () => {
     const id = ME + '\u0001s\u0000c2';
     writeChanges([{ id, pending: false, key: 'K', t: Date.now(), meta: { base: META.base, target: null, realm: R1, by: META.by } }]);
     C.reloadChangesForTests();
@@ -169,7 +169,7 @@ describe('h4: a tokenless legacy kept-key record is an older build\'s: never rep
 
 describe('a pending answer whose record moved to another, released send leaves no phantom lock', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
-  it('h5: storage holds released R2; this tab follows it and a press is admitted', async () => {
+  it('storage holds released R2; this tab follows it and a press is admitted', async () => {
     const r1 = sendC2();
     await settle();
     const rec = c2()[0]!;
@@ -186,7 +186,7 @@ describe('a pending answer whose record moved to another, released send leaves n
 
 describe('admission after a clean read that finds the record gone sends a fresh key', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
-  it('h6a (removed by another tab): the press carries its own first key and a failed answer stays failed', async () => {
+  it('(removed by another tab): the press carries its own first key and a failed answer stays failed', async () => {
     expect((await pressOnce('K0')).outcome).toBe('pending');
     expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);
     await spins();
@@ -198,7 +198,7 @@ describe('admission after a clean read that finds the record gone sends a fresh 
     await spins();
     expect(c2().map((r) => r.key)).not.toContain('K0');
   });
-  it('h6b (queued forget): forget answers done and removes the record; the press queued behind it sends a new key', async () => {
+  it('(queued forget): forget answers done and removes the record; the press queued behind it sends a new key', async () => {
     expect((await pressOnce('K0')).outcome).toBe('pending');
     expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);
     await spins();
@@ -217,7 +217,7 @@ describe('admission after a clean read that finds the record gone sends a fresh 
 describe('no tomb version on a fresh tokenless lock', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
   afterEach(() => { setChangeStoreAdapter(null); });
-  it('h7a: admission adopts another tab\'s settled R2 at the same version and refuses; R2 stays', async () => {
+  it('admission adopts another tab\'s settled R2 at the same version and refuses; R2 stays', async () => {
     expect((await pressOnce('K1')).outcome).toBe('pending');
     const r1 = c2()[0]!;
     const hold = C.holdOfLock('s', 'c2')!;
@@ -228,7 +228,7 @@ describe('no tomb version on a fresh tokenless lock', () => {
     await spins();
     expect(c2().map((r) => r.inc)).toContain('incB');
   });
-  it('h7c: a kept-key lock at the same version as another send\'s pending record adopts it and refuses (no replay over it)', async () => {
+  it('a kept-key lock at the same version as another send\'s pending record adopts it and refuses (no replay over it)', async () => {
     expect((await pressOnce('K1')).outcome).toBe('pending');
     expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);
     await spins();
@@ -244,7 +244,7 @@ describe('no tomb version on a fresh tokenless lock', () => {
   // it observed); tab B then removes R1 and stores its live R2 without a storage event, and this tab's next press
   // fails its admission read: refused unsent, and B's R2 stays (the injected read failure hits
   // the admission's read).
-  it('h7b: a press whose admission read fails leaves tab B\'s live R2 stored', async () => {
+  it('a press whose admission read fails leaves tab B\'s live R2 stored', async () => {
     expect((await pressOnce('K1')).outcome).toBe('pending');
     const r1 = c2()[0]!;
     expect(await C.discard('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);
@@ -264,7 +264,7 @@ describe('no tomb version on a fresh tokenless lock', () => {
 
   // A free over another send's record (B's live R2 replaced this tab's R1 in storage) is refused and leaves
   // this tab's memory as it is: its copy stays pending, so the next press is refused before any admission read.
-  it("h7d: a discard refused over tab B's record leaves this tab's copy pending", async () => {
+  it("a discard refused over tab B's record leaves this tab's copy pending", async () => {
     expect((await pressOnce('K1')).outcome).toBe('pending');
     const r1 = c2()[0]!;
     const hold = C.holdOfLock('s', 'c2')!;
@@ -296,7 +296,7 @@ describe('the heartbeat reads its write back, so a later storage event does not 
   });
   afterEach(() => { vi.useRealTimers(); setChangeStoreAdapter(null); });
   for (const m of ['throw-after-landing', 'not-landed'] as const) {
-    it(`h8 (${m}): heartbeat write ${m}, pending answer queued, an unrelated storage event: the receipt key is stored`, async () => {
+    it(`(${m}): heartbeat write ${m}, pending answer queued, an unrelated storage event: the receipt key is stored`, async () => {
       const r1 = sendC2();
       await settle();
       mode = m;

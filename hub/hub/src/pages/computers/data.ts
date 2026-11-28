@@ -1,7 +1,7 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { aliasList, aliasLock, aliasRowsOf, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type SourceTable } from '@core';
+import { aliasList, aliasLock, commerceRules, aliasRowsOf, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
 import { bytesToGb, ipDetailsFrom, type IpDetails } from '@kit';
 import { useEffect, useMemo } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
@@ -41,33 +41,38 @@ function scrubEnv(answer: unknown): void {
 // Bytes as GB by the kit's storage policy (one switch, kit/format.ts). Unrounded: the page rounds at display time
 // (logic.ts usageOfText and pctText), so percentages use the exact ratio.
 const gb = (v: unknown): number | null => { const n = num(v); return n === null ? null : bytesToGb(n); };
-const STATE: Record<string, ProgramState> = {
-  running: 'running', starting: 'starting', stopping: 'restarting', restarting: 'restarting', stopped: 'stopped', idle: 'idle', finished: 'stopped',
-  off: 'stopped', fatal: 'failed', ended: 'failed', failed: 'failed', unknown: 'unknown',
+// The daemon's overview, only what the Programs tab shows (the full rules live on the Programs page). Each row's state
+// and actions are the shared program model's (core/program-model.ts), as on the Programs page: a turned-off program
+// offers no Start, Restart needs the daemon's advertised restart, a final non-zero exit is Ended. The tab keeps its
+// own words for the state (COMPACT) and the program's ports, uptime and boot setting as the wire says them.
+const COMPACT: Record<ProgramStateKey, ProgramState> = {
+  running: 'running', starting: 'starting', stopping: 'stopping', restarting: 'restarting', stopped: 'stopped', idle: 'idle',
+  finished: 'stopped', fatal: 'failed', failed: 'failed', ended: 'ended', off: 'off', unknown: 'unknown',
 };
-// The daemon's overview, only what the Programs tab shows (the full rules live on the Programs page).
 /** The wire answer behind each selected programs value: the shared proves judges the wire, not the page shape. */
 const programsWire = new WeakMap<object, unknown>();
 function programsOf(raw: unknown): Program[] {
+  const model = programModel(raw);
+  if (!model) return [];
+  const rows = new Map(model.rows.filter((r) => r.scope !== 'temporary').map((r) => [r.id, r]));
   return arr(obj(raw)?.programs).flatMap((p) => {
     const x = obj(p);
     const id = num(x?.id);
-    if (!x || id === null) return [];
+    const row = id === null ? undefined : rows.get(String(id));
+    if (!x || !row) return [];
+    rows.delete(row.id);
     const inst = arr(x.instances).map(obj);
-    const status = str(x.status) || str(inst[0]?.status);
     const ports = inst.map((i) => num(i?.port)).filter((n): n is number => n !== null);
-    const pr = obj(x.port_range);
-    const range = !!pr && num(pr.start) !== null && num(pr.end) !== null;
     return [{
-      id: String(id), name: str(x.name).slice(0, 80), system: x.hoody_kit === true,
-      state: STATE[status === 'backoff' ? 'restarting' : status === 'exited' ? 'stopped' : status] ?? 'unknown',
+      id: row.id, name: row.name, system: row.scope === 'system', state: COMPACT[row.state],
       ports, uptimeSeconds: num(x.uptime_s) ?? num(inst[0]?.uptime_s), boot: typeof x.boot === 'boolean' ? x.boot : null,
-      ...(range ? { range: true } : {}),
+      ...(row.range ? { range: true } : {}),
+      can: { start: row.can.start, stop: row.can.stop, restart: row.can.restart },
     }];
   });
 }
 // The computer a change or kit read is for (Subject, subjectOf) and the core target it is sent to (targetOf, which
-// refuses when the server is unknown): core's one copy (core/storage/subject.ts, moved there from this file).
+// refuses when the server is unknown): core's one copy (core/storage/subject.ts).
 export { subjectOf, targetOf, type Subject };
 /** A program change. `range`: a port-range program; programOp makes a whole stop or restart cover every part (`all`). */
 type PV = Subject & { program: string; port?: number; range?: boolean; boot?: boolean };
@@ -119,20 +124,12 @@ const projectsOf = (answers: readonly (readonly unknown[])[]): Project[] => (ans
 /** The API keeps colours upper case with '#': compare them that way. */
 const hex = (v: unknown): string => (typeof v === 'string' ? v.replace(/^#?/, '#').toUpperCase() : '');
 const aliasesOf = (answers: readonly (readonly unknown[])[]): Alias[] => (answers[0] ?? []).flatMap((a) => Object.values((a ?? {}) as Record<string, Alias[]>).flat());
-/** A short, non-reversible fingerprint of an SSH public key (what a held change may show; never the key). */
-function keyPrint(key: string | null): string {
-  const k = (key ?? '').trim();
-  if (!k) return 'none';
-  let h = 0x811c9dc5;
-  for (let n = 0; n < k.length; n++) h = Math.imul(h ^ k.charCodeAt(n), 0x01000193) >>> 0;
-  return h.toString(16);
-}
 /** 'applied' when a fresh computers list holds a row with these fields; anything else proves nothing (the change stays held). */
 function listHas(identity: unknown, answers: readonly (readonly unknown[])[], want: (i: Record<string, string>) => Record<string, string>): 'applied' | undefined {
   const w = want((identity ?? {}) as Record<string, string>);
   return rowsOf(answers).some((r) => Object.entries(w).every(([k, v]) => v !== '' && (r as unknown as Record<string, unknown>)[k] === v)) ? 'applied' : undefined;
 }
-/** The proof of a create, a copy and a computer made from a snapshot (snapshots/data.ts copyFrom, the copy route): a
+/** The proof of a create and a copy (a computer made from a snapshot declares none: snapshots/data.ts): a
  *  fresh list holds a computer of the sent name in the sent project that the page's list did not show at the press
  *  (`before`, every id that list showed). The API refuses a name its project already holds (409,
  *  project-wide: the API's own name check, for a create and a copy alike), so a row
@@ -142,24 +139,52 @@ function listHas(identity: unknown, answers: readonly (readonly unknown[])[], wa
  *  and an All-realms read also judges a realm's hold: so a realm's change counts only a row in that realm (the API puts
  *  the request realm on the new computer, a create's and a copy's); 'all' counts any. `server` is the server it was
  *  sent to (a create's body `server_id`, a copy's `target_server_id`), where the API puts the new computer: a row on
- *  another server proves nothing. The list leaves out computers the name check still sees: one on a pooled server the
- *  person is not admitted to, which a later read shows once they are. While not admitted, the
- *  person cannot send the change to that server, so such a row does not prove it. Known limits, which hold only when
- *  the earlier answer was lost: (1) the person is admitted to the pool after the list read, and the servers read
+ *  another server proves nothing. The list leaves out computers the name check still sees: one on a server the
+ *  person cannot use yet, which a later read shows once they can. While the server is not available to them, the
+ *  person cannot send the change to that server, so such a row does not prove it. Limits, which hold only when
+ *  the earlier answer was lost: (1) the server becomes available after the list read, and the servers read
  *  offers the server before the computers list is read again. A press then takes `before` from the earlier list,
  *  which lacked the hidden row, so that row proves a change the API refused. (2) A computer of the same name, project,
- *  realm and server made by ANOTHER held change proves this one too (a create, a copy of another computer and a
- *  computer from a snapshot hold separate locks). No `before` (no list at the press, or one that may not be the
+ *  realm and server made by ANOTHER held change proves this one too (a create and a copy of another computer hold
+ *  separate locks). No `before` (no list at the press, or one that may not be the
  *  whole list: pressBefore), no `realm` or no `server` (a hold recorded before it was kept) proves nothing: held
  *  until the person's warned Dismiss, never "any server". A row with no id proves nothing. */
 export function listMadeNew(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
+  return madeNewWhere(identity, answers, () => true);
+}
+
+/** The page's copy of a live computer: listMadeNew's row that also names that source (source_computer_id), names no
+ *  snapshot (source_snapshot null: a copy from a snapshot of the same computer is not this one; absent, as for a
+ *  session without the snapshots right, proves nothing), was handed to the host (copy_dispatched_at: before that the
+ *  API may still refuse it and remove the row) and has not failed. */
+export function copyMadeNew(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
+  const source = (identity as { computer?: unknown } | null)?.computer;
+  return typeof source === 'string' && source !== ''
+    ? madeNewWhere(identity, answers, (r) => r.source_computer_id === source && r.source_snapshot === null
+      && typeof r.copy_dispatched_at === 'string' && r.copy_dispatched_at !== '' && r.status !== 'failed')
+    : undefined;
+}
+
+/** A held live copy (its identity) and a list row that may be it (its name and project, not among the rows the list
+ *  showed at the press) but that does not say where it came from (no source_snapshot field: a collaborator's view, a
+ *  session without the snapshots right). copyMadeNew can never prove the copy from such a row. A hold with no `before`
+ *  (no whole list at the press) cannot tell a new row from an old one, so it is never this case. */
+export function copyOriginUnsaid(identity: Record<string, unknown> | null, rows: readonly Computer[] | undefined): boolean {
+  if (!identity || !rows) return false;
+  const before = keptBefore(identity.before);
+  if (!before) return false;
+  return rows.some((r) => r.name === identity.name && r.project_id === identity.project && !before.includes(r.id) && !Object.hasOwn(r, 'source_snapshot'));
+}
+
+function madeNewWhere(identity: unknown, answers: readonly (readonly unknown[])[], also: (r: Computer) => boolean): 'applied' | undefined {
   const i = (identity ?? {}) as { project?: unknown; name?: unknown; before?: unknown; realm?: unknown; server?: unknown };
   const before = Array.isArray(i.before) ? (i.before as unknown[]) : null;
   const realm = typeof i.realm === 'string' && i.realm !== '' ? i.realm : null;
   const server = typeof i.server === 'string' && i.server !== '' ? i.server : null;
-  const inRealm = (r: Computer) => realm === 'all' || (Array.isArray(r.realm_ids) && r.realm_ids.includes(realm ?? ''));
+  // Membership by core's strict reader (realmSetOf): a realm_ids list holding anything but realm ids proves none.
+  const inRealm = (r: Computer) => realm === 'all' || !!realmSetOf(r.realm_ids)?.includes(realm ?? '');
   const made = (r: Computer) =>
-    typeof r.id === 'string' && r.id !== '' && r.name === i.name && r.project_id === i.project && r.server_id === server && !before?.includes(r.id) && inRealm(r);
+    typeof r.id === 'string' && r.id !== '' && r.name === i.name && r.project_id === i.project && r.server_id === server && !before?.includes(r.id) && inRealm(r) && also(r);
   return before && realm && server && i.name && i.project && rowsOf(answers).some(made) ? 'applied' : undefined;
 }
 
@@ -167,8 +192,8 @@ export function listMadeNew(identity: unknown, answers: readonly (readonly unkno
  *  it is one. */
 export const sentServer = (id: unknown): { server?: string } => (typeof id === 'string' && id !== '' ? { server: id } : {});
 
-/** The rows the page's list read asks for (its `limit`, the API's most for GET /computers): one page. pressBefore and
- *  remove.proves judge "the whole list" by it, so the request and those checks cannot drift apart. */
+/** The rows the page's list read asks for (its `limit`, the API's most for GET /computers): one page. pressBefore
+ *  judges "the whole list" by it, so the request and that check cannot drift apart. */
 const LIST_ROWS = 100;
 
 /** listMadeNew's `before`, taken at the press from the page's list (`listed`, the 'computers' read): every id it
@@ -178,11 +203,37 @@ const LIST_ROWS = 100;
  *  page may leave a computer of that name beyond it, which a later read can show (a computer gone moves it up) and
  *  which would then prove a change the API refused. So no list, or a full page: no `before`, and nothing proves the
  *  change (held until the warned Dismiss). Fewer rows than the limit is the whole list as read (the API's LIMIT left
- *  nothing for a later page), the rule remove.proves counts by too. A row with no id adds nothing. */
+ *  nothing for a later page) and the same answer's pagination says no later page (listWholeOf): a short page whose
+ *  pagination names a later page, or a list whose answer is not known (not this read's rows), gives none. A row with no
+ *  id adds nothing. */
 export function pressBefore(listed: readonly Computer[] | undefined): string[] | undefined {
-  if (!listed || listed.length >= LIST_ROWS) return undefined;
+  if (!listed || listWholeOf(listed) !== true || listed.length >= LIST_ROWS) return undefined;
   return listed.flatMap((c) => (typeof c.id === 'string' && c.id !== '' ? [c.id] : []));
 }
+/** A project or alias create's `before`: every id the list showed at the press (the projects list: one page of at most
+ *  LIST_ROWS; a computer's alias list: whole, or a read error). No list, or a full page, gives none, and then nothing
+ *  proves the create (held until the warned Dismiss): a row of that name could be one another client made. */
+export function idsBefore(listed: readonly { id?: unknown }[] | undefined): string[] | undefined {
+  if (!listed || listed.length >= LIST_ROWS) return undefined;
+  return listed.flatMap((r) => (typeof r.id === 'string' && r.id !== '' ? [r.id] : []));
+}
+/** The `before` a held create's identity kept (string ids only), for a retry built from it. */
+export const keptBefore = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined);
+/** An alias create's `before` from the computer's alias read (useAliases): its ids only once that read has answered.
+ *  Unread or failed, the hook's rows are an empty list that says nothing of the aliases there: no `before`, no proof. */
+export const aliasesBefore = (read: { isSuccess: boolean; data: readonly { id?: unknown }[] | undefined }): string[] | undefined =>
+  (read.isSuccess ? idsBefore(read.data) : undefined);
+/** A row this create made: one with an id that was not in `before` (a list at the press is required). */
+const madeSince = (before: unknown, r: { id?: unknown }): boolean =>
+  Array.isArray(before) && typeof r.id === 'string' && r.id !== '' && !before.includes(r.id);
+/** Whether the answer the page's own list read (`computers`) selected these rows from said it is the whole list (core
+ *  computersPageOf `complete`: its pagination names no later page), recorded per answer by the read's select. The
+ *  read keeps no structural sharing, so each answer is its own array and its own entry, and a Refresh's answer is
+ *  judged by its own pagination. */
+const listComplete = new WeakMap<object, boolean>();
+/** true or false from the answer these rows came from; undefined for rows the page's list read did not produce (a
+ *  list joined with later pages, or none): not known to be whole. */
+export const listWholeOf = (rows: readonly Computer[] | undefined): boolean | undefined => (rows ? listComplete.get(rows) : undefined);
 /** The top bar's computer list (core computersPage, one cache entry with the shell's read): a change that adds,
  *  removes or renames a computer, or moves its colour or realms, reads it again once proved. */
 const TOP_BAR = [computersPage] as const;
@@ -192,8 +243,16 @@ const ALIAS_READS = [aliasList] as const;
 export const computersTable: SourceTable = {
     reads: {
       // The list as core reads it (pageAt): a body without data.containers is a read error, never an empty list, so it
-      // cannot prove a held delete (remove.proves).
-      computers: { route: routes.list, input: () => ({ query: { limit: LIST_ROWS } }), select: (raw) => computersPageOf(raw).rows },
+      // cannot prove a held create or copy (listMadeNew).
+      // The answer's own pagination is kept for its rows (listWholeOf): pressBefore and the page's one-page test read it.
+      computers: {
+        route: routes.list, input: () => ({ query: { limit: LIST_ROWS } }), structuralSharing: false,
+        select: (raw) => {
+          const page = computersPageOf(raw);
+          listComplete.set(page.rows, page.complete);
+          return page.rows;
+        },
+      },
       // Every realm's computers (one page): rows plus whether that page is the whole list (core's reading; a body
       // without a list is a read error, never "none").
       accountComputers: { route: routes.accountList, input: () => ({ query: { page: 1, limit: 100 } }), select: computersPageOf },
@@ -292,7 +351,13 @@ export const computersTable: SourceTable = {
           const items: unknown = obj(raw)?.data;
           if (!Array.isArray(items)) throw new Error('subscriptions answer without a list');
           const total = num(obj(raw)?.total);
-          return { items, more: total === null || total > items.length };
+          // Each row's billing term and next renewal, parsed at the boundary (core's parser); the raw fields stay behind.
+          const rows = items.map((x: unknown) => {
+            if (!x || typeof x !== 'object') return x;
+            const { billing_term_months: _t, next_billing_term_months: _n, renewal: _r, ...rest } = x as Record<string, unknown>;
+            return { ...rest, terms: commerceRules.parseSubTerms(x) };
+          });
+          return { items: rows, more: total === null || total > items.length };
         },
       },
       runtime: {
@@ -370,8 +435,10 @@ export const computersTable: SourceTable = {
       aliases: {
         route: routes.aliases,
         input: (p: { id: string }) => ({ query: { computer_id: p.id } }),
-        // core's alias parse, the one every page reads aliases through.
-        select: (raw, p: { id: string }) => ({ [p.id]: aliasRowsOf(raw) }),
+        // core's alias parse, the one every page reads aliases through. An answer without the list, or with a row
+        // whose id cannot be read, is a read error there (it throws), never "no aliases" or a shorter list: either could
+        // otherwise prove a held removal (the unread row may be the alias).
+        select: (raw, p: { id: string }) => ({ [p.id]: aliasRowsOf(raw, p.id) }),
       },
     },
     // Create, copy, rename, colour, realms and remove also read the top bar's computer list again once proved
@@ -389,28 +456,27 @@ export const computersTable: SourceTable = {
         // The identity names the sent colour, sent as the API keeps it (#RRGGBB): only a list showing it proves the change.
         lock: 'computer.colour', lockKey: (v: { id: string; color: string }) => ({ computer: v.id, color: v.color }),
         proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => listHas(identity, answers, (i) => ({ id: i.computer ?? '', color: i.color ?? '' })) },
-      setRealms: { route: routes.setRealms, input: (v: { id: string; realmIds: string[] }) => ({ params: { id: v.id }, body: { realm_ids: v.realmIds } }), reads: ['computers', 'accountComputers', 'importComputers'], coreReads: TOP_BAR,
+      setRealms: { route: routes.setRealms, input: (v: { id: string; realmIds: string[]; expected?: string[] }) => ({ params: { id: v.id }, body: { realm_ids: v.realmIds, ...(v.expected ? { expected_realm_ids: v.expected } : {}) } }), reads: ['computers', 'accountComputers', 'importComputers'], coreReads: TOP_BAR,
         // The identity names the sent realm set (ids sorted): only a list showing exactly that set proves it. The
         // every-realm list is read too: a computer moved out of the realm in view drops from that realm's list, so
         // only the every-realm list can still show it. The Import drawer's copy (importComputers) is listed last so a
         // done move marks it stale too (a reopened drawer must not offer the old realms); proves reads answers[1] only.
         lock: 'computer.realms', lockKey: (v: { id: string; realmIds: string[] }) => ({ computer: v.id, realms: [...v.realmIds].sort() }),
+        // Strict (core realmSetProves): a row without a readable realm set proves nothing, an empty set included.
         proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-          const i = (identity ?? {}) as { computer?: string; realms?: string[] };
           const everyRealm = (answers[1] ?? []).flatMap((a) => (a as { rows?: Computer[] } | null)?.rows ?? []);
-          const row = [...rowsOf(answers), ...everyRealm].find((r) => r.id === i.computer && JSON.stringify([...(r.realm_ids ?? [])].sort()) === JSON.stringify(i.realms ?? null));
-          return row ? 'applied' : undefined;
+          const id = (identity as { computer?: unknown } | null)?.computer;
+          // Any row of the computer whose set is the sent one proves it (the realm in view may still show an older row).
+          return [...rowsOf(answers), ...everyRealm].some((r) => r.id === id && realmSetProves(identity, [r]) === 'applied') ? 'applied' : undefined;
         } },
       sshKey: { route: routes.setSshKey, input: (v: { id: string; key: string | null }) => ({ params: { id: v.id }, body: { ssh_public_key: v.key } }), reads: ['computers'],
         // A removal sends null: the API clears the key only on null and refuses an empty string with a 400.
         // The identity is a short fingerprint of the sent key (never the key): only a list showing that key, or none after a removal, proves it.
         lock: 'computer.ssh_key', lockKey: (v: { id: string }) => ({ computer: v.id }),
-        identity: (v: { id: string; key: string | null }) => ({ computer: v.id, key: keyPrint(v.key) }),
-        proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-          const i = (identity ?? {}) as { computer?: string; key?: string };
-          const row = rowsOf(answers).find((r) => r.id === i.computer);
-          return row && keyPrint(row.ssh_public_key || null) === i.key ? 'applied' : undefined;
-        } },
+        // The same identity and proof as the Keys page (core sshKeyIdentity / sshKeyProves): a row without the field
+        // proves nothing, a removal included; the same key without its comment still matches.
+        identity: (v: { id: string; key: string | null }) => sshKeyIdentity(v.id, v.key),
+        proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => sshKeyProves(identity, rowsOf(answers)) },
       // Who can open the computer (parts/AccessDrawer.tsx): one held write per computer, made against the version the
       // drawer read (If-Match: it applies at most once). The echoed document never reaches the page (select). Only a
       // fresh read of the rules proves it (access.logic.ts writeVerdict).
@@ -443,24 +509,23 @@ export const computersTable: SourceTable = {
         coreReads: TOP_BAR,
         // The lock names the sent copy (source, name, project). The identity adds `before` and `realm` (CopyVars,
         // never sent) and `server` (the target server sent): the list proves it only by a new computer of that name
-        // in that project, on that server (listMadeNew), never by a plain read, and never by the row a copy to a
+        // in that project, on that server (listMadeNew, copyMadeNew), never by a plain read, and never by the row a copy to a
         // taken name found there (the API answers that copy 409, so a lost 409 would otherwise read as made). A copy
         // sent in a realm is put in that realm only; from the base host it takes the source's realms (the API's
         // copy rule), so 'all' counts a row of any realm. The API puts the copy on
-        // `target_server_id`.
+        // `target_server_id`. A row the API made for the copy shows before the copy is handed to the host and may yet
+        // be removed (a refusal at the send): only a dispatched copy of this source proves it (copyMadeNew).
         lock: 'computer.copy', lockKey: (v: CopyVars) => ({ computer: v.id, name: v.name, project: v.project }),
         identity: (v: CopyVars) => ({
           computer: v.id, name: v.name, project: v.project,
           ...(v.before ? { before: [...v.before] } : {}), ...(v.realm ? { realm: v.realm } : {}), ...sentServer(v.server),
         }),
-        proves: listMadeNew,
+        proves: copyMadeNew,
       },
-      remove: { route: routes.remove, input: (v: { id: string }) => ({ params: { id: v.id } }), reads: ['computers'], coreReads: TOP_BAR, lock: 'computer.remove', lockKey: (v: { id: string }) => ({ computer: v.id }),
-        // Applied only when a fresh list no longer holds the row; a list that still holds it proves nothing.
-        proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-          const id = (identity as { computer?: string } | null)?.computer;
-          return id && answers[0] && answers[0].length > 0 && rowsOf(answers).length < LIST_ROWS && !rowsOf(answers).some((r) => r.id === id) ? 'applied' : undefined;
-        } },
+      // No list proves a delete: the computers list is the realm's view, so a computer missing from it may only have
+      // moved out of the realm (another tab, another client). The page proves it itself (computerGone: the computer's
+      // own 404 on the base host), as for an expired computer.
+      remove: { route: routes.remove, input: (v: { id: string }) => ({ params: { id: v.id } }), reads: ['computers'], coreReads: TOP_BAR, lock: 'computer.remove', lockKey: (v: { id: string }) => ({ computer: v.id }) },
       // An expired computer deleted from its project's Computers tab (its server ended or was reinstalled): on the base host,
       // where that tab reads it. The same lock and identity as remove, so one computer's two deletes are one change. No
       // list proves it (the realm's list never shows an expired computer): the page proves it with computerGone.
@@ -520,16 +585,32 @@ export const computersTable: SourceTable = {
         // aliasList: Programs' copy of the list (a port's aliases) is read again too.
         reads: ['aliases'], coreReads: ALIAS_READS,
         lock: aliasLock.lock, lockKey: (v: { id: string; port: number; name: string }) => ({ computer: v.id, port: v.port, name: v.name }),
+        // The identity also keeps `before` (the computer's alias ids at the press: idsBefore). Only a new alias of that
+        // name and port on that computer's list proves it: one another client made under the name before ours (ours
+        // then refused) is in `before` or, made after the press, still not ours; with no `before` nothing proves it.
+        identity: (v: { id: string; port: number; name: string; before?: readonly string[] }) => ({ computer: v.id, port: v.port, name: v.name, ...(v.before ? { before: [...v.before] } : {}) }),
         proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-          const i = (identity ?? {}) as { name?: string; port?: number };
-          return aliasesOf(answers).some((a) => a.name === i.name && a.port === i.port) ? 'applied' : undefined;
+          const i = (identity ?? {}) as { computer?: unknown; name?: string; port?: number; before?: unknown };
+          if (typeof i.computer !== 'string' || !Array.isArray(i.before)) return undefined;
+          const rows = (answers[0] ?? []).flatMap((a) => ((a ?? {}) as Record<string, Alias[] | undefined>)[i.computer as string] ?? []);
+          return rows.some((a) => a.name === i.name && a.port === i.port && madeSince(i.before, a)) ? 'applied' : undefined;
         },
       },
       aliasRemove: { route: routes.aliasRemove, input: (v: { id: string; alias: string }) => ({ params: { id: v.alias } }), reads: ['aliases'], coreReads: ALIAS_READS, lock: aliasLock.lock, lockKey: (v: { alias: string }) => aliasLock.key(v.alias),
-        // Applied only when a fresh aliases read answered and no longer holds it.
+        // The identity keeps the computer the alias was removed from: only that computer's list can show it gone.
+        identity: (v: { id: string; alias: string }) => ({ alias: v.alias, computer: v.id }),
+        // Applied only when a fresh read of that computer's aliases answered its whole list (the read throws on anything
+        // else: core aliasRowsOf with the computer, the rule Scripts and the Board prove a removal by) and no longer holds
+        // it. Another computer's list, or none, proves nothing.
         proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-          const id = (identity as { alias?: string } | null)?.alias;
-          return id && (answers[0]?.length ?? 0) > 0 && !aliasesOf(answers).some((a) => a.id === id) ? 'applied' : undefined;
+          const i = (identity ?? {}) as { alias?: unknown; computer?: unknown };
+          if (typeof i.alias !== 'string' || i.alias === '' || typeof i.computer !== 'string' || i.computer === '') return undefined;
+          const lists = (answers[0] ?? []).flatMap((a) => {
+            const l = (a as Record<string, unknown> | null)?.[i.computer as string];
+            return Array.isArray(l) ? [l as Alias[]] : [];
+          });
+          const last = lists[lists.length - 1];
+          return last && !last.some((a) => a.id === i.alias) ? 'applied' : undefined;
         } },
       // Edit an alias (name, or the port of an http/https alias): only what changed is sent. The lock is the alias's own,
       // shared with its remove, so one alias takes one change at a time. The identity names the alias and what was sent.
@@ -545,18 +626,27 @@ export const computersTable: SourceTable = {
           if (!row || (i.name === undefined && i.port === undefined)) return undefined;
           return (i.name === undefined || row.name === i.name) && (i.port === undefined || row.port === i.port) ? 'applied' : undefined;
         } },
-      redeem: { route: routes.redeem, input: (v: { code: string }) => ({ body: { code: v.code } }), reads: ['computers'], ...setupLocks.redeem,
-        // This page shows the redeem form only with no computer: a list that now holds one proves the invite was used.
-        proves: (_identity: unknown, answers: readonly (readonly unknown[])[]) => (rowsOf(answers).length > 0 ? 'applied' : undefined) },
+      // Nothing read today proves a redeem: a computer that shows up in the realm (shared in, moved in) says nothing
+      // about the code, and the account's setup state moves past the code for any unlock (another code, the gate
+      // switched off, a grant). A lost redeem stays held until the person's warned Stop tracking.
+      redeem: { route: routes.redeem, input: (v: { code: string }) => ({ body: { code: v.code } }), reads: ['computers'], ...setupLocks.redeem },
       retrySetup: { route: routes.retrySetup, input: () => ({ body: {} }), reads: ['computers'], ...setupLocks.retry },
       // A project is the same project in every realm view: create and update file their locks across realms
       // (acrossRealms); remove stays realm-filed until core reads realm-filed holds across realms. Only this
       // page sends these locks. Create and update are each proved by a fresh projects list alone.
       projectCreate: { route: routes.projectCreate, input: (v: { name: string; color: string }) => ({ body: { alias: v.name, color: v.color } }), reads: ['projects'],
         lock: 'project.create', lockKey: (v: { name: string }) => ({ name: v.name }), acrossRealms: true,
+        // The identity also keeps `before` (the project ids the list showed at the press: idsBefore): only a new project
+        // of that name proves it, never one another client made under the name; no `before`, no proof. And `realm`, the
+        // realm it was sent under (pressRealm; the API tags a new project with the request realm): `before` holds only
+        // that realm's list while the hold is also judged by an All-realms read, so a realm's create counts only a
+        // project in that realm, as listMadeNew for computers; 'all' counts any; no realm, no proof.
+        identity: (v: { name: string; before?: readonly string[]; realm?: string }) => ({ name: v.name, ...(v.before ? { before: [...v.before] } : {}), ...(v.realm ? { realm: v.realm } : {}) }),
         proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
-          const name = (identity as { name?: string } | null)?.name;
-          return name && projectsOf(answers).some((p) => p.name === name) ? 'applied' : undefined;
+          const i = (identity ?? {}) as { name?: string; before?: unknown; realm?: unknown };
+          const realm = typeof i.realm === 'string' && i.realm !== '' ? i.realm : null;
+          const inRealm = (p: Project) => realm === 'all' || !!realmSetOf(p.realm_ids)?.includes(realm ?? '');
+          return realm && i.name && projectsOf(answers).some((p) => p.name === i.name && madeSince(i.before, p) && inRealm(p)) ? 'applied' : undefined;
         } },
       projectUpdate: { route: routes.projectUpdate, input: (v: { id: string; name: string; color: string }) => ({ params: { pid: v.id }, body: { alias: v.name, color: v.color } }), reads: ['projects'],
         // The identity names what was sent: only a list showing that name and colour on that project proves it.
@@ -651,11 +741,25 @@ export function memberVarsOf(i: Record<string, unknown>): MemberVars {
 export const useAddMember = () => source.useMutation<unknown, MemberAdd>('memberAdd');
 export const useSetMember = () => source.useMutation<unknown, MemberSet>('memberSet');
 export const useRemoveMember = () => source.useMutation<unknown, MemberRemove>('memberRemove');
+/** One held people write as its band shows it: what it named, the variables that name it again, and the one send it
+ *  is (core's HeldChange.hold, what its Dismiss frees). `key` is that send, so a band keeps its own state (its read,
+ *  its dialog) while another band above it goes. */
+/** One held people write: `elsewhere` when another page or sender sent it (that sender's to settle: no Check, no
+ *  Dismiss here); `hold` its send token (none: nothing here can free it). */
+export interface MemberHold extends MemberHeldId { key: string; hold: string | undefined; vars: MemberVars; elsewhere: boolean }
+const MEMBER_CHANGE = { add: 'memberAdd', set: 'memberSet', remove: 'memberRemove' } as const;
 /** The held people writes of a project in this realm view (lock project.member), re-read when core's changes move. */
-export function useMemberHolds(pid: string | undefined, realm: string): MemberHeldId[] {
+export function useMemberHolds(pid: string | undefined, realm: string): MemberHold[] {
   const version = useChangesVersion();
   return useMemo(
-    () => (pid ? heldChanges('project.member', { realm }).map((h) => memberHeldOf((h.identity ?? {}) as Record<string, unknown>)).filter((i) => i.project === pid) : []),
+    () => (pid ? heldChanges('project.member', { realm }).flatMap((h): MemberHold[] => {
+      const identity = (h.identity ?? {}) as Record<string, unknown>;
+      const id = memberHeldOf(identity);
+      if (id.project !== pid) return [];
+      // Each hold is attributed by its own sender (the declaration of its op), never by the first hold of the lock.
+      const elsewhere = heldBy(MEMBER_CHANGE[id.op], h) === 'other';
+      return [{ ...id, key: h.hold ?? `seq:${h.seq}`, hold: h.hold, vars: memberVarsOf(identity), elsewhere }];
+    }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version: core's changes moved
     [pid, realm, version],
   );
@@ -971,7 +1075,8 @@ export function useAliases(id: string | undefined) {
   return { ...q, data: id ? (q.data?.[id] ?? []) : undefined };
 }
 
-export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'capacity' | 'mailbox' | 'expired' | 'reinstalled';
+export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled'
+  | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** The zero state: what the account can do when it has no computer yet, from core's setup read.
  *  'provisioning' ("being prepared") only with positive evidence: this browser's computer create in the realm shown
  *  still out (sendingChanges, attributed rows only) or held with its outcome unknown (heldChanges, attributed rows
@@ -981,7 +1086,10 @@ export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'capaci
  *  A token session never reads the setup state (can('account') false): without evidence it is 'empty' (Create
  *  follows its caps). A failed setup read is 'unknown' even over an earlier answer still cached. 'empty': no computer and no such evidence (create offer; accountComputers for the import
  *  offer). 'unknown': the setup read failed: "we couldn't check", never "being prepared". undefined while the
- *  first read is out. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
+ *  first read is out. 'review' / 'reviewDenied': the free server is given after a review (pending / declined); 'held' /
+ *  'heldClaim': it is on hold for a while after sign-up (waiting / ended: Home claims it); 'emailChange': it waits on a
+ *  recent email change; 'checkWaiting' … 'checkRefused': the free-server check (its states as Home names them; Home
+ *  starts the check). Home holds what each can do. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
  *  it offers). `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
  *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. */
 export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; refetch: () => Promise<unknown>; isFetching: boolean } {
@@ -999,11 +1107,14 @@ export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unc
     : !account ? 'empty'
     : setup.isError ? 'unknown'
     : !d ? undefined
+    : d.kind === 'review' && d.denied ? 'reviewDenied'
+    : d.kind === 'held' && d.claim ? 'heldClaim'
+    : d.kind === 'checkRequired' && d.ahead ? 'checkAhead'
     : d.kind;
   return { kind, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' ? (d.room ?? null) : null, refetch: setup.refetch, isFetching: setup.isFetching };
 }
 
-// ── changes: each resolves with a C9 outcome, never retries, never resends ──────────────
+// ── changes: each resolves with a change outcome, never retries, never resends ──────────────
 
 /** Core's one lifecycle change: its lock and its proof (the containers list shows the target state) are shared with every page. */
 /** Whether this page sent a held change of a shared lock ('self'), another page did ('other'), or core cannot
@@ -1013,19 +1124,24 @@ export const heldBy = (key: string, h: HeldChange): 'self' | 'other' | undefined
 export const useLifecycle = () => computerLifecycle.use({ page: 'computers' });
 export const useRename = () => source.useMutation<unknown, { id: string; name: string }>('rename');
 export const useSetColour = () => source.useMutation<unknown, { id: string; color: string }>('setColour');
-export const useSetRealms = () => source.useMutation<unknown, { id: string; realmIds: string[] }>('setRealms');
+/** `expected`: the computer's realms as read right before the send (the API's precondition; never part of the lock key
+ *  or the proof). A hold resumed after a reload carries none. */
+export const useSetRealms = () => source.useMutation<unknown, { id: string; realmIds: string[]; expected?: string[] }>('setRealms');
 const computerReadQ = defineQuery<unknown, unknown, { id: string }>(routes.read, { input: (p) => ({ params: { id: p.id } }) });
 /** A computer's realms, read fresh on the base host (every realm): core's readFresh, a network answer that landed
  *  after the call began (one already out is joined only while no change went pending since). Null when the read
  *  did not answer, or its realm_ids is not a list of ids (never filtered into a smaller list that could pass as proof);
  *  a repeated id counts once. */
-export async function readRealmIds(id: string): Promise<string[] | null> {
-  const got = await computerReadQ.readFresh({ id }).catch(() => null);
-  const r = obj(obj(got?.data)?.data)?.realm_ids;
-  return Array.isArray(r) && r.every((x) => typeof x === 'string') ? [...new Set(r as string[])] : null;
+export async function readRealmIds(id: string, o: { own?: boolean } = {}): Promise<string[] | null> {
+  // `own` (Save's check): a request sent after the press, never one an earlier opening of the drawer left out.
+  const got = await computerReadQ.readFresh({ id }, o).catch(() => null);
+  // Only this computer's own row: an answer naming another computer (or none) is no baseline for it.
+  const row = obj(obj(got?.data)?.data);
+  if (row?.id !== id) return null;
+  return realmSetOf(row.realm_ids);
 }
 export const useSetSshKey = () => source.useMutation<unknown, { id: string; key: string | null }>('sshKey');
-export const useCreateProject = () => source.useMutation<unknown, { name: string; color: string }>('projectCreate');
+export const useCreateProject = () => source.useMutation<unknown, { name: string; color: string; before?: readonly string[]; realm?: string }>('projectCreate');
 export const useUpdateProject = () => source.useMutation<unknown, { id: string; name: string; color: string }>('projectUpdate');
 export const useRemoveProject = () => source.useMutation<unknown, { id: string }>('projectRemove');
 
@@ -1095,7 +1211,7 @@ export async function projectGone(id: string): Promise<boolean | null> {
 const computerGoneQ = defineQuery<unknown, unknown, { id: string }>(routes.read, { input: (p) => ({ params: { id: p.id }, timeoutMs: PROJECT_READ_MS }) });
 let readingComputer: Promise<unknown> = Promise.resolve();
 /** Whether the computer is gone, read fresh on the base host (every realm): true only on its 404, false while it is
- *  there, null when the read did not answer (proves nothing). Reads only. The proof of an expired delete. */
+ *  there, null when the read did not answer (proves nothing). Reads only. The proof of every delete (live or expired). */
 export async function computerGone(id: string): Promise<boolean | null> {
   try {
     const mine = readingComputer.catch(() => undefined).then(() => computerGoneQ.fetch({ id }));
@@ -1158,9 +1274,12 @@ export function useProgramAction() {
   };
   return {
     mutateAsync: (v: PV & { act: keyof typeof m }) => m[v.act].mutateAsync(v),
-    /** Reads the programs back (nothing is sent) for this action's held changes. A restart declares no read:
+    /** Reads the programs back (nothing is sent) for this action's held change. With `hold` (the send a row shows)
+     *  only that send is judged and freed, never another pending send of the action. A restart declares no read:
      *  only its receipt proves it, so this is false for it. */
-    readBack: (a: keyof typeof m): Promise<boolean> => m[a].readBack(),
+    // Without the shown send's token nothing is read back or judged (false): a bare read-back would judge every
+    // pending send of the action, other rows' included.
+    readBack: (a: keyof typeof m, hold?: string): Promise<boolean> => (hold !== undefined && hold !== '' ? m[a].readBack({ hold }) : Promise.resolve(false)),
     /** The hold of the send of these variables held now (core's token for that one send), or undefined. */
     holdOf: (v: PV, a: keyof typeof m): Promise<string | undefined> => m[a].holdOf(v),
     /** Proven applied (a completed receipt): lock and key go, so the next press is a new request. `hold` is the
@@ -1183,7 +1302,7 @@ const PROGRAM_KEY: Readonly<Record<ProgramAct, string>> = { start: 'programStart
 function programHeldBy(a: ProgramAct, h: HeldChange): 'self' | 'other' | undefined {
   return source.heldBy(PROGRAM_KEY[a], h);
 }
-export const useCreateAlias = () => source.useMutation<Alias, { id: string; port: number; name: string }>('aliasCreate');
+export const useCreateAlias = () => source.useMutation<Alias, { id: string; port: number; name: string; before?: readonly string[] }>('aliasCreate');
 export const useRemoveAlias = () => source.useMutation<unknown, { id: string; alias: string }>('aliasRemove');
 /** An alias edit: `id` the computer, `alias` the alias id, then only what changes (`name`, `port`). */
 export interface EditAliasVars { id: string; alias: string; name?: string; port?: number }

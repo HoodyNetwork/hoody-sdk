@@ -1,0 +1,7 @@
+{
+  "progress": "{{done}} / {{total}}",
+  "progressLabel": "共 {{total}} 项，已完成 {{done}} 项",
+  "meterValue": "{{pct}}%",
+  "meterHigh": "{{pct}}%，高",
+  "meterVeryHigh": "{{pct}}%，很高"
+}

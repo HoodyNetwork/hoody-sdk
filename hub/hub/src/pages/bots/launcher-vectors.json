@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "source": "Bot chat page buildLauncher + exportName (packed as served)",
+  "launchers": [
+    {
+      "origin": "https://amber-falcon-river-k7m2q.hoody.bot",
+      "label": "amber-falcon-river-k7m2q",
+      "key": null,
+      "theme": null,
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://amber-falcon-river-k7m2q.hoody.bot/\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://amber-falcon-river-k7m2q.hoody.bot/\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://amber-falcon-river-k7m2q.hoody.bot",
+      "label": "amber-falcon-river-k7m2q",
+      "key": null,
+      "theme": "dark",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://amber-falcon-river-k7m2q.hoody.bot/#theme=dark\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://amber-falcon-river-k7m2q.hoody.bot/#theme=dark\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://amber-falcon-river-k7m2q.hoody.bot",
+      "label": "amber-falcon-river-k7m2q",
+      "key": null,
+      "theme": "light",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://amber-falcon-river-k7m2q.hoody.bot/#theme=light\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://amber-falcon-river-k7m2q.hoody.bot/#theme=light\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://amber-falcon-river-k7m2q.hoody.bot",
+      "label": "amber-falcon-river-k7m2q",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": null,
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://amber-falcon-river-k7m2q.hoody.bot/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://amber-falcon-river-k7m2q.hoody.bot/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://amber-falcon-river-k7m2q.hoody.bot",
+      "label": "amber-falcon-river-k7m2q",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": "dark",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://amber-falcon-river-k7m2q.hoody.bot/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=dark\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://amber-falcon-river-k7m2q.hoody.bot/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=dark\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://amber-falcon-river-k7m2q.hoody.bot",
+      "label": "amber-falcon-river-k7m2q",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": "light",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://amber-falcon-river-k7m2q.hoody.bot/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=light\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://amber-falcon-river-k7m2q.hoody.bot/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=light\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://alice-bot.bots.example",
+      "label": "alice-bot",
+      "key": null,
+      "theme": null,
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://alice-bot.bots.example/\">\n<title>alice-bot · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://alice-bot.bots.example/\" rel=\"noopener noreferrer\">Open alice-bot</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://alice-bot.bots.example",
+      "label": "alice-bot",
+      "key": null,
+      "theme": "dark",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://alice-bot.bots.example/#theme=dark\">\n<title>alice-bot · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://alice-bot.bots.example/#theme=dark\" rel=\"noopener noreferrer\">Open alice-bot</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://alice-bot.bots.example",
+      "label": "alice-bot",
+      "key": null,
+      "theme": "light",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://alice-bot.bots.example/#theme=light\">\n<title>alice-bot · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://alice-bot.bots.example/#theme=light\" rel=\"noopener noreferrer\">Open alice-bot</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://alice-bot.bots.example",
+      "label": "alice-bot",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": null,
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://alice-bot.bots.example/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\">\n<title>alice-bot · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://alice-bot.bots.example/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\" rel=\"noopener noreferrer\">Open alice-bot</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://alice-bot.bots.example",
+      "label": "alice-bot",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": "dark",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://alice-bot.bots.example/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=dark\">\n<title>alice-bot · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://alice-bot.bots.example/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=dark\" rel=\"noopener noreferrer\">Open alice-bot</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "https://alice-bot.bots.example",
+      "label": "alice-bot",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": "light",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=https://alice-bot.bots.example/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=light\">\n<title>alice-bot · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"https://alice-bot.bots.example/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=light\" rel=\"noopener noreferrer\">Open alice-bot</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "label": "amber-falcon-river-k7m2q",
+      "key": null,
+      "theme": null,
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=http://127.0.0.1:8080/\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"http://127.0.0.1:8080/\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "label": "amber-falcon-river-k7m2q",
+      "key": null,
+      "theme": "dark",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=http://127.0.0.1:8080/#theme=dark\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"http://127.0.0.1:8080/#theme=dark\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "label": "amber-falcon-river-k7m2q",
+      "key": null,
+      "theme": "light",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=http://127.0.0.1:8080/#theme=light\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"http://127.0.0.1:8080/#theme=light\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "label": "amber-falcon-river-k7m2q",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": null,
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=http://127.0.0.1:8080/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"http://127.0.0.1:8080/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "label": "amber-falcon-river-k7m2q",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": "dark",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=http://127.0.0.1:8080/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=dark\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"http://127.0.0.1:8080/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=dark\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "label": "amber-falcon-river-k7m2q",
+      "key": "hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "theme": "light",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<meta http-equiv=\"refresh\" content=\"0; url=http://127.0.0.1:8080/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=light\">\n<title>amber-falcon-river-k7m2q · Hoody Bot</title>\n<style>html,body{margin:0;height:100%;background:#101010;font:16px system-ui,sans-serif}p{margin:0;padding:0 16px;min-height:44px;display:flex;align-items:center;background:#DEDEDE}a{color:#0741ff}</style>\n</head>\n<body>\n<p><a href=\"http://127.0.0.1:8080/#key=hbk_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk&amp;theme=light\" rel=\"noopener noreferrer\">Open amber-falcon-river-k7m2q</a></p>\n</body>\n</html>\n"
+    }
+  ],
+  "names": [
+    {
+      "label": "amber-falcon-river-k7m2q",
+      "file": "amber-falcon-river-k7m2q.html"
+    },
+    {
+      "label": "alice-bot",
+      "file": "alice-bot.html"
+    },
+    {
+      "label": "",
+      "file": "hoody-bot.html"
+    },
+    {
+      "label": "..a b<c>",
+      "file": "a-b-c.html"
+    },
+    {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "file": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.html"
+    },
+    {
+      "label": "-.lead.dot-",
+      "file": "lead.dot.html"
+    }
+  ],
+  "refused": [
+    {
+      "origin": "https://a.example/",
+      "label": "alice-bot",
+      "key": null,
+      "theme": null
+    },
+    {
+      "origin": "javascript:alert(1)",
+      "label": "alice-bot",
+      "key": null,
+      "theme": null
+    },
+    {
+      "origin": "https://UPPER.example",
+      "label": "alice-bot",
+      "key": null,
+      "theme": null
+    },
+    {
+      "origin": "https://alice-bot.hoody.bot",
+      "label": "alice-bot",
+      "key": "hbk_short",
+      "theme": null
+    },
+    {
+      "origin": "https://alice-bot.hoody.bot",
+      "label": "alice-bot",
+      "key": null,
+      "theme": "blue"
+    }
+  ]
+}

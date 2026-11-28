@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "Copia tutto",
+  "copy.value": "Copia {{label}}",
+  "code.copyLine": "Copia {{caption}}",
+  "code.copyLinePlain": "Copia questa riga",
+  "code.placeholderReason": "Prima compila la parte mancante",
+  "code.placeholder": "Manca {{name}}",
+  "code.region": "Codice",
+  "tag.remove": "Rimuovi {{label}}"
+}

@@ -633,7 +633,7 @@ describe('one boundary; foreign throwables are never trusted; the outcome is fix
   }
   const failedSettled = () => { expect(settledSeen.map((x) => x.who)).toEqual(['journal', 'lease']); expect(settledSeen.every((x) => x.r.ok === false)).toBe(true); };
 
-  it('(b) a thrown object whose properties throw when read: the caller gets an error of ours (an Error instance holding it as its cause); the unspent tickets settle nothing', async () => {
+  it('a thrown object whose properties throw when read: the caller gets an error of ours (an Error instance holding it as its cause); the unspent tickets settle nothing', async () => {
     const hostile = { get message(): string { throw new Error('read'); }, get code(): string { throw new Error('read'); } };
     const ctx = capture();
     Object.defineProperty(ctx, 'gen', { get() { throw hostile; } });
@@ -657,7 +657,7 @@ describe('one boundary; foreign throwables are never trusted; the outcome is fix
     } finally { globalThis.fetch = real; }
   });
 
-  it('(a) an abort listener registration that throws before registering: nothing leaks, the call is refused unsent, the tickets stay unspent and a retry with them succeeds', async () => {
+  it('an abort listener registration that throws before registering: nothing leaks, the call is refused unsent, the tickets stay unspent and a retry with them succeeds', async () => {
     const t = timers();
     const sig = new AbortController().signal;
     sig.addEventListener = (() => { throw new Error('add'); }) as never;
@@ -713,7 +713,7 @@ describe('one boundary; foreign throwables are never trusted; the outcome is fix
     } finally { globalThis.fetch = real; t.undo(); }
   });
 
-  it('(c) a cleanup that throws after an unknown send does not change the outcome: still pending, still settled once', async () => {
+  it('a cleanup that throws after an unknown send does not change the outcome: still pending, still settled once', async () => {
     const real = globalThis.fetch;
     globalThis.fetch = (() => { throw new Error('sync transport'); }) as unknown as typeof fetch;
     const sig = new AbortController().signal;

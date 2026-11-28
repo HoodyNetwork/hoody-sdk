@@ -134,6 +134,22 @@ describe('frame grammar and byte bounds', () => {
     expect(t.got).toEqual([12, 13]);
   });
 
+  // The frame text as a server writes it: the URL's characters raw in the JSON, never \u escapes (JSON.stringify
+  // would escape a lone surrogate to six ASCII bytes).
+  const rawWith = (id: number, url: string) => JSON.stringify(row(id, { url: '/@' })).replace('/@', () => '/' + url);
+  test('a lone surrogate counts as its UTF-8 replacement (3 bytes), never as 2: the raw frame is measured as sent', async () => {
+    const t = harness();
+    await t.live.start();
+    // 200,000 unpaired high surrogates: 600,000 bytes in UTF-8, over 512 KiB (two bytes each would be 400,000, under it).
+    t.last().h.frame({ id: '9', data: rawWith(9, '\uD800'.repeat(200_000)) });
+    expect(t.events).toEqual(['open', 'gap']);
+    expect(t.got).toEqual([]);
+    // 170,000 of them: 510,000 bytes, under the bound, and shown.
+    t.last().h.frame({ id: '10', data: rawWith(10, '\uD800'.repeat(170_000)) });
+    expect(t.events).toEqual(['open', 'gap']);
+    expect(t.got).toEqual([10]);
+  });
+
   test('an initial batch over 4 MiB is dropped unparsed: gap, then catch-up and a new stream', async () => {
     const t = harness({ dbId: 50, rows: [row(51)] });
     await t.live.start();

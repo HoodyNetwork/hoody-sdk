@@ -93,6 +93,12 @@
    "tags": [
     "notes:avatars"
    ]
+  },
+  {
+   "route": "/api/server-management/",
+   "operationIds": [
+    "api_getHubConfig"
+   ]
   }
  ]
 }

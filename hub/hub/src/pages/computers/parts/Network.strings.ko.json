@@ -1,0 +1,21 @@
+{
+  "network.tab": "네트워크",
+  "glance.title": "한눈에 보기",
+  "glance.access": "인터넷 액세스",
+  "glance.access.tip": "{{name}}에서 인터넷에 새로 연결할 수 있는지 표시해요. 아래 “인터넷 액세스”에서 변경하세요.",
+  "glance.exit": "트래픽 출구",
+  "glance.exit.tip": "{{name}}에서 외부로 연결할 때 사이트에 보이는 주소예요. 아래 “트래픽이 나가는 주소”에서 변경하세요.",
+  "glance.exit.direct": "{{name}} 자체 주소",
+  "glance.exit.down": "{{proxy}}, 현재 연결 불가",
+  "glance.exit.unsure": "{{proxy}}, 작동 여부 정보 없음",
+  "glance.exit.unnamed": "읽을 수 없는 출구",
+  "glance.exit.stopped": "{{name}} 중지 중에는 출구 설정을 읽지 않음",
+  "glance.exit.noAddress": "아직 알 수 없음",
+  "glance.fw": "방화벽",
+  "glance.fw.tip": "{{name}}에 들어오고 나가는 트래픽에 적용되는 규칙이에요. 아래 “방화벽”에 규칙이 표시돼요.",
+  "glance.fw.count_other": "규칙 {{count}}개",
+  "glance.fw.max": "{{count}}/{{max}}",
+  "glance.fw.meter": "방화벽 규칙 {{count}}개 사용(최대 {{max}}개)",
+  "glance.cantTell": "확인 불가",
+  "glance.reading": "읽는 중…"
+}

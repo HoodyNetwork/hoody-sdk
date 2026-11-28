@@ -6,7 +6,7 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
  Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │  ▸ Listings    Reservations 2
+                       │  ▸ Listings    Reservations
 On atlas ▾             │
  Programs              │  *Usually ready in 5 seconds to 60 minutes. If it takes longer than 60 minutes, you get a
  Schedules             │  voucher.

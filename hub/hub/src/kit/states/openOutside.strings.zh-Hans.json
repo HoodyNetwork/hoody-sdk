@@ -1,0 +1,7 @@
+{
+  "outside.copied": "地址已复制：在浏览器中打开",
+  "outside.copyIt": "在浏览器中打开此地址",
+  "outside.refused": "无法从此处打开该地址",
+  "outside.secretStuck": "无法从此处打开或复制该私密地址。在浏览器中访问 Hub 并打开该地址",
+  "outside.webOnly": "此页面在网页浏览器中打开"
+}

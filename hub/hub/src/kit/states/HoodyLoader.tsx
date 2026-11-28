@@ -1,20 +1,15 @@
-// HoodyLoader: the Hoody mark (the filled `logo` of kit/icons.tsx: a square with the pixel h cut out, in three parts)
+// HoodyLoader: the Hub mark (the filled `logo` of kit/icons.tsx: a square with the pixel h cut out, in three parts)
 // as a busy mark for a row that waits, its three parts lighting in turn. Still (reduced motion, performance mode, a
 // still frame) it is the plain mark, never a broken glyph. currentColor throughout, so it follows the text colour and
 // forced colours. The words of what it waits for are the page's (`text`). Spinner stays the busy mark of buttons and
 // step rows.
 import type { ReactNode } from 'react';
+import { HUB_MARK_PATH, HUB_MARK_PARTS, HUB_MARK_VIEW_BOX } from '../hubMark.pure';
 import s from './HoodyLoader.module.css';
 
-/** The mark's outline with its parts cut out (the `logo` path of kit/icons.tsx). */
-export const HOODY_MARK = 'M1 1h22v22H1zM4.4375 4.4375h2.75v8.25h-2.75zM4.4375 15.4375h2.75v4.125h-2.75zM7.1875 12.6875h12.375v6.875h-2.75v-4.125H7.1875z';
-/** The h's three cut-out parts, in the order they light: up the left (the lower stem, then the upper), then the arch
- *  across and down. */
-export const HOODY_PARTS = [
-  'M4.4375 15.4375h2.75v4.125h-2.75z',
-  'M4.4375 4.4375h2.75v8.25h-2.75z',
-  'M7.1875 12.6875h12.375v6.875h-2.75v-4.125H7.1875z',
-] as const;
+/** The mark's outline with its parts cut out, and the h's three parts in the order they light (kit/hubMark.pure.ts,
+ *  the `logo` of kit/icons.tsx). */
+export { HUB_MARK_PATH as HOODY_MARK, HUB_MARK_PARTS as HOODY_PARTS } from '../hubMark.pure';
 
 export interface HoodyLoaderProps {
   /** `sm` (default): the size of Spinner in a text row (--icon-sm). `md`: --icon-md. `lg`: a page section that waits,
@@ -38,9 +33,9 @@ export function HoodyLoader({ size = 'sm', label, text, className }: HoodyLoader
       aria-hidden={status ? undefined : true}
       data-hoody-loader=""
     >
-      <svg className={s.mark} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path fillRule="evenodd" d={HOODY_MARK} />
-        {HOODY_PARTS.map((d) => (
+      <svg className={s.mark} viewBox={HUB_MARK_VIEW_BOX} aria-hidden="true" focusable="false">
+        <path fillRule="evenodd" d={HUB_MARK_PATH} />
+        {HUB_MARK_PARTS.map((d) => (
           <path key={d} className={s.part} d={d} />
         ))}
       </svg>

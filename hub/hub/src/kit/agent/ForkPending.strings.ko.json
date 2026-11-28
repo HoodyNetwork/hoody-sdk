@@ -1,0 +1,14 @@
+{
+  "fp.title": "답변 {{n}}에서 분기",
+  "fp.titleWhole": "이 채팅에서 분기",
+  "fp.titleBad": "분기(세부 정보를 읽을 수 없음)",
+  "fp.making": "분기 중…",
+  "fp.unconfirmed": "아직 확인되지 않았어요.",
+  "fp.checking": "확인 중…",
+  "fp.result": "{{title}}: 확인함",
+  "fp.check": "다시 확인",
+  "fp.hide": "숨기기",
+  "fp.hidden": "숨겨짐",
+  "fp.more": "미확인 분기 안내",
+  "fp.elsewhere": "{{computer}} · {{realm}}: 미확인 {{n}}개"
+}

@@ -1,8 +1,7 @@
 // Focus never remounts what is inside the focused element. A raw focusable (the compat runtime, src/term/jsx/dom.ts:
-// `tabIndex`, onClick) and the prim Pressable used to add a wrapper around their children only while focused; the
-// changed element type made React unmount and mount everything inside on every focus and blur: state inside was
-// reset, and a kit SecretField dropped its held secret on that unmount (the keys "shown once" panel lost the key).
-// The wrapper is now always there; while its element is not the focused one it passes on the ink it is inside, so
+// `tabIndex`, onClick) and the prim Pressable keep the same wrapper around their children whether focused or not
+// (a changed element type would make React unmount and mount everything inside on every focus and blur, resetting
+// state inside, and a kit SecretField would drop its held secret). The wrapper is always there; while its element is not the focused one it passes on the ink it is inside, so
 // words in an unfocused element inside a focused control still draw in that control's focus ink.
 import { expect, test } from 'bun:test';
 import { useEffect, useRef, useState } from 'react';

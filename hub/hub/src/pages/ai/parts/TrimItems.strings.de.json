@@ -1,0 +1,7 @@
+{
+  "trim.item": "Alles danach entfernen",
+  "trim.itemDesc": "Diese Antwort und alles davor bleiben erhalten. Spätere Nachrichten werden dauerhaft entfernt.",
+  "trim.noChat": "Es gibt keinen Chat zum Kürzen.",
+  "trim.noComputer": "Der Computer dieses Chats wird nicht angezeigt. Es lässt sich nichts an ihn senden.",
+  "trim.done": "Alles nach Antwort {{n}} wurde entfernt."
+}

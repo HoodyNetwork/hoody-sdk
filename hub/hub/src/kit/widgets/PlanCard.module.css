@@ -38,7 +38,7 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2); /* a pill that wraps under a long name stays close to it */
   align-items: center;
 }
 
@@ -93,7 +93,45 @@
   overflow-wrap: anywhere;
 }
 
+/* The offer-first card's price (a pricing grid, where the price is the card's anchor): the head face at its semibold weight,
+   a little smaller than the price type so a cents figure still fits a narrow card. Its own class, as the tier and standing
+   amounts: the price type (--t-price, .amount) stays the ordinary card's. */
+.offerPrice {
+  font-family: var(--font-head);
+  font-size: 38px;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-box-offer);
+  letter-spacing: var(--tracking-head);
+  overflow-wrap: anywhere;
+}
+
 .per {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+/* The price's own lines (PlanCard price.saving / price.note): what this price saves, then how it is billed, in the
+   price's grid row so the rows below still line up across the cards. */
+.priceBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.priceSaving {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: center;
+  margin: 0;
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.priceNote {
+  margin: 0;
   font: var(--t-small);
   color: var(--hx-muted);
 }
@@ -236,6 +274,254 @@
   margin-block-start: auto;
 }
 
+/* ── offerFirst: the offer-first card of a pricing grid. The marks at the end of the name's line; the price block (the
+   price in its offer weight (.offerPrice), the period and a struck list price, the billed line, the offer ribbon); the action, or a
+   quiet note in its place, right under it; then the body under a full-width line: the rows, the regions, the specs, and
+   the note pinned to the card's foot. */
+.headMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-inline-start: auto;
+}
+
+.headSub {
+  flex-basis: 100%;
+  min-inline-size: 0;
+  font: var(--t-body);
+  color: var(--hx-muted-text);
+}
+
+.was {
+  margin-inline-start: var(--sp-1);
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.was s {
+  text-decoration-thickness: var(--bw);
+}
+
+.card[data-offer] .priceBlock {
+  gap: var(--sp-1);
+}
+
+/* The offer ribbon: the ok tag's calm colours, one band the card's width, the words at the start and the amount at the
+   end (wrapping under them when the card is narrow). */
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-block-size: calc(var(--tag-h) + var(--sp-2));
+  margin: 0;
+  margin-block-start: var(--sp-1);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+  border: var(--bw) solid var(--hx-tag-ok-edge);
+  background: var(--hx-tag-ok-bg);
+  color: var(--hx-tag-ok-ink);
+  font: var(--t-small);
+}
+
+/* The reassurance in the ribbon's place: the same box, the neutral tag tone, a check and bold words at the start. */
+.keep {
+  justify-content: flex-start;
+  gap: 0 var(--sp-1);
+  flex-wrap: nowrap;
+  border-color: var(--hx-tag-neutral-edge);
+  background: var(--hx-tag-neutral-bg);
+  color: var(--hx-tag-neutral-ink);
+}
+
+/* The keep line under the action (a row with no offer ribbon): the body's first line, under the line that opens it. */
+.keepUnder {
+  margin-block-start: 0;
+}
+
+.keepIcon {
+  flex: none;
+}
+
+.keepText {
+  min-inline-size: 0;
+  font-weight: var(--fw-semibold);
+}
+
+.offerLabel,
+.offerAmount {
+  min-inline-size: 0;
+}
+
+.offerAmount {
+  margin-inline-start: auto;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The action right under the price block, the card's width. */
+.offerAction {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+/* A quiet line in the action's place: a calm box one button high. */
+.actionNote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-block-size: var(--btn-h);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-3);
+  border: var(--bw) solid var(--hx-line);
+  background: var(--hx-fill);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  text-align: center;
+}
+
+/* A note that is only a link (Free's "Free server details"): the link in the action's place at the button's height, with
+   no plate around it (a plate around a lone link reads as an empty field). The link may come wrapped (FaqLink draws its
+   Link inside a span), so a lone element child that is or holds a link counts. A note of plain words (every other note
+   a page passes) has no element child and keeps its plate. */
+.actionNote:has(> :is(a, button):only-child),
+.actionNote:has(> :only-child :is(a, button)) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.card[data-offer] .body {
+  margin-block-start: var(--sp-1);
+  margin-inline: calc(-1 * var(--pad-card));
+  padding-block-start: var(--sp-4);
+  padding-inline: var(--pad-card);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.card[data-offer] .row:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.card[data-offer] .regions {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.card[data-offer] .regionsLabel {
+  font: var(--t-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--case-caps);
+}
+
+.card[data-offer] .note {
+  margin-block-start: auto;
+  padding-block-start: var(--sp-2);
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+/* The switch row over the grid (PlanGrid bar): one row the grid's width with a line under it; the switch at the start
+   the row's full height (its chosen option's bar lies on the line), the note after it, the end part at the row's end.
+   The row is a field and a little more high (46 px). */
+.gridBox[data-bar] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.bar {
+  display: flex;
+  gap: var(--sp-2) var(--sp-5);
+  align-items: stretch;
+  min-block-size: calc(var(--ctl-h) + var(--sp-1) + var(--sp-half));
+  min-inline-size: 0;
+  border-block-end: var(--bw) solid var(--hx-plan-edge);
+}
+
+.barStart {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  margin-block-end: calc(-1 * var(--bw));
+}
+
+.barNote,
+.barEnd {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  padding-block-end: var(--sp-half); /* the text sits on the tabs' optical line (their 2 px underline below it) */
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+/* After the switch: the server the row is about (a Select, or its name and plan in ink): the switch's object, not a
+   footnote. */
+.barNote {
+  flex: 0 1 auto;
+  color: var(--hx-ink);
+  font-weight: var(--fw-medium);
+}
+
+/* The end part takes the rest of the row and sits at its end; a content-fit control in it lines up at the end too, and
+   folds to its Select when the rest is too narrow for it. */
+.barEnd {
+  --seg-fit-align: flex-end;
+  --seg-fit-select-align: flex-end;
+
+  flex: 1 1 0;
+  justify-content: flex-end;
+  text-align: end;
+}
+
+/* A narrow grid: the switch takes a row of its own, its options sharing the width, its chosen option's bar on that row's
+   line; the note and the end part share the row under it. */
+@container plan-grid-box (width < 700px) {
+  .bar {
+    --seg-underline-track: 1 1 auto;
+    --seg-underline-cell: 1 1 0;
+    --seg-underline-gap: 0; /* the two tabs meet at the middle: each bar runs to it */
+
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-3);
+    border-block-end: 0;
+  }
+
+  .barStart {
+    flex: 1 1 100%;
+    min-block-size: calc(var(--ctl-h) + var(--sp-1));
+    margin-block-end: 0;
+    border-block-end: var(--bw) solid var(--hx-plan-edge);
+  }
+
+  /* Words take their own height; a control (the server Select) a control's. The note and the end part share one row when
+     both fit, so a long note and the folded term Select take one row instead of two. */
+  .barNote {
+    flex: 1 1 140px;
+  }
+
+  .barNote:has(button, select, input) {
+    min-block-size: var(--tb-ctl-h);
+  }
+
+  /* It grows into the rest of the row (its content sits at the end): a content-fit control measures the room it is given,
+     so its box is never only as wide as what it last drew. */
+  .barEnd {
+    flex: 1 1 auto;
+    min-block-size: var(--tb-ctl-h);
+  }
+}
+
 /* PlanGrid: the grid PlanCards sit in. Each card spans four rows and hands them through its frame and the frame's inner
    box (subgrid) to its parts: head, marks, price, body. A part then takes the height of the tallest of its kind in the
    card's grid row, so a card with two marks or a two-line name moves its neighbours' prices and bodies with its own.
@@ -279,6 +565,11 @@
   grid-row: 3;
 }
 
+/* A price with a saving or a note under it: the block takes the price row (its line inside is not a grid item). */
+.grid .priceBlock {
+  grid-row: 3;
+}
+
 .grid .body {
   grid-row: 4;
 }
@@ -286,6 +577,22 @@
 .grid .skeleton,
 .grid .error {
   grid-row: 3 / -1;
+}
+
+/* The offer-first card: no marks line (they sit on the name's), so the price block takes the second row, the action
+   the third and the body the fourth: a row of cards lines up its prices, ribbons, actions and first rows. */
+.grid > .card[data-offer] .price,
+.grid > .card[data-offer] .priceBlock {
+  grid-row: 2;
+}
+
+.grid > .card[data-offer] .offerAction {
+  grid-row: 3;
+}
+
+.grid > .card[data-offer] .skeleton,
+.grid > .card[data-offer] .error {
+  grid-row: 2 / -1;
 }
 
 /* Fixed columns: three on thirds, two on halves. Under 600 px of content three become two, a last odd card taking the
@@ -351,6 +658,20 @@
   grid-column: 1 / -1;
 }
 
+/* The fitted grid's box: a container, so four cards that cannot sit four in a row sit two by two (two rows of two)
+   instead of three and a lone fourth, between two 260 px columns (536 px) and four of them with their gaps (1088 px).
+   After the wide rule, which it overrides for that width. */
+.gridBox {
+  container: plan-grid-box / inline-size;
+  min-inline-size: 0;
+}
+
+@container plan-grid-box (536px <= width < 1088px) {
+  .grid[data-two-by-two]:not([data-cols]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Its rows sit side by side, one column of them under each column of cards: the card, its inner box, its body and its
    row list hand the grid's columns down (subgrid), and their gap is the cards' gap plus the two card paddings it
    crosses, so a row starts and ends where the rows of the card above it do. One list where the grid is one column. */
@@ -392,5 +713,380 @@
   .grid > .card > .inner {
     display: flex;
     flex-direction: column;
+  }
+}
+
+/* ── Ticket presentations (presentation=…): the card drawn as a ticket in the quiet line (CutFrame `ticket`), its
+   parts placed in named areas with their own padding so the tear line sits on a part's edge (the part marked
+   data-ticket-seam; its --ticket-seam names the edge). The content and its order are the ordinary card's. */
+.tier > .inner,
+.standing > .inner,
+.numbered > .inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+}
+
+.tier .marks,
+.standing .marks,
+.numbered .marks {
+  margin: 0;
+}
+
+.tier .marks:empty,
+.standing .marks:empty,
+.numbered .marks:empty {
+  display: none;
+}
+
+.tier .skeleton,
+.tier .error,
+.standing .skeleton,
+.standing .error,
+.numbered .skeleton,
+.numbered .error {
+  grid-column: 1 / -1;
+  padding: var(--sp-5);
+}
+
+/* The marks on a ticket: thin outlined mono capitals in the ticket's line, no fill. */
+.tier .marks > [data-hx-tag] {
+  --tone-bg: transparent;
+  --tone-edge: var(--hx-ticket-quiet-line);
+  --tone-ink: var(--hx-ink);
+
+  block-size: auto;
+  min-block-size: var(--tag-h);
+  max-inline-size: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--fs-tag);
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--case-caps);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tier[data-tone=current] .marks > [data-hx-tag] {
+  --tone-edge: var(--hx-ticket-line);
+}
+
+/* tier-ticket: name, marks and body at the start, the price in a stub at the inline end behind the tear line (a band
+   under the marks under 600 px of content). The current tier is the ticket's accent edge, never the selected fill. */
+.card.tier[data-tone=current] > .inner {
+  background: var(--card-body);
+}
+
+.tier > .inner {
+  grid-template-areas: "head" "marks" "price" "body";
+}
+
+.tier .head {
+  grid-area: head;
+  padding-block: var(--sp-5) 0;
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.tier .marks {
+  grid-area: marks;
+  justify-self: start;
+  padding-block: var(--sp-2) 0;
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.tier .price {
+  --ticket-seam: block-end;
+
+  container: tierprice / inline-size;
+  grid-area: price;
+  padding-block: calc(var(--sp-3) + var(--sp-half)) calc(var(--sp-4) + var(--sp-half));
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.tier .body {
+  grid-area: body;
+  padding-block: calc(var(--sp-4) + var(--sp-half)) var(--sp-6);
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.tier .name,
+.standing .name {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.tier .lead {
+  line-height: var(--lh-normal);
+}
+
+/* The rate on one line, in the stub or in the band under the name on a phone: 54 px, smaller when its characters
+   (--amount-chars, the mono face's 0.6 em each) would not fit the price line's width ("12.5%", "100.00 %"). */
+.tierAmount {
+  font-family: var(--font-mono);
+  font-size: min(54px, calc(100cqi / (var(--amount-chars, 5) * 0.62)));
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: var(--tracking-head);
+  white-space: nowrap;
+}
+
+/* A share in words ("The base share", "A share"): the heading face at the name's size, wrapping between words. */
+.tierWords {
+  font: var(--fw-semibold) 20px / var(--lh-tight) var(--font-head);
+  overflow-wrap: break-word;
+}
+
+/* Under 600 px of content (a phone): the smaller corner, as the wallet's. */
+@container content (width < 600px) {
+  .card.tier,
+  .card.standing {
+    --ticket-cut: var(--ticket-cut-compact);
+  }
+}
+
+/* The stub beside the name from 600 px of content (the approved phone band stays below it): a tier ticket is about
+   330 px wide both in a two-tier row on a 1350 px window and on a phone, so its own width cannot tell the two apart. */
+@container content (width >= 600px) {
+  .tier > .inner {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) calc(3 * var(--sp-9) + var(--sp-3));
+    grid-template-areas: "head price" "marks price" "body price";
+  }
+
+  .tier .head {
+    padding-block: var(--sp-6) 0;
+    padding-inline: calc(var(--sp-6) + var(--sp-1)) calc(var(--sp-6) + var(--sp-half));
+  }
+
+  .tier .marks {
+    padding-block: calc(var(--sp-2) + var(--sp-half)) 0;
+    padding-inline: calc(var(--sp-6) + var(--sp-1)) calc(var(--sp-6) + var(--sp-half));
+  }
+
+  .tier .body {
+    padding-block: var(--sp-5) calc(var(--sp-7) - var(--sp-half));
+    padding-inline: calc(var(--sp-6) + var(--sp-1)) calc(var(--sp-6) + var(--sp-half));
+  }
+
+  .tier .price {
+    --ticket-seam: inline-start;
+
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-6) calc(var(--sp-4) + var(--sp-half));
+    text-align: center;
+  }
+}
+
+/* standing-ticket: the name and the count at the start, the body behind the tear line (under them in a narrow
+   ticket). Its lead reads as the body's field label. */
+.standing > .inner {
+  grid-template-areas: "head" "marks" "price" "body";
+}
+
+.standing .head {
+  grid-area: head;
+  padding-block: var(--sp-5) 0;
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.standing .marks {
+  grid-area: marks;
+  padding-block: var(--sp-2) 0;
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.standing .price {
+  grid-area: price;
+  align-self: start;
+  gap: calc(var(--sp-1) + var(--sp-half)) var(--sp-2);
+  padding-block: calc(var(--sp-2) + var(--sp-half)) var(--sp-5);
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.standing .body {
+  --ticket-seam: block-start;
+
+  grid-area: body;
+  gap: calc(var(--sp-2) + var(--sp-half));
+  padding-block: var(--sp-5) var(--sp-6);
+  padding-inline: calc(var(--sp-5) + var(--sp-half)) var(--sp-5);
+}
+
+.standing .lead {
+  font-family: var(--font-mono);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--case-caps);
+  color: var(--hx-ink);
+}
+
+.standing .note {
+  max-inline-size: 78ch;
+  font: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--hx-muted);
+}
+
+.standing .action {
+  margin-block-start: var(--sp-1);
+}
+
+.standingAmount {
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: var(--tracking-title);
+  color: var(--hx-muted);
+  overflow-wrap: anywhere;
+}
+
+@container ticket (width >= 640px) {
+  .standing > .inner {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: calc(6 * var(--sp-9) + var(--sp-3)) minmax(0, 1fr);
+    grid-template-areas: "head body" "marks body" "price body";
+  }
+
+  .standing .head {
+    padding-block: var(--sp-6) 0;
+    padding-inline: calc(var(--sp-6) + var(--sp-1)) calc(var(--sp-6) + var(--sp-half));
+  }
+
+  .standing .marks {
+    padding-block: calc(var(--sp-2) + var(--sp-half)) 0;
+    padding-inline: calc(var(--sp-6) + var(--sp-1)) calc(var(--sp-6) + var(--sp-half));
+  }
+
+  .standing .price {
+    padding-block: var(--sp-3) calc(var(--sp-7) - var(--sp-1));
+    padding-inline: calc(var(--sp-6) + var(--sp-1)) calc(var(--sp-6) + var(--sp-half));
+  }
+
+  .standing .body {
+    --ticket-seam: inline-start;
+
+    padding: var(--sp-6) calc(var(--sp-7) - var(--sp-half)) calc(var(--sp-7) - var(--sp-1));
+  }
+}
+
+/* numbered-note: a stub at the inline start holding the card's number (a counter over its sibling cards), the name
+   and body behind the tear line; the note closes the body under a quiet rule. */
+.numbered {
+  counter-increment: plan-note;
+}
+
+.numbered > .inner {
+  grid-template-rows: auto auto 1fr;
+  grid-template-columns: var(--sp-9) minmax(0, 1fr);
+  grid-template-areas: "num head" "num marks" "num body";
+}
+
+.num {
+  --ticket-seam: inline-end;
+
+  display: flex;
+  grid-area: num;
+  justify-content: center;
+  padding-block-start: calc(var(--sp-4) + var(--sp-half));
+}
+
+.num::before {
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-code);
+  color: var(--hx-muted);
+  content: counter(plan-note, decimal-leading-zero);
+}
+
+.numbered .head {
+  grid-area: head;
+  padding: calc(var(--sp-4) + var(--sp-half)) calc(var(--sp-4) + var(--sp-half)) 0;
+}
+
+.numbered .marks {
+  grid-area: marks;
+  padding: var(--sp-2) calc(var(--sp-4) + var(--sp-half)) 0;
+}
+
+.numbered .name {
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.numbered .body {
+  grid-area: body;
+  gap: calc(var(--sp-3) + var(--sp-half));
+  padding: calc(var(--sp-2) + var(--sp-half)) calc(var(--sp-4) + var(--sp-half)) calc(var(--sp-5) + var(--sp-half));
+}
+
+.numbered .lead {
+  max-inline-size: 66ch;
+  line-height: var(--lh-normal);
+  color: var(--hx-ink);
+}
+
+.numbered .note {
+  margin-block-start: auto;
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-ticket-quiet-line);
+  font: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--hx-muted);
+}
+
+@container ticket (width >= 440px) {
+  .numbered > .inner {
+    grid-template-columns: calc(var(--sp-10) - var(--sp-1)) minmax(0, 1fr);
+  }
+
+  .num {
+    padding-block-start: calc(var(--sp-5) + var(--sp-half));
+  }
+
+  .numbered .head {
+    padding: var(--sp-5) var(--sp-6) 0;
+  }
+
+  .numbered .marks {
+    padding: var(--sp-2) var(--sp-6) 0;
+  }
+
+  .numbered .body {
+    padding: calc(var(--sp-2) + var(--sp-half)) var(--sp-6) var(--sp-6);
+  }
+}
+
+/* PlanGrid arrangement="tiers": ticket cards on one column, two from 1060 px of content; each card lays out its own
+   parts (no shared rows); a standing ticket takes a whole row. */
+.tiersGrid {
+  container: plan-grid / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5) var(--sp-6);
+  align-items: stretch;
+  min-inline-size: 0;
+}
+
+.tiersGrid > .standing {
+  grid-column: 1 / -1;
+}
+
+@container content (width >= 1060px) {
+  .tiersGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -3,8 +3,10 @@
 .shell {
   display: grid;
 
-  /* The dock sits below the top bar: the bar spans the dock column too. */
+  /* The dock sits below the top bar: the bar spans the dock column too. The soft-launch band's row (notice) is the first,
+     across every column; without a band it has no height. */
   grid-template-areas:
+    "notice notice notice"
     "side top top"
     "side line line"
     "side main dock";
@@ -12,7 +14,7 @@
 
   /* The switch line's row (auto) has no height while no switch shows; while one does, it moves the page down
      rather than covering it. */
-  grid-template-rows: var(--topbar-h) auto minmax(0, 1fr);
+  grid-template-rows: auto var(--topbar-h) auto minmax(0, 1fr);
   height: 100dvh;
 
   /* clip, not hidden: a script scroll (scrollIntoView) must never scroll the grid and push the top bar away. */
@@ -73,6 +75,10 @@
 :root {
   --shell-main-pad-end: 0px;
 
+  /* The notice row's height (notices.tsx NoticeRow sets it on :root: the announcement bars or the soft-launch
+     band): what is fixed under the top bar starts below the bar, not over it. */
+  --shell-notice-h: 0px;
+
   scroll-padding-block-end: var(--shell-main-pad-end);
 }
 
@@ -97,11 +103,46 @@
   scrollbar-gutter: stable;
   container: content / inline-size;
   padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
-  scroll-padding-block-end: var(--shell-main-pad-end);
+  scroll-padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
 }
 
 .main:focus-visible {
   outline: none;
+}
+
+/* The notice row's box: it never draws itself (notices.tsx NoticeRow is the grid item). */
+.notice {
+  display: contents;
+}
+
+/* The soft-launch band (SoftLaunchNotice.tsx) inside the notice row. Leaving, the row closes (its one track goes from 1fr
+   to 0fr) and fades while the band slides up inside it. The duration tokens are 0 under reduced motion and Performance
+   mode, where the script removes the band at once instead. */
+.softLaunch {
+  grid-area: notice;
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  transition:
+    grid-template-rows var(--dur-3) var(--ease-out),
+    opacity var(--dur-3) var(--ease-out);
+}
+
+.softLaunchClip {
+  min-width: 0;
+  min-height: 0;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+
+/* Clipped only while it closes: the band's focus ring is never cut while it stays. */
+.softLaunchLeaving {
+  grid-template-rows: 0fr;
+  overflow: clip;
+  opacity: 0;
+}
+
+.softLaunchLeaving .softLaunchClip {
+  transform: translateY(-100%);
 }
 
 /* The realm switch line, a row of its own under the top bar: empty and without height while idle. */
@@ -159,7 +200,7 @@
 /* 768-1279: the dock overlays the content from the end side, no scrim, non-modal. */
 .dock_overlay .dock {
   position: fixed;
-  inset-block: var(--topbar-h) 0;
+  inset-block: calc(var(--shell-notice-h) + var(--topbar-h)) 0;
   inset-inline-end: 0;
   box-shadow: var(--sh-drawer);
 }
@@ -191,6 +232,7 @@
   .dock_overlay,
   .dock_sheet {
     grid-template-areas:
+      "notice"
       "top"
       "line"
       "main";
@@ -273,6 +315,19 @@
   grid-template-areas: "main";
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+}
+
+/* Focus mode keeps the notice row only while it holds an incident nobody may close (notices.tsx NoticeRow): then it is
+   the row above the page. */
+.focus:has(> .notice > [data-hub-notice-pinned]) {
+  grid-template-areas:
+    "notice"
+    "main";
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.focus .notice > [data-hub-notice-row]:not([data-hub-notice-pinned]) {
+  display: none;
 }
 
 .focus .sidebar,

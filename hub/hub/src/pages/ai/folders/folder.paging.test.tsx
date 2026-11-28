@@ -1,7 +1,7 @@
 // The folder link's computer is looked up in the account's whole list, page after page, not in
 // its first page only. Found needs the last page read to be not full and exactly one computer with the handle across
 // every page read (handles are unique only within a project, so a match on page 1 proves nothing while a later page is
-// unread). Two or more is its own state, never "not in your account". A failed page is an error (C9); past the cap of
+// unread). Two or more is its own state, never "not in your account". A failed page is an error; past the cap of
 // ACCOUNT_PAGES pages the link is unchecked.
 import { bootFixtureCore, chooseComputer, computerHandle, fixtureWorld, queryClient, type FixtureRequest } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the page, not page code

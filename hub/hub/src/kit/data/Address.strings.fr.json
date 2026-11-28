@@ -1,0 +1,5 @@
+{
+  "address.copy": "Copier {{what}}",
+  "address.open": "Ouvrir {{what}} dans un nouvel onglet",
+  "address.openIdle": "Ouvrir {{what}} dans un nouvel onglet (indisponible avant le démarrage)"
+}

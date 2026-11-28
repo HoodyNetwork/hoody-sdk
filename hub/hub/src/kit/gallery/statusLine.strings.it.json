@@ -1,0 +1,8 @@
+{
+  "title": "Riga di stato",
+  "next": "Passaggio successivo",
+  "s.starting": "Avvio dell'esecuzione…",
+  "s.reading": "Lettura dell'elenco TODO…",
+  "s.done": "L'esecuzione è iniziata.",
+  "again": "Ricomincia"
+}

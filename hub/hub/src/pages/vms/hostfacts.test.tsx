@@ -1,8 +1,7 @@
-// Vitest: on "This computer" the read-only Server value lined up with nothing: a
-// SettingRow put it in the 240 px value track at the far end, while the room facts under it use the Facts label column.
-// Server (and "Not allowed") are Facts now: a dt/dd pair like the room's. The KVM switch stays a row. A kind that could
+// Vitest: on "This computer" the read-only Server value (and "Not allowed") is a Fact, a dt/dd pair in the same Facts
+// label column as the room facts under it, not a SettingRow's value track. The KVM switch is a row. A kind that could
 // not be checked keeps its reason on screen, in the section's note.
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { requestLog } from './fixtures';
 import page from './page';
@@ -17,7 +16,11 @@ const section = () => document.querySelector<HTMLElement>('#vms-computer') as HT
 describe('This computer', () => {
   it('shows the server kind as a fact (dt/dd), never as a setting row', async () => {
     await renderPage(page);
-    const value = await screen.findByText(strings['host.server.bare'], undefined, WAIT);
+    // The fact closes the KVM block until the VM program answers, then moves into "Room for VMs" (a new node): judge
+    // the node shown once the section has settled, never one taken before the move.
+    await screen.findByText(strings['host.server.bare'], undefined, WAIT);
+    await waitFor(() => expect(within(section()).getAllByText(strings['host.room']).length).toBeGreaterThan(0), WAIT);
+    const value = within(section()).getByText(strings['host.server.bare']);
     expect(section().contains(value)).toBe(true);
     const dd = value.closest('dd');
     expect(dd, 'the server kind is a fact value').not.toBeNull();

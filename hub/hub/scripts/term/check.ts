@@ -6,7 +6,7 @@
 //
 //   --scenario a,b  limit scenarios, web-scenarios and mutants to these scenario files (a path, a path ending or a
 //                   component name, as scenarios.ts); alone it runs just those three gates. Any other bare word is
-//                   refused (check-args.ts): `check.ts --only web-scenarios SegmentedControl` used to run every file.
+//                   refused (check-args.ts).
 //
 //   (a) graph   graph.ts --check, rules R1-R6; the ratchet (graph/baseline.json) only goes down: graph.ts
 //               --update-baseline drops gone entries and never records new ones (check.ts --update does not touch it)
@@ -42,12 +42,13 @@ import { HUB } from './resolve';
 import type { Problem, PageResult } from './goldens';
 import { contractReport, failLine } from './check-report';
 import { argProblems, matchScenarios, scenarioScope } from './check-args';
-import { gateNames, judgeTestRun, noTestFiles } from './fail-closed';
+import { ICONS_TEST, gateNames, generalTests, iconsVerdict, judgeTestRun, noTestFiles, recordRefusal } from './fail-closed';
 import { childEnv } from './child-env';
 import { confine } from './netns';
 import { exitMessage, writeStepLog } from './step-log';
 import { secretsGateRefusal } from './secrets-gate-env';
-import { changedFiles, scopeOf, treeHashes, type Scope } from './changed';
+import { changedFiles, isTermScript, scopeOf, treeHashes, type Scope } from './changed';
+import { isLockfile } from './global-inputs';
 import { readRecord, signatureOf, splitNew, writeRecord, type RedRecord } from './red-record';
 
 const argv = process.argv.slice(2);
@@ -68,6 +69,9 @@ type Gate = (typeof GATES)[number];
 const unknownGates = gateNames([...(only ?? []), ...skip], GATES);
 if (unknownGates.length) { process.stderr.write(`check: unknown gate ${unknownGates.map((n) => JSON.stringify(n)).join(', ')} (gates: ${GATES.join(', ')})\n`); process.exit(2); }
 const want = (g: Gate): boolean => (only ? only.includes(g) : true) && !skip.has(g);
+// Before any widening below (a lockfile makes --changed a whole-tree run): the arguments as given decide.
+const recordNo = recordRefusal(argv);
+if (recordNo) { process.stderr.write(recordNo + '\n'); process.exit(2); }
 const record: RedRecord | null = readRecord();
 const changedAt = argv.indexOf('--changed');
 const changedList = changedAt >= 0 && argv[changedAt + 1] && !argv[changedAt + 1]!.startsWith('--') ? argv[changedAt + 1]!.split(',').filter(Boolean) : null;
@@ -78,9 +82,15 @@ if (changedAt >= 0) {
   scope = scopeOf(changedList ?? changedFiles(record!.tree, treeHashes()));
   process.stdout.write(`changed: ${scope.changed.length} files${changedList ? '' : ` since the record (${record!.at})`}; in scope with importers: ${scope.files.length}; tests: ${scope.tests.length} (${((performance.now() - t0) / 1000).toFixed(1)} s)\n${scope.changed.slice(0, 12).map((f) => `   ${f}`).join('\n')}${scope.changed.length > 12 ? `\n   (+${scope.changed.length - 12})` : ''}\n`);
   if (!scope.changed.length) { process.stdout.write('check --changed: nothing changed; nothing to check.\n'); process.exit(0); }
+  // A lockfile is an input of everything (the installed packages): no importer walk can scope it, so the run widens
+  // to every gate on the whole tree (the page gate then selects every page, as --affected does on a global input).
+  const locks = scope.changed.filter(isLockfile);
+  if (locks.length) {
+    process.stdout.write(`changed: ${locks.join(', ')} (a lockfile): every gate runs on the whole tree\n`);
+    scope = null;
+  }
 }
 const limited = !!scope || !!page || argv.includes('--affected') || !!scenarioPick;
-if (argv.includes('--record') && (limited || only || skip.size)) { process.stderr.write('check --record: a record is a whole run (no --changed, --page, --affected, --only or --skip).\n'); process.exit(2); }
 const skipped: string[] = [];
 // Minimal env for every gate child (child-env.ts): no caller token, profile or .env value reaches a gate.
 const env = childEnv({ FORCE_COLOR: '0' });
@@ -146,7 +156,7 @@ if (!contractOnly || contractOnly.length) await gate('contract', async () => {
 });
 
 // (c) types
-const typeRoots = scope ? scope.files.filter((f) => /\.term\.(test\.)?tsx?$/.test(f) || f.startsWith('scripts/term/')) : pageScope ? pageScope.roots : null;
+const typeRoots = scope ? scope.files.filter((f) => /\.term\.(test\.)?tsx?$/.test(f) || isTermScript(f)) : pageScope ? pageScope.roots : null;
 if (typeRoots && !typeRoots.length && want('types')) skipped.push('types (no terminal file in scope)');
 if (!typeRoots || typeRoots.length) await gate('types', async () => {
   const r = await run(['bun', 'scripts/term/typecheck.ts', ...(typeRoots ? ['--roots', typeRoots.join(',')] : [])], 600_000);
@@ -161,13 +171,13 @@ if (!typeRoots || typeRoots.length) await gate('types', async () => {
 
 // (d) tests
 const testFiles = (): string[] => [...new Bun.Glob('{src,scripts}/**/*.term.test.{ts,tsx}').scanSync(HUB)].filter((f) => !f.includes('node_modules')).sort();
-const scopedTests = scope ? scope.tests : pageScope ? pageScope.tests : null;
+const scopedTests = scope ? generalTests(scope.tests) : pageScope ? generalTests(pageScope.tests) : null;
 if (scopedTests && !scopedTests.length && want('tests')) skipped.push('tests (no terminal test in scope)');
 if (!scopedTests || scopedTests.length) await gate('tests', async () => {
   const problems: Problem[] = [];
   let pass = 0;
   let fail = 0;
-  const files = (scopedTests ?? testFiles()).filter((f) => f !== 'src/kit/icons.term.test.tsx');
+  const files = scopedTests ?? generalTests(testFiles());
   const none = noTestFiles(files.length);
   if (none) return { ok: false, summary: none, problems: [{ file: 'scripts/term/check.ts', rule: 'test', message: none, fix: 'Run from hub/ with the term test files present (docs: src/term/docs/gates.md).' }] };
   for (const f of files) {
@@ -228,7 +238,6 @@ if (!scopedTests || scopedTests.length) await gate('tests', async () => {
     const narrow = ['/bin/bash', '-p', path.join(HUB, 'scripts/term/vitest-narrow.sh'), 'hub/src/term/scenario/scenarios.web.test.ts'];
     const cmd = inGateSlot(narrow, env);
     const p = await runGroup(confine(cmd), { cwd: HUB, env: slotEnv({ ...env, NO_COLOR: '1', ...(filters ? { HUB_SCENARIO: filters.join(',') } : {}) }), timeoutMs: 1_200_000 });
-    // eslint-disable-next-line no-control-regex
     const out = p.out.replace(/\x1b\[[0-9;]*m/g, '');
     const code = p.code;
     const problems = webScenarioProblems(out, code);
@@ -316,10 +325,12 @@ if (kitTouched) await gate('kit', async () => {
 
 // (g) icons
 if (kitTouched) await gate('icons', async () => {
-  const f = 'src/kit/icons.term.test.tsx';
+  const f = ICONS_TEST;
   const r = await run(['bun', 'test', '--preload', './scripts/term/test-preload.ts', f], 300_000);
   const pass = /^\s*(\d+) pass/m.exec(r.out)?.[1] ?? '0';
-  return { ok: r.code === 0, summary: `${pass} pass`, problems: r.code === 0 ? [] : [{ file: f, rule: 'icons', message: (/^\(fail\) .+$/m.exec(r.out)?.[0] ?? r.out.trim().split('\n').slice(-2).join(' | ')).slice(0, 300), fix: 'An icon name without a terminal glyph (or a glyph of the wrong width): add it to the icon table (src/kit/icons.term.tsx; checked by src/kit/icons.term.test.tsx).' }] };
+  // A green exit that checked nothing fails too, as in the tests gate (fail-closed.ts iconsVerdict).
+  const bad = iconsVerdict(r.code, fs.readFileSync(path.join(HUB, f), 'utf8'), r.out);
+  return { ok: bad === null, summary: `${pass} pass`, problems: bad === null ? [] : [{ file: f, rule: 'icons', message: (r.code !== 0 ? (/^\(fail\) .+$/m.exec(r.out)?.[0] ?? r.out.trim().split('\n').slice(-2).join(' | ')) : bad).slice(0, 300), fix: 'An icon name without a terminal glyph (or a glyph of the wrong width): add it to the glyph table (src/kit/icons.glyphs.ts, drawn by src/kit/icons.term.tsx; checked by src/kit/icons.term.test.tsx).' }] };
 });
 
 // Report.
@@ -344,7 +355,8 @@ if (!record && all.length) {
 for (const s of skipped) process.stdout.write(`skip ${s}\n`);
 process.stdout.write(`\n${results.map((r) => `${r.ok ? 'ok' : 'FAIL'} ${r.gate}`).join(' · ')}${record ? `  (new: ${fresh.length}, already red: ${known.length})` : ''}\n`);
 // The record: on --record, or the first whole run with none.
-if (!limited && !only && !skip.size && (argv.includes('--record') || !record) && results.length) {
+// Never from a --changed run, even one a lockfile widened to the whole tree.
+if (!limited && changedAt < 0 && !only && !skip.size && (argv.includes('--record') || !record) && results.length) {
   const gates: Record<string, string[]> = {};
   for (const r of results) gates[r.gate] = [...new Set(all.filter((p) => p.gate === r.gate).map((p) => signatureOf(r.gate, p)))].sort();
   writeRecord({ at: new Date().toISOString().slice(0, 19) + 'Z', tree: treeHashes(), gates });

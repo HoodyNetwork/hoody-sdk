@@ -1,13 +1,13 @@
 // Playwright: the Referrals page on fixtures: the sidebar's Account
 // group leads here after Billing, Copy link copies the API's link, a phone stacks it with no sideways scroll, and
-// Account's Elsewhere row opens it. Your links is one three-column grid (code | link | action) shared by the main row,
-// the custom rows and the create row: every link box and the new-code field start and end at one x, and Copy link,
-// Retire… and Create start on one x. On a phone the rows stack and Retire… stays a worded button; the Referrer and
-// Creator cards stack under 480 px of content. Row A: at 1440 Referral credit sits right of the links, tops level; on a phone it
+// Account's Elsewhere row opens it. Your links: the main code is the wallet's ticket with Copy link in its stub, the
+// custom rows share one three-column grid (code | link | action), and New code is the next blank ticket whose stub
+// lines up with the wallet's. On a phone the rows stack and Retire… stays a worded button; the Referrer and Creator
+// tickets sit side by side only from 1060 px of content. Row A: at 1440 Referral credit sits right of the links, tops level; on a phone it
 // stacks under them on the same x and width. The cross-page tests need the whole Hub (HUB_PAGE unset or '*'); a referrals-only
 // server skips them.
 import { expect, test, type Page } from '@playwright/test';
-import { gotoHub, noSideScroll } from '@app/e2e';
+import { gotoHub, hubUrl, noSideScroll } from '@app/e2e';
 import strings from './strings.en.json';
 
 const ONLY = process.env.HUB_PAGE === 'referrals';
@@ -25,8 +25,7 @@ const rowA = (page: Page, credit: string) =>
   }, credit);
 
 
-// How you earn is four columns on a wide content area, two under 900 px of content, one
-// under 600 px. The content container (AppShell `content`) is measured, so each width checks the rule it falls under.
+// How you earn is two columns (a two-by-two grid) from 780 px of content, one below. The content container (AppShell `content`) is measured, so each width checks the rule it falls under.
 const earnCols = (page: Page) =>
   page.evaluate(() => {
     const earn = document.getElementById('referral-earn')!;
@@ -35,18 +34,62 @@ const earnCols = (page: Page) =>
     const xs = new Set([...earn.querySelectorAll('[data-kit="plan-card"]')].map((el) => Math.round(el.getBoundingClientRect().left)));
     return { content: c ? c.getBoundingClientRect().width : -1, cols: xs.size };
   });
-for (const [width, want] of [[1440, 4], [800, 2], [390, 1]] as const) {
+for (const [width, want] of [[1440, 2], [800, 1], [390, 1]] as const) {
   test(`How you earn takes ${want} column(s) at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await gotoHub(page, '/referrals');
     await expect(page.getByRole('group', { name: strings['earn.hold'] })).toBeVisible();
     const { content, cols } = await earnCols(page);
     expect(content, `content ${content} px at ${width}`).toBeGreaterThan(0);
-    expect(cols).toBe(content < 600 ? 1 : content < 900 ? 2 : 4);
+    expect(cols).toBe(content < 780 ? 1 : 2);
     expect(cols, `content ${content} px at ${width}`).toBe(want);
     await noSideScroll(page);
   });
 }
+
+// The wallet's front ticket and New code end on one x on both sides of 600 px of content, where the stack step and
+// New code's end room switch together (6 px under it, 8 px from it).
+const ticketEnds = (page: Page) =>
+  page.evaluate(() => {
+    let c: Element | null = document.getElementById('referral-link');
+    while (c && !getComputedStyle(c).containerName.split(' ').includes('content')) c = c.parentElement;
+    const end = (sel: string) => document.querySelector(`#referral-link ${sel}`)!.getBoundingClientRect().right;
+    return { content: c ? c.getBoundingClientRect().width : -1, wallet: end('[data-ticket=wallet]'), blank: end('[data-ticket=blank]') };
+  });
+test('the wallet and New code end on one x on both sides of 600 px of content', async ({ page }) => {
+  const contents: number[] = [];
+  for (const width of [560, 620, 660, 700, 760, 820]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await gotoHub(page, '/referrals');
+    await expect(page.locator('#referral-link [data-ticket=blank]')).toBeVisible();
+    const { content, wallet, blank } = await ticketEnds(page);
+    contents.push(content);
+    expect(Math.abs(wallet - blank), `content ${content} px at ${width}`).toBeLessThanOrEqual(1);
+  }
+  expect(contents.some((c) => c < 600)).toBe(true);
+  expect(contents.some((c) => c >= 600)).toBe(true);
+});
+
+// A tier rate stays on one line in its stub ("7.5%", never "7.5 / %"); a share in words wraps only between words.
+test('a tier rate is one line in its stub at 1350', async ({ page }) => {
+  await page.setViewportSize({ width: 1350, height: 1000 });
+  await gotoHub(page, '/referrals', { state: 'creator' });
+  const creator = page.getByRole('group', { name: strings['levels.creator'], exact: true });
+  const figure = creator.locator('[data-plan-part=price]');
+  await expect(figure).toHaveText(/%$/);
+  const { lines, inside } = await figure.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const tops = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
+    const box = el.getBoundingClientRect();
+    const stub = el.closest('[data-ticket-seam]')!.getBoundingClientRect();
+    return { lines: tops.size, inside: box.left >= stub.left - 1 && box.right <= stub.right + 1 };
+  });
+  expect(lines).toBe(1);
+  expect(inside).toBe(true);
+  const words = await page.getByRole('group', { name: strings['levels.referrer'], exact: true }).locator('[data-plan-part=price]').textContent();
+  expect(words).toBe(strings['levels.base']);
+});
 
 test.describe('wide', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -69,24 +112,21 @@ test.describe('wide', () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(LINK);
   });
 
-  // The link boxes and the new-code field share one start and one end (a subgrid); Copy link,
-  // Release… and Create share the action column's start; a code row is one line; Referrer, Creator and Where you stand
-  // sit side by side on the thirds.
-  test('one grid: link boxes and the new-code field share both edges, the actions one start, the levels one row', async ({ page }) => {
+  // The custom rows keep one grid; the wallet and New code are two tickets whose stubs (Copy link, Create) share one
+  // start, the wallet's tickets behind it and New code ending at one x; Referrer and Creator sit side by side with
+  // Where you stand on a whole row under them.
+  test('tickets: the wallet and New code stubs share one start, the custom row keeps its grid, the levels two by one', async ({ page }) => {
     await gotoHub(page, '/referrals');
     await expect(page.getByText(LINK_CUSTOM)).toBeVisible();
-    const cells = await page.locator('#referral-link li').evaluateAll((lis) => lis.map((li) => li.children[1]?.getBoundingClientRect()).filter(Boolean).map((r) => [r!.left, r!.right]));
-    const field = await page.getByRole('textbox', { name: strings['create.label'] }).evaluate((el) => { const r = el.parentElement!.getBoundingClientRect(); return [r.left, r.right]; });
-    expect(cells.length).toBeGreaterThanOrEqual(2);
-    for (const c of [...cells, field]) {
-      expect(Math.abs(c[0]! - cells[0]![0]!)).toBeLessThanOrEqual(1);
-      expect(Math.abs(c[1]! - cells[0]![1]!)).toBeLessThanOrEqual(1);
-    }
-    const starts = await Promise.all(
-      [page.getByRole('button', { name: strings['link.copyMain'], exact: true }), page.getByRole('button', { name: 'Retire maya-builds' }), page.getByRole('button', { name: strings['create.action'], exact: true })].map(async (b) => (await b.boundingBox())!.x),
-    );
-    for (const x of starts) expect(Math.abs(x - starts[0]!)).toBeLessThanOrEqual(1);
-    expect(starts[0]!).toBeGreaterThan(cells[0]![1]!);
+    const list = page.getByRole('list', { name: strings['link.main'] });
+    await expect(list).toHaveAttribute('data-w5-slots', '3');
+    await expect(list).toHaveAttribute('data-w5-active', '1');
+    const stubs = await page.locator('#referral-link [data-ticket-seam]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }));
+    expect(stubs).toHaveLength(2);
+    expect(Math.abs(stubs[0]![0]! - stubs[1]![0]!)).toBeLessThanOrEqual(1);
+    expect(Math.abs(stubs[0]![1]! - stubs[1]![1]!)).toBeLessThanOrEqual(1);
+    const copy = (await page.getByRole('button', { name: strings['link.copyMain'], exact: true }).boundingBox())!;
+    expect(copy.x).toBeGreaterThanOrEqual(stubs[0]![0]!);
     const row = page.getByRole('listitem').filter({ hasText: 'maya-builds' });
     const code = (await row.getByText('maya-builds', { exact: true }).boundingBox())!;
     const link = (await row.getByText(LINK_CUSTOM).boundingBox())!;
@@ -94,7 +134,7 @@ test.describe('wide', () => {
     expect(link.x).toBeGreaterThan(code.x + code.width);
     expect(rel.x).toBeGreaterThan(link.x + link.width);
     expect(Math.abs(rel.y + rel.height / 2 - (link.y + link.height / 2))).toBeLessThan(24);
-    // Each action's InfoTip sits beside its button, never dropped under it (the action column holds both)
+    // Each action's InfoTip sits beside its button, never dropped under it
     for (const [btn, tip] of [[rel, row.getByRole('button', { name: /retiring a code/i })], [(await page.getByRole('button', { name: strings['create.action'], exact: true }).boundingBox())!, page.getByRole('button', { name: /about code rules/i })]] as const) {
       const t = (await tip.boundingBox())!;
       expect(t.x).toBeGreaterThanOrEqual(btn.x + btn.width);
@@ -102,8 +142,10 @@ test.describe('wide', () => {
     }
     const tops = await Promise.all([strings['levels.referrer'], strings['levels.creator'], strings['stand.title']].map(async (n) => (await page.getByRole('group', { name: n, exact: true }).boundingBox())!));
     expect(tops[1]!.x).toBeGreaterThan(tops[0]!.x + tops[0]!.width);
-    expect(tops[2]!.x).toBeGreaterThan(tops[1]!.x + tops[1]!.width);
-    expect(Math.abs(tops[0]!.y - tops[2]!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(tops[0]!.y - tops[1]!.y)).toBeLessThanOrEqual(1);
+    expect(tops[2]!.y).toBeGreaterThan(tops[0]!.y + tops[0]!.height);
+    expect(Math.abs(tops[2]!.x - tops[0]!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(tops[2]!.x + tops[2]!.width - (tops[1]!.x + tops[1]!.width))).toBeLessThanOrEqual(1);
   });
 
   test('the sidebar lists Referrals right after the billing page and opens the page', async ({ page }) => {
@@ -193,6 +235,58 @@ test.describe('phone', () => {
     await noSideScroll(page);
   });
 
+  // The wallet fills from the code list: two active of three, then Create fills the third ticket behind; at the cap the
+  // counter says so and New code goes away.
+  test('the wallet at 2 of 3, then Create fills the third slot and New code goes away', async ({ page }) => {
+    await gotoHub(page, '/referrals', { state: 'walletTwoActive' });
+    const list = page.getByRole('list', { name: strings['link.main'] });
+    await expect(list).toHaveAttribute('data-w5-active', '2');
+    await expect(page.locator('#referral-main [data-back][data-occupied]')).toHaveCount(2);
+    await expect(page.locator('#referral-main [data-back]')).toHaveCount(3);
+    await page.getByRole('textbox', { name: strings['create.label'] }).fill('team-plans');
+    await expect(page.getByText(strings['check.available'])).toBeVisible();
+    await page.getByRole('button', { name: strings['create.action'], exact: true }).click();
+    await expect(list).toHaveAttribute('data-w5-active', '3');
+    await expect(page.locator('#referral-main [data-back][data-occupied]')).toHaveCount(3);
+    await expect(page.getByText('3 of 3 active', { exact: false })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: strings['create.label'] })).toHaveCount(0);
+    await noSideScroll(page);
+  });
+
+  // A Retire is pressed far below the outcomes at the top of the page: once the confirm closes, the refusal or the
+  // pending banner scrolls into view.
+  for (const [state, words] of [['releaseNotRemovable', 'Only an active code of your own can be retired.'], ['releasePending', 'Retiring maya-builds may have gone through']] as const) {
+    test(`${state}: the outcome of a Retire is on screen after the confirm closes`, async ({ page }) => {
+      await gotoHub(page, '/referrals', { state });
+      await page.getByRole('button', { name: 'Retire maya-builds' }).click();
+      const item = page.getByRole('menuitem', { name: 'Retire maya-builds' });
+      if (await item.isVisible().catch(() => false)) await item.click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Retire code' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(page.getByText(words, { exact: false })).toBeInViewport();
+    });
+  }
+
+  // The widest share (three digits, two decimals, French "100.00 %") fits the tier ticket's price line on one line at
+  // 320 px.
+  test('the widest share fits its tier ticket on one line at 320', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(hubUrl('/referrals', { state: 'wideRate' }).replace('/?', '/?lang=fr&'));
+    await page.locator('#hub-main').waitFor();
+    const figure = page.locator('[data-kit="plan-card"] [data-plan-part=price]').first();
+    await expect(figure).toHaveText(/100\.00\s%/);
+    const fit = await figure.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const tops = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
+      const line = el.closest('[data-plan-part=price-line]')!.getBoundingClientRect();
+      return { lines: tops.size, inside: el.getBoundingClientRect().right <= line.right + 0.5 };
+    });
+    expect(fit.lines).toBe(1);
+    expect(fit.inside).toBe(true);
+    await noSideScroll(page);
+  });
+
   test('earning paused: the band, no Copy, nothing scrolls sideways', async ({ page }) => {
     await gotoHub(page, '/referrals', { state: 'earningPaused' });
     await expect(page.getByText(strings['band.earningPaused'])).toBeVisible();
@@ -276,4 +370,36 @@ test.describe('questions', () => {
       await expect(link).toBeFocused();
     });
   }
+});
+
+// The new-code field is a line field on a wide blank ticket: its label sits before the input (a grid). The same field
+// with no visible label, or with an action, keeps the plain stack (the kit's line rule needs both).
+test('the line field takes the label-first grid only with a label and no action, at 1350', async ({ page }) => {
+  await page.setViewportSize({ width: 1350, height: 1000 });
+  await gotoHub(page, '/referrals');
+  const input = page.getByRole('textbox', { name: strings['create.label'] });
+  await expect(input).toBeVisible();
+  const got = await input.evaluate((el) => {
+    // input > its control box > the field (the kit's TextField tree).
+    const field = el.parentElement!.parentElement!;
+    const display = (n: Element) => getComputedStyle(n).display;
+    const withAction = [...document.styleSheets]
+      .flatMap((sh) => { try { return [...sh.cssRules]; } catch { return []; } })
+      .map((r) => (r as CSSStyleRule).selectorText ?? '')
+      .map((t) => /\.([\w-]*withAction[\w-]*)/.exec(t)?.[1])
+      .find(Boolean);
+    const unlabelled = field.cloneNode(true) as HTMLElement;
+    unlabelled.querySelector(':scope > label')?.remove();
+    const acting = field.cloneNode(true) as HTMLElement;
+    if (withAction) acting.classList.add(withAction);
+    field.after(unlabelled, acting);
+    const out = { labelled: display(field), unlabelled: display(unlabelled), acting: display(acting), withAction: !!withAction };
+    unlabelled.remove();
+    acting.remove();
+    return out;
+  });
+  expect(got.withAction).toBe(true);
+  expect(got.labelled).toBe('grid');
+  expect(got.unlabelled).not.toBe('grid');
+  expect(got.acting).not.toBe('grid');
 });

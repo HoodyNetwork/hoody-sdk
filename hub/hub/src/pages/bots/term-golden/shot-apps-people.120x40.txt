@@ -11,7 +11,7 @@ On atlas ▾┃                         │                                     
  Programs ┃                         │  Ben                                                                   [Edit] ⋯│█
  Schedules┃                         │  Can  Talk to the Bot   Stop and steer work                                    │█
  Scripts  ┃                         │                                                                                │█
- Logs     ┃                         │  5151003…                                                              [Edit] ⋯│█
+ Logs     ┃                         │  User ID 5151003…                                                      [Edit] ⋯│█
  Tunnels  ┃                         │  Can  Talk to the Bot                                                          │█
  Notes    ┃                         │                                                                                │█
  AI       ┃                         └────────────────────────────────────────────────────────────────────────────────┘█

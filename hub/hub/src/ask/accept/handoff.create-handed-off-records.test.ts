@@ -3,17 +3,17 @@
 // Web Lock; everything else shows a row (unknown + Check, or Not sent) and sends nothing. The tests below are the state x event table of
 // the gate: every one counts the turns the agent admitted, reads the durable record (id, t, k2, dk) from the raw
 // bytes, and checks the row (state, reason, text kept).
-//   T1-T2   R2 (create not handed off): the records refuse, then heal         T14-T15  checkCreate outcomes; proof vs attach
-//   T3      B retypes kB while A waits (supersede)                            T16      settle.ts: absent entry, no realm
-//   T4      dormant session: attach before the turn                           T17      the chat lock fails closed
-//   T5      session gone (R3) after refused records                           T18-T18d I1/X1/X2: evidence before removal
-//   T6-T6b  textless B: firstElsewhere / otherTab, never Not sent             T19      missing/unreadable records never dispatch
-//   T7      gap: entry present, record absent (R1)                            T20-T21  the real lost-reply path; Approve automatically
-//   T8      move kept, removal refused                                        T22      one lock for the record document
-//   T9-T9b  two engines race on R4; intent fixed before the first await       T23-T23c fresh key after a refused/fenced first turn
-//   T10-T11 dismissal of a first message; claimFirst refused                  T25-T29  also: textless R4, orphan R5, R3 redo, entry-gone Check, lock bound
-//   T12     attach refused, then Send again                                   P1       a pinned write is a promise of "kept"
-//   T13     fenced first turn, fence write refused
+//           R2 (create not handed off): the records refuse, then heal                  checkCreate outcomes; proof vs attach
+//           B retypes kB while A waits (supersede)                                     settle.ts: absent entry, no realm
+//           dormant session: attach before the turn                                    the chat lock fails closed
+//           session gone (R3) after refused records                                    I1/X1/X2: evidence before removal
+//           textless B: firstElsewhere / otherTab, never Not sent                      missing/unreadable records never dispatch
+//           gap: entry present, record absent (R1)                                     the real lost-reply path; Approve automatically
+//           move kept, removal refused                                                 one lock for the record document
+//           two engines race on R4; intent fixed before the first await                fresh key after a refused/fenced first turn
+//           dismissal of a first message; claimFirst refused                           also: textless R4, orphan R5, R3 redo, entry-gone Check, lock bound
+//           attach refused, then Send again                                   P1       a pinned write is a promise of "kept"
+//           fenced first turn, fence write refused
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetApproversForTests } from '@kit/agent/approver-live';
@@ -108,8 +108,8 @@ function removeEntryRaw(k: string): void {
 const stubCreateRead = (body: unknown | (() => Promise<unknown>)) => { (w!.agent as any).createKeyGet = (key: string, realm: string) => { (w!.agent as any).log.push(['createKeyGet', [key, realm]]); return typeof body === 'function' ? (body as () => Promise<unknown>)() : Promise.resolve(body); }; };
 
 // =============================================================================================================================
-describe('T1/T2 R2 (create not handed off): the records refuse', () => {
-  it('T1: the reply settles while the records refuse: 0 turns, create:<k1> stays, createSaving; writes back + heal hands it back, the person sends once', async () => {
+describe('create not handed off: the records refuse', () => {
+  it('the reply settles while the records refuse: 0 turns, create:<k1> stays, createSaving; writes back + heal hands it back, the person sends once', async () => {
     w = world();
     const a = await w.dock();
     const hold = holdFirst('create');
@@ -131,7 +131,7 @@ describe('T1/T2 R2 (create not handed off): the records refuse', () => {
     expect(count(['turn'])).toBe(1);
   });
   for (const order of ['entry removed before the reply', 'entry removed after the reply'] as const) {
-    it(`T2: ${order}, the records refuse: 0 turns; writes back + heal hands it back, the person sends once, the record is at the session`, async () => {
+    it(`${order}, the records refuse: 0 turns; writes back + heal hands it back, the person sends once, the record is at the session`, async () => {
       w = world();
       const a = await w.dock();
       const hold = holdFirst('create');
@@ -156,7 +156,7 @@ describe('T1/T2 R2 (create not handed off): the records refuse', () => {
   }
 });
 
-describe('T3 a retype in another tab takes the first message over', () => {
+describe('a retype in another tab takes the first message over', () => {
   it('B retypes kB at R4; A hears it: 1 turn; A is Not sent (takenElsewhere), its text kept', async () => {
     const { a, k1, sid } = await setup();
     w!.listen(a);
@@ -201,8 +201,8 @@ describe('T4 a dormant session is attached before any turn', () => {
   });
 });
 
-describe('T5/T27 the session is gone (R3): the Check settles it, the records may refuse first', () => {
-  it('T5: started with no session, records refuse, Check; restore, heal + wake: R3, notSent createUnopenable with the text kept, 0 turns', async () => {
+describe('the session is gone: the Check settles it, the records may refuse first', () => {
+  it('started with no session, records refuse, Check; restore, heal + wake: R3, notSent createUnopenable with the text kept, 0 turns', async () => {
     const { a, k1 } = await setup();
     stubCreateRead({ state: 'started' });
     w!.fs.blockWrites(JOURNAL);
@@ -215,7 +215,7 @@ describe('T5/T27 the session is gone (R3): the Check settles it, the records may
     expect(count(['turn'])).toBe(0);
     expect(recs()[`${HANDLE}|${REALM}|create:${k1}`]).toMatchObject({ ph: 'gone' });
   });
-  it('T27: the records refuse during the first Check, the page reloads, the records are back: the next Check marks the chat unavailable (R3)', async () => {
+  it('the records refuse during the first Check, the page reloads, the records are back: the next Check marks the chat unavailable (R3)', async () => {
     const { a, k1 } = await setup();
     stubCreateRead({ state: 'started' });
     w!.fs.blockWrites(JOURNAL);
@@ -231,8 +231,8 @@ describe('T5/T27 the session is gone (R3): the Check settles it, the records may
   });
 });
 
-describe('T6/T6b a textless tab never calls the first message Not sent', () => {
-  it('T6: B is firstElsewhere while the record is owed, otherTab while the turn is in flight, then adopts the turn; never notSent', async () => {
+describe('a textless tab never calls the first message Not sent', () => {
+  it('B is firstElsewhere while the record is owed, otherTab while the turn is in flight, then adopts the turn; never notSent', async () => {
     const { a, sid } = await setup();
     w!.listen(a);
     const b = await reload();
@@ -252,7 +252,7 @@ describe('T6/T6b a textless tab never calls the first message Not sent', () => {
     expect(C.current(b.getSnapshot().conv)?.s.turnId, 'B follows the turn').toBeTruthy();
     expect(count(['turn'])).toBe(1);
   });
-  it('T6b: overlapping Checks and a late reply to B: 1 turn, B\'s reason pinned', async () => {
+  it('overlapping Checks and a late reply to B: 1 turn, B\'s reason pinned', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     const reads: Array<() => void> = [];
@@ -276,7 +276,7 @@ describe('T6/T6b a textless tab never calls the first message Not sent', () => {
   });
 });
 
-describe('T7 R1: the record is gone', () => {
+describe('the record is gone', () => {
   it('entry present + pending first-turn entry, record absent: nothing is sent; unknown chatMissing (never notSent, never removed); Check reads the turn by key', async () => {
     w = world({ turnLost: true });
     const a = await w.dock();
@@ -298,7 +298,7 @@ describe('T7 R1: the record is gone', () => {
   });
 });
 
-describe('T8 the move is kept, the entry removal refused', () => {
+describe('the move is kept, the entry removal refused', () => {
   it('the record is the authority: the person\'s Send goes once; heal sends nothing more', async () => {
     const { a, k1, sid } = await setup();
     const I = internalsOf(w!.j);
@@ -319,7 +319,7 @@ describe('T8 the move is kept, the entry removal refused', () => {
   });
 });
 
-describe('T8b entry present, record at the session (another tab moved it)', () => {
+describe('entry present, record at the session (another tab moved it)', () => {
   it('heal hands the text back although the entry is still there; the person\'s Send goes once', async () => {
     const { a, sid } = await setup();
     const b = await reload();
@@ -337,9 +337,9 @@ describe('T8b entry present, record at the session (another tab moved it)', () =
   });
 });
 
-describe('T9/T9b two pages race on the first message', () => {
+describe('two pages race on the first message', () => {
   for (const first of ['A', 'B'] as const) {
-    it(`T9: ${first} wins; exactly one turn; the loser stops with its text kept and makes no ordinary turn call`, async () => {
+    it(`${first} wins; exactly one turn; the loser stops with its text kept and makes no ordinary turn call`, async () => {
       const { a, sid } = await setup();
       const b = await reload();
       await checkRow(b, lastUser(b)!.id);                       // R4 for B (textless)
@@ -369,7 +369,7 @@ describe('T9/T9b two pages race on the first message', () => {
       expect(count(['command']), 'the loser never sends an ordinary follow-up').toBe(0);
     });
   }
-  it('T9b: B retypes at R4 and is held in the approval preparation before its first route call; A sends the original and reaches R7: 1 turn, B Not sent, no ordinary dispatch', async () => {
+  it('B retypes at R4 and is held in the approval preparation before its first route call; A sends the original and reaches R7: 1 turn, B Not sent, no ordinary dispatch', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -388,7 +388,7 @@ describe('T9/T9b two pages race on the first message', () => {
   });
 });
 
-describe('T9c two gates queued on the chat lock', () => {
+describe('two gates queued on the chat lock', () => {
   it('B and A (both a person\'s Send) wait for the same lock; one lock holder at a time: exactly one turn', async () => {
     const { a, k1, sid } = await setup();
     const b = await reload();
@@ -408,8 +408,8 @@ describe('T9c two gates queued on the chat lock', () => {
   });
 });
 
-describe('T10/T11 dismissing and superseding go through the record', () => {
-  it('T10 ok: B dismisses the firstElsewhere row (claim kept): A is Not sent, 0 turns', async () => {
+describe('dismissing and superseding go through the record', () => {
+  it('ok: B dismisses the firstElsewhere row (claim kept): A is Not sent, 0 turns', async () => {
     const { a } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -420,7 +420,7 @@ describe('T10/T11 dismissing and superseding go through the record', () => {
     expect(count(['turn'])).toBe(0);
     expect(lastUser(a)).toMatchObject({ state: 'notSent', reason: 'ask.takenElsewhere', text: 'Build me a dashboard' });
   });
-  it('T10 refused: the claim is not kept: B\'s row stays (notRemembered), A\'s person sends once', async () => {
+  it('refused: the claim is not kept: B\'s row stays (notRemembered), A\'s person sends once', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -434,7 +434,7 @@ describe('T10/T11 dismissing and superseding go through the record', () => {
     expect(count(['turn'])).toBe(1);
     expect(w!.agent.ledgerRows(sid, 'turn')).toBe(1);
   });
-  it('T11: a retype whose claim the store refuses sends nothing: notSent notRemembered, text kept', async () => {
+  it('a retype whose claim the store refuses sends nothing: notSent notRemembered, text kept', async () => {
     const { sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -447,7 +447,7 @@ describe('T10/T11 dismissing and superseding go through the record', () => {
   });
 });
 
-describe('T12 attach refused, then Send again', () => {
+describe('attach refused, then Send again', () => {
   it('a fresh key, an attach before the turn, one turn; a heal and a Check in between send nothing', async () => {
     const { a, sid } = await setup({ allocated: true });
     await checkRow(a, lastUser(a)!.id);
@@ -471,7 +471,7 @@ describe('T12 attach refused, then Send again', () => {
   });
 });
 
-describe('T13 a fenced first turn is fenced in the record', () => {
+describe('a fenced first turn is fenced in the record', () => {
   it('the create answered, the first turn never arrived, the retire proves it while the records refuse: no resurrection; after a sweep the key is in dk (R6)', async () => {
     w = world({});
     (w.agent as any).turn = () => Promise.reject({ status: 0, pending: true, kind: 'pending' });
@@ -501,7 +501,7 @@ describe('T13 a fenced first turn is fenced in the record', () => {
   });
 });
 
-describe('T14 checkCreate when the create entry is gone', () => {
+describe('checkCreate when the create entry is gone', () => {
   type Case = { name: string; setup: () => void; turns: number; row: Record<string, unknown>; attach?: number };
   const cases: Case[] = [
     { name: 'started + session', setup: () => {}, turns: 1, row: { state: 'notSent', reason: 'ask.handedOff' } },
@@ -530,7 +530,7 @@ describe('T14 checkCreate when the create entry is gone', () => {
   }
 });
 
-describe('T15 the proof of a live session is this call\'s own reply', () => {
+describe('the proof of a live session is this call\'s own reply', () => {
   it('an own started reply sends with 0 attach calls', async () => {
     w = world();
     const a = await w.dock();
@@ -549,7 +549,7 @@ describe('T15 the proof of a live session is this call\'s own reply', () => {
   });
 });
 
-describe('T16 settle.ts: an absent entry and a settled create without a realm', () => {
+describe('settle.ts: an absent entry and a settled create without a realm', () => {
   it('is none; with the realm it hands the record off', async () => {
     const { k1, sid } = await setup();
     removeEntryRaw(k1);
@@ -563,7 +563,7 @@ describe('T16 settle.ts: an absent entry and a settled create without a realm', 
   });
 });
 
-describe('T17 the chat lock fails closed (no exclusion, no first message)', () => {
+describe('the chat lock fails closed (no exclusion, no first message)', () => {
   for (const mode of ['throws', 'rejects'] as const) {
     it(`request ${mode} for the chat lock: 0 turns, Not sent lockUnavailable, text kept, Send again`, async () => {
       const { a } = await setup();
@@ -595,8 +595,8 @@ describe('T17 the chat lock fails closed (no exclusion, no first message)', () =
   });
 });
 
-describe('T18 evidence before removal', () => {
-  it('T18: B waits for its locked read while A\'s first turn settles with the records refusing: the entry is kept, B reads R5 and stops, 1 turn; after the records return, t is set and the entry gone', async () => {
+describe('evidence before removal', () => {
+  it('B waits for its locked read while A\'s first turn settles with the records refusing: the entry is kept, B reads R5 and stops, 1 turn; after the records return, t is set and the entry gone', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -625,7 +625,7 @@ describe('T18 evidence before removal', () => {
     expect(turnEntries(), 'the entry is removed').toHaveLength(0);
     expect(count(['turn'])).toBe(1);
   });
-  it('T18b: a stale page re-putting its record with t null never moves t back', async () => {
+  it('a stale page re-putting its record with t null never moves t back', async () => {
     const { a, sid } = await setup();
     await checkRow(a, lastUser(a)!.id);
     await personSends(a);
@@ -635,7 +635,7 @@ describe('T18 evidence before removal', () => {
     expect(await w!.j.put(HANDLE, stale)).toBe('ok');
     expect(recAt(sid).t).toBe(t);
   });
-  it('T18c: A\'s admitted first turn settles with the entry scan unreadable and the records refusing; the entries come back, a sweep: the entry stays (R5) and B stops; after the records return: t set, then the entry gone', async () => {
+  it('A\'s admitted first turn settles with the entry scan unreadable and the records refusing; the entries come back, a sweep: the entry stays (R5) and B stops; after the records return: t set, then the entry gone', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -664,7 +664,7 @@ describe('T18 evidence before removal', () => {
     expect(recAt(sid).t, 't is kept').toBeTruthy();
     expect(turnEntries(), 'then the entry goes').toHaveLength(0);
   });
-  it('T18d: B supersedes and sends, t is kept, the entry removed, the record evicted; A\'s heal and a stale save re-put nothing', async () => {
+  it('B supersedes and sends, t is kept, the entry removed, the record evicted; A\'s heal and a stale save re-put nothing', async () => {
     const { a, k1, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -693,7 +693,7 @@ describe('T18 evidence before removal', () => {
   });
 });
 
-describe('T19 a missing or unreadable record never lets a message go', () => {
+describe('a missing or unreadable record never lets a message go', () => {
   it('the records unreadable: the retype shows unknown checkFailed; 0 turn calls', async () => {
     const { sid } = await setup();
     const b = await reload();
@@ -718,8 +718,8 @@ describe('T19 a missing or unreadable record never lets a message go', () => {
   });
 });
 
-describe('T20/T21 the real lost-reply path; Approve automatically', () => {
-  it('T20 (cell A): a record in phase unknown (a real lost reply) is R4: Check hands it back, the person sends once', async () => {
+describe('the real lost-reply path; Approve automatically', () => {
+  it('a record in phase unknown (a real lost reply) is R4: Check hands it back, the person sends once', async () => {
     const { a, k1, sid } = await setup();
     expect(recs()[`${HANDLE}|${REALM}|create:${k1}`]).toMatchObject({ ph: 'unknown' });
     await checkRow(a, lastUser(a)!.id);
@@ -729,7 +729,7 @@ describe('T20/T21 the real lost-reply path; Approve automatically', () => {
     expect(w!.agent.ledgerRows(sid, 'turn')).toBe(1);
     expect(recordIds()).toEqual([`${HANDLE}|${REALM}|${sid}`]);
   });
-  it('T20 (cell D): the entry gone and the record already at the session: heal + wake hand it back, the person sends once', async () => {
+  it('the entry gone and the record already at the session: heal + wake hand it back, the person sends once', async () => {
     const { a, k1, sid } = await setup();
     const row = recs()[`${HANDLE}|${REALM}|create:${k1}`];
     seedRecord(`${HANDLE}|${REALM}|create:${k1}`, null);
@@ -742,7 +742,7 @@ describe('T20/T21 the real lost-reply path; Approve automatically', () => {
     expect(count(['turn'])).toBe(1);
     expect(w!.agent.ledgerRows(sid, 'turn')).toBe(1);
   });
-  it('T21: a normal create with Approve automatically arms the adopted session', async () => {
+  it('a normal create with Approve automatically arms the adopted session', async () => {
     w = world();
     const a = await w.dock();
     a.send('Build me a dashboard');
@@ -753,7 +753,7 @@ describe('T20/T21 the real lost-reply path; Approve automatically', () => {
     expect(yolo.every((x) => x[1][0] === sid)).toBe(true);
     expect(count(['turn'])).toBe(1);
   });
-  it('T21b: a textless R4 retype routes to a supersede, not a new create', async () => {
+  it('a textless R4 retype routes to a supersede, not a new create', async () => {
     const s = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -764,7 +764,7 @@ describe('T20/T21 the real lost-reply path; Approve automatically', () => {
   });
 });
 
-describe('T22 one lock for the record document', () => {
+describe('one lock for the record document', () => {
   it('a record write waits for hub-ai-recs, reads the document inside the lock, and so keeps what another tab wrote meanwhile', async () => {
     const { sid } = await setup();
     const R = recordsForTests(w!.j);
@@ -797,8 +797,8 @@ describe('T22 one lock for the record document', () => {
   });
 });
 
-describe('T23 a refused or fenced first turn takes a fresh key', () => {
-  it('T23: the first turn is refused definitely (rate_limited): Send again uses a new key, keeps the text, 1 admitted turn, no notMinted', async () => {
+describe('a refused or fenced first turn takes a fresh key', () => {
+  it('the first turn is refused definitely (rate_limited): Send again uses a new key, keeps the text, 1 admitted turn, no notMinted', async () => {
     w = world();
     const real = (w.agent as any).turn.bind(w.agent);
     let left = 1;
@@ -819,7 +819,7 @@ describe('T23 a refused or fenced first turn takes a fresh key', () => {
     expect(now.key).not.toBe(oldKey);
     expect(now.reason).not.toBe('ask.notRemembered');
   });
-  it('T23b: the first turn\'s entry write fails: notSent notRemembered; Send again uses a fresh key and sends once', async () => {
+  it('the first turn\'s entry write fails: notSent notRemembered; Send again uses a fresh key and sends once', async () => {
     w = world();
     const a = await w.dock();
     (w.agent as any).turn = ((real) => (...x: unknown[]) => real(...x))((w.agent as any).turn.bind(w.agent));
@@ -838,7 +838,7 @@ describe('T23 a refused or fenced first turn takes a fresh key', () => {
     expect(count(['turn'])).toBe(1);
     expect(allUsers(a).find((u: any) => u.id === row.id)!.key).not.toBe(oldKey);
   });
-  it('T23c: the fence is refused after notAdmitted: the entry stays, a supersede reads R5 and stops; after the records return and a sweep, R6', async () => {
+  it('the fence is refused after notAdmitted: the entry stays, a supersede reads R5 and stops; after the records return and a sweep, R6', async () => {
     w = world();
     const real = (w.agent as any).turn.bind(w.agent);
     (w.agent as any).turn = (...x: unknown[]) => { w!.agent.log.push(['turn', x]); w!.fs.blockWrites(JOURNAL); return Promise.reject({ status: 429, code: 'rate_limited' }); };
@@ -861,7 +861,7 @@ describe('T23 a refused or fenced first turn takes a fresh key', () => {
   });
 });
 
-describe('T25 a textless row at R4 never reaches the network', () => {
+describe('a textless row at R4 never reaches the network', () => {
   it('heal x2, wake, sweep and Check: 0 attach, 0 turn, reason firstElsewhere', async () => {
     const { sid } = await setup({ allocated: true });
     const b = await reload();
@@ -878,7 +878,7 @@ describe('T25 a textless row at R4 never reaches the network', () => {
   });
 });
 
-describe('T26 an orphan R5 is resolved by the key (on open)', () => {
+describe('an orphan R5 is resolved by the key (on open)', () => {
   it('A admits k2 and its page ends before the reply is settled; B reloads: opening reads the turn BY ITS KEY once and adopts it; heal + wake read nothing more', async () => {
     w = world();
     const hold = holdFirst('turn');
@@ -906,7 +906,7 @@ describe('T26 an orphan R5 is resolved by the key (on open)', () => {
   });
 });
 
-describe('T26b an orphan R5 under a replacement key', () => {
+describe('an orphan R5 under a replacement key', () => {
   it('B supersedes with kB and ends before its reply settles; A\'s Check reads kB once, keeps t, removes the entry, and A\'s original is Not sent (its own key fenced), never Sent', async () => {
     const { a, k1, sid } = await setup();
     void k1;
@@ -936,7 +936,7 @@ describe('T26b an orphan R5 under a replacement key', () => {
   });
 });
 
-describe('T28 an entry-gone create row still offers Check', () => {
+describe('an entry-gone create row still offers Check', () => {
   it('Check is a read: 1 createKeyGet, 0 retires; started + session goes R4 and hands the text back; the person sends once', async () => {
     const { a, k1, sid } = await setup();
     removeEntryRaw(k1);
@@ -953,7 +953,7 @@ describe('T28 an entry-gone create row still offers Check', () => {
   });
 });
 
-describe('T29 the chat lock wait is bounded at 10 s; nothing awaits the network inside the lock', () => {
+describe('the chat lock wait is bounded at 10 s; nothing awaits the network inside the lock', () => {
   it('another holder keeps hub-ai-first for 11 s: the own create reply\'s gate gives up at 10 s (0 turns, unknown lockUnavailable, text kept); Check after release hands it back, the person sends once', async () => {
     w = world();
     const a = await w.dock();
@@ -1073,7 +1073,7 @@ describe('a malformed record document is never "kept"', () => {
   it('the pinned write answers false and the bytes stay; drop answers false too', async () => {
     const { a, sid } = await setup();
     await checkRow(a, lastUser(a)!.id);
-    const v = w!.j.view(HANDLE, sid);
+    const v = w!.j.view(HANDLE, slot.realm, sid);
     const row = (v.read(ACCOUNT).a[ACCOUNT] ?? [])[0]!;
     expect(row).toBeTruthy();
     const doc = JSON.parse(w!.fs.peek(JOURNAL)!);
@@ -1088,12 +1088,12 @@ describe('a malformed record document is never "kept"', () => {
   });
 });
 
-describe('P1 a pinned engine\'s write is a promise of "kept"; a caller that removes evidence waits for it', () => {
+describe('a pinned engine\'s write is a promise of "kept"; a caller that removes evidence waits for it', () => {
   it('the view answers a promise, never a bare true: true when kept, false when the put is refused', async () => {
     const { a, sid } = await setup();
     await checkRow(a, lastUser(a)!.id);
     await flush(600);
-    const v = w!.j.view(HANDLE, sid);
+    const v = w!.j.view(HANDLE, slot.realm, sid);
     const row = (v.read(ACCOUNT).a[ACCOUNT] ?? [])[0];
     expect(row, 'the chat is at the session').toBeTruthy();
     const ok = v.write(ACCOUNT, { v: 1, a: { [ACCOUNT]: [{ ...row!, at: row!.at + 1 }] } } as any);
@@ -1168,7 +1168,7 @@ describe('the identity tuple (t, k2, dk) is merged as ONE unit', () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
-    const view = w!.j.view(HANDLE, sid);
+    const view = w!.j.view(HANDLE, slot.realm, sid);
     const captured = view.read(ACCOUNT);                        // the pinned engine\'s save, built from what it read
     expect((captured.a[ACCOUNT] ?? [])[0]!.t).toBeNull();
     const K = (captured.a[ACCOUNT] ?? [])[0]!.k2;
@@ -1188,7 +1188,7 @@ describe('the identity tuple (t, k2, dk) is merged as ONE unit', () => {
     expect(a.restorable()).toContain(originalRow(a).id);
     expect(w!.agent.ledgerRows(sid, 'turn')).toBe(1);
   });
-  it('R7 checks the row\'s OWN fenced key before it adopts a turn: a record that names the original key, a turn AND its fence (written by an older page) still reads Not sent', async () => {
+  it('checks the row\'s OWN fenced key before it adopts a turn: a record that names the original key, a turn AND its fence (written by an older page) still reads Not sent', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -1427,7 +1427,7 @@ describe('the pair rule at the Records boundary and the one predicate', () => {
     expect(a.takeBack(h.id), 'with room it comes back').toBe(ORIGINAL);
     expect((a as any).att.items.map((x: any) => x.id), 'with its file').toEqual(['r1']);
   });
-  it('R6 reads only na: a record with no turn whose dk alone names the row\'s key (a dismissal, or an older record) leaves the row unknown, never Not sent', async () => {
+  it('reads only na: a record with no turn whose dk alone names the row\'s key (a dismissal, or an older record) leaves the row unknown, never Not sent', async () => {
     w = world({ turnLost: true });
     const a = await w.dock();
     a.send(ORIGINAL);

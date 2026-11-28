@@ -1,0 +1,11 @@
+{
+  "sent.you": "Vous",
+  "sent.agent": "Agent",
+  "sent.atSent": "Envoi {{when}}",
+  "sent.atAnswered": "Réponse {{when}}",
+  "sent.agentOn": "{{agent}} sur {{computer}}",
+  "sent.context": "Contexte envoyé : {{what}}",
+  "sent.contextPlain": "Contexte envoyé",
+  "sent.exact": "Texte exact envoyé à l’Agent",
+  "sent.contextExact": "Contexte envoyé avec ce message"
+}

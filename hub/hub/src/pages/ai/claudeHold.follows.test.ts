@@ -26,7 +26,7 @@ function fakeApi() {
       writes += 1;
       return new Promise<Settled<unknown>>((res) => { answer = res; });
     },
-    acp: async () => ({ ok: true, body: { report: { agents: [{ name: 'claude', enabled: acp.enabled }] } } }),
+    acp: async () => ({ ok: true, body: { status: 'ok', report: { agents: [{ name: 'claude', installed: true, startable: true, logged_in: 'logged_in', enabled: acp.enabled }] } } }),
   } as unknown as Api;
   return { api, acp, answer: (r: Settled<unknown>) => answer?.(r), writes: () => writes };
 }

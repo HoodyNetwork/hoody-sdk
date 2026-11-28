@@ -1,6 +1,6 @@
 // The search-proof inventory, checked against what a Playwright run did (a source scanner
 // cannot prove a call runs). Each row of SEARCH_PROOF_TESTS must match one test of the run's JSON report, by spec and
-// full title path, whose final result passed and carries the `l064` mark of each of its helpers, naming that test's own
+// full title path, whose final result passed and carries the proof mark of each of its helpers, naming that test's own
 // id (S and R add the mark when they complete, app/e2e-search.ts). hub:check's Playwright step runs it on the report it just wrote
 // (scripts/lib.ts searchProofGate); a missing or unreadable report is red. Pure: the caller passes the read.
 // Rows of specs the Playwright config does not run (templates/) stay with the static lint (app/search-proofs.ts), except

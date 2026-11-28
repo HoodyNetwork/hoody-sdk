@@ -8,9 +8,18 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { PERF_ATTR } from '../perf';
-import { LOAD_CARD_MS, LoadScreen, type LoadCard, type LoadStage } from './LoadScreen';
+import { LOAD_CARD_MS, LoadScreen, type LoadCard, type LoadStage, type LoadTourProps } from './LoadScreen';
+import { TOUR_TOPIC_MS, tileKey, wiresOf } from './LoadTour';
+import { HUB_MARK_PATH, HUB_MARK_VIEW_BOX } from '../hubMark.pure';
+import s from './LoadScreen.module.css';
 
 const css = readFileSync(join(__dirname, 'LoadScreen.module.css'), 'utf8');
+const tourCss = readFileSync(join(__dirname, 'LoadTour.module.css'), 'utf8');
+/** The declarations of one rule of the tour's stylesheet, by its exact selector line. */
+const ruleOf = (selector: string, within = tourCss): string => {
+  const at = within.indexOf(`${selector} {`);
+  return at < 0 ? '' : within.slice(at, within.indexOf('}', at));
+};
 
 const stages = (...states: LoadStage['state'][]): LoadStage[] => states.map((state, i) => ({ id: `s${i}`, label: `Step ${i + 1}`, state }));
 const CARDS: LoadCard[] = [
@@ -457,5 +466,381 @@ describe('LoadScreen: the question block', () => {
     expect([...segs.children].filter((x) => /askStepAt/.test(x.className)).length).toBe(2);
     view.rerender(<LoadScreen title="Setting up" status="x" stages={stages('now')} stagesLabel="Setup steps" ask={ask()} />);
     expect((within(document.querySelector('[data-load-ask]') as HTMLElement).getByText('Question 1 of 2').parentElement as HTMLElement).querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+});
+
+// ── The tour variant (the onboarding page) ─────────────────────────────────────────────────────────────────────────
+const TOPICS = ['a', 'b', 'c', 'd'].map((id) => ({ id, icon: 'computer' as const, title: `Topic ${id}`, body: `Body ${id}.`, chips: [{ label: `Chip ${id}` }] }));
+const tourProps = (over: Partial<LoadTourProps> = {}): LoadTourProps => ({ hero: 'Your own computers.', play: 'setup', topics: TOPICS, tile: {}, playLabel: 'Play', pauseLabel: 'Pause', ...over });
+const drawTour = (st: LoadStage[], over: Partial<LoadTourProps> = {}, extra: Partial<Parameters<typeof LoadScreen>[0]> = {}) =>
+  render(<LoadScreen title="Getting started" status="Working on it." stages={st} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps(over)} {...extra} />);
+const topic = () => screen.getByRole('tabpanel').getAttribute('aria-labelledby') ?? '';
+const selected = () => screen.getAllByRole('tab').find((x) => x.getAttribute('aria-selected') === 'true')?.getAttribute('data-topic');
+const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+describe('LoadScreen tour: the card', () => {
+  it('the mark is ink on its yellow plate, the count is large over a small total, one hazard step is named by its place', () => {
+    drawTour(stages('done', 'done', 'done', 'stuck'), { hazardStepId: 's3', play: 'halted' });
+    const mark = document.querySelector('[data-mark="on-yellow"]')!;
+    expect(mark.querySelector('rect')!.getAttribute('class')).toMatch(/onYellowGround/);
+    expect(mark.querySelector('path')!.getAttribute('class')).toMatch(/onYellowGlyph/);
+    expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+    expect(document.querySelectorAll('[data-tour-hazard]').length).toBe(2);
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3');
+  });
+
+  it('a stop that is no hazard stays neutral and says Needs you', () => {
+    drawTour(stages('done', 'stuck', 'next', 'next'), { play: 'halted' });
+    expect(screen.getByText('Needs you')).toBeTruthy();
+    expect(document.querySelectorAll('[data-tour-hazard]').length).toBe(0);
+  });
+
+  it('the question block comes before the buttons while setup runs, after them otherwise; the folded answers take its place', () => {
+    const ask = { label: 'Questions', place: 'Question 1 of 4', title: 'What first?' };
+    drawTour(stages('done', 'now', 'next', 'next'), { askFirst: true }, { ask, actions: <button type="button">Skip</button> });
+    const block = document.querySelector('[data-load-ask]')!;
+    expect(block.compareDocumentPosition(screen.getByRole('button', { name: 'Skip' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    drawTour(stages('done', 'done', 'done', 'done'), { play: 'ready', answers: { label: 'Your answers', value: 'Run AI agents', edit: <button type="button">Edit</button> } }, { ask, actions: <button type="button">Home</button> });
+    expect(document.querySelector('[data-load-ask]')).toBeNull();
+    const answers = document.querySelector('[data-load-answers]')!;
+    expect(screen.getByRole('button', { name: 'Home' }).compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(answers as HTMLElement).getByText('Run AI agents')).toBeTruthy();
+  });
+
+  it('What next only when given: a group above the tabs, its rows links with a hidden description', () => {
+    drawTour(stages('done', 'done', 'done', 'done'), { play: 'ready', next: { title: 'What next', label: 'Things to do', actions: [{ id: 'chat', label: 'Connect a Bot', href: '#/bots', icon: 'telegram', description: 'Telegram' }] } });
+    const group = screen.getByRole('group', { name: 'What next' });
+    expect(group.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const row = within(group).getByRole('link', { name: 'Connect a Bot' });
+    expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toBe('Telegram');
+    cleanup();
+    drawTour(stages('done', 'now', 'next', 'next'));
+    expect(document.querySelector('[data-tour-next]')).toBeNull();
+  });
+});
+
+describe('LoadScreen tour: the topics and their clock', () => {
+  it('setup plays: nothing at 14 999 ms, the next topic at 15 000 ms, and it wraps after the last', () => {
+    drawTour(stages('done', 'now', 'next', 'next'));
+    expect(selected()).toBe('a');
+    tick(TOUR_TOPIC_MS - 1);
+    expect(selected()).toBe('a');
+    tick(1);
+    expect(selected()).toBe('b');
+    // One topic per tick: each topic's timer is armed by the render that shows it.
+    for (const id of ['c', 'd', 'a']) {
+      tick(TOUR_TOPIC_MS);
+      expect(selected()).toBe(id);
+    }
+  });
+
+  it('one persistent panel: every tab controls it, its label follows the topic, the node stays the same', () => {
+    drawTour(stages('done', 'now', 'next', 'next'));
+    const panel = screen.getByRole('tabpanel');
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.every((x) => x.getAttribute('aria-controls') === panel.id)).toBe(true);
+    expect(topic()).toBe(tabs[0]!.id);
+    tick(TOUR_TOPIC_MS);
+    expect(screen.getByRole('tabpanel')).toBe(panel);
+    expect(topic()).toBe(tabs[1]!.id);
+  });
+
+  it('a tab jumps to its topic with its full time and keeps playing', () => {
+    drawTour(stages('done', 'now', 'next', 'next'));
+    tick(10_000);
+    fireEvent.click(screen.getAllByRole('tab')[2]!);
+    expect(selected()).toBe('c');
+    tick(TOUR_TOPIC_MS - 1);
+    expect(selected()).toBe('c');
+    tick(1);
+    expect(selected()).toBe('d');
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
+  it('Pause keeps the topic until Play; Play goes on with what was left', () => {
+    drawTour(stages('done', 'now', 'next', 'next'));
+    tick(10_000);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    tick(TOUR_TOPIC_MS * 5);
+    expect(selected()).toBe('a');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    tick(4_999);
+    expect(selected()).toBe('a');
+    tick(1);
+    expect(selected()).toBe('b');
+  });
+
+  it('nothing plays before the first read; setup then plays a full topic', () => {
+    const view = drawTour(stages('done', 'next', 'next', 'next'), { play: 'checking' });
+    tick(TOUR_TOPIC_MS * 2);
+    expect(selected()).toBe('a');
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    view.rerender(<LoadScreen title="Getting started" status="Working on it." stages={stages('done', 'now', 'next', 'next')} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps({ play: 'setup' })} />);
+    tick(TOUR_TOPIC_MS - 1);
+    expect(selected()).toBe('a');
+    tick(1);
+    expect(selected()).toBe('b');
+  });
+
+  it('ready and a halted setup stop on the topic shown; Play on Ready starts it again', () => {
+    const view = drawTour(stages('done', 'now', 'next', 'next'));
+    tick(TOUR_TOPIC_MS);
+    expect(selected()).toBe('b');
+    view.rerender(<LoadScreen title="Getting started" status="Ready." stages={stages('done', 'done', 'done', 'done')} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps({ play: 'ready' })} />);
+    tick(TOUR_TOPIC_MS * 3);
+    expect(selected()).toBe('b');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    tick(TOUR_TOPIC_MS);
+    expect(selected()).toBe('c');
+    cleanup();
+    drawTour(stages('done', 'done', 'done', 'stuck'), { play: 'halted', hazardStepId: 's3' });
+    tick(TOUR_TOPIC_MS * 3);
+    expect(selected()).toBe('a');
+  });
+
+  it('a promoted order plays from the topic shown, then the order without it: its first topics come next, never last', () => {
+    drawTour(stages('done', 'now', 'next', 'next'), { playOrder: ['c', 'd', 'a', 'b'] });
+    expect(selected()).toBe('a');
+    for (const id of ['c', 'd', 'b', 'a']) {
+      tick(TOUR_TOPIC_MS);
+      expect(selected()).toBe(id);
+    }
+  });
+
+  it('the play order can differ from the tab order (question 1\'s topics play next)', () => {
+    drawTour(stages('done', 'now', 'next', 'next'), { playOrder: ['a', 'c', 'b', 'd'] });
+    tick(TOUR_TOPIC_MS);
+    expect(selected()).toBe('c');
+    tick(TOUR_TOPIC_MS);
+    expect(selected()).toBe('b');
+  });
+
+  it('still (Performance mode): nothing plays, no Play/Pause, no packets; the tabs still work', () => {
+    document.documentElement.setAttribute(PERF_ATTR, 'on');
+    drawTour(stages('done', 'now', 'next', 'next'));
+    tick(TOUR_TOPIC_MS * 3);
+    expect(selected()).toBe('a');
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+    expect(document.querySelectorAll('[data-tour-packet]').length).toBe(0);
+    fireEvent.click(screen.getAllByRole('tab')[3]!);
+    expect(selected()).toBe('d');
+  });
+
+  it('a new play key with the same order starts the cycle again from the topic shown: a first topic plays next', () => {
+    const at = (playKey: string) =>
+      <LoadScreen title="Getting started" status="Working on it." stages={stages('done', 'now', 'next', 'next')} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps({ playOrder: ['a', 'b', 'c', 'd'], playKey })} />;
+    const view = drawTour(stages('done', 'now', 'next', 'next'), { playOrder: ['a', 'b', 'c', 'd'], playKey: '' });
+    fireEvent.click(screen.getAllByRole('tab')[2]!);
+    expect(selected()).toBe('c');
+    tick(TOUR_TOPIC_MS / 2);
+    view.rerender(at('browser'));
+    // The same key again (a poll's render) keeps the topic's time running.
+    view.rerender(at('browser'));
+    tick(TOUR_TOPIC_MS / 2);
+    expect(selected()).toBe('a');
+  });
+
+  it('Pause holds across states: ready, then setup again, does not start playback (only Play does)', () => {
+    const at = (play: LoadTourProps['play']) =>
+      <LoadScreen title="Getting started" status="Working on it." stages={stages('done', 'now', 'next', 'next')} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps({ play })} />;
+    const view = drawTour(stages('done', 'now', 'next', 'next'));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    view.rerender(at('ready'));
+    view.rerender(at('setup'));
+    tick(TOUR_TOPIC_MS * 2);
+    expect(selected()).toBe('a');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    tick(TOUR_TOPIC_MS);
+    expect(selected()).toBe('b');
+  });
+
+  it('still at the setup edge: motion coming back does not start playback; Play does', async () => {
+    document.documentElement.setAttribute(PERF_ATTR, 'on');
+    // The setup edge comes while still is already on (the still effect does not run again then).
+    const view = drawTour(stages('done', 'now', 'next', 'next'), { play: 'ready' });
+    view.rerender(<LoadScreen title="Getting started" status="Working on it." stages={stages('done', 'now', 'next', 'next')} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps({ play: 'setup' })} />);
+    await act(async () => {
+      document.documentElement.removeAttribute(PERF_ATTR);
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    tick(TOUR_TOPIC_MS * 2);
+    expect(selected()).toBe('a');
+  });
+
+  it('keyboard: arrows move between tabs, Enter picks one (manual activation)', () => {
+    drawTour(stages('done', 'now', 'next', 'next'), { play: 'halted' });
+    const tabs = screen.getAllByRole('tab');
+    act(() => tabs[0]!.focus());
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(selected()).toBe('a');
+    fireEvent.keyDown(tabs[1]!, { key: 'Enter' });
+    fireEvent.keyUp(tabs[1]!, { key: 'Enter' });
+    expect(selected()).toBe('b');
+  });
+});
+
+describe('LoadScreen tour: states, height and focus', () => {
+  it('data-load-screen says idle when nothing is under way and the page waits on nothing, as the classic screen does', () => {
+    drawTour(stages('done', 'next', 'next', 'next'));
+    expect(document.querySelector('[data-load-screen]')?.getAttribute('data-load-screen')).toBe('idle');
+    cleanup();
+    drawTour(stages('done', 'next', 'next', 'next'), {}, { waiting: true });
+    expect(document.querySelector('[data-load-screen]')?.getAttribute('data-load-screen')).toBe('busy');
+  });
+
+  it('every topic\'s text is in the panel, only the shown one visible to all: the stage keeps the tallest topic\'s height', () => {
+    drawTour(stages('done', 'now', 'next', 'next'));
+    const texts = [...document.querySelectorAll('[data-topic-text]')];
+    expect(texts.map((x) => x.getAttribute('data-topic-text'))).toEqual(['a', 'b', 'c', 'd']);
+    expect(texts.filter((x) => x.getAttribute('aria-hidden') !== 'true').map((x) => x.getAttribute('data-topic-text'))).toEqual(['a']);
+    expect(within(screen.getByRole('tabpanel')).getByRole('heading').textContent).toBe('Topic a');
+  });
+
+  it('the stage is a slanted-corner frame, as the other plates: once it has a size its edge is drawn', () => {
+    const box = { left: 0, top: 0, right: 600, bottom: 400, width: 600, height: 400, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => box);
+    try {
+      drawTour(stages('done', 'now', 'next', 'next'));
+      expect(document.querySelector('[data-tour-stage] > [data-cut-edge] path')).not.toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('still: no ring and no Play/Pause, nothing left of the clock', () => {
+    document.documentElement.setAttribute(PERF_ATTR, 'on');
+    drawTour(stages('done', 'now', 'next', 'next'));
+    expect(document.querySelector('[data-tour-stage] svg[class*="ring"]')).toBeNull();
+    cleanup();
+    document.documentElement.removeAttribute(PERF_ATTR);
+    drawTour(stages('done', 'now', 'next', 'next'));
+    expect(document.querySelector('[data-tour-stage] svg[class*="ring"]')).not.toBeNull();
+  });
+
+  it('the question block moving after the buttons keeps the focus on the button it was on (the two reorder, never remount)', () => {
+    const ask = { label: 'Questions', place: 'Question 1 of 4', title: 'What first?' };
+    const view = drawTour(stages('done', 'now', 'next', 'next'), { askFirst: true }, { ask, actions: <button type="button">Skip</button> });
+    const skip = screen.getByRole('button', { name: 'Skip' });
+    act(() => skip.focus());
+    view.rerender(<LoadScreen title="Getting started" status="Ready." stages={stages('done', 'done', 'done', 'done')} stagesLabel="Setup steps" itemsLabel="What you can do" ask={ask} actions={<button type="button">Skip</button>} tour={tourProps({ play: 'ready', askFirst: false })} />);
+    expect(screen.getByRole('button', { name: 'Skip' })).toBe(skip);
+    expect(document.activeElement).toBe(skip);
+  });
+
+  it('an ask opened by the person (focusTitle) puts the focus on its question; one that just appears does not', () => {
+    drawTour(stages('done', 'now', 'next', 'next'), {}, { ask: { label: 'Questions', place: 'Question 1 of 4', title: 'What first?' } });
+    expect(document.activeElement).toBe(document.body);
+    cleanup();
+    drawTour(stages('done', 'now', 'next', 'next'), {}, { ask: { label: 'Questions', place: 'Question 1 of 4', title: 'What first?', focusTitle: true } });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'What first?' }));
+  });
+});
+
+describe('LoadScreen tour: the stylesheet keeps the kit\'s promises', () => {
+  it('the tile\'s Open link keeps the touch floor; the What next rows keep the hover and press fills', () => {
+    expect(ruleOf('.plateOpen > *')).toMatch(/min-block-size: max\(var\(--btn-h-sm\), var\(--touch-min\)\)/);
+    expect(ruleOf('.nextItem > .nextRow[data-hovered]')).toMatch(/--plate: var\(--hx-btn-plate-hover\)/);
+    expect(ruleOf('.nextItem > .nextRow[data-pressed]')).toMatch(/--plate: var\(--hx-btn-plate-press\)/);
+  });
+
+  it('the running stripes bleed on both sides (they fill the box right to left too); forced colours outline the focused tab', () => {
+    expect(ruleOf('.runningStripe::before')).toMatch(/inset-inline: calc\(-1 \* var\(--sp-2\) \* 1\.4142\);/);
+    const forced = tourCss.slice(tourCss.indexOf('@media (forced-colors: active)'));
+    expect(forced).toMatch(/\.tabFocus,\s*\.panel:focus-visible \{\s*outline: var\(--bw-2\) solid highlight;/);
+  });
+
+  it('every card button ends on its glyph (no ghost exception); the tour bar has one column per step, as the classic one', () => {
+    expect(tourCss).not.toMatch(/\.actions > \[data-variant='ghost'\]/);
+    expect(ruleOf('.bar')).toMatch(/grid-template-columns: repeat\(var\(--load-steps, 4\), minmax\(0, 1fr\)\);/);
+    drawTour(stages('done', 'now', 'next'));
+    expect((screen.getByRole('progressbar') as HTMLElement).style.getPropertyValue('--load-steps')).toBe('3');
+  });
+
+  it('a phone\'s What next: the mark has a band of its own (the floor behind it, not behind the list), 88 px', () => {
+    expect(ruleOf('.nextMark')).toMatch(/inline-size: calc\(var\(--sp-10\) \+ var\(--sp-6\)\);/);
+    expect(ruleOf('.nextFloorWide')).toMatch(/display: none;/);
+  });
+
+  it('the tally: the count\'s slash and total are one size and colour (muted, 2xl), the done number ink and large; no dead hazard outline; the summary wraps a long name', () => {
+    expect(ruleOf('.count')).toMatch(/color: var\(--hx-muted-text\);[\s\S]*font-size: var\(--fs-2xl\);/);
+    expect(ruleOf('.countDone')).toMatch(/color: var\(--hx-ink\);/);
+    expect(tourCss).not.toMatch(/\.countTotal|\.tileHazard/);
+    expect(ruleOf('.summary')).toMatch(/overflow-wrap: anywhere;/);
+  });
+
+  it('the mark\'s h is never lit on its plate (it stays ink): the classic tally has no lighting parts', () => {
+    expect(css).not.toMatch(/\.part\b/);
+    expect(css).not.toMatch(/load-part/);
+  });
+});
+
+describe('LoadScreen tour: the wires', () => {
+  const rect = (l: number, t: number, w: number, h: number) => ({ getBoundingClientRect: () => ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h }) }) as unknown as Element;
+  const root = { left: 0, top: 0, right: 1000, bottom: 600, width: 1000, height: 600 } as DOMRect;
+  it('beside the target: from the nearer edge to the facing edge, anchors spread down it; a status wire to the plate', () => {
+    const w = wiresOf(root, [rect(0, 100, 200, 40), rect(0, 160, 200, 40)], rect(400, 150, 128, 128), rect(700, 180, 186, 80));
+    expect(w.map((x) => x.kind)).toEqual(['source', 'source', 'status']);
+    expect(w[0]!.d.startsWith('M200 120C')).toBe(true);
+    expect(w[0]!.d.endsWith('400 192.7')).toBe(true);
+    expect(w[2]!.d).toBe('M528 220H700');
+  });
+  it('stacked (a phone): from each source\'s bottom to the target\'s top', () => {
+    const w = wiresOf(root, [rect(20, 0, 120, 40), rect(160, 0, 120, 40)], rect(40, 200, 100, 100), null);
+    expect(w.map((x) => x.d.split('C')[0])).toEqual(['M80 40', 'M220 40']);
+    expect(w[0]!.d.endsWith('73.3 200')).toBe(true);
+  });
+  it('a side row whose top is below the mark\'s bottom keeps its wire (it is clear of the mark across)', () => {
+    const w = wiresOf(root, [rect(0, 100, 200, 40), rect(0, 300, 200, 40), rect(600, 320, 200, 40)], rect(400, 150, 128, 128), null);
+    expect(w.map((x) => x.kind)).toEqual(['source', 'source', 'source']);
+  });
+  it('the measure key changes with every tile part that adds a wired element: name, place, status, Open', () => {
+    const keys = [{}, { name: 'atlas' }, { name: 'atlas', place: { city: 'Singapore' } }, { name: 'atlas', place: { city: 'Singapore' }, status: { label: 'Running', tone: 'running' as const } }, { name: 'atlas', place: { city: 'Singapore' }, status: { label: 'Running', tone: 'running' as const }, open: 'Open' }].map((tile) => tileKey('a', tile));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+  it('a tile that gains its name with no status is measured again: the status wire to the new plate is drawn', () => {
+    const box = (l: number, t: number, w: number, h: number) => ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h, x: l, y: t, toJSON: () => ({}) }) as DOMRect;
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.hasAttribute('data-wire-to')) return box(400, 150, 128, 128);
+      if (this.hasAttribute('data-wire-status')) return box(700, 180, 186, 80);
+      if (this.hasAttribute('data-wire-from')) return box(0, 100, 200, 40);
+      return box(0, 0, 1000, 600);
+    });
+    try {
+      const statusWires = () => document.querySelectorAll('[data-tour-wires] path[class*="wireStatus"]').length;
+      const view = drawTour(stages('done', 'done', 'next', 'next'), { play: 'setup', tile: {} });
+      expect(statusWires()).toBe(0);
+      view.rerender(<LoadScreen title="Getting started" status="Working on it." stages={stages('done', 'done', 'next', 'next')} stagesLabel="Setup steps" itemsLabel="What you can do" tour={tourProps({ play: 'setup', tile: { name: 'atlas', place: { city: 'Singapore' } } })} />);
+      expect(statusWires()).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+  it('a source under the target gets no wire (the phone\'s list under the mark); an empty box neither', () => {
+    expect(wiresOf(root, [rect(0, 400, 300, 40), rect(0, 0, 0, 0)], rect(100, 100, 128, 128), null)).toEqual([]);
+  });
+});
+
+// The tally draws the Hub mark of kit/hubMark.pure.ts (the 16-grid square, h cut out; the h stays ink, no part lights), so its square fills the 64 px tile: an ink h on the accent (an allowed logo colour pair).
+describe('LoadScreen: the tally mark', () => {
+  it('is the shared 16-grid Hub mark, the h in ink with no lit parts', () => {
+    draw(stages('now'));
+    const svg = document.querySelector(`svg.${s.mark}`) as SVGSVGElement;
+    expect(svg).not.toBeNull();
+    expect(svg.getAttribute('viewBox')).toBe(HUB_MARK_VIEW_BOX);
+    const paths = [...svg.querySelectorAll('path')];
+    expect(paths[0]).toHaveAttribute('fill-rule', 'evenodd');
+    expect(paths[0]).toHaveAttribute('d', HUB_MARK_PATH);
+    expect(paths).toHaveLength(1);
+  });
+
+  it('keeps a muted 1 px edge inside the tile under the light chalk highlight, where the white accent meets the white card', () => {
+    const flat = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = /:root\[data-hx-hl=chalk\]:not\(\[data-hx-theme=dark\]\) \.mark \{([^}]*)\}/.exec(flat)?.[1] ?? '';
+    expect(rule).toMatch(/outline:\s*var\(--bw\) solid var\(--hx-muted-fill\);/);
+    expect(rule).toMatch(/outline-offset:\s*calc\(-1 \* var\(--bw\)\);/);
   });
 });

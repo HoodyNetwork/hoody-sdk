@@ -20,11 +20,11 @@ vi.mock('@core', async (orig) => {
   return { ...real, refreshFresh: (...a: unknown[]) => core.fresh(...a), computerRuntime: { ...real.computerRuntime, use: (...a: unknown[]) => core.rt(...a) } };
 });
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const OTHER = 'c'.repeat(24);
-const env = () => ({ proxy: PROXY, origin: 'https://hub.hoody.test' });
+const env = () => ({ proxy: PROXY, origin: 'https://hub.cloud.test' });
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };
 const list = (status: string, more: Partial<HostComputers> = {}): HostComputers => ({ rows: [{ id: C, project_id: P, name: 'atlas', status, server_name: 'sg1' }], complete: true, failed: false, ...more });
 const hostOf = (computers: HostComputers | null, more: Partial<LinkHostValue> = {}): LinkHostValue => ({ realm: 'global', lives: atlas, runs: atlas, computers, openHub: () => undefined, ...more });
@@ -127,9 +127,14 @@ describe('a local address in a reply', async () => {
     await open(/^Open atlas · port 3000/);
     expect(core.rt).toHaveBeenCalledWith(C);
     expect(screen.getByText('Port 3000 on atlas has a web address.')).toBeTruthy();
-    const link = screen.getByRole('link', { name: 'Open atlas · port 3000' });
-    expect(link.getAttribute('href')).toBe(`${port(3000)}/app`);
-    expect(link.getAttribute('target')).toBe('_blank');
+    // Open is a button, never a link: the address holds the computer's whole ids, which never go into the page.
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    const openBtn = screen.getByRole('button', { name: 'Open atlas · port 3000' });
+    expect(screen.queryByRole('link', { name: /Open atlas/ })).toBeNull();
+    expect(document.body.innerHTML).not.toContain(C);
+    fireEvent.click(openBtn);
+    expect(tab).toHaveBeenCalledWith(`${port(3000)}/app`, '_blank', 'noopener,noreferrer');
+    tab.mockRestore();
     fireEvent.click(screen.getByRole('button', { name: 'Put on Board' }));
     expect(boardAdd).toHaveBeenCalledWith(expect.objectContaining({ n: '3000', path: '/app' }));
     expect(openHub).toHaveBeenCalledWith('/board?add=port-3000');
@@ -140,7 +145,7 @@ describe('a local address in a reply', async () => {
     draw('See http://localhost:3000', hostOf(list('running'), { ask }));
     await open(/^Open atlas · port 3000/);
     expect(screen.getByText('The program on port 3000 listens only inside atlas, so it can\'t be opened from here.')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Open atlas/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open atlas · port 3000' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ask the agent to fix it' }));
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0]![0]).toContain('port 3000');
@@ -159,7 +164,7 @@ describe('a local address in a reply', async () => {
       draw('See http://localhost:3000', hostOf(list('running')));
       await open(/^Open atlas · port 3000/);
       expect(screen.getByText(words)).toBeTruthy();
-      expect(screen.queryByRole('link', { name: /Open atlas/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Open atlas · port 3000' })).toBeNull();
       unmount?.();
       unmount = null;
     };
@@ -182,18 +187,18 @@ describe('a local address in a reply', async () => {
     await open(/^Open atlas · port 3000/);
     // A cached answer (another page's, or an earlier card's) is not this card's read: nothing offered yet.
     expect(screen.getByRole('status').textContent).toBe('Checking port 3000 on atlas…');
-    expect(screen.queryByRole('link', { name: /Open atlas/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open atlas · port 3000' })).toBeNull();
     expect(core.fresh).toHaveBeenCalledTimes(1);
     // The read is the card's own: a request sent now, joining no read already out.
     expect(core.fresh.mock.calls[0]![1]).toEqual({ own: true });
     await act(async () => { answerRead({ state: 'failed', answers: [] }); });
     expect(screen.getByText("Couldn't read the ports on atlas.")).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Open atlas/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open atlas · port 3000' })).toBeNull();
     // Try again: a second own read, which answers.
     core.fresh.mockResolvedValue({ state: 'fresh', answers: [] });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
     expect(core.fresh).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('link', { name: 'Open atlas · port 3000' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open atlas · port 3000' })).toBeTruthy();
   });
   it('a chat with no computer it runs on: the address as written with its note, Copy only, no read', async () => {
     core.rt.mockReturnValue(answer(info('web')));
@@ -251,6 +256,9 @@ describe('a local address in a reply', async () => {
     const root = draw('Open [the shop](http://localhost:3000/shop).', hostOf(list('running')));
     expect(within(root).getByText('the shop')).toBeTruthy();
     await open(/^Open atlas · port 3000 \(written as localhost:3000\/shop\)$/);
-    expect(screen.getByRole('link', { name: 'Open atlas · port 3000' }).getAttribute('href')).toBe(`${port(3000)}/shop`);
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Open atlas · port 3000' }));
+    expect(tab).toHaveBeenCalledWith(`${port(3000)}/shop`, '_blank', 'noopener,noreferrer');
+    tab.mockRestore();
   });
 });

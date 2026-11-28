@@ -45,6 +45,14 @@
   max-width: calc(var(--content-max) + 2 * var(--pad-page));
 }
 
+/* A centred dashboard (Home): a 1440 column, centred in the content area once the screen is wider than that. */
+.capped.centered {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(var(--content-max-centered) + 2 * var(--pad-page));
+  margin-inline: auto;
+}
+
 /* The notice stack: page-level notices (and a view strip) between a header and the body, one under the other. The one
    recipe for every archetype: ListDetailPage's banner and list toolbar take this class too. */
 .noticeStack {
@@ -701,6 +709,11 @@
 /* fit: a one-line card is as high as its line. */
 .widgetFit {
   min-height: 0;
+}
+
+/* tall: the page's one card shows all of its content; nothing scrolls inside it. */
+.widgetTall {
+  max-block-size: none;
 }
 
 /* level: cards that end level beside each other. The head is --card-level-head high; the body holds --card-level-rows

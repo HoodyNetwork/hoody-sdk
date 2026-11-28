@@ -4,8 +4,9 @@
 // Docs checked: every *.md under src/term and scripts/term. Reads only; writes nothing. Exit 1 on any finding.
 //   path     a backticked `src/...`, `scripts/...` or `hub/...` path names a file or directory that does not exist
 //   link     a relative Markdown link [text](file.md) points at a file that does not exist
-//   flag     a line that runs `scripts/term/<name>.ts` names a `--flag` that script's source never mentions
-//   script   a line runs `scripts/term/<name>.ts` and there is no such script
+//   flag     a line that runs `scripts/term/<name>.ts` (or `scripts/term-bundle.ts`) names a `--flag` that script's
+//            source never mentions
+//   script   a line runs `scripts/term/<name>.ts` (or `scripts/term-bundle.ts`) and there is no such script
 //   code     a TERM_* code appears in a doc and nowhere in the code under src or scripts/term
 //   prim     docs/prims.md: an export of a file under src/term/prim is missing from the page, or the page lists an
 //            export name (first cell of a table row, `Name`) that no prim file exports
@@ -62,7 +63,7 @@ const knownCode = (c: string): boolean => TERMINAL_ENV.has(c) || known.has(c) ||
 const scriptSrc = new Map<string, string | null>();
 function sourceOf(name: string): string | null {
   if (!scriptSrc.has(name)) {
-    const f = path.join(HUB, 'scripts', 'term', name);
+    const f = path.join(HUB, 'scripts', name);
     scriptSrc.set(name, fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
   }
   return scriptSrc.get(name)!;
@@ -105,14 +106,14 @@ for (const doc of docs) {
     }
 
     // Script runs and their flags: from the script name to the end of the code span (or of the line in a code block).
-    for (const m of text.matchAll(/scripts\/term\/([\w/-]+\.ts)\b([^`\n]*)/g)) {
+    for (const m of text.matchAll(/scripts\/(term\/[\w/-]+\.ts|term-bundle\.ts)\b([^`\n]*)/g)) {
       const name = m[1]!;
       const src = sourceOf(name);
       const flags = [...m[2]!.matchAll(/(?<![\w-])--([a-z][a-z0-9-]*)/g)].map((x) => x[1]!);
-      if (src === null) { if (flags.length || /\bbun\b/.test(text)) add('script', `scripts/term/${name} does not exist`); continue; }
+      if (src === null) { if (flags.length || /\bbun\b/.test(text)) add('script', `scripts/${name} does not exist`); continue; }
       // `bun test --preload ./scripts/term/test-preload.ts`: --preload is bun's, and what follows is not the preload's.
-      if (name === 'test-preload.ts') continue;
-      for (const f of flags) if (!hasFlag(src, f)) add('flag', `scripts/term/${name} has no --${f}`);
+      if (name === 'term/test-preload.ts') continue;
+      for (const f of flags) if (!hasFlag(src, f)) add('flag', `scripts/${name} has no --${f}`);
     }
 
     // Error codes.

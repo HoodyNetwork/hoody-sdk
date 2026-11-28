@@ -1,13 +1,13 @@
-// The language in This browser: the same list as the account menu's Language row (kit LanguageMenu). The Hub is in
-// English; the other languages show as coming soon, and nothing is kept or sent.
-import { HUB_LOCALE, LanguageMenu, SettingRow, useStrings } from '@kit';
+// The language in This browser: the same list as the top bar's language button (kit LanguageMenu). The choice is
+// kept on this device and the page reloads in it; nothing is sent.
+import { LanguageMenu, SettingRow, chooseLanguage, languageChangeReloads, useStrings } from '@kit';
 import strings from '../strings.en.json';
 
 export function LanguageRow() {
   const t = useStrings(strings);
   return (
-    <SettingRow label={t('lang.label')} help={t('lang.help')}>
-      <LanguageMenu available={[HUB_LOCALE]} current={HUB_LOCALE} />
+    <SettingRow label={t('lang.label')} help={t(languageChangeReloads() ? 'lang.helpReloads' : 'lang.help')}>
+      <LanguageMenu onChange={chooseLanguage} />
     </SettingRow>
   );
 }

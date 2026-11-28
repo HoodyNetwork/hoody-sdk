@@ -4,6 +4,7 @@
 import { useFilesChange, type ChangeIdentity, type Verdict } from './data';
 import { displayName, parentOf } from './logic';
 import { WALK_MAX_ENTRIES, WALK_MAX_FOLDERS, type Walk } from './tree';
+import { hubLocale } from '@kit/pure';
 
 export type TransferKind = 'copy' | 'move';
 export type Result = { kind: 'done' | 'pending' | 'failed' | 'not_sent' | 'stale'; code?: string; skipped?: Skipped } | null;
@@ -43,7 +44,7 @@ export function partWords(t: (k: 'held.copyPart' | 'held.copyPartOne', v: Record
 export function walkRefusal(t: (k: `walk.${'failed' | 'big' | 'deep' | 'names' | 'unreadable'}`, v: Record<string, string>) => string, w: Walk, name: string): string | null {
   if (w.state === 'failed') return t('walk.failed', { name });
   if (w.state !== 'refused') return null;
-  return t(`walk.${w.why}`, { name, entries: WALK_MAX_ENTRIES.toLocaleString('en-US'), folders: String(WALK_MAX_FOLDERS) });
+  return t(`walk.${w.why}`, { name, entries: WALK_MAX_ENTRIES.toLocaleString(hubLocale()), folders: String(WALK_MAX_FOLDERS) });
 }
 
 /** A held copy/move's Check again (reads only), for the held-changes band: it cannot send. */

@@ -34,7 +34,7 @@ afterEach(() => { restoreStorage(); offPending(); noLocks(); setOtpPrompt(null);
 const FAM = 'f00df00df00df00df00df00d';
 const PLAN = { id: 'v1', family_id: FAM, price_cents_per_month: 900, hold_days: 7, text: { title: 'Starter' } };
 const PLANS = [PLAN, { id: 'v2', family_id: 'f00df00df00df00df00df00e', price_cents_per_month: 1900, hold_days: 7, text: { title: 'Pro' } }];
-// The route's own answers (subserver-subscription.routes.ts accepted(): operation, subscription, replayed): a buy
+// The route's own answers (the subscription route's documented 2xx: operation, subscription, replayed): a buy
 // admits a 'purchase' of the plan sent, a pay a 'resume' (no target plan).
 const DONE = { operation: { id: 'op1', subscription_id: 'x1', kind: 'purchase', target_plan_id: 'v1', result: null }, subscription: { id: 'x1', state: 'provisioning' }, replayed: false };
 const PAID = { ...DONE, operation: { ...DONE.operation, kind: 'resume', target_plan_id: null }, subscription: { id: 'x1', state: 'active' } };
@@ -107,7 +107,7 @@ describe('realm hosts per family: what each flow sends where', () => {
   function shopAt(selected: string) {
     return shop({ selected, fetch: (c) => {
       const p = path(c);
-      if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+      if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
       if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
       if (p.startsWith('/subserver-plans') || p.startsWith('/meta/subserver-plans')) return { status: 200, body: envelope({ requested_locale: 'en', plans: [PLAN] }) };
       if (p === '/subserver-subscriptions/x1') return { status: 200, body: envelope({ id: 'x1', state: 'active' }) };
@@ -160,7 +160,7 @@ describe('realm hosts per family: what each flow sends where', () => {
   it('a realm switch while the purchase POST is out: outcome unknown, the key kept, never a refusal', async () => {
     const s: Shop = shop({ selected: R1, fetch: (c) => {
       const p = path(c);
-      if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+      if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
       if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
       s.bump();
       return { status: 201, body: envelope(DONE) };
@@ -332,6 +332,15 @@ describe('parity: Top up (card checkout / crypto invoice): the checkout URL is f
     const ctx = s.ctx();
     expect((await lo(topup(shownOwner(ctx), ctx, card, '500', 'k'))).code).toBe('OUT_OF_RANGE');
     expect(calls.length).toBe(0);
+  });
+  it('sub-cent bounds (5.004, 5.504): the send checks the same whole-cent interval as the form ($5.01 to $5.50)', async () => {
+    const m = { ...card, min: 5.004, max: 5.504 };
+    const s = shop({ fetch: () => ({ status: 201, body: envelope({ checkout_url: 'https://checkout.stripe.com/c/1' }) }) });
+    const ctx = s.ctx();
+    for (const a of ['5.00', '5.51']) expect((await lo(topup(shownOwner(ctx), ctx, m, a, 'k'))).code).toBe('OUT_OF_RANGE');
+    expect(calls.length).toBe(0);
+    for (const a of ['5.01', '5.50']) expect(await topup(shownOwner(ctx), ctx, m, a, 'k')).toEqual({ url: 'https://checkout.stripe.com/c/1' });
+    expect(calls.map((c) => (c.body as { amount: string }).amount)).toEqual(['5.01', '5.50']);
   });
 });
 
@@ -524,7 +533,7 @@ function buyShop(onPost: (c: Call, n: number) => Reply | Promise<Reply>, o: Para
   let n = 0;
   return shop({ ...o, fetch: (c) => {
     const p = path(c);
-    if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+    if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
     if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
     if (c.method === 'POST') return onPost(c, ++n);
     return { status: 404, body: {} };
@@ -572,7 +581,7 @@ describe('parity: Get a paid subserver (buy intent, plan, quote, Confirm)', () =
   it('/users/auth/me names another user: nothing sent (account changed)', async () => {
     shop({ fetch: (c) => {
       const p = path(c);
-      if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+      if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
       if (p === '/users/auth/me') return { status: 200, body: envelope({ id: UB }) };
       return envOk(DONE);
     } });
@@ -596,7 +605,7 @@ describe('parity: Get a paid subserver (buy intent, plan, quote, Confirm)', () =
     let n = 0;
     shop({ fetch: (c) => {
       const p = path(c);
-      if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ charge_cents: charge, price_cents_per_month: charge }) };
+      if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: charge, price_cents_per_month: charge, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: charge, savings_cents: 0, effective_cents_per_month: charge }) };
       if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
       return ++n === 1 ? { status: 500, body: { error: 'X' } } : envOk(DONE);
     } });
@@ -686,7 +695,7 @@ describe('parity: Get a paid subserver (buy intent, plan, quote, Confirm)', () =
         const p = path(c);
         // The refresh limiter's 429: the token was not spent, and shared.js does not send it again at once.
         if (p === '/users/auth/refresh') return { status: 429, body: { statusCode: 429, error: 'RATE_LIMITED', message: 'slow down' } };
-        if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+        if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
         if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
         return envOk(DONE);
       },
@@ -838,7 +847,7 @@ describe('createAttempt key store: same key until definitive, read back after wr
   it('the entries of buy and pay for the same user live side by side; a definitive answer removes only its own', async () => {
     shop({ fetch: (c) => {
       const p = path(c);
-      if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+      if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
       if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
       return path(c) === '/subserver-subscriptions' ? { status: 500, body: {} } : envOk(accepted(c));
     } });
@@ -876,7 +885,7 @@ describe('createAttempt key store: same key until definitive, read back after wr
   });
   it('a quote without a numeric charge is BAD_QUOTE, and a changed charge is a new intent (new key) when nothing is retained', async () => {
     let charge: unknown = -1;
-    shop({ fetch: (c) => (path(c).startsWith('/subserver-subscriptions/quote') ? { status: 200, body: envelope({ charge_cents: charge, price_cents_per_month: 900 }) } : undefined) });
+    shop({ fetch: (c) => (path(c).startsWith('/subserver-subscriptions/quote') ? { status: 200, body: envelope({ action: 'purchase', charge_cents: charge, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: charge, savings_cents: 0, effective_cents_per_month: charge }) } : undefined) });
     const a = createAttempt('buy', { plan: PLAN });
     await expect(a.quote()).rejects.toMatchObject({ code: 'BAD_QUOTE' });
     charge = 900;
@@ -911,7 +920,7 @@ describe('bounded buy / pay: the op deadline covers the identity check, claim, t
     let n = 0;
     const s = shop({ ...o, fetch: (c) => {
       const p = path(c);
-      if (p.includes('/quote')) return on.quote ? on.quote() : { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+      if (p.includes('/quote')) return on.quote ? on.quote() : { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
       if (p === '/users/auth/me') return on.me ? on.me(c) : { status: 200, body: envelope({ id: uidOf(c) }) };
       if (c.method === 'POST') return on.post ? on.post(c, ++n) : { status: 201, body: envelope(accepted(c)) };
       return { status: 404, body: {} };
@@ -985,7 +994,7 @@ describe('bounded buy / pay: the op deadline covers the identity check, claim, t
   });
   it('a stalled quote rejects at its bound; its late answer sets no charge', async () => {
     let stall = true;
-    money({ quote: () => (stall ? { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }), delayMs: 100 } : { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) }) });
+    money({ quote: () => (stall ? { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }), delayMs: 100 } : { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) }) });
     Object.assign(bounds, { read: 1000, slack: -970 }); // the whole-read bound (30 ms) fires before the request's own timeout
     const a = createAttempt('buy', { plan: PLAN });
     const e = await a.quote().catch((x: unknown) => x);
@@ -1029,7 +1038,7 @@ describe('the pending-store lock and the cleanup', () => {
     let n = 0;
     const s = shop({ ...o, fetch: (c) => {
       const p = path(c);
-      if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+      if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
       if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
       if (c.method === 'POST') return post(c, ++n);
       return { status: 404, body: {} };
@@ -1127,7 +1136,7 @@ describe('parity: the buy / Pay now top-up continuation (legacy writeResume / wr
   const tabFor = (o: Parameters<typeof shop>[0] = {}) => shop({ ...o, fetch: (c) => {
     const p = path(c);
     if (p.startsWith('/meta/subserver-plans')) return { status: 200, body: envelope({ requested_locale: 'en', plans: [PLAN] }) };
-    if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900 }) };
+    if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900 }) };
     if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
     if (c.method === 'POST') return { status: 201, body: envelope(accepted(c)) };
     return { status: 404, body: {} };
@@ -1198,7 +1207,7 @@ describe('upgrade: the wire', () => {
     let n = 0;
     const s = shop({ ...o, fetch: (c) => {
       const p = path(c);
-      if (p.includes('/quote')) return { status: 200, body: envelope({ charge_cents: 450, price_cents_per_month: 1900, paid_through: '2026-11-01T00:00:00Z' }) };
+      if (p.includes('/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 450, price_cents_per_month: 1900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 450, savings_cents: 0, effective_cents_per_month: 450, paid_through: '2026-11-01T00:00:00Z' }) };
       if (p === '/users/auth/me') return on.me ? on.me(c) : { status: 200, body: envelope({ id: uidOf(c) }) };
       if (c.method === 'POST') return on.post ? on.post(c, ++n) : { status: 202, body: envelope(UDONE()) };
       return { status: 404, body: {} };
@@ -1236,7 +1245,7 @@ describe('upgrade: the wire', () => {
   });
   it('ids are path-encoded and the route table takes only these two shapes', () => {
     const declared = Object.values(commerceRoutes) as unknown as Array<{ method: string; path: string; query?: string[]; body?: string[] }>;
-    expect(declared.find((r) => r.method === 'GET' && r.path === '/subserver-subscriptions/:id/quote' && (r.query || []).join() === 'action,plan_id')).toBeTruthy();
+    expect(declared.find((r) => r.method === 'GET' && r.path === '/subserver-subscriptions/:id/quote' && (r.query || []).join() === 'action,plan_id,term_months')).toBeTruthy();
     expect(declared.find((r) => r.method === 'POST' && r.path === '/subserver-subscriptions/:id/upgrade')).toBeTruthy();
     expect(declared.find((r) => r.method === 'PUT' && r.path === '/subserver-subscriptions/:id/upgrade')).toBeUndefined();
     expect(declared.find((r) => r.method === 'POST' && r.path === '/subserver-subscriptions/:id/downgrade')).toBeUndefined();

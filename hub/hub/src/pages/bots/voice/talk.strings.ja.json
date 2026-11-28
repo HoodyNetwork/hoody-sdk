@@ -1,0 +1,15 @@
+{
+  "note.maySent": "送信された可能性があります。会話を確認してください。",
+  "note.notConfirmed": "この音声メッセージを確認できませんでした。",
+  "note.someSpeech": "音声の一部が送信された可能性があります。",
+  "note.damaged": "音声の一部が失われました。",
+  "note.unsure": "音声が最後まで聞こえたか確認できません。",
+  "note.suspended": "ブラウザーが音声を一時停止しました。「押して話す」を押すと音声がオンになります。",
+  "note.announced": "通知済み：タスク「{{task}}」が対応待ちです。",
+  "note.announcedBare": "通知済み：対応待ちのタスクがあります。",
+  "stop.stopped": "回答を停止しました。",
+  "stop.alreadyFinished": "回答はすでに終了していました。",
+  "stop.mayNotHaveStopped": "停止していない可能性があります。会話を確認してください。",
+  "stage.stt": "聞き取り中",
+  "stage.tts": "読み上げ中"
+}

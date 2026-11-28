@@ -184,6 +184,7 @@
   "acc.p.heldWait": "You stopped tracking a step whose result wasn’t confirmed, so it may still go through. Nothing else is sent until the rules show a change made after that step was sent.",
   "acc.p.removeMyIp": "After it is removed, connections from the address Only my IP named still get in: an earlier add stopped before that address was removed.",
   "acc.p.removeIps": "After it is removed, connections from the addresses Only these IPs named still get in: an earlier add stopped before those addresses were removed.",
+  "acc.p.noPage": "The Agent has no page to link to, so a key link needs another program too. Pick one, or add a person instead.",
   "acc.p.noAddress": "None of these programs has an address yet, so there's no link to give. Add a person instead, or try again once the computer has an address.",
   "acc.change": "Tell the Agent what you want",
   "acc.changeHelp": "Example: only my office IP can open the terminal. The Agent gets your request and these rules, without passwords or keys. It asks you to approve each change. It can't add passwords or key links: use Only people or keys I pick for those.",

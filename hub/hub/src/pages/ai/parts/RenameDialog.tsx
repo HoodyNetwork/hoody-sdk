@@ -1,5 +1,5 @@
 // RenameDialog: "Rename" for one chat, shared by the open chat's menu (ConvMenu) and a chat list row (RowChat).
-// Rename (C9): sent once. The agent's answer carries the stored title, which the caller hears, never the typed text; an answer
+// Rename: sent once. The agent's answer carries the stored title, which the caller hears, never the typed text; an answer
 // without one stays unknown. A lost answer is "may have gone through": the attempt is a record keyed by its chat and computer
 // (renameAttempts.ts) that outlives the dialog and the menu; reopening restores it locked, and only Check again can settle it,
 // by reading the CAPTURED chat through the Api that sent it (each Check again is bound to its own attempt object, so an older

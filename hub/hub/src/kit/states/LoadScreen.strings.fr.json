@@ -1,0 +1,22 @@
+{
+  "progress": "Étape {{now}} sur {{total}}",
+  "partial": "{{done}} sur {{total}} terminées",
+  "ready": "Prêt",
+  "stuck": "Action requise",
+  "count": "{{done}}/{{total}}",
+  "state.done": "terminé",
+  "state.now": "en cours",
+  "state.next": "non démarré",
+  "state.stuck": "action requise",
+  "cards.role": "carrousel",
+  "cards.slide": "carte",
+  "cards.place": "{{n}} sur {{total}}",
+  "cards.controls": "Commandes du carrousel",
+  "cards.prev": "Carte précédente",
+  "cards.next": "Carte suivante",
+  "cards.pause": "Mettre en pause",
+  "cards.play": "Lancer le défilement",
+  "cards.atStart": "C’est la première carte.",
+  "cards.atEnd": "C’est la dernière étape.",
+  "cards.stopped": "Le défilement s’arrête à la dernière étape."
+}

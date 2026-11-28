@@ -11,7 +11,7 @@
 //     pattern/format, the refused names (forced, excluded, non-UI, dead), const and flags, required params, path
 //     encoders, index bounds and the 63-character host label limit. Query order: const, flags, typed params in the
 //     view's order, then passthrough in caller order.
-//   - Nothing here adds a credential. An agent tile's sign-in token is added by the live frame only, never kept.
+//   - Nothing here adds a credential.
 //   - One Board-only step, off unless asked: ctx.hostSegment (core's hostSegment, passed by the Board's tileUrl) names
 //     the protocol part of the host label. Core names a terminal whose long label would pass 63 characters `t`, the
 //     containers proxy's short alias (`<project>-<computer>-t-<N>`). Without it the result is the SDK's, which
@@ -240,7 +240,7 @@ function build(cat: Catalog, kit: string, target: EmbedTarget, opts: EmbedOption
   if (!DNS_LABEL.test(server)) fail('TARGET_INVALID', 'server_name');
   const domain = computersDomain;
   if (typeof domain !== 'string' || domain === '' || !domain.split('.').every((l) => DNS_LABEL.test(l)) || /^(?:\d+|0x[0-9a-f]*)$/i.test(domain.split('.').pop() as string)) {
-    fail('TARGET_INVALID', 'computersDomain'); // the SDK's refusal field name (vectors.json), renamed with the computer rename
+    fail('TARGET_INVALID', 'computersDomain'); // the SDK's refusal field name (vectors.json)
   }
   let segment = svc.segmentAtDefault !== undefined && index === 1 ? svc.segmentAtDefault : svc.segment.replace('{index}', String(index));
   const numbered = /^([a-z]+)-\{index\}$/.exec(svc.segment);

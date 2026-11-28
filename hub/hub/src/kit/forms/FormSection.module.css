@@ -59,9 +59,10 @@
    footer, on the surface's own fill (a Drawer body publishes --form-surface; a Dialog is --hx-raised), so the fields
    scroll under it and no row is ever half shown at the footer's edge. A phone has no room to give up, and a form on
    the page has no scroll box of its own: there it is the plain last section and scrolls with the form. */
+/* stylelint-disable selector-attribute-quotes -- FormSection.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 @media (width >= 600px) {
-  [role="dialog"] .summary,
-  [role="dialog"] .summary:not(:first-child) {
+  [role=dialog] .summary,
+  [role=dialog] .summary:not(:first-child) {
     position: sticky;
     z-index: var(--z-raised);
     inset-block-end: 0;
@@ -72,7 +73,7 @@
   /* While fields sit under the summary they fade out above its rule (the surface's fill to clear, over less than the
      section gap), so the summary reads as the form's pinned end and a line of help never ends on the rule. At rest
      the fade lies in the empty section gap, on the same fill, and shows nothing. */
-  [role="dialog"] .summary::before {
+  [role=dialog] .summary::before {
     position: absolute;
     inset-inline: 0;
     inset-block-end: 100%;

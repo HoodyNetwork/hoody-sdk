@@ -10,31 +10,31 @@
 On atlas ▾             │  ›   Web addres┃                                                                             █
  Programs              │      Web addres┃  ✓  What to connect                                                         █
  Schedules             │      Inside thi┃                                                                             █
- Scripts               │                ┃     What to connect                                                         █
- Logs                  │  ▾ Session 9b1d┃     ┌─────────────────────────────────┐ ┌─────────────────────────────────┐ █
-▌Tunnels               │      Inside thi┃     │ (•) Put a laptop app online     │ │ ( ) Bring a laptop service into │ █
- Notes                 │      Inside thi┃     │     Web pages and WebSockets,   │ │     this computer               │ █
- AI                    │                ┃     │     at a web address.           │ │     Any TCP service, such as a  │ █
- VMs                   │  ▾ Reconnecting┃     │                                 │ │     database.                   │ █
-                       │      Web addres┃     └─────────────────────────────────┘ └─────────────────────────────────┘ █
-Account                │                ┃     ▾ Which one should I pick?                                              █
- Plans & Billing       │                ┃       Public addresses carry web traffic only: web pages and                █
- Referrals             │                ┃       WebSockets. Bring a service in for other TCP, like a database:        █
- Keys and tokens       │                ┃       only this computer reaches it.                                        █
- API                   │                ┃       Both ways, compared                                                   █
- Notifications      26 │                ┃                                                                             █
- Account               │                ┃  ✓  On the laptop                                                           █
-                       │                ┃
- + Rent servers        │                ┃     Host                          Port
- Guide                 │                ┃     │ __________________________  │ 3000
- Support               │                ┃     Leave empty for this laptop.
-                       │  Questions     ┃
-                       │  ▸ What is a tu┃     ▸ Advanced  A fixed port, or a computer that asks for a password
-                       │  ▸ Should I put┃
-                       │  ▸ Which port o┃  3  ┌──────────────────────────────────────────────────────────────────────┐
-                       │  ▸ Which ports ┃     │ Run it on the laptop                                                 │
-                       │  ▸ When do I ti┃     │ Paste these in a terminal on the laptop.                             │
-                       │  ▸ Why did my t┃     │                                                                      │
-                       │  ▸ Why doesn't ┃     │ ‹ Command line ›  SDK                                                │
+ Scripts               │                ┃     ┌─────────────────────────────────┐ ┌─────────────────────────────────┐ █
+ Logs                  │  ▾ Session 9b1d┃     │ (•) Put a laptop app online     │ │ ( ) Bring a laptop service into │ █
+▌Tunnels               │      Inside thi┃     │     Web pages and WebSockets,   │ │     this computer               │ █
+ Notes                 │      Inside thi┃     │     at a web address.           │ │     Any TCP service, such as a  │ █
+ AI                    │                ┃     │                                 │ │     database.                   │ █
+ VMs                   │  ▾ Reconnecting┃     └─────────────────────────────────┘ └─────────────────────────────────┘ █
+                       │      Web addres┃     ▾ Which one should I pick?                                              █
+Account                │                ┃       Public addresses carry web traffic only: web pages and                █
+ Plans & Billing       │                ┃       WebSockets. Bring a service in for other TCP, like a database:        █
+ Referrals             │                ┃       only this computer reaches it.                                        █
+ Keys and tokens       │                ┃       Both ways, compared                                                   █
+ API                   │                ┃                                                                             █
+ Notifications      26 │                ┃  ✓  On the laptop                                                           █
+ Account               │                ┃                                                                             █
+                       │                ┃     Host                          Port
+ + Rent servers        │                ┃     │ __________________________  │ 3000
+ Guide                 │                ┃     Leave empty for this laptop.
+ Support               │                ┃
+                       │  Questions     ┃     ▸ Advanced  A fixed port, or a computer that asks for a password
+                       │  ▸ What is a tu┃
+                       │  ▸ Should I put┃  3  ┌──────────────────────────────────────────────────────────────────────┐
+                       │  ▸ Which port o┃     │ Run it on the laptop                                                 │
+                       │  ▸ Which ports ┃     │ Paste these in a terminal on the laptop.                             │
+                       │  ▸ When do I ti┃     │                                                                      │
+                       │  ▸ Why did my t┃     │ ‹ Command line ›  SDK                                                │
+                       │  ▸ Why doesn't ┃     │                                                                      │
                        │  ▸ What does "R┃ ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands┃                                                                       [Close]

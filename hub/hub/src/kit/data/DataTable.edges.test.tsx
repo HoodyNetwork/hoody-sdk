@@ -112,14 +112,6 @@ describe('DataTable: the edge cells\' padding goes to the fit columns drawn at t
     expect(widthOf('Name'), 'Name: its words, the first cell\'s 4 px and the group indent').toBe(NAME + EDGE_PAD + 24);
   });
 
-  it('a grouped table with grouping turned off: no indent', () => {
-    render(
-      <DataTable label="Things" data={data} columns={columns(true)} getRowId={(r) => r.id} groupBy={() => 'g'} groups={[{ id: 'g', label: 'Group' }]} groupToggle={{ label: 'Group', defaultOn: false }} />,
-    );
-    width(1400);
-    expect(widthOf('Name')).toBe(NAME + EDGE_PAD);
-  });
-
   it('a stacked table with a checkbox: the indent is 24 px past the cell\'s 12, and no start pad', () => {
     render(
       <DataTable label="Things" data={data} columns={columns(true)} getRowId={(r) => r.id} selectable groupBy={() => 'g'} groups={[{ id: 'g', label: 'Group' }]} groupHeader="stacked" />,

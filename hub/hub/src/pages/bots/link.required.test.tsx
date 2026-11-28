@@ -1,4 +1,4 @@
-// Vitest (forms-bots): the link drawers name what keeps their button off, and the API's refusal of a name.
+// Vitest: the link drawers name what keeps their button off, and the API's refusal of a name.
 //   - Give it a link with no offer (its read is on its way, or failed): the band says why Create link is off (before: off
 //     with no word);
 //   - a name the API refuses (409 BOT_LABEL_TAKEN / BOT_LABEL_RESERVED): said in the banner and at the field, until the
@@ -128,7 +128,7 @@ describe('New key on a link that already has keys', () => {
       minted.push(v);
       return { outcome: 'failed' as const };
     };
-    await show(<KeyDrawer open onClose={() => undefined} editing={null} mint={change(mint)} edit={change(async () => ({ outcome: 'done' }))} taken={['default']} />);
+    await show(<KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} mint={change(mint)} edit={change(async () => ({ outcome: 'done' }))} taken={['default']} />);
     expect(nameBox().value).toBe('key-2');
     expect(nameBox()).not.toBeInvalid();
     expect(makeKey()).not.toBeDisabled();
@@ -143,7 +143,7 @@ describe('New key on a link that already has keys', () => {
       minted.push(v);
       return { outcome: 'failed' as const };
     };
-    await show(<KeyDrawer open onClose={() => undefined} editing={null} mint={change(mint)} edit={change(async () => ({ outcome: 'done' }))} taken={['default', 'ci']} />);
+    await show(<KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} mint={change(mint)} edit={change(async () => ({ outcome: 'done' }))} taken={['default', 'ci']} />);
     fireEvent.change(nameBox(), { target: { value: 'Default' } });
     expect(nameBox()).toBeInvalid();
     expect(screen.getByText(strings['keyForm.nameTaken'])).toBeVisible();
@@ -155,7 +155,7 @@ describe('New key on a link that already has keys', () => {
   });
 
   it('control: with no other key the form starts on "default", as before', async () => {
-    await show(<KeyDrawer open onClose={() => undefined} editing={null} mint={change(async () => ({ outcome: 'done' }))} edit={change(async () => ({ outcome: 'done' }))} />);
+    await show(<KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} mint={change(async () => ({ outcome: 'done' }))} edit={change(async () => ({ outcome: 'done' }))} />);
     expect(nameBox().value).toBe('default');
     expect(makeKey()).not.toBeDisabled();
   });
@@ -163,7 +163,7 @@ describe('New key on a link that already has keys', () => {
 
 describe('Edit key', () => {
   it("keeps its own name, and another key's name is taken", async () => {
-    await show(<KeyDrawer open onClose={() => undefined} editing={stored} mint={change(async () => ({ outcome: 'done' }))} edit={change(async () => ({ outcome: 'done' }))} taken={['default']} />);
+    await show(<KeyDrawer open linkId="L1" onClose={() => undefined} editing={stored} mint={change(async () => ({ outcome: 'done' }))} edit={change(async () => ({ outcome: 'done' }))} taken={['default']} />);
     expect(nameBox().value).toBe('ci');
     expect(nameBox()).not.toBeInvalid();
     fireEvent.change(nameBox(), { target: { value: 'default' } });
@@ -172,7 +172,7 @@ describe('Edit key', () => {
   });
 
   it('a save refused with 409 BOT_KEY_NAME_TAKEN says the name is taken', async () => {
-    await show(<KeyDrawer open onClose={() => undefined} editing={stored} mint={change(async () => ({ outcome: 'done' }))} edit={change(async () => ({ outcome: 'failed' }), 'failed', 'BOT_KEY_NAME_TAKEN')} taken={[]} />);
+    await show(<KeyDrawer open linkId="L1" onClose={() => undefined} editing={stored} mint={change(async () => ({ outcome: 'done' }))} edit={change(async () => ({ outcome: 'failed' }), 'failed', 'BOT_KEY_NAME_TAKEN')} taken={[]} />);
     expect(screen.getByText(strings['keyForm.editFailed'])).toBeVisible();
     expect(screen.getByText(strings['keyForm.nameTaken'])).toBeVisible();
   });

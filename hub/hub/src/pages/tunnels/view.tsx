@@ -14,7 +14,7 @@ import {
   EmptyState,
   ErrorState,
   FaqLink,
-  LOCALE,
+  byLocale,
   ListDetailPage,
   NoAccessState,
   PageFrame,
@@ -41,7 +41,7 @@ import { links as keysLinks } from '../keys/links';
 import { links as logsLinks } from '../logs/links';
 import { firstSeen, useComputer, useTunnels } from './data';
 import { useDisconnect, type SessionDisconnect } from './disconnect';
-import { RECONNECTING, failOf, hostPort, joinRows, maskIp, portOf, shortSession, type DisconnectState, type Joined, type TunnelRow } from './logic';
+import { RECONNECTING, failOf, hostPort, joinRows, maskIp, portOf, shortSession, stillListed, type DisconnectState, type Joined, type TunnelRow } from './logic';
 import { pageFaq } from './faq';
 import { Detail } from './parts/Detail';
 import { Setup } from './parts/Setup';
@@ -52,8 +52,8 @@ import strings from './strings.en.json';
 const col = createColumnHelper<TunnelRow>();
 /** A place on another page: inside this Hub its exact place, else the page itself. */
 const follow = (link: PageLink, path: string, go: (to: string) => void) => (link.kind === 'hub' ? go(path) : followPageLink(link, go));
-const clockFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
-export const clock = (ms: number): string => clockFmt.format(new Date(ms));
+const clockFmt = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }));
+export const clock = (ms: number): string => clockFmt().format(new Date(ms));
 /** The list pane width under which a session row names the session only (its full label would wrap in the kit's
  *  one-line group row): a phone, or a desktop narrowed by the sidebar, the inspector or the Ask dock. */
 export const GROUP_LABEL_MIN = 640;
@@ -100,10 +100,15 @@ export default function TunnelsPage() {
   // computer it was asked on (another computer shown closes it), and for Disconnect again the hold it frees.
   const disc = useDisconnect({ computer: cid, target, snap: running ? snap : null, refresh: r.refresh });
   const [ask, setAsk] = useState<{ computer: string; id: string; hold?: string } | null>(null);
+  // The program stopping closes it too, and so does a snapshot that does not positively list the session (a restart,
+  // it closed elsewhere, or a list cut at its bound that cannot tell): there is nothing known to disconnect. One being
+  // sent keeps the dialog for its answer.
+  const askable = (a: { id: string }): boolean => running && !!snap && stillListed(a.id, snap.tunnels, snap.bindings) === true;
   useEffect(() => {
-    setAsk((a) => (a && a.computer !== cid ? null : a));
-  }, [cid]);
-  const asked = ask && ask.computer === cid ? ask : null;
+    setAsk((a) => (a && (a.computer !== cid || (!askable(a) && disc.of(a.id).state !== 'sending')) ? null : a));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- disc is read at the change, not a reason to run again
+  }, [cid, running, snap]);
+  const asked = ask && ask.computer === cid && (askable(ask) || disc.of(ask.id).state === 'sending') ? ask : null;
   const joined: Joined | undefined = useMemo(() => (running && snap ? joinRows(snap.tunnels, snap.sessions, snap.bindings.list) : undefined), [running, snap]);
   const readError = r.tunnels.error ?? r.sessions.error ?? r.bindings.error ?? null;
   const fail = readError ? failOf(readError) : null;
@@ -316,6 +321,9 @@ export default function TunnelsPage() {
             // request is out (a held Enter repeats before the dialog draws busy) sends nothing and keeps the dialog open
             // for its answer.
             if (disc.of(a.id).state === 'sending') return;
+            // Checked again at the press: the program stopped since, or the current snapshot no longer lists the session,
+            // sends nothing.
+            if (!askable(a)) return setAsk(null);
             const sent = a.hold ? disc.again(a.id, a.hold, a.computer) : disc.disconnect(a.id, a.computer);
             void sent.then(() => setAsk((x) => (x === a ? null : x)));
           }}
@@ -356,7 +364,7 @@ export default function TunnelsPage() {
   if (r.overview.data === 'none') {
     // No Connect here (Setup needs the program): what it needs, the way to the computer's programs, and the question.
     const openPrograms = computersLink && handle ? () => follow(computersLink, computersLinks.programs(handle), go) : undefined;
-    const noneBody = [t('st.none'), t('st.none.alt', { name: c.name })].join(' ');
+    const noneBody = [t('st.none'), t('st.none.alt', { name: shownName })].join(' ');
     return frame(
       <EmptyState
         icon="hoody-services"

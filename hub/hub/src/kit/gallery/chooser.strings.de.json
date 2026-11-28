@@ -1,0 +1,19 @@
+{
+  "tab": "Modelleinrichtung",
+  "title": "Modellauswahl mit Einrichtung",
+  "desc": "Pro Seite siehst du einen Status. Wähle ihn aus oder öffne ihn mit ?tab=chooser&ch=<state>. Der Beispielcomputer liefert fiktive Antworten. Es wird nichts gesendet.",
+  "states": "Status",
+  "frame": "Beispiel für eine Modellauswahl mit Einrichtung",
+  "chosen": "Ausgewählt: {{what}}",
+  "chosen.none": "Noch nichts ausgewählt",
+  "chosen.inherit": "Agentenstandard",
+  "ch.key": "API-Schlüssel",
+  "ch.chatgpt": "ChatGPT-Anmeldung",
+  "ch.openrouter": "OpenRouter-Anmeldung",
+  "ch.endpoint": "Endpunktschlüssel",
+  "ch.confirming": "Wird bestätigt",
+  "ch.unconfirmed": "Bestätigung fehlgeschlagen",
+  "ch.still": "Einrichtung weiterhin nötig",
+  "computer": "atlas",
+  "origin": "Beispielseite"
+}

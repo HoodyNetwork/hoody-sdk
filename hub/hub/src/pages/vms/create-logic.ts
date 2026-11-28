@@ -15,9 +15,8 @@
 //   - parseImages and parseTemplates read the two lists the form offers; an answer that is not the list is null.
 import { parseImages as parseStoreImages } from './images-logic';
 import { memoryUse, rowKind, VM_NAME, type Caps, type VmRow } from './logic';
+import { count, rec } from './wire';
 
-const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
-const count = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null);
 
 // ── the two lists the form offers ────────────────────────────────────────────────────
 
@@ -81,6 +80,8 @@ export interface CreateForm {
   readonly imagePath: string;
   readonly template: string;
   readonly copyOf: string;
+  /** The id of the VM picked to copy, captured at the pick: the copy is sent only while that name still holds it. */
+  readonly copyOfId: string | null;
   readonly filePath: string;
   /** Sizes; null: the system's own (sizeOf). */
   readonly memoryGib: number | null;
@@ -100,7 +101,7 @@ export interface CreateForm {
 }
 
 export const DEFAULT_FORM: CreateForm = {
-  name: '', system: 'linux', source: 'image', imageFrom: 'store', image: '', imagePath: '', template: '', copyOf: '', filePath: '',
+  name: '', system: 'linux', source: 'image', imageFrom: 'store', image: '', imagePath: '', template: '', copyOf: '', copyOfId: null, filePath: '',
   memoryGib: null, vcpus: null, diskGib: null, screen: true, autostart: false,
   firmware: null, secureBoot: null, tpm: null, bus: null, hostCpu: false, agent: true, console: true, share: false,
 };
@@ -193,7 +194,7 @@ export function memoryRoomMib(caps: Caps): number | null {
 // ── check and body ───────────────────────────────────────────────────────────────────
 
 export type FieldError =
-  | 'nameEmpty' | 'nameInvalid' | 'nameTaken' | 'systemGated' | 'imageNone' | 'imageNotReady' | 'imageNotBootable' | 'listUnread' | 'pathInvalid' | 'templateNone' | 'copyNone' | 'copyRunning'
+  | 'nameEmpty' | 'nameInvalid' | 'nameTaken' | 'systemGated' | 'imageNone' | 'imageNotReady' | 'imageNotBootable' | 'listUnread' | 'pathInvalid' | 'templateNone' | 'copyNone' | 'copyRunning' | 'copyReplaced'
   | 'memoryRange' | 'vcpusRange' | 'diskRange' | 'secureBootNeedsUefi' | 'notOnThisComputer';
 export type Field = 'name' | 'system' | 'image' | 'imagePath' | 'template' | 'copyOf' | 'filePath' | 'memory' | 'vcpus' | 'disk' | 'firmware' | 'secureBoot' | 'tpm' | 'share';
 
@@ -259,6 +260,8 @@ export function check(form: CreateForm, ctx: CheckContext): CheckResult {
       const row = (ctx.rows ?? []).find((x) => x.name === form.copyOf);
       if (!row) errors.copyOf = 'copyNone';
       else if (rowKind(row) !== 'stopped') errors.copyOf = 'copyRunning';
+      // The copy goes by name: another VM under the picked name (replaced since the pick) is never copied.
+      else if (row.vmId === null || row.vmId !== form.copyOfId) errors.copyOf = 'copyReplaced';
       else source = { type: 'vm-disk', name: row.name };
       break;
     }

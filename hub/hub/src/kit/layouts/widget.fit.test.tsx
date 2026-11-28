@@ -25,3 +25,20 @@ describe('Widget fit', () => {
     expect(rule('.widgetFit')).toMatch(/min-height:\s*0;/);
   });
 });
+
+// `tall`: the page's one card shows all of its content (no cap, so no scroll inside it); every other card keeps the cap.
+describe('Widget tall', () => {
+  it('keeps the capped body without tall, and marks it with tall', () => {
+    render(<Widget>x</Widget>);
+    expect(body().className).not.toMatch(/widgetTall/);
+    document.body.innerHTML = '';
+    render(<Widget tall>x</Widget>);
+    expect(body().className).toMatch(/widgetTall/);
+  });
+
+  it('lifts the height cap, after the rule that sets it', () => {
+    expect(rule('.widgetBody')).toMatch(/max-height:\s*360px;/);
+    expect(rule('.widgetTall')).toMatch(/max-block-size:\s*none;/);
+    expect(css.indexOf('.widgetTall {')).toBeGreaterThan(css.indexOf('.widgetBody {'));
+  });
+});

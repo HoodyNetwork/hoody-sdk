@@ -511,3 +511,29 @@
     outline-offset: var(--bw-2);
   }
 }
+
+/* TextField appearance="line": a code written on a ticket. The label in quiet mono capitals; the input is the field
+   box's line variant (fieldBox.module.css .box.line: one rule under the text, no box, its states with the box's). */
+.line > .label {
+  color: var(--hx-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-ticket);
+  text-transform: var(--case-caps);
+}
+
+/* On a wide ticket a labelled line field puts its label before the input on its line; the notes stay under the input.
+   A field with no visible label, or with an action (its own wrapping row, .withAction), keeps the plain stack. */
+@container ticket (width >= 520px) {
+  .line:has(> .label):not(.withAction) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--sp-5);
+  }
+
+  .line:has(> .label):not(.withAction) > :not(.label, .control) {
+    grid-column: 2;
+  }
+}

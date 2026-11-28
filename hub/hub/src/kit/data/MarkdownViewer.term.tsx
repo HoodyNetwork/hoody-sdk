@@ -16,7 +16,7 @@ import { ErrorState, Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import { Facts } from './Display';
 import { CodeBlock, CopyButton } from './Ids';
-import { VIEWER_RENDER_MAX, VIEWER_SAVE_MAX, VIEWER_WITHHELD, viewerBytes, type ViewerView } from './MarkdownViewer.pure';
+import { VIEWER_RENDER_MAX, VIEWER_SAVE_MAX, VIEWER_WITHHELD, viewerBytes, viewerSaveName, type ViewerView } from './MarkdownViewer.pure';
 import strings from './MarkdownViewer.strings.en.json';
 
 export type { MarkdownViewerProps } from './MarkdownViewer';
@@ -43,7 +43,8 @@ export const MarkdownViewer: typeof Web.MarkdownViewer = ({ label, source, loadi
   }, [missing, label]);
   const text = loading || failed ? undefined : scrubSecrets(source ?? '');
   const name = scrubSecrets(label);
-  const file = scrubSecrets(fileName ?? label);
+  // The name the Download button says is the name saved: cut to the save cap with its extension kept.
+  const file = viewerSaveName(scrubSecrets(fileName ?? label));
   // A refusal belongs to the document it was for (the web's rule: state adjusted during render).
   const docKey = text === undefined ? undefined : `${fileName ?? label}\u0000${source ?? ''}`;
   const [shownFor, setShownFor] = useState(docKey);

@@ -1,7 +1,7 @@
 // The notes page's data. Live: the computer list goes through core (coreSource) and each computer's Notes through
 // coreApi (api() to its Notes program). Under the fixture transport (hub:dev, hub:shots, tests) the same hooks
 // answer from fixtures.ts. The rules are in logic.ts, the New note flow in flows.ts.
-import { computerState, containersRoute, coreSource, fixtureModeActive, pageFixtures, stringOrEmpty as str } from '@core';
+import { computerState, containersRoute, coreSource, fixtureModeActive, pageFixtures, stringOrEmpty as str, useComputersAll } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Api, NotesApi } from './api';
 import { coreApi } from './coreApi';
@@ -18,8 +18,7 @@ export function toComputers(raw: unknown): Computer[] {
   for (const r of rows.map(rec)) {
     const id = str(r.id);
     if (!id) continue;
-    const realms = Array.isArray(r.realm_ids) ? r.realm_ids.filter((x): x is string => typeof x === 'string') : [];
-    out.push({ id, projectId: str(r.project_id), name: str(r.name) || id, ...(str(r.server_name) ? { serverName: str(r.server_name) } : {}), state: computerState(r.status), ...(typeof r.color === 'string' ? { color: r.color } : {}), ...(realms.length ? { realms } : {}) });
+    out.push({ id, projectId: str(r.project_id), name: str(r.name) || id, ...(str(r.server_name) ? { serverName: str(r.server_name) } : {}), state: computerState(r.status), ...(typeof r.color === 'string' ? { color: r.color } : {}) });
   }
   return out;
 }
@@ -49,6 +48,39 @@ export function useComputers() {
   return source.useQuery<Computer[]>('computers');
 }
 
+/** The linked computer, as far as the list tells. `pending`: pages are still being read, so one not found yet is not known
+ *  to be missing. `failed` (with `error`): the search did not end in a complete list (a page failed or was unreadable, the
+ *  list went past the pages read, or it took several pages read at different moments), so a computer not found is unknown,
+ *  never missing; `retry` reads the pages again. Neither: the search was complete, and a computer not found is missing.
+ *  A computer found with `failed`: a page's last read failed, so that row may be the one kept from an earlier read (core
+ *  keeps the rows shown before): its state is not this read's, and the error with Try again says so. */
+export interface LinkedComputer {
+  computer: Computer | undefined;
+  pending: boolean;
+  failed: boolean;
+  error: unknown;
+  /** Reads the later pages again (Try again, and Refresh: a linked computer started since is then read too). */
+  retry(): void;
+}
+const NOT_COMPLETE = { kind: 'unavailable', status: 0, code: 'LIST_INCOMPLETE' };
+const noRetry = () => undefined;
+
+/** The computer a note link names (?sel=<computer id>~…), found in the list's first page, else by reading every page (core's
+ *  useComputersAll, read only then): the pages' own pagination says whether the list goes on, never the row count. */
+export function useLinkedComputer(id: string | undefined, first: readonly Computer[] | undefined): LinkedComputer {
+  const inFirst = id && first ? first.find((c) => c.id === id) : undefined;
+  const walk = !!id && !!first && !inFirst;
+  const all = useComputersAll({ enabled: walk });
+  const later = useMemo(() => (walk && id && all.rows ? toComputers(all.rows.filter((r) => r.id === id))[0] : undefined), [walk, id, all.rows]);
+  if (inFirst || !walk) return { computer: inFirst, pending: false, failed: false, error: undefined, retry: noRetry };
+  // Found, but a page's last read failed: core keeps the rows shown before, so the row may be an earlier read's.
+  if (later) return { computer: later, pending: false, failed: all.failed, error: all.failed ? all.error : undefined, retry: all.retry };
+  const pending = !all.failed && (all.loading || all.more);
+  // Missing only once one complete read of the list proves it: anything short of that is unknown.
+  const failed = !pending && !all.complete;
+  return { computer: undefined, pending, failed, error: failed ? (all.failed ? all.error : NOT_COMPLETE) : undefined, retry: all.retry };
+}
+
 export const useApi = (): NotesApi => useMemo(() => (fixtureModeActive() ? fixtureApiOf() : coreApi()), []);
 
 /** The computers whose Notes the page reads: the first MAX_COMPUTERS, in the list's order. */
@@ -59,27 +91,45 @@ export interface Notes {
   /** Read one computer's Notes again. */
   reload(c: Computer): void;
   reloadAll(): void;
+  /** Refresh: `next` is the computer list read again (undefined: that read failed). Every running computer of it is read
+   *  again, a computer that started since the last list included, once the page shows that list. */
+  refresh(next: Promise<readonly Computer[] | undefined>): Promise<void>;
 }
+
+/** What a Notes read of a computer depends on: its state, and where the read is sent (coreApi's targetOf). */
+const readKey = (c: Computer): string => `${c.id}:${c.state}:${c.projectId}:${c.serverName ?? ''}`;
+const keyOf = (list: readonly Computer[]): string => list.map(readKey).join(',');
 
 /** Each running computer's Notes, read once when the list arrives and again on request. */
 export function useNotes(shown: readonly Computer[], api: Api): Notes {
   const [loads, setLoads] = useState<Record<string, Loaded>>({});
   const gen = useRef(0);
+  // The newest read of each computer: an older read's answer that comes after a newer one (a refresh still out when a
+  // delete's or a create's read answered) is dropped, never shown over the newer list.
+  const newest = useRef(new Map<string, number>());
+  // The readKey of each computer's newest read: a computer whose key in the list differs from it is read again.
+  const readAs = useRef(new Map<string, string>());
   const set = useCallback((id: string, v: Loaded) => setLoads((p) => ({ ...p, [id]: v })), []);
   const run = useCallback(
     (c: Computer) => {
       const g = gen.current;
+      const n = (newest.current.get(c.id) ?? 0) + 1;
+      newest.current.set(c.id, n);
+      readAs.current.set(c.id, readKey(c));
       // A list already shown stays while it is read again: the open note and its frame stay with it. Only a computer
       // with no list yet (or one whose last read failed) shows as being read.
       setLoads((p) => (p[c.id]?.state === 'ok' ? p : { ...p, [c.id]: { state: 'loading' } }));
       void api.load(c).then((r) => {
-        if (g !== gen.current) return;
+        if (g !== gen.current || newest.current.get(c.id) !== n) return;
         set(c.id, r ?? { state: 'cantTell' });
       });
     },
     [api, set],
   );
-  const key = shown.map((c) => `${c.id}:${c.state}`).join(',');
+  const key = keyOf(shown);
+  // The set the effect below last took, and whether its next run reads every running computer (a Refresh asked for it).
+  const done = useRef<string | null>(null);
+  const wantAll = useRef(false);
   const latest = useRef(shown);
   latest.current = shown;
   const shownLoads = useRef(loads);
@@ -89,7 +139,8 @@ export function useNotes(shown: readonly Computer[], api: Api): Notes {
     g.current++;
     // Another set of computers (one started, stopped or joined): a list already shown stays, with the open note and its frame.
     // Only a running computer's shown list is kept; one with none, or whose read was still out (its answer is no longer this
-    // generation's) or failed, is read now.
+    // generation's) or failed, is read now, and so is one whose newest read has another readKey than the list's row
+    // (a linked computer past the first page, read from its cached row before its own page answered).
     const running = latest.current.filter((c) => c.state === 'running');
     const kept: Record<string, Loaded> = {};
     for (const c of running) {
@@ -97,7 +148,10 @@ export function useNotes(shown: readonly Computer[], api: Api): Notes {
       if (was?.state === 'ok') kept[c.id] = was;
     }
     setLoads(kept);
-    for (const c of running) if (!kept[c.id]) run(c);
+    done.current = key;
+    const all = wantAll.current;
+    wantAll.current = false;
+    for (const c of running) if (all || !kept[c.id] || readAs.current.get(c.id) !== readKey(c)) run(c);
     return () => {
       g.current++;
     };
@@ -106,5 +160,12 @@ export function useNotes(shown: readonly Computer[], api: Api): Notes {
   const reloadAll = useCallback(() => {
     for (const c of latest.current) if (c.state === 'running') run(c);
   }, [run]);
-  return { loads, reload, reloadAll };
+  const refresh = useCallback(async (next: Promise<readonly Computer[] | undefined>) => {
+    const list = await next;
+    // The same computers as the set read last (or the list read failed): read them all now. Another set: the effect
+    // that takes it reads every running computer of it (a read now would belong to the generation it ends).
+    if (!list || keyOf(list) === done.current) reloadAll();
+    else wantAll.current = true;
+  }, [reloadAll]);
+  return { loads, reload, reloadAll, refresh };
 }

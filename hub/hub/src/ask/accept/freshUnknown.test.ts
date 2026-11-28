@@ -1,4 +1,4 @@
-// Acceptance (C9): a page's text that owes a NEW conversation never makes it over a first message
+// Acceptance: a page's text that owes a NEW conversation never makes it over a first message
 // whose create answer was lost (an unknown row with no session of its own): that row and its Check live only in the dock, so a new
 // conversation would take them from view. The new conversation stays owed until the row is settled; Send says so; a start ends not sent.
 /* eslint-disable @typescript-eslint/no-explicit-any */

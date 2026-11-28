@@ -1,7 +1,7 @@
 // One skill's trust, on real core (fixture transport), through the Skills view. Trust is never folded into on/off: it
 // has its own button and a confirm naming the effect; nothing is sent before the confirm; a grant of an unchanged skill binds
 // the installed bytes (verify_unchanged); a skill that moved while the confirm was open sends nothing; a lost answer is "may
-// have gone through" with Check again (a read, never a second send) until a fresh list shows it (C9).
+// have gone through" with Check again (a read, never a second send) until a fresh list shows it.
 import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient, type FixtureRequest } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the view's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -225,7 +225,7 @@ describe('the confirm reviews what is sent', () => {
   });
 });
 
-describe('a lost answer (C9)', () => {
+describe('a lost answer', () => {
   it('lost after it applied: the fresh list proves it, it ends trusted, never failed, sent once', async () => {
     await open(`${USER}/deploy-check`, { lost: true });
     await userEvent.click(await grantBtn());

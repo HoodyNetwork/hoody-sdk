@@ -5,9 +5,9 @@
  ──────────────────────────────────────────────────────────────────────────────
  / Search opened apps   Filters                                       ↻ Refresh
 
- ✗ Opened apps: This didn't load
- Try again
-
+ ✗ Opened apps: No answer from the server. Check your connection, then try
+ again.
+ Try again  ▸ Details
 
 
 

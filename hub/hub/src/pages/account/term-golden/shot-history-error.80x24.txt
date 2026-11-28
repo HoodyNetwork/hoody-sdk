@@ -8,17 +8,17 @@
  │ Sign-ins over the last 180 days, newest first.                            │
  │ / Search              Filters                                   ↻ Refresh │
  │                                                                           │
- │ ✗ Security history: This didn't load                                      │
- │ Try again                                                                 │
- │                                                                           │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SSH keys                                                                  │▀
+ │ ✗ Security history: No answer from the server. Check your connection,     │
+ │ then try again.                                                           │
+ │ Try again  ▸ Details                                                      │
+ │                                                                           │▄
+ └───────────────────────────────────────────────────────────────────────────┘█
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ SSH keys                                                                  │
  │ Each computer takes one SSH key, set on that computer.                    │
  │ / Search                                           5 computers  ↻ Refresh │
  │   Computer ↑        Key                                                   │
  │ › atlas             ED25519 …AcctKey1                                     │
  │                     ada@laptop                                            │
  │   borealis          · No key                                              │
- │   cedar             RSA …lyCedar9                                         │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

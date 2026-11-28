@@ -123,14 +123,17 @@ describe('a refused Resume', () => {
     expect(band).toHaveTextContent('The agent refused the change, so nothing changed (forbidden).');
     expect(screen.getByRole('button', { name: 'Resume' })).toBeEnabled();
   });
-  it('a read that answers afterwards clears the old refusal', async () => {
+  it('a read that answers afterwards keeps the refusal (the computer is still paused); one showing it resumed clears it', async () => {
     getA = ok(st(true, 3)); setA = err('failed', 403, 'forbidden');
     render(<PauseBand store={store} computer="atlas" />);
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     await flush();
     await act(async () => { await store.refresh(); });
-    expect(screen.getByRole('alert')).not.toHaveTextContent('refused');
+    expect(screen.getByRole('alert')).toHaveTextContent('The agent refused the change, so nothing changed (forbidden).');
+    getA = ok(st(false, 4));
+    await act(async () => { await store.refresh(); });
+    expect(screen.queryByText(/refused/)).toBeNull();
   });
 });
 

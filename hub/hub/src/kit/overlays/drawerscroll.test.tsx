@@ -1,5 +1,5 @@
 // A Drawer body that scrolls with nothing focusable inside (every field disabled while a save is pending) takes
-// keyboard focus itself, so a keyboard user can still scroll it (hub-platform dark axe pass:
+// keyboard focus itself, so a keyboard user can still scroll it (the axe rule
 // scrollable-region-focusable); a body with an enabled control, or one that does not scroll, stays out of the
 // tab order.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

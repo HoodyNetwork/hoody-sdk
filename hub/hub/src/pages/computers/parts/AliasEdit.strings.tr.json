@@ -1,0 +1,22 @@
+{
+  "edit.menu": "Düzenle",
+  "edit.title": "Düzenle: {{name}}",
+  "edit.lede": "Takma adı veya yönlendirildiği portu değiştirin.",
+  "edit.name": "Takma ad",
+  "edit.rule": "3 ila 61 karakter. Küçük harf, rakam ve kısa çizgi kullanın. Kısa çizgiyle başlamayın veya bitirmeyin.",
+  "edit.reserved": "Bu ad platform için ayrılmış. Başka bir ad seçin.",
+  "edit.port": "Hedef port",
+  "edit.portRule": "1 ila 65535 arasında bir port numarası girin.",
+  "edit.kit": "{{port}} portunu Hoody kullanıyor. Takma ad bu porta yönlendirilemez.",
+  "edit.program": "Bu takma ad bir Hoody programına ({{program}}) yönlendirir, porta yönlendirmez. Burada yalnızca adı değiştirilebilir.",
+  "edit.go": "Değişiklikleri kaydet",
+  "edit.same": "Henüz değişiklik yok.",
+  "edit.reason.name": "Kaydetmek için takma adı düzeltin.",
+  "edit.reason.port": "Kaydetmek için portu düzeltin.",
+  "edit.reason.wait": "Hoody'nin bu bilgisayarda kullandığı portlar kontrol ediliyor.",
+  "edit.rename": "Adla birlikte adres de değişir. Kaydeder kaydetmez {{old}} ve bu adresi kullanan bağlantılar çalışmayı durdurur.",
+  "edit.cname": "Bir alan adınız {{old}} adresine yönleniyorsa DNS kaydını yeni ada yönlendirin. Eski ad boşa çıkar ve başkası tarafından alınabilir.",
+  "edit.taken": "Bu takma ad zaten kullanılıyor. Başka bir ad seçin.",
+  "edit.gone": "Bu takma ad artık listede yok. Bu ekranı kapatıp “Takma adlar” tablosunu kontrol edin.",
+  "edit.held": "{{name}} takma adındaki değişiklik uygulanmış olabilir. Tekrar denemeden önce listeyi kontrol edin."
+}

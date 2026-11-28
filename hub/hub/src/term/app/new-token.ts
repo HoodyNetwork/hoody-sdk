@@ -188,7 +188,7 @@ export type MintOutcome =
   | { readonly k: 'refused'; readonly why: 'key-credential' | 'all-realms' | 'not-holder' | 'unsettled' | 'scope' | 'store' }
   | { readonly k: 'failed'; readonly why: 'api' | 'otp' | 'unknown' | 'widened' | 'store'; readonly code?: string; readonly kept: boolean };
 
-/** The API's refusal code: `error` of its envelope {statusCode, error, message, data?} (error-handler.ts), `code` only as a fallback. */
+/** The API's refusal code: `error` of its envelope {statusCode, error, message, data?}, `code` only as a fallback. */
 const codeOf = (body: unknown): string | undefined => {
   if (!isRec(body)) return undefined;
   const c = typeof body.error === 'string' ? body.error : typeof body.code === 'string' ? body.code : undefined;

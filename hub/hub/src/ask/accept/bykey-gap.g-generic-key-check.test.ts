@@ -41,8 +41,8 @@ const missIO = (r: R) => stubIO({ [READ[r]]: () => Promise.reject(MISS[r]), [RET
 const keys = () => storedEntries(w!.fs, ACCOUNT).map((e: any) => e.k);
 const ROUTES: R[] = ['create', 'turn', 'command'];
 
-describe('G the generic by-key check: no call for an account that moved after the guard', () => {
-  it.each(ROUTES)('G1-G3 %s: the read is never sent when the account moves between the guard and the deferred call', async (r) => {
+describe('the generic by-key check: no call for an account that moved after the guard', () => {
+  it.each(ROUTES)('%s: the read is never sent when the account moves between the guard and the deferred call', async (r) => {
     w = world();
     const k = key(1);
     entry(r, k);
@@ -57,7 +57,7 @@ describe('G the generic by-key check: no call for an account that moved after th
     expect(io.calls[RETIRE[r]] ?? 0).toBe(0);
     expect(keys(), 'the entry stays').toContain(k);
   });
-  it.each(ROUTES)('G4 %s: after a miss, the retire is never sent when the account moves after the last look under the send lock', async (r) => {
+  it.each(ROUTES)('%s: after a miss, the retire is never sent when the account moves after the last look under the send lock', async (r) => {
     w = world();
     const k = key(2);
     entry(r, k);
@@ -75,7 +75,7 @@ describe('G the generic by-key check: no call for an account that moved after th
     expect(out.v).toMatchObject({ t: 'unknown', why: 'account' });
     expect(keys(), 'the entry stays').toContain(k);
   });
-  it.each(ROUTES)('G8 %s control: with the account still shown the read and the retire are each sent once', async (r) => {
+  it.each(ROUTES)('%s control: with the account still shown the read and the retire are each sent once', async (r) => {
     w = world();
     const k = key(3);
     entry(r, k);
@@ -88,7 +88,7 @@ describe('G the generic by-key check: no call for an account that moved after th
 });
 
 describe('G the reads by id and by key outside the generic check', () => {
-  it('G5 checkById: neither a command read nor a turn receipt is sent for an account that moved after the guard', async () => {
+  it('checkById: neither a command read nor a turn receipt is sent for an account that moved after the guard', async () => {
     w = world();
     const door = internalsOf(w.j).door;
     const kc = key(4), kt = key(5);
@@ -110,7 +110,7 @@ describe('G the reads by id and by key outside the generic check', () => {
     await w.j.checkById(io, HANDLE, kt);
     expect([io.calls.commandGet, io.calls.receipt]).toEqual([1, 1]);
   });
-  it('G6 checkCreate: the create key read is not sent for an account that moved after the guard', async () => {
+  it('checkCreate: the create key read is not sent for an account that moved after the guard', async () => {
     w = world();
     const io = stubIO({ createKeyGet: () => Promise.reject(MISS.create) });
     const p = w.j.checkCreate(io, HANDLE, REALM, key(6));
@@ -123,7 +123,7 @@ describe('G the reads by id and by key outside the generic check', () => {
     await w.j.checkCreate(io, HANDLE, REALM, key(6));
     expect(io.calls.createKeyGet, 'control: still shown, the read is sent').toBe(1);
   });
-  it('G7 peekTurn: the turn key read is not sent for an account that moved after the guard', async () => {
+  it('peekTurn: the turn key read is not sent for an account that moved after the guard', async () => {
     w = world();
     const io = stubIO({ turnByKey: () => ({ turn_id: 'turn-7' }) });
     const p = w.j.peekTurn(io, HANDLE, SID, REALM, key(7));

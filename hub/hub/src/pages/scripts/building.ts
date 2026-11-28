@@ -9,7 +9,7 @@
 // and every legacy New script ask (path null: an ask stored without a step path). A "Change with AI" ask is not a build; the full-store note
 // counts it beside the builds.
 //
-// Truth rules (C9): a read that failed, a body that is not the published shape, a receipt of another turn, a state this file
+// Truth rules: a read that failed, a body that is not the published shape, a receipt of another turn, a state this file
 // does not know, a computer missing from a whole list or a record that cannot name its computer is "can't tell yet", never a
 // failure and never done. "No usable script" is shown only when the transcript was read and positively holds none.
 import { DRAFTS_MAX, SCRIPT_ASKS_MAX, type DraftRecord, type ScriptAsk } from '@core';

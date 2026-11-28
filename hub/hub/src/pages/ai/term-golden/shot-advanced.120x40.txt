@@ -26,15 +26,15 @@ Account                │  │   │ Helper model                    Follows th
  Account               │  │   │ reviewer uses its own model     openai/gpt-5-mini                               │ │
                        │  │   │ GPT-5 mini                                                                      │ │
  + Rent servers        │  │   │                                                                                 │ │
- Guide                 │  │   │ Safety checker                  [■ on ]                                         │ │▄
- Support               │  │   │ On and ready.                                                                   │ │█
+ Guide                 │  │   │ Ensembles                       Duo ensemble                                    │ │█
+ Support               │  │   │ Combined models. Read only.                                                     │ │█
                        │  │   │                                                                                 │ │█
-                       │  │   │ Checker model                   │ Hoody safety checker ▾                        │ │█
+                       │  │   │ Safety checker                  [■ on ]                                         │ │█
+                       │  │   │ On and ready.                                                                   │ │█
                        │  │   │                                                                                 │ │█
-                       │  │   │ Account ids                     hoody-ai, openai                                │ │█
-                       │  │   │ The names these accounts have                                                   │ │▀
-                       │  │   │ on the computer.                                                                │ │
+                       │  │   │ Checker model                   │ Hoody safety checker ▾                        │ │
                        │  │   │                                                                                 │ │
-                       │  │   └─────────────────────────────────────────────────────────────────────────────────┘ │
-                       │  │   1 Bot has guardrails the checker enforces.                                          │
+                       │  │   │ Account ids                     hoody-ai, openai                                │ │
+                       │  │   │ The names these accounts have                                                   │ │
+                       │  │   │ on the computer.                                                                │ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

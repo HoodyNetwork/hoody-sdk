@@ -1,0 +1,11 @@
+{
+  "sent.you": "你",
+  "sent.agent": "智能体",
+  "sent.atSent": "已发送：{{when}}",
+  "sent.atAnswered": "已回答：{{when}}",
+  "sent.agentOn": "{{computer}} 上的 {{agent}}",
+  "sent.context": "已发送的上下文：{{what}}",
+  "sent.contextPlain": "已发送的上下文",
+  "sent.exact": "发送给 Hoody Agent 的原文",
+  "sent.contextExact": "随此消息发送的上下文"
+}

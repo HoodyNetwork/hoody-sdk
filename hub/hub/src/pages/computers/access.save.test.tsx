@@ -1,4 +1,4 @@
-// Saving who can open a computer's programs (C9): every save asks first and says what it means for
+// Saving who can open a computer's programs: every save asks first and says what it means for
 // someone holding a program's address; it sends the version it read as If-Match, once. 412 means the rules
 // changed elsewhere: nothing changed, read them again. A lost answer is held: Check again reads the rules back
 // and never sends again. Rules set elsewhere are never written from here.

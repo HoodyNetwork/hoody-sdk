@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Biçimli",
+  "viewer.raw": "Ham",
+  "viewer.view": "{{label}} gösterim biçimi",
+  "viewer.copy": "Kopyala: {{label}}",
+  "viewer.copyShort": "Kopyala",
+  "viewer.download": "İndir: {{file}}",
+  "viewer.downloadShort": "İndir",
+  "viewer.more": "{{label}} için işlemler",
+  "viewer.empty": "Bu dosya boş",
+  "viewer.failed": "Bu dosya okunamadı",
+  "viewer.withheld": "Gizli bilgi içerebileceği için metnin tamamı gizlendi. Kopyala ve İndir işlemlerinde metin yerine bu yer tutucu kullanılır.",
+  "viewer.tooLong": "Burada biçimlendirilemeyecek kadar uzun olduğu için düz metin olarak gösteriliyor",
+  "viewer.saveRefused": "Bu dosya buradan indirilemeyecek kadar büyük"
+}

@@ -1,0 +1,14 @@
+{
+  "pane": "聊天",
+  "paneItem": "修复失败的结账测试",
+  "addGate": "再加一项审批",
+  "placeholder": "给智能体发消息",
+  "headerAction": "更多",
+  "title": "修复失败的结账测试",
+  "turn1": "第 1 轮",
+  "turn2": "第 2 轮",
+  "askTitle": "检查谁能打开这些电脑",
+  "askReply": "- **atlas**：任何知道地址的人都能打开它的程序。\n- **borealis**：仅允许你的 IP 地址访问，还适用项目规则。\n\n**风险**\n\n- 任何知道 **atlas** 地址的人都能访问它。",
+  "picsSummary": "蓝白配色的结账横幅",
+  "picsMessage": "将结账横幅改成这版草稿的样式，替换旧样式。"
+}

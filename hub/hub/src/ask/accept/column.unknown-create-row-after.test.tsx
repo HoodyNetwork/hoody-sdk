@@ -11,7 +11,7 @@ import { storedKeys, world, type World } from './env';
 let w: World | null = null;
 afterEach(() => { w?.dispose(); w = null; });
 
-const show = (eng: any) => render(<Column eng={eng} snap={eng.getSnapshot()} agentUrl="" typing empty={null} />);
+const show = (eng: any) => render(<Column eng={eng} snap={eng.getSnapshot()} typing empty={null} />);
 const has = (text: string) => screen.queryAllByText(text).length > 0;
 const button = (text: string) => screen.queryAllByRole('button').find((b) => b.textContent === text);
 

@@ -3,6 +3,8 @@
 // are read-only; KVM is always a row, sends exactly one PUT on a bare-metal server, and on shared hardware its press
 // opens a dialog and sends nothing.
 import { answers, bootFixtureCore, computerLifecycleRoute, containersRoute, heldChanges, lifecycleLock, queryClient, reply, useComputersAll, type FixtureRequest, type FixtureRule } from '@core';
+import { readChanges, writeChanges } from '@core/change-store';
+import { mergeStoredChanges } from '@core/changes';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the section's one link out, not page code
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
@@ -351,5 +353,30 @@ describe('Features: KVM', () => {
     expect(await screen.findByText(say(kvmStrings['kvm.ask.off.title']), undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: whyTitle })).toBeNull();
     expect(sent()).toEqual([]);
+  });
+});
+
+describe('Features: the Stop tracking question belongs to the hold it was opened for', () => {
+  it('another send of the same switch held in its place closes the open question, and stays held', async () => {
+    await show(atlas(), { feature: { lost: true, applied: false } });
+    await userEvent.click(theSwitch('ai'));
+    const held = say(strings['feat.held.off'], { what: strings['feat.ai'] });
+    expect(await screen.findByText(held, undefined, WAIT)).toBeInTheDocument();
+    const h1 = heldChanges(FEATURE_LOCK)[0]?.hold;
+    expect(h1).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: strings['held.dismiss'] }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    // Another tab sent the same change again (another send of the lock: its own nonce); this tab reads it in one
+    // storage change, so the band goes straight from one hold to the other (it is never taken off the page).
+    act(() => {
+      expect(writeChanges(readChanges()!.map((r) => (r.pending && r.nonce ? { ...r, nonce: `${r.nonce}later`, t: r.t + 1 } : r)))).toBe(true);
+      expect(mergeStoredChanges()).toBe(true);
+    });
+    const h2 = heldChanges(FEATURE_LOCK)[0]?.hold;
+    expect(h2).toBeDefined();
+    expect(h2).not.toBe(h1);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
+    expect(screen.getByText(held)).toBeInTheDocument();
+    expect(heldChanges(FEATURE_LOCK).map((h) => h.hold)).toEqual([h2]);
   });
 });

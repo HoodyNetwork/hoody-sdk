@@ -107,7 +107,7 @@ async function checkRow(e: AskEngine, uid: string): Promise<void> {
 }
 
 // =============================================================================================================================
-describe('1: a follow-up\'s answer is lost, the page reloads with only its key in the journal', () => {
+describe('a follow-up\'s answer is lost, the page reloads with only its key in the journal', () => {
   it('a command read by key returns the original receipt; the inbox holds one row; no admission POST after the reload', async () => {
     w = world({ script: HOLD, commandLost: true });
     const a = await w.dock();
@@ -133,7 +133,7 @@ describe('1: a follow-up\'s answer is lost, the page reloads with only its key i
   });
 });
 
-describe('2: the same for a turn carrying two images', () => {
+describe('the same for a turn carrying two images', () => {
   it('a turn read by key returns the original receipt; the ledger holds one row; no admission POST after the reload', async () => {
     w = world({ turnLost: true });
     const a = await w.dock();
@@ -155,7 +155,7 @@ describe('2: the same for a turn carrying two images', () => {
   });
 });
 
-describe('3: a create\'s answer is lost, then reload', () => {
+describe('a create\'s answer is lost, then reload', () => {
   it('the create read by key gives the same session; the record moves from create:<k1> to it; no second create is sent', async () => {
     w = world({ createLost: true });
     const a = await w.dock();
@@ -205,7 +205,7 @@ describe('3: a create\'s answer is lost, then reload', () => {
   });
 });
 
-describe('5: reload inside the window: only reads, and a retire after a miss', () => {
+describe('reload inside the window: only reads, and a retire after a miss', () => {
   it('a follow-up that never arrived: read misses, the key is retired, "Not sent; nothing ran"; no admission POST after the reload', async () => {
     w = world({ script: HOLD });
     const a = await w.dock();
@@ -279,7 +279,7 @@ describe('5: reload inside the window: only reads, and a retire after a miss', (
   });
 });
 
-describe('7: a create miss is not proof', () => {
+describe('a create miss is not proof', () => {
   for (const how of ['discarded after 5 minutes', 'deleted with deleteSession']) {
     it(`${how}: the read misses; with a tab still holding the key the row stays unknown (never "No chat was made"); once free the retire answers admitted:true without a session`, async () => {
       w = world({ createLost: true });
@@ -314,7 +314,7 @@ describe('7: a create miss is not proof', () => {
   }
 });
 
-describe('8: a read overtakes a delayed create', () => {
+describe('a read overtakes a delayed create', () => {
   it('(a) the retire runs first: "No chat was made"; the original is then refused create_key_retired and builds no session', async () => {
     w = world({});
     const net = inTheNetwork(w.agent, 'create');
@@ -361,7 +361,7 @@ describe('8: a read overtakes a delayed create', () => {
   });
 });
 
-describe('9: an allocated row', () => {
+describe('an allocated row', () => {
   it('with a session (its started mark was not written): found by key, the record moves, no create POST, no retire', async () => {
     w = world({ createLost: true });
     const a = await w.dock();
@@ -567,7 +567,6 @@ describe('a retire never runs the original request', () => {
 });
 
 // =============================================================================================================================
-// Each regression below was written before its fix.
 describe('the first message goes only after the record move is durable', () => {
   it('the journal record store refuses the write: the chat is found but nothing is sent, the row asks to check again, and a reload agrees', async () => {
     w = world({ createLost: true });
@@ -822,10 +821,10 @@ describe('Send again after a refused attach attaches first', () => {
   });
 });
 
-// :1597 ai-8b-2-gating-microtask: a gate exit publishes the row Not sent while the gate still holds it (it lets go a microtask
+// A gate exit publishes the row Not sent while the gate still holds it (it lets go a microtask
 // later). A Send made from that very publish (a subscriber, as a panel reacting at once would) runs once the gate lets go: the
 // first message goes once, and the row never stays `sending` with no request in flight.
-describe(':1597 a Send made from the publish of a gate exit', () => {
+describe('a Send made from the publish of a gate exit', () => {
   /** Resends the row once, from inside the publish that first shows it Not sent with `reason`. */
   const resendFromPublish = (e: AskEngine, reason: string): { off: () => void; sent: () => boolean } => {
     let sent = false;

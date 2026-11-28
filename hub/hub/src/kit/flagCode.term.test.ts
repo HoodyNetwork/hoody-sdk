@@ -17,7 +17,7 @@ describe('flagCode (terminal)', () => {
     expect(flagCode(undefined)).toBe(null);
   });
 
-  it('kit/flag.ts is the only source with regional-indicator arithmetic (the std rule\'s pattern)', () => {
+  it('kit/flag.ts is the only source with regional-indicator arithmetic', () => {
     const root = path.join(import.meta.dir);
     const hits: string[] = [];
     const walk = (d: string): void => {

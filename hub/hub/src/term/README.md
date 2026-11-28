@@ -142,7 +142,7 @@ More commands, every flag and how to read each failure: [docs/gates.md](docs/gat
 | [docs/architecture.md](docs/architecture.md) | Loader, resolver, flavours, stand-ins, entries, the session, the ship build. |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | An error code or a symptom, with cause and fix. |
 | [docs/fork.md](docs/fork.md) | How OpenTUI is consumed, patched and upgraded. |
-| [docs/not-built.md](docs/not-built.md) | What does not exist yet. |
+| [docs/not-built.md](docs/not-built.md) | Current limits of the terminal build. |
 
 ## Adding to these pages
 

@@ -13,7 +13,7 @@ On atlas ▾             │   I was charged twice in October.
  Scripts               │   Hoody support Nov 2, 2026, 10:00 AM
  Logs                  │   We refunded the second charge. It shows on your card in a few days.
  Tunnels               │
- Notes                 │  Closed on Nov 2, 2026. Reply within 30 days of closing to open it again.
+ Notes                 │
  AI                    │
  VMs                   │
                        │
@@ -28,8 +28,8 @@ Account                │
  + Rent servers        │
  Guide                 │
 ▌Support               │
-                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Closed on Nov 2, 2026. Reply within 30 days of closing to open it again.
                        │  Your reply
                        │  │
                        │

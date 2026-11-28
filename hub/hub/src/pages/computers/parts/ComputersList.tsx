@@ -14,7 +14,6 @@ import { ComputerCard } from './ComputerCard';
 import { type ComputerAction, computerMenu, notRunningReason } from './menu';
 import { useOut } from './useOut';
 import type { OpState } from './ops';
-import { SnapshotsCell } from '../snapshots';
 import s from './parts.module.css';
 
 const col = createColumnHelper<Computer>();
@@ -197,12 +196,6 @@ export function ComputersList(p: ComputersListProps) {
         ),
       }),
       col.display({
-        id: 'snapshots',
-        header: t('col.backups'),
-        meta: { width: '90px', priority: 3, label: t('col.backups') },
-        cell: (c) => <SnapshotsCell computer={c.row.original} />,
-      }),
-      col.display({
         id: 'actions',
         header: t('col.actions'),
         // Fits the widest action (Restart, Resume) as a small chip button: 112 px, 122 on a coarse pointer, and the cell's
@@ -284,9 +277,10 @@ export function ComputersList(p: ComputersListProps) {
     ],
   });
   const clearSelection = () => view.setSelected(new Set());
-  // A bulk button none of the selected rows allows (state or rights) is off and says why, instead of doing nothing.
+  // A bulk button none of the selected rows allows (state, rights, or a start, stop or restart of it out or held) is
+  // off and says why, instead of doing nothing.
   const noneCan = (rows: readonly Computer[], ops: readonly Op[]) =>
-    rows.some((c) => allowedOps(c, p.caps).some((o) => ops.includes(o))) ? {} : { isDisabled: true, disabledReason: t('bulk.noneCan') };
+    rows.some((c) => p.ops[c.id]?.kind !== 'busy' && p.ops[c.id]?.kind !== 'pending' && allowedOps(c, p.caps).some((o) => ops.includes(o))) ? {} : { isDisabled: true, disabledReason: t('bulk.noneCan') };
 
   const usageChip: FilterChip[] = [
     ...(p.usageFilter
@@ -337,7 +331,8 @@ export function ComputersList(p: ComputersListProps) {
       )}
       actions={(c): RowActionEntry[] => {
         // The two hover icons (terminal, copy its link) are entries of the same list as the row menu.
-        const base = computerMenu(c, p.caps, c.id === p.currentId, t, p.onAction, { terminal: true, logs: out.has.logs });
+        const opOut = p.ops[c.id]?.kind === 'busy' || p.ops[c.id]?.kind === 'pending';
+        const base = computerMenu(c, p.caps, c.id === p.currentId, t, p.onAction, { terminal: true, logs: out.has.logs, ...(opOut ? { lifecycleOff: t('menu.lifecycleWait') } : {}) });
         const running = bucket(c.status) === 'running';
         const open: RowActionEntry = { id: 'openTerminal', label: t('menu.openTerminal'), icon: 'terminal', hover: true, key: 't', isDisabled: !running, ...(running ? {} : { disabledReason: notRunningReason(c.status, t) }), onAction: () => p.onAction(c, 'openTerminal') };
         const rest = base.filter((e) => e === '-' || e.id !== 'openTerminal').map((e) => (e !== '-' && e.id === 'copyTerminal' ? { ...e, hover: true, ...(!running ? { isDisabled: true, disabledReason: notRunningReason(c.status, t) } : !programUrl(c, 'terminal') ? { isDisabled: true, disabledReason: t('menu.noTerminal') } : { isDisabled: false }) } : e));

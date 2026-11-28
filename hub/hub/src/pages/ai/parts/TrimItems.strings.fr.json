@@ -1,0 +1,7 @@
+{
+  "trim.item": "Supprimer la suite",
+  "trim.itemDesc": "Conservez cette réponse et tout ce qui la précède. Les messages suivants sont supprimés définitivement.",
+  "trim.noChat": "Aucun chat à tronquer.",
+  "trim.noComputer": "L’ordinateur de ce chat n’est pas affiché. Rien ne peut lui être envoyé.",
+  "trim.done": "Tout ce qui suit la réponse {{n}} a été supprimé."
+}

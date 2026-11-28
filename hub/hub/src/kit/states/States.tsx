@@ -4,7 +4,7 @@
 // UnreachableState, never an empty state); ErrorState for a read that failed; OutcomeBanner for the result of a send
 // about a whole section. Use the Outcome line (forms) where the action's button was, Band for a state of the whole
 // page or table, and HeldBand for a held change a page tracks.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode } from 'react';
 import { Button, cx } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
 import { TextButton } from '../controls/Link';
@@ -12,6 +12,7 @@ import { Icon, type IconName } from '../icons';
 import { useInStrictSection } from '../layouts/anatomy/Heading';
 import { CardEdge, useCardCut } from '../layouts/CardEdge';
 import { ConfirmDialog } from '../overlays/Dialog';
+import { useStopQuestion } from './stopQuestion';
 import { OUTCOME_ICON, type OutcomeKind } from '../outcome';
 import { ErrorDetails, KIND_OUTCOME, errorSentenceNode, pendingFacts, shownKind, useErrorInfo } from './ErrorDetails';
 import type { ErrorWordsOptions } from './errorWords';
@@ -202,7 +203,7 @@ export interface ErrorStateProps {
   retrying?: boolean;
   /** When retrying won't help: a link to status or the Guide. Not shown under facts that say pending. */
   secondary?: ReactNode;
-  /** Under facts that say pending (C9): a read-back ("Check again") shown instead of `secondary`. */
+  /** Under facts that say pending: a read-back ("Check again") shown instead of `secondary`. */
   pendingSecondary?: ReactNode;
   /** `compact`: "Couldn't load Bots · Try again" on one line, for widgets and small regions. */
   size?: 'sm' | 'md' | 'compact';
@@ -219,7 +220,7 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
   const ts = useStrings(stateStrings);
   const info = useErrorInfo(error);
   const Title = useInStrictSection() ? 'p' : 'h2';
-  // C9: facts saying pending make the whole state the pending one (pendingFacts): the pending title, icon and
+  // Facts saying pending make the whole state the pending one (pendingFacts): the pending title, icon and
   // guidance, and nothing to send again: neither Try again nor the page's `secondary` (it may hold a resend), only
   // `pendingSecondary` (a read-back). The page's title and body were written for a failure.
   const pending = pendingFacts(info);
@@ -282,7 +283,7 @@ export interface OutcomeBannerProps {
   /** Override the title (resolved string). */
   title?: string;
   /** Detail text. Defaults to the kit wording for `stale` only when `title` is not given either, and for
-   *  `pending` always (its C9 guidance); `null` shows none. */
+   *  `pending` always (its unknown-outcome guidance); `null` shows none. */
   body?: ReactNode;
   /** The fixed shape of a "may have gone through" banner. Each line shows on its own, in this order, in
    *  place of `body`: what we know; what Check again reads; what Stop tracking does. Pass `checkLine` and `stopLine`
@@ -300,14 +301,21 @@ export interface OutcomeBannerProps {
   /** Close the banner. On `pending` it usually forgets a change that may have gone through (its hold is lifted,
    *  so the next press is a fresh send): the kit asks "Stop tracking this?" first. */
   onDismiss?: () => void;
+  /** On `pending`: the Stop tracking `onDismiss` started is still out (its removal not confirmed): the button shows busy. */
+  dismissing?: boolean;
   /** The page asks before `onDismiss` itself, in its own words: the kit adds no second warning. */
   dismissWarned?: boolean;
+  /** On `pending`: the identity of the attempt shown, compared with Object.is: its hold or key, or the attempt's own
+   *  record as the page keeps it (the same object for as long as it is that attempt; never one rebuilt each render). An
+   *  open "Stop tracking this?" belongs to the attempt it was opened for: when another attempt takes the banner's
+   *  place, the question closes and its confirm runs nothing (AGENTS.md "Attempts bind to their target"). */
+  attempt?: unknown;
   /** One recovery action that is neither Check again nor Stop tracking: "Send the same
    *  request again" (it keeps the request's key: never a fresh send), "Sign in again". Drawn before the close, so a
    *  drawer's footer keeps only Cancel and its primary. Written for the banner's own kind: a banner that facts turn
    *  pending drops it, as it drops the page's title and lines. */
   actions?: ReactNode;
-  /** The rejection (core): the body defaults to its mapped sentence (not on `pending`, whose C9 guidance
+  /** The rejection (core): the body defaults to its mapped sentence (not on `pending`, whose unknown-outcome guidance
    *  stays), and a Details fold shows its facts with "Copy details for support". */
   error?: unknown;
   errorWords?: ErrorWordsOptions;
@@ -316,7 +324,7 @@ export interface OutcomeBannerProps {
 
 
 /**
- * The one outcome banner. `pending` is the C9 "this may have gone through" state: it offers a
+ * The one outcome banner. `pending` is the "this may have gone through" state: it offers a
  * read-back, never a resend.
  */
 export function OutcomeBanner({
@@ -330,7 +338,9 @@ export function OutcomeBanner({
   onCheck,
   checking,
   onDismiss,
+  dismissing,
   dismissWarned,
+  attempt,
   actions: givenActions,
   error,
   errorWords,
@@ -338,8 +348,7 @@ export function OutcomeBanner({
 }: OutcomeBannerProps) {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
-  const [asking, setAsking] = useState(false);
-  // The banner's kind is the page's C9 decision: Details follow it. A done banner has no error to show.
+  // The banner's kind is the page's unknown-outcome decision: Details follow it. A done banner has no error to show.
   const info = useErrorInfo(given !== 'done' ? error : undefined, KIND_OUTCOME[given]);
   // Facts saying pending under another kind make the whole banner pending (title, words, Check again, the close and
   // its warning): the page's title and sentence were written for the other kind, and its own warning too.
@@ -350,6 +359,10 @@ export function OutcomeBanner({
   const actions = promoted ? undefined : givenActions;
   const hasActions = actions !== undefined && actions !== null && actions !== false;
   const warn = kind === 'pending' && !!onDismiss && !(dismissWarned && !promoted);
+  // The question holds the Stop tracking the banner had when it was opened: a later outcome in its place (another
+  // send's onDismiss) is never what its confirm runs. It is dropped when the warning goes (another kind, no close) and
+  // when another attempt takes the banner's place; it never reopens on its own (stopQuestion.ts, shared with HeldBand).
+  const question = useStopQuestion(attempt, warn);
   const defaults: Record<OutcomeKind, { title: string; body?: string }> = {
     done: { title: t('outcome.done.title') },
     pending: { title: t('outcome.pending.title'), body: t('outcome.pending.body') },
@@ -359,7 +372,7 @@ export function OutcomeBanner({
   };
   const d = defaults[kind];
   // A default body goes only with the default title, except a pending outcome's: its "don't send it
-  // again, check first" is C9 guidance true under any title. `body={null}`: no body at all.
+  // again, check first" is unknown-outcome guidance true under any title. `body={null}`: no body at all.
   const mapped = info && kind !== 'pending' && kind !== 'done' ? errorSentenceNode(info, errorWords, ts) : undefined;
   // The page's lines were written for its own kind, like its title and body: a promoted banner drops them.
   const shown = (l: ReactNode) => l !== undefined && l !== null && l !== '' && l !== false;
@@ -374,7 +387,7 @@ export function OutcomeBanner({
       role={kind === 'failed' || kind === 'pending' ? 'alert' : 'status'}
     >
       {/* The banner is the container; below 480 px its actions (Check again, the close) take their own row under
-          the text, so the C9 sentence keeps the full width. */}
+          the text, so the unknown-outcome sentence keeps the full width. */}
       <div className={s.outcomeInner}>
         <Icon name={OUTCOME_ICON[kind]} className={s.outcomeIcon} />
         <div className={s.outcomeText}>
@@ -410,7 +423,7 @@ export function OutcomeBanner({
             {onDismiss && (
               <span className={s.outcomeClose}>
                 {kind === 'pending' ? (
-                  <Button size="sm" variant="ghost" onPress={warn ? () => setAsking(true) : onDismiss}>
+                  <Button size="sm" variant="ghost" busy={dismissing === true} onPress={warn ? () => { if (onDismiss) question.ask(onDismiss); } : onDismiss}>
                     {ts('err.stopTracking')}
                   </Button>
                 ) : (
@@ -423,15 +436,12 @@ export function OutcomeBanner({
       </div>
       {warn && (
         <ConfirmDialog
-          isOpen={asking}
-          onOpenChange={setAsking}
+          isOpen={question.open}
+          onOpenChange={(o) => !o && question.close()}
           title={ts('outcome.pending.dismissTitle')}
           body={ts('outcome.pending.dismissBody')}
           confirmLabel={ts('outcome.pending.dismissConfirm')}
-          onConfirm={() => {
-            setAsking(false);
-            onDismiss?.();
-          }}
+          onConfirm={question.confirm}
         />
       )}
     </div>

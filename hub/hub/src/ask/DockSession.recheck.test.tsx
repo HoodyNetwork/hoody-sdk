@@ -41,7 +41,7 @@ describe('DockSessionView and a turn whose end could not be read', () => {
     bootFixtureCore({});
     const s = source();
     const eng = unsureEngine();
-    render(<DockSessionView source={s.src} eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} agentUrl="" typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
+    render(<DockSessionView source={s.src} eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByText(LINE)).toBeTruthy();
     const again = screen.getAllByRole('button', { name: 'Check again' });
@@ -52,7 +52,7 @@ describe('DockSessionView and a turn whose end could not be read', () => {
   it('no engine snapshot (no tail): the kit line keeps its Check again, on the source', async () => {
     bootFixtureCore({});
     const s = source();
-    render(<DockSessionView source={s.src} eng={null as any} conv={REF} host={{ computer: 'atlas', realm: 'global' }} agentUrl="" typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
+    render(<DockSessionView source={s.src} eng={null as any} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
     await act(async () => { await Promise.resolve(); });
     const again = screen.getAllByRole('button', { name: 'Check again' });
     expect(again).toHaveLength(1);

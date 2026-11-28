@@ -9,10 +9,10 @@
                        │  / Search                   Access ▾  State: Active ×  Ends ▾
 On this computer       │  3 keys · 1 expired  ↻ Refresh  View options
  Programs              │
- Schedules             │    Name ↑                Key            Works in          Ends (UTC)      State
- Scripts               │  ▌ ci-deploy             hdy_9e37…      Personal          Jan 20, 2027    ● Active           ⋯
- Logs                  │    hoody-agent auto 7f3a hdy_77c1…      All realms        No end date     ● Active           ⋯
- Tunnels               │    sdk-readonly          hdy_b2e4…      All realms        Nov 20, 2026    ● Active           ⋯
+ Schedules             │    Name ↑                        Works in             Ends (UTC)       State
+ Scripts               │  ▌ ci-deploy                     Personal             Jan 20, 2027     ● Active              ⋯
+ Logs                  │    hoody-agent auto 7f3a         All realms           No end date      ● Active              ⋯
+ Tunnels               │    sdk-readonly                  All realms           Nov 20, 2026     ● Active              ⋯
  Notes                 │
  AI                    │
  VMs                   │

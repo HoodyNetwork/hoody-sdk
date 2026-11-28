@@ -288,3 +288,8 @@
   color: var(--hx-warn);
   font-size: var(--fs-sm);
 }
+
+/* The connect drawer's step wrapper when the step has no ways block: no box of its own (Connect.tsx `body`). */
+.flat {
+  display: contents;
+}

@@ -27,10 +27,10 @@ Account                │  └────────────────�
                        │
  + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Guide                 │  │ Saved tests                                                                               │
- Support               │  │finds an order                                                   [▷ Run test] [Remove test]│
-                       │  │  GET /orders/42                                                                           │
-                       │  │unknown order is 404                                             [▷ Run test] [Remove test]│
-                       │  │  GET /orders/0                                                                            │
+ Support               │  │ finds an order                                                 [▷ Run test] [Remove test] │
+                       │  │   GET /orders/42                                                                          │
+                       │  │ unknown order is 404                                           [▷ Run test] [Remove test] │
+                       │  │   GET /orders/0                                                                           │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │

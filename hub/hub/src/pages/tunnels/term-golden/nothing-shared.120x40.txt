@@ -5,9 +5,9 @@
  Bots                  │
  Board                 │  / Search by address or…    Shared as ▾                                     1 entry  ↻ Refresh
  Demo                  │
- Vault                 │      Shared as                             Address                                 Port ↑
+ Vault                 │      Shared as                                Address                              Port ↑
                        │  ▾ Session 4f2a9c… · from 203.0.113.x · 0 streams of 1024 · 1
-On atlas ▾             │  ▌   Connected, nothing shared             —                                            —    ⋯
+On atlas ▾             │  ▌   Connected, nothing shared                —                                         —    ⋯
  Programs              │
  Schedules             │
  Scripts               │

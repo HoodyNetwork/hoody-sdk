@@ -2,6 +2,9 @@
 //
 // Contract:
 //   - Runs before anything renders, after the inline shared.js. Nothing here sends a request.
+//   - A page shown inside another page never loads the Hub, signed in or not (why 'framed'): the first-run card then
+//     shows only "Open in a new tab" (FirstRun.tsx), so no other page can lay itself over a live Hub (its Desktop, its
+//     Sign out). Checked first, before storage is read or a Hoody named; a frame check that throws counts as framed.
 //   - The file knows its Hoody: shared.js's standaloneChoice() names it (STANDALONE_ORIGIN, or what the page's `hoody`
 //     query parameter chose from the file's own list; any other value is refused there and the default used). Nobody
 //     types an address.
@@ -13,6 +16,7 @@
 //     Hoody answered its config read (FirstRun.tsx), whatever record is stored.
 //   - A page opened as a file keeps everything in memory (fileMemory.ts). When the build could not make it do so, the
 //     page reads no store and offers no sign-in (why 'memory'): a sign-in would land where other local files read it.
+import { isFramed } from '@core/session';
 import { fileMemoryState, type FileMemory } from './fileMemory';
 import { setStandaloneApi, standaloneApi, standaloneChoice, STANDALONE_API_KEY, type StandaloneApi, type StandaloneApiSet, type StandaloneChoice } from '@core/origin';
 
@@ -50,12 +54,15 @@ export function siteOf(origin: string): string {
 /** shared.js's storage table (classifyStoredAuth): what the boot gate of the served Hub also decides on. */
 export type StoredAuth = 'account' | 'token' | 'none' | 'unreadable';
 
+/** Why no sign-in (and no Hub) can be offered on this load. */
+export type BlockedWhy = 'framed' | 'signed_in' | 'storage' | 'memory' | 'invalid';
+
 export type Start =
   | { kind: 'app'; api: StandaloneApi }
-  /** No sign-in can be offered: a session this page cannot place, unreadable storage, a file page without memory-only
-   *  storage, or no Hoody this file lists (a page that did not load completely). `choice` as for 'sign-in', when there
-   *  is one. */
-  | { kind: 'first-run'; step: 'blocked'; why: 'signed_in' | 'storage' | 'memory' | 'invalid'; choice: StandaloneChoice | null }
+  /** No sign-in can be offered: the page is shown inside another page, a session this page cannot place, unreadable
+   *  storage, a file page without memory-only storage, or no Hoody this file lists (a page that did not load
+   *  completely). `choice` as for 'sign-in', when there is one. */
+  | { kind: 'first-run'; step: 'blocked'; why: BlockedWhy; choice: StandaloneChoice | null }
   /** Sign in to `choice.origin`, once it answered its config read. */
   | { kind: 'first-run'; step: 'sign-in'; choice: StandaloneChoice };
 
@@ -89,6 +96,8 @@ export interface BootDeps {
   choice: () => StandaloneChoice | null;
   /** fileMemory.ts's state of this page. */
   memory: () => FileMemory;
+  /** The page is shown inside another page (shared.js isFramedPage). A throw counts as framed. */
+  framed: () => boolean;
 }
 
 const liveDeps = (): BootDeps => ({
@@ -102,12 +111,24 @@ const liveDeps = (): BootDeps => ({
   current: standaloneApi,
   choice: standaloneChoice,
   memory: () => fileMemoryState(),
+  framed: isFramed,
 });
+
+/** A frame check that throws counts as framed: nothing loads then. */
+function framedSafe(deps: BootDeps): boolean {
+  try {
+    return deps.framed() !== false;
+  } catch {
+    return true;
+  }
+}
 
 /** Names this page's Hoody and decides what loads. Call once, before rendering. */
 export function decideStart(deps: BootDeps = liveDeps()): Start {
   const choice = deps.choice();
-  const blocked = (why: 'signed_in' | 'storage' | 'memory' | 'invalid'): Start => ({ kind: 'first-run', step: 'blocked', why, choice });
+  const blocked = (why: BlockedWhy): Start => ({ kind: 'first-run', step: 'blocked', why, choice });
+  // Inside another page: never the Hub, whatever storage holds (a same-site page could lay itself over it).
+  if (framedSafe(deps)) return blocked('framed');
   if (deps.memory() === 'failed') return blocked('memory');
   const auth = deps.storedAuth();
   if (auth === 'account' || auth === 'token') {

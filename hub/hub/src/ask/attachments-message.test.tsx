@@ -1,5 +1,5 @@
-// Images and text files with a message in the Agent panel (choice A). Images ride the turn
-// (POST /turns attachments), never a follow-up; text files go into the message as fenced blocks. C9: a lost answer
+// Images and text files with a message in the Agent panel. Images ride the turn
+// (POST /turns attachments), never a follow-up; text files go into the message as fenced blocks. a lost answer
 // is checked under the same key with the identical bytes; a definite refusal says "Not sent".
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -337,7 +337,7 @@ describe('attachments with a message', () => {
     await t.flush(2000);
     function Live() {
       const snap = useSyncExternalStore(t.eng.subscribe, () => t.eng.getSnapshot());
-      return <Column eng={t.eng} snap={snap} agentUrl="" typing empty={null} />;
+      return <Column eng={t.eng} snap={snap} typing empty={null} />;
     }
     render(<Live />);
     expect(screen.getByText('big.png')).toBeTruthy();
@@ -457,7 +457,7 @@ describe('attachments: edge cases (1)', () => {
     expect(u).toMatchObject({ state: 'notSent', reason: 'ask.attRefused' });
     function Live() {
       const snap = useSyncExternalStore(t.eng.subscribe, () => t.eng.getSnapshot());
-      return <Column eng={t.eng} snap={snap} agentUrl="" typing empty={null} onEdit={(id) => { back.push(t.eng.takeBack(id)); }} />;
+      return <Column eng={t.eng} snap={snap} typing empty={null} onEdit={(id) => { back.push(t.eng.takeBack(id)); }} />;
     }
     const back: Array<string | null> = [];
     render(<Live />);
@@ -496,7 +496,7 @@ describe('attachments: edge cases (2)', () => {
     await t.flush(3000);
     const row = users(c.getSnapshot()).find((x: any) => x.key === keyA);
     expect(row).toMatchObject({ text: '', state: 'unknown', reason: 'ask.otherTab', lostFiles: true });
-    render(<Column eng={c} snap={c.getSnapshot()} agentUrl="" typing={false} empty={null} />);
+    render(<Column eng={c} snap={c.getSnapshot()} typing={false} empty={null} />);
     expect(screen.getByText(strings['ask.lostFilesOther'])).toBeTruthy();
     expect(c.attBlock('inspect')).toBe('ask.lostFiles');
     expect(c.send('inspect')).toBe(false);

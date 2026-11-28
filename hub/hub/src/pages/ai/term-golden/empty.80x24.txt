@@ -4,14 +4,14 @@
  What should we do?
 
 
-         ┌────────────────────────────────────────────────────────────┐
-         │ Pick a computer                                            │
-         │                                                            │
-         │ AI runs on one of your computers. Pick one in the top bar. │
-         └────────────────────────────────────────────────────────────┘
-
-
-
+      ┌───────────────────────────────────────────────────────────────────┐
+      │ No computers in this realm                                        │
+      │                                                                   │
+      │ Show all realms to see every computer on this account, or to get  │
+      │ one.                                                              │
+      │                                                                   │
+      │  Show all realms                                                  │
+      └───────────────────────────────────────────────────────────────────┘
 
 
 

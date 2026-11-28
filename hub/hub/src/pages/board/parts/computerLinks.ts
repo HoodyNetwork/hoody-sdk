@@ -11,7 +11,7 @@ import type { T } from './text';
 import type { HeldFromLink } from './Tile';
 
 /** A hold Computers sent sits on this computer while this load does not serve Computers: no link to Computers at all
- *  (C9: a hidden sender page gets no link, not even the classic one). `computersServed` is useServedPageLink('computers'):
+ *  (a hidden sender page gets no link, not even the classic one). `computersServed` is useServedPageLink('computers'):
  *  null exactly when this load does not serve Computers. Own holds, other senders' and none keep the link. */
 export function hiddenSenderHold(pw: Power | null | undefined, computersServed: PageLink | null): boolean {
   return pw?.heldFrom?.page === 'computers' && !computersServed;

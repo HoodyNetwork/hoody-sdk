@@ -18,7 +18,7 @@ const none: IconGlyph = { kind: 'none' };
 /** Every icon, in ICON_NAMES order. */
 export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   // Page and object marks: always beside their names.
-  home: none, board: none, computer: none, server: none, database: none, bot: none, agent: none, terminal: none,
+  home: none, board: none, computer: none, server: none, database: none, bot: none, agent: none, message: none, terminal: none,
   slash: g('/'), display: none, camera: none, files: none, browser: none, key: none, wallet: none, market: none, account: none,
   bell: none, mail: none, scripts: none, logs: none, ai: none, apps: none, notes: none, file: none, 'file-image': none,
   'file-code': none, 'file-archive': none, schedules: none, programs: none, guide: none, settings: none, qr: w('QR'),
@@ -34,7 +34,7 @@ export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   'panel-right': none, 'pane-single': none, 'pane-split': none, command: g('⌘'), logout: none, play: g('▷'), stop: g('■'), pause: g('‖'), download: g('↓'),
   upload: g('↑'), link: none, ip: none, flag: none, dock: none, sparkle: g('✦'), sprout: none, grip: g('⋮'),
   // Brand, chat, distribution and agent marks: always beside their names.
-  logo: none, 'hoody-ai-agent': none, 'hoody-virtual-server': none, 'hoody-services': none, 'hoody-canvas': none,
+  logo: none, host: none, 'hoody-ai-agent': none, 'hoody-virtual-server': none, 'hoody-services': none, 'hoody-canvas': none,
   'hoody-private-key': none, 'hoody-ai': none, 'hoody-notes': none, 'hoody-code': none, 'hoody-cron': none,
   'hoody-logs': none, 'hoody-balance': none, 'hoody-account': none, 'hoody-overview': none, 'hoody-docs': none,
   'hoody-notifications': none, 'hoody-marketplace': none, 'hoody-kit': none, github: none, 'hoody-bots': none, google: none, telegram: none, slack: none,

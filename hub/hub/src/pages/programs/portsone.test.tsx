@@ -1,4 +1,4 @@
-// Item 100: a port range of one port reads as that port ("8080"), never "8080-8080", in the list's PORTS column and
+// A port range of one port reads as that port ("8080"), never "8080-8080", in the list's PORTS column and
 // the inspector's Ports table; the inspector still gives that port its address (its row's expanded part).
 import { describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';

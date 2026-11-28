@@ -7,13 +7,13 @@
 // never sent at once: the line under it says what it changes, and "Use this model" sends it. A Claude Code chat applies
 // it from its next turn. An answer that says it also rewrote the agent's default (scope "agent") is said once, plainly.
 // Every change is sent once and is "Saved" only when the conversation read back shows it; a lost answer reads "may
-// have gone through" with Check again, never a resend (C9). The two hooks behind the tab (model/agent, effort/reply
+// have gone through" with Check again, never a resend. The two hooks behind the tab (model/agent, effort/reply
 // length) share one lock: while either sends, reads or holds an unsettled change, nothing else is sent or checked, and a
 // catalogue Retry pressed meanwhile runs once the live hook is done. The lock is a synchronous claim taken before any
 // write, Check again or catalogue Retry starts, so two started in one batch never both go.
 // Approvals are ApprovalSection's, on a third hook under the same lock: while it
 // sends, reads or holds an unsettled change the others wait, and it waits for them.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { agent, type Target } from '@core';
 import { Button } from '../controls/Button';
 import { Facts } from '../data/Display';
@@ -24,6 +24,9 @@ import type { FaqItem } from '../layouts/Faq';
 import { ModelPicker, type ModelChoice } from '../pickers/ModelPicker';
 import { usePickerFocus } from '../pickers/pickerFocus.web';
 import { ErrorState } from '../states/States';
+import { useStopQuestion } from '../states/stopQuestion';
+import stateStrings from '../states/strings.en.json';
+import { ConfirmDialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
 import { ApprovalSection } from './ApprovalSection';
 import type { Action, Capability } from './capability';
@@ -79,13 +82,26 @@ const TOOL_MODES = ['standard', 'orchestrator'] as const as readonly string[];
 
 // `other`: the other hook's operation runs, so Check again waits (shown as checking; it reads nothing meanwhile).
 type Check = () => Promise<boolean> | undefined;
+// The warned Stop tracking of an unsettled change (absent while it may not be asked: another operation runs).
+type Stop = (() => void) | undefined;
 
-function fieldOutcome(t: T, f: FieldState, check: Check, other: boolean) {
-  if (!f || f.kind === 'running') return null;
-  return <Outcome outcome={{ kind: f.kind, code: f.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} />;
+/** A setting's line kept on its own (its outcome and Check again) where the tab draws no field for it: a labelled group
+ *  with the setting's name. One element for every such line, so the tab keeps one site of each. */
+function HeldGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={s.field} role="group" aria-label={label}>
+      <p className={s.help}>{label}</p>
+      {children}
+    </div>
+  );
 }
 
-function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'], check: Check, other: boolean, agentName: string) {
+function fieldOutcome(t: T, f: FieldState, check: Check, other: boolean, stop: Stop) {
+  if (!f || f.kind === 'running') return null;
+  return <Outcome outcome={{ kind: f.kind, code: f.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} {...(f.kind === 'pending' && stop ? { onStop: stop } : {})} />;
+}
+
+function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'], check: Check, other: boolean, agentName: string, stop: Stop) {
   if (!c || c.change.field !== field || c.kind === 'running') return null;
   if (c.kind === 'busy') {
     const words = c.code === 'gate_parked' && field === 'agent' ? t('st.deferred') : field === 'model' ? t('st.busyModel') : t('st.busyOther');
@@ -100,12 +116,12 @@ function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'],
       : t('st.notPersisted');
     return <p className={s.help} role="status">{words}</p>;
   }
-  return <Outcome outcome={{ kind: c.kind, code: c.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} />;
+  return <Outcome outcome={{ kind: c.kind, code: c.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} {...(c.kind === 'pending' && stop ? { onStop: stop } : {})} />;
 }
 
 export function SessionTab(p: SessionTabProps) {
   const t = useStrings(strings) as T;
-  const data = useAgentSettings(p.target, p.session, p.claudeCode === true);
+  const data = useAgentSettings(p.target, p.session, p.claudeCode === true, p.realmId);
   // A catalogue Retry that could not run when pressed (see settingsRetry), and the same for the approvals' Retry.
   const retryWanted = useRef(false);
   const apRetryWanted = useRef(false);
@@ -225,12 +241,51 @@ export function SessionTab(p: SessionTabProps) {
     modelField.current?.querySelector<HTMLElement>('button, input, [role="combobox"]')?.focus({ preventScroll: true });
   });
   const fieldLocked = (f: agent.Field) => locked || st === null || st[f] === null;
+  // A change no read will ever prove (its request lost before the agent, or another value set since) would hold every
+  // control of the conversation for good: its line carries the warned Stop tracking. The question is bound to the change
+  // shown (useStopQuestion): a change that settled or was replaced meanwhile takes it along, and its confirm ends only
+  // that change, then reads the conversation again. It is offered while nothing else runs (as Check again waits).
+  const ts = useStrings(stateStrings);
+  const fieldHeld = data.held;
+  const liveHeld = lv.held;
+  const fieldStopQ = useStopQuestion(fieldHeld, fieldHeld !== null && !data.busy && !lv.running && !ap.running);
+  const liveStopQ = useStopQuestion(liveHeld, liveHeld !== null && !lv.running && !data.busyNoCat && !ap.running);
+  const fieldStop: Stop = fieldHeld !== null && !data.busy && !lv.running && !ap.running
+    ? () => fieldStopQ.ask(() => { if (data.stopTracking(fieldHeld)) settingsRetry(); })
+    : undefined;
+  const liveStop: Stop = liveHeld !== null && !lv.running && !data.busyNoCat && !ap.running
+    ? () => liveStopQ.ask(() => { if (lv.stopTracking(liveHeld)) lv.retry(); })
+    : undefined;
+  const stopQuestions = (
+    <>
+      {fieldHeld !== null ? (
+        <ConfirmDialog
+          isOpen={fieldStopQ.open}
+          onOpenChange={(o) => { if (!o) fieldStopQ.close(); }}
+          title={ts('outcome.pending.dismissTitle')}
+          body={ts('outcome.pending.dismissBody')}
+          confirmLabel={ts('outcome.pending.dismissConfirm')}
+          onConfirm={fieldStopQ.confirm}
+        />
+      ) : null}
+      {liveHeld !== null ? (
+        <ConfirmDialog
+          isOpen={liveStopQ.open}
+          onOpenChange={(o) => { if (!o) liveStopQ.close(); }}
+          title={ts('outcome.pending.dismissTitle')}
+          body={ts('outcome.pending.dismissBody')}
+          confirmLabel={ts('outcome.pending.dismissConfirm')}
+          onConfirm={liveStopQ.confirm}
+        />
+      ) : null}
+    </>
+  );
   // A Check again starts only while the other hook is quiet (a read racing a change could decide it on a stale read).
   const liveCheck: Check = () => (data.busyNoCat || ap.running || !take('live') ? undefined : lv.check());
-  // A model or agent change's outcome line (C9) and its Claude Code note: the one source for the tab and for the failed read below.
+  // A model or agent change's outcome line and its Claude Code note: the one source for the tab and for the failed read below.
   const liveLines = (field: agent.LiveChange['field']) => (
     <>
-      {liveOutcome(t, lv.change, field, liveCheck, data.busyNoCat || ap.running, agentName)}
+      {liveOutcome(t, lv.change, field, liveCheck, data.busyNoCat || ap.running, agentName, liveStop)}
       {claudeNote(lv.change?.change.field === field ? lv.change.kind : undefined, field)}
     </>
   );
@@ -259,6 +314,17 @@ export function SessionTab(p: SessionTabProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- data.retry and ap.retry are this render's; they run each time the other hooks are done
   }, [lv.running, lv.ops, ap.running, ap.ops, data.busy, data.busyNoCat, claims]);
 
+  // A field change whose outcome is unknown (an earlier visit's, kept by the settings hook) shows its line and Check again
+  // whatever else the tab can draw: the fields lock while it is unknown, so its Check again (or, for a change no read
+  // will prove, its warned Stop tracking) is the way on.
+  const heldFieldLines = (f: 'effort' | 'verbosity') =>
+    data.fields[f]?.kind === 'pending' ? (
+      <HeldGroup label={t(f === 'effort' ? 'st.effort' : 'st.verbosity')}>
+        {fieldOutcome(t, data.fields[f], fieldCheck(f), lv.running || ap.running || data.busy, fieldStop)}
+        {f === 'effort' ? claudeNote(data.fields.effort?.kind, 'effort') : null}
+      </HeldGroup>
+    ) : null;
+
   // The conversation could not be read. A change of it still unproven (sent from an earlier visit) keeps its line beside the
   // error, under the field it changes: its Check again reads it once (and fills the tab when it answers), Try again reads the
   // conversation; neither sends anything.
@@ -268,11 +334,11 @@ export function SessionTab(p: SessionTabProps) {
       <div className={s.stack}>
         <ErrorState size="sm" title={t('st.readFailed')} error={lv.liveError === true ? undefined : lv.liveError} onRetry={lv.retry} />
         {changed ? (
-          <div className={s.field} role="group" aria-label={t(changed === 'model' ? 'st.model' : 'st.agent')}>
-            <p className={s.help}>{t(changed === 'model' ? 'st.model' : 'st.agent')}</p>
-            {liveLines(changed)}
-          </div>
+          <HeldGroup label={t(changed === 'model' ? 'st.model' : 'st.agent')}>{liveLines(changed)}</HeldGroup>
         ) : null}
+        {heldFieldLines('effort')}
+        {heldFieldLines('verbosity')}
+        {stopQuestions}
       </div>
     );
   }
@@ -367,10 +433,13 @@ export function SessionTab(p: SessionTabProps) {
                 onChange={(v) => take('field') && data.save({ field: 'effort', value: v })}
                 isDisabled={fieldLocked('effort')}
               />
-              {fieldOutcome(t, data.fields.effort, fieldCheck('effort'), lv.running || ap.running || data.busy)}
+              {fieldOutcome(t, data.fields.effort, fieldCheck('effort'), lv.running || ap.running || data.busy, fieldStop)}
               {claudeNote(data.fields.effort?.kind, 'effort')}
             </div>
-          ) : null}
+          ) : (
+            // The model on now offers no effort (or the list did not come): an unknown effort change still shows with its Check again.
+            heldFieldLines('effort')
+          )}
 
           <div className={s.field}>
             <Select
@@ -381,7 +450,7 @@ export function SessionTab(p: SessionTabProps) {
               onChange={(v) => take('field') && data.save({ field: 'verbosity', value: v })}
               isDisabled={fieldLocked('verbosity')}
             />
-            {fieldOutcome(t, data.fields.verbosity, fieldCheck('verbosity'), lv.running || ap.running || data.busy)}
+            {fieldOutcome(t, data.fields.verbosity, fieldCheck('verbosity'), lv.running || ap.running || data.busy, fieldStop)}
           </div>
 
           <ApprovalSection data={apData} computer={p.computer} busy={live ? live.busy : null} waiting={apWaiting} {...(yoloAsleep ? { yoloWhy: yoloAsleep } : {})} {...(p.strictFaq ? { strictFaq: p.strictFaq } : {})} />
@@ -402,6 +471,7 @@ export function SessionTab(p: SessionTabProps) {
           ]}
         />
       </Section>
+      {stopQuestions}
     </div>
   );
 }

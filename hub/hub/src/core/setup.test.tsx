@@ -1,10 +1,10 @@
-// setup.test.tsx: the account setup state and its actions (zeroState, redeem, retrySetup).
+// setup.test.tsx: the account setup state and the per-account setup-retry minute (the sends are the pages', setupLocks).
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bump } from './ctx';
 import { queryClient } from './query';
-import { readSetupState, redeemInvite, reinstalledOffers, resetSetup, retrySetup, retrySetupWait, setupFixtures, useSetupState, type SetupState } from './setup';
+import { claimRetryMinute, readSetupState, reinstalledOffers, resetSetup, retrySetupWait, setupFixtures, useSetupState, type SetupState } from './setup';
 import { fixtureTransport, installTransport } from './transport';
 import { boot, calls, onFetch, OTHER, R1, signIn, type Call, type Reply } from './test/env';
 
@@ -27,6 +27,14 @@ describe('readSetupState', () => {
     ['mailbox used', rows(), gate({ claim_blocked_reason: 'mailbox_already_used' }), { kind: 'mailbox' }],
     ['invite needed (gate on)', rows(), gate({ gate_enabled: true, claim_blocked_reason: 'invite_required', signup_code_failed: true }), { kind: 'invite', signupCodeFailed: true }],
     ['pool empty', rows(), gate({ gate_enabled: true, claim_blocked_reason: 'pool_empty' }), { kind: 'capacity' }],
+    // On the list for a free server: only an exact true with pool_empty is waiting; anything else is no promise.
+    ['pool empty, on the list: waiting', rows(), gate({ gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: true }), { kind: 'waiting' }],
+    ['pool empty, gate off, on the list: waiting', rows(), gate({ gate_enabled: false, claim_blocked_reason: 'pool_empty', free_server_waiting: true }), { kind: 'waiting' }],
+    ['pool empty, not on the list: capacity', rows(), gate({ gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: false }), { kind: 'capacity' }],
+    ['pool empty, a flag that is not a boolean true: capacity, never a promise', rows(), gate({ claim_blocked_reason: 'pool_empty', free_server_waiting: 'true' }), { kind: 'capacity' }],
+    ['an expired server wins over waiting', rows({ server_expired: true }), gate({ claim_blocked_reason: 'pool_empty', free_server_waiting: true }), { kind: 'expired' }],
+    ['a mailbox refusal wins over a stray flag', rows(), gate({ claim_blocked_reason: 'mailbox_already_used', free_server_waiting: true }), { kind: 'mailbox' }],
+    ['an invite refusal wins over a stray flag', rows(), gate({ gate_enabled: true, claim_blocked_reason: 'invite_required', free_server_waiting: true }), { kind: 'invite', signupCodeFailed: false }],
   ] as const)('%s', async (_n, list, g, want) => {
     boot({ realm: R1 });
     answers(list, g);
@@ -40,6 +48,75 @@ describe('readSetupState', () => {
     boot({ realm: R1 });
     answers(list, g);
     await expect(readSetupState()).rejects.toMatchObject({ status: expect.any(Number) });
+  });
+  // The free server is on hold, under review, or waits on a recent email change: each is its own state (never the
+  // unknown read error), in every view. Only known values are read from the hold; anything else is absent.
+  const hold = (h: Record<string, unknown>) => ({ kind: 'timed', release_at: null, next_action: 'wait', review_state: 'none', denied_reason: null, ...h });
+  it.each([
+    ['review pending', gate({ claim_blocked_reason: 'hold_review', hold: hold({ kind: 'review', next_action: 'review_pending', review_state: 'pending' }) }), { kind: 'review', denied: false }],
+    ['review declined, with the reason given to the person (trimmed)', gate({ claim_blocked_reason: 'hold_review', hold: hold({ kind: 'review', next_action: 'use_invite', review_state: 'denied', denied_reason: '  Too many accounts from one network.  ' }) }), { kind: 'review', denied: true, deniedReason: 'Too many accounts from one network.' }],
+    ['review declined, no reason said', gate({ claim_blocked_reason: 'hold_review', hold: hold({ kind: 'review', next_action: 'use_invite', review_state: 'denied' }) }), { kind: 'review', denied: true }],
+    ['review declined, a reason that is not text: none shown', gate({ claim_blocked_reason: 'hold_review', hold: hold({ review_state: 'denied', denied_reason: { html: '<b>x</b>' } }) }), { kind: 'review', denied: true }],
+    ['a reason on a review that is not declined is never shown', gate({ claim_blocked_reason: 'hold_review', hold: hold({ review_state: 'pending', denied_reason: 'old words' }) }), { kind: 'review', denied: false }],
+    ['review with no hold object: under review, not declined', gate({ claim_blocked_reason: 'hold_review' }), { kind: 'review', denied: false }],
+    ['review with an unknown review state: not declined', gate({ claim_blocked_reason: 'hold_review', hold: hold({ review_state: 'later_state', denied_reason: 'x' }) }), { kind: 'review', denied: false }],
+    ['on hold until a time', gate({ claim_blocked_reason: 'hold_waiting', hold: hold({ release_at: '2030-01-02T15:04:00.000Z' }) }), { kind: 'held', claim: false, releaseAt: '2030-01-02T15:04:00.000Z' }],
+    ['on hold, no time said: on hold with no end, never ended', gate({ claim_blocked_reason: 'hold_waiting', hold: hold({}) }), { kind: 'held', claim: false }],
+    // The time has passed and the answer still says wait (a limit holds the claim back for now): ended, the server adds
+    // it by itself; the past time is never shown.
+    ['on hold, wait with a past time: ended, no time', gate({ claim_blocked_reason: 'hold_waiting', free_server_waiting: false, hold: hold({ release_at: '2020-01-01T00:00:00.000Z' }) }), { kind: 'held', claim: false, ended: true }],
+    ['on hold, a time that is no date: none shown', gate({ claim_blocked_reason: 'hold_waiting', hold: hold({ release_at: 'soon' }) }), { kind: 'held', claim: false }],
+    ['on hold with no hold object: waits, never a claim on a guess', gate({ claim_blocked_reason: 'hold_waiting' }), { kind: 'held', claim: false }],
+    ['on hold, the answer says claim: the claim is offered', gate({ claim_blocked_reason: 'hold_waiting', hold: hold({ release_at: '2026-01-01T00:00:00.000Z', next_action: 'claim' }) }), { kind: 'held', claim: true, releaseAt: '2026-01-01T00:00:00.000Z' }],
+    ['a hold that has ended (reason none, hold says claim): the claim is offered', gate({ claim_blocked_reason: 'none', hold: hold({ release_at: '2026-01-01T00:00:00.000Z', next_action: 'claim' }) }), { kind: 'held', claim: true }],
+    // A claim the server says would pass (reason none) while the hold's own action still says otherwise (something on
+    // the account releases it at the claim): the claim is offered, never the plain empty state.
+    ['reason none with a hold that says wait: the claim is offered', gate({ claim_blocked_reason: 'none', can_claim: true, hold: hold({ release_at: '2030-01-02T15:04:00.000Z' }) }), { kind: 'held', claim: true }],
+    ['reason none with a review hold pending: the claim is offered', gate({ claim_blocked_reason: 'none', can_claim: true, hold: hold({ kind: 'review', next_action: 'review_pending', review_state: 'pending' }) }), { kind: 'held', claim: true }],
+    ['reason none with a declined review: the claim is offered, no reason shown', gate({ claim_blocked_reason: 'none', can_claim: true, hold: hold({ kind: 'review', next_action: 'use_invite', review_state: 'denied', denied_reason: 'x' }) }), { kind: 'held', claim: true }],
+    ['a hold that has ended, no free server right now: capacity (check again), never a claim that yields nothing', gate({ claim_blocked_reason: 'pool_empty', free_server_waiting: false, hold: hold({ next_action: 'claim' }) }), { kind: 'capacity' }],
+    ['a recent email change', gate({ claim_blocked_reason: 'email_change_window' }), { kind: 'emailChange' }],
+    ['a mailbox refusal wins over a hold', gate({ claim_blocked_reason: 'mailbox_already_used', hold: hold({ next_action: 'claim' }) }), { kind: 'mailbox' }],
+  ] as const)('held account: %s', async (_n, g, want) => {
+    for (const realm of [R1, 'all'] as const) {
+      boot({ realm });
+      answers(rows(), g);
+      expect(await readSetupState()).toEqual(want);
+    }
+  });
+  it('held account: an expired server still wins over a hold', async () => {
+    boot({ realm: R1 });
+    answers(rows({ server_expired: true }), gate({ claim_blocked_reason: 'hold_review', hold: hold({ review_state: 'pending' }) }));
+    expect(await readSetupState()).toEqual({ kind: 'expired' });
+  });
+  it('held account: a declined reason is cut at 500 characters', async () => {
+    boot({ realm: R1 });
+    answers(rows(), gate({ claim_blocked_reason: 'hold_review', hold: hold({ review_state: 'denied', denied_reason: 'a'.repeat(900) }) }));
+    expect(((await readSetupState()) as SetupState).deniedReason).toHaveLength(500);
+  });
+  it('held account: a declined reason is cut by characters, never inside one (499 letters and an emoji stay whole)', async () => {
+    boot({ realm: R1 });
+    const why = 'a'.repeat(499) + '\u{1F600}';
+    answers(rows(), gate({ claim_blocked_reason: 'hold_review', hold: hold({ review_state: 'denied', denied_reason: why + 'tail' }) }));
+    expect(((await readSetupState()) as SetupState).deniedReason).toBe(why);
+  });
+  it('held account: no hold, reason none, stays the plain empty state', async () => {
+    boot({ realm: 'all' });
+    answers(rows(), gate({ claim_blocked_reason: 'none', hold: null }));
+    expect(await readSetupState()).toEqual({ kind: 'empty', freeSetup: true });
+  });
+  it.each([
+    ['review', {}, { kind: 'review', denied: false }],
+    ['review', { denied: true, deniedReason: 'Why.' }, { kind: 'review', denied: true, deniedReason: 'Why.' }],
+    ['held', {}, { kind: 'held', claim: false, releaseAt: '2030-01-02T15:04:00.000Z' }],
+    ['held', { releaseAt: null }, { kind: 'held', claim: false }],
+    ['held', { releaseAt: '2020-01-01T00:00:00.000Z' }, { kind: 'held', claim: false, ended: true }],
+    ['held', { claim: true }, { kind: 'held', claim: true }],
+    ['emailChange', {}, { kind: 'emailChange' }],
+  ] as const)('setupFixtures(%s, %o) answers that state', async (kind, o, want) => {
+    boot({ realm: R1 });
+    installTransport(fixtureTransport(setupFixtures(kind, o)));
+    expect(await readSetupState()).toEqual(want);
   });
   // core-setup unknown: a state, "provisioning" included, is claimed only from a whole list read that
   // succeeded; a seen expired row proves "expired" on any page.
@@ -75,7 +152,7 @@ describe('readSetupState', () => {
     ['no server', srv(), 'none'],
     // A realm host never sends a slice's gauge: a slice without one may be full ('maybe'); a dedicated server has no cap.
     ['a free slice without its gauge (a realm host)', srv({ status: 'active', is_free_tier: true, server: { id: 'f1', is_vm: true } }), 'maybe'],
-    // An admin-assigned free server is a real rental row: its flags, not the synthesized entry, say it is capped.
+    // A free server from a real rental row: its flags, not the synthesized entry, say it is capped.
     ['a free server from a real rental row without its gauge', srv({ id: 'rent1', status: 'active', is_free_tier: true, server: { id: 'f1' } }), 'maybe'],
     ['a paid slice without its gauge', srv({ status: 'active', is_free_tier: false, server: { id: 'p1', is_vm: true } }), 'maybe'],
     ['a slice without its gauge beside a dedicated server', srv({ status: 'active', is_free_tier: true, server: { is_vm: true } }, { status: 'active', server: { id: 's2', is_vm: false } }), 'room'],
@@ -141,6 +218,9 @@ describe('setup: provisioning only from a real signal', () => {
     ['a realm, the free server claimed: empty (the free computer never lands in a realm)', R1, gate({ claim_blocked_reason: 'already_claimed' }), { kind: 'empty', freeSetup: false, accountComputers: true }],
     ['a realm, nothing claimed yet: empty, no free setup offered in a realm', R1, gate({ claim_blocked_reason: 'none' }), { kind: 'empty', freeSetup: false, accountComputers: true }],
     ['an empty pool with the gate off is capacity, never provisioning', 'all', gate({ gate_enabled: false, claim_blocked_reason: 'pool_empty' }), { kind: 'capacity' }],
+    // A free server came: the next read retires the waiting card (owned, so never waiting again, whatever a stray flag says).
+    ['all realms, the free server owned after waiting: empty, never waiting', 'all', gate({ claim_blocked_reason: 'already_claimed', free_server_waiting: true }), { kind: 'empty', freeSetup: false }],
+    ['a realm, on the list: waiting (account-wide, like capacity)', R1, gate({ claim_blocked_reason: 'pool_empty', free_server_waiting: true }), { kind: 'waiting' }],
     ['a realm keeps the account facts: mailbox', R1, gate({ claim_blocked_reason: 'mailbox_already_used' }), { kind: 'mailbox' }],
   ] as const)('%s', async (_n, realm, g, want) => {
     boot({ realm });
@@ -213,6 +293,9 @@ describe('setup: provisioning only from a real signal', () => {
     ['empty', 'all', {}, { kind: 'empty', freeSetup: true }],
     ['empty', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false }],
     ['empty', R1, { accountComputers: true }, { kind: 'empty', freeSetup: false, accountComputers: true }],
+    ['waiting', 'all', {}, { kind: 'waiting' }],
+    ['waiting', R1, {}, { kind: 'waiting' }],
+    ['capacity', 'all', {}, { kind: 'capacity' }],
     ['expired', R1, {}, { kind: 'expired' }],
     ['reinstalled', R1, {}, { kind: 'reinstalled', room: 'none' }],
     ['reinstalled', 'all', {}, { kind: 'reinstalled', room: 'none' }],
@@ -237,74 +320,17 @@ describe('reinstalledOffers', () => {
   });
 });
 
-describe('redeemInvite', () => {
-  it('trimmed and upper-cased; empty is not sent', async () => {
-    boot();
-    onFetch(() => ({ status: 200, body: { data: { server: { id: 's' } } } }));
-    expect(await redeemInvite('  ')).toEqual({ outcome: 'not_sent', reason: 'empty' });
-    expect(calls.length).toBe(0);
-    expect(await redeemInvite(' ab-12 ')).toEqual({ outcome: 'done', data: 'claimed' });
-    expect(calls.find((c) => c.url.endsWith('/redeem-invite'))!.body).toEqual({ code: 'AB-12' });
-  });
-  it.each([
-    [{ status: 200, body: { data: { claim_blocked_reason: 'pool_empty' } } }, { outcome: 'done', data: 'capacity' }],
-    [{ status: 200, body: { data: {} } }, { outcome: 'done', data: 'refresh' }],
-    [{ status: 403, body: { error: 'FREE_TIER_MAILBOX_ALREADY_USED' } }, { outcome: 'failed', reason: 'mailbox' }],
-    [{ status: 429, body: { error: 'RATE' } }, { outcome: 'failed', reason: 'rate' }],
-    [{ status: 400, body: { error: 'BAD' } }, { outcome: 'failed', reason: 'invalid' }],
-    [{ status: 404, body: { error: 'X' } }, { outcome: 'failed', reason: 'generic' }],
-    [{ status: 502, body: {} }, { outcome: 'pending' }],
-  ] as const)('%j', async (ans, want) => {
-    boot();
-    onFetch(() => ans);
-    expect(await redeemInvite('CODE')).toMatchObject(want);
-  });
-});
-
-describe('retrySetup', () => {
-  it('one a minute: a second press is not sent; the minute passes', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    boot();
-    onFetch(() => ({ status: 200, body: { data: { computer: { id: 'c' } } } }));
-    expect(await retrySetup()).toEqual({ outcome: 'done', data: 'valid' });
-    expect(await retrySetup()).toEqual({ outcome: 'not_sent', reason: 'cooldown' });
-    expect(calls.filter((c) => c.url.endsWith('/retry-setup')).length).toBe(1);
-    expect(retrySetupWait()).toBeGreaterThan(59000);
-    vi.setSystemTime(Date.now() + 60001);
-    expect(retrySetupWait()).toBe(0);
-  });
-  it.each([
-    [{ status: 200, body: { data: { blocked_reason: 'support_required' } } }, { outcome: 'done', data: 'blocked' }],
-    [{ status: 200, body: { data: { blocked_reason: 'admin_recovery_required' } } }, { outcome: 'done', data: 'blocked' }],
-    [{ status: 200, body: { data: {} } }, { outcome: 'done', data: 'queued' }],
-    [{ status: 403, body: { error: 'FREE_TIER_INVITE_REQUIRED' } }, { outcome: 'failed', reason: 'invite' }],
-    [{ status: 403, body: { error: 'FREE_TIER_MAILBOX_ALREADY_USED' } }, { outcome: 'failed', reason: 'mailbox' }],
-  ] as const)('%j', async (ans, want) => {
-    boot();
-    onFetch(() => ans);
-    expect(await retrySetup()).toMatchObject(want);
-  });
-  it('home-setup: the minute belongs to the account that pressed; an account change resets it', async () => {
+describe('the setup-retry minute (claimRetryMinute)', () => {
+  it('belongs to the shown account: a realm switch keeps it, an account change resets it', () => {
     boot();
     resetSetup();
-    onFetch(() => ({ status: 200, body: { data: {} } }));
-    expect(await retrySetup()).toMatchObject({ outcome: 'done' });
-    expect(retrySetupWait()).toBeGreaterThan(0);
+    expect(claimRetryMinute()).not.toBeNull();
+    expect(retrySetupWait()).toBeGreaterThan(59000);
+    expect(claimRetryMinute()).toBeNull();
     bump('switch');
     expect(retrySetupWait()).toBeGreaterThan(0);
     bump('account');
     expect(retrySetupWait()).toBe(0);
-    expect(await retrySetup()).toMatchObject({ outcome: 'done' });
-    expect(calls.filter((c) => c.url.endsWith('/retry-setup')).length).toBe(2);
-  });
-  it('a lost answer keeps the minute (pending); a request that never went out releases it', async () => {
-    boot();
-    onFetch(() => ({ status: 0, body: {}, network: true }));
-    expect(await retrySetup()).toMatchObject({ outcome: 'pending' });
-    expect(retrySetupWait()).toBeGreaterThan(0);
-    resetSetup();
-    localStorage.clear(); // signed out: nothing can be sent
-    expect(await retrySetup()).toMatchObject({ outcome: 'not_sent' });
-    expect(retrySetupWait()).toBe(0);
+    expect(claimRetryMinute()).not.toBeNull();
   });
 });

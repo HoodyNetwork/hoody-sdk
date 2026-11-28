@@ -3,13 +3,13 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | Order: --realm > HOODY_REALM > HOODY_REALM_ID > profile > account default > All realms, each named in the line | 'order' |
+// | 1 | Order: --realm > HOODY_REALM > HOODY_REALM_ID > profile > key > the last run's realm (while listed) > the realm with the most computers > All realms, each named in the line | 'order' |
 // | 2 | 24-hex is an id (no name read); global/all are All realms, never names | 'ids and all' |
 // | 3 | A name: one id → it; none → refused with the shown value and the names; two → ambiguous, `name  id`, pass the id | 'names' |
 // | 4 | Names unreadable: the CLI's sentence, exit 1 | 'names unreadable' |
 // | 5 | An access key's realm is never widened: another realm or All realms refused (exit 2); none asked → its realm | 'access key' |
 // | 6 | A typed value is never echoed raw (controls, bidi, length) | 'shown value' |
-// | 7 | Nothing asked: the last run's realm while still listed > account default > the realm with the most computers (never an empty one) > All realms | 'saved and fullest' |
+// | 7 | Nothing asked: the last run's realm while still listed > the realm with the most computers (never an empty one) > All realms | 'saved and fullest' |
 // | 8 | No answer to the realm list: All realms, and the line says the list could not be read (never "no default realm set") | 'order' |
 import { describe, expect, test } from 'bun:test';
 import { resolveStartRealm, shownRealmValue, type StartRealmInput } from './start-realm';
@@ -24,7 +24,7 @@ function input(over: Partial<StartRealmInput> = {}, log: string[] = []): StartRe
     env: {},
     names: async () => { log.push('names'); return { ok: true, map: MAP }; },
     idsForAlias: ids,
-    realms: async () => { log.push('realms'); return [{ id: B, name: 'Home', is_default: false }, { id: A, name: 'Work', is_default: true }]; },
+    realms: async () => { log.push('realms'); return [{ id: B, name: 'Home', computers: 1 }, { id: A, name: 'Work', computers: 2 }]; },
     ...over,
   };
 }
@@ -51,8 +51,9 @@ describe('the start realm', () => {
       expect(await resolveStartRealm(input({ realms: async () => empty }))).toEqual({ ok: true, realm: 'all', source: 'first-run', line: 'All realms, no default realm set' });
     }
     expect(await resolveStartRealm(input({ realms: async () => [{ id: A, computers: 0 }, { id: B, computers: 1 }] }))).toMatchObject({ realm: B, source: 'most-computers' });
-    // The account's default row still comes before the count; anything asked for comes before all of it.
-    expect(await resolveStartRealm(input({ realms: async () => [{ id: A, is_default: true, computers: 0 }, { id: B, computers: 9 }] }))).toMatchObject({ realm: A, source: 'account-default' });
+    // GET /realms names no default realm: a row field claiming one is not read (the count decides); anything asked for
+    // comes before all of it.
+    expect(await resolveStartRealm(input({ realms: async () => [{ id: A, is_default: true, computers: 0 } as never, { id: B, computers: 9 }] }))).toMatchObject({ realm: B, source: 'most-computers' });
     expect(await resolveStartRealm(input({ realms, saved: C, profile: B }))).toMatchObject({ realm: B, source: 'profile' });
     expect(await resolveStartRealm(input({ realms, saved: C, flag: 'global' }))).toMatchObject({ realm: 'all', source: 'flag' });
     // An access key's own realm is never replaced by a saved one.
@@ -65,9 +66,10 @@ describe('the start realm', () => {
     expect(await resolveStartRealm(input({ ...all, flag: '  ', env: { HOODY_REALM_ID: C } }))).toMatchObject({ realm: C, source: 'HOODY_REALM_ID', line: `realm ${C}, from HOODY_REALM_ID` });
     expect(await resolveStartRealm(input({ profile: B }))).toMatchObject({ realm: B, source: 'profile', line: `realm ${B}, from the CLI's default` });
     const log: string[] = [];
-    expect(await resolveStartRealm(input({}, log))).toEqual({ ok: true, realm: A, source: 'account-default', line: "realm Work, the account's default" });
+    expect(await resolveStartRealm(input({}, log))).toEqual({ ok: true, realm: A, source: 'most-computers', line: 'realm Work, the realm with the most computers' });
     expect(log).toEqual(['realms']);
-    // No default row (or two marked default): All realms, as the web Hub's first run.
+    // No realm with a computer: All realms, as the web Hub's first run. GET /realms names no default, so an is_default
+    // field on a row is not read (these rows prove it is ignored, whatever its value).
     const none = { ok: true, realm: 'all', source: 'first-run', line: 'All realms, no default realm set' } as const;
     expect(await resolveStartRealm(input({ realms: async () => [{ id: A, is_default: false }] }))).toEqual(none);
     // No answer to the list (a 5xx, a timeout): the same realm, but the line never claims there is no default.
@@ -121,7 +123,7 @@ describe('the start realm', () => {
     expect(await resolveStartRealm(input({ keyRealm: 'x\u001b[31m' }))).toEqual({ ok: false, exit: 2, lines: ["error: this access key's realm cannot be read."] });
     expect(await resolveStartRealm(input({ keyRealm: `${A}0`, flag: A }))).toEqual({ ok: false, exit: 2, lines: ["error: this access key's realm cannot be read."] });
     // A key on no realm: as an account (its default realm read).
-    expect(await resolveStartRealm(input({ keyRealm: null }))).toMatchObject({ realm: A, source: 'account-default' });
+    expect(await resolveStartRealm(input({ keyRealm: null }))).toMatchObject({ realm: A, source: 'most-computers' });
   });
 
   test('shown value', async () => {
@@ -130,6 +132,6 @@ describe('the start realm', () => {
     const r = await resolveStartRealm(input({ flag: 'evil\u001b]0;t\u0007' }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.lines[0]).toBe('error: no realm is named "evil?]0;t?".');
-    expect(await resolveStartRealm(input({ realms: async () => [{ id: A, name: 'W\u001bork', is_default: true }] }))).toMatchObject({ line: "realm W?ork, the account's default" });
+    expect(await resolveStartRealm(input({ realms: async () => [{ id: A, name: 'W\u001bork', computers: 1 }] }))).toMatchObject({ line: 'realm W?ork, the realm with the most computers' });
   });
 });

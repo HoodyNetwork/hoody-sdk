@@ -1,7 +1,8 @@
 // A rename's map write carries If-Match with the ETag its read answered; a 412 is shown in the kit's
 // PRECONDITION_FAILED words and never retried by itself. A map read without a usable ETag is refused
-// before any PUT (CAS_REQUIRED, not sent), never written without the header. A missing map (404) is created only
-// (If-None-Match: *): a map made since is a 412 too, never overwritten.
+// before any PUT (CAS_REQUIRED, not sent), never written without the header. A missing map (the empty answer of a
+// read sent with if_missing=empty, or a 404) is created only (If-None-Match: *): a map made since is a 412 too, never
+// overwritten.
 import { describe, expect, it } from 'vitest';
 import { outcomeOf } from './api';
 import { aliases, setAlias } from './realm';
@@ -11,6 +12,8 @@ const TAG = '"abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"';
 const TAG2 = '"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefg"';
 const map = (m: Record<string, string>) => ({ data: { value: JSON.stringify(m) } });
 const puts = () => calls.filter((c) => c.method === 'PUT');
+// What the API answers the map's read (if_missing=empty) while no map is stored: 200, null value and timestamps, no ETag.
+const NO_MAP = { status: 200, body: { data: { key: 'hoody.realm-aliases', realm_id: '', value: null, metadata: null, size_bytes: 0, created_at: null, updated_at: null } } };
 
 describe('aliases: rename with If-Match', () => {
   it('the map\'s ETag goes back as If-Match on its write, exactly as received', async () => {
@@ -28,6 +31,32 @@ describe('aliases: rename with If-Match', () => {
     expect(e).toEqual({ code: 'CAS_REQUIRED', notSent: true, kind: 'not_sent' });
     expect(outcomeOf(e, true)).toBe('not_sent');
     expect(calls.map((c) => c.method)).toEqual(['GET']);
+    expect(aliases()).toEqual(before);
+  });
+  it('no map yet (the empty answer): the read asks with if_missing=empty and the first write creates it only (If-None-Match: *, no If-Match)', async () => {
+    boot({ realm: R1 });
+    onFetch((c) => (c.method === 'GET' ? NO_MAP : { status: 201, body: {} }));
+    expect(await setAlias(R1, 'One')).toEqual({ [R1]: 'One' });
+    expect(calls.map((c) => [c.method, c.url.split('?')[1] ?? ''])).toEqual([['GET', 'if_missing=empty'], ['PUT', '']]);
+    expect(puts()[0]!.headers['if-match']).toBeUndefined();
+    expect(puts()[0]!.headers['if-none-match']).toBe('*');
+    expect(JSON.parse(puts()[0]!.body.value)).toEqual({ [R1]: 'One' });
+  });
+  it('the empty answer is never CAS_REQUIRED, and an ETag beside it is not sent back: still a create only', async () => {
+    boot({ realm: R1 });
+    onFetch((c) => (c.method === 'GET' ? { ...NO_MAP, headers: { etag: TAG } } : { status: 201, body: {} }));
+    expect(await setAlias(R1, 'One')).toEqual({ [R1]: 'One' });
+    expect(puts()).toHaveLength(1);
+    expect(puts()[0]!.headers['if-match']).toBeUndefined();
+    expect(puts()[0]!.headers['if-none-match']).toBe('*');
+  });
+  it('a map made elsewhere after the empty answer: the create is a 412, sent once, nothing overwritten', async () => {
+    boot({ realm: R1 });
+    onFetch((c) => (c.method === 'GET' ? NO_MAP : { status: 412, body: { error: 'PRECONDITION_FAILED' } }));
+    const before = { ...aliases() };
+    const e = await setAlias(R1, 'One').then(() => null, (x: unknown) => x);
+    expect(e).toMatchObject({ status: 412, code: 'PRECONDITION_FAILED' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PUT']);
     expect(aliases()).toEqual(before);
   });
   it('no map yet (404): the first write creates it only (If-None-Match: *, no If-Match)', async () => {

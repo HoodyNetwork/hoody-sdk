@@ -3,13 +3,13 @@
 // launch creates terminal-N or display-N above it. Existing launches in 15001-19999 are still read and closed.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '../test/monorepo';
+import { siblingPath } from '../test/monorepo';
 import { FakeKits, type Sent } from './fakeKits';
 import { BAND, BOARD_IDS, LEGACY_BAND, route } from './kitRoutes';
 import { createRunOpen, parseRunTarget, RUN_OPEN_LIMITS, type RunHandle, type RunSend } from './index';
 
-// HUB_RUNOPEN_RUN_MODEL points the band check at another hoody-run model file (a scratch copy).
-const RUN_MODEL = monorepoPath(process.env.HUB_RUNOPEN_RUN_MODEL, 'hoody-kit', 'hoody-run', 'src', 'model.rs') ?? '';
+// HUB_RUNOPEN_RUN_MODEL points the band check at another hoody-run model file.
+const RUN_MODEL = siblingPath(process.env.HUB_RUNOPEN_RUN_MODEL, 'run-model') ?? '';
 const COMPUTER = { project: 'p1', computer_id: 'c0ffee' };
 const I = '0123456789abcdef0123456789abcdef';
 const TAG = '0123456789abcdef';

@@ -49,7 +49,7 @@ function storeLock(): StoreIO['lock'] {
 }
 /** Whether core allowed each engine's server when last looked at (routingResume). */
 const routed = new WeakMap<AskEngine, boolean>();
-// The journal of this page: the AI tab's requests, its chats and an earlier release's evidence. The dock's records are written through
+// The journal of this page: the AI tab's requests, its chats and older-format evidence. The dock's records are written through
 // it (evidence stripped, nothing the journal does not cover is lost), and every engine admits its sends at its door.
 const journal = new Journal();
 /** Details > Usage's turns for the page: an engine that replaces another, or a pinned one on the same chat, lists what it saw. */
@@ -172,7 +172,7 @@ export function engineFor(slot: Slot, target: Target): AskEngine {
   routed.set(eng, routingAllows(slot.computer, slot.server));
   eng.revokeUrl = revoke;
   // The dock's engine never takes up a conversation a pinned engine holds (its stored front record, a Recent row).
-  eng.held = (sid) => heldPinned(slot.account, slot.computer, sid);
+  eng.held = (realm, sid) => heldPinned(slot.account, slot.computer, realm, sid);
   // Clear list: any engine of this account and computer (dock or pinned, lent or not) holding the session keeps its reference.
   eng.inUse = (sid) => inUse(slot.account, slot.computer, sid);
   // Room a kept dock save freed, or a Clear that ran, lets another engine's owed dock save go through.
@@ -241,10 +241,11 @@ export interface RefHandle {
  *  `ref` (quiet: the conversation is shown at its reference; opening that reference makes the hand-over). */
 export type Handoff = { k: 'none' } | { k: 'finishing' } | { k: 'ref'; ref: ConvRef };
 
-/** The pinned engine (not a lent dock engine) that holds `sid` on this account's computer. */
-function heldPinned(account: string, computer: string, sid: string): boolean {
+/** The pinned engine (not a lent dock engine) that holds the chat `sid` of `realm` on this account's computer (a chat of the same id
+ *  in another realm is another chat). */
+function heldPinned(account: string, computer: string, realm: string, sid: string): boolean {
   for (const p of pinned.values()) {
-    if (p.lent || p.eng.pinSid !== sid || p.eng.slot.account !== account || p.eng.slot.computer !== computer) continue;
+    if (p.lent || p.eng.pinSid !== sid || p.ref.realm !== realm || p.eng.slot.account !== account || p.eng.slot.computer !== computer) continue;
     if (p.eng.getSnapshot().phase !== 'ended') return true;
   }
   return false;
@@ -265,11 +266,14 @@ function inUse(account: string, computer: string, sid: string): boolean {
 function retryOthers(account: string, except: AskEngine | null): void {
   for (const e of [...engines.values()]) if (e !== except && e.slot.account === account) e.retryDock();
 }
-/** The dock's engine of this account and computer that holds `sid` now. */
-function dockHolding(account: string, computer: string, sid: string): AskEngine | null {
-  for (const e of engines.values()) if (e.slot.account === account && e.slot.computer === computer && e.getSnapshot().phase !== 'ended' && e.session() === sid) return e;
+/** The dock's engine of this account and computer that holds `sid` in `realm` now. A session id is the agent's per realm
+ *  (journal/recover.ts): the same id in another realm is another conversation, so the record's realm must match too. */
+function dockHolding(account: string, computer: string, realm: string, sid: string): AskEngine | null {
+  for (const e of engines.values()) if (e.slot.account === account && e.slot.computer === computer && e.getSnapshot().phase !== 'ended' && holdsConv(e, realm, sid)) return e;
   return null;
 }
+/** Whether a dock engine's conversation is (realm, sid) now: its session and its record's realm. */
+function holdsConv(e: AskEngine, realm: string, sid: string): boolean { return e.session() === sid && e.record?.r === realm; }
 /** The slot's dock engine, if one exists (never makes one). */
 export function dockHandoff(slot: Slot): Handoff {
   const e = engines.get(slotKey(slot));
@@ -313,7 +317,7 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
     // the conversation moves to a pinned engine, which is filed under its key BEFORE the dock lets go (the dock's publish can
     // reach a subscriber that opens this reference again: it finds the entry); otherwise the dock engine's send is still its
     // own to finish, and the holders are lent that engine until it is quiet (watchLent).
-    const dock = dockHolding(account, c.id, ref.sid);
+    const dock = dockHolding(account, c.id, ref.realm, ref.sid);
     if (dock && !dock.quiet()) {
       const lent: Pinned = { eng: dock, n: 1, unsub: dock.subscribe(() => emit()), lent: true, swaps: new Set(), account, ref, c, off: null, watches: new Set() };
       pinned.set(k, lent);
@@ -366,7 +370,7 @@ function buildPinned(account: string, ref: ConvRef, c: Computer): AskEngine {
   const slot: Slot = { account, project: c.project, computer: c.id, realm: ref.realm, name: c.name, server: c.server };
   const target = targetOf(c.project, c.id, c.server);
   const io = ioFor(slot, target);
-  const eng = new AskEngine(slot, io, journal.view(ref.computer, ref.sid), realClock, { sid: ref.sid, journal: { j: journal, handle: ref.computer }, usage });
+  const eng = new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, journal: { j: journal, handle: ref.computer }, usage });
   routed.set(eng, routingAllows(slot.computer, slot.server));
   eng.revokeUrl = revoke;
   return eng;
@@ -428,7 +432,7 @@ function settleLent(k: string, e: Pinned): boolean {
     emit();
     return true;
   }
-  if (dock.session() !== e.ref.sid) { swapLent(k, e); return true; }
+  if (!holdsConv(dock, e.ref.realm, e.ref.sid)) { swapLent(k, e); return true; }
   return false;
 }
 /** The lent entry takes the pinned engine over, in place: no second entry is filed, the holders keep their count and watchers. */
@@ -488,12 +492,12 @@ export function forkRecoveryFor(account: string, scope: { computer: string; real
 
 /** One read of the chat list of one computer and realm (GET /sessions), over that computer's shared agent connection, with no
  *  engine (the Board's Picker). Null when neither the directory nor `at` names the computer (as openRef). */
-export function sessionsFor(account: string, scope: { computer: string; realm: string }, at?: { project: string; id: string; name: string; server?: string }): (() => Promise<unknown>) | null {
+export function sessionsFor(account: string, scope: { computer: string; realm: string }, at?: { project: string; id: string; name: string; server?: string }): ((page?: number) => Promise<unknown>) | null {
   const c = directory?.resolve(scope.computer) ?? (at && at.name && computerHandle(at) === scope.computer ? at : null);
   if (!c) return null;
   const slot: Slot = { account, project: c.project, computer: c.id, realm: scope.realm, name: c.name, server: c.server };
   const k = slotKey(slot);
-  return () => { noteServer(k, slot); return sharedIO(k, slot, targetOf(c.project, c.id, c.server)).sessions(scope.realm); };
+  return (page) => { noteServer(k, slot); return sharedIO(k, slot, targetOf(c.project, c.id, c.server)).sessions(scope.realm, page ?? 1); };
 }
 
 /** Every live engine (for the "needs you" dot). */
@@ -703,6 +707,8 @@ function seedBeats(k: FixtureChatSeed['script']): Beat[] {
   return scripts.dashboard;
 }
 // Built on call, never at module load, so a production build (no fixtures) drops the fake and its scripts.
+/** A fixture agent that can replace another account's sign-in: the fake's default capabilities plus replace_dead_login. */
+const REPLACE_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'replace_dead_login'];
 function scenarios(): Record<string, Partial<FakeOptions>> {
   const hold: Beat = { k: 'hold' };
   return {
@@ -738,6 +744,20 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   forbidden: { health: 'forbidden' },
   unsupported: { caps: ['approval_policy'] },
   other: { auth: 'other' },
+  // The agent holds another account's sign-in and can replace it from the Hub (replace_dead_login): each scenario names what
+  // the status says and what a press on the action finds.
+  otherDead: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'signedIn' } },
+  otherMaybe: { auth: 'otherStored', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'liveLogin' } },
+  otherBusy: { auth: 'otherDead', caps: REPLACE_CAPS, replaceHeld: true },
+  otherShared: { auth: 'otherDead', caps: REPLACE_CAPS, projectOwner: 'other' },
+  otherToken: { auth: 'otherDead', caps: REPLACE_CAPS, sharedAccess: true },
+  otherNotYours: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'notThisBox' } },
+  otherComputerLogin: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'computerLogin' } },
+  otherUnsure: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'unknown' } },
+  otherNotChecked: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'notChecked' } },
+  otherWorkRunning: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'workRunning' } },
+  otherOwnerUnread: { auth: 'otherDead', caps: REPLACE_CAPS, projectOwner: 'unread' },
+  otherFailed: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'key' } },
   login: { auth: 'login' },
   rate: { script: [[{ k: 'fail', code: 'rate_limit', retryAt: new Date(Date.now() + 4 * 60000).toISOString() }]] },
   noModel: { script: [[{ k: 'fail', code: 'no_credentials' }]] },

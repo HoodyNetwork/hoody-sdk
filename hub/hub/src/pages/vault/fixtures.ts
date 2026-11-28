@@ -247,6 +247,8 @@ function vaultRules(make: () => Vault, o: StateOpts = {}, name?: string): Fixtur
         if (s?.answer && !s.apply) return s.answer;
         const body = (req.body ?? {}) as { value?: unknown; metadata?: unknown };
         const prev = m.get(key);
+        // If-None-Match: * (New): the entry exists, nothing written, as the API answers.
+        if (req.ifNoneMatch === '*' && prev) return { status: 412, body: { error: 'Precondition Failed', code: 'PRECONDITION_FAILED' } };
         const value = typeof body.value === 'string' ? body.value : '';
         if (!value) return { status: 400, body: { error: 'Bad Request' } };
         const t = now();
@@ -304,7 +306,7 @@ export default defineFixtures({
     /** An entry named `new` beside an ordinary one. */
     withNew: vaultRules(WITH_NEW),
     /** An encrypted value without the encrypted marker. */
-    unmarked: vaultRules(UNMARKED),
+    unmarked: vaultRules(UNMARKED, {}, 'unmarked'),
     /** Metadata of every shape the editor and inspector handle (odd keys, depth, many values, an envelope). */
     metaRich: vaultRules(META_RICH, {}, 'metaRich'),
     /** JSON values: formatted, too deep to format, plain. */

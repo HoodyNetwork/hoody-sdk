@@ -38,6 +38,8 @@ export interface ProviderDirectoryProps {
   current?: string | null;
   defaultSpec?: string | null;
   offer?: { endpoint?: boolean; claude?: boolean };
+  /** The computer's agent lists Claude Code (claudePlan.ts): Anthropic's setup words name the Claude plan too. */
+  hasClaudePlan?: boolean;
   /** The caller's generic word for a provider without a public label. */
   providerWord?: string;
   /** `fromId`: the control pressed, for the caller's focus restore. */
@@ -71,17 +73,17 @@ export function ageText(t: T, ms: number): string {
   return t('age.hour', { count: Math.floor(min / 60) });
 }
 
-function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider): string {
+function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claudePlan: boolean): string {
   if (p.pay === 'included') return t('dir.included');
   if (p.state === 'not_checked') return t('dir.notChecked');
   if (p.state === 'stored') return t('dir.keyStored');
-  return cat ? t(`dir.how.${howOf(cat, p.id)}`) : t('dir.how.ai');
+  return cat ? t(`dir.how.${howOf(cat, p.id, claudePlan)}`) : t('dir.how.ai');
 }
 
 /** The id a provider's controls carry, for focus restore. */
 export const dirControlId = (base: string, kind: 'setup' | 'open' | 'row', providerId: string): string => `${base}-${kind}-${providerId.replace(/[^\w-]/g, '_')}`;
 
-export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpec, offer, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
+export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
   const t = useStrings(strings);
   const word = providerWord ?? t('mc.provider');
   const dir = useMemo(() => providers.directory(evidence, { purpose, verb, current, defaultSpec, offer }), [evidence, purpose, verb, current, defaultSpec, offer]);
@@ -122,7 +124,7 @@ export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpe
             </span>
           </div>
           <span className={s.cardFacts}>
-            {t('dir.models', { count: p.models })} · {stateWords(t, cat, p)}
+            {t('dir.models', { count: p.models })} · {stateWords(t, cat, p, claudePlan)}
           </span>
           {attention && p.reason && <p className={s.reason}>{t(`dir.why.${p.reason}`)}</p>}
           {onOpen && (
@@ -198,7 +200,7 @@ export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpe
             {allRows.map((p) => {
               const name = nameOf(p, word);
               const models = t('dir.models', { count: p.models });
-              const how = stateWords(t, cat, p);
+              const how = stateWords(t, cat, p, claudePlan);
               const rid = dirControlId(idBase, 'row', p.id);
               return (
                 <li key={p.id} data-mc-row="" data-provider={p.id}>

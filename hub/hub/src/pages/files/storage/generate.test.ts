@@ -4,14 +4,14 @@
 // writes it again from the openapi, after a kit change: review the diff, then run the tests without it.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import gen from './providers.gen.json';
 import { CREDENTIAL_KEYS, generate, GenerateError, HAND_TYPES, HOST_FIELDS, hintOf, IDENTIFIER_KEYS, isAddressKey, isSecretKey, PLAIN_TEXT, plainKey, labelOf, S3_NAMES, typeLabelOf, type GenTable } from './generate';
 import { PROVIDERS, SECRET_KEYS } from './providers';
 
-const OPENAPI = monorepoPath(process.env.HUB_FILES_OPENAPI, 'hoody-kit', 'hoody-files', 'openapi.json') ?? '';
-const VALIDATION = monorepoPath(process.env.HUB_FILES_VALIDATION, 'hoody-kit', 'hoody-files', 'src', 'remote', 'validation.rs') ?? '';
-const REGISTRY = monorepoPath(process.env.HUB_FILES_REGISTRY, 'hoody-kit', 'hoody-files', 'src', 'api', 'registry.rs') ?? '';
+const OPENAPI = siblingPath(process.env.HUB_FILES_OPENAPI, 'files-spec') ?? '';
+const VALIDATION = siblingPath(process.env.HUB_FILES_VALIDATION, 'files-validation') ?? '';
+const REGISTRY = siblingPath(process.env.HUB_FILES_REGISTRY, 'files-registry') ?? '';
 
 const op = (description: string, properties: Record<string, unknown>, required?: string[]) => ({
   post: { description, requestBody: { content: { 'application/json': { schema: { type: 'object', additionalProperties: false, properties, ...(required ? { required } : {}) } } } } },

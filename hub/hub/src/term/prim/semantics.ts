@@ -227,9 +227,10 @@ function walk(r: RNode, out: SemNode[], acc: Acc, input: InputSink | null): void
   const box: [number, number, number, number] = [r.x ?? 0, r.y ?? 0, r.width ?? 0, r.height ?? 0];
 
   if (e && e.labelFor !== undefined && (!e.role || e.role === 'generic')) {
-    // A <label>: its text names a control; the label itself is transparent.
+    // A <label>: its text names a control; the label itself is transparent. A label marked secret (or under a secret)
+    // names nothing: its text is never read.
     const inner: SemNode[] = [];
-    const lacc: Acc = { text: [], secret: acc.secret };
+    const lacc: Acc = { text: [], secret: acc.secret || e.secret === true };
     for (const c of children(r)) walk(c, inner, lacc, input);
     const text = clean(lacc.text.join(' '));
     const marker: SemNode = { ref: '', role: 'generic', name: '', states: {}, actions: [], box, children: inner };
@@ -241,13 +242,18 @@ function walk(r: RNode, out: SemNode[], acc: Acc, input: InputSink | null): void
 
   const role = e?.role && e.role !== 'presentation' && e.role !== 'none' && e.role !== 'generic' ? e.role : null;
   if (!role) {
+    // A roleless element marked secret is as secret as a described one: nothing of it or beneath it enters the tree,
+    // names anything by id, or describes anything (its own mark joins the one inherited).
+    const here: Acc = e?.secret === true && !acc.secret ? { text: acc.text, secret: true } : acc;
     if (e?.name && !e.role) {
       // A name with no role (SrOnly text, an icon's label): it reads as text.
-      if (!acc.secret) { out.push(textNode(e.name, box, r, input)); acc.text.push(e.name); }
+      if (!here.secret) { out.push(textNode(e.name, box, r, input)); here.text.push(e.name); }
     }
     if (isText(r)) {
-      const t = acc.secret ? '' : clean(r.plainText!);
-      if (t) { out.push(textNode(t, box, r, input)); acc.text.push(t); }
+      const t = here.secret ? '' : clean(r.plainText!);
+      if (t) { out.push(textNode(t, box, r, input)); here.text.push(t); }
+      // A roleless text with an id still names or describes what points at it by id (a secret's text never: t is '').
+      if (e?.id && t && !ROLELESS_ID_TEXT.has(e.id)) ROLELESS_ID_TEXT.set(e.id, t);
       return;
     }
     if (isEditor(r) && !rec) {
@@ -257,15 +263,14 @@ function walk(r: RNode, out: SemNode[], acc: Acc, input: InputSink | null): void
     }
     if (e?.id) {
       // A roleless element with an id (a raw <span id>) still names or describes what points at it by id.
-      const sub: Acc = { text: [], secret: acc.secret };
-      if (isText(r)) { const t0 = acc.secret ? '' : clean(r.plainText!); if (t0) { out.push(textNode(t0, box, r, input)); sub.text.push(t0); } }
-      else for (const c of children(r)) walk(c, out, sub, input);
-      const t = clean(sub.text.join(' '));
+      const sub: Acc = { text: [], secret: here.secret };
+      for (const c of children(r)) walk(c, out, sub, input);
+      const t = here.secret ? '' : clean(sub.text.join(' '));
       if (t && !ROLELESS_ID_TEXT.has(e.id)) ROLELESS_ID_TEXT.set(e.id, t);
-      acc.text.push(...sub.text);
+      here.text.push(...sub.text);
       return;
     }
-    for (const c of children(r)) walk(c, out, acc, input);
+    for (const c of children(r)) walk(c, out, here, input);
     return;
   }
 
@@ -303,7 +308,10 @@ function walk(r: RNode, out: SemNode[], acc: Acc, input: InputSink | null): void
   if (e!.popup) node.popup = e!.popup;
   // Live editor buffer first (newer than any declared value), else the declared value: a revealed SecretField group
   // declares only '•' or '' (never the secret). `value` itself is never written out for a secret.
-  if (secret) node.filled = (rec!.imp.value ?? e!.value ?? '').length > 0;
+  // Under a secret wrapper (acc.secret) a control's declared value is as secret as its text: never written out. A
+  // control there with no value at all (the field's Show and Copy buttons, its status line) holds nothing to hide:
+  // it gets no `filled`, which would print it as an empty secret.
+  if (secret || (acc.secret && (rec!.imp.value !== undefined || e!.value !== undefined))) node.filled = (rec!.imp.value ?? e!.value ?? '').length > 0;
   else if (e!.value !== undefined) node.value = e!.value;
   node.actions = actionsOf(role, e!, rec!.imp.disabled === true);
   out.push(mk(node, rec, r, input));

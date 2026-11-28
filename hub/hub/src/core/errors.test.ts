@@ -84,11 +84,11 @@ describe('errorInfo (allow-list)', () => {
       expect(errorInfo({ status: 409, code: c, route: 'POST /projects' }, { now }).code).toBeNull();
       expect(errorInfo(new SourceError('bad_request', c, 400), { now }).code).toBeNull();
     }
-    // C9 reads the raw code before the filter: an unpublished code never turns a pending change into anything else
+    // The unknown-outcome rule reads the raw code before the filter: an unpublished code never turns a pending change into anything else
     expect(errorInfo({ status: 409, code: 'in_progress', route: 'POST /projects' }, { now }).outcome).toBe('pending');
     expect(errorInfo({ pending: true, status: 409, code: 'REVIEW_SENT_VALUE', route: 'POST /projects' }, { now })).toMatchObject({ outcome: 'pending', code: null });
   });
-  it('C9: a SourceError that drops an undeclared change route still reads a change still running as pending', () => {
+  it('a SourceError that drops an undeclared change route still reads a change still running as pending', () => {
     for (const code of ['IDEMPOTENCY_REQUEST_IN_PROGRESS', 'SCRUB_FAILED']) {
       const se = new SourceError('server', code, code === 'SCRUB_FAILED' ? null : 409, { route: 'POST /undeclared/0123456789abcdef01234567' });
       expect(se.route).toBeNull();
@@ -103,7 +103,7 @@ describe('errorInfo (allow-list)', () => {
     expect(errorInfo({ status: 403, notSent: true, message: 'Not allowed here' }, { now }).message).toBeNull(); // a framed refusal
     expect(errorInfo(Object.assign(Object.create(null), { status: 400, message: 'The API said so' }), { now }).message).toBeNull();
   });
-  it('C9: pending stays pending whatever the status; a lost answer on a change is pending', () => {
+  it('pending stays pending whatever the status; a lost answer on a change is pending', () => {
     expect(errorInfo({ pending: true, status: 500 }, { now }).outcome).toBe('pending');
     expect(errorInfo({ kind: 'pending', status: 400, cancelled: true }, { now }).outcome).toBe('pending');
     expect(errorInfo({ status: 409, code: 'IDEMPOTENCY_REQUEST_IN_PROGRESS', route: 'POST /projects' }, { now }).outcome).toBe('pending');
@@ -354,12 +354,12 @@ describe('errorInfo code allow-list boundaries', () => {
   });
 });
 
-// The computer rename: hoody-agent answers computer_gone, computer_conflict and acp_computer_unsupported
+// hoody-agent answers computer_gone, computer_conflict and acp_computer_unsupported
 // (its HTTP layer and its daemon), and the API answers COMPUTER_* codes. With no
-// declared route to vouch for them, the published list alone keeps them; the spellings before the rename are no longer
-// published by either, so they are dropped like any other unpublished code.
-describe('errorInfo keeps the codes the renamed agent and API send', () => {
-  it('keeps computer_* and COMPUTER_* on a 404 or 409 reply, and drops the spellings before the rename', () => {
+// declared route to vouch for them, the published list alone keeps them; the container_* and CONTAINER_* spellings are
+// not published by either, so they are dropped like any other unpublished code.
+describe('errorInfo keeps the codes the agent and API send', () => {
+  it('keeps computer_* and COMPUTER_* on a 404 or 409 reply, and drops the unpublished container spellings', () => {
     for (const [status, c] of [[404, 'computer_gone'], [409, 'computer_conflict'], [409, 'acp_computer_unsupported'], [409, 'COMPUTER_OPERATION_IN_PROGRESS'], [404, 'COMPUTER_NOT_FOUND']] as const) {
       expect(errorInfo({ status, code: c }, { now }).code, c).toBe(c);
     }

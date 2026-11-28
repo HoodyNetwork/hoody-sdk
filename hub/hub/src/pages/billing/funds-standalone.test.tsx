@@ -8,7 +8,7 @@ import { resetUnknownCheckouts } from './data';
 import page from './page';
 import strings from './strings.en.json';
 
-const fx = vi.hoisted(() => ({ standalone: false, served: 'https://hoody.example/auth/home' }));
+const fx = vi.hoisted(() => ({ standalone: false, served: 'https://cloud.example/auth/home' }));
 
 vi.mock('@core', async (orig) => {
   const a: Record<string, unknown> = await orig();
@@ -21,7 +21,7 @@ vi.mock('@core', async (orig) => {
 
 afterEach(() => {
   fx.standalone = false;
-  fx.served = 'https://hoody.example/auth/home';
+  fx.served = 'https://cloud.example/auth/home';
 });
 
 async function openFunds(state?: string) {
@@ -42,7 +42,7 @@ describe('standalone Hub: Add funds hands off to the served Hub', () => {
     const band = handoffOf(dialog) as HTMLElement;
     expect(band.textContent).toContain(strings['co.standalone']);
     const link = within(band).getByRole('link', { name: strings['co.standaloneOpen'] });
-    expect(link.getAttribute('href')).toMatch(/^https:\/\/hoody\.example\/auth\/home#\/billing\?sheet=funds/);
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/cloud\.example\/auth\/home#\/billing\?sheet=funds/);
     expect(footerOf(dialog).getByRole('button', { name: strings['action.cancel'] })).toBeInTheDocument();
     expect(footerOf(dialog).getAllByRole('button')).toHaveLength(1);
     expect(within(dialog).queryByRole('button', { name: strings['top.go'] })).toBeNull();
@@ -77,7 +77,7 @@ describe('standalone Hub: Add funds hands off to the served Hub', () => {
     const band = handoffOf(dialog) as HTMLElement;
     expect(band.textContent).toContain(strings['co.standalone']);
     expect(within(band).getByRole('link', { name: strings['co.standaloneOpen'] }).getAttribute('href')).toMatch(
-      /^https:\/\/hoody\.example\/auth\/home#\/billing\?checkout=buy/,
+      /^https:\/\/cloud\.example\/auth\/home#\/billing\?checkout=buy/,
     );
     expect(within(dialog).queryByRole('button', { name: strings['top.go'] })).toBeNull();
     expect(footerOf(dialog).getByRole('button', { name: strings['co.backToCheckout'] })).toBeInTheDocument();

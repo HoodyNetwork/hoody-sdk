@@ -74,7 +74,7 @@ function ForceExit({ exit, onForce }: { exit: ReturnType<typeof usePendingExit>;
 }
 
 /**
- * Another page's change holds this lock (C9): it may have gone through, and only the page that sent it can free it.
+ * Another page's change holds this lock: it may have gone through, and only the page that sent it can free it.
  * Read-only here: no Check again and no Dismiss for that change, a link to the sender, and a Hide that clears only this notice.
  */
 export function HeldElsewhere({ out, onHide, inline }: { out: Out; onHide: () => void; inline?: boolean }) {
@@ -113,6 +113,7 @@ export function ChangeBanner({ out, what, onCheck, checking, onDismiss, onForce,
         body={words ? (words.extra ? `${words.body} ${words.extra}` : words.body) : bodyOf(t as never, what, kind, code)}
         onCheck={kind === 'pending' ? exit.check : undefined}
         checking={checking}
+        attempt={out}
         onDismiss={kind === 'pending' ? undefined : onDismiss}
       />
       {exit.show && <ForceExit exit={exit} onForce={onForce} />}
@@ -130,7 +131,7 @@ export interface InlineOutcomeProps {
 }
 
 /**
- * The settle outcome in the place of the action (C9): one line to the right of the control. While a change is out
+ * The settle outcome in the place of the action: one line to the right of the control. While a change is out
  * it says so; "may have gone through" offers a read-back (never a resend); a refusal names the reason.
  */
 export function InlineOutcome({ out, what, onCheck, checking, onDismiss, onForce }: InlineOutcomeProps) {

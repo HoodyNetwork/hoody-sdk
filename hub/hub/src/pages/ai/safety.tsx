@@ -95,14 +95,15 @@ function PickRealm() {
 
 /** A refused Pause or Resume, under the control: the control keeps its action, so the person can try again. (The
  *  kit says it in the conversation's PauseBand; this page mounts the pane-foot control alone, which has no words for
- *  it.) Cleared by the next answered request. */
+ *  it.) The store's kept refusal: a poll that answers after it leaves it; the next change, a reset or a state showing the
+ *  asked-for value in force ends it. */
 function PauseRefused({ store }: { store: PauseStore }) {
   const t = useStrings(strings);
-  const error = usePauseView(store).error;
-  if (error?.of !== 'set') return null;
+  const refused = usePauseView(store).refused;
+  if (!refused) return null;
   return (
-    <Band tone="warn" icon="pause" size="table" error={error}>
-      {error.code ? t('rules.pause.refused', { code: error.code }) : t('rules.pause.refusedNoCode')}
+    <Band tone="warn" icon="pause" size="table" error={refused.facts ?? refused}>
+      {refused.code ? t('rules.pause.refused', { code: refused.code }) : t('rules.pause.refusedNoCode')}
     </Band>
   );
 }

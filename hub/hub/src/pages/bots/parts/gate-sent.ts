@@ -1,6 +1,6 @@
 // What this page sent for the open gate, held by the Bot pane. The card is drawn at the end of the
 // thread on the Activity tab and above the tabs on the others, so a tab change remounts it: the decision it sent lives
-// above it, and a remount never offers a second send (C9).
+// above it, and a remount never offers a second send.
 import { useState } from 'react';
 import type { GateSent } from '../model-adapters';
 

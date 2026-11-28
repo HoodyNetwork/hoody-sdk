@@ -4,6 +4,7 @@ import { isFramed, useCan } from '@core';
 import { followPageLink, useGo, usePageLink, type PageLink } from '@kit';
 import { links as billing } from '../../billing/links';
 import { links as guide } from '../../guide/links';
+import { links as home } from '../../home/links';
 import { links as keys } from '../../keys/links';
 import { links as logs } from '../../logs/links';
 import { links as market } from '../../market/links';
@@ -20,6 +21,7 @@ export function useOut() {
   const l = {
     billing: usePageLink('billing'),
     guide: usePageLink('guide'),
+    home: usePageLink('home'),
     keys: usePageLink('keys'),
     logs: usePageLink('logs'),
     market: usePageLink('market'),
@@ -31,11 +33,14 @@ export function useOut() {
   return {
     /** Whether each place has somewhere to go in this load (a button for one with nowhere is left out). `buy`: billing is
      *  served AND this session may purchase there (Upgrade, See plans, Pay now, Renew). */
-    has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, guide: l.guide !== null, keys: l.keys !== null, logs: l.logs !== null },
+    has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null },
     market: () => followPagePath(l.market, market.list, go),
     guide: () => followPagePath(l.guide, guide.guide, go),
+    home: () => followPagePath(l.home, home.setup, go),
     plans: () => followPagePath(l.billing, billing.plans, go),
     billing: () => followPagePath(l.billing, billing.billing, go),
+    /** Change billing term of one paid server (its subscription's whole id), closing back to `from` (a path on this Hub). */
+    termSwitch: (id: string, from?: string) => followPagePath(l.billing, billing.termSwitch(id, { from: from ?? null }), go),
     sshKeys: () => followPagePath(l.keys, keys.ssh, go),
     logsOf: (handle: string) => followPagePath(l.logs, logs.computer(handle), go),
   };

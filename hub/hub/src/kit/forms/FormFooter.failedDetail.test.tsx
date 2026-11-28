@@ -1,5 +1,5 @@
 // FormFooter `failedDetail`: a refusal (kind failed) shows the page's own sentence in the footer (in place of the mapped one),
-// keeps the Details button for the rejection, and never shows on pending (the C9 words stay there).
+// keeps the Details button for the rejection, and never shows on pending (the unknown-outcome words stay there).
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { boot } from '@core/test/env';

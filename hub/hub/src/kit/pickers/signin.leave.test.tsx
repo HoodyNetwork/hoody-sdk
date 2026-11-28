@@ -1,7 +1,7 @@
 // Leaving a sign-in step while its job runs (the drawer closed, Back, the Key
 // choice) cancels that job, and the cancel's answer is read, never dropped. Cancelled, or a job whose end says it saved
 // nothing or signed in: nothing more to say (a later read of the provider shows a stored sign-in). Neither known (the
-// cancel's answer lost and the job's end unreadable, or the job still open): the C9 unknown toast, whose Check again
+// cancel's answer lost and the job's end unreadable, or the job still open): the unknown-outcome toast, whose Check again
 // only reads the job's end, never starts or cancels anything, and closes once that end is known. All of it belongs to
 // the scope the step ran in (account, realm, computer): once that ends, nothing shows and an open toast closes.
 import type { providers } from '@core';

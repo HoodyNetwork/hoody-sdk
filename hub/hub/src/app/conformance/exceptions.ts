@@ -232,6 +232,12 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
+    path: 'standalone/PasswordStrength.module.css',
+    rules: ['hub/blue-only-link-focus'],
+    why: 'The sign-up design approves blue for the fourth-tier (Very strong) password meter segments and their decorative square; the ink word carries the level',
+    by: 'design review',
+  },
+  {
     path: 'term/prim/tokens.ts',
     rules: ['hub/no-raw-color'],
     why: 'the terminal token table: the one file that defines the terminal colour values (dark, light, 16-colour), as tokens.css does for the web; pages and prims read them by role',

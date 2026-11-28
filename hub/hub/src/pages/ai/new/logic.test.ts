@@ -7,10 +7,11 @@ import { describe, expect, it } from 'vitest';
 import type { AgentRow } from '../agents/logic';
 import type { CatalogTool } from '../agents/tools';
 import type { ClaudeCode } from '../types';
+import { acpWire, parseAcpAgents } from '../acp';
 import {
   FIRST, agentLine, agentName, approvalsStart, claudeReady, defaultAgent, defaultModel, folderChoices, folderName, folderOk, foldersOf, homeOf, linkedAgent, noModelReady, otherAgents, parseRemembered,
   pickFilterValues, pickRows, reconcileAgent, rememberedOf,
-  acpWire, claudeView, parseAcpAgents, runsWithNow, startOptsOf, type Choices,
+  claudeView, runsWithNow, startOptsOf, withPicks, type Choices,
   modelName,
 } from './logic';
 
@@ -274,18 +275,18 @@ describe('parseAcpAgents / acpWire: the classifier sees only parsed fields', () 
   it('rebuilds the row from the parsed value: a field the parser does not read never reaches claudeOf', () => {
     const p = parseAcpAgents({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, startable: true, logged_in: 'logged_in', enabled: true, extra: 'x', model: 'sonnet' }] } });
     expect(p).not.toBeNull();
-    expect(acpWire(p!)).toEqual({ report: { agents: [{ name: 'claude', installed: true, enabled: true, startable: true, logged_in: 'logged_in', missing_launcher: false, login_verified: false }] } });
+    expect(acpWire(p!)).toEqual({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, enabled: true, startable: true, logged_in: 'logged_in', missing_launcher: false, login_verified: false }] } });
   });
   it('omitempty fields read as their zero value; no Claude Code row is { claude: null }', () => {
-    expect(parseAcpAgents({ report: { agents: [{ name: 'claude', installed: false, startable: false, logged_in: 'unknown' }] } })?.claude).toMatchObject({ enabled: false, missingLauncher: false, loginVerified: false, installState: '', installHint: '' });
-    expect(parseAcpAgents({ report: { agents: [{ name: 'codex', installed: true }] } })).toEqual({ claude: null });
-    expect(acpWire({ claude: null })).toEqual({ report: { agents: [] } });
+    expect(parseAcpAgents({ status: 'ok', report: { agents: [{ name: 'claude', installed: false, startable: false, logged_in: 'unknown' }] } })?.claude).toMatchObject({ enabled: false, missingLauncher: false, loginVerified: false, installState: '', installHint: '' });
+    expect(parseAcpAgents({ status: 'ok', report: { agents: [{ name: 'codex', installed: true }] } })).toEqual({ claude: null });
+    expect(acpWire({ claude: null })).toEqual({ status: 'ok', report: { agents: [] } });
   });
   it('a value the agent never sends is unknown (null), even where the classifier would fall back the same way', () => {
     const r = { name: 'claude', installed: true, startable: true, logged_in: 'logged_in' };
-    expect(parseAcpAgents({ report: { agents: [r] } })).not.toBeNull();
+    expect(parseAcpAgents({ status: 'ok', report: { agents: [r] } })).not.toBeNull();
     for (const bad of [{ logged_in: 'yes' }, { logged_in: 'LOGGED_IN' }, { install_state: 'ready' }, { install_state: 'OK' }]) {
-      expect(parseAcpAgents({ report: { agents: [{ ...r, ...bad }] } })).toBeNull();
+      expect(parseAcpAgents({ status: 'ok', report: { agents: [{ ...r, ...bad }] } })).toBeNull();
     }
   });
 });
@@ -328,5 +329,21 @@ describe('what a start does about approvals, as the page says it', () => {
     expect(approvalsStart('default', 'none')).toBe('asks');
     expect(approvalsStart('default', 'unknown')).toBe('unknown');
     expect(approvalsStart('default', undefined)).toBe('unknown');
+  });
+});
+
+describe('withPicks: a pick made while the saved choices open', () => {
+  const strict = parseRemembered({ v: 2, agent: null, approvals: 'strict', runsWith: 'hoody' });
+  it('an agent picked before the saved Strict opens keeps Strict once it opens (only the picked field is written)', () => {
+    // The updater queued during the load runs on the opened value, never the first-run placeholder it was made beside.
+    const queued = (prev: typeof strict) => withPicks(prev, { agent: { kind: 'general' } });
+    expect(queued(strict)).toEqual({ v: 2, agent: { kind: 'general' }, approvals: 'strict', runsWith: 'hoody' });
+    expect(queued(FIRST)).toEqual({ v: 2, agent: { kind: 'general' }, approvals: 'default', runsWith: 'hoody' });
+  });
+  it('a picked field wins; "no agent" is a pick of its own; a first run keeps the preselected Runs with', () => {
+    expect(withPicks(strict, { approvals: 'default' }).approvals).toBe('default');
+    expect(withPicks({ ...strict, agent: { kind: 'chat' } }, { agent: null }).agent).toBeNull();
+    expect(withPicks(FIRST, {}, 'claude').runsWith).toBe('claude');
+    expect(withPicks(strict, {}, 'claude').runsWith).toBe('hoody');
   });
 });

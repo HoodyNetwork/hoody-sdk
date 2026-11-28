@@ -359,7 +359,7 @@ describe('memory only', () => {
       expect(JSON.stringify(c.turns.map((t) => t.s.steps))).not.toContain('let x = 2');
     }
   });
-  it('the local chat copy (09b, cacheBlocks of the view) holds no edit: no diff, no write content, no count', () => {
+  it('the local chat copy (cacheBlocks of the view) holds no edit: no diff, no write content, no count', () => {
     for (const c of [live(CALLS), history(CALLS)]) {
       const kept = JSON.stringify(cacheBlocks(convSnapshot(snap(c), HOST, 0, 'atlas.9f9f').blocks));
       for (const t of [SECRET, 'let x = 1', 'let x = 2', 'color-crimson', 'color-azure', '"files"']) expect(kept).not.toContain(t);

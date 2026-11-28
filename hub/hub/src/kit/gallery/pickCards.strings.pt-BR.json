@@ -1,0 +1,22 @@
+{
+  "title": "Cartões de seleção",
+  "grid": "Programas de exemplo",
+  "gridNote": "Marcas lg e xl, simples e com cor. A grade é um único ponto de foco com Tab. Use as setas para navegar, uma letra para pular até um nome e Enter para selecionar e marcar o cartão de origem. Um cartão avulso é um botão.",
+  "here": "Você abriu este item",
+  "web": "Página web",
+  "api": "API",
+  "terminal": "Terminal",
+  "kuma.line": "Monitor de disponibilidade com página de status",
+  "kuma.why": "Saiba quando um dos seus sites sai do ar com alertas e uma página de status que você pode compartilhar.",
+  "gitea.line": "Hospedagem de código com issues e revisões de código",
+  "gitea.why": "Hospede seus repositórios privados em um serviço leve e próprio.",
+  "ollama.line": "Executa modelos de IA no computador",
+  "ollama.why": "Servidor de modelos com que apps de chat como o Open WebUI se comunicam.",
+  "lazygit.line": "Git em um terminal, com painéis",
+  "memos.line": "Notas rápidas em uma linha do tempo",
+  "memos.why": "Escreva notas curtas em qualquer dispositivo. Elas ficam em um pequeno banco de dados seu.",
+  "own": "licença própria",
+  "unknown": "Fora da biblioteca",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

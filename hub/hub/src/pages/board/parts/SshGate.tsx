@@ -7,7 +7,7 @@
 //     terminal-N set up for that ssh (host, user and port, each compared on its own) and running → the children (the
 //     frame). The same but not running (its ssh exited) → Reconnect: a plain reattach of that session, while it is
 //     still listed with no process, runs ssh to the same host again (hoody-terminal: such an attach starts
-//     ssh again; one that finds a process attaches to it; checked live on the real terminal). The card is one read old when Reconnect is pressed (the session may be reaped, then a plain attach
+//     ssh again; one that finds a process attaches to it). The card is one read old when Reconnect is pressed (the session may be reaped, then a plain attach
 //     starts a local shell, or gain a process), so it states that rule (a session still listed with nothing running
 //     starts ssh again when it opens), never what this press will run, and Reconnect opens the frame on a press, with
 //     a reminder to read the prompt before typing. Not listed → "has ended", with Connect again.
@@ -25,9 +25,9 @@
 //     read finds the ssh or something else there (nothing listed, or a read failing, keeps it unknown). Any read
 //     finding either settles the kept outcome it began under, a reload's read included.
 //     The tile going away while it is unknown moves it to the kit's sticky notice (usePendingToast).
-//   - Not closed here (needs the terminal service): the read and the frame's attach are two steps. A session reaped
-//     between them (after minutes idle with no viewer) would let the attach start a plain shell. The fix is an
-//     attach that refuses a missing number.
+//   - What the gate covers: it checks the session at the read, and the frame's attach is a second step. A session
+//     that is gone between the two is outside what this gate checks: an attach to a number the computer no longer
+//     has starts a plain shell.
 import { outcomeOf } from '@core';
 import { Button, Outcome, usePendingToast, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';

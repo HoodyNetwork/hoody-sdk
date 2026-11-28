@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "标签页操作：{{name}}",
+  "tabs.rename": "重命名",
+  "tabs.renameLabel": "重命名 {{name}}",
+  "tabs.moveLeft": "左移",
+  "tabs.moveRight": "右移",
+  "tabs.moved": "{{name}} 已移到第 {{n}} 位，共 {{total}} 项"
+}

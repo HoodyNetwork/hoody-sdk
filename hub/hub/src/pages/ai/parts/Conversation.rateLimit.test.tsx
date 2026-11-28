@@ -1,4 +1,4 @@
-// The open chat's composer shows the Claude Code account's usage-limit chip from its active
+// The open chat's composer shows the account's usage-limit chip from its active
 // source's rateLimit(), read under the source's subscribe so a new reading redraws it; a source with no reading, or none at
 // all (a native chat), shows no chip; the page's wrapper keeps the operation; and the chip's reset timer goes with the page.
 import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply } from '@core';

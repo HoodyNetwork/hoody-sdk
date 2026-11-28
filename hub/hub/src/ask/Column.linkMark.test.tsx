@@ -15,7 +15,7 @@ vi.mock('./conv', async (orig) => {
   return { ...real, blocks: (c: C.Conv, now: number) => real.blocks(c, now).map((b) => (b.k === 'reply' && stamp.streaming ? { ...b, streaming: true, final: false } : b)) };
 });
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const ID = 'b'.repeat(24);
 const atlas: HostComputer = { id: ID, project: P, name: 'atlas' };
@@ -31,7 +31,7 @@ function snap(): Snapshot {
 const eng = {} as unknown as AskEngine;
 const show = (want = vi.fn()) => {
   const host: LinkHostValue = { realm: 'global', lives: atlas, runs: atlas, computers: { rows: [{ id: ID, project_id: P, name: 'atlas', status: 'running' }], complete: true, failed: false }, want, openHub: () => undefined };
-  render(<LinkHost value={host}><Column eng={eng} snap={snap()} agentUrl="" typing empty={null} /></LinkHost>);
+  render(<LinkHost value={host}><Column eng={eng} snap={snap()} typing empty={null} /></LinkHost>);
   return want;
 };
 

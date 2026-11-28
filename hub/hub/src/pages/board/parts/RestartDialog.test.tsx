@@ -122,7 +122,7 @@ describe('Restart terminal: one send, naming the shell it read', () => {
   });
 });
 
-describe('Restart terminal: a refusal that may come after the reset is unknown (C9)', () => {
+describe('Restart terminal: a refusal that may come after the reset is unknown', () => {
   const cases: Array<[string, () => FixtureAnswer]> = [
     ['409 SHELL_REPLACED', () => answers.refused(409, 'SHELL_REPLACED')],
     ['429 EXECUTE_BACKLOG_FULL', () => answers.refused(429, 'EXECUTE_BACKLOG_FULL')],
@@ -142,7 +142,7 @@ describe('Restart terminal: a refusal that may come after the reset is unknown (
   }
 });
 
-describe('Restart terminal: an unknown outcome (C9)', () => {
+describe('Restart terminal: an unknown outcome', () => {
   it('locks Restart; Check again finding the same shell stays unknown and sends nothing', async () => {
     const user = userEvent.setup();
     open({ restart: () => answers.pending5xx() });
@@ -238,7 +238,7 @@ describe('Restart terminal: an unknown outcome (C9)', () => {
   });
 });
 
-describe('Restart terminal: terminal-N listed twice settles nothing (C9)', () => {
+describe('Restart terminal: terminal-N listed twice settles nothing', () => {
   it('Check again on two rows for terminal-3 (no shell, then the same shell): still unknown, Restart locked, nothing sent again', async () => {
     const user = userEvent.setup();
     const { world, onChanged } = open({ restart: () => answers.pending5xx() });

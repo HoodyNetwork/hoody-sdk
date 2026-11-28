@@ -1,7 +1,6 @@
 // ClipRow over a row that WRAPS (a web cell's inline-flex row: "Web address" and, after it, "seen 09:00 AM"): the cells
-// it reports as its need (`onNatural`, the table column's want) are the row's ONE-LINE need, wrapped or not. Before, a
-// wrapped row reported its first line only (12), and 25 once a wider box had drawn it whole; the table keeps the
-// largest need it heard, so a frame depended on the sizes before it (seen on tunnels at widths 120 → 200 → 120).
+// it reports as its need (`onNatural`, the table column's want) are the row's ONE-LINE need, wrapped or not (never its first line
+// only): the table keeps the largest need it heard, so a frame never depends on the sizes before it.
 // And a box that has the room draws the row on one line again: the cell kept for the "…" no longer holds it wrapped.
 import { expect, test } from 'bun:test';
 import { useState } from 'react';

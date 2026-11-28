@@ -16,7 +16,7 @@
     │   DE boreal                              [Start]                     │  █
     │   US cinder                              [Start]                     │  █
     └──────────────────────────────────────────────────────────────────────┘  █
-                                                                              ▀
+
  Questions
  ▸ What is a Bot, and where does it run?
  ▸ What is the default Bot of a realm?

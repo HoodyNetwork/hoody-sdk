@@ -110,6 +110,7 @@ export function Images({ host }: { host: Host }) {
     setSystem(undefined);
     setStale(null);
     setAddReason(null);
+    setStopHow(null);
     resetRemove();
     resetStop();
     resetAdd();
@@ -253,6 +254,7 @@ export function Images({ host }: { host: Host }) {
       note={addReason ? t(addReason) : undefined}
       readOnly={add.elsewhere !== null}
       onCheck={async () => { await add.check(); await downloads.refetch(); }}
+      attempt={add.hold}
       onDismiss={add.dismiss}
     />
   ) : null;
@@ -278,7 +280,7 @@ export function Images({ host }: { host: Host }) {
         notices={
           <>
             {remove.held ? (
-              <HeldBand overlayId="vms-images-held-remove" elsewhere={null} text={t('images.held.remove', { name: heldRemoveName })} readOnly={remove.elsewhere !== null} onCheck={remove.check} onDismiss={remove.dismiss} />
+              <HeldBand overlayId="vms-images-held-remove" elsewhere={null} text={t('images.held.remove', { name: heldRemoveName })} readOnly={remove.elsewhere !== null} onCheck={remove.check} attempt={remove.hold} onDismiss={remove.dismiss} />
             ) : null}
             {stale === 'remove' ? <Band size="table" onDismiss={() => setStale(null)}>{t('images.remove.gone')}</Band> : null}
             {remove.held ? null : <Outcome outcome={remove.outcome} doneText={t('images.remove.done')} detail={detailOf('remove', remove.outcome)} error={refusal(remove.outcome)} onDismiss={remove.reset} />}
@@ -320,7 +322,7 @@ export function Images({ host }: { host: Host }) {
           <>
             {addBand}
             {stop.held ? (
-              <HeldBand overlayId="vms-images-held-stop" elsewhere={null} text={t('images.held.stop', { site: heldJob ? siteOf(heldJob) : t('images.dl.site.unknown') })} readOnly={stop.elsewhere !== null} onCheck={stop.check} onDismiss={stop.dismiss} />
+              <HeldBand overlayId="vms-images-held-stop" elsewhere={null} text={t('images.held.stop', { site: heldJob ? siteOf(heldJob) : t('images.dl.site.unknown') })} readOnly={stop.elsewhere !== null} onCheck={stop.check} attempt={stop.hold} onDismiss={stop.dismiss} />
             ) : null}
             {stale === 'stop' ? <Band size="table" onDismiss={() => setStale(null)}>{t('images.stop.gone')}</Band> : null}
             {adding || add.held ? null : <Outcome /* noDetails: only the done outcome is drawn here; a refusal shows in the drawer's footer with its details */ outcome={add.outcome?.kind === 'done' ? add.outcome : undefined} doneText={t('images.add.done')} onDismiss={add.reset} />}

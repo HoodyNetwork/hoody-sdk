@@ -295,8 +295,8 @@ test('the chalk highlight: a white toned block on the grey is told apart by its 
   }
 });
 
-// The Computers list's Usage cell. Its read has no route: with usage on the read fails and the
-// column is never added, so no page draws this cell. This mounts its real parts on the real list instead: inside a list
+// The Computers list's Usage cell. No page draws this cell, so this
+// mounts its real parts on the real list instead: inside a list
 // cell, a 140 px box (the Usage column's `meta.width`) with that cell's own padding and a clip, holding the page's own
 // `usageStack` rule (its CSS module class, read from the page's styles) and three real kit meters taken from the gallery.
 // Every meter must sit inside the box, one under another.
@@ -393,8 +393,8 @@ type Run = [string, number, number];
 // its gap, and nothing else. A lit block is edge, fill, edge; an unlit block is track; every gap is exactly 2 x DPR
 // surface columns, except the last, the mask's tail, which the shot's whole-column read may cut by one column (never
 // missing) where the meter ends inside a device pixel; at a whole device width it is exact. Each block starts within
-// one device pixel of k x width / 10. Every stroke is exactly DPR columns (the strokes are the mask's own block edges,
-// d20-meter-stroke-snap). A stroke off by any amount, an edge anywhere but beside a fill, or any run left over fails. Needs a surface that is told apart from the edge
+// one device pixel of k x width / 10. Every stroke is exactly DPR columns (the strokes are the mask's own block edges).
+// A stroke off by any amount, an edge anywhere but beside a fill, or any run left over fails. Needs a surface that is told apart from the edge
 // (blends false); the dark card is checked separately.
 export function checkRuns(runs: Run[], o: { lit: number; dpr: number; W: number }): string[] {
   const { lit, dpr, W } = o;

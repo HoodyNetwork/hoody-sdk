@@ -29,7 +29,7 @@ Account                │  │ Start something                            │ �
  Guide                 │  │ can run again         hour, day or week    │ │                                           │
  Support               │  │                                            │ │                                           │
                        │  │ MORE                                       │ │                                           │
-                       │  │ Keys and tokens  Open Vault                │ │                                           │
+                       │  │ Open Keys and tokens  Open Vault           │ │                                           │
                        │  │ Connect an AI model  Get another computer  │ │                                           │
                        │  └────────────────────────────────────────────┘ └───────────────────────────────────────────┘
                        │

@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Durduruldu. Dosyalarını okumak için bilgisayarı başlatın.",
+  "chooser.off.starting": "Bilgisayar hâlâ başlatılıyor. Çalışmaya başladığında dosyaları okunabilir.",
+  "chooser.off.attention": "Bilgisayarın durumunu Bilgisayarlar sayfasında incelemek gerekiyor. Bu yüzden dosyaları okunamıyor.",
+  "chooser.off.noAddress": "Bilgisayarın dosyalarına henüz erişilemiyor.",
+  "chooser.place.home": "Kullanıcı klasörleri",
+  "chooser.place.root": "Yönetici klasörü",
+  "chooser.place.tmp": "Geçici dosyalar",
+  "chooser.lossy": "Bu ad, olduğu gibi aktarılamayan karakterler içeriyor.",
+  "chooser.findTop": "Önce bir klasör açın. Bilgisayarın kök dizininde tek seferde arama yapılamaz.",
+  "chooser.preview.empty": "Bu dosya boş.",
+  "chooser.preview.off": "Bu bilgisayarda görüntüler önizlenemiyor.",
+  "chooser.preview.big": "Burada önizlemek için fazla büyük.",
+  "chooser.preview.notImage": "Bu görüntü burada gösterilemiyor.",
+  "chooser.preview.notText": "Bu dosya metin dosyası olmadığı için önizlenemiyor.",
+  "chooser.preview.gone": "Bu dosya artık orada yok."
+}

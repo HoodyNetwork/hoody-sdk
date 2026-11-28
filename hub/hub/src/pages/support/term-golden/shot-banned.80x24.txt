@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY       ┃ New ticket                                          Esc ×
  Support            ┃ ─────────────────────────────────────────────────────────
- Ask us about anythi┃ You have 1 of 1 tickets open. ⓘ                         █
- / Search           ┃ Category * (required)                                   █
+ Ask us about anythi┃ Open tickets: 1 of 1. ⓘ                                 █
+ / Search subjects  ┃ Category * (required)                                   █
    Subject          ┃ │ Account ▾                                             █
  › • Computer will n┃ Subject * (required)                                    █
      Invoice shows t┃ │ Appeal                                                █

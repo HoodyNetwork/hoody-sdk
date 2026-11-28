@@ -6,7 +6,8 @@
 // actions: the text and actions lists without the pieces a pane header cannot hold (AddressRow renders an <li>, Fab is a
 // fixed-position portal).
 // The page banner above both panes: ListDetailPage and DetailPage `banner` hold page-level notices.
-// PlanCard's slots: its text beside the name and under the price, a retention Band, the one action.
+// PlanCard's slots: its text beside the name and under the price, a retention Band, the one action or its quiet line.
+// PlanGrid's switch row: a field each (the switch, its note or server choice, the billing term).
 // A RailPane's `handle` takes the one kit PaneSeparator.
 // The kit Composer's Talk slots: each takes exactly its one kit voice part.
 // The list-detail panes: ListDetailPage `list` and `detail` take `pane` content, the `body` parts
@@ -43,10 +44,11 @@ export const SLOTS = {
   },
   SettingRow: { label: 'text', help: 'text', actions: 'actions', children: 'field' },
   SettingSwitch: { label: 'text', help: 'text', actions: 'actions' },
-  Band: { children: 'text', actions: 'actions', attach: 'attached' },
+  // lead: a label pill in the icon's place; end: controls before the close (the shell's announcement bars).
+  Band: { children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' },
   OutcomeBanner: { children: 'text', body: 'inline-text', actions: 'actions' },
   EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
-  IntroPanel: { actions: 'intro-actions', hide: 'actions' },
+  IntroPanel: { actions: 'intro-actions', hide: 'actions', calloutAction: 'intro-actions' },
   ErrorState: { body: 'text', action: 'actions', secondary: 'actions' },
   PageHeader: { actions: 'actions' },
   FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text' },
@@ -55,11 +57,17 @@ export const SLOTS = {
   RailPane: { head: 'actions', nav: 'surface', foot: 'surface', handle: 'handle' },
   RailFoot: { action: 'surface', end: 'actions' },
   DetailPage: { banner: 'notices', notice: 'notices' },
+  /** A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices. */
+  TablePage: { notice: 'notices' },
   ListDetailPage: { banner: 'notices', list: 'pane', detail: 'pane' },
-  PlanCard: { chip: 'text', lead: 'text', marks: 'text', footnote: 'notices', note: 'text', action: 'actions' },
+  PlanCard: { chip: 'text', lead: 'text', marks: 'text', footnote: 'notices', note: 'text', action: 'actions', actionNote: 'text' },
+  /** PlanGrid's switch row: the switch, a quiet note or one small control after it, and the end part (a term control or a line). */
+  PlanGrid: { bar: 'field', barNote: 'field', barEnd: 'field', notice: 'notices' },
   SettingsPage: { summary: 'summary', notice: 'notices' },
   WizardPage: { summary: 'summary', aside: 'side-card', notice: 'notices', footer: 'wizard-footer' },
   WizardFooter: { primary: 'actions', secondary: 'actions' },
+  /** A ticket's stub (CutFrame `footer`): its action (Copy link), or a Row holding one with its tip (Create). */
+  CutFrame: { footer: 'ticket-footer' },
   ConversationView: {
     activityExtra: 'text',
     actions: 'actions',
@@ -87,6 +95,9 @@ export const SLOTS = {
   /** A cell's stacked lines (kit/data/cells). Its children slot type is the slot it stands in, so in a
    *  DataTable cell the detector checks each child as cell content (anatomy.cjs slotProblems: a part passes its slot on). */
   CellLines: { children: 'cell' },
+  /** A cell's leading mark in a fixed gutter, its text, and what follows it (kit/data/cells MarkCell): each is cell
+   *  content (an icon or a status mark, then words), checked as the cell it stands in. */
+  MarkCell: { mark: 'cell', children: 'cell', after: 'cell' },
   // Track's step and Verdict: a step's tags, result and why sentence are inline text; the plate's
   // next line is inline text, its slot (the thing itself) and facts are body parts.
   TrackStep: { tags: 'inline-text', result: 'inline-text', why: 'inline-text' },
@@ -105,6 +116,10 @@ export const SLOT_TYPES = {
   outcome: ['Outcome'],
   /** A WizardPage's footer row: the kit WizardFooter, which lays out Back, the secondary and the primary (Layouts.tsx). */
   'wizard-footer': ['WizardFooter'],
+  /** A ticket's stub (CutFrame footer): one action, or a Row holding the action and its InfoTip. */
+  'ticket-footer': ['CopyButton', 'Button', 'Row'],
+  /** What that Row holds (the anatomy lint checks a Row in a ticket-footer slot as this type): the action and its InfoTip. */
+  'ticket-footer-row': ['CopyButton', 'Button', 'InfoTip'],
   /** The colour mark beside a dialog title: aria-hidden, no text of its own (Dialog.tsx), so not a Monogram (its initials)
    *  or an Icon (a label makes it an image). */
   mark: ['ComputerMark'],
@@ -283,9 +298,9 @@ export const SLOT_TYPES = {
   /** DataTable's expanded row (renderExpanded): body parts plus AddressField, the row's full address. */
   expanded: ['SubSection', 'ItemList', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'AddressField'],
   /** A DataTable column cell: text parts plus RowNote, the kit's muted sentence in a row's cell (Display.tsx), CellLines,
-   *  the cell's parts stacked as lines (kit/data/cells), ProviderMark, a provider's mark before its name (an AI account's
+   *  the cell's parts stacked as lines (kit/data/cells), MarkCell, a leading mark before the cell's words (kit/data/cells), ProviderMark, a provider's mark before its name (an AI account's
    *  row), and ScaleBar, a plan's place beside the others (a plans table's AI row). */
-  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'ProviderMark', 'ScaleBar'],
+  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'MarkCell', 'ProviderMark', 'ScaleBar'],
   /** ConversationView's usage and session panes: the conversation's own panels, nowhere else. */
   'conv-usage': ['UsageTab'],
   'conv-session': ['SessionView', 'SessionTab'],

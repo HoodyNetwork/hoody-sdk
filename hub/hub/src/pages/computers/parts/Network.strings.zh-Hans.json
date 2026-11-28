@@ -1,0 +1,21 @@
+{
+  "network.tab": "网络",
+  "glance.title": "概况",
+  "glance.access": "互联网访问",
+  "glance.access.tip": "{{name}} 能否向互联网发起新连接。可在下方“互联网访问”中更改。",
+  "glance.exit": "流量出口",
+  "glance.exit.tip": "{{name}} 对外连接时，网站看到的地址。可在下方“流量出口”中更改。",
+  "glance.exit.direct": "{{name}} 自身的地址",
+  "glance.exit.down": "{{proxy}}，当前无法连接",
+  "glance.exit.unsure": "{{proxy}}，未报告是否可用",
+  "glance.exit.unnamed": "无法读取的出口",
+  "glance.exit.stopped": "{{name}} 已停止，未读取",
+  "glance.exit.noAddress": "暂时未知",
+  "glance.fw": "防火墙",
+  "glance.fw.tip": "适用于 {{name}} 出入流量的规则，见下方“防火墙”。",
+  "glance.fw.count_other": "{{count}} 条规则",
+  "glance.fw.max": "{{count}} / {{max}}",
+  "glance.fw.meter": "已用防火墙规则：{{count}} / {{max}}",
+  "glance.cantTell": "无法判断",
+  "glance.reading": "正在读取……"
+}

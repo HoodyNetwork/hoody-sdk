@@ -1,7 +1,6 @@
 // Files, a folder pane's own keys in the terminal (folderKeys.term.ts): Backspace goes up, Shift+N makes a folder, for
-// the pane that holds the focus, as on the web (folderKeys.ts listens on the pane's box). Before, both panes declared
-// the same keys and the page shortcut store kept the first-mounted copy: with pane B's list focused, Backspace moved
-// pane A up and Shift+N asked for a folder in pane A's folder.
+// the pane that holds the focus, as on the web (folderKeys.ts listens on the pane's box): with pane B's list
+// focused, Backspace moves pane B up and Shift+N asks for a folder in pane B's folder.
 //
 // | # | Panes | Focus | Key | Wants |
 // |---|---|---|---|---|

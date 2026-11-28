@@ -57,6 +57,7 @@
   "dir.facts": "{{models}} · {{how}}",
   "dir.modelsOf": "{{models}} from {{provider}}",
   "dir.how.key": "API key",
+  "dir.how.claude": "Claude plan or API key",
   "dir.how.chatgpt": "ChatGPT sign-in or API key",
   "dir.how.openrouter": "OpenRouter sign-in or API key",
   "dir.how.endpoint": "Endpoint key",

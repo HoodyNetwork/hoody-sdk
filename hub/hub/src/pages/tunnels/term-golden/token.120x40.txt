@@ -5,18 +5,18 @@
  Bots                  │
  Board                 │  / Search by address or…    Shared as ▾                                   6 entries  ↻ Refresh
  Demo                  │
- Vault                 │      Shared as                  Address                                            Port ↑
+ Vault                 │      Shared as                      Address                                        Port ↑
                        │  ▾ Session 4f2a9c… · 3 streams of 1024 · 3
-On atlas ▾             │  ▌   Web address                https://6a00…0001-c0a7…00a1-http-3000.n12.fixtur…    3000    ⋯
- Programs              │      Web address                https://6a00…0001-c0a7…00a1-http-5173.n12.fixtur…    5173    ⋯
- Schedules             │      Inside this computer       127.0.0.1:5432                                       5432    ⋯
+On atlas ▾             │  ▌   Web address                    https://6a00…0001-c0a7…00a1-http-3000.n12.fi…    3000    ⋯
+ Programs              │      Web address                    https://6a00…0001-c0a7…00a1-http-5173.n12.fi…    5173    ⋯
+ Schedules             │      Inside this computer           127.0.0.1:5432                                   5432    ⋯
  Scripts               │
  Logs                  │  ▾ Session 9b1d7e… · 0 streams of 1024 · 2
-▌Tunnels               │      Inside this computer       127.0.0.2:5432                                       5432    ⋯
- Notes                 │      Inside this computer       127.0.0.1:6379                                       6379    ⋯
+▌Tunnels               │      Inside this computer           127.0.0.2:5432                                   5432    ⋯
+ Notes                 │      Inside this computer           127.0.0.1:6379                                   6379    ⋯
  AI                    │
  VMs                   │  ▾ Reconnecting or closing · 1
-                       │      Web address seen 09:00 AM  https://6a00…0001-c0a7…00a1-http-8080.n12.fixtur…    8080    ⋯
+                       │      Web address seen 09:00 AM      https://6a00…0001-c0a7…00a1-http-8080.n12.fi…    8080    ⋯
 Account                │
  Plans & Billing       │
  Referrals             │

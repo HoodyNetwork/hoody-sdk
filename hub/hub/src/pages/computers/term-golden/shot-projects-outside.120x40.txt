@@ -4,8 +4,8 @@
  Files                 │    Computers    Servers  ▸ Projects
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  Some projects here are not in this realm. They show because computers in this realm belong to
- Vault                 │  them. Rename or delete them from a realm they are in.
+ Demo                  │  │ i Some projects here are not in this realm. They show because computers in this realm
+ Vault                 │  │   belong to them. Rename or delete them from a realm they are in.
                        │  / Search projects                                       3 projects  ↻ Refresh  … More actions
 On atlas ▾             │
  Programs              │    █ Acme storefront  Not in this realm                                                      ⋯

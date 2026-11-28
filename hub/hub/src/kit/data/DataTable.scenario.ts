@@ -58,6 +58,7 @@ export default scenarios('DataTable', DataTable as never, {
     filterBar: "look only: the web toolbar's filter layout (one row or a tier); the terminal toolbar has one layout",
     railTextWord: 'look only: a rail row\'s inline word drawn as text, not a plate; the terminal draws the same words',
     pagerNamed: 'the terminal toolbar already names the count ("23 Bots"); its pager keeps the numbers',
+    emptyAppearance: 'look only: the web draws the empty sentence on a blank ticket; the terminal shows the same sentence',
   },
   unsupported: {
     onReorder: 'drag and drop: the terminal moves rows through the row menu (drag.term.tsx), covered in drag tests',

@@ -7,34 +7,34 @@
  Demo                  │  Program: api ×  Computer: atlas ×  Clear all                                                █
  Vault                 │            Instance (port)                                                                   █
                        │  │  api  ▾ │ [−] 8000         [+] ‹ Normal output ›  Errors   [↻ Refresh] [✦ Explain]        █
-On atlas ▾             │                                                                                              █
- Programs              │  Program output has no times and is not kept forever: this is what the program wrote most    █
- Schedules             │  recently.                                                                                   █
- Scripts               │                                                                                              █
-▌Logs                  │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.                             █
- Tunnels               │                                                                                              █
- Notes                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- AI                    │  │                                                                                          │█
- VMs                   │  │ request 1 handled in 10 ms                                                               │█
-                       │  │ request 2 handled in 11 ms                                                               │█
-Account                │  │ request 3 handled in 12 ms                                                               │█
- Plans & Billing       │  │ request 4 handled in 13 ms                                                               │█
- Referrals             │  │ request 5 handled in 14 ms                                                               │█
- Keys and tokens       │  │ request 6 handled in 15 ms                                                               │█
- API                   │  │ request 7 handled in 16 ms                                                               │█
- Notifications      26 │  │ request 8 handled in 17 ms                                                               │█
- Account               │  │ request 9 handled in 18 ms                                                               │█
-                       │  │ request 10 handled in 19 ms                                                              │
- + Rent servers        │  │ request 11 handled in 20 ms                                                              │
- Guide                 │  │ request 12 handled in 21 ms                                                              │
- Support               │  │ request 13 handled in 22 ms                                                              │
-                       │  │ request 14 handled in 23 ms                                                              │
-                       │  │ request 15 handled in 24 ms                                                              │
-                       │  │ request 16 handled in 25 ms                                                              │
-                       │  │ request 17 handled in 26 ms                                                              │
+On atlas ▾             │  The Hub adds no times to program output; a program may print its own. Output is not kept    █
+ Programs              │  forever: this is what the program wrote most recently.                                      █
+ Schedules             │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.                             █
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+▌Logs                  │  │ request 1 handled in 10 ms                                                               │█
+ Tunnels               │  │ request 2 handled in 11 ms                                                               │█
+ Notes                 │  │ request 3 handled in 12 ms                                                               │█
+ AI                    │  │ request 4 handled in 13 ms                                                               │█
+ VMs                   │  │ request 5 handled in 14 ms                                                               │█
+                       │  │ request 6 handled in 15 ms                                                               │█
+Account                │  │ request 7 handled in 16 ms                                                               │█
+ Plans & Billing       │  │ request 8 handled in 17 ms                                                               │█
+ Referrals             │  │ request 9 handled in 18 ms                                                               │█
+ Keys and tokens       │  │ request 10 handled in 19 ms                                                              │█
+ API                   │  │ request 11 handled in 20 ms                                                              │█
+ Notifications      26 │  │ request 12 handled in 21 ms                                                              │█
+ Account               │  │ request 13 handled in 22 ms                                                              │█
+                       │  │ request 14 handled in 23 ms                                                              │█
+ + Rent servers        │  │ request 15 handled in 24 ms                                                              │█
+ Guide                 │  │ request 16 handled in 25 ms                                                              │▀
+ Support               │  │ request 17 handled in 26 ms                                                              │
                        │  │ request 18 handled in 27 ms                                                              │
                        │  │ request 19 handled in 28 ms                                                              │
                        │  │ request 20 handled in 29 ms                                                              │
                        │  │ request 21 handled in 30 ms                                                              │
                        │  │ request 22 handled in 31 ms                                                              │
+                       │  │ request 23 handled in 32 ms                                                              │
+                       │  │ request 24 handled in 33 ms                                                              │
+                       │  │ request 25 handled in 34 ms                                                              │
+                       │  │ request 26 handled in 35 ms                                                              │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

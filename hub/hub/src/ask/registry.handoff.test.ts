@@ -113,7 +113,7 @@ async function dockWithGate(script: unknown[], card = true): Promise<{ R: typeof
 }
 const rowStates = (e: AskEngine): string[] => Object.values(e.getSnapshot().conv.users).map((u) => u.state);
 
-describe('T1: a conversation the dock holds is never held a second time', () => {
+describe('a conversation the dock holds is never held a second time', () => {
   it('openRef for the dock\'s own session at a quiet point: exactly one engine streams it afterwards, and the dock\'s engine lets go', async () => {
     const { R, eng, sid } = await dockWithSession();
     const h = R.openRef(ACCOUNT, refOf(sid), AT)!;
@@ -152,7 +152,7 @@ describe('T1: a conversation the dock holds is never held a second time', () => 
   });
 });
 
-describe('T2: the handoff happens only at a quiet point', () => {
+describe('the handoff happens only at a quiet point', () => {
   it('quiet: session known, every row settled: dockHandoff names the reference', async () => {
     const { R, sid } = await dockWithSession();
     expect(R.dockHandoff(slot)).toEqual({ k: 'ref', ref: refOf(sid) });
@@ -212,6 +212,34 @@ describe('T2: the handoff happens only at a quiet point', () => {
     expect(h.current()).toBe(eng);
     await tick(150);
     expect(fake().openStreams(sid)).toBe(1);
+    h.release();
+  });
+
+  it('a busy dock chat is never lent to the same session id in ANOTHER realm (ids are per realm): the other realm gets its own engine', async () => {
+    const hold = { k: 'hold' };
+    const { R, eng, sid } = await dockWithGate([[scripts.dashboard[0], hold]], false);
+    await vi.waitFor(() => expect(fake().held(sid)).toBe(true), { timeout: 5000 });
+    eng.send('and a chart');
+    await vi.waitFor(() => expect(rowStates(eng)).toContain('queued'), { timeout: 5000 });
+    const OTHER = 'f2f2f2f2f2f2f2f2f2f2f2f2';
+    const h = R.openRef(ACCOUNT, { computer: HANDLE, realm: OTHER, sid }, AT)!;
+    expect(h.current(), 'realm B was lent realm A\'s busy engine').not.toBe(eng);
+    expect(h.current().slot.realm).toBe(OTHER);
+    const texts = (e: AskEngine) => Object.values(e.getSnapshot().conv.users).map((u) => u.text);
+    expect(texts(h.current())).not.toContain('Build me a dashboard');
+    // The dock keeps its own conversation: nothing was handed over.
+    expect(eng.session()).toBe(sid);
+    expect(eng.getSnapshot().phase).not.toBe('ended');
+    h.release();
+  });
+
+  it('a chat pinned in realm B does not hold the dock off the same session id in realm A (Recent opens it)', async () => {
+    const { R, eng, sid } = await dockWithSession();
+    const OTHER = 'f2f2f2f2f2f2f2f2f2f2f2f2';
+    const h = R.openRef(ACCOUNT, { computer: HANDLE, realm: OTHER, sid }, AT)!;
+    expect(h.current()).not.toBe(eng);
+    expect(eng.held?.(OTHER, sid), 'the pin in realm B holds its own chat').toBe(true);
+    expect(eng.held?.(REALM, sid), 'the pin in realm B held the dock off realm A\'s chat of the same id').toBe(false);
     h.release();
   });
 
@@ -468,7 +496,7 @@ describe('reentrancy, kept content, the lent window, an ended dock', () => {
 });
 
 describe('reentrant holders during the let-go', () => {
-  it('(A) a reentrant holder that opens and RELEASES during the dock\'s let-go does not remove the outer holder\'s entry', async () => {
+  it('a reentrant holder that opens and RELEASES during the dock\'s let-go does not remove the outer holder\'s entry', async () => {
     const { R, eng, sid } = await dockWithSession();
     let inner: ReturnType<typeof R.openRef> = null;
     const off = eng.subscribe(() => { if (!inner && eng.session() === null) { inner = R.openRef(ACCOUNT, refOf(sid), AT); inner?.release(); } });
@@ -484,7 +512,7 @@ describe('reentrant holders during the let-go', () => {
     outer.release();
   });
 
-  it('(B) a listener installed BEFORE the lend (the dock\'s own, or a registry one) reads the handle at the switch: it gets the pinned engine', async () => {
+  it('a listener installed BEFORE the lend (the dock\'s own, or a registry one) reads the handle at the switch: it gets the pinned engine', async () => {
     const { R, eng, sid } = await dockWithSession();
     hang({ turn: true, command: true });
     let h: ReturnType<typeof R.openRef> = null;
@@ -517,7 +545,7 @@ describe('reentrant holders during the let-go', () => {
     h.release();
   });
 
-  it('(C) a superseded row with text keeps the dock engine (its words are local)', async () => {
+  it('a superseded row with text keeps the dock engine (its words are local)', async () => {
     const { R, eng, sid } = await dockWithSession();
     const row = Object.values(eng.getSnapshot().conv.users)[0]!;
     (eng as any).conv = C.patchUser((eng as any).conv, row.id, { state: 'superseded' });
@@ -528,7 +556,7 @@ describe('reentrant holders during the let-go', () => {
     h.release();
   });
 
-  it('(E) the only holder releases while the new engine opens: nobody is told, the new engine is ended with the entry, nothing is left registered', async () => {
+  it('the only holder releases while the new engine opens: nobody is told, the new engine is ended with the entry, nothing is left registered', async () => {
     const { R, eng, sid } = await dockWithSession();
     hang({ turn: true, command: true });
     eng.send('and a chart');
@@ -551,7 +579,7 @@ describe('reentrant holders during the let-go', () => {
     again.release();
   });
 
-  it('(F) an ended engine never comes back: open() on it does nothing (no phase change, no request)', async () => {
+  it('an ended engine never comes back: open() on it does nothing (no phase change, no request)', async () => {
     const { eng } = await dockWithSession();
     eng.end();
     expect(eng.getSnapshot().phase).toBe('ended');
@@ -562,7 +590,7 @@ describe('reentrant holders during the let-go', () => {
     expect(fake().log.length, 'an ended engine made requests').toBe(calls);
   });
 
-  it('(D) a swap interrupted by an open() that throws leaves the entry settleable (the holders are still told)', async () => {
+  it('a swap interrupted by an open() that throws leaves the entry settleable (the holders are still told)', async () => {
     const { R, eng, sid } = await dockWithSession();
     hang({ turn: true, command: true });
     eng.send('and a chart');
@@ -586,7 +614,7 @@ describe('reentrant holders during the let-go', () => {
 });
 
 describe('holders that reopen from the ended engine', () => {
-  it('(G) a holder that reopens the reference from the ended engine\'s own publish (the context check) is not undone by the outer call: one entry, one engine, one stream', async () => {
+  it('a holder that reopens the reference from the ended engine\'s own publish (the context check) is not undone by the outer call: one entry, one engine, one stream', async () => {
     const { R, sid } = await dockWithSession();
     const first = R.openRef(ACCOUNT, refOf(sid), AT)!;
     const gone = first.current();
@@ -613,7 +641,7 @@ describe('holders that reopen from the ended engine', () => {
     expect(fake().openStreams(sid), 'a stream is left after every holder let go').toBe(0);
   });
 
-  it('(I) a replacement that has itself ended before the outer call resumes is not joined: the outer holder gets a live engine', async () => {
+  it('a replacement that has itself ended before the outer call resumes is not joined: the outer holder gets a live engine', async () => {
     const { R, sid } = await dockWithSession();
     const first = R.openRef(ACCOUNT, refOf(sid), AT)!;
     const gone = first.current();
@@ -642,7 +670,7 @@ describe('holders that reopen from the ended engine', () => {
     expect(fake().openStreams(sid)).toBe(0);
   });
 
-  it('(H) an engine ended while it announces its first state starts no request', async () => {
+  it('an engine ended while it announces its first state starts no request', async () => {
     const { eng } = await dockWithSession();
     const off = eng.subscribe(() => { if (eng.getSnapshot().phase === 'checking') { off(); eng.end(); } });
     const calls = fake().log.filter((x) => x[0] === 'computer').length;

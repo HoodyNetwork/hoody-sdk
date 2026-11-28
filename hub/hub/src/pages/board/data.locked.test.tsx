@@ -25,7 +25,7 @@ const settle = async () => { for (let i = 0; i < 6; i++) await act(() => cryptId
 const stored = async () => (await storedForTests(BOARDS_KEY, FIXTURE_REALM)) as RealmBoards;
 /** After a reload: what the load makes of the stored value (it keeps at most nine Boards). */
 const reloaded = async () => parseRealmBoards(JSON.parse(JSON.stringify(await stored()))).state;
-// Tiles as compared here: without their tile ids (S-id; the id rules are model/boards.tid.test.ts).
+// Tiles as compared here: without their tile ids (the id rules are model/boards.tid.test.ts).
 const tilesOf = (b: Board | undefined) => Object.values(b?.tiles ?? {}).filter(Boolean).map((t) => { const { tid: _tid, ...rest } = t as TileRef; return rest; });
 /** The sealed bytes another tab's store of `value` would leave; storage is put back as it was. */
 async function sealedBytes(value: RealmBoards): Promise<string> {

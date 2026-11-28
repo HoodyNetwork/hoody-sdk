@@ -4,8 +4,7 @@
 // A wrong password or code is said under its own field.
 import { Button, Checkbox, Drawer, DrawerCancel, OtpField, OutcomeBanner, TextField, SecretInput, useStrings, useWipeOn } from '@kit';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { pressContext, useArmedHolds, type Change } from '../data';
-import type { HeldRow } from '@core';
+import { pressContext, useArmedHolds, type Change, type ShownHold } from '../data';
 import { cleanCode, errorWords, refusal, isAppCode, isCodeOrBackup } from '../logic';
 import strings from '../strings.en.json';
 import { DismissNote } from './DismissNote';
@@ -16,7 +15,7 @@ import { BannerSlot } from './BannerSlot';
 
 const FORM = 'account-code-form';
 
-export interface CodeSheetProps<T> {
+export interface CodeSheetProps<T, H extends ShownHold = ShownHold> {
   /** Names this sheet's remembered width (kit Drawer `resizeKey`): each account change keeps its own. */
   resizeKey: string;
   open: boolean;
@@ -36,10 +35,13 @@ export interface CodeSheetProps<T> {
   /** After a proven read-back: true when the status it read already shows what this change asks for (the sheet then closes as done). */
   landed?: () => boolean;
   /** The change's held rows, read live (a source hook's heldNow): the warned Dismiss frees the ones shown when its warning armed. */
-  holds?: () => readonly HeldRow[];
+  holds?: () => readonly H[];
+  /** Core's own hold of the change (the hook's `pending`): after a reload or in another tab the page lock is empty while core
+   *  still holds it, and the drawer shows the recovery all the same. */
+  pending?: boolean;
   /** A change no read can prove (new codes): after a Check again that could not tell, the person may forget it and start over.
    *  Gets the rows that were shown; false when any was already settled or replaced (the page says nothing was dismissed). */
-  dismiss?: (shown: readonly HeldRow[]) => boolean | void | Promise<boolean>;
+  dismiss?: (shown: readonly H[]) => boolean | void | Promise<boolean>;
   /** Drop what the answer carried (a held secret) when the drawer closes or unmounts. */
   release?: (data: T) => void;
   /** The change went through. The drawer closes unless `after` shows something once. */
@@ -50,11 +52,16 @@ export interface CodeSheetProps<T> {
 
 type Errors = { password?: string; code?: string };
 
-export function CodeSheet<T>({ resizeKey, open, onClose, title, lead, confirm, danger, backupOk, op, repeatRisk, send, readBack, landed, holds, dismiss, release, onDone, after }: CodeSheetProps<T>) {
+export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open, onClose, title, lead, confirm, danger, backupOk, op, repeatRisk, send, readBack, landed, holds, pending, dismiss, release, onDone, after }: CodeSheetProps<T, H>) {
   const t = useStrings(strings);
   const lock = useOpLock(op);
-  const held = lock === 'pending';
+  const held = lock === 'pending' || pending === true;
   const maybe = useOpMaybe(op) && repeatRisk === true;
+  // A send core still holds (a reload, another tab) may have made the change already, as this mount's own unknown send:
+  // once it is let go, the next send asks for the repeat tick all the same.
+  useEffect(() => {
+    if (repeatRisk === true && pending === true) locks.markMaybe(op);
+  }, [repeatRisk, pending, op]);
   const [ticked, setTicked] = useState(false);
   const [tickMissing, setTickMissing] = useState(false);
   const [password, setPassword] = useState('');
@@ -92,7 +99,10 @@ export function CodeSheet<T>({ resizeKey, open, onClose, title, lead, confirm, d
   // The last Start over found its holds already replaced or freed: nothing was dismissed.
   const [nothing, setNothing] = useState(false);
   // The holds the warning was shown over: a press frees those, not what core holds by then.
-  const armedHolds = useArmedHolds(unsure && dismiss !== undefined, () => holds?.() ?? []);
+  const armedHolds = useArmedHolds<H>(unsure && dismiss !== undefined, () => holds?.() ?? [], undefined, () => locks.version(op));
+  // The holds and the page lock version the warning was shown over, taken in this render: the kit's question keeps the
+  // Stop tracking of the render it was opened in, so its confirm frees exactly these.
+  const shownRows = armedHolds.token(), shownV = armedHolds.version();
   const [running, setRunning] = useState(false);
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<{ data: T | undefined } | null>(null);
@@ -252,30 +262,28 @@ export function CodeSheet<T>({ resizeKey, open, onClose, title, lead, confirm, d
                 known={unsure ? t('check.unknown') : undefined}
                 checkLine={unsure ? t(op === 'codes' ? 'check.checkLineNoProof' : 'check.checkLine') : undefined}
                 stopLine={unsure && dismiss ? t('check.stopLine') : undefined}
-                actions={
-                  dismiss && unsure ? (
-                    <Button
-                      size="sm"
-                      onPress={() => {
-                        // As the password and name drawers: the answer commits only in the context it was pressed in, and
-                        // settles only the lock version it was pressed over (a newer send's lock stays).
-                        const at = pressContext(), v = locks.version(op);
+                // The warned Stop tracking (the kit asks first). As the password and name drawers: the answer commits
+                // only in the context it was confirmed in, and settles only the lock version the warning was shown over (a
+                // newer send's lock stays).
+                attempt={shownRows}
+                onDismiss={
+                  dismiss && unsure && shownRows
+                    ? () => {
+                        const at = pressContext(), v = shownV;
                         // False: the holds shown were already replaced or freed, so nothing was dismissed and the band stays.
-                        void Promise.resolve(dismiss(armedHolds.shown())).then((freed) => {
+                        void Promise.resolve(dismiss(shownRows)).then((freed) => {
                           if (!at.still()) return;
                           if (freed === false) {
                             setNothing(true);
                             return;
                           }
-                          if (!releaseOp(op, v)) return;
+                          // Only core held it (a reload, another tab): no page lock to settle, the warning goes.
+                          if (!releaseOp(op, v) && locks.snapshot().get(op) !== undefined) return;
                           setUnsure(false);
                           setNothing(false);
                         });
-                      }}
-                    >
-                      {t('check.startOver')}
-                    </Button>
-                  ) : undefined
+                      }
+                    : undefined
                 }
               />
             </BannerSlot>

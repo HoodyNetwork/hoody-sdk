@@ -129,7 +129,7 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
   else if (!read.failed || lastRows.current?.key !== readKey) lastRows.current = null;
   const rows = read.rows ?? (read.failed ? lastRows.current?.rows : undefined);
   // A failed read with no rows, or over an earlier empty answer, is an error: an old empty list never reads as "no agents"
-  // (C9). A failed re-read over rows (an error, or an answer that is not a list) keeps them under a warning that says they
+  //. A failed re-read over rows (an error, or an answer that is not a list) keeps them under a warning that says they
   // are the last list read, so the editors beside them stay mounted and unsaved ticks or a file draft are never dropped
   // by a refresh.
   const stale = read.failed && rows !== undefined && rows.length > 0;
@@ -181,7 +181,7 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
         selected={selected ?? undefined}
         onClose={close}
         list={
-          // Nothing to show and the read failed: the page's own error (its words and details), never "no agents" (C9).
+          // Nothing to show and the read failed: the page's own error (its words and details), never "no agents".
           failed ? (
             <ErrorState title={t('state.failed')} error={read.error} onRetry={read.retry} retrying={read.retrying} />
           ) : (

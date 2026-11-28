@@ -1,14 +1,16 @@
 // Delete note: the confirm for one note, opened from its row menu or from the open note's menu. Notes deletes for good,
 // so the dialog names the note and its computer and says so; nothing is sent before Delete note is pressed here.
 //
-// C9 (rules in ../remove.ts): the delete is sent once and its attempt is a record under the note, kept outside this
+// The unknown-outcome rule (rules in ../remove.ts): the delete is sent once and its attempt is a record under the note, kept outside this
 // dialog. An unknown answer shows "This may have gone through" with Check again, which reads the captured note and sends
-// nothing; closing the dialog keeps the record, and the note's Delete opens this dialog on it again. The dialog is bound
+// nothing; closing the dialog keeps the record, and the note's Delete opens this dialog on it again. A read that finds the
+// note still there, or that cannot tell, keeps it unknown; Stop tracking asks first (the kit's useStopQuestion, its question
+// in the dialog's place) and its confirm frees exactly the attempt shown. The dialog is bound
 // to the note it was opened for: the page mounts it per note (key) and closes it when that note's computer or notebook
 // is no longer the one read (`allowed`), unless an attempt is on record. Every definite end is told to the page (onEnd),
 // which says what happened in a toast. The dialog closes itself then, one render AFTER it stopped showing the unknown
 // outcome: a dialog taken away while it still shows one would leave the kit's "may have gone through" toast behind.
-import { ConfirmDialog, useStrings } from '@kit';
+import { ConfirmDialog, TextButton, useStopQuestion, useStrings } from '@kit';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { RemoveApi } from '../api';
 import type { OnRemoveEnd, RemoveAttempts, RemoveTarget } from '../remove';
@@ -48,26 +50,70 @@ export function DeleteNote({ target, api, attempts, allowed, onClose, onEnd }: D
     if (over || (!attempt && (had || !ok))) onClose();
   }, [over, attempt, had, ok, onClose]);
 
+  // Stop tracking ONE attempt, the person's warned choice while its outcome is unknown (a read that found the note still there, or
+  // reads that cannot tell, would otherwise hold it with no end): its record goes, nothing is sent, and Delete note can be pressed
+  // again. Bound to the attempt shown, so it never frees a later delete of the same note.
+  const stopTracking = (a: NonNullable<typeof attempt>) => () => { attempts.drop(a); };
+  // Asked first, bound to the unknown attempt it was opened for: a read that settles it, or another attempt in its place,
+  // drops the question, and its confirm ends that attempt only.
+  const shownUnknown = attempt && unknown ? attempt : null;
+  const stop = useStopQuestion(shownUnknown, shownUnknown !== null);
+  const note = target.title ? t('delete.noteNamed', { title: target.title }) : t('delete.noteUnnamed');
+  const close = (o: boolean) => {
+    if (!o) onClose();
+  };
+
   const confirm = () => {
     // Read now, not from the render that drew the button.
     if (!allowed() || attempts.get(target.key)) return;
     attempts.send(target, api, ended);
   };
 
+  // The question takes the dialog's place while it is open; Cancel (or Escape) brings the delete back as it was.
+  if (stop.open && shownUnknown) {
+    return (
+      <ConfirmDialog
+        overlayId="notes-delete-stop"
+        isOpen
+        onOpenChange={(o) => { if (!o) stop.close(); }}
+        title={t('delete.stopTitle')}
+        body={t('delete.stopEffect')}
+        confirmLabel={t('delete.dismiss')}
+        onConfirm={stop.confirm}
+      />
+    );
+  }
+  // While the outcome is unknown: what a read saw (if it saw the note), the warning and Stop tracking.
+  if (shownUnknown) {
+    return (
+      <ConfirmDialog
+        overlayId="notes-delete-unsure"
+        isOpen
+        onOpenChange={close}
+        title={t('delete.title')}
+        body={shownUnknown.seen === 'there' ? <>{t('toast.deleteThere', { note })} {t('delete.seenThere')}</> : t('delete.pending')}
+        tone="danger"
+        confirmLabel={t('delete.go')}
+        outcome={PENDING}
+        // The warning that describes Stop tracking, so it is heard however focus reaches the button.
+        outcomeDetail={t('delete.dismissWarn')}
+        outcomeActions={({ detailId }) => <TextButton aria-describedby={detailId} onPress={() => stop.ask(stopTracking(shownUnknown))}>{t('delete.dismiss')}</TextButton>}
+        onCheck={() => attempts.check(shownUnknown, ended)}
+        confirmDisabled
+        onConfirm={confirm}
+      />
+    );
+  }
   return (
     <ConfirmDialog
       overlayId="notes-delete"
       isOpen
-      onOpenChange={(o) => {
-        if (!o) onClose();
-      }}
+      onOpenChange={close}
       title={t('delete.title')}
-      body={unknown ? t('delete.pending') : target.title ? t('delete.body', { title: target.title, computer: target.computer.name }) : t('delete.bodyUntitled', { computer: target.computer.name })}
+      body={target.title ? t('delete.body', { title: target.title, computer: target.computer.name }) : t('delete.bodyUntitled', { computer: target.computer.name })}
       tone="danger"
       confirmLabel={t('delete.go')}
       busy={attempt?.phase === 'sending'}
-      outcome={unknown ? PENDING : undefined}
-      onCheck={attempt && unknown ? () => attempts.check(attempt, ended) : undefined}
       confirmDisabled={attempt !== undefined || !ok}
       onConfirm={confirm}
     />

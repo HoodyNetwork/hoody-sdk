@@ -1,0 +1,8 @@
+{
+  "perf.label": "Performans modu",
+  "perf.help": "Bu tarayıcıda gölgeleri, animasyonları ve geçişleri kapatır. Sayfalar daha hızlı görüntülenir ve öğeler kendiliğinden hareket etmez.",
+  "perf.on": "Performans modu açık",
+  "perf.off": "Performans modu kapalı",
+  "perf.undo": "Geri al",
+  "perf.notKept": "Tarayıcı bu ayarı kaydedemiyor. Ayar, sekmeyi yeniden yükleyene kadar geçerli."
+}

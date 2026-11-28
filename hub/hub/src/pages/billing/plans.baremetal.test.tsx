@@ -1,7 +1,7 @@
 // The Bare metal block of the Plans view, the wide last card of the plans' grid: beside the market's live facts it says two things that need no read:
 // the hardware is dedicated (the words open their explanation, as "Shared hardware" does on the plan cards) and the
-// region comes with the listing. "Browse machines" is the block's one primary: it only goes to the Bare metal view; it
-// buys nothing. The block never shows a price of its own: "From" is the market read's, or absent.
+// region comes with the listing. "Browse machines" is always a standard button (the header's Add funds is the screen's
+// accent): it only goes to the Bare metal view; it buys nothing. The block never shows a price of its own: "From" is the market read's, or absent.
 // It is a card as the plans are (framed, the lifted fill), in their grid, so it lines up with them at every width.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { readFileSync } from 'node:fs';
@@ -34,14 +34,13 @@ describe('the Bare metal block', () => {
     expect(within(b).queryByText(/France|Germany|Singapore/)).toBeNull();
   });
 
-  it('Browse machines is the standard button beside a plan card that holds the accent button, enabled, and only goes to the Bare metal view', async () => {
+  it('Browse machines is a standard button, enabled, and only goes to the Bare metal view', async () => {
     const { router } = await renderPage(page, { path: '/billing' });
     const b = await band();
     const buttons = within(b).getAllByRole('button');
-    // One accent button per screen: the framed plan's action holds it, so the band's button is the standard one.
+    // Without a suggested plan no plan action is the accent one (Add funds in the header is), and the band's is standard.
     const all = [...document.querySelectorAll<HTMLElement>('[data-section="plans"] [data-kit="plan-grid"] button[data-variant="primary"]')];
-    expect(all).toHaveLength(1);
-    expect(b.contains(all[0] as HTMLElement)).toBe(false);
+    expect(all).toHaveLength(0);
     const primaries = [within(b).getByRole('button', { name: strings['plans.browseMachines'] })];
     expect(primaries[0]).toHaveAttribute('data-variant', 'secondary');
     expect(primaries[0]).toBeEnabled();
@@ -114,19 +113,19 @@ describe('the Bare metal block', () => {
 });
 
 describe('the band beside plans that offer nothing', () => {
-  it('with no accent button on a plan card (a link to a server that is gone), Browse machines is the accent button', async () => {
+  it('a link to a server that is gone: nothing in the grid is the accent button, Browse machines stays standard', async () => {
     await renderPage(page, { path: '/billing?sub=ffffffffffffffffffffffff' });
     const b = await band();
-    await screen.findByText(strings['plans.forGone'], {}, { timeout: 15_000 });
+    await screen.findByText(strings['plans.forGoneAt'], {}, { timeout: 15_000 });
     const all = [...document.querySelectorAll<HTMLElement>('[data-section="plans"] [data-kit="plan-grid"] button[data-variant="primary"]')];
-    expect(all).toEqual([within(b).getByRole('button', { name: strings['plans.browseMachines'] })]);
+    expect(all).toEqual([]);
+    expect(within(b).getByRole('button', { name: strings['plans.browseMachines'] })).toHaveAttribute('data-variant', 'secondary');
   });
 });
 
 describe('the plan a person has', () => {
-  // One accent per screen: the framed plan's action is the grid's one primary, every
-  // other plan's is secondary.
-  it('Free with a free server: "Your plan" and no button that buys; only the framed plan\'s action is primary', async () => {
+  // No plan is framed without a hand-off (?plan=): every action is secondary and Add funds stays the screen's accent.
+  it('Free with a free server: "Your plan" and no button that buys; no plan is framed, no action is primary', async () => {
     await renderPage(page, { path: '/billing' });
     const free = await screen.findByRole('group', { name: strings['plans.free'] }, { timeout: 15_000 });
     expect(within(free).getByText(strings.yourPlan)).toBeInTheDocument();
@@ -135,10 +134,16 @@ describe('the plan a person has', () => {
     // The plan columns: the Bare metal band is the grid's wide last card, with its own way to the market (above).
     const cards = [...document.querySelectorAll<HTMLElement>('[data-section="plans"] [data-kit="plan-card"]:not([data-wide])')].filter((c) => c !== free && !free.contains(c));
     expect(cards.length).toBeGreaterThan(0);
-    for (const c of cards) {
-      const want = c.getAttribute('data-tone') === 'accent' ? 1 : 0;
-      expect(within(c).getAllByRole('button').filter((x) => x.getAttribute('data-variant') === 'primary')).toHaveLength(want);
-    }
-    expect(cards.filter((c) => c.getAttribute('data-tone') === 'accent')).toHaveLength(1);
+    for (const c of cards) expect(within(c).queryAllByRole('button').filter((x) => x.getAttribute('data-variant') === 'primary')).toHaveLength(0);
+    expect(cards.filter((c) => c.getAttribute('data-tone') === 'accent')).toHaveLength(0);
+  });
+  it('a hand-off (?plan=) frames its plan; its action stays secondary, so Add funds keeps the screen\'s one accent', async () => {
+    await renderPage(page, { path: '/billing?plan=fam-pro' });
+    await screen.findByRole('group', { name: strings['plans.free'] }, { timeout: 15_000 });
+    const all = [...document.querySelectorAll<HTMLElement>('[data-section="plans"] [data-kit="plan-grid"] button[data-variant="primary"]')];
+    expect(all).toEqual([]);
+    const medium = screen.getByRole('group', { name: 'Medium' });
+    expect(medium).toHaveAttribute('data-tone', 'accent');
+    expect(within(medium).getByRole('button', { name: 'Choose Medium' })).toHaveAttribute('data-variant', 'secondary');
   });
 });

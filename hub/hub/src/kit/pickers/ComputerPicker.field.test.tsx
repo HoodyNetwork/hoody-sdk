@@ -1,4 +1,4 @@
-// ComputerPicker inside a PickerField (hub-files-ro's terms): the trigger is named by its own text (name, state) and
+// ComputerPicker inside a PickerField: the trigger is named by its own text (name, state) and
 // then the visible label, through labelledby with no aria-label (WCAG 2.5.3 Label in Name: the name starts with what
 // it shows); the field's description and error describe it, an error marks the trigger invalid (danger border), and the
 // loading and failed trigger words stay as they are. Outside a field its own aria-label takes the field label's place.

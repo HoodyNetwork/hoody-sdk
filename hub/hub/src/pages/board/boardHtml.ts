@@ -6,7 +6,7 @@
 //   - htmlTile decides what a tile is in the file. Only the tile's share address is read (the Copy link address: no
 //     Board options and never a token), and only when webUrl admits it (http or https). Every tile with an address is
 //     a frame on that address (the file keeps the links AND frames them): a web address, a
-//     port, a program, an agent, an exec script. Its header keeps "Open in a new tab" for a page that refuses to be
+//     port, a program, an exec script. Its header keeps "Open in a new tab" for a page that refuses to be
 //     framed from a file. A conversation is a card that opens in Hoody (a Hub page is never framed). A tile with no
 //     address (computer not running, SSH terminal, Bot) is a card with no link.
 //   - boardHtml builds the page: a policy that allows nothing but the framed origins and the one style (by its hash),

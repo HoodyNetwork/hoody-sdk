@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Onay modu",
+  "chipDesc": "Sohbetin mesaj alanındaki etiket, onayların okunmasıyla alınan modu gösterir. Her durum için bir etiket vardır. Menü, ajanın desteklediği üç durumu sunar. Bunlar örnek verilerdir. Hiçbir yere veri gönderilmez.",
+  "liveTitle": "Onay modu örneği",
+  "liveDesc": "Menüden bir durum seçin. Örnek, değişikliği gösteren bir okuma yanıtını hemen döndürür. “Her şeye izin ver” önce bilgisayarı ve ayarın kapsamını belirten risk onayını açar. Onay, pencereyi açan sohbete aittir.",
+  "openConfirm": "Onayı göster",
+  "computer": "atlas"
+}

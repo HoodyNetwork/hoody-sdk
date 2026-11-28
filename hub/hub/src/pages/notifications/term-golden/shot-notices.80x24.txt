@@ -6,19 +6,19 @@
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ Notices from Hoody                                                        │█
  │/ Search              Filters           40 notices  ↻ Refresh  View options│█
- │  Notice                                       Status        Updated ↓     │█
- │▌ Outgoing spam reported from your server      ! Open        19 days ago  █│█
- │  Port scanning reported from your server      ! Open        19 days ago  █│█
- │  Copyright complaint about content on your…   ✓ Resolved    19 days ago  █│█
- │  Phishing page reported on your server        ! Open        19 days ago  █│█
- │  Outgoing spam reported from your server      ! Open        20 days ago  █│█
- │  Port scanning reported from your server      ✓ Resolved    20 days ago  █│█
- │  Copyright complaint about content on your…   ! Open        20 days ago  █│▀
- │  Phishing page reported on your server        ! Open        20 days ago  █│
- │  Outgoing spam reported from your server      ! Open        20 days ago  █│
- │  Port scanning reported from your server      ! Open        20 days ago  █│
- │  Copyright complaint about content on your…   ✓ Resolved    20 days ago  █│
- │  Phishing page reported on your server        ! Open        20 days ago  █│
- │  Outgoing spam reported from your server      ! Open        20 days ago  █│
- │  Port scanning reported from your server      ! Open        20 days ago  █│
+ │  Notice                              Server                Status         │█
+ │▌ Outgoing spam reported from your…   n12                   ! Open        █│█
+ │  Port scanning reported from your…   fra-7                 ! Open        █│█
+ │  Copyright complaint about content…  ash-3                 ✓ Resolved    █│█
+ │  Phishing page reported on your se…  n12                   ! Open        █│█
+ │  Outgoing spam reported from your…   fra-7                 ! Open        █│█
+ │  Port scanning reported from your…   ash-3                 ✓ Resolved    █│█
+ │  Copyright complaint about content…  n12                   ! Open        █│▀
+ │  Phishing page reported on your se…  Server name not kept  ! Open        █│
+ │  Outgoing spam reported from your…   ash-3                 ! Open        █│
+ │  Port scanning reported from your…   n12                   ! Open        █│
+ │  Copyright complaint about content…  fra-7                 ✓ Resolved    █│
+ │  Phishing page reported on your se…  ash-3                 ! Open        █│
+ │  Outgoing spam reported from your…   n12                   ! Open        █│
+ │  Port scanning reported from your…   fra-7                 ! Open        █│
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

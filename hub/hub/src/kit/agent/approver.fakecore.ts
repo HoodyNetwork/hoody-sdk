@@ -1,4 +1,4 @@
-// Test harness for the approver lease: a stand-in for core's ticket steps 4-7 around the REAL lease issuer. It does
+// Test harness for the approver lease: a stand-in for core's ticket steps around the REAL lease issuer. It does
 // what core does with one lease ticket (check, spend, the answer hook on a success, settled on every outcome) and nothing
 // else, so custody and the machine can be tested apart from the real ticket path; the real-path tests run
 // through real core.

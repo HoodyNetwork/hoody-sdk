@@ -1,0 +1,18 @@
+{
+  "tab": "Voz",
+  "sec.mic": "Botão Falar",
+  "sec.micDesc": "Inicia a conversa por voz em um chat do Bot. Quando não é possível usar voz aqui, o botão ainda recebe foco e explica o motivo.",
+  "sec.live": "Barra de voz ao vivo",
+  "sec.liveDesc": "Pressionar para falar, modo, nível, silenciar, parar e dispositivos. Mantenha o botão pressionado ou, com ele em foco, mantenha Space ou Enter pressionado. Solte para enviar.",
+  "sec.phases": "Barra de voz nos demais estados",
+  "sec.phasesDesc": "Cada estado aparece em uma faixa que indica como prosseguir.",
+  "sec.captions": "Legendas",
+  "sec.captionsDesc": "O que se ouve aparece de imediato. Só as linhas com a transcrição definitiva são anunciadas.",
+  "sample.device": "Microfone de mesa",
+  "sample.speaker": "Fones de ouvido",
+  "sample.stage": "provedor de voz",
+  "sample.bot": "Juno",
+  "sample.you": "reserve o voo para sexta-feira",
+  "sample.kitButton": "Botão do Kit",
+  "sample.reply": "Vou iniciar uma tarefa para isso"
+}

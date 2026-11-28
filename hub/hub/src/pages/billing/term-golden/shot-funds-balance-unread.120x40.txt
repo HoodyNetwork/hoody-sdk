@@ -6,35 +6,35 @@
  Board                 │  ──────────────────────────────────┃   Couldn’t read your balance.
  Demo                  │  │ ✗ fra-7: On hold — will be delet┃
  Vault                 │                                    ┃ ┌───────────────────────────────────────────────────────┐
-                       │  Plans                             ┃ │                                                       │
-On atlas ▾             │  Each plan is a server of your own.┃ │ Pay with                                              │
- Programs              │  take the same plan more than once.┃ │ ‹ Card ›  Crypto                                      │
- Schedules             │                                    ┃ │                                                       │
- Scripts               │  ┌─────────────────────────────────┃ │ Amount                                                │
- Logs                  │  │                                 ┃ │ From $5.00 to $10,000.00.                             │
- Tunnels               │  │ Plans for                       ┃ │   $10  ‹ $20 ›  $50    $100    Other amount           │
- Notes                 │  │ Choose a plan to buy a new      ┃ │                                                       │
- AI                    │  │ server, or pick one of yours    ┃ └───────────────────────────────────────────────────────┘
- VMs                   │  │ to upgrade it.                  ┃
-                       │  │                                 ┃ By continuing you agree to the Terms of Service and the
-Account                │  └─────────────────────────────────┃ Privacy Policy.
-▌Plans & Billing       │                                    ┃
- Referrals             │  ┌─────────────────────────────────┃ ▸ How does adding funds work?
- Keys and tokens       │  │ Free                          ✓ ┃
- API                   │  │ $0 / month                      ┃
- Notifications      26 │  │ Your free server: ash-3         ┃
- Account               │  │ Computers                       ┃
-                       │  │ Hardware                  Shared┃
- + Rent servers        │  │ AI allowance                   F┃
- Guide                 │  │                                █┃
- Support               │  │ Locations                       ┃
-                       │  │ No choice of location           ┃
-                       │  │ Your free server stays as it is ┃
-                       │  │ buy a plan.                     ┃
-                       │  │ Next: Small. When you need more ┃
-                       │  │ computers.                      ┃
-                       │  │ Free server details             ┃
+                       │  ▸ Buy a new server    Upgrade a se┃ │                                                       │
+On atlas ▾             │                                    ┃ │ Pay with                                              │
+ Programs              │  ┌─────────────────────────────────┃ │ ‹ Card ›  Crypto                                      │
+ Schedules             │  │ Free                          ✓ ┃ │                                                       │
+ Scripts               │  │ $0 / month                      ┃ │ Amount                                                │
+ Logs                  │  │ Your free server: ash-3         ┃ │ From $5.00 to $10,000.00.                             │
+ Tunnels               │  │ Free server details             ┃ │   $10  ‹ $20 ›  $50    $100    Other amount           │
+ Notes                 │  │ ✓ You keep it when you buy more.┃ │                                                       │
+ AI                    │  │ Computers                       ┃ └───────────────────────────────────────────────────────┘
+ VMs                   │  │ Hardware                  Shared┃
+                       │  │ Free AI                        F┃ By continuing you agree to the Terms of Service and the
+Account                │  │                                █┃ Privacy Policy.
+▌Plans & Billing       │  │ Locations                       ┃
+ Referrals             │  │ No choice of location           ┃ ▸ How does adding funds work?
+ Keys and tokens       │  │ Next: Small. When you need more ┃
+ API                   │  │ computers.                      ┃
+ Notifications      26 │  │                                 ┃
+ Account               │  │                                 ┃
                        │  │                                 ┃
-                       │  │                                 ┃
-                       │  │                                 ┃ ─────────────────────────────────────────────────────────
+ + Rent servers        │  └─────────────────────────────────┃
+ Guide                 │                                    ┃
+ Support               │  ┌─────────────────────────────────┃
+                       │  │ Medium                ✓ 2 of you┃
+                       │  │ $29 / month                     ┃
+                       │  │ Paid monthly from your wallet   ┃
+                       │  │ [Choose Medium]                 ┃
+                       │  │ Computers                       ┃
+                       │  │ CPU cores                       ┃
+                       │  │ Memory                          ┃
+                       │  │ Disk                            ┃
+                       │  │ Hardware                  Shared┃ ─────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit  ┃ [Cancel]   Continue to payment

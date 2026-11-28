@@ -1,0 +1,17 @@
+{
+  "title": "Sélecteurs de projets et de programmes",
+  "project": "Projet d’exemple",
+  "program": "Programme d’exemple",
+  "field": "Projet dans un formulaire",
+  "fieldHelp": "Projet auquel ajouter le nouvel ordinateur.",
+  "fieldError": "Choisissez d’abord un projet",
+  "newProject": "Nouveau projet",
+  "computers_one": "{{count}} ordinateur",
+  "computers_many": "{{count}} ordinateurs",
+  "computers_other": "{{count}} ordinateurs",
+  "notInRealm": "Hors de cet espace",
+  "groupYours": "À vous",
+  "groupSystem": "Système",
+  "running": "En cours",
+  "stopped": "Arrêté"
+}

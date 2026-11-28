@@ -1,4 +1,4 @@
-// New note when the create's answer is lost (C9), in the terminal. The dialog says the note may have gone through and
+// New note when the create's answer is lost, in the terminal. The dialog says the note may have gone through and
 // offers Check again, which only reads (flows.checkNote); nothing sends the note again while the outcome is unknown. The
 // fixture Api is wrapped to count what reaches Notes, so a second create would show. Closing keeps the hold (holds.ts):
 // the pending outcome moves to the toast, and New note opens on the held note again, its title locked. A note Check

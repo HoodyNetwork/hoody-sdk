@@ -32,7 +32,7 @@ describe('scripts pageFaq', () => {
     }
   });
 
-  it('the answers keep the rules the decision text states: the key is shown once, the public link can be guessed if short, Restore needs a press', () => {
+  it('the answers keep their rules: the key is shown once, the public link can be guessed if short, Restore needs a press', () => {
     expect(strings['key.shownBody']).toContain("It won't be shown again");
     expect(byId.accessKey.a).toContain('A key is shown once');
     expect(strings['link.guess']).toContain('A short name of your own can be found by anyone who tries it');
@@ -48,7 +48,7 @@ describe('scripts pageFaq', () => {
     expect(strings['flow.where.cronHelp']).toContain('Times are UTC');
   });
 
-  it('the retention sentence is the approved one: the copy is kept "for a while", with no duration anywhere in the answer (the code states none)', () => {
+  it('the retention sentence says the copy is kept "for a while", with no duration anywhere in the answer (the code states none)', () => {
     expect(byId.versionsAndDelete.a).toContain("A deleted script's address stops answering, but the computer keeps a copy for a while.");
     // Strip the one approved sentence, then no duration word or digit may remain in the retention part of the answer.
     const rest = byId.versionsAndDelete.a.replace("A deleted script's address stops answering, but the computer keeps a copy for a while.", '');

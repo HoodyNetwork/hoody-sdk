@@ -27,7 +27,6 @@ vi.mock('@core', async (orig) => {
     capture: () => ({ account: 'acct1', target: target(), gen: 1 }),
     useCore: () => ({ target: target(), account: 'acct1' }),
     signInOffered: () => w.offered,
-    agentBaseFor: () => 'https://agent.example/',
     signInAgent: async () => { w.order.push('signIn'); return w.signIn(); },
     checkAgentLogin: async () => { w.order.push('check'); return w.status; },
     refreshFresh: async () => { w.order.push('reread'); return { state: 'fresh', answers: [{ data: READY }] }; },

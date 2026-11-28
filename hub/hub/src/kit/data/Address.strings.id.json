@@ -1,0 +1,5 @@
+{
+  "address.copy": "Salin {{what}}",
+  "address.open": "Buka {{what}} di tab baru",
+  "address.openIdle": "Buka {{what}} di tab baru (baru merespons setelah dijalankan)"
+}

@@ -28,6 +28,7 @@ import { ProviderMark } from '../pickers/ProviderMark';
 import { FirstUseState, NoAccessState, NoMatchState, OfflineState } from '../states/Recipes';
 import { EmptyState, ErrorState, Skeleton, Spinner } from '../states/States';
 import { HoodyLoader } from '../states/HoodyLoader';
+import { WorldArt } from '../widgets/WorldArt';
 import { showToast } from '../states/Toast';
 import { Sparkline, WidgetActions, WidgetList, WidgetProgress, WidgetRow, WidgetStat, WidgetTitle } from '../widgets/Widgets';
 import { Icon, type IconTone } from '../icons';
@@ -310,6 +311,7 @@ export function Kit2Feedback() {
           <Band size="table">{t('band.note')}</Band>
           <HeldBand overlayId="kit-gallery-held-dismiss" text={t('band.held')} readOnly={false} onCheck={() => undefined} onDismiss={() => undefined} />
           <HeldBand overlayId="kit-gallery-held-dismiss-elsewhere" text={t('band.held')} readOnly onCheck={() => undefined} onDismiss={() => undefined} />
+          <HeldBand overlayId="kit-gallery-held-dismiss-only" text={t('band.held')} readOnly={false} dismissOnly attempt="gallery-held" onCheck={() => undefined} onDismiss={() => undefined} />
           <Notice>{t('notice.calm')}</Notice>
           <Notice level="warn">{t('notice.warn')}</Notice>
           <p>
@@ -378,6 +380,14 @@ export function Kit2Feedback() {
             <HoodyLoader size="md" label={t('spinner.label')} />
           </Row>
           <HoodyLoader size="lg" text={t('hoody.text')} />
+          {/* A picture for a panel that waits for a computer (decorative, no words). `waiting` is the one that moves:
+              rings travel out from the pin, land dots light in turn, the card's tiles glow out of step; still under
+              reduced motion and in performance mode. */}
+          <Row gap={4} wrap>
+            <WorldArt className={s.worldArtDemo} />
+            <WorldArt variant="computer" className={s.worldArtDemo} />
+            <WorldArt variant="waiting" className={s.worldArtDemo} />
+          </Row>
         </Panel>
         <Panel title={t('sec.skeleton')} description={t('sec.skeletonDesc')}>
           <Skeleton variant="widget" immediate />
@@ -631,7 +641,7 @@ export function Kit2Nav() {
 
 // ── QR ──────────────────────────────────────────────────────────────────────────────
 
-const SAMPLE_SECRET = 'https://atlas-terminal-1.n12.hoody.example/?k=7f3a9c41d2';
+const SAMPLE_SECRET = 'https://atlas-terminal-1.n12.cloud.example/?k=7f3a9c41d2';
 
 /** A server-made QR image as the 2FA set-up answer carries one (a data URL), drawn here from a sample address. */
 const SAMPLE_QR_IMAGE = (() => {

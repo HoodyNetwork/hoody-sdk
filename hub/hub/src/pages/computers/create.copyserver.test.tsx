@@ -9,7 +9,8 @@ import strings from './strings.en.json';
 import type { Server } from './types';
 
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const servers: Server[] = [{ id: 's1', name: 'paris-1', place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null }];
+// The source computer's own server: a copy is offered only that one (logic.ts copyRoom).
+const servers: Server[] = [{ id: computers[0]!.server_id ?? 's1', name: 'paris-1', place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null }];
 const serverButton = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${esc(strings['field.server'])}$`) });
 
 describe('Get a computer: a copy names its server as the new form does', () => {

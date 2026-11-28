@@ -1,0 +1,17 @@
+{
+  "title": "진행 중인 작업",
+  "label": "전송",
+  "col.item": "항목",
+  "col.progress": "진행 상황",
+  "col.state": "상태",
+  "state.running": "다운로드 중",
+  "state.done": "완료",
+  "row.photos": "photos-2026.zip",
+  "row.backup": "backup.tar",
+  "row.notes": "notes.md",
+  "row.report": "report-q3.pdf",
+  "row.video": "a-very-long-video-file-name-from-the-trip-to-the-mountains.mp4",
+  "sub.photos": "백업 컴퓨터에서 가져옴",
+  "sub.video": "공유 스튜디오 컴퓨터의 Downloads 폴더에 같은 여행의 이전 사본과 함께 저장됨",
+  "sub.notes": "공유됨"
+}

@@ -12,13 +12,13 @@
  ┌────────│ working, so its programs stay reachable through their    │───────┐█
  │ At a gl│ URLs. Blocked: TCP and UDP on every port (IPv4 and IPv6) │       │█
  │ Interne│ , and all IPv4 ICMP, ping included. Still open: DNS and  │       │█
- │ Traffic│ DHCP with its host, IPv6 ping and rarely used protocols. │       │
- │ Firewal│                                                          │       │
- └────────│                                        [Cancel]   Block  │───────┘
-          └──────────────────────────────────────────────────────────┘
+ │ Firewal│ DHCP with its host, IPv6 ping and rarely used protocols. │       │
+ │        │                                                          │       │
+ │ Traffic│                                        [Cancel]   Block  │       │
+ └────────└──────────────────────────────────────────────────────────┘───────┘
+
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Internet access ⓘ                                  Block internet access  │
  │ Whether atlas can open new connections to the internet.                   │
  │ ✓ Allowed atlas can open connections to the internet.                     │
- └───────────────────────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

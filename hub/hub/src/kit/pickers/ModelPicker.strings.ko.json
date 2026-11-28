@@ -1,0 +1,23 @@
+{
+  "mp.search": "모델 검색",
+  "mp.shown": "{{count}}개 표시",
+  "mp.empty": "이 컴퓨터에는 모델이 없어요.",
+  "mp.noneReady": "아직 사용할 수 있는 모델이 없어요.",
+  "mp.ensembles": "앙상블",
+  "mp.group": "{{provider}} · {{state}}",
+  "mp.state.ready": "준비 완료",
+  "mp.state.needs_key": "설정 필요",
+  "mp.state.unknown": "확인 불가",
+  "mp.setup": "이 모델을 쓰려면 {{provider}} 설정",
+  "mp.setupNone": "이 모델을 쓰려면 AI 페이지에서 {{provider}} 연결",
+  "mp.current": "현재",
+  "mp.default": "이 컴퓨터의 기본값",
+  "mp.recommended": "추천",
+  "mp.error": "준비 상태를 읽지 못했어요. 모델이 연결되지 않았을 수 있어요.",
+  "mp.needsSetup": "설정 필요",
+  "mp.more": "제공업체를 설정하면 더 많은 모델을 쓸 수 있어요.",
+  "mp.moreOne": "{{provider}} 설정을 마치면 더 많은 모델을 쓸 수 있어요.",
+  "mp.moreMatches_other": "일치하는 모델 {{count}}개가 더 있으며 먼저 설정해야 해요.",
+  "mp.moreAction": "제공업체 설정",
+  "mp.moreActionOne": "{{provider}} 설정"
+}

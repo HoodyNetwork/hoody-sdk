@@ -4,7 +4,70 @@
 import crypto from 'node:crypto';
 import { FILE_MEMORY_SCRIPT } from '../src/standalone/fileMemory';
 
-export const SIZE_BUDGET = 14 * 1024 * 1024;
+/** The file with every language is about 13.6 MiB (9.4 MiB of it the English-only file); the limit leaves room for
+ *  about a tenth more. */
+export const SIZE_BUDGET = 15 * 1024 * 1024;
+/** How a language block holds its tables: gzip + base64 (smaller file, decoded on use) or the JSON as it is. */
+export type LanguageEncoding = 'gzip' | 'json';
+
+/**
+ * The translations as data blocks: `<script type="application/json" …>` elements the page reads itself and never runs
+ * (`type="application/json"`, so the CSP's script hashes do not concern them). Keys are written once, values per
+ * language (src/standalone/language.ts puts them back together):
+ *   - one keys block (`data-hub-language-keys`): `{ "<strings file>": ["key", …] }`, every file and key any language
+ *     translates;
+ *   - one block per language (`data-hub-language="<tag>"`): an array in the keys block's file order, each entry the
+ *     file's values in its key order (`null` for a key, or a whole file, that language does not have).
+ * A translation repeats every key of its English file, so written whole the eleven of them carried the keys eleven
+ * times. `gzip` is the base64 of the gzipped JSON; `json` is the JSON with every `<` written as \u003c, so no text in
+ * it can end the block. No language, no blocks.
+ */
+export function languageBlocks(languages: ReadonlyArray<readonly [string, string]>, encoding: LanguageEncoding, gzip: (text: string) => Buffer): { html: string; problems: string[] } {
+  const problems: string[] = [];
+  const parsed: Array<readonly [string, Record<string, Record<string, unknown>>]> = [];
+  for (const [tag, json] of languages) {
+    if (!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(tag)) problems.push(`language ${tag}: not a language tag`);
+    let tables: unknown;
+    try {
+      tables = JSON.parse(json);
+    } catch {
+      problems.push(`language ${tag}: not JSON`);
+      continue;
+    }
+    const isTable = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (!isTable(tables) || !Object.values(tables).every(isTable)) {
+      problems.push(`language ${tag}: not a table set`);
+      continue;
+    }
+    for (const [file, table] of Object.entries(tables)) for (const [key, value] of Object.entries(table as Record<string, unknown>)) if (typeof value !== 'string') problems.push(`language ${tag}: ${file} ${key} is not a text`);
+    parsed.push([tag, tables as Record<string, Record<string, unknown>>]);
+  }
+  if (parsed.length === 0) return { html: '', problems };
+  // Every file and key some language has, in first-seen order (the languages' own order, then each table's).
+  const keys = new Map<string, Map<string, number>>();
+  for (const [, tables] of parsed)
+    for (const [file, table] of Object.entries(tables)) {
+      const known = keys.get(file) ?? new Map<string, number>();
+      keys.set(file, known);
+      for (const key of Object.keys(table)) if (!known.has(key)) known.set(key, known.size);
+    }
+  const files = [...keys.keys()];
+  const write = (attrs: string, json: string, what: string): string => {
+    const body = encoding === 'gzip' ? gzip(json).toString('base64') : json.replace(/</g, '\\u003c');
+    const p = rawTextProblem(body, 'script');
+    if (p) problems.push(`${what} ${p}`);
+    return `<script type="application/json" ${attrs}${encoding === 'gzip' ? ' data-hub-encoding="gzip"' : ''}>${body}</script>`;
+  };
+  const blocks = [write('data-hub-language-keys', JSON.stringify(Object.fromEntries(files.map((file) => [file, [...(keys.get(file) as Map<string, number>).keys()]]))), 'language keys')];
+  for (const [tag, tables] of parsed) {
+    const values = files.map((file) => {
+      const table = tables[file];
+      return table ? [...(keys.get(file) as Map<string, number>).keys()].map((key) => (typeof table[key] === 'string' ? table[key] : null)) : null;
+    });
+    blocks.push(write(`data-hub-language="${tag}"`, JSON.stringify(values), `language ${tag}`));
+  }
+  return { html: blocks.join('\n  '), problems };
+}
 /** The classic scripts the page runs before the bundle, in order (served order: fouc, shared; then the on-demand two). */
 export const INLINE_SCRIPTS = ['fouc.js', 'shared.js', 'token-auth.js', 'hub-boot-token.js'] as const;
 const HEAD_MARK = '<!-- hub:single-head -->';
@@ -30,7 +93,7 @@ export function minifyPlainCss(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').trim();
 }
 
-// The next five are copied from the API's own build step, which makes the served copies of these same
+// The next five are copied from the build step that makes the served copies of these same
 // scripts: the one-file build keeps the same two promises (strict stays strict, every `window.*` assignment survives)
 // by the same rules. Change them there and here together (bundle.single.minify.test.ts compares the two files).
 /** Crude comment removal, used only to decide what the checks compare, never to produce output. */
@@ -114,22 +177,47 @@ export function noticeComment(parts: ReadonlyArray<readonly [string, string]>): 
   return { text: [head, ...parts.map(([name, text]) => `===== ${name} =====\n\n${text.trim()}`)].join('\n\n') };
 }
 
-/** The page's CSP: inline code only by hash; the API, realm hosts and computers are chosen at run time (https). */
-export function buildCsp(scriptHashes: readonly string[], styleHashes: readonly string[]): string {
+/**
+ * The page's first CSP, in the file: inline code only by hash. The Hoody's API, realm hosts and computers are only known
+ * at run time, so connect-src and frame-src take any https (and wss) here; src/standalone/runtimeCsp.ts narrows both to
+ * that Hoody's hosts right before the Hub itself loads (a second policy can only narrow this one).
+ *   - `loopback`: the file lists an alternative Hoody (listsAlternative), so a link may choose this machine over plain
+ *     http (shared.js checkApiOrigin): `http://localhost:*` and `http://127.0.0.1:*` are added. Never `ws:`: the Hub's
+ *     only socket is wss.
+ *   - Pictures are data: or blob: only (the alert icon is the file's own, a data: URL); no audio or video element, no
+ *     native form submission.
+ */
+export function buildCsp(scriptHashes: readonly string[], styleHashes: readonly string[], loopback: boolean): string {
   return [
     "default-src 'none'",
     `script-src ${scriptHashes.join(' ')} blob:`,
     `style-src ${styleHashes.join(' ')}`,
-    'connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*',
-    'img-src data: blob: https:',
-    'media-src data: blob: https:',
+    loopback ? 'connect-src https: wss: http://localhost:* http://127.0.0.1:*' : 'connect-src https: wss:',
+    'img-src data: blob:',
+    "media-src 'none'",
     'font-src data:',
     'worker-src blob:',
     'frame-src https:',
-    'form-action https:',
+    "form-action 'none'",
     "base-uri 'none'",
     "object-src 'none'",
   ].join('; ');
+}
+
+/**
+ * Whether shared.js (its source as written) lists an alternative Hoody: its two origin constants differ. Each must be
+ * declared exactly once as a plain quoted literal; anything else answers a problem (the build is refused). The values
+ * are only compared, never written anywhere.
+ */
+export function listsAlternative(sharedJs: string): { alt: boolean } | { problem: string } {
+  const one = (name: string): string | null => {
+    const found = [...sharedJs.matchAll(new RegExp(`^var ${name} = '([^'\\\\\\n]*)';$`, 'gm'))];
+    return found.length === 1 ? (found[0]?.[1] ?? null) : null;
+  };
+  const main = one('STANDALONE_ORIGIN');
+  const alt = one('STANDALONE_ALT_ORIGIN');
+  if (main === null || alt === null) return { problem: 'shared.js: STANDALONE_ORIGIN and STANDALONE_ALT_ORIGIN must each be one plain literal' };
+  return { alt: main !== alt };
 }
 
 export interface Assembled {
@@ -145,7 +233,13 @@ export function assemble(o: {
   scripts: ReadonlyArray<readonly [string, string]>;
   fontsCss: string;
   faviconSvg: Buffer;
+  /** The 96 px PNG icon (public/auth/favicon-96x96.png): also the page's browser alert icon (core/alerts.ts fileIcon). */
+  faviconPng: Buffer;
+  /** shared.js lists an alternative Hoody (listsAlternative): the CSP adds the plain-http loopback sources. */
+  loopback: boolean;
   notices: ReadonlyArray<readonly [string, string]>;
+  /** The language blocks' markup (languageBlocks), put at the end of <body>. */
+  languages?: string;
 }): Assembled {
   const problems: string[] = [];
   const notice = noticeComment(o.notices);
@@ -167,7 +261,9 @@ export function assemble(o: {
     const ref = `new URL(\`${name}\`,import.meta.url).href`;
     const n = js.split(ref).length - 1;
     if (n !== 1) { problems.push(`asset ${name}: expected one reference as ${ref}, found ${n}`); continue; }
-    js = js.replace(ref, `URL.createObjectURL(new Blob([${JSON.stringify(code)}],{type:"text/javascript"}))`);
+    // A replacer function: a replacement string would read `$&`, `$$`, `$'` and the like inside the worklet's code.
+    const blob = `URL.createObjectURL(new Blob([${JSON.stringify(code)}],{type:"text/javascript"}))`;
+    js = js.replace(ref, () => blob);
     used.add(name);
   }
   for (const name of o.assets.keys()) if (!used.has(name)) problems.push(`asset ${name} is not inlined`);
@@ -188,10 +284,11 @@ export function assemble(o: {
 
   const scriptHashes = [...inlineScripts, js].map(sha);
   const styleHashes = [fonts, css].map(sha);
-  const csp = buildCsp(scriptHashes, styleHashes);
+  const csp = buildCsp(scriptHashes, styleHashes, o.loopback);
   const head = [
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
     `<link rel="icon" href="${dataUrl('image/svg+xml', o.faviconSvg)}" type="image/svg+xml">`,
+    `<link rel="icon" href="${dataUrl('image/png', o.faviconPng)}" type="image/png" sizes="96x96">`,
     `<style>${fonts}</style>`,
     `<style>${css}</style>`,
     ...inlineScripts.map((s) => `<script>${s}</script>`),
@@ -205,6 +302,12 @@ export function assemble(o: {
   const comment = 'text' in notice ? `\n<!--\n${notice.text}\n-->` : '';
   html = html.replace(/(<meta charset="UTF-8">)/i, (m) => `${m}\n  ${head.split('\n  ')[0]}${comment}`);
   html = html.replace('</head>', () => `  ${head.split('\n  ').slice(1).join('\n  ')}\n  <script type="module">${js}</script>\n</head>`);
+  if (o.languages) {
+    // The page's own </body> is the last one: the bundle's text may hold the same characters (they do not end a script).
+    const end = html.lastIndexOf('</body>');
+    if (end < 0) problems.push('stage html lacks </body>');
+    else html = `${html.slice(0, end)}  ${o.languages}\n${html.slice(end)}`;
+  }
   problems.push(...externalRefs(html));
   return { html, problems };
 }

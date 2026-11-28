@@ -144,6 +144,11 @@ describe('Advanced: draft facts for the sandbox checks', () => {
     expect(draftFacts(f({ ports: 'range', rangeStart: '8000', rangeEnd: '8003' }), a())).toMatchObject({ portRange: { start: 8000, end: 8003 }, readyPort: null, directory: null, root: false });
     expect(draftFacts(f({ ports: 'none', port: '8080' }), a())).toMatchObject({ portRange: null, readyPort: null });
   });
+
+  it('a port with zeros in front is that port, as the New Program form reads it ("08080" is 8080)', () => {
+    expect(draftFacts(f({ ports: 'one', port: '08080' }), a())).toMatchObject({ readyPort: 8080, portRange: null });
+    expect(draftFacts(f({ ports: 'range', rangeStart: '08000', rangeEnd: '08010' }), a())).toMatchObject({ portRange: { start: 8000, end: 8010 }, readyPort: null });
+  });
 });
 
 describe('Advanced: an entered value is never shown back', () => {

@@ -13,18 +13,18 @@ On atlas ▾             │  └───────────────�
  Scripts               │  │ Your computer                                                           View all › │ │ Start something                        │ │ Bots                         View all › │
  Logs                  │  │ atlas ● Running SG n12 Up 5d 0h                                                    │ │                                        │ │ ◆ Chief · a… ◆ Waiting for you [Review] │
  Tunnels               │  │                                                                                    │ │ New Bot             Open the Board     │ │ i Support · atlas             i Working │
- Notes                 │  │ Agent ⇗     ⧉ copy [QR] [Put Agent on Board]                                       │ │ Assistants that     Programs,          │ │ i Digest · atlas   i 2 messages waiting │
- AI                    │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                    │ │ work on your        terminals and      │ │ ! Ledger · cinder              ! Paused │
- VMs                   │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                     │ │ computers           displays side by   │ │ · Scout · cinder                 · Idle │
-                       │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                       │ │                     side               │ │                                         │
-Account                │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                     │ │                                        │ │                                         │
- Plans & Billing       │  │                                                                                    │ │ New script          New schedule       │ │                                         │
- Referrals             │  │ Programs: 10 running ! 3 need a look                                 All computers │ │ Saved commands you  Run something      │ │                                         │
+ Notes                 │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                    │ │ Assistants that     Programs,          │ │ i Digest · atlas   i 2 messages waiting │
+ AI                    │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                     │ │ work on your        terminals and      │ │ ! Ledger · cinder              ! Paused │
+ VMs                   │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                       │ │ computers           displays side by   │ │ · Scout · cinder                 · Idle │
+                       │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                     │ │                     side               │ │                                         │
+Account                │  │                                                                                    │ │                                        │ │                                         │
+ Plans & Billing       │  │ Programs: 10 running ! 4 need a look                                 All computers │ │ New script          New schedule       │ │                                         │
+ Referrals             │  │                                                                                    │ │ Saved commands you  Run something      │ │                                         │
  Keys and tokens       │  │                                                                                    │ │ can run again       every hour, day or │ │                                         │
  API                   │  │                                                                                    │ │                     week               │ │                                         │
  Notifications      26 │  │                                                                                    │ │                                        │ │                                         │
  Account               │  │                                                                                    │ │ MORE                                   │ │                                         │
-                       │  │                                                                                    │ │ Keys and tokens  Open Vault            │ │                                         │
+                       │  │                                                                                    │ │ Open Keys and tokens  Open Vault       │ │                                         │
  + Rent servers        │  │                                                                                    │ │ Connect an AI model                    │ │                                         │
  Guide                 │  │                                                                                    │ │ Get another computer                   │ │                                         │
  Support               │  └────────────────────────────────────────────────────────────────────────────────────┘ └────────────────────────────────────────┘ └─────────────────────────────────────────┘

@@ -3,7 +3,7 @@
 // sets no colours reads black on white in every theme. A Hoody program's frame keeps the dark program ground.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRef } from 'react';
 import type { RealmRow } from '@core';
@@ -22,10 +22,15 @@ const t = (k: string, v: Record<string, unknown> = {}) => (S[k] ?? k).replace(/\
 const R1 = 'f1f1f1f1f1f1f1f1f1f1f1f1';
 const rows: RealmRow[] = [{ id: R1, name: { kind: 'alias', text: 'Acme' }, tint: 'teal', computers: null }];
 const comp = computerOf({ id: 'c1', name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12', realm_ids: [R1], color: '#3B82F6' })!;
-const ctx: InfoCtx = { computers: [comp], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+const ctx: InfoCtx = { computers: [comp], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
 const realm: RealmCtx = { selected: R1, rows };
 
 function frameOf(tile: TileValue): HTMLIFrameElement {
+  const f = mount(tile).querySelector('iframe');
+  if (!f) throw new Error('no frame for ' + JSON.stringify(tile));
+  return f;
+}
+function mount(tile: TileValue): HTMLElement {
   const info = infoFor('s1', tile, ctx, realm);
   const p: TileProps = {
     info, domId: 'tile-s1', active: true, maximised: false, hidden: false, narrow: false, inside: false, reloadKey: 0, frameState: 'loaded',
@@ -33,29 +38,32 @@ function frameOf(tile: TileValue): HTMLIFrameElement {
     onReload: () => undefined, onFrameState: () => undefined, onRegister: () => undefined, onBack: () => undefined, onRetry: () => undefined,
     cardActions: null, onOpenComputers: null, heldFrom: null, onOpenBilling: null, power: null,
   };
-  const { container } = render(<Tile {...p} />);
-  const f = container.querySelector('iframe');
-  if (!f) throw new Error('no frame for ' + JSON.stringify(tile));
-  return f;
+  return render(<Tile {...p} />).container;
 }
 const isPage = (f: HTMLIFrameElement) => /framePage/.test(f.className);
 
 describe('frame ground: documents get a browser tab ground, programs the program ground', () => {
-  beforeEach(() => { setProxyDomain('hoody.example'); });
+  beforeEach(() => { setProxyDomain('cloud.example'); });
   afterEach(() => { setProxyDomain(null); });
   it.each<[string, TileValue]>([
     ['an exec script', { project: 'p1', computer: 'c1', protocol: 'exec', port: 1, path: '/sys/btrfsreport' }],
     ['an HTTP port', { project: 'p1', computer: 'c1', protocol: 'http', port: 3000 }],
     // A web address the Hub frames: under the computer proxy domain (an outside site draws a card instead).
-    ['a web address', { url: 'https://docs.hoody.example/' }],
+    ['a web address', { url: 'https://docs.cloud.example/' }],
   ])('%s frame shows on the page ground', (_, tile) => {
     const f = frameOf(tile);
     expect(isPage(f)).toBe(true);
     expect(f.className).toMatch(/frame/);
   });
 
-  it('a terminal frame keeps the program ground', () => {
-    const f = frameOf({ project: 'p1', computer: 'c1', program: 'terminal', session: 1 });
+  it('a terminal frame keeps the program ground', async () => {
+    // A program frame is drawn once its project's owner read answered (Tile.clipboard.test.tsx).
+    const box = mount({ project: 'p1', computer: 'c1', program: 'terminal', session: 1 });
+    const f = await waitFor(() => {
+      const got = box.querySelector('iframe');
+      if (!got) throw new Error('no frame yet');
+      return got;
+    });
     expect(isPage(f)).toBe(false);
     expect(f.className).toMatch(/frame/);
   });

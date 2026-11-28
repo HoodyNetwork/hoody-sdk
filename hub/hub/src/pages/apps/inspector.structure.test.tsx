@@ -38,7 +38,7 @@ describe('app detail: one danger group, each action once', () => {
   });
 
   it('an Open that may still be going through: the remove row reads Stop tracking with its warning, no Remove', async () => {
-    const end = await open('a1b2c3', 'JupyterLab', 'held');
+    const end = await open('a1b2c3', 'JupyterLab', 'open-held');
     expect(within(end).getAllByRole('button').map((b) => b.textContent)).toEqual([strings['act.stop'], strings['act.dismiss']]);
     expect(within(end).getByText(strings['insp.heldRow'])).toBeInTheDocument();
     expect(within(end).getByText(strings['dismiss.body'])).toBeInTheDocument();

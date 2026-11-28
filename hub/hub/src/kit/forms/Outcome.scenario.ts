@@ -1,4 +1,4 @@
-// Behaviour contract of the Outcome line and OutcomeSlot (src/term/scenario). The C9 rule is the
+// Behaviour contract of the Outcome line and OutcomeSlot (src/term/scenario). The unknown-outcome rule is the
 // point: what may have gone through (pending) offers Check again only, never Try again or the action itself.
 import { scenarios } from '../scenario-types';
 import { Outcome, OutcomeSlot } from './Outcome';

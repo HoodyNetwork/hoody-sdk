@@ -1,13 +1,15 @@
-// Delete a note: the answer rules and the attempt record (no React here, so the C9 rules are tested without a browser).
+// Delete a note: the answer rules and the attempt record (no React here, so the unknown-outcome rules are tested without a browser).
 //   - Notes deletes a note for good, with everything inside it (it keeps no bin), so the page asks first (parts/DeleteNote.tsx).
 //   - The delete is sent once. Only Notes' own `{ success: true }` is "deleted"; only Notes' own refusal is "not deleted".
 //   - Any other answer is unknown: the attempt stays on record under its note (`<computer id>~<note id>`), outside the dialog
-//     and the render, and offers only Check again, which reads the CAPTURED note through the Api that sent the delete. Nothing
+//     and the render, and offers Check again, which reads the CAPTURED note through the Api that sent the delete. Nothing
 //     is sent a second time while the attempt is on record.
-//   - The read settles it only when Notes itself answers, and the page then says only what that read proves: the note is
-//     not in this notebook any more (deleted, by this send or another, or moved: Notes answers both the same), the note is
-//     still there (a delete still running in Notes may yet remove it), or the notebook itself cannot be found. A read
-//     that cannot tell leaves the attempt as it was.
+//   - The read settles it only when Notes itself answers that the note is not in this notebook any more (deleted, by this
+//     send or another, or moved: Notes answers both the same) or that the notebook itself cannot be found. A read that
+//     finds the note still there proves nothing (a delete still running in Notes may yet remove it): the attempt stays
+//     unknown and remembers what was seen. A read that cannot tell leaves the attempt as it was.
+//   - The only other end is the person's warned Stop tracking of the attempt shown (`drop`): the record goes, nothing is
+//     sent, and Delete can be pressed again.
 //   - The records end with the session (sessionRemoveAttempts): after a sign-out, the next person in this tab sees no
 //     attempt of the last one, and an answer still out then finds its record gone and says nothing.
 import { onAuthPurge } from '@core';
@@ -64,8 +66,8 @@ export interface RemoveTarget {
   readonly title: string;
 }
 
-/** How an attempt ended. `there`: a read after an unknown answer found the note (all it proves: the note was there then). */
-export type RemoveEnd = Exclude<RemoveOutcome, 'unknown'> | 'there';
+/** How an attempt ended. */
+export type RemoveEnd = Exclude<RemoveOutcome, 'unknown'>;
 
 export interface RemoveAttempt {
   readonly target: RemoveTarget;
@@ -76,6 +78,8 @@ export interface RemoveAttempt {
   end?: RemoveEnd;
   /** With a refusal: Notes' answer, for the error's details. */
   err?: unknown;
+  /** What the last Check again saw while the attempt stays unknown: `there`, the note was still listed then. */
+  seen?: 'there';
 }
 
 export type OnRemoveEnd = (a: RemoveAttempt, end: RemoveEnd) => void;
@@ -86,6 +90,9 @@ export interface RemoveAttempts {
   send(target: RemoveTarget, api: RemoveApi, onEnd: OnRemoveEnd): RemoveAttempt | null;
   /** Check again: one read of the attempt's own note. true: the attempt is settled (by this read or already). */
   check(a: RemoveAttempt, onEnd: OnRemoveEnd): Promise<boolean>;
+  /** The person's warned Stop tracking of this very attempt: its record goes without an end (no onEnd runs). false: it is
+   *  not the one on record (settled, replaced or cleared), so nothing changed. */
+  drop(a: RemoveAttempt): boolean;
   subscribe(fn: () => void): () => void;
   /** Changes with every publish (a useSyncExternalStore snapshot). */
   version(): number;
@@ -150,7 +157,19 @@ export function createRemoveAttempts(): RemoveAttempts {
       const p = presentOf(await a.api.present(a.target.computer, a.target.nb, a.target.id), a.target.id);
       if (m.get(a.target.key) !== a) return true;
       if (p === 'unsure') return false;
+      if (p === 'there') {
+        a.seen = 'there';
+        publish();
+        return false;
+      }
       return finish(a, p, onEnd);
+    },
+    drop(a) {
+      if (m.get(a.target.key) !== a) return false;
+      m.delete(a.target.key);
+      a.phase = 'ended';
+      publish();
+      return true;
     },
     subscribe: (f) => {
       subs.add(f);

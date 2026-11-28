@@ -107,7 +107,14 @@ export function softDisabledProps(callerProps: object): Record<string, unknown> 
 export interface SoftOwn {
   /** The caller's aria-disabled, which React Aria forwards on a button (a link's is React Aria's own). */
   aria?: boolean | 'true' | 'false';
-  /** A link's href, only when it renders as an <a>: React Aria draws an empty href as a <span role="link">. */
+  /** A link's href as React Aria renders it (its router's useHref, the Hub's hubHref), never the caller's raw href; only
+   *  when it renders as an <a>: React Aria draws an empty href as a <span role="link">. */
   href?: string;
 }
 
+/** An aria-describedby list of the caller's ids and the control's own (its shown reason or description): the caller's
+ *  stay, each id once; undefined when there is none. */
+export function joinDescribedBy(...lists: Array<string | undefined | null>): string | undefined {
+  const ids = [...new Set(lists.flatMap((l) => (l ? l.split(/\s+/).filter(Boolean) : [])))];
+  return ids.length ? ids.join(' ') : undefined;
+}

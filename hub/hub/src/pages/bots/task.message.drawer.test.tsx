@@ -18,6 +18,7 @@ const fake = (over: Partial<Send> = {}): Send & { run: ReturnType<typeof vi.fn> 
   run: vi.fn(async () => ({ outcome: 'done' as const, data: { queued: false } })),
   outcome: 'idle', data: undefined, code: undefined, details: undefined, idem: undefined, running: false,
   readBack: vi.fn(async () => false), dismiss: vi.fn(), reset: vi.fn(),
+  held: () => (over.outcome === 'pending' ? [{ identity: {}, hold: 'h1' }] : []),
   ...over,
 }) as Send & { run: ReturnType<typeof vi.fn> };
 

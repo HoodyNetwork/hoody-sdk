@@ -30,6 +30,7 @@ import {
   usePageLink,
   useMedia,
   useStrings,
+  hubLocale,
 } from "@kit";
 import {
   alive,
@@ -70,7 +71,6 @@ import {
   shareBodyV3,
   shareLimitsProblems,
   shareLink,
-  sharePrompt,
   shareText,
   shortened,
   status,
@@ -105,7 +105,7 @@ import { ElsewhereNote } from "./Elsewhere";
 import { IpAllowlistField } from "./IpAllowlistField";
 import { Panel } from "./MintPanels";
 import { ShareComputers } from "./ShareComputers";
-import { ShareShown, shareApiUrl } from "./ShareShown";
+import { ShareShown, shareApiUrl, sharePromptOf } from "./ShareShown";
 import { realmName } from "./words";
 import s from "./keys.module.css";
 
@@ -122,6 +122,7 @@ type Phase =
       expires: string | null;
       short: boolean;
       place: string;
+      can: string;
     }
   | { kind: "pending"; reading: boolean; failed: boolean }
   | { kind: "lost"; id: string | null };
@@ -146,7 +147,7 @@ const ZONE = (() => {
   }
 })();
 const localTime = (ms: number): string =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
+  new Intl.DateTimeFormat(hubLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
 
 export interface ShareDrawerProps {
   realms: readonly Realm[] | undefined;
@@ -464,14 +465,7 @@ export function ShareDrawer({
         }),
       asked,
       api
-        ? (token, expires) =>
-            sharePrompt({
-              head: t("share.promptHead", { realm: where }),
-              can: t("share.promptCan", { rights: can }),
-              api: t("share.promptApi", { url: api }),
-              auth: t("share.promptAuth", { token }),
-              ends: expires ? t("share.promptEnds", { date: utc(expires) }) : null,
-            })
+        ? (token, expires) => sharePromptOf(t, { place: where, can, api, expires }, token)
         : undefined,
       site ? (token) => shareLink(site, token, target) : undefined,
     );
@@ -501,6 +495,7 @@ export function ShareDrawer({
           expires: res.expiresAt ?? null,
           short: shortened(res.expiresAt ?? null, asked),
           place: where,
+          can,
         });
       } else {
         res.heldPrompt?.drop();
@@ -578,10 +573,15 @@ export function ShareDrawer({
 
   // The person's warned Dismiss: the unresolved creates it was shown (`shown`, taken when the warning opened) are
   // forgotten and Create comes back; one may have been made. One that moved meanwhile is not ended: it says so.
-  const dismiss = (shown: readonly string[]) => {
-    if (phaseRef.current.kind !== "pending") return;
-    const all = dismissUnknown(ledger, shown);
+  const dismissing = useRef(false);
+  const dismiss = async (shown: readonly string[]) => {
+    if (phaseRef.current.kind !== "pending" || dismissing.current) return;
+    dismissing.current = true;
+    // Core answers each hold's free: one it did not let go stays unresolved, and the phase stays pending.
+    const all = await dismissUnknown(ledger, shown).finally(() => { dismissing.current = false; });
+    if (!mounted.current) return;
     bump((n) => n + 1);
+    if (phaseRef.current.kind !== "pending") return;
     if (!all) {
       setNote(t("op.notSettled"));
       return;
@@ -679,7 +679,7 @@ export function ShareDrawer({
   ) => {
     if (!id || !shown) return;
     // Only the stop the warning was opened for: a later stop of the share stays held.
-    const away = await settleChange.remove({ id }, shown.hold);
+    const away = await settleChange.dismiss.remove({ id }, shown.hold);
     if (away === NOT_SETTLED) {
       setNote(t("op.notSettled"));
       return;
@@ -728,6 +728,7 @@ export function ShareDrawer({
         ctx={phase.ctx}
         realm={phase.realm}
         place={phase.place}
+        can={phase.can}
         expires={phase.expires}
         short={phase.short}
       />

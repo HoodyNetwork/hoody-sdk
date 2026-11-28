@@ -44,8 +44,8 @@ async function main(): Promise<number> {
     const code = runLocked();
     if (code !== null) return code;
   }
-  // NODE_ENV production, always: `bun run hub:build` loads the API's .env (Bun reads the cwd's), whose
-  // NODE_ENV=development the vite child inherits, and Vite then builds React's development bundle with jsxDEV
+  // NODE_ENV production, always: a NODE_ENV=development in the environment (Bun also reads a .env file from the cwd)
+  // would be inherited by the vite child, and Vite then builds React's development bundle with jsxDEV
   // (source paths shipped, slower).
   const code = await runTool('vite', ['build', '--config', path.join(HUB, 'vite.config.mts'), '--logLevel', 'warn'], {
     HUB_CACHE_DIR: process.env.HUB_CACHE_DIR ?? cacheBase('.vite-hub-build'),
@@ -56,7 +56,7 @@ async function main(): Promise<number> {
   fs.mkdirSync(TEMPLATE_DIR, { recursive: true });
   fs.renameSync(path.join(OUT, 'index.html'), path.join(TEMPLATE_DIR, 'index.html'));
 
-  // The server caches every hashed-looking name under assets/ for a year (src/utils/auth-static.ts): nothing else may
+  // The server caches every hashed-looking name under assets/ for a year: nothing else may
   // be there, or a file that changes under the same name would stay stale in browsers.
   const unhashed = walk(path.join(OUT, 'assets')).filter((f) => !isHubHashedName(f));
   if (unhashed.length > 0) {

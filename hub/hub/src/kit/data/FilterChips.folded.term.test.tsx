@@ -26,9 +26,9 @@ const step = async (fn: () => void): Promise<string> => { fn(); return t!.settle
 /** The option line the keyboard is on: the one drawn with ▸. */
 const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▸'))?.trim() ?? '';
 
-// Catches the option lines' ↑/↓ (Opt: each line's place in its panel's list). Before, a line appended its focus handle
-// on every render; a focus move re-renders only the two lines it changes, so ↓ went Any → Running → Any → Running and
-// never reached Stopped or Failed.
+// Catches the option lines' ↑/↓ (Opt: each line's place in its panel's list). A line that appended its focus handle
+// on every render would fail it: a focus move re-renders only the two lines it changes, so ↓ would go Any → Running →
+// Any → Running and never reach Stopped or Failed.
 test('folded: an inline chip\'s options take ↓ to every line and wrap; ↑ wraps back; Enter picks and the chip says so', async () => {
   const log: (string | undefined)[] = [];
   t = await drawTest(<Folded log={log} />, { width: 80, height: 16 });

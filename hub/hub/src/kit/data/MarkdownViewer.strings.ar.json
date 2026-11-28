@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "منسّق",
+  "viewer.raw": "خام",
+  "viewer.view": "طريقة عرض {{label}}",
+  "viewer.copy": "انسخ {{label}}",
+  "viewer.copyShort": "انسخ",
+  "viewer.download": "نزّل {{file}}",
+  "viewer.downloadShort": "نزّل",
+  "viewer.more": "إجراءات {{label}}",
+  "viewer.empty": "هذا الملف فارغ",
+  "viewer.failed": "تعذرت قراءة هذا الملف",
+  "viewer.withheld": "حُجب النص بالكامل لاحتمال احتوائه على معلومات سرية. عند النسخ أو التنزيل، يظهر هذا النص البديل بدلا من المحتوى الأصلي.",
+  "viewer.tooLong": "يعرض كنص لأنه أطول مما يمكن تنسيقه هنا",
+  "viewer.saveRefused": "هذا الملف أكبر من الحد المسموح للتنزيل من هنا"
+}

@@ -154,7 +154,7 @@ describe('no_custom_codes_neutral', () => {
       expect(u.vanityLeft).toBeNull();
       expect(codeArea('member', u)).toEqual({ copy: true, release: true, form: false, noCustom: false });
     }
-    // The Hub can't tell why no code can be made (3 active, 10 made, an admin block, or
+    // The Hub can't tell why no code can be made (3 active, 10 made, a restriction on the account, or
     // eligibility the read doesn't show; LIMIT_REACHED covers 3 active and 10 made),
     // so neither line names a cause; the Your own codes rule line states both limits
     expect(strings['codes.unavailable']).toBe('No more codes of your own can be made now.');
@@ -174,7 +174,7 @@ describe('release_date_label: the day in UTC', () => {
   });
   it('formats 00:00 UTC of the release day as that day, west of UTC too', () => {
     expect(new Date('2026-12-03T00:00:00.000Z').getDate()).toBe(2);
-    expect(releaseDay('2026-12-03T00:00:00.000Z')).toBe('3 Dec');
+    expect(releaseDay('2026-12-03T00:00:00.000Z')).toBe('Dec 3');
     expect(releaseDay(null)).toBeNull();
     expect(releaseDay('soon')).toBeNull();
   });
@@ -240,7 +240,7 @@ describe('earning_words_match_program_rules', () => {
   });
   // Any delivered server purchase counts, a plan, a bare-metal rental or a fulfilled
   // reservation, but only what was paid by card or crypto.
-  // Mixed funding qualifies while some card or crypto part stays unrefunded (eligibility service paid_cents > refunded_paid_cents).
+  // Mixed funding qualifies while some card or crypto part stays unrefunded.
   // The rule itself is the eligible question's answer; the empty state keeps one short line and links to it.
   it('the not-eligible words name any paid server purchase, not only a plan, and say what does not count', () => {
     expect(strings['first.notEligible.title']).toBe('Join after a paid purchase');

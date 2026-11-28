@@ -1,0 +1,17 @@
+{
+  "title": "処理の進捗",
+  "label": "転送",
+  "col.item": "項目",
+  "col.progress": "進捗",
+  "col.state": "状態",
+  "state.running": "ダウンロード中",
+  "state.done": "完了",
+  "row.photos": "photos-2026.zip",
+  "row.backup": "backup.tar",
+  "row.notes": "notes.md",
+  "row.report": "report-q3.pdf",
+  "row.video": "a-very-long-video-file-name-from-the-trip-to-the-mountains.mp4",
+  "sub.photos": "バックアップ用コンピューターから",
+  "sub.video": "共有のスタジオ用コンピューターのDownloadsに保存しました。同じ旅行で以前保存したコピーと同じ場所です。",
+  "sub.notes": "共有済み"
+}

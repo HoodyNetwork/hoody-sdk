@@ -5,7 +5,7 @@
 ▌Bots                  │  Chief  ● Working      Its model's provider needs a key                    [■ Stop] [Fix] [⋯]
  Board                 │    SG atlas    gpt-5  · Allow everything is off +2
  Demo                  │
- Vault                 │  ▸ Activity    Link and keys    Chat apps 2    Work 2
+ Vault                 │  ▸ Activity    Link and keys    Chat apps 2 waiting    Work 2 open
                        │  ────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │                                      Can you check why the last deploy of the shop failed?
  Programs              │                                      19 days ago

@@ -155,6 +155,37 @@
   }
 }
 
+/* appearance="display": a feature page's title, larger and calmer (Oxanium semibold, a touch tighter, scaling with the
+   header between 34 and 46 px), the subtitle at 15 px a step further down; on one line (from 600 px) the actions and
+   the ⋯ sit level with the end of the title block instead of its first line. */
+.display:not(.sm) .title {
+  font: var(--fw-semibold) clamp(34px, 3.8cqi, 46px) / var(--lh-tight) var(--font-head);
+  letter-spacing: var(--tracking-title);
+}
+
+/* Its subtitle is never clamped: at 15 px the longer translations need a third line, and a cut sentence loses words. */
+.display:not(.sm) .subtitle {
+  display: block;
+  overflow: visible;
+  font-size: var(--fs-lg);
+  -webkit-line-clamp: unset;
+}
+
+.display:not(.sm) .titles > .subtitle {
+  margin-block-start: calc(var(--sp-2) - var(--sp-half));
+}
+
+@container pagehead (width >= 600px) {
+  .display .row:not(.stacked) {
+    align-items: flex-end;
+  }
+
+  .display .row:not(.stacked) > :is(.actions, .menuEnd) {
+    align-self: flex-end;
+    margin-block-start: 0;
+  }
+}
+
 /* Stacked (PageHeader measured its row too narrow for one line): the title (with its meta) keeps the first line and
    wraps rather than being cut; the actions take the line below, on the end side (from the start side under 600 px,
    below). */

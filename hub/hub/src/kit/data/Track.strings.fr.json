@@ -1,0 +1,10 @@
+{
+  "track.state.done": "Terminé",
+  "track.state.now": "Action requise",
+  "track.state.later": "À faire",
+  "track.state.wait": "En attente",
+  "track.state.unknown": "Impossible à déterminer",
+  "track.optional": "Facultatif",
+  "track.open": "Afficher",
+  "track.state.sr": " · {{state}}"
+}

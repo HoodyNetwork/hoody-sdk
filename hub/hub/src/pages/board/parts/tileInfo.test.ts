@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Catalog } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
 import type { BoardComputer } from '../computers';
-import { addTile, freshRealm, isRefusal, type Board, type TileRef } from '../model/boards';
+import { addTile, freshRealm, isRefusal, type Board, type RetiredTile, type TileRef } from '../model/boards';
 import strings from '../strings.en.json';
 import { TERM_THEMES } from '../options/themes';
 import { boardInfo, infoFor, shellShown, shellTarget, terminalTools, type InfoCtx, type RealmCtx } from './tileInfo';
@@ -14,7 +14,7 @@ const t = (k: string, v: Record<string, unknown> = {}) => (S[k] ?? k).replace(/\
 const pc = (id: string, name: string, status: string) => ({ id, name, status, project_id: 'p1', server_name: 'n12', realm_ids: [] }) as unknown as BoardComputer;
 const live = pc('c1', 'atlas', 'running');
 const stopped = pc('c2', 'cedar', 'stopped');
-const ctx: InfoCtx = { computers: [live, stopped], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+const ctx: InfoCtx = { computers: [live, stopped], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
 const one: RealmCtx = { selected: '0123456789abcdef01234567', rows: null };
 const tile = (computer: string, session = 1): TileRef => ({ project: 'p1', computer, program: 'terminal', session });
 
@@ -65,10 +65,14 @@ describe('Board defaults: a terminal follows the Hub\'s light or dark look and h
     expect(q(f.url).get('theme')).toBeNull();
     expect(q(f.url).get('hide-toolbar')).toBeNull();
   });
-  it('an agent tile follows the Hub look too (its toolbar is the program\'s own business)', () => {
-    const a = infoFor('s', { ...tile('c1'), program: 'agent' }, { ...ctx, scheme: 'dark' }, one);
-    expect(theme(a.url)).toEqual(TERM_THEMES.hoodyDark);
-    expect(q(a.url).get('hide-toolbar')).toBeNull();
+});
+
+describe('infoFor: the agent is a conversation, never a frame', () => {
+  const retired: RetiredTile = { project: 'p1', computer: 'c1', retired: 'agent', session: 2 };
+  // A new conversation tile reads its link on the served Hub's origin: Tile.newconv.test.tsx (a browser test) covers it.
+  it('a retired Agent app tile has its computer\'s state, its old name, and no frame or share address', () => {
+    expect(infoFor('s', retired, ctx, one)).toMatchObject({ state: 'live', name: 'agent-2', computerName: 'atlas', url: null, shareUrl: null, refused: false });
+    expect(infoFor('s', { ...retired, computer: 'c2' }, ctx, one)).toMatchObject({ state: 'stopped', url: null, shareUrl: null });
   });
 });
 
@@ -100,9 +104,8 @@ describe('terminalTools: the terminal\'s own Screenshot and Raw output, reached 
     }
     expect(shellTarget(infoFor('s', tile('c1', 8000), ctx, one))).toMatchObject({ session: 8000 });
   });
-  it('a stopped terminal, an agent and other programs get none', () => {
+  it('a stopped terminal and other programs get none', () => {
     expect(terminalTools(infoFor('s', tile('c2'), ctx, one))).toBeNull();
-    expect(terminalTools(infoFor('s', { ...tile('c1'), program: 'agent' }, ctx, one))).toBeNull();
     expect(terminalTools(infoFor('s', { ...tile('c1'), program: 'files' }, ctx, one))).toBeNull();
   });
 });

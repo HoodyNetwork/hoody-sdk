@@ -75,16 +75,22 @@ export function ProblemStrip({ t, groups, closed, onToggle, onGroup, onAround, o
   );
 }
 
-export function Notes({ t, snap, onRetry, onResume, onNewest, onVisits, onAgentUrl }: { t: T; snap: Snapshot; onRetry: () => void; onResume: () => void; onNewest: () => void; onVisits: () => void; onAgentUrl?: string | null }) {
+export function Notes({ t, snap, onRetry, onResume, onNewest, onVisits }: { t: T; snap: Snapshot; onRetry: () => void; onResume: () => void; onNewest: () => void; onVisits: () => void }) {
   const items: { key: string; tone: 'warn' | 'info'; text: string; action?: { label: string; run: () => void } }[] = [];
   const served = snap.err?.code === 'servedOnly' ? servedHubUrl(snap.err.route ?? '/logs') : '';
-  if (snap.err && snap.err.code !== 'scriptUpdate' && snap.items.some((x) => x.kind !== 'div')) {
+  const progs = snap.v.source === 'programs' ? snap.programs : null;
+  if (snap.err && progs) {
+    // Programs whose inventory is kept: the failed read is said over the picker and the last output (if any), with Try
+    // again; the list has no rows, so the band below would never show it.
+    const kept = !!progs.snap && 'text' in progs.snap;
+    items.push({ key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + (kept ? ' ' + t('st.outputKept') : ''), ...(snap.err.code !== 'private' ? { action: { label: t('act.retry'), run: onRetry } } : {}) });
+  } else if (snap.err && snap.err.code !== 'scriptUpdate' && snap.items.some((x) => x.kind !== 'div')) {
     // servedOnly: the records open in the served Hub (one button there), so no Try again.
     items.push(snap.err.code === 'servedOnly'
       ? { key: 'err', tone: 'info', text: t('st.servedOnly'), ...(served ? { action: { label: t('act.servedHub'), run: () => { openOutside(served); } } } : {}) }
-      // Private: trying again changes nothing; the computer's own Agent app shows them (as the list's own state says).
+      // Private: trying again changes nothing, so the band offers no action.
       : snap.err.code === 'private'
-        ? { key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + ' ' + t('st.restShown'), ...(onAgentUrl ? { action: { label: t('act.agent'), run: () => { openOutside(onAgentUrl); } } } : {}) }
+        ? { key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + ' ' + t('st.restShown') }
         // Rows are kept here, so a failed read says only part could be read, and an update is needed for all of the logs.
         : { key: 'err', tone: 'warn', text: t((errKey(snap.err.code) === 'st.failed' ? 'st.failedSome' : snap.err.code === 'update' ? 'st.updateSome' : errKey(snap.err.code)) as never), action: { label: t('act.retry'), run: onRetry } });
   }
@@ -110,8 +116,8 @@ export function Notes({ t, snap, onRetry, onResume, onNewest, onVisits, onAgentU
 }
 
 /** The list area when it cannot show rows: what happened, and the one thing to do about it. */
-export function StateBox({ t, err, onRetry, onHome, onAgentUrl, onScripts, tooLong }: {
-  t: T; err: ErrState; onRetry: () => void; onHome?: (() => void) | undefined; onAgentUrl: string | null; onScripts?: (() => void) | undefined; tooLong?: boolean;
+export function StateBox({ t, err, onRetry, onHome, onScripts, tooLong }: {
+  t: T; err: ErrState; onRetry: () => void; onHome?: (() => void) | undefined; onScripts?: (() => void) | undefined; tooLong?: boolean;
 }) {
   const [why, setWhy] = useState(false);
   const c = err.code;
@@ -120,13 +126,12 @@ export function StateBox({ t, err, onRetry, onHome, onAgentUrl, onScripts, tooLo
   if (c === 'private' || c === 'blocked' || c === 'servedOnly') {
     // servedOnly: the records open in the served Hub, on this view and computer (one button there); its reason always shows.
     const served = c === 'servedOnly' ? servedHubUrl(err.route ?? '/logs') : '';
-    const open = served || onAgentUrl;
     return (
       <EmptyState
         icon={c === 'servedOnly' ? 'info' : 'lock'}
         title={t(c === 'private' ? 'st.private' : c === 'blocked' ? 'st.blocked' : 'st.servedOnly')}
         body={c === 'servedOnly' || why ? t(c === 'private' ? 'st.privateWhy' : c === 'blocked' ? 'st.blockedWhy' : 'st.servedOnlyWhy') : undefined}
-        action={open ? <Button variant="primary" onPress={() => openOutside(open)}>{t(served ? 'act.servedHub' : 'act.agent')}</Button> : undefined}
+        action={served ? <Button variant="primary" onPress={() => openOutside(served)}>{t('act.servedHub')}</Button> : undefined}
         secondary={c === 'servedOnly' ? undefined : <TextButton onPress={() => setWhy(!why)} aria-expanded={why}>{t('st.why')}</TextButton>}
       />
     );

@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Terformat",
+  "viewer.raw": "Mentah",
+  "viewer.view": "Tampilan {{label}}",
+  "viewer.copy": "Salin {{label}}",
+  "viewer.copyShort": "Salin",
+  "viewer.download": "Unduh {{file}}",
+  "viewer.downloadShort": "Unduh",
+  "viewer.more": "Tindakan untuk {{label}}",
+  "viewer.empty": "File ini kosong",
+  "viewer.failed": "Gagal membaca file ini",
+  "viewer.withheld": "Seluruh teks disembunyikan karena mungkin berisi rahasia. Salin dan Unduh menghasilkan teks pengganti ini, bukan teks asli.",
+  "viewer.tooLong": "Ditampilkan sebagai teks karena terlalu panjang untuk diformat di sini",
+  "viewer.saveRefused": "File ini terlalu besar untuk diunduh di sini"
+}

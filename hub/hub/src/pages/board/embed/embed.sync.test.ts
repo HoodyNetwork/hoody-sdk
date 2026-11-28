@@ -1,7 +1,7 @@
 // The Board's embed data stays the SDK's: catalog.ui.json = trimCatalog(SDK catalogue), and vectors.json holds what
 // the SDK's own buildEmbedUrl answers for every vector input today (URL or refusal code).
 // The drift tests read the live SDK and kit trees outside this repo, so they run only when asked: HUB_BOARD_SYNC=1,
-// which `bun run hub:board-sync` sets (the release checks run it as a reported step). A plain vitest run reports them
+// which `bun run hub:board-sync` sets. A plain vitest run reports them
 // skipped and stays hermetic: it does not read those trees at all, not even to see whether they exist (a test below
 // spies on fs and child_process to hold that). embed.parity.test.ts still checks the Hub's port against the stored
 // vectors in a plain run, but only hub:board-sync checks the stored data against what the SDK answers now. Asked for
@@ -15,23 +15,28 @@ import type * as Fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { monorepoLayoutFile, siblingPath, siblingRel } from '@core/test/monorepo';
 import { TILE_PROGRAMS, trimCatalog, type Catalog } from './catalog';
 import { decodeVector, encodeVector, vectorInputs, VECTOR_DOMAIN, VECTOR_TARGET, type KitCase, type VectorInput } from './vectors';
 import stored from './catalog.ui.json';
 import storedVectors from './vectors.json';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-// Outside the monorepo neither tree exists ('' here): the drift tests are skipped even when asked for.
-const SDK = monorepoPath(process.env.HUB_BOARD_SDK, 'hoody-sdk-generator', 'hoody-sdk') ?? '';
-const KITS = monorepoPath(process.env.HUB_BOARD_KITS, 'hoody-kit') ?? '';
-const inTree = (p: string, tree: string): boolean => tree !== '' && p.startsWith(tree);
+// When the source trees are absent neither exists ('' here): the drift tests are skipped even when asked for.
+const SDK = siblingPath(process.env.HUB_BOARD_SDK, 'sdk') ?? '';
+// Each kit suite's cases file, relative to its kit folder (null in a copy without the layout file: no kits are read).
+const KIT_CASES = siblingRel('kit', 'embed-cases');
+const KITS = (KIT_CASES === null ? null : siblingPath(process.env.HUB_BOARD_KITS, 'kits')) ?? '';
+const casesOf = (suite: string): string => join(KITS, suite, KIT_CASES ?? '');
+// The Hub's own layout file is read to find the trees; it is not a read of either tree.
+const LAYOUT_FILE = monorepoLayoutFile();
+const inTree = (p: string, tree: string): boolean => tree !== '' && p !== LAYOUT_FILE && p.startsWith(tree);
 const CATALOG = join(SDK, 'generated', 'embeds.catalog.v1.json');
 const RUNTIME = join(SDK, 'lib', 'embeds', 'runtime.ts');
-// The kit suites whose cases.json name tile views (terminal's covers terminal, desktop and agent).
+// The kit suites whose cases.json name tile views (terminal's covers terminal and desktop; its agent cases are left out with the agent kit).
 const SUITES = ['hoody-terminal', 'hoody-display', 'hoody-files', 'hoody-browser', 'hoody-code'];
 /** What the drift tests need and this host lacks; called only inside a test that runs in sync mode. */
-const missingTrees = (): string[] => [CATALOG, RUNTIME, ...SUITES.map((s) => join(KITS, s, 'test', 'embeds', 'cases.json'))].filter((f) => !existsSync(f));
+const missingTrees = (): string[] => [CATALOG, RUNTIME, ...SUITES.map(casesOf)].filter((f) => !existsSync(f));
 
 // The real fs and child_process, wrapped so the plain-run test can see that nothing read the trees. The log is its
 // own (vi.hoisted), not a spy's mock.calls: those come back empty in the test for calls made at module load.
@@ -64,7 +69,7 @@ interface VectorFile { readonly cases: readonly string[]; readonly vectors: read
 function kitCases(): Array<KitCase & { id: string }> {
   const out: Array<KitCase & { id: string }> = [];
   for (const s of SUITES) {
-    const doc = JSON.parse(readFileSync(join(KITS, s, 'test', 'embeds', 'cases.json'), 'utf8')) as Record<string, unknown>;
+    const doc = JSON.parse(readFileSync(casesOf(s), 'utf8')) as Record<string, unknown>;
     const kit = typeof doc.kit === 'string' ? doc.kit : s.replace(/^hoody-/, '');
     const cases = (doc.cases && typeof doc.cases === 'object' ? doc.cases : doc) as Record<string, { view?: unknown; param?: unknown }>;
     for (const [id, c] of Object.entries(cases)) {

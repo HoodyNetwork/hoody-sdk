@@ -5,6 +5,8 @@
 //                   every test skipped, or fewer tests reported than the file declares
 //   noInputs        a gate script with zero inputs (contract.ts siblings, scenarios.ts files, secrets.ts files)
 //   noTestFiles     the tests gate found no test file at all
+//   generalTests    the tests gate's files: every one but the icons test, which its own gate runs
+//   iconsVerdict    the icons gate: a failing exit, or a green exit that checked nothing (judgeTestRun)
 
 /** Names in `asked` that are not gates. Empty when every name is known. */
 export function gateNames(asked: readonly string[] | null, known: readonly string[]): string[] {
@@ -68,6 +70,30 @@ export function noInputs(script: string, what: string, n: number): string | null
   return n > 0 ? null : `${script}: found no ${what} to check; a gate that checked nothing fails (is the tree or the glob wrong?)`;
 }
 
+/** The icons test: run by the icons gate (when a kit file is in scope), never by the tests gate. */
+export const ICONS_TEST = 'src/kit/icons.term.test.tsx';
+
+/** The tests gate's files: `files` less the icons test. Filtered BEFORE deciding whether the gate runs, so a scope whose
+ *  only terminal test is the icons test skips the tests gate (and the icons gate runs it) instead of failing it empty. */
+export function generalTests(files: readonly string[]): string[] {
+  return files.filter((f) => f !== ICONS_TEST);
+}
+
+/** Why the icons gate fails; null when it passed. A non-zero exit fails; so does a green exit that checked nothing. */
+export function iconsVerdict(code: number, src: string, out: string): string | null {
+  if (code !== 0) return `exited ${code}`;
+  return judgeTestRun(src, out);
+}
+
 export function noTestFiles(n: number): string | null {
   return n > 0 ? null : 'found no *.term.test.{ts,tsx} file; the tests gate fails when it ran nothing';
+}
+
+/** `--record` writes the baseline every `--changed` run compares with, so it is a whole run. Judged on the arguments as
+ *  given, before anything widens the run (a changed lockfile turns `--changed` into a whole-tree run, but the record
+ *  would still be cut from a partial invocation). Null when allowed. */
+export function recordRefusal(argv: readonly string[]): string | null {
+  if (!argv.includes('--record')) return null;
+  const partial = ['--changed', '--page', '--affected', '--only', '--skip', '--scenario'].filter((f) => argv.includes(f));
+  return partial.length ? `check --record: a record is a whole run (no ${partial.join(', ')}).` : null;
 }

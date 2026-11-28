@@ -22,7 +22,9 @@ export const providerRoutes = {
   keyDelete: defineRoute({ method: 'DELETE', path: `${P}/auth/api-key`, scope: 'agent', realm: 'none' }),
   authTest: defineRoute({ method: 'POST', path: `${P}/auth/test`, scope: 'agent', realm: 'none' }),
   authDefault: defineRoute({ method: 'PUT', path: `${P}/auth/default`, scope: 'agent', realm: 'none', body: ['default'] }),
-  oauthStart: defineRoute({ method: 'POST', path: `${OA}/oauth`, scope: 'agent', realm: 'none', body: ['method'], idem: true, secret: true }),
+  // Secret: its answer holds the device code. Its request sends none, so core keeps the 409's waiting job id
+  // (oauth_in_progress, listed here) and the Hub follows that sign-in (flows-oauth.ts deviceStart).
+  oauthStart: defineRoute({ method: 'POST', path: `${OA}/oauth`, scope: 'agent', realm: 'none', body: ['method'], idem: true, secret: true, codes: ['oauth_in_progress'], jobIdOn: ['oauth_in_progress'] }),
   oauthPoll: defineRoute({ method: 'GET', path: `${OA}/oauth/:job`, scope: 'agent', realm: 'none', secret: true }),
   oauthCancel: defineRoute({ method: 'DELETE', path: `${OA}/oauth/:job`, scope: 'agent', realm: 'none' }),
   signOut: defineRoute({ method: 'DELETE', path: `${OA}/oauth`, scope: 'agent', realm: 'none' }),

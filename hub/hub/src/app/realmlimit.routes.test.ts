@@ -17,7 +17,11 @@ describe('the Realm limit code on the routes', () => {
     // Keys, shares and Bot URLs are not counted: their writes are never refused by the limit, so they do not list it.
     expect(TOKEN_MINT_CODES).not.toContain(REALM_LIMIT_CODE);
     expect(keys.update.codes ?? []).not.toContain(REALM_LIMIT_CODE);
-    expect(computers.projectCreate.codes).toEqual([REALM_LIMIT_CODE]);
+    // Project create also lists the no-server project limit, a definite refusal too.
+    expect(computers.projectCreate.codes).toEqual([REALM_LIMIT_CODE, 'PROJECT_LIMIT_REACHED']);
+    expect(computers.projectCreate.unknownCodes ?? []).not.toContain('PROJECT_LIMIT_REACHED');
+    // The project rules write keeps the no-server refusal (a secret route keeps only the codes it lists).
+    expect(computers.projectRulesSet.codes).toEqual(['SERVER_REQUIRED']);
     for (const r of [computers.create, computers.setRealms, realms.setRealms, computers.projectCreate]) expect(r.unknownCodes ?? []).not.toContain(REALM_LIMIT_CODE);
   });
 });

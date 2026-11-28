@@ -23,8 +23,11 @@ const valueOf = (facts: HTMLElement, label: string) => {
 describe('What you get, in the plan checkout', () => {
   it('Buy a plan lists the plan specs with their values before paying', async () => {
     const dialog = await open('?checkout=buy&plan=fam-plus', strings['buy.confirm']);
-    // Buy a plan's recap is its calm Verdict plate; the upgrade keeps the section.
-    const facts = within(dialog).getByRole('group', { name: strings['co.whatYouGet'] });
+    // Buy a plan's recap is the What you get section (a calm spec list), as the upgrade's.
+    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    // The cards' order: Computers first, as a spec list.
+    expect(facts.querySelector('dt')?.textContent).toBe(strings['buy.resComputers']);
+    expect(facts.querySelector('[class*="spec"]')).not.toBeNull();
     expect(valueOf(facts, strings['buy.resCpu'])).toBe('2');
     expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(4));
     expect(valueOf(facts, strings['buy.resDisk'])).toBe(formatStorage(60));
@@ -34,10 +37,11 @@ describe('What you get, in the plan checkout', () => {
     expect(valueOf(facts, strings['buy.resSnapshots'])).toBe('3');
     expect(valueOf(facts, strings['buy.resAliases'])).toBe('6');
     expect(valueOf(facts, strings['buy.resBotUrls'])).toBe('3');
-    expect(valueOf(facts, strings['buy.resAi'])).toBe('×4');
-    // The recap sits above the money lines: what you get, then what you pay.
+    // The multiple in the cards' words (plans.aiMult), never a hard-coded "×4".
+    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '4'));
+    // Buy a plan: what you pay sits right under the term, above What you get (the shortfall stays above the fold).
     const summary = within(dialog).getByLabelText(strings['co.summary']);
-    expect(facts.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('an upgrade lists the plan it moves to', async () => {
@@ -46,7 +50,10 @@ describe('What you get, in the plan checkout', () => {
     expect(valueOf(facts, strings['buy.resCpu'])).toBe('4');
     expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(8));
     expect(valueOf(facts, strings['buy.resComputers'])).toBe('8');
-    expect(valueOf(facts, strings['buy.resAi'])).toBe('×10');
+    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '10'));
+    // The same calm spec list as Buy a plan, Computers first.
+    expect(facts.querySelector('[class*="spec"]')).not.toBeNull();
+    expect(facts.querySelector('dt')?.textContent).toBe(strings['buy.resComputers']);
   });
 
   it('paying for a server you have recaps nothing new', async () => {

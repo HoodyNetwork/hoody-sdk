@@ -33,6 +33,7 @@ import {
   type Problem,
 } from './form';
 import { Line } from './Line';
+import { noteSession } from './notes';
 import strings from './strings.en.json';
 import { SandboxFields } from './SandboxFields';
 import { blockLines } from './words';
@@ -65,7 +66,8 @@ export interface SandboxEditorProps {
   /** The same, read live: checked again after the fresh read, just before the send. */
   blockedNow?: () => boolean;
   /** A save that reached the computer, or may have: the panel takes it over and the drawer closes. */
-  onSent: (s: SentOutcome) => void;
+  /** `sess`: the notes session the save began in (noteSession() before its read). */
+  onSent: (s: SentOutcome, sess: number) => void;
 }
 
 /** Mount it only while open (the panel does): each opening starts from the block shown at that moment. */
@@ -120,6 +122,7 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
     setBusy(true);
     setRefusal(null);
     setPre(null);
+    const sess = noteSession();
     // The daemon replaces the block as a unit and has no compare-and-swap: read the stored block first, and when
     // another change replaced the one this opening started from, show it and send nothing (the next Save goes).
     const got = await readStatusFresh(id, target);
@@ -146,7 +149,7 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
     const out = await save({ id, block: b, beforeFp, target });
     setBusy(false);
     if (out.kind === 'refused' || out.kind === 'notSent' || out.kind === 'stale') setRefusal(out);
-    else onSent({ outcome: out, sentFp, sentBlock: b, beforeFp });
+    else onSent({ outcome: out, sentFp, sentBlock: b, beforeFp }, sess);
   };
   const onSave = () => {
     setShowErrors(true);

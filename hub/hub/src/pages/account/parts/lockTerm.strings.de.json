@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "Der Hub im Terminal hat keine Codesperre.",
+  "term.lock.reason": "Ein Sperrcode sperrt den Web-Hub in dem Browser, in dem du ihn einrichtest.",
+  "term.lock.what": "Codesperre"
+}

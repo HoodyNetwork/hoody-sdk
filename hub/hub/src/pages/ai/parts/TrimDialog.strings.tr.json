@@ -1,0 +1,11 @@
+{
+  "trim.title": "Sonrası kaldırılsın mı?",
+  "trim.go": "Kaldır",
+  "trim.body": "Bu yanıt ve öncesindeki her şey kalır. Sonrasındaki her şey kaldırılır ve geri getirilemez.",
+  "trim.blocked": "Önce bekleyen ad değiştirme, kapatma veya silme işlemini sonuçlandırın.",
+  "trim.busy": "Bir yanıt sürüyor. Bitince tekrar deneyin.",
+  "trim.cannot": "Bu sohbet burada kısaltılamaz.",
+  "trim.gone": "Sohbet kendi bilgisayarında açık olmadığı için hiçbir şey kaldırılmadı.",
+  "trim.failed": "Hiçbir şey kaldırılmadı.",
+  "trim.refused": "Ajan hiçbir şeyi kaldırmadı."
+}

@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Formatado",
+  "viewer.raw": "Bruto",
+  "viewer.view": "Como {{label}} é exibido",
+  "viewer.copy": "Copiar {{label}}",
+  "viewer.copyShort": "Copiar",
+  "viewer.download": "Baixar {{file}}",
+  "viewer.downloadShort": "Baixar",
+  "viewer.more": "Ações para {{label}}",
+  "viewer.empty": "Este arquivo está vazio",
+  "viewer.failed": "Não foi possível ler este arquivo",
+  "viewer.withheld": "O texto inteiro fica oculto porque pode conter um segredo. Os controles Copiar e Baixar usam este marcador no lugar do texto.",
+  "viewer.tooLong": "Exibido como texto: longo demais para formatar aqui",
+  "viewer.saveRefused": "O arquivo é grande demais para baixar aqui"
+}

@@ -1,6 +1,6 @@
 // The Bot's models as data. Pure: no React, no reads.
 // - Which model a Bot answers with: its own `model`, else the AI page's Bots pin (the bot agent's `model:` line), else the
-//   bot agent's shipped model, Hoody Free. It never falls to the AI helper's model (the agent: productOwnedAgentSource).
+//   bot agent's shipped model, Hoody Free. It never falls to the AI helper's model.
 // - Whether a saved Bot model still waits for its conversation to restart.
 // - The three model jobs (the Bot, Hoody-model helpers, Claude Code helpers) with where each value comes from and when a
 //   change applies.

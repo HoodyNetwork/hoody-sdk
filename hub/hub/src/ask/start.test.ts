@@ -270,7 +270,7 @@ describe('failures and things in flight', () => {
     await t.flush(30_000);
     expect(told).toEqual(['notSent']);
   });
-  it('a lost create whose check meets a reused key stays "may have gone through", never "not sent" (C9)', async () => {
+  it('a lost create whose check meets a reused key stays "may have gone through", never "not sent"', async () => {
     const t = await setup({ createLost: true, script: [[{ k: 'text', text: 'ok' }]] });
     const told = start(t.eng, 'Hello');
     await t.flush(2000);

@@ -4,15 +4,15 @@
  [Hoody Free]
 ────────────────────────────────────────────────────────────────────────────────
 
-
  │ You 09:00 AM
  │ Run it once now
 
  ✦ Agent on atlas
  ▸ 3 steps ✗ Failed
-                                                                               █
+
  ✗ This conversation got too long for the model. Start a new one, or pick a    █
  model that can hold more.                                                     █
+ [Open AI models]                                                              █
                                                                                █
  i Hooks in this computer's settings stop the agent's steps until someone      █
  trusts them. You check and trust them in the Agent app.                       █

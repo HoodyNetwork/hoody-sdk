@@ -70,7 +70,7 @@ describe('readCatalogue: the part', () => {
 });
 
 describe('readCatalogue: probes on an agent without provider status', () => {
-  // 20 providers, listed in reverse name order: the old code probed the first 11 in catalogue order.
+  // 20 providers, listed in reverse name order, so a probe of the first 11 in catalogue order would fail.
   const ids = Array.from({ length: 20 }, (_, i) => `p${String(i).padStart(2, '0')}`).reverse();
   const legacy = (extra: unknown[] = []) => ({
     providers: [

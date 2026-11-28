@@ -10,10 +10,17 @@
 //   - verdictOf(outcome) reads one sendFile outcome: done (2xx); taken (412: another file holds the name now;
 //     nothing written); refused (400, 403, 404, 409, 413: answered before anything was written); not sent; or
 //     unknown (every other answer, and no answer at all: it may have gone through).
-//   - checkOf(entry, listing, hash) is Check again for an upload whose outcome is unknown, from reads only: the name
-//     absent from a whole listing (not uploaded), there with the SHA-256 that was held (uploaded), there with other
-//     bytes (another file has the name), or no verdict yet. A name a listing that is not whole does not show decides
-//     nothing.
+//   - checkOf(entry, listing, hash) is Check again for an upload whose outcome is unknown, from reads only: there with
+//     the SHA-256 that was held (uploaded), there with other bytes (`other`), absent from a whole
+//     listing (`absent`: a fact about the folder now, never "not uploaded": the files program changes nothing at the
+//     name until the whole body has arrived and then publishes it, so an upload whose answer was lost may still
+//     land; uploadRun keeps it held), or no verdict yet. A name a listing that is not whole does not show decides
+//     nothing. A file there that is SMALLER than the one sent is `partial`, held too: the files program publishes a
+//     complete upload by copying it in under the name (it grows there until done), and publishes a broken-off large
+//     one as far as it got, so a shorter file may be this very upload, still arriving or stopped part way. Other
+//     bytes at the sent size or more, or a folder, are `other`: a fact too, never "not uploaded" (the upload may
+//     have landed and been changed since; create-only only says it can no longer land on the name); other bytes
+//     with no size in the listing are `partial`. uploadRun settles a file only on `uploaded`.
 //   - The batch hold's meta (UploadMeta) names only what may matter after this tab is gone: the files being sent
 //     and the ones whose outcome is unknown, plus how many picked files were never sent (`left`). metaOf reads it
 //     back strictly: anything else is null, and only the warned Stop tracking frees such a hold.
@@ -93,6 +100,7 @@ export type Check =
   | { readonly at: 'reading'; readonly hash: boolean }
   | { readonly at: 'failed' }
   | { readonly at: 'absent' }
+  | { readonly at: 'partial' }
   | { readonly at: 'uploaded' }
   | { readonly at: 'other' };
 /** Check again for one upload, from a fresh listing of its folder and (when it is there) its SHA-256 read now. */
@@ -103,9 +111,13 @@ export function checkOf(e: UploadEntry, listing: FreshFolder | 'failed' | undefi
   if (found === 'unknown') return { at: 'failed' };
   if (found === 'absent') return { at: 'absent' };
   if (found.dir) return { at: 'other' };
+  const size = typeof found.size === 'number' && Number.isFinite(found.size) ? found.size : null;
+  // Shorter than the file sent: this upload still being copied in under its name, or one that stopped part way.
+  if (size !== null && size < e.size) return { at: 'partial' };
   if (hash === undefined) return { at: 'reading', hash: true };
   if (hash === 'failed') return { at: 'failed' };
-  return hash === e.sha256 ? { at: 'uploaded' } : { at: 'other' };
+  if (hash === e.sha256) return { at: 'uploaded' };
+  return size === null ? { at: 'partial' } : { at: 'other' };
 }
 
 // ── the batch hold's meta ───────────────────────────────────────────────────────────────────────────────────

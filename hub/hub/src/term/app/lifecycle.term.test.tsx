@@ -24,6 +24,7 @@ import { PassThrough, Writable } from 'node:stream';
 import type { PageManifest } from '@kit/page';
 import { queryClient } from '@core';
 import { hostEnv } from '../../core/host-env';
+import { setRealm } from '../../core/ctx';
 import { discoverPages, visiblePages } from '../../app/pages';
 import { currentTermSession, sessionSlotNames } from '../env/session';
 import { openMenu, openMenuNow } from '../shell/menus-store';
@@ -311,6 +312,7 @@ test('styles follow the mount', async () => {
 test('console is kept', async () => {
   function Loud() {
     console.error('LOUD-ERROR \x1b]52;c;evil\x07 from a page');
+    // eslint-disable-next-line no-console -- the page under test writes a plain log line on purpose: the host must capture it
     console.log('LOUD-LOG');
     return createElement('text', null, 'loud page');
   }
@@ -493,4 +495,28 @@ test('colour tier reaches the engine', async () => {
   // Colour is written, and only as SGR 30-37 / 90-97 / 40-47 / 100-107: never 38;2 / 48;2 (24-bit) or 38;5 / 48;5 (256).
   expect(s.text()).toMatch(/\x1b\[[0-9;]*(3[0-7]|9[0-7])[;m]/);
   expect(s.text()).not.toMatch(/\x1b\[[0-9;]*[34]8;[25];/);
+});
+
+test('the receipt names a realm only once boot installed the selection: an abort before boot names none', async () => {
+  const s = streams();
+  const r = recordingBoot();
+  const ac = new AbortController();
+  ac.abort();
+  const hub = await startTermHub({ pages, path: '/schedules', boot: r.boot, queryClient, styles: UNSTYLED_FOR_TESTS, stdin: s.stdin, stdout: s.stdout, width: 100, height: 30, signal: ac.signal });
+  const end = await hub.closed;
+  expect(end.exit.reason).toBe('abort');
+  // Core's realm before any boot is its initial 'all': never reported as the realm this run ended in.
+  expect(end.lastView.realm).toBeUndefined();
+  // After a boot the selection is reported (the fixture world's realm).
+  const s2 = streams();
+  const hub2 = await startTermHub({ pages, path: '/schedules', boot: recordingBoot().boot, queryClient, styles: UNSTYLED_FOR_TESTS, stdin: s2.stdin, stdout: s2.stdout, width: 100, height: 30 });
+  for (let i = 0; i < 800 && !plain(s2.text()).includes('schedules on'); i++) await wait(25);
+  // A switch to another concrete realm while mounted: the receipt names exactly that realm (the one to resume).
+  const OTHER = 'b'.repeat(24);
+  try {
+    setRealm(OTHER);
+    await hub2.end();
+    const end2 = await hub2.closed;
+    expect(end2.lastView.realm).toBe(OTHER);
+  } finally { setRealm('all'); }
 });

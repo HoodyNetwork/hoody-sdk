@@ -7,8 +7,8 @@
  Demo                  │  / Search opened apps       State ▾                                                  ↻ Refresh
  Vault                 │
                        │
-On atlas ▾             │  ✗ Opened apps: This didn't load
-▌Programs              │  Try again
+On atlas ▾             │  ✗ Opened apps: No answer from the server. Check your connection, then try again.
+▌Programs              │  Try again  ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

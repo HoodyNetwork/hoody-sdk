@@ -10,7 +10,7 @@ const catalog: Catalog = unpackCatalog(JSON.parse(readFileSync(path.resolve(__di
 const file = JSON.parse(opListText(catalog)) as { v: number; count: number; operations: Record<string, unknown>[] };
 
 describe('the operation list download', () => {
-  it('the allow-lists are exactly these keys (a new key is a reviewed change here)', () => {
+  it('the allow-lists are exactly these keys (a new key is a deliberate change here)', () => {
     expect([...LIST_EXPORT_KEYS]).toEqual(['v', 'count', 'operations']);
     expect([...OP_EXPORT_KEYS]).toEqual(['id', 'service', 'tag', 'method', 'path', 'summary', 'pathParams', 'query', 'headers', 'body', 'auth', 'sdk', 'cli', 'deprecated', 'docs']);
     expect([...BODY_EXPORT_KEYS]).toEqual(['type', 'required', 'optional']);

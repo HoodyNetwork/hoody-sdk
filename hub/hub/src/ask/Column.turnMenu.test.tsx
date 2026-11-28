@@ -40,7 +40,7 @@ function snapOf(bare = false): Snapshot {
 }
 const eng = {} as unknown as AskEngine;
 const show = (turnMenu?: (t: { key: string; turn: number }) => React.ReactNode, bare = false) =>
-  render(<Column eng={eng} snap={snapOf(bare)} agentUrl="" typing empty={null} turnMenu={turnMenu} />);
+  render(<Column eng={eng} snap={snapOf(bare)} typing empty={null} turnMenu={turnMenu} />);
 /** A button's name: Copy is an icon button (its label is its name), the stand-in menu is named by its text. */
 const nameOf = (b: Element) => b.getAttribute('aria-label') ?? b.textContent ?? '';
 const trigger = (t: { key: string; turn: number }) => <button type="button" data-testid={`menu-${t.key}`} data-turn={t.turn}>menu</button>;

@@ -2,7 +2,7 @@
  Home                  │  Support                           ┃ ─────────────────────────────────────────────────────────
  Computers             │  Ask us about anything in Hoody. We┃ Category * (required)
  Files                 │                                    ┃ ┃ Choose… ▾
- Bots                  │  / Search                   ‹ All ›┃ Subject * (required)
+ Bots                  │  / Search subjects          ‹ All ›┃ Subject * (required)
  Board                 │  7 tickets  ↻ Refresh  View options┃ │ _______________________________________________________
  Demo                  │                                    ┃
  Vault                 │    Subject                         ┃ Message * (required)

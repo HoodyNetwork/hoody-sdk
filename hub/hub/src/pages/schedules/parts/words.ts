@@ -1,8 +1,8 @@
 // Words for the keyed values logic.ts returns. Nothing here decides anything; it only spells.
 import { formatRelative, type Tone, type Translate } from '@kit';
-import { LOCALE } from '@kit';
+import { hubLocale } from '@kit';
 import type { Kit, Label, Last, Next, Preset, SchedRow, SourceKey, SourceState } from '../logic';
-import { clock, recognise } from '../logic';
+import { clock, dayIndex, dayText, recognise } from '../logic';
 import type strings from '../strings.en.json';
 
 export type T = Translate<typeof strings>;
@@ -31,7 +31,7 @@ function durationText(t: T, msec: number): string {
   return t('dur.d', { count: Math.round(h / 24) });
 }
 
-const weekday = (d: number): string => new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + d));
+const weekday = (d: number): string => new Intl.DateTimeFormat(hubLocale(), { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + d));
 
 /** The schedule in words: "Every day at 08:00". The expression itself goes in a tooltip. */
 export function scheduleText(t: T, r: SchedRow): string {
@@ -80,17 +80,6 @@ export interface Zone {
 
 const NEXT_KEYS = ['paused', 'expired', 'reboot', 'tz', 'never', 'needs', 'none', 'off', 'unknown', 'running', 'error', 'ended', 'stopped'] as const;
 
-/** "in 3 minutes · 14:00 computer time" with your own clock when the two differ. */
-export function timeText(t: T, when: number, now: number, zone: Zone, source: 'system' | 'utc' = 'system'): string {
-  const rel = formatRelative(when, now);
-  const far = Math.abs(when - now) >= 20 * 3600000;
-  const src = clock(when, source === 'utc' ? 'utc' : zone.offset ?? 'utc', LOCALE, far);
-  const mine = clock(when, zone.mine, LOCALE, far);
-  if (src === null) return mine === null ? rel : t('next.atLocal', { rel, local: mine });
-  const label = source === 'utc' ? 'UTC' : zone.offset === null ? 'UTC' : t('zone.computer');
-  return mine !== null && mine !== src ? t('next.atBoth', { rel, at: src, zone: label, local: mine }) : t('next.at', { rel, at: src, zone: label });
-}
-
 export function nextText(t: T, r: SchedRow, now: number, zone: Zone): string {
   const n: Next = r.next;
   if ('at' in n) return runLine(t, n.at, now, zone, r.sched.zone);
@@ -101,7 +90,7 @@ export function nextText(t: T, r: SchedRow, now: number, zone: Zone): string {
 /** The short next-run line for table cells: relative time, then the clock. */
 export function nextShort(t: T, r: SchedRow, now: number, zone: Zone): { rel: string; clock: string | null } | null {
   if (!('at' in r.next)) return null;
-  const src = clock(r.next.at, r.sched.zone === 'utc' ? 'utc' : zone.offset ?? 'utc', LOCALE, Math.abs(r.next.at - now) >= 20 * 3600000);
+  const src = clock(r.next.at, r.sched.zone === 'utc' ? 'utc' : zone.offset ?? 'utc', hubLocale(), Math.abs(r.next.at - now) >= 20 * 3600000);
   void t;
   return { rel: formatRelative(r.next.at, now), clock: src };
 }
@@ -109,7 +98,8 @@ export function nextShort(t: T, r: SchedRow, now: number, zone: Zone): { rel: st
 export function loopText(t: T, r: SchedRow): string {
   const s = r.state;
   if (!s) return '';
-  if (s.k === 'ended') return t('loop.ended', { count: s.n ?? 0 });
+  // No count is not a count of zero, and zero has its own words: many languages put 0 in the form that says "once".
+  if (s.k === 'ended') return typeof s.n !== 'number' ? t('loop.endedUnknown') : s.n === 0 ? t('loop.endedNone') : t('loop.ended', { count: s.n });
   if (s.k === 'stopped' && s.why) return t(`loop.stopped.${s.why}` as 'loop.stopped.met');
   return t(`loop.${s.k}` as 'loop.paused');
 }
@@ -148,7 +138,7 @@ const SRC_NAME = { cron: 'src.cron', exec: 'src.exec', curl: 'src.curl', loop: '
 
 /** Why a source was not read completely, in one sentence. null when it was, and for a stopped program (Curl, the
  *  system scheduler) with no schedule of it known: a stopped program can't be listed, so its line would
- *  blame it on a computer that may have none. A source whose schedules may still run unseen keeps its line (C9). */
+ *  blame it on a computer that may have none. A source whose schedules may still run unseen keeps its line. */
 export function sourceNote(t: T, key: SourceKey, s: { state: SourceState; complete: boolean; count: number }): string | null {
   if (s.complete) return null;
   if (s.state === 'stopped' && s.count === 0) return null;
@@ -182,20 +172,24 @@ export function lastShort(t: T, l: Last, when: (at: number) => string): string {
 export function runLine(t: T, when: number, now: number, zone: Zone, source: 'system' | 'utc' = 'system'): string {
   const rel = formatRelative(when, now);
   const far = Math.abs(when - now) >= 20 * 3600000;
-  const at = clock(when, source === 'utc' ? 'utc' : zone.offset ?? zone.mine, LOCALE, far) ?? '';
-  const local = clock(when, zone.mine, LOCALE, far);
+  const at = clock(when, source === 'utc' ? 'utc' : zone.offset ?? zone.mine, hubLocale(), far) ?? '';
+  const local = clock(when, zone.mine, hubLocale(), far);
   return local !== null && local !== at && source !== 'utc' ? t('next.rowMine', { rel, at, local }) : t('next.row', { rel, at });
 }
 
 /** "Today 06:14", "Yesterday 06:14", "Oct 21 06:14" on the computer's clock. */
 export function whenText(t: T, at: number, now: number, zone: Zone): string {
   const z = zone.offset ?? zone.mine;
-  const time = clock(at, z, LOCALE, false) ?? '';
-  const day = (ms: number) => Math.floor((ms + (typeof z === 'number' ? z * 1000 : 0)) / 86400000);
-  const delta = day(now) - day(at);
+  const time = clock(at, z, hubLocale(), false) ?? '';
+  // The calendar day in the zone the time is written in (an IANA zone included): the same day the failed-today count uses.
+  const a = dayIndex(at, z);
+  const b = dayIndex(now, z);
+  const delta = a === null || b === null ? null : b - a;
   if (delta === 0) return t('hist.today', { at: time });
   if (delta === 1) return t('hist.yesterday', { at: time });
-  const date = (clock(at, z, LOCALE, true) ?? '').replace(/[,\s]*\d{2}:\d{2}$/, '');
+  // The day is formatted alone: cutting the time off a date-and-time text only works where the language writes the
+  // time last and as 05:18 (Indonesian writes 05.18, Arabic leaves its comma behind).
+  const date = dayText(at, z, hubLocale()) ?? '';
   return t('hist.on', { date, at: time });
 }
 

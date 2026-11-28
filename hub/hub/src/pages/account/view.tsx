@@ -1,7 +1,7 @@
 // The account page: your sign-in security and profile in one place. SettingsPage with a section rail and a
 // security summary rail; every change is a kit Drawer, every confirmation a centred dialog, and the open one
 // is kept in the URL (?sheet=…, ?end=…) so Back closes it. A suspended account sees only its sessions.
-import { capture, lockSupport, lockView, useCan, useCore, useLockVersion } from '@core';
+import { capture, lockSupport, lockView, useCan, useCore, useLockVersion, type HeldRow } from '@core';
 import { Button, ConfirmDialog, Dialog, NoAccessState, useShellData, FormFooter, OutcomeBanner, SettingsPage, TextButton, useSearchParam, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from './data';
@@ -116,7 +116,7 @@ function AccountSettings() {
     : undefined;
   // The page's one notice. A refusal (a cancel that did not go through) is said as one, never in the done banner.
   const [notice, setNotice] = useState<{ text: string; kind: 'done' | 'failed' } | null>(null);
-  // A revoke whose outcome is unknown has its own banner: a later done message never takes its place (C9).
+  // A revoke whose outcome is unknown has its own banner: a later done message never takes its place.
   const [revokeUnsure, setRevokeUnsure] = useState(false);
   const [noticeChecking, setNoticeChecking] = useState(false);
   const [endChecking, setEndChecking] = useState(false);
@@ -126,6 +126,10 @@ function AccountSettings() {
   const [endUnsureFor, setEndUnsureFor] = useState<string | null | false>(false);
   // The last Start over found its holds already replaced or freed: nothing was dismissed, the doubt stays.
   const [endNothing, setEndNothing] = useState(false);
+  // The target whose last Check again in this opening could not tell: only then is Stop tracking offered, and only for it.
+  const [endChecked, setEndChecked] = useState<string | null>(null);
+  // The warned "Stop tracking this?" question, open for the target and the arming snapshot it was asked over.
+  const [endAsk, setEndAsk] = useState<{ rows: readonly HeldRow[]; key: string } | null>(null);
   const [changedPassword, setChangedPassword] = useState<'changed' | 'unsure' | false>(false);
 
   const sessions = useSessions('active');
@@ -266,6 +270,8 @@ function AccountSettings() {
   const dialogGen = useRef(0);
   useEffect(() => {
     dialogGen.current++;
+    setEndChecked(null);
+    setEndAsk(null);
   }, [endParam]);
   // The "nothing was dismissed" note and a refusal belong to the dialog that showed them: another target opens clean.
   useEffect(() => {
@@ -284,6 +290,10 @@ function AccountSettings() {
     () => (endTarget === 'others' ? endOthers.heldNow() : endTarget ? endOne.heldNow().filter((row) => row.identity === endTarget.id) : []),
     targetKey,
   );
+  // Stop tracking is offered after a Check again on this target could not tell, and its question confirms only while the
+  // holds it was asked over are still the warning's snapshot (a Check again that took them again closes it).
+  const endStop = unsureHere && targetKey !== undefined && endChecked === targetKey;
+  const endAskOpen = endAsk !== null && endStop && endAsk.key === targetKey && Object.is(endAsk.rows, armedEnd.token());
   const confirmEnd = async () => {
     if (!endTarget || ending) return;
     setEnding(true);
@@ -356,7 +366,7 @@ function AccountSettings() {
                 }}
               />
             )}
-            {notice && <OutcomeBanner kind={notice.kind} title={notice.text} onDismiss={() => setNotice(null)} /* noDetails: a section says a fixed sentence here; it keeps the refusal itself and does not pass it up */ />}
+            {notice && <OutcomeBanner kind={notice.kind} title={notice.text} attempt={notice} onDismiss={() => setNotice(null)} /* noDetails: a section says a fixed sentence here; it keeps the refusal itself and does not pass it up */ />}
           </>
         }
         sections={sections}
@@ -383,7 +393,7 @@ function AccountSettings() {
       {/* A sheet is mounted only while it is the open one: closing it (Cancel, Discard, Back, the URL) unmounts it, so
           every typed password, code and shown secret leaves with it. */}
       {sheet === 'name' && <NameSheet open onClose={close} onDone={() => say(t('p.renamed'))} />}
-      {sheet === 'email' && <EmailSheet open onClose={close} onSent={(email, other) => say(t(other ? 'e.sentOther' : 'e.sent', { email }))} />}
+      {sheet === 'email' && <EmailSheet open onClose={close} onSent={(email, other, confirmed) => say(t(confirmed ? 'e.confirmed' : other ? 'e.sentOther' : 'e.sent', { email }))} />}
       {sheet === 'wipe' && <WipeDialog open onClose={close} />}
       {lockSheet && <LockSheet key={lockSheet} mode={lockSheet} onClose={close} onDone={(text) => say(text)} />}
       {sheet === 'password' && <PasswordSheet open onClose={close} onChanged={() => setChangedPassword('changed')} onUnsure={() => setChangedPassword('unsure')} />}
@@ -405,6 +415,7 @@ function AccountSettings() {
           backupOk
           landed={() => provenStatus.current?.enabled === false}
           holds={turnOff.heldNow}
+          pending={turnOff.pending}
           dismiss={turnOff.dismissRows}
           op="off"
           send={(password, code) => turnOff.run({ password, code })}
@@ -424,6 +435,7 @@ function AccountSettings() {
           send={(password, code) => newCodes.run({ password, code })}
           readBack={readBackWith(newCodes)}
           holds={newCodes.heldNow}
+          pending={newCodes.pending}
           dismiss={newCodes.dismissRows}
           onDone={() => void twofa.refetch()}
           release={(h) => h.drop()}
@@ -441,6 +453,7 @@ function AccountSettings() {
           backupOk
           landed={() => provenStatus.current?.gate === false}
           holds={gate.heldNow}
+          pending={gate.pending}
           dismiss={gate.dismissRows}
           op="gate"
           send={(password, code) => gate.run({ enabled: false, password, code })}
@@ -500,6 +513,7 @@ function AccountSettings() {
               // An inconclusive Check again is the person's refresh: the warning is shown over the rows on screen now, and an earlier "not dismissed" note is stale.
               armedEnd.retake();
               setEndNothing(false);
+              setEndChecked(pressedOn ?? null);
               markUnsure();
             }
             return proven;
@@ -511,35 +525,54 @@ function AccountSettings() {
         outcomeDetail={unsureHere ? t('s.endWarn') : undefined}
         outcomeNote={unsureHere && endNothing ? t('s.endNothing') : null}
         outcomeActions={
-          unsureHere
+          endStop
             ? ({ detailId }) => (
-              <TextButton
-                aria-describedby={detailId}
-                onPress={() => {
-                  // Only the hold of the target this dialog is about, as shown when its warning armed (each by its token):
-                  // end-others for "others", else the session's own revoke. Another session's revoke, shown or not, and a
-                  // send that replaced the shown one meanwhile are left held (false: the note). The answer lands after a
-                  // store-lock turn: when the dialog is on another target, or was closed and opened again, by then, it
-                  // touches nothing here.
-                  const pressedOn = targetKey;
-                  const pressedIn = dialogGen.current;
-                  void (endTarget === 'others' ? endOthers : endOne).dismissRows(armedEnd.shown()).then((freed) => {
-                    if (liveTarget.current !== pressedOn || dialogGen.current !== pressedIn) return;
-                    if (!freed) {
-                      setEndNothing(true);
-                      return;
-                    }
-                    setEndNothing(false);
-                    setEndUnsureFor(false);
-                    // The page's banner is about every revoke still held: it goes only when this was the last one.
-                    if (endOne.heldNow().length === 0 && endOthers.heldNow().length === 0) setRevokeUnsure(false);
-                    setEnd(undefined);
-                    setEndRow(null);
-                  });
-                }}
-              >
-                {t('check.startOver')}
-              </TextButton>
+              <>
+                <TextButton
+                  aria-describedby={detailId}
+                  onPress={() => {
+                    const rows = armedEnd.token();
+                    if (rows && targetKey !== undefined) setEndAsk({ rows, key: targetKey });
+                  }}
+                >
+                  {t('check.startOver')}
+                </TextButton>
+                <ConfirmDialog
+                  overlayId="account-end-stop"
+                  isOpen={endAskOpen}
+                  onOpenChange={(o) => !o && setEndAsk(null)}
+                  tone="danger"
+                  title={t('mail.stopTitle')}
+                  body={t('check.dismissWarn')}
+                  confirmLabel={t('check.startOver')}
+                  onConfirm={() => {
+                    // Only the hold of the target this dialog is about, as shown when its warning was last taken (each
+                    // by its token): end-others for "others", else the session's own revoke. Another session's revoke,
+                    // shown or not, and a send that replaced the shown one meanwhile are left held (false: the note).
+                    // The answer lands after a store-lock turn: when the dialog is on another target, or was closed and
+                    // opened again, by then, it touches nothing here.
+                    const ask = endAskOpen ? endAsk : null;
+                    setEndAsk(null);
+                    if (!ask) return;
+                    const pressedOn = targetKey;
+                    const pressedIn = dialogGen.current;
+                    void (endTarget === 'others' ? endOthers : endOne).dismissRows(ask.rows).then((freed) => {
+                      if (liveTarget.current !== pressedOn || dialogGen.current !== pressedIn) return;
+                      if (!freed) {
+                        setEndNothing(true);
+                        return;
+                      }
+                      setEndNothing(false);
+                      setEndUnsureFor(false);
+                      setEndChecked(null);
+                      // The page's banner is about every revoke still held: it goes only when this was the last one.
+                      if (endOne.heldNow().length === 0 && endOthers.heldNow().length === 0) setRevokeUnsure(false);
+                      setEnd(undefined);
+                      setEndRow(null);
+                    });
+                  }}
+                />
+              </>
             )
             : undefined
         }

@@ -13,9 +13,9 @@
 import { programLock, sendingChanges, useChangesVersion, useCurrentComputer, type Target } from '@core';
 import { useCallback } from 'react';
 import { coreHolds } from '../data';
-import { EDIT_LOCK, editHolds } from '../parts/edit';
+import { EDIT_LOCK, editBusy, editHolds, editStore } from '../parts/edit';
 import { isHeld, opKey, type Op } from '../parts/ops';
-import { REMOVE_LOCK, removeHolds } from '../parts/remove';
+import { REMOVE_LOCK, removeBusy, removeHolds, removeStore } from '../parts/remove';
 import { SANDBOX_LOCK, sandboxHold, sandboxSending, usePart, useSandboxSendsVersion } from './data';
 import { getNote, useNotesVersion } from './notes';
 
@@ -73,6 +73,17 @@ export function removalOut(target: Target | null, id: string): boolean {
  *  or sent meanwhile. This tab's attempt store (parts/edit.ts) knows only this tab's sends. */
 export function editOut(target: Target | null, id: string): boolean {
   return sendOut([EDIT_LOCK], id, target) || editHolds(target).some((h) => h.id === id);
+}
+
+/** A start, stop, restart or boot press of this row sends nothing now (view.tsx run, checked at the press on the
+ *  press's own partition and computer): a sandbox save of the program is out, held or unclear; or a removal or an
+ *  edit of it is being sent or not known yet, this tab's (its stores) or out or held in any tab (core's lists, which
+ *  name programs the person added only). */
+export function pressBlocked(part: string, target: Target | null, row: { key: string; id: string }): boolean {
+  const k = opKey(part, row.key);
+  if (sandboxBusy(part, target, row.key, row.id)) return true;
+  if (removeBusy(removeStore.get(k)) || editBusy(editStore.get(k))) return true;
+  return row.key.startsWith('prog:') && (removalOut(target, row.id) || editOut(target, row.id));
 }
 
 /** True while a start, stop, restart or boot change of this program is held (core, any sender), its request is out

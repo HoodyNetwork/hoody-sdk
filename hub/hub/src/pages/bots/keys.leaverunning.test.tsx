@@ -71,7 +71,7 @@ describe('a rotate still out when the person leaves Link and keys (fixture mode)
       await router.navigate({ href: at(CHIEF, 'apps') });
     });
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'apps' }));
-    // The tab-leave reset has run: the rotate is still running, not idle (before the fix it read idle here).
+    // The tab-leave reset has run: the rotate is still running, not idle.
     expect(h.answers).toEqual([]);
     expect(h.rotate?.running).toBe(true);
     expect(h.rotate?.outcome).toBe('running');

@@ -2,14 +2,14 @@
  Home                  │  Logs
  Computers             │  What happened on this computer, newest first.
  Files                 │
- Bots                  │                               ┌──────────────────────────────────┐
- Board                 │                               │ No computer selected             │
- Demo                  │                               │                                  │
- Vault                 │                               │ Pick a computer to see its logs. │
-                       │                               └──────────────────────────────────┘
-On this computer       │
- Programs              │
- Schedules             │
+ Bots                  │              ┌───────────────────────────────────────────────────────────────────┐
+ Board                 │              │ No computers in this realm                                        │
+ Demo                  │              │                                                                   │
+ Vault                 │              │ Show all realms to see every computer on this account, or to get  │
+                       │              │ one.                                                              │
+On this computer       │              │                                                                   │
+ Programs              │              │  Show all realms                                                  │
+ Schedules             │              └───────────────────────────────────────────────────────────────────┘
  Scripts               │
 ▌Logs                  │
  Tunnels               │

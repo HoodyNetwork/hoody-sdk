@@ -48,7 +48,7 @@ test('a program view names the program and computer, then hands off with its own
 // handle that is no listed computer, a script's route). Canaries of a valid shape through the WHOLE page: the frame,
 // the semantics tree, and everything the session captured (console errors, failures).
 const HEX = 'feedfacefeedfacefeedface';
-const CANARY = 'hdyR9canaryQz7x4Lp9Tv';
+const CANARY = 'hdyK5canaryQz7x4Lp9Tv';
 for (const [name, path, title] of [
   ['an unlisted handle made of a 24-hex value', `/board/open/${HEX}.k3/terminal-1`, 'terminal-1'],
   ['an unlisted handle holding a token-like value', `/board/open/${CANARY}.face/port-8080`, 'port 8080'],

@@ -62,7 +62,7 @@ const GOLD: Record<string, string> = {
   error: "<fieldset class=\"envEditor titled\"><legend class=\"label legend\">Environment variables</legend><p class=\"help\">Values are kept secret and masked as you type.</p><p class=\"envError\" role=\"alert\">Use NAME=value.</p><div><button data-variant=\"secondary\" data-glyph=\"\" data-words=\"\" class=\"button secondary sm\" data-rac=\"\" type=\"button\" tabindex=\"0\" data-react-aria-pressable=\"true\" id=\"ID0\"><span class=\"label\" data-btn-label=\"\">Add variable</span><span class=\"glyph\" aria-hidden=\"true\" data-glyph-mark=\"\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" class=\"px pxSmooth stroke\" aria-hidden=\"true\" focusable=\"false\" data-px=\"arrow\" data-px-mirror=\"\"><path d=\"m9 5 7 7-7 7\"></path></svg></span></button></div></fieldset><output data-text=\"true\"></output>",
 };
 
-describe('the new computer environment editor renders exactly as before the kit extraction', () => {
+describe('the new computer environment editor keeps its original rendering', () => {
   it('no rows', () => {
     const { container } = render(<Host />);
     expect(dom(container)).toBe(GOLD.empty);

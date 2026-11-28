@@ -1,5 +1,5 @@
-// Vitest: the Copy drawer says what stops Make copy. A name with a character the API refuses used to stop the press with
-// nothing said (the form's own check found it, the Name field showed no error). A key that has ended cannot be copied
+// Vitest: the Copy drawer says what stops Make copy. A name with a character the API refuses shows at
+// the Name field, never as a press that stops with nothing said. A key that has ended cannot be copied
 // with "Same as the key it copies" (the API refuses a past end and asks for a new one): the footer says so before the
 // press, and choosing another end clears it.
 import { describe, expect, it } from "vitest";
@@ -54,5 +54,17 @@ describe("keys: Copy drawer names what stops the copy", () => {
     const d = await select(/ci-deploy/);
     expect(reason(d)).toBeNull();
     expect(off(within(d).getByRole("button", { name: strings["cp.go"] }))).toBe(false);
+  }, 30000);
+
+  it("a name already taken: the copy stays open and says so at the Name field", async () => {
+    await renderPage(page, { state: "copyDup" });
+    const d = await select(/ci-deploy/);
+    const name = within(d).getByRole("textbox", { name: strings["nk.name"] });
+    await userEvent.clear(name);
+    await userEvent.type(name, "taken name");
+    await userEvent.click(within(d).getByRole("button", { name: strings["cp.go"] }));
+    await waitFor(() => expect(name).toHaveAttribute("aria-invalid", "true"), { timeout: 10000 });
+    expect(within(d).getAllByText(strings["out.err.DUPLICATE_ALIAS"]).length).toBeGreaterThan(0);
+    expect(within(d).getByRole("button", { name: strings["cp.go"] })).toBeInTheDocument();
   }, 30000);
 });

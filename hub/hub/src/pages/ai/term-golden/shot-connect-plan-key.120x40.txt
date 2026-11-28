@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
+ Home                  │   Chats   Agent┃ Connect Anthropic
+ Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
+ Files                 │  atlas › Models┃
+ Bots                  │  Models & keys ┃ How do you want to use Claude on atlas?
+ Board                 │  atlas uses Hoo┃ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ Demo                  │                ┃ │ ( ) Use your Claude plan           │ │ (•) Use an API key                 │
+ Vault                 │  ▌Default model┃ │     Runs Claude Code, Anthropic's  │ │     Pay as you go on your own key  │
+                       │  ──────────────┃ │     own app, on atlas. You sign in │ │                                    │
+On atlas ▾             │  ┌─────────────┃ │     on Anthropic's page with your  │ │                                    │
+ Programs              │  │ Default mode┃ │     own account.                   │ │                                    │
+ Schedules             │  │ The model yo┃ └────────────────────────────────────┘ └────────────────────────────────────┘
+ Scripts               │  │ ┌───────────┃ Anthropic's terms for Claude Code
+ Logs                  │  │ │           ┃
+ Tunnels               │  │ │ AI helper ┃ Anthropic API key * (required)
+ Notes                 │  │ │ The model ┃ │ ______________
+▌AI                    │  │ │ everyday w┃ Stored on atlas only. It is never shown again.
+ VMs                   │  │ │ computer. ┃
+                       │  │ │           ┃ [Cancel]  Check and save
+Account                │  │ │ Bots      ┃
+ Plans & Billing       │  │ │ Bots follo┃
+ Referrals             │  │ │           ┃
+ Keys and tokens       │  │ └───────────┃
+ API                   │  └─────────────┃
+ Notifications      26 │                ┃
+ Account               │  ┌─────────────┃
+                       │  │ Accounts    ┃
+ + Rent servers        │  │ The AI provi┃
+ Guide                 │  │ / Search    ┃
+ Support               │  │             ┃
+                       │  │   Provider  ┃
+                       │  │ › H Hoody AI┃
+                       │  │   O OpenAI  ┃
+                       │  └─────────────┃
+                       │                ┃
+                       │  ┌─────────────┃
+                       │  │ Claude Code ┃
+                       │  │ Use your own┃
+                       │  │ ┌───────────┃
+ Tab move · Enter open · Ctrl+K commands┃

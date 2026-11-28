@@ -2,7 +2,7 @@
  Home                  │                              ┌──────────────────────────────────────────────────────────────┐
  Computers             │  │ Ask your agent            │ Connect                                                      │ █
  Files                 │  │▌Connect                   │ Connect your AI. Hoody works best from the AI you already    │ █
- Bots                  │  │ Skills                    │ use. Connect it once and it gets real computers, terminals,  │ █
+ Bots                  │  │ Skills                    │ use. Connect it once and it gets real computers, terminals,  │ ▀
  Board                 │  │ Build your own            │ displays, browsers and files.                                │
  Demo                  │  │ Every link                │   AI chats                                                   │
  Vault                 │  │ Bots                      │   Coding agents   CLI                           ⧉ Copy all   │

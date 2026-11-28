@@ -4,7 +4,7 @@
 // logs, Bots, Board, SSH keys). Each value is a navigation link (ink, ›), never a button. A page this load does not
 // serve is left out (never a dead route); the pages that act on the current computer make this one current first,
 // said in the section's description, never only behind a tip.
-import { AnatomySection, Facts, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type Fact, type IconName, type PageLink } from '@kit';
+import { hubLocale, AnatomySection, Facts, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type Fact, type IconName, type PageLink } from '@kit';
 import type { ReactNode } from 'react';
 import { chooseComputer } from '@core';
 import { links as board } from '../../board/links';
@@ -84,15 +84,8 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
   });
   const items: Fact[] = [
     tab(t('tab.programs'), links.programs(handle), programWords),
-    tab(
-      t('tab.backups'),
-      links.item(handle) + '&tab=backups',
-      countWords(c.snapshot_count, {
-        none: t('on.backups.none'),
-        some: (count) => t('on.backups.count', { count }),
-        unknown: t('on.seeList'),
-      }),
-    ),
+    // A computer row carries no snapshot count (the Backups tab's own list does).
+    tab(t('tab.backups'), links.item(handle) + '&tab=backups', t('on.seeList')),
     tab(
       t('on.addresses'),
       links.ports(handle),
@@ -115,7 +108,7 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
       {...(makers.length > 0
         ? {
             description: t('goto.makesCurrent', {
-              pages: new Intl.ListFormat('en', { type: 'conjunction' }).format(makers),
+              pages: new Intl.ListFormat(hubLocale(), { type: 'conjunction' }).format(makers),
               name: c.name,
             }),
           }

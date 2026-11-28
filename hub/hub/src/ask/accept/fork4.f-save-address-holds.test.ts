@@ -1,9 +1,9 @@
-// Acceptance, group FORK: regressions around the cut. The durable record, the request
+// Acceptance: forking a chat from a turn. The durable record, the request
 // entries and the agent's log are read from the raw bytes, never from the code under test.
-//   F  Records.put keeps the stored key of a record at its own create address
-//   G  the create flight is per journal: every engine on the page joins it, and a lost answer blocks them all
-//   H  a claim whose request never left, or was refused, is never a permanent claim                             
-//   J  a claim with no request entry never left: the next claim of the target frees it, and its owner never posts it afterwards
+//   -  Records.put keeps the stored key of a record at its own create address
+//   -  the create flight is per journal: every engine on the page joins it, and a lost answer blocks them all
+//   -  a claim whose request never left, or was refused, is never a permanent claim                             
+//   -  a claim with no request entry never left: the next claim of the target frees it, and its owner never posts it afterwards
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetApproversForTests } from '@kit/agent/approver-live';
@@ -74,7 +74,7 @@ async function parentChat(turns = 2) {
 }
 const spec = (bounds: readonly number[], turn: number): F.ForkSpec => ({ turn, pin: bounds[turn] as number });
 
-describe('F a save at the address that holds the record keeps its stored key', () => {
+describe('a save at the address that holds the record keeps its stored key', () => {
   const K = key(5, 'e'), Fk = key(6, 'e'), K1 = key(1);
   for (const kind of ['fork', 'ordinary'] as const) {
     const mk = (over: Record<string, unknown> = {}): any => ({ ...fork(1), k1: K1, k2: K, ...(kind === 'fork' ? { fk: { s: 'sess-1', i: 2 } } : { fk: undefined }), ...over });
@@ -107,7 +107,7 @@ describe('F a save at the address that holds the record keeps its stored key', (
   }
 });
 
-describe('G the create flight is per journal', () => {
+describe('the create flight is per journal', () => {
   it('two engines on one journal pressing the same target make ONE create: the second joins the first, whichever waits in its reads', async () => {
     const { a, p, bounds } = await parentChat(2);
     const hold = holdNext('transcript');
@@ -146,7 +146,7 @@ describe('G the create flight is per journal', () => {
   });
 });
 
-describe('H a claim whose request never left, or was refused, is never a permanent claim', () => {
+describe('a claim whose request never left, or was refused, is never a permanent claim', () => {
   /** The claim is kept, then the request entry cannot be written (and, with `jam`, the document cannot be written either). */
   function failAfterClaim(jam: boolean): void {
     const real = w!.j.claimFork.bind(w!.j);
@@ -212,7 +212,7 @@ describe('H a claim whose request never left, or was refused, is never a permane
   });
 });
 
-describe('J a claim with no request entry never left', () => {
+describe('a claim with no request entry never left', () => {
   it('a claim its page left behind (kept, never sent) is freed by the next press, on this page or a fresh one', async () => {
     const { p, sid, bounds } = await parentChat(2);
     const orphan = await claim(fork(1, { fk: { s: sid, i: 1 } }), w!.jB);

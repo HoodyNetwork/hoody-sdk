@@ -197,9 +197,9 @@ describe('an ambiguous execute keeps the server\'s Retry-After', () => {
   });
 });
 
-// #1 execute refusal codes over the real transport, #3 open() admission
-// `gone` for an OCI app, #5 (a signal is re-sent only when it never left), #6 no Docker read after an abort, #7 an ambiguous rejection
-// keeps Retry-After, #2 open()'s progress maps a stop like its result.
+// execute refusal codes over the real transport, open() admission
+// `gone` for an OCI app, a signal is re-sent only when it never left, no Docker read after an abort, an ambiguous rejection
+// keeps Retry-After, open()'s progress maps a stop like its result.
 describe('execute refusals keep their code over the real transport (secret route)', () => {
   const HOST = new RegExp(`^https://p1-c1-(run|terminal|display)-(\\d+)\\.sv1\\.${PROXY.replace(/\./g, '\\.')}(/[^?]*)(?:\\?(.*))?$`);
   /** fetch → FakeKits; `refuse` answers the first band execute itself (status, code, headers) without running it. */
@@ -284,7 +284,7 @@ describe('open() admission `gone` for an OCI app needs clean Docker reads', () =
   });
 });
 
-describe('a signal is never sent twice unless it provably never left (C9)', () => {
+describe('a signal is never sent twice unless it provably never left', () => {
   const signals = (k: FakeKits) => k.sent.filter((s) => /\/signal$/.test(s.path)).map((s) => s.body.signal);
   const once = (verdict: 'drop-reply' | 'drop-request' | 'not-sent' | { status: number; body: unknown }) => {
     let first = true;
@@ -605,7 +605,7 @@ describe('Open with: the execute carries the cwd', () => {
     expect('cwd' in tracked(k2)[0]!.body).toBe(false);
   });
 
-  it('apphere_execute_cwd_survives_shell_startup_cd', async () => {
+  it('execute_cwd_survives_shell_startup_cd', async () => {
     // The session starts in the home folder after create's own directory change (a startup `cd ~`): only the
     // execute's cwd puts the command in the folder.
     const k = new FakeKits();
@@ -627,7 +627,7 @@ describe('Open with: the execute carries the cwd', () => {
 });
 
 describe('Open with: a barrier before every new command id', () => {
-  it('ow_collision_update_failure_never_dispatches_next_id', async () => {
+  it('collision_update_failure_never_dispatches_next_id', async () => {
     // id A answered COMMAND_ID_EXISTS (not admitted), then the barrier for B refuses: B never leaves.
     const k = new FakeKits();
     k.faults.push((s) => (s.path === EXEC ? { status: 409, body: { error: 'command_id_exists', code: 'COMMAND_ID_EXISTS' } } : undefined));
@@ -707,7 +707,7 @@ describe('Open with: a read acts only on a record naming the expected launch tag
     return stored(r.handle!);
   }
 
-  it('ow_foreign_handle_never_releases_hold', async () => {
+  it('foreign_handle_never_releases_hold', async () => {
     for (const label of ['run:app:' + OTHER_TAG, '', 'run:oci:' + OTHER_TAG]) {
       const k = new FakeKits();
       const h = await opened(k);
@@ -825,7 +825,7 @@ describe('Open with: a read acts only on a record naming the expected launch tag
 });
 
 describe('Open with: the shell is pinned to bash and proven before any execute', () => {
-  it('ow_create_pins_bash_shell', async () => {
+  it('create_pins_bash_shell', async () => {
     const k = new FakeKits();
     const r = await machine(k).open({ app: 'htop', shell: 'bash' });
     expect(r.ok).toBe(true);
@@ -839,7 +839,7 @@ describe('Open with: the shell is pinned to bash and proven before any execute',
     ['no shell in the answer (an old kit)', 'none' as const],
     ['another shell', { shell: 'fish' }],
     ['the path, not the kit\'s name', { shell: '/bin/bash' }],
-  ])('ow_create_without_bash_echo_never_executes: %s', async (_w, echo) => {
+  ])('create_without_bash_echo_never_executes: %s', async (_w, echo) => {
     const k = new FakeKits();
     k.createShellEcho = echo;
     let barrier = 0;

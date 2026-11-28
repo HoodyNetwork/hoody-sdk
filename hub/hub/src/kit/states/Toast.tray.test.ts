@@ -13,35 +13,35 @@ const reserve = (rows: number, safe = 0) => ({ r1: 56 + Math.min(rows, 1) * 44 +
 const at = (vvh: number, stack: number, rows = 6) => trayToastBudget({ vvh, ...reserve(rows), gap: 8, tMin: 56, stack });
 
 describe('trayToastBudget', () => {
-  it('(t1) fits: three short toasts all show in the band, the tray shortened to clear them', () => {
+  it('fits: three short toasts all show in the band, the tray shortened to clear them', () => {
     const b = at(640, 3 * 80 + 2 * 8);
     expect(b).toMatchObject({ queued: false, full: false, R: 188, B: 436, T: 256 });
     expect(b.M).toBe(640 - (256 + 16));
   });
 
-  it('(t2, t3) exceeds / one oversized toast: the band is capped at B and the tray keeps its 3-row reserve', () => {
+  it('exceeds / one oversized toast: the band is capped at B and the tray keeps its 3-row reserve', () => {
     for (const stack of [700, 520]) {
       const b = at(640, stack);
       expect(b).toMatchObject({ queued: false, R: 188, B: 436, T: 436, M: 188 });
     }
   });
 
-  it('(t4a) 320 px: the three-row reserve is kept and the band scrolls', () => {
+  it('320 px: the three-row reserve is kept and the band scrolls', () => {
     expect(at(320, 520)).toMatchObject({ queued: false, R: 188, B: 116, T: 116, M: 188 });
   });
 
-  it('(t4b) one-row fallback at 240 px: R drops to head + 1 row', () => {
+  it('one-row fallback at 240 px: R drops to head + 1 row', () => {
     const b = at(240, 520);
     expect(240 - 188 - 16).toBeLessThan(56);
     expect(240 - 100 - 16).toBeGreaterThanOrEqual(56);
     expect(b).toMatchObject({ queued: false, R: 100, B: 124, T: 124, M: 100 });
   });
 
-  it('(t4c) queue at 160 px: no toast shows, the tray takes max(R, vvh − 48)', () => {
+  it('queue at 160 px: no toast shows, the tray takes max(R, vvh − 48)', () => {
     expect(at(160, 80)).toMatchObject({ queued: true, full: false, R: 100, T: 0, M: 112 });
   });
 
-  it('(t4d) below R (90 px): the full-viewport fallback', () => {
+  it('below R (90 px): the full-viewport fallback', () => {
     expect(at(90, 80)).toMatchObject({ queued: true, full: true, T: 0, M: 90 });
   });
 

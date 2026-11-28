@@ -2,32 +2,39 @@
 // detail pane: edits open in a drawer (?edit=<id>), and links leave for the record's own page.
 //
 // The standard pieces, all from the kit:
-//   useDataView   search, filter chips, sort and paging, kept in the URL (?q, ?status, ?sort,
-//                 ?page), restored on reload, no-match + Clear filters
-//   Drawer + Form + FormFooter   edits; the C9 outcome locks the form ("Check again" only reads)
+//   useDataView   search, filter chips, sort and paging. Filters, sort and paging are kept in the URL (?status,
+//                 ?sort, ?page) and restored on reload; the search text never reaches the URL (a link's ?q is
+//                 adopted once and gone after a reload). No-match + Clear filters
+//   Drawer + Form + FormFooter   edits; the change outcome locks the form ("Check again" only reads)
+//   OutcomeBanner kind=pending   a save that may have gone through: in its drawer, and in the page's band (HeldSave)
+//                 while the drawer is closed, with Check again (only reads), Open and the warned Stop tracking
 import {
   Button,
   DataTable,
   Drawer,
+  DrawerCancel,
   EmptyState,
   Form,
   FormFooter,
+  OutcomeBanner,
   StatStrip,
   StatusPill,
   TablePage,
+  TextButton,
   TextField,
   createColumnHelper,
   formatBytes,
   formatDateTime,
   useDataView,
   useDrawerParam,
+  usePendingToast,
   useStrings,
   type RowActionEntry,
   type Tone,
 } from '@kit';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { type Item, type ItemStatus, useItems, useSaveItem } from './data';
-import { STATUSES, attentionRank, summarize } from './logic';
+import { STATUSES, attentionRank, newCreateKey, summarize, readBackVerdict, type SentSave } from './logic';
 import strings from './strings.en.json';
 
 const TONE: Record<ItemStatus, Tone> = { active: 'ok', paused: 'neutral', failed: 'danger' };
@@ -37,6 +44,18 @@ export default function __PASCAL__Page() {
   const t = useStrings(strings);
   const items = useItems();
   const [editing, openEdit, closeEdit] = useDrawerParam('edit');
+  // The save attempt is the page's, never the drawer's: closing the drawer keeps an unknown save, and the page's band
+  // (HeldSave) shows it until it is proved or stopped, whether or not its row is listed (AGENTS.md "Attempts bind to
+  // their target").
+  const attempt = useSaveAttempt(async () => {
+    const fresh = await items.refetch();
+    // Only a fresh answer proves anything: a failed read (even one that kept the old rows) leaves the outcome unknown.
+    return fresh.isError ? undefined : fresh.data;
+  });
+  // A save that may have gone through while its drawer is closed: the band holds it, so its Check again and its warned
+  // Stop tracking never depend on its row (filtered out, on another page, or removed by another writer).
+  const held = attempt.held;
+  const heldBand = held !== undefined && editing !== held.id ? <HeldSave held={held} attempt={attempt} onOpen={() => openEdit(held.id)} /> : undefined;
 
   // Every column declares a priority: 1 always shows, 4 drops first as the table narrows.
   const columns = useMemo(
@@ -86,6 +105,7 @@ export default function __PASCAL__Page() {
           // One accent per screen: the EmptyState's own primary replaces this one while it shows.
           primary: isEmpty ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => openEdit('new') },
         }}
+        notice={heldBand}
         stats={
           items.data && !isEmpty ? (
             <StatStrip
@@ -124,37 +144,163 @@ export default function __PASCAL__Page() {
           }
         />
       </TablePage>
-      {editing !== undefined && items.data && (
-        <EditDrawer key={editing} isNew={editing === 'new'} item={items.data.find((i) => i.id === editing)} onClose={closeEdit} readBack={async () => (await items.refetch()).data} />
+      {/* The drawer of a target whose save is still to be proved stays, list or no list: its Check again is there. */}
+      {editing !== undefined && (items.data !== undefined || (attempt.unresolved && attempt.save.variables?.id === editing)) && (
+        <EditDrawer key={editing} editId={editing} item={items.data?.find((i) => i.id === editing)} attempt={attempt} onClose={closeEdit} />
       )}
     </>
   );
 }
 
+type SaveAttempt = ReturnType<typeof useSaveAttempt>;
+
+const PENDING = { kind: 'pending' as const };
+
 /**
- * Create or rename in a drawer. The outcome lives in the footer: "Saved", or the C9 lock. Check
- * again only READS: it refetches the rows and settles when the change shows up there (done), or
- * lifts the lock when it clearly did not happen, so the user can send it again. It never resends.
+ * The page's one save and its read-back. Check again only READS: it refetches the rows and settles the save as done
+ * when the change shows up there (a create: only the row its answer named or the row carrying its own create key),
+ * and otherwise keeps it pending (logic.ts readBackVerdict): a row under another name never lifts the lock, as
+ * another writer may have renamed it after this save landed. It never resends. Every read-back result is bound to the attempt it checked: one that
+ * answers after that attempt was stopped or replaced changes nothing. Stop tracking (the kit OutcomeBanner's warned
+ * close, in the drawer or, while the drawer is closed, in the page's band) frees only the attempt it was opened for,
+ * and only while that attempt is still unresolved.
  */
-function EditDrawer({ item, isNew, onClose, readBack }: { item: Item | undefined; isNew: boolean; onClose: () => void; readBack: () => Promise<Item[] | undefined> }) {
-  const t = useStrings(strings);
+function useSaveAttempt(readBack: () => Promise<Item[] | undefined>) {
   const save = useSaveItem();
-  const [name, setName] = useState(item?.name ?? '');
-  const [settled, setSettled] = useState<'done' | null>(null);
-  const outcome = settled ?? save.data?.outcome ?? (save.isError ? 'failed' : undefined);
-  const dirty = name.trim() !== '' && name.trim() !== (item?.name ?? '');
-  const found = isNew || item !== undefined;
-  const submit = () => {
-    if (!dirty || !found) return;
-    setSettled(null);
-    save.mutate({ id: isNew ? 'new' : (item?.id ?? 'new'), name: name.trim() });
+  const [settled, setSettled] = useState<object | null>(null);
+  // What the last Check again of an attempt found, kept with the attempt it read for.
+  const [result, setResult] = useState<{ of: object; kind: 'unread' | 'unknown' } | null>(null);
+  // The Check again out now, kept with the attempt it reads for (a token per read: only the read that set it clears it).
+  const [checking, setChecking] = useState<{ of: object; token: number } | null>(null);
+  const reads = useRef(0);
+  const sent = save.variables;
+  // In flight, or answered "may have gone through" and not yet proved either way: nothing else is sent meanwhile.
+  const unresolved = sent !== undefined && settled !== sent && (save.isPending || save.data?.outcome === 'pending');
+  // The attempt now current and whether it is still unresolved, read after an await or a warning (a render's values
+  // are that render's).
+  const current = useRef({ sent, unresolved });
+  current.current = { sent, unresolved };
+  return {
+    save,
+    unresolved,
+    /** Whether a Check again is out for the attempt shown (another attempt's read never marks this one busy). */
+    checkingFor: (v: object | undefined) => v !== undefined && checking?.of === v,
+    /** What the last Check again of the attempt shown found ('unread': the list could not be read). */
+    resultFor: (v: object | undefined) => (v !== undefined && result?.of === v ? result.kind : undefined),
+    /** The outcome of the save sent for `target` ('new' for a create); undefined for any other target. */
+    outcomeFor: (target: string | undefined) =>
+      sent === undefined || sent.id !== target ? undefined : settled === sent ? ('done' as const) : (save.data?.outcome ?? (save.isError ? ('failed' as const) : undefined)),
+    /** The save that may have gone through and is not proved or stopped yet (its answer came: not one still in flight). */
+    held: unresolved && !save.isPending && save.data?.outcome === 'pending' ? sent : undefined,
+    /** A save for another target is in flight or unknown: nothing else is sent until it is settled. */
+    heldElsewhere: (target: string | undefined) => unresolved && sent !== undefined && sent.id !== target,
+    send: (v: { id: string; name: string }) => {
+      setSettled(null);
+      setResult(null);
+      // A create carries its own key, so a later read can tell its row from another writer's of the same name.
+      save.mutate(v.id === 'new' ? { ...v, createKey: newCreateKey() } : v);
+    },
+    /**
+     * Check again. Answers as the kit's checks do (the leave toast closes on `true`, says "Couldn't check" on `false`):
+     * true once a read settled the attempt, or when the attempt it was asked for is no longer tracked (stopped or
+     * replaced); false when the list could not be read; undefined while the save is still not known either way.
+     */
+    check: async (): Promise<boolean | undefined> => {
+      const v = current.current.sent;
+      if (!v || !current.current.unresolved) return true;
+      const createdId = save.data?.data?.id;
+      const token = ++reads.current;
+      setChecking({ of: v, token });
+      try {
+        const rows = await readBack();
+        // Answered after this attempt was stopped or replaced: it proves nothing about the one now shown.
+        if (current.current.sent !== v || !current.current.unresolved) return true;
+        if (!rows) {
+          setResult({ of: v, kind: 'unread' });
+          return false;
+        }
+        if (readBackVerdict(v, rows, createdId) === 'done') {
+          setSettled(v);
+          // Settled now, not at the next render: a Check again pressed before it reads nothing again.
+          current.current = { sent: v, unresolved: false };
+          return true;
+        }
+        setResult({ of: v, kind: 'unknown' });
+        return undefined;
+      } finally {
+        setChecking((c) => (c?.token === token ? null : c));
+      }
+    },
+    /** Stop tracking the attempt the person was shown (`shown`), after the kit's warning; any other attempt stays. */
+    stop: (shown: SentSave) => {
+      // A live page frees the hold it showed with dismiss(vars, hold), never a no-argument dismiss().
+      if (current.current.sent === shown && current.current.unresolved) save.reset();
+    },
   };
-  const check = async () => {
-    const rows = await readBack();
-    const sent = save.variables;
-    if (!rows || !sent) return;
-    if (rows.some((r) => r.name === sent.name && (sent.id === 'new' || r.id === sent.id))) setSettled('done');
-    else save.reset();
+}
+
+/**
+ * The page's place for a save that may have gone through while its drawer is closed. Its row may be filtered out, on
+ * another page or removed by another writer, so the band never depends on it: Check again reads the list (the same
+ * check as the drawer's), Stop tracking frees this attempt only, after the kit's warning, and Open brings back its
+ * drawer, which shows the save whether or not its row is listed.
+ */
+function HeldSave({ held, attempt, onOpen }: { held: SentSave; attempt: SaveAttempt; onOpen: () => void }) {
+  const t = useStrings(strings);
+  const found = attempt.resultFor(held);
+  return (
+    <OutcomeBanner
+      kind="pending"
+      attempt={held}
+      title={t(held.id === 'new' ? 'held.titleNew' : 'held.title', { name: held.name })}
+      known={t('edit.known')}
+      checkLine={t('edit.checkLine')}
+      result={found === 'unknown' ? t('edit.resultUnknown') : found === 'unread' ? t('edit.resultUnread') : null}
+      stopLine={t('held.stopLine')}
+      onCheck={() => void attempt.check()}
+      checking={attempt.checkingFor(held)}
+      // A live page frees the hold it showed with dismiss(vars, hold), never a no-argument dismiss().
+      onDismiss={() => attempt.stop(held)}
+      actions={<TextButton onPress={onOpen}>{t('held.open')}</TextButton>}
+    />
+  );
+}
+
+/**
+ * Create or rename in a drawer, bound to the requested `editId` (the URL's), never to whether its row is still listed
+ * or the list is read at all: a save whose row disappeared, or whose list read failed, keeps its Check again here. A
+ * save that may have gone through is the kit OutcomeBanner above the locked form (Check again, and Stop tracking after
+ * its own warning, bound to this attempt); otherwise the footer has the outcome ("Saved") and Save. A drawer opened
+ * after its target's last save settled starts clean: that earlier Saved is not its own.
+ */
+function EditDrawer({ editId, item, attempt, onClose }: { editId: string; item: Item | undefined; attempt: SaveAttempt; onClose: () => void }) {
+  const t = useStrings(strings);
+  const isNew = editId === 'new';
+  const target = editId;
+  const sent = attempt.save.variables;
+  const mine = sent !== undefined && sent.id === target;
+  // The settled save this drawer found when it opened (an earlier drawer's): its outcome is not shown here.
+  const [before] = useState(() => (mine && !attempt.unresolved ? sent : undefined));
+  const outcome = sent !== undefined && sent === before ? undefined : attempt.outcomeFor(target);
+  const pendingHere = mine && attempt.unresolved;
+  // Reopened on its own unknown save: the form shows what was sent (locked), never the row's current name.
+  const [name, setName] = useState(pendingHere && sent ? sent.name : (item?.name ?? ''));
+  const busy = attempt.save.isPending && mine;
+  const held = attempt.heldElsewhere(target);
+  // This drawer's save may have gone through: the banner holds it (the form stays locked through its outcome).
+  const unknown = pendingHere && outcome === 'pending' && sent !== undefined ? sent : undefined;
+  const found = attempt.resultFor(unknown);
+  // Closed (or left) while unknown: the kit's toast keeps the outcome and its Check again in reach.
+  usePendingToast(unknown ? PENDING : null, attempt.check);
+  // Once Saved, the sent name is the form's baseline: the draft is clean (the read-back refreshes the row itself).
+  const baseline = outcome === 'done' && sent ? sent.name : (item?.name ?? '');
+  const dirty = name.trim() !== '' && name.trim() !== baseline;
+  // An edit needs its row, unless this drawer's own save is still to be proved (then only Check again acts).
+  const listed = isNew || item !== undefined;
+  const shown = listed || pendingHere;
+  const submit = () => {
+    if (!dirty || !listed || held) return;
+    attempt.send({ id: target, name: name.trim() });
   };
   return (
     <Drawer
@@ -165,12 +311,31 @@ function EditDrawer({ item, isNew, onClose, readBack }: { item: Item | undefined
       title={isNew ? t('edit.newTitle') : t('edit.title')}
       subtitle={item?.name}
       size="sm"
-      dirty={dirty && outcome !== 'done'}
-      busy={save.isPending}
-      footer={found ? <FormFooter dirty={dirty} busy={save.isPending} outcome={outcome} onCheck={check} onSubmit={submit} submitLabel={t('edit.save')} /> : undefined}
+      dirty={dirty && outcome !== 'done' && !unknown}
+      busy={busy}
+      footer={
+        unknown ? (
+          <DrawerCancel label={t('edit.close')} />
+        ) : shown ? (
+          <FormFooter dirty={dirty} busy={busy} outcome={outcome} onSubmit={submit} submitLabel={t('edit.save')} submitDisabled={held || !listed} reason={held ? t('edit.heldElsewhere', { name: sent?.name ?? '' }) : !listed ? t('edit.notFound') : undefined} />
+        ) : undefined
+      }
     >
-      {found ? (
-        <Form onSubmit={submit} busy={save.isPending} outcome={outcome} onCheck={check}>
+      {unknown && (
+        <OutcomeBanner
+          kind="pending"
+          attempt={unknown}
+          known={t('edit.known')}
+          checkLine={t('edit.checkLine')}
+          result={found === 'unknown' ? t('edit.resultUnknown') : found === 'unread' ? t('edit.resultUnread') : null}
+          stopLine={t('edit.stopLine')}
+          onCheck={() => void attempt.check()}
+          checking={attempt.checkingFor(unknown)}
+          onDismiss={() => attempt.stop(unknown)}
+        />
+      )}
+      {shown ? (
+        <Form onSubmit={submit} busy={busy} outcome={outcome} locked={held || !listed}>
           <TextField label={t('edit.name')} value={name} onChange={setName} reserveError />
         </Form>
       ) : (

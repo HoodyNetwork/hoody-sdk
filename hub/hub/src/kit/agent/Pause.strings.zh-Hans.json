@@ -1,0 +1,18 @@
+{
+  "pause.description": "暂停后，{{computer}} 上所有领域的智能体都会在执行下一步前等待。你发送的消息会被接收并排队，正在执行的步骤会完成。Shell 任务会继续运行，任何操作都不会取消。",
+  "pause.pause": "暂停智能体",
+  "pause.pausing": "正在暂停……",
+  "pause.resume": "继续",
+  "pause.resuming": "正在恢复……",
+  "pause.strip": "已暂停 · 各轮对话在下一步前等待",
+  "pause.band": "{{computer}} 上的智能体已暂停。你发送的消息会被接收并排队，直到点击“继续”。",
+  "pause.unsure": "{{computer}} 上的智能体可能已暂停，因为未收到上次更改的响应。我们正在检查。",
+  "pause.unsureStrip": "可能已暂停",
+  "pause.checkAgain": "重新检查",
+  "pause.readFailed": "无法检查 {{computer}} 上的智能体是否已暂停。",
+  "pause.readFailedStrip": "暂停状态未知",
+  "pause.tryAgain": "重试",
+  "pause.setFailed": "智能体拒绝了更改，未更改任何内容（{{code}}）。",
+  "pause.setFailedNoCode": "智能体拒绝了更改，未更改任何内容。",
+  "pause.refusedStrip": "更改被拒绝 · 未做任何更改"
+}

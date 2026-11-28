@@ -24,8 +24,8 @@ describe('notice links', () => {
   });
 
   it('one-file Hub: against the chosen Hoody; none chosen: no link', () => {
-    site.origin = 'https://hoody.test';
-    expect(linkHref(other('/auth/home#/logs'))).toBe('https://hoody.test/auth/home#/logs');
+    site.origin = 'https://cloud.test';
+    expect(linkHref(other('/auth/home#/logs'))).toBe('https://cloud.test/auth/home#/logs');
     site.origin = '';
     expect(linkHref(other('/auth/home#/logs'))).toBe('');
   });

@@ -271,6 +271,8 @@ export function CreateDrawer({
     // list read yet, or a list that may not be the whole list (a full page: data.ts pressBefore), there is none, and
     // no read proves it. The realm it lands in goes with them (pressRealm: 'all' for the base host, and when the page
     // names no realm API domain): a realm's create is proved only by a row of that realm.
+    // `before` only from the page's own answer known whole (its own pagination): the list the page joined with later
+    // pages, or a list not known whole, gives none.
     const before = pressBefore(computers);
     void create.run({ project, body: r.body, realm: pressRealm(hostRealm), ...(before ? { before } : {}) }).then((x) => {
       if (x.outcome === 'done') {

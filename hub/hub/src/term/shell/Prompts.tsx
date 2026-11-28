@@ -7,7 +7,8 @@
 //   The button and the running-work line are this file's own words ("Leave anyway", "If you leave"): the web's are
 //   for a switch that goes on ("Go on anyway", "If you go on"), which LeaveConfirm still asks here.
 // - TermLock: the passcode lock (core applock) as a full-screen layer over the app while locked: a masked field,
-//   Enter checks it, the web lock screen's messages (shell/LockScreen.tsx). Forget this browser is the web's.
+//   Enter checks it, the web lock screen's messages (shell/LockScreen.tsx). Ctrl-F asks to forget this device (core
+//   forgetHere, y confirms), as the web's Forget this browser.
 // The web's SignOutConfirm and LeaveConfirm (switch questions) draw as they are, on the kit's ConfirmDialog sibling.
 import { useEffect, useRef, useState } from 'react';
 import { leaveCount, noteLossesConfirmed, switchLosses, useLeaveCount } from '@core';

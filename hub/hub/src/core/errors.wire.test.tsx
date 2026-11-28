@@ -99,7 +99,7 @@ describe('kit.ts: an agent answer carries its trace id only when present', () =>
     onFetch(() => ({ status: 422, body: { code: 'invalid' } }));
     expect('traceId' in (await fail(api(agentSession, { params: { sid: 's1' }, body: { x: 1 } })))).toBe(false);
   });
-  it('an answer whose body then fails to read still names its trace id; the change stays pending (C9)', async () => {
+  it('an answer whose body then fails to read still names its trace id; the change stays pending', async () => {
     boot({ realm: R1 });
     const broken = (tid?: string) => new Response(new ReadableStream({ start(c) { c.error(new Error('body lost')); } }), {
       status: 400, headers: { 'content-type': 'application/json', ...(tid ? { 'x-trace-id': tid } : {}) },

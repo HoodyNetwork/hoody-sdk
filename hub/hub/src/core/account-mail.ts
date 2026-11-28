@@ -11,6 +11,7 @@
 //     ask unsent: `read-only`.
 //   - This file reads no browser global, so a page drawn in a terminal can import it (signin.ts is the web sign-in
 //     screens' and keeps their storage rules).
+import { noteHoodyRefusal } from './api';
 import { apiOrigin } from './origin';
 import { shared } from './session';
 
@@ -40,6 +41,8 @@ async function ask(path: string, email: string, call: AccountMailCall, origin: (
     await call(path, { email: email.trim() });
     return { kind: 'sent' };
   } catch (e) {
+    // Sent through shared.js, not api(): a Hoody 503 (maintenance) still reaches the status read.
+    noteHoodyRefusal(e);
     return refusalOf(e);
   }
 }

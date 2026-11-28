@@ -2,7 +2,7 @@
  Home                  │  Support                                                                                                                                                         + New ticket
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
- Bots                  │  / Search                        ‹ All ›  Waiting for you    Waiting for support    Closed                                                  7 tickets  ↻ Refresh  View options
+ Bots                  │  / Search subjects               ‹ All ›  Waiting for you    Waiting for support    Closed                                                  7 tickets  ↻ Refresh  View options
  Board                 │
  Demo                  │    Subject                                                                           Category                   Status                            Last message
  Vault                 │  ▌ • Computer will not start after resize                                            · Computers                ● Waiting for you                 9 days ago

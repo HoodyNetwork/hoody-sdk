@@ -27,8 +27,8 @@ Account                │
                        │  │     From a computer…                         │Start a new one, or pick a model that can
  + Rent servers        │  │       Attach files that are on any of your   │
  Guide                 │  │       computers                              │
- Support               │  │     Notes…                                   │nt's steps until someone trusts them. You
-                       │  │       Attach the text of your notes          │
+ Support               │  │     Notes…                                   │
+                       │  │       Attach the text of your notes          │nt's steps until someone trusts them. You
                        │  │     From a URL…                              │
                        │  │       Attach a web page, as Markdown or as it│
                        │  │       is                                     │

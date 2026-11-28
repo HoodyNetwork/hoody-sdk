@@ -1,5 +1,6 @@
 // Behaviour contract of Switch, Checkbox and TextField, run on the web and in the terminal (src/term/scenario).
-// Two past bugs are pinned here: `defaultSelected` read as a constant, and passwords drawn in clear.
+// It guards that `defaultSelected` is read once as the initial value, not as a constant, and that a password is
+// never drawn in clear.
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
 import { Checkbox, CheckboxGroup, SearchField, Switch, TextField } from './fields';
@@ -180,6 +181,7 @@ const tf = scenarios('TextField', TextField, {
   // type="password" does (TextField.oneTime.term.test.tsx).
   ignored: {
     ...ARIA_BASE, 'on(Copy|Cut|Paste|Select|Composition|BeforeInput|Input)*': 'GAP: DOM editing events are not raised in the terminal (onChange is)',
+    appearance: 'look only: the web ticket entry (mono label, one rule, no box); the terminal draws the same label, input and notes',
     autoCorrect: 'no browser autocorrect', spellCheck: 'no browser spellcheck', pattern: 'no native validation', minLength: 'no native validation',
   },
   unsupported: {

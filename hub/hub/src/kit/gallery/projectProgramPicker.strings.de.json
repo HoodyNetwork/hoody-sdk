@@ -1,0 +1,16 @@
+{
+  "title": "Projekt- und Programmauswahl",
+  "project": "Beispielprojekt",
+  "program": "Beispielprogramm",
+  "field": "Projekt im Formular",
+  "fieldHelp": "Hier wird der neue Computer angelegt.",
+  "fieldError": "Wähle zuerst ein Projekt",
+  "newProject": "Neues Projekt",
+  "computers_one": "{{count}} Computer",
+  "computers_other": "{{count}} Computer",
+  "notInRealm": "Nicht in diesem Realm",
+  "groupYours": "Deine",
+  "groupSystem": "System",
+  "running": "Läuft",
+  "stopped": "Gestoppt"
+}

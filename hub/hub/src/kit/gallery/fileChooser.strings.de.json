@@ -1,0 +1,23 @@
+{
+  "title": "Dateiauswahl",
+  "about": "Wähle eine Datei, mehrere Dateien oder einen Ordner auf einem Computer. Diese Seite enthält nur Beispieldaten.",
+  "open.file": "Eine Datei wählen",
+  "open.files": "Mehrere Dateien wählen",
+  "open.folder": "Ordner wählen",
+  "open.any": "Datei oder Ordner wählen",
+  "open.one": "Ein Ort, keine Computer",
+  "open.failed": "Ein Ordner, der sich nicht lesen lässt",
+  "picked": "Zuletzt ausgewählt: {{last}}",
+  "nothing": "Noch nichts ausgewählt.",
+  "running": "Läuft",
+  "stopped": "Gestoppt",
+  "startFirst": "Gestoppt. Starte den Computer, um seine Dateien zu lesen.",
+  "place.projects": "Projekte",
+  "place.logs": "Logs",
+  "tooBig": "Hier zu groß (max. 1 MB)",
+  "limit": "Maximal drei Dateien mit je bis zu 1 MB.",
+  "noPreview": "Keine Vorschau für diesen Dateityp.",
+  "onlyTs": "Hier kannst du nur .ts-Dateien wählen",
+  "pickedOne": "{{from}}, geschrieben als {{written}}",
+  "findOff": "Öffne zuerst einen Ordner, um darin und in seinen Unterordnern zu suchen."
+}

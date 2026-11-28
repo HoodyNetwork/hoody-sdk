@@ -7,8 +7,8 @@ import { FocusRoot, useFocusable, isPressKey } from './focus';
 import { act, focusedNode, getByRole, getByText, mergeRefs, queryByRole, semanticsOf, semText, useSem, within, type Sem } from './semantics';
 import { SemOnly, semOfDom } from './semdom';
 
-// Local stand-ins with the exact wiring requested of the prims, so the tree is tested
-// independent of when that lands.
+// Local stand-ins that mirror the wiring of the prims, so the tree is tested
+// independently of the prims themselves.
 function Btn({ sem, disabled, onPress, children }: { sem?: Sem; disabled?: boolean; onPress?: () => void; children: ReactNode }) {
   const f = useFocusable({ disabled, onKey: (k) => { if (isPressKey(k)) { onPress?.(); return true; } return false; } });
   const ref = useSem(sem, { role: 'button', disabled, focus: f });
@@ -119,6 +119,70 @@ test('a <label for> names its control; describedBy adds a description', async ()
   expect(box.value).toBe('web-1');
   expect(box.description).toBe('Lower case only');
   expect(semText(tree)).not.toContain('text "Server name"');
+  t.renderer.destroy();
+});
+
+test('labelledBy / describedBy resolve a roleless Text by its own id; a secret text never names anything', async () => {
+  const t = await drawTest(
+    <FocusRoot>
+      <Text sem={{ id: 'lbl2' }}>Email me</Text>
+      <Text sem={{ id: 'hint2' }}>Weekly at most</Text>
+      <Region sem={{ role: 'textbox', name: 'Key', secret: true }}><Text sem={{ id: 'sec2' }}>hdy_TOPSECRETVALUE</Text></Region>
+      <Region sem={{ role: 'switch', labelledBy: 'lbl2', describedBy: 'hint2', checked: false }}><Text>[off]</Text></Region>
+      <Region sem={{ role: 'button', name: 'Copy', describedBy: 'sec2' }}><Text>Copy</Text></Region>
+    </FocusRoot>, { width: 40, height: 6 });
+  const tree = semanticsOf(t.renderer);
+  const sw = getByRole(tree, 'switch', { name: 'Email me' });
+  expect(sw.description).toBe('Weekly at most');
+  expect(getByRole(tree, 'button', { name: 'Copy' }).description ?? '').not.toContain('TOPSECRET');
+  expect(semText(tree)).not.toContain('TOPSECRET');
+  t.renderer.destroy();
+});
+
+test('a label marked secret names nothing, and a control under a secret wrapper writes out no value', async () => {
+  const t = await drawTest(
+    <FocusRoot>
+      <Region sem={{ labelFor: 'n', secret: true }}><Text>hdy_LABELSECRETVALUE</Text></Region>
+      <Region sem={{ role: 'textbox', id: 'n', value: 'shown' }}><Text>shown</Text></Region>
+      <Region sem={{ secret: true }}><Region sem={{ role: 'textbox', name: 'Key', value: 'hdy_WRAPPEDEDITORVALUE' }}><Text>x</Text></Region></Region>
+    </FocusRoot>, { width: 40, height: 5 });
+  const tree = semanticsOf(t.renderer);
+  expect(JSON.stringify(tree)).not.toMatch(/LABELSECRET|WRAPPEDEDITOR/);
+  expect(semText(tree)).not.toMatch(/LABELSECRET|WRAPPEDEDITOR/);
+  // The wrapped editor still says it holds something, as a secret field does.
+  expect(getByRole(tree, 'textbox', { name: 'Key' }).filled).toBe(true);
+  t.renderer.destroy();
+});
+
+test('a button under a secret group holds no value: it is not printed as an empty secret', async () => {
+  const t = await drawTest(
+    <FocusRoot>
+      <Region sem={{ role: 'group', name: 'API key', secret: true }}>
+        <Region sem={{ role: 'textbox', name: 'Key', value: 'hdy_GROUPEDEDITORVALUE' }}><Text>x</Text></Region>
+        <Region sem={{ role: 'button', name: 'Show' }}><Text>[Show]</Text></Region>
+      </Region>
+    </FocusRoot>, { width: 40, height: 5 });
+  const tree = semanticsOf(t.renderer);
+  const show = getByRole(tree, 'button', { name: 'Show' });
+  expect(show.filled).toBeUndefined();
+  expect(semText(tree).split('\n').filter((l) => l.includes('Show')).join('\n')).not.toContain('empty secret');
+  // The editor in the group is still a secret that holds something, its value never written out.
+  expect(getByRole(tree, 'textbox', { name: 'Key' }).filled).toBe(true);
+  expect(semText(tree)).not.toContain('GROUPEDEDITOR');
+  t.renderer.destroy();
+});
+
+test('a roleless element marked secret itself (a text, or a wrapper) names and describes nothing, and draws no text node', async () => {
+  const t = await drawTest(
+    <FocusRoot>
+      <Text sem={{ id: 'own', secret: true }}>hdy_OWNSECRETVALUE</Text>
+      <Region sem={{ id: 'wrap', secret: true }}><Text>hdy_WRAPSECRETVALUE</Text></Region>
+      <Region sem={{ secret: true }}><Text sem={{ id: 'inner' }}>hdy_INNERSECRETVALUE</Text></Region>
+      <Region sem={{ role: 'switch', labelledBy: 'own', describedBy: 'wrap', checked: false }}><Text>[off]</Text></Region>
+      <Region sem={{ role: 'button', labelledBy: 'inner', describedBy: 'own' }}><Text>Copy</Text></Region>
+    </FocusRoot>, { width: 40, height: 7 });
+  const tree = semanticsOf(t.renderer);
+  expect(semText(tree)).not.toMatch(/OWNSECRET|WRAPSECRET|INNERSECRET/);
   t.renderer.destroy();
 });
 

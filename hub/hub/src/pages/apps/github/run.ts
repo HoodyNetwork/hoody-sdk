@@ -4,7 +4,7 @@
 // speaks only through Ask's AgentIO (@ask/io) and Ask's pure helpers (readiness, realm rule, the stream reducer,
 // gate bodies, error views), so the wire rules are Ask's.
 //
-// C9, as Ask keeps it:
+// The unknown-outcome rule, as Ask keeps it:
 //   - the create and the turn each go out once under their own key; an answer that may have been lost is
 //     "may have started", and Check repeats exactly that request (same key, same body), which the agent answers
 //     from its key record, never a second session or turn;
@@ -12,7 +12,7 @@
 //   - a decision names the gate the person saw (id + generation + request id); a lost decision is read back
 //     from the session's state, never sent again on its own;
 //   - an unknown outcome is never shown as failed, and a stopped turn says earlier steps may have run.
-// The keys and the step outlive this page (C9 across a reload): the run is admitted through one held
+// The keys and the step outlive this page (the unknown-outcome rule across a reload): the run is admitted through one held
 // change (RunHold; the page wires core's holdAttempt, the same held changes the launcher's Open uses) before the
 // create leaves, the create goes out under the hold's own key, and each later send is saved first (the turn's key,
 // the turn's id, the stop's key); a send whose save is refused does not go out. A known end frees the hold. After a
@@ -568,7 +568,7 @@ export class GitHubRun {
     this.sendHeld(g, { route: 'create', acct: this.input.account, container: this.input.computer, r: realm, key }, (t) => this.io.create(body, key, realm, [t]), lease, (x) => {
       this.checking = false;
       if (!x.ok) return this.refusal(x.e, 'create', replay);
-      // Only well-formed evidence of another binding is a failure. A reply that lacks the evidence proves nothing either way (C9): the
+      // Only well-formed evidence of another binding is a failure. A reply that lacks the evidence proves nothing either way: the
       // create stays unknown, its hold and key kept for Check (ask/logic.ts checkStarted).
       const bound = A.checkStarted(x.b, { realm: this.realm, container: this.input.computer, owner: this.owner });
       if (bound === 'MISMATCH') { this.known(); return this.set('failed', { block: { key: 'binding', act: 'none' }, unknown: null }); }

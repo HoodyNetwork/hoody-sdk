@@ -19,7 +19,7 @@ On atlas ▾┃
           ┃                          ✓  Become its owner                                                            Ana
 Account   ┃                          !  Let it read groups                                                     Optional
  Plans & B┃                          ✓  Add it to a group                                              Optional 1 group
- Referrals┃                          ✓  Choose a home chat                                         Optional cht-support
+ Referrals┃                          ✓  Choose a home chat                                        Optional Support chat
  Keys and ┃
  API      ┃                         ┌─────────────────────────────────────────────────────────────────────────────────┐
  Notificat┃                         │                                                                                 │

@@ -1,6 +1,6 @@
 // Vitest: the Referrals page's writes as the page wires them, on its fixture states:
 // where Join…, Release… and the form show, what each confirm says, and what a lost answer or a refusal leaves
-// on the page. The C9 rules themselves (one send, proofs, reload, realm, tabs) are writes.test.tsx, on the real core.
+// on the page. The unknown-outcome rules themselves (one send, proofs, reload, realm, tabs) are writes.test.tsx, on the real core.
 import { describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';

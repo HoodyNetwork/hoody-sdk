@@ -1,0 +1,18 @@
+{
+  "head.untitled": "新建聊天",
+  "head.back": "返回聊天列表",
+  "head.details": "详情",
+  "head.detailsClose": "关闭详情",
+  "head.status.loading": "加载中",
+  "head.status.idle": "空闲",
+  "head.status.running": "运行中",
+  "head.status.needs": "需要你处理",
+  "head.status.paused": "已暂停",
+  "head.status.closed": "已关闭",
+  "head.status.unreachable": "无法连接",
+  "head.runsOn": "运行位置",
+  "head.change": "更改",
+  "head.model": "模型：{{name}}。更改模型或推理强度",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "此聊天的运行位置"
+}

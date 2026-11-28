@@ -20,7 +20,7 @@
 //   button. Handlers get event objects (element.ts); onKeyDown, onFocus and onBlur bubble through compat ancestors.
 //   Refs get a TermElement (element.ts). dangerouslySetInnerHTML is refused (nothing drawn, counted).
 // - Every string drawn here reaches the engine through the host text filter (prim/safe.ts).
-// - Known gap: a parent's child rules (`.x > *`, `.x > :first-child`, `.x > * + *`) resolve only for ELEMENTS; a
+// - Not supported: a parent's child rules (`.x > *`, `.x > :first-child`, `.x > * + *`) resolve only for ELEMENTS; a
 //   component child that draws prims (a kit Button, Badge, Link) never sees them: `.toolbar > * { flex: none }` leaves a
 //   kit Button shrinkable, `.list > * + * { margin-top: 1 }` puts no gap above a kit row. The one case handled is an
 //   auto margin on a component flex item (ItemBox: Files' `.barActions > :first-child { margin-inline-start: auto }`);

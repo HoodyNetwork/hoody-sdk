@@ -1,6 +1,7 @@
 // Playwright: Upload in a real browser. Files picked with the toolbar's Upload go through the plan, the
 // batch and its band; lost.txt loses its answer unwritten (fixtures), so the batch stops on it, the band holds the
-// computer until Check again reads that it is not there. axe finds nothing in the plan, the result or the band.
+// computer; Check again reads that it is not there, which proves nothing (it may still arrive), so it stays held and
+// says so. axe finds nothing in the plan, the result or the band.
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
@@ -36,7 +37,8 @@ test('upload: the plan, a lost answer that stops the batch, the band, Check agai
   await expect(page.getByText('1 upload to /tmp may have gone through: lost.txt.', { exact: false })).toBeVisible();
   await axeClean(page);
   await paneA(page).getByRole('button', { name: us.check, exact: true }).click();
-  await expect(page.getByText('lost.txt was not uploaded: it isn\'t in /tmp.')).toBeVisible();
+  await expect(page.getByText(us.checkAbsent.replace('{{folder}}', '/tmp'), { exact: false })).toBeVisible();
+  await expect(page.getByText('1 upload to /tmp may have gone through: lost.txt.', { exact: false })).toBeVisible();
   await axeClean(page);
   // Picked files that went through are listed; lost.txt is not.
   await expect(paneA(page).locator('tbody tr', { hasText: 'a.txt' })).toBeVisible();

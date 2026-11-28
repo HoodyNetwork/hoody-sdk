@@ -5,14 +5,11 @@ import {
   BOT_DOORS,
   CONNECT_DOORS,
   DOORS,
-  cleanEntry,
   currentSection,
   docsUrl,
   doorById,
-  fillTemplate,
   kitUrl,
   maskAddress,
-  parseGuideState,
   resolveDoor,
   stepSection,
   type GuideFacts,
@@ -21,25 +18,23 @@ import {
 import page from './page';
 import strings from './strings.en.json';
 
-const computer = { id: '0a1b2c3d4e5f60718293a4b5', name: 'atlas', project: 'proj1', node: 'n12', running: true, ssh: 'atlas.ssh.example.com' };
-const facts: GuideFacts = { known: true, computer, domain: 'hoody.network', botLabel: 'chief-3', docsBase: 'https://docs.example.com', realm: { name: 'R', all: false } };
+const computer = { id: '0a1b2c3d4e5f60718293a4b5', name: 'atlas', project: 'proj1', node: 'n12', state: 'running' as const, ssh: 'atlas.ssh.example.com' };
+const facts: GuideFacts = { known: true, computer, domain: 'computers.hoody.com', botLabel: 'chief-3', docsBase: 'https://docs.example.com', realm: { name: 'R', all: false } };
 
 describe('guide logic', () => {
-  it('fills a template only from valid facts', () => {
-    expect(fillTemplate('hoody agent {c}', facts)).toBe('hoody agent 0a1b2c3d4e5f60718293a4b5');
-    expect(fillTemplate('https://{label}.hoody.bot', facts)).toBe('https://chief-3.hoody.bot');
-    expect(fillTemplate('hoody agent {c}', { ...facts, computer: null })).toBe('');
-    expect(fillTemplate('https://{label}.hoody.bot', { ...facts, botLabel: null })).toBe('');
-  });
-
-  it('never fills a value that is not a plain host label', () => {
-    expect(fillTemplate('https://{label}.hoody.bot', { ...facts, botLabel: 'a.b/evil' })).toBe('');
-    expect(fillTemplate('hoody agent {c}', { ...facts, computer: { ...computer, id: 'x; rm -rf /' } })).toBe('');
-    expect(fillTemplate('https://x.{domain}', { ...facts, domain: 'bad domain' })).toBe('');
-  });
-
-  it('keeps {{x}} in a value literal and fills in one pass', () => {
-    expect(fillTemplate('{c}', { ...facts, computer: { ...computer, id: 'ab{c}' } })).toBe('');
+  // The live Guide fills commands through resolveDoor: a fact that is missing or not a plain id or host label is a
+  // placeholder, never a value in a command (this was fillTemplate's coverage, an unused helper since removed).
+  it('fills a door only from valid facts: anything else is a placeholder', () => {
+    const agent = (f: GuideFacts) => resolveDoor(doorById('cli'), f).find((l) => l.parts[0] === 'hoody agent ');
+    expect(agent(facts)?.text).toBe('hoody agent 0a1b2c3d4e5f60718293a4b5');
+    for (const id of ['x; rm -rf /', 'ab{c}', '']) {
+      const l = agent({ ...facts, computer: { ...computer, id } });
+      expect(l?.text).toBe('');
+      expect(l?.parts).toEqual(['hoody agent ', { placeholder: 'computer' }]);
+    }
+    const models = (botLabel: string | null) => resolveDoor(doorById('models'), { ...facts, botLabel });
+    expect(models('chief-3').some((l) => l.text.includes('chief-3'))).toBe(true);
+    for (const bad of ['a.b/evil', 'Upper', null]) expect(models(bad).every((l) => l.text === '' && l.needs[0] === 'bot')).toBe(true);
   });
 
   it('resolves a door, saying what a missing line waits for', () => {
@@ -63,11 +58,11 @@ describe('guide logic', () => {
   });
 
   it('builds kit addresses and masks the computer id', () => {
-    const url = kitUrl(facts, 'agent', 1);
-    expect(url).toBe('https://proj1-0a1b2c3d4e5f60718293a4b5-agent-1.n12.hoody.network');
-    expect(maskAddress(url, [computer.id, computer.project])).toBe('https://proj1-0a1b…a4b5-agent-1.n12.hoody.network');
+    const url = kitUrl(facts, 'files', 1);
+    expect(url).toBe('https://proj1-0a1b2c3d4e5f60718293a4b5-files-1.n12.computers.hoody.com');
+    expect(maskAddress(url, [computer.id, computer.project])).toBe('https://proj1-0a1b…a4b5-files-1.n12.computers.hoody.com');
     expect(maskAddress(url, [computer.id, computer.project])).not.toContain(computer.id);
-    expect(kitUrl({ computer: null, domain: 'x.com' }, 'agent', 1)).toBe('');
+    expect(kitUrl({ computer: null, domain: 'x.com' }, 'files', 1)).toBe('');
   });
 
   it('accepts a documentation base only over https', () => {
@@ -103,15 +98,6 @@ describe('guide logic', () => {
     // Away from the end the reading line decides; the top of the scroll is still the first section.
     expect(currentSection(tops, order, 96, false, false, 'connect')).toBe('ask');
     expect(currentSection(tops, order, 96, true, true, 'connect')).toBe('ask');
-  });
-
-  it('reads stored state fail-closed', () => {
-    expect(parseGuideState('not json')).toEqual({});
-    expect(parseGuideState(JSON.stringify({ v: 2, a: {} }))).toEqual({});
-    expect(cleanEntry({ seen: 1, s2: 'yes', cl: 'nonsense', done: { computer: 1, ask: true } })).toMatchObject({ seen: 1, s2: 0, door: '', done: { computer: 1, ask: 0 } });
-    const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`u${i}`, { at: i + 1 }]));
-    expect(Object.keys(parseGuideState(JSON.stringify({ v: 1, a: many })))).toHaveLength(8);
-    expect(Object.keys(parseGuideState(JSON.stringify({ v: 1, a: { '__proto__': {}, 'bad id': {}, ok: {} } })))).toEqual(['ok']);
   });
 });
 

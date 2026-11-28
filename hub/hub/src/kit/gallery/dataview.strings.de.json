@@ -1,0 +1,14 @@
+{
+  "tab": "Datenansicht",
+  "sec.server": "Servermodus",
+  "sec.serverDesc": "Die Ansicht filtert selbst nichts. Sie wartet nach der letzten Sucheingabe 300 ms, schreibt alles in die URL und übergibt der Seite die Abfrage zum Abrufen der Daten. Die bisherigen Zeilen bleiben sichtbar, bis die nächste Antwort lädt. Ein Ladebalken zeigt die Aktualisierung an, die Zeilen bleiben ohne Platzhalter.",
+  "sec.query": "Abfrage der Seite",
+  "sec.queryDesc": "Hier steht genau der aktuelle Inhalt von view.query. Wenn du die Seite neu lädst, übernimmt sie ihn wieder aus der URL.",
+  "col.name": "Name",
+  "col.state": "Status",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "Status",
+  "search": "Computer suchen",
+  "count": "{{count}} Computer"
+}

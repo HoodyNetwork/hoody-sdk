@@ -1,8 +1,7 @@
 // A field group's row stacks only when its value does not fit beside the label at the value's own width: a field with
 // a worded suffix that needs more than the room the 30-cell label column leaves goes under its label and help, whole,
 // instead of being squeezed or cut by the card's edge (New Bot and Get a computer at 80 columns: "[Sugges"); a value
-// that fits stays beside its label at the same width (billing's "Plans for" and its choices at 80x24, pinned by
-// pages/billing/plans-dense.term.test.tsx); with room, the suffixed field is beside its label too.
+// that fits stays beside its label at the same width; with room, the suffixed field is beside its label too.
 // The row may start to stack while someone types (an error line widens the value) or when the terminal is resized:
 // the field is laid out again, never mounted anew, so it keeps the focus and what was typed.
 //

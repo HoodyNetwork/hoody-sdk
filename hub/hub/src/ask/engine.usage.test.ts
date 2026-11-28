@@ -22,9 +22,9 @@ function store(): StoreIO {
   let st: AskStore = { v: 1, a: {} };
   return { read: () => JSON.parse(JSON.stringify(st)), write: (_a, s) => { if (s) st = JSON.parse(JSON.stringify(s)); } };
 }
-async function setup(o: { ringMax?: number; usage?: UsageLedger; holdQueued?: boolean } = {}) {
+async function setup(o: { ringMax?: number; usage?: UsageLedger; holdQueued?: boolean; realms?: string[] } = {}) {
   const clock = manualClock();
-  const agent = new FakeAgent({ account: ACCOUNT, pace: 10, realms: [REALM], script: GATE, ...(o.ringMax !== undefined ? { ringMax: o.ringMax } : {}), ...(o.holdQueued ? { holdQueued: true } : {}) }, clock);
+  const agent = new FakeAgent({ account: ACCOUNT, pace: 10, realms: o.realms ?? [REALM], script: GATE, ...(o.ringMax !== undefined ? { ringMax: o.ringMax } : {}), ...(o.holdQueued ? { holdQueued: true } : {}) }, clock);
   /** While set, the open stream delivers nothing (its frames reach only the agent's ring, read back by a replay). */
   const mute = { on: false };
   const opened: { h: StreamHandlers; closed: boolean }[] = [];
@@ -157,6 +157,23 @@ describe('Usage keeps every count it saw, once', () => {
     other.open();
     await t.run(5000);
     expect(convSnapshot(other.getSnapshot(), HOST, 0).usage).toEqual([]);
+  });
+
+  it('the same session id in another realm of the computer is another conversation: its Usage lists nothing of the first', async () => {
+    const usage = new UsageLedger();
+    const REALM2 = 'f1f1f1f1f1f1f1f1f1f1f1f1';
+    const t = await setup({ usage, realms: [REALM, REALM2] });
+    t.done(1);
+    t.eng.decide('once');
+    await t.run(3000);
+    const sid = t.eng.getSnapshot().conv.sid as string;
+    expect(asked(t.usage())).toEqual([['Look at the logs', [counts(1)]]]);
+    t.eng.end();
+    const other = new AskEngine({ ...slot, realm: REALM2 }, t.agent, { read: () => null, write: () => true } as any, t.clock, { sid, usage });
+    other.open();
+    await t.run(5000);
+    expect(other.getSnapshot().conv.sid, 'the pinned engine shows its session').toBe(sid);
+    expect(convSnapshot(other.getSnapshot(), HOST, 0).usage, 'realm B lists realm A\'s question').toEqual([]);
   });
 
   it('the ledger keeps the newest USAGE_SESSIONS sessions of the page, each under its account and computer', () => {

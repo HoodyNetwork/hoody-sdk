@@ -7,8 +7,8 @@
  │ Passcode lock                                                             │
  │                                                                           │
  │ No passcode                                                               │
- │ The terminal Hub has no                                                   │▄
- │ passcode lock.                                                            │█
+ │ The terminal Hub has no                                                   │█
+ │ passcode lock.                                                            │▀
  │ ⇗ A passcode locks the Hub in the browser where you set it, in the web    │
  │ Hub.                                                                      │
  │ [c Copy link] [r QR code]                                                 │

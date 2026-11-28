@@ -67,15 +67,19 @@ function rowOf(x: unknown): UsageRow | null {
   if (typeof model !== 'string' || typeof provider !== 'string') return null;
   if (!nat(input_tokens) || !nat(output_tokens) || !nat(cache_read_tokens) || !nat(cache_write_tokens) || !money(cost_usd) || !nat(latency_ms)) return null;
   if (typeof success !== 'boolean') return null;
-  // `kind` is absent on an older agent's rows: those are chat rows. A kind this reading does not know is unreadable.
-  const kind = x.kind === undefined || x.kind === '' ? 'chat' : x.kind;
+  // `kind` is the current contract's: a row without one, an empty one or one this reading does not know is unreadable
+  // (no older-agent shape is read, AGENTS.md "No legacy").
+  const kind = x.kind;
   if (typeof kind !== 'string' || !KINDS.includes(kind)) return null;
   const err = x.error_code;
   if (err !== undefined && typeof err !== 'string') return null;
+  // Optional, but when sent it is a boolean: "true" or 1 is not a cost the agent marked uncertain, nor a certain one.
+  const unsure = x.cost_uncertain;
+  if (unsure !== undefined && typeof unsure !== 'boolean') return null;
   return {
     id, ts, request: turn_id, attempt: attempt as number, model, provider,
     input: input_tokens, output: output_tokens, cacheRead: cache_read_tokens, cacheWrite: cache_write_tokens, cost: cost_usd,
-    latencyMs: latency_ms, success, errorCode: err ?? '', kind: kind as UsageKind, uncertain: x.cost_uncertain === true,
+    latencyMs: latency_ms, success, errorCode: err ?? '', kind: kind as UsageKind, uncertain: unsure === true,
   };
 }
 
@@ -352,8 +356,10 @@ const pick = (r: Record<string, unknown>, ...names: string[]): unknown => {
 };
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
-/** {rollup: [...]} as rows; null when the body is not that or any row is malformed (never a shorter table). */
-export function rollupOf(body: unknown): Rollup[] | null {
+/** {rollup: [...]} as rows; null when the body is not that or any row is malformed (never a shorter table). `by`: the
+ *  endpoint read, whose identity every row must carry: usageByModel ('model', the default) a model, usageByAccount
+ *  ('account') an account key. A row with more successes than calls contradicts itself and is malformed too. */
+export function rollupOf(body: unknown, by: 'model' | 'account' = 'model'): Rollup[] | null {
   if (!obj(body) || !Array.isArray(body.rollup)) return null;
   const out: Rollup[] = [];
   for (const x of body.rollup) {
@@ -364,9 +370,9 @@ export function rollupOf(body: unknown): Rollup[] | null {
     const calls = pick(x, 'Calls', 'calls'), successes = pick(x, 'Successes', 'successes');
     const rate = pick(x, 'SuccessRate', 'success_rate'), cost = pick(x, 'TotalCostUSD', 'total_cost_usd');
     const lat = pick(x, 'AvgLatencyMs', 'avg_latency_ms'), cps = pick(x, 'CostPerSuccessUSD', 'cost_per_success_usd');
-    if (typeof provider !== 'string' || (model === undefined && account === undefined)) return null;
+    if (typeof provider !== 'string' || typeof (by === 'model' ? model : account) !== 'string') return null;
     if ((model !== undefined && typeof model !== 'string') || (account !== undefined && typeof account !== 'string')) return null;
-    if (!nat(calls) || !nat(successes) || !fin(rate) || rate > 1 || !fin(cost) || !fin(lat) || !fin(cps)) return null;
+    if (!nat(calls) || !nat(successes) || successes > calls || !fin(rate) || rate > 1 || !fin(cost) || !fin(lat) || !fin(cps)) return null;
     out.push({ model: (model as string | undefined) ?? '', provider, account: (account as string | undefined) ?? '', calls, successes, successRate: rate, cost, avgLatencyMs: lat, costPerSuccess: cps });
   }
   return out;

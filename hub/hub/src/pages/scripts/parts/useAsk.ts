@@ -1,4 +1,4 @@
-// One place's asks of the writing assistant, shared by New script and the Ask drawer: the single-flight change (C9: a second
+// One place's asks of the writing assistant, shared by New script and the Ask drawer: the single-flight change (a second
 // press while one is out sends nothing), the Check again that reads a pending ask back (its turn is never sent again), the warned
 // close of an ask whose outcome stays unknown, and Stop. Whether an ask is open at the place is what the store says (writer.ts):
 // the banner follows it, so a view opened again, another tab or a reload finds the ask pending (with Check again and the warned

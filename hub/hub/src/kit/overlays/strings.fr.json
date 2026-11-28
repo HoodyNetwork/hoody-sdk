@@ -1,0 +1,20 @@
+{
+  "close": "Fermer",
+  "cancel": "Annuler",
+  "confirm": "Confirmer",
+  "more": "Plus d’actions",
+  "menuActions": "Actions du menu",
+  "back": "Retour à {{title}}",
+  "discardAsk": "Abandonner les modifications ?",
+  "keepEditing": "Continuer à modifier",
+  "discard": "Abandonner",
+  "busyHint": "Attendez la réponse avant de fermer",
+  "typeToConfirm": "Saisissez {{text}} pour confirmer",
+  "copied": "Copié",
+  "copyFailed": "Impossible de copier. Sélectionnez le texte.",
+  "busyLeave": "Attendez la fin de l’opération avant de quitter.",
+  "checkingHint": "Vérification en cours. Vous pourrez fermer cette fenêtre une fois la vérification terminée.",
+  "pendingHint": "L’opération a pu aboutir. Choisissez une action pour fermer cette fenêtre.",
+  "resize": "Redimensionner le panneau",
+  "resizeValue": "{{width}} pixels de large"
+}

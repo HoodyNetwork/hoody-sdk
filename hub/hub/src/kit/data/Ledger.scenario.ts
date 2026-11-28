@@ -9,7 +9,7 @@ const dlName = 'names the web <dl>, which no reader exposes as a role; the termi
 
 export default [
   scenarios('Ledger', Ledger, {
-    ignored: { label: dlName },
+    ignored: { label: dlName, density: 'look only: row padding on the web; a terminal row is one cell line' },
     unsupported: {},
     cases: [
       {

@@ -1,13 +1,13 @@
 // Explain: the drawer that shows exactly what the AI helper will read, the model and its cost, and
 // the answer. One Ask sends one request; an outcome of "no answer came back" stays until the
-// person asks again (C9: never resent for them).
+// person asks again (never resent for them).
 //
 // The model choice is the kit ModelChooser over this drawer's own useModelCatalogue read
 // of the computer: purpose explain (an output cap, no ensembles, no Claude Code), the flow's rules (its rows as
 // fallback specs), the price line as facts, no endpoint and no trip to the AI page; setup happens inline. The
 // evidence goes to the flow on every change; Ask carries the snapshot this render shows and is judged on exactly that,
 // so the final action never judges an older snapshot than the one the chooser shows (Use it anyway syncs it first too).
-import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, Verdict, useModelCatalogue, type CatalogueReads, type ModelChooserProps } from '@kit';
+import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, Verdict, useClaudePlan, useModelCatalogue, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
 import type { ComputerRow, Ctx, Target } from '@core';
 import { modelOptions } from '../pickers';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
@@ -33,16 +33,21 @@ export interface ExplainDrawerProps {
   /** The computer Explain reads from (the chooser's reads and setup go there); null = none. */
   target?: Target | null;
   computer?: { id: string; name: string; row: ComputerRow } | null;
-  /** Test and fixture seams: the catalogue reads, the setup step's provider calls, navigation. */
-  seams?: { reads?: (target: Target, ctx: Ctx) => CatalogueReads; api?: ModelChooserProps['api']; go?: ModelChooserProps['go'] };
+  /** The realm Explain reads that computer in (explain.ts realmOf); null = it cannot be told, so no Claude Code read is made. */
+  realm?: string | null;
+  /** Test and fixture seams: the catalogue reads, the Claude Code read, the setup step's provider calls, navigation. */
+  seams?: { reads?: (target: Target, ctx: Ctx) => CatalogueReads; plan?: PlanRead; api?: ModelChooserProps['api']; go?: ModelChooserProps['go'] };
 }
 
-export function ExplainDrawer({ t, flow, onClose, target = null, computer = null, seams }: ExplainDrawerProps) {
+export function ExplainDrawer({ t, flow, onClose, target = null, computer = null, realm = null, seams }: ExplainDrawerProps) {
   const v = useSyncExternalStore((fn) => (flow ? flow.subscribe(fn) : () => {}), () => (flow ? flow.get() : null), () => null);
   const open = !!flow && !!v && !v.closed;
   const wanted = useMemo(() => [v?.pick, v?.defaultSpec].filter((x): x is string => !!x), [v?.pick, v?.defaultSpec]);
   // One read per open drawer: no computer read while it is closed.
   const cat = useModelCatalogue(open ? target : null, { wanted, ...(seams?.reads ? { reads: seams.reads } : {}) });
+  // Anthropic's setup in the chooser names the Claude plan where this computer's agent lists Claude Code (words only: Explain
+  // never leaves its drawer, and its own models are paid with a key).
+  const claudePlan = useClaudePlan(open ? target : null, realm, seams?.plan ? { read: seams.plan } : {});
   useEffect(() => {
     if (flow) flow.setEvidence(cat.evidence, cat.scope);
   }, [flow, cat.evidence, cat.scope]);
@@ -125,6 +130,7 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
               facts={facts}
               offer={OFFER}
               leave={null}
+              hasClaudePlan={claudePlan}
               isDisabled={v.busy}
               {...(seams?.api ? { api: seams.api } : {})}
               {...(seams?.go ? { go: seams.go } : {})}

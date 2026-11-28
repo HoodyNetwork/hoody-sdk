@@ -1,0 +1,6 @@
+{
+  "prompt": "Programa ",
+  "ex.backups": "cada mañana a las 8, revisa mis copias de seguridad y avísame si alguna falló",
+  "ex.disk": "cada hora, avísame si el disco está ocupado en más del 90 %",
+  "ex.logs": "cada lunes a las 9, resume los errores de la semana anterior que aparezcan en los registros"
+}

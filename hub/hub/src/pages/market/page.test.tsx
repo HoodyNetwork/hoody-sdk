@@ -85,11 +85,19 @@ describe('the redirect table', () => {
     expect(follow).toHaveBeenCalledWith(at.link);
   });
 
-  it('no Billing in this load: nothing moves, the note stays', () => {
+  it('no Billing in this load: nothing moves, and the note says it is not available instead of promising an opening', () => {
     at.link = null;
     render(<MarketRedirect />);
     expect(go).not.toHaveBeenCalled();
     expect(follow).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain(strings.unavailable);
+    expect(document.body.textContent).not.toContain(strings.opening);
+  });
+
+  it('a Billing link: the note says it is opening', () => {
+    render(<MarketRedirect />);
+    expect(go).toHaveBeenCalledTimes(1);
     expect(document.body.textContent).toContain(strings.opening);
+    expect(document.body.textContent).not.toContain(strings.unavailable);
   });
 });

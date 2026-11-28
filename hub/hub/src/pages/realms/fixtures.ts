@@ -9,7 +9,13 @@ const projectOf = (id: string) => W.projects.find((p) => p.id === id)?.name ?? '
 
 // failNext: the next names read fails (set by a name write under namesRead 'failAfterPut'). namesVer: the names
 // map's version, in the read's ETag as the API sends it (a name write moves it).
-const world = { names: {} as Record<string, string>, namesVer: 1, realms: {} as Record<string, string[]>, failNext: false };
+// movedBeforePut: per computer id, the realms someone else gives it right before its next realm write is judged (once).
+const world = { names: {} as Record<string, string>, namesVer: 1, realms: {} as Record<string, string[]>, failNext: false, movedBeforePut: {} as Record<string, string[]>, unreadable: new Set<string>() };
+/** A test's computer whose stored realm list the API cannot read: a write naming expected_realm_ids is refused 409
+ *  REALM_IDS_UNREADABLE and saves nothing; a whole-set write without it lands and repairs the list. */
+export const markUnreadable = (computer: string): void => { world.unreadable.add(computer); };
+/** A test's change by someone else, landing between this page's read of a computer's realms and its write. */
+export const moveBeforePut = (computer: string, realms: string[]): void => { world.movedBeforePut[computer] = realms; };
 /** Every write this page sent (method, path, body), for tests. */
 export const realmSends: { method: string; path: string; body: unknown }[] = [];
 export function resetRealmsWorld(): void {
@@ -17,6 +23,8 @@ export function resetRealmsWorld(): void {
   world.realms = Object.fromEntries(W.computers.map((c) => [c.id, [...c.realm_ids]]));
   world.namesVer = 1;
   world.failNext = false;
+  world.movedBeforePut = {};
+  world.unreadable = new Set();
   realmSends.length = 0;
 }
 resetRealmsWorld();
@@ -30,6 +38,19 @@ const sent = (r: FixtureRequest) => realmSends.push({ method: r.method, path: r.
  *  `then`, get that answer and do not land (a hiccup, then a refused try). */
 const write = (o: Write | undefined, apply: (r: FixtureRequest) => void) => (r: FixtureRequest): FixtureAnswer => {
   sent(r);
+  // The API's precondition: a realm-set write naming the set it was built on is refused, and nothing is saved, when
+  // the stored set is not that one (order ignored). `movedBeforePut`: someone changes the set right before it is judged.
+  const expected = (r.body as { expected_realm_ids?: unknown } | null)?.expected_realm_ids;
+  if (apply === putRealms && world.unreadable.has(cidOf(r))) {
+    if (Array.isArray(expected)) return answers.refused(409, 'REALM_IDS_UNREADABLE');
+    world.unreadable.delete(cidOf(r));
+  }
+  if (apply === putRealms && Array.isArray(expected)) {
+    const moved = world.movedBeforePut[cidOf(r)];
+    if (moved) { world.realms[cidOf(r)] = moved; delete world.movedBeforePut[cidOf(r)]; }
+    const stored = world.realms[cidOf(r)] ?? [];
+    if (new Set(stored).size !== new Set(expected).size || stored.some((x) => !expected.includes(x))) return answers.refused(412, 'REALM_IDS_CHANGED');
+  }
   const later = o?.once === true && r.n > 1;
   if (later && o.then) return o.then;
   const odd = o && !later;

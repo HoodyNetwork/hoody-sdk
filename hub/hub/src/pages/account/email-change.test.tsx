@@ -8,6 +8,7 @@ import { emailErrorKey, emailProblem } from './logic';
 import { checkTarget } from './parts/EmailSheet';
 import { locks } from './parts/locks';
 import page from './page';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 beforeEach(() => {
@@ -73,19 +74,47 @@ describe('email change: rules before sending', () => {
 
   it('only a profile waiting on the asked address proves a start; only nothing waiting proves a cancel', () => {
     const p = (pendingEmail: string | null) => [[{ ...profileOf({ id: 'u', email: 'a@b.co' }), pendingEmail }]];
-    expect(emailStartProves({ email: 'n@b.co' }, p('N@b.co'))).toBe('applied');
-    expect(emailStartProves({ email: 'n@b.co' }, p('other@b.co'))).toBeUndefined();
-    expect(emailStartProves({ email: 'n@b.co' }, p(null))).toBeUndefined();
-    expect(emailStartProves({ email: 'n@b.co' }, [])).toBeUndefined();
-    expect(emailCancelProves(undefined, p(null))).toBe('applied');
-    expect(emailCancelProves(undefined, p('n@b.co'))).toBeUndefined();
-    expect(emailCancelProves(undefined, [])).toBeUndefined();
+    const press = { from: 'a@b.co', waiting: null, until: null };
+    expect(emailStartProves({ email: 'n@b.co', press }, p('N@b.co'))).toBe('applied');
+    expect(emailStartProves({ email: 'n@b.co', press }, p('other@b.co'))).toBeUndefined();
+    expect(emailStartProves({ email: 'n@b.co', press }, p(null))).toBeUndefined();
+    expect(emailStartProves({ email: 'n@b.co', press }, [])).toBeUndefined();
+    expect(emailCancelProves({ from: 'a@b.co' }, p(null))).toBe('applied');
+    expect(emailCancelProves({ from: 'a@b.co' }, p('n@b.co'))).toBeUndefined();
+    expect(emailCancelProves({ from: 'a@b.co' }, [])).toBeUndefined();
   });
 
   it('a profile that left the email change fields out (the API could not read them) proves no cancel and no start', () => {
     const omitted = [[profileOf({ id: 'u', email: 'a@b.co' })]];
-    expect(emailCancelProves(undefined, omitted)).toBeUndefined();
-    expect(emailStartProves({ email: 'n@b.co' }, omitted)).toBeUndefined();
+    expect(emailCancelProves({ from: 'a@b.co' }, omitted)).toBeUndefined();
+    expect(emailStartProves({ email: 'n@b.co', press: { from: 'a@b.co', waiting: null, until: null } }, omitted)).toBeUndefined();
+  });
+
+  it('a proof binds to the send: a state there before it, or made by another event, proves nothing', () => {
+    const at = (x: Record<string, unknown>) => [[profileOf({ id: 'u', email: 'a@b.co', email_verified: true, pending_email: null, pending_email_expires_at: null, ...x })]];
+    // The asked address was already waiting at the press with this expiry: the same read proves nothing; a new link
+    // (the expiry moved) does.
+    const again = { email: 'n@b.co', press: { from: 'a@b.co', waiting: 'n@b.co', until: '2026-11-12T00:00:00Z' } };
+    expect(emailStartProves(again, at({ pending_email: 'n@b.co', pending_email_expires_at: '2026-11-12T00:00:00Z' }))).toBeUndefined();
+    expect(emailStartProves(again, at({ pending_email: 'n@b.co' }))).toBeUndefined();
+    expect(emailStartProves(again, at({ pending_email: 'n@b.co', pending_email_expires_at: '2026-11-13T00:00:00Z' }))).toBe('applied');
+    // Confirmed: only an address the change was not asked from.
+    expect(emailStartProves({ email: 'a@b.co', press: { from: 'a@b.co', waiting: null, until: null } }, at({}))).toBeUndefined();
+    expect(emailStartProves({ email: 'n@b.co', press: { from: 'a@b.co', waiting: null, until: null } }, at({ email: 'n@b.co' }))).toBe('applied');
+    // A press that did not know what was waiting (the read left the fields out): a waiting link may have been there
+    // already, so only a confirm proves the send.
+    const unknown = { from: 'a@b.co' };
+    expect(emailStartProves({ email: 'n@b.co', press: unknown }, at({ pending_email: 'n@b.co', pending_email_expires_at: '2026-11-13T00:00:00Z' }))).toBeUndefined();
+    expect(emailStartProves({ email: 'n@b.co', press: unknown }, at({ email: 'n@b.co' }))).toBe('applied');
+    // Known waiting address, unknown expiry: the same address waiting proves nothing; another one waiting before does.
+    expect(emailStartProves({ email: 'n@b.co', press: { from: 'a@b.co', waiting: 'n@b.co' } }, at({ pending_email: 'n@b.co', pending_email_expires_at: '2026-11-13T00:00:00Z' }))).toBeUndefined();
+    expect(emailStartProves({ email: 'n@b.co', press: { from: 'a@b.co', waiting: 'x@b.co' } }, at({ pending_email: 'n@b.co', pending_email_expires_at: '2026-11-13T00:00:00Z' }))).toBe('applied');
+    // A hold without the press (an older build's) proves nothing.
+    expect(emailStartProves({ email: 'n@b.co' }, at({ pending_email: 'n@b.co', pending_email_expires_at: '2026-11-13T00:00:00Z' }))).toBeUndefined();
+    // A cancel whose answer was lost while the confirm link was opened: nothing waits, but the address changed.
+    expect(emailCancelProves({ from: 'a@b.co' }, at({ email: 'n@b.co' }))).toBeUndefined();
+    expect(emailCancelProves({ from: 'a@b.co' }, at({}))).toBe('applied');
+    expect(emailCancelProves(undefined, at({}))).toBeUndefined();
   });
 
   it('reads the waiting change and the undo period from the profile answer', () => {
@@ -110,6 +139,16 @@ describe('email change drawer', () => {
     expect(router.state.location.search).toMatchObject({ sheet: 'email' });
     expect(within(dialog).getByLabelText(strings['e.new'])).toHaveValue('');
     expect(within(dialog).queryByLabelText(/code/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the form available when the profile omits the password flag', async () => {
+    await renderPage(page, { state: 'profile-older', path: '/account?sheet=email' });
+    const d = within(await openDialog());
+    await d.findByText(fixtureWorld.account.email);
+    expect(d.getByLabelText(strings['e.new'])).toBeEnabled();
+    expect(d.getByLabelText(strings['e.password'])).toBeEnabled();
+    expect(d.getByRole('button', { name: strings['e.send'] })).toBeEnabled();
+    expect(d.queryByText(strings['e.noPasswordTitle'])).toBeNull();
   });
 
   it('refuses missing fields under each field and sends nothing', async () => {
@@ -140,7 +179,7 @@ describe('email change drawer', () => {
     await waitFor(() => expect(router.state.location.search).not.toMatchObject({ sheet: 'email' }));
   });
 
-  it('an unknown outcome locks the drawer to Check again and keeps no password (C9: never sent twice)', async () => {
+  it('an unknown outcome locks the drawer to Check again and keeps no password (never sent twice)', async () => {
     await renderPage(page, { state: 'email-pending', path: '/account?sheet=email' });
     const dialog = await openDialog();
     await fill(dialog, { email: 'ada.new@example.com', password: 'secret-pw' });
@@ -151,13 +190,16 @@ describe('email change drawer', () => {
     expect(within(dialog).getByLabelText(strings['e.password'])).toHaveValue('');
   });
 
-  it('Check again proves the send only when the profile waits on the asked address', async () => {
+  it('Check again never reports a link that was already waiting on the asked address at the press as this send', async () => {
+    // The profile waits on the asked address with the same link before and after the send: nothing shows it was sent
+    // (the positive case, a new link after the send, is in email-bound-check.test.tsx).
     await renderPage(page, { state: 'email-pending-mine', path: '/account?sheet=email' });
     const dialog = await openDialog();
     await fill(dialog, { email: 'Ada.New@example.com', password: 'pw' });
     await send(dialog);
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['check.again'] }));
-    expect(await screen.findByText(interpolate(strings['e.sent'], { email: 'ada.new@example.com' }))).toBeInTheDocument();
+    expect(await within(dialog).findByText(new RegExp(esc(strings['check.unknown'].slice(0, 30))))).toBeInTheDocument();
+    expect(screen.queryByText(interpolate(strings['e.sent'], { email: 'ada.new@example.com' }))).not.toBeInTheDocument();
   });
 
   it('Check again never reports another device\'s waiting address as this send', async () => {
@@ -186,14 +228,28 @@ describe('email change drawer', () => {
   });
 
 
-  it('a password typed before another tab\'s send locked the drawer is wiped, and Start over leaves it empty', async () => {
+  it('a password typed before another tab\'s send locked the drawer is wiped, and stays empty when the drawer unlocks', async () => {
     await renderPage(page, { state: 'email-pending', path: '/account?sheet=email' });
     const dialog = await openDialog();
     await fill(dialog, { email: 'ada.new@example.com', password: 'typed-before' });
     holdOp('email');
     await waitFor(() => expect(within(dialog).getByLabelText(strings['e.password'])).toHaveValue(''));
+    // The lock is another mount's, with no press this drawer can judge by and no hold left in core: Check again lets it
+    // go without saying anything was sent.
     await userEvent.click(within(dialog).getByRole('button', { name: strings['check.again'] }));
+    await waitFor(() => expect(within(dialog).getByLabelText(strings['e.password'])).not.toBeDisabled());
+    expect(within(dialog).getByLabelText(strings['e.password'])).toHaveValue('');
+    expect(screen.queryByText(interpolate(strings['e.sent'], { email: 'ada.new@example.com' }))).not.toBeInTheDocument();
+  });
+
+  it('a send of this drawer\'s own that stays unknown: Start over leaves the password empty', async () => {
+    await renderPage(page, { state: 'email-pending', path: '/account?sheet=email' });
+    const dialog = await openDialog();
+    await fill(dialog, { email: 'ada.new@example.com', password: 'secret-pw' });
+    await send(dialog);
+    await userEvent.click(await within(dialog).findByRole('button', { name: strings['check.again'] }));
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['check.startOver'] }));
+    await userEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
     await waitFor(() => expect(within(dialog).getByLabelText(strings['e.password'])).not.toBeDisabled());
     expect(within(dialog).getByLabelText(strings['e.password'])).toHaveValue('');
   });
@@ -284,14 +340,16 @@ describe('a waiting or recent email change on the profile', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: strings['e.change'] })).not.toBeDisabled());
   });
 
-  it('a cancel whose outcome is unknown keeps its row even when the profile shows nothing waiting, and Check again settles it', async () => {
+  it('a cancel whose outcome is unknown keeps its row even when the profile shows nothing waiting; with no press to judge by, Check again lets the row go without saying it was cancelled', async () => {
     await renderPage(page);
     await screen.findByRole('button', { name: strings['e.change'] }, { timeout: 8000 });
+    // Another mount's cancel: this tab never pressed it, so it does not know the address it was pressed under.
     holdOp('emailCancel');
     expect(await screen.findByText(strings['e.cancelUnknown'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['check.again'] }));
-    expect(await screen.findByText(strings['e.cancelled'])).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(strings['e.cancelUnknown'])).not.toBeInTheDocument());
+    expect(locks.snapshot().get('emailCancel')).toBeUndefined();
+    expect(screen.queryByText(strings['e.cancelled'])).not.toBeInTheDocument();
   });
 
   it('an inconclusive cancel check offers a warned Start over, after which Cancel can be pressed again', async () => {
@@ -300,6 +358,10 @@ describe('a waiting or recent email change on the profile', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['check.again'] }));
     expect(await screen.findByText(new RegExp(esc(strings['check.dismissWarn'].slice(0, 30))))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['check.startOver'] }));
+    // The warned question: nothing is freed until it is confirmed.
+    const ask = await screen.findByRole('alertdialog');
+    expect(screen.queryByRole('button', { name: strings['e.cancel'] })).toBeNull();
+    await userEvent.click(within(ask).getByRole('button', { name: strings['check.startOver'] }));
     expect(await screen.findByRole('button', { name: strings['e.cancel'] })).toBeInTheDocument();
   });
 

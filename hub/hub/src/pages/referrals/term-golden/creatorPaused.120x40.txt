@@ -11,24 +11,23 @@ On atlas ▾             │  │                                               
  Programs              │  │ Main code                                                                                │█
  Schedules             │  │ k7m2q9xa  Main                                                                           │█
  Scripts               │  │                                                                                          │█
- Logs                  │  │                                                                                          │█
- Tunnels               │  │ Your own codes                                                                           │█
- Notes                 │  │ maya-builds  Your own                                                                    │█
- AI                    │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │  │ Your own codes                                                                           │█
+ Tunnels               │  │ maya-builds  Your own                                                                    │█
+ Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ AI                    │                                                                                              █
  VMs                   │                                                                                              █
-                       │                                                                                              █
-Account                │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Plans & Billing       │  │ Referral credit                                                              [Withdraw…] │█
-▌Referrals             │  │ Available                                                                                │█
- Keys and tokens       │  │ $12.40                                                                                   │█
- API                   │  │ Spent first on servers.                                                                  │█
- Notifications      26 │  │ On hold                                                                            $8.00 │█
- Account               │  │   Next credit due 3 Dec                                                                  │█
-                       │  │   Processing or a review can make it arrive later; refunds can reduce or reverse credit. │█
- + Rent servers        │  │   Why credit is held                                                                     │▀
- Guide                 │  │ Reversed                                                                           $0.00 │
- Support               │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+Account                │  │ Referral credit                                                              [Withdraw…] │█
+ Plans & Billing       │  │ Available                                                                                │█
+▌Referrals             │  │ $12.40                                                                                   │█
+ Keys and tokens       │  │ Spent first on servers.                                                                  │█
+ API                   │  │ On hold                                                                            $8.00 │█
+ Notifications      26 │  │   Next credit due Dec 3                                                                  │█
+ Account               │  │   Processing or a review can make it arrive later; refunds can reduce or reverse credit. │█
+                       │  │   Why credit is held                                                                     │█
+ + Rent servers        │  │ Reversed                                                                           $0.00 │█
+ Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Support               │
                        │
                        │   Level
                        │   Creator · 7.5%
@@ -37,4 +36,5 @@ Account                │  ┌────────────────�
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ People you invited                                                                       │
                        │  │ One or two people show as "Fewer than 3"; from 3 the exact number shows. Never who.      │
+                       │  │ Signed up                 Paying                       Active                            │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

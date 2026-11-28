@@ -1,10 +1,10 @@
 /**
  * HubLogsExport (export.ts): the browser port of the agent's logexport
  * writer and the record mapping.
- *   - Byte equality with the Go-generated goldens the agent tree carries
+ *   - Byte equality with Go-generated goldens
  *     (hub-export-{vectors.json,golden.jsonl,golden.txt}): the
  *     vectors go through the Hub writer, scrub included, and must come out as Go wrote them.
- *     A missing golden FAILS, it never skips; HOODY_AGENT_TREE points at another agent tree.
+ *     Where the golden files are present, a missing golden FAILS, it never skips.
  *   - Bounds (8,000 rows / 8 MiB, end line always written), scrub whole then cut, the source
  *     mappers, the program-output file and the agent-export end-line check.
  *   - The AI helper's export through a bounded download (injected here; core's in the page):
@@ -12,14 +12,15 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it as test } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import * as X from './export';
 import { predicate } from './rules';
 import { HubLogsScrub as S } from './scrub';
 
-// Outside the monorepo there are no goldens to compare with: the golden group is skipped. Inside it a missing file fails.
-const AGENT = monorepoPath(process.env.HOODY_AGENT_TREE, 'hoody-kit', 'hoody-agent');
-const golden = (name: string): string => (AGENT === null ? '' : AGENT + '/internal/logexport/testdata/' + name);
+// Without the golden files there is nothing to compare with: the golden group is skipped. Where they are present a missing file fails.
+const AGENT = siblingPath(process.env.HUB_AGENT_SRC, 'agent');
+const GOLDENS = AGENT === null ? null : siblingPath(process.env.HUB_AGENT_SRC, 'agent', 'log-export-goldens');
+const golden = (name: string): string => (GOLDENS === null ? '' : GOLDENS + '/' + name);
 const FILES = { vectors: golden('hub-export-vectors.json'), jsonl: golden('hub-export-golden.jsonl'), txt: golden('hub-export-golden.txt') };
 const byteLength = (s: string): number => new TextEncoder().encode(s).length;
 

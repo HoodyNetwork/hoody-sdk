@@ -204,7 +204,7 @@ test('Notifications: a failed Mark all read wraps inside the header at 390', asy
 });
 
 for (const width of [390, 1440]) {
-  test(`Notifications: an unknown Mark all read stays visible and whole in the header at ${width} (C9 unchanged)`, async ({ page }) => {
+  test(`Notifications: an unknown Mark all read stays visible and whole in the header at ${width} (unknown outcome unchanged)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await gotoHub(page, '/notifications', { state: 'ack-lost' });
     await page.getByRole('button', { name: 'Mark all read' }).click();
@@ -228,7 +228,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-// Add AI credit left Spending (AI credit is not on sale yet: pages/ai/parts/Spending.tsx, Allowance.test.tsx), so the
+// Add AI credit left Spending, so the
 // controls line holds the period alone; the credit note keeps its own line under it and the period its whole labels.
 for (const width of [360, 390, 1440]) {
   test(`AI Spending: the credit note has its own line under the controls, and the period keeps whole labels at ${width}`, async ({ page }) => {

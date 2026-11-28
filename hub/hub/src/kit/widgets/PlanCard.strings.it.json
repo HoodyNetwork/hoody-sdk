@@ -1,0 +1,7 @@
+{
+  "planCard.more_one": "Mostra {{count}} dettaglio",
+  "planCard.more_many": "Mostra tutti i {{count}} dettagli",
+  "planCard.more_other": "Mostra tutti i {{count}} dettagli",
+  "planCard.fullSuffix": ", al limite",
+  "planCard.was": "Prezzo abituale"
+}

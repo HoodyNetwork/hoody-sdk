@@ -1,0 +1,8 @@
+{
+  "term.reason": "Das Board zeigt laufende Programme und Webseiten nebeneinander in eingebetteten Browseransichten. Ein Terminal kann diese Ansichten nicht darstellen.",
+  "term.what": "Board",
+  "term.local": "Deine Boards sind jeweils in dem Webbrowser gespeichert, in dem du sie erstellt hast. Dieses Terminal kann deshalb keine davon anzeigen.",
+  "term.view.reason": "Dieses Programm läuft auf dem Web-Board in einer eingebetteten Browseransicht. Ein Terminal kann diese Ansicht nicht darstellen.",
+  "term.view.what": "Programm",
+  "term.view.title": "{{name}} auf {{computer}}"
+}

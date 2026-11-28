@@ -1,0 +1,9 @@
+{
+  "dt.date": "日付",
+  "dt.time": "時刻",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "2026-10-23のように日付を入力してください。",
+  "dt.timeInvalid": "09:30のように24時間表記で入力してください。",
+  "dt.timeSkipped": "その日にこの時刻は存在しません。時計がこの時刻を飛ばすためです。別の時刻を選んでください。"
+}

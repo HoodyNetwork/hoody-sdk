@@ -124,6 +124,22 @@ describe('homepageOf', () => {
     expect(homepageOf(p('not a url'))).toBeNull();
     expect(homepageOf(p(null))).toBeNull();
   });
+
+  it('readLibrary keeps a homepage only as a plain https address: an http, credential or port one is none, the program stays', () => {
+    const row = firstRow();
+    const read = (homepage: string | null) => readLibrary({ categories: RAW.categories, programs: [{ ...row, homepage }] }).programs[0]?.homepage;
+    expect(read('http://www.langflow.org')).toBeNull();
+    expect(read('https://me:pw@x.example')).toBeNull();
+    expect(read('https://x.example:8443/')).toBeNull();
+    expect(read('javascript:alert(1)')).toBeNull();
+    expect(read('https://www.langflow.org')).toBe('https://www.langflow.org/');
+    expect(read(null)).toBeNull();
+  });
+
+  it('every bundled program reaches the views with no homepage or a plain https one', () => {
+    for (const x of lib.programs) if (x.homepage !== null) expect(homepageOf(x)).toBe(x.homepage);
+    expect(lib.programs.find((x) => x.id === 'langflow')?.homepage).toBe('https://www.langflow.org/');
+  });
 });
 
 describe('searchLibrary', () => {

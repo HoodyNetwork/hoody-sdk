@@ -15,9 +15,9 @@ import { expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, inputHeld, testRender, type TestTerm } from './testing';
 import { FocusRoot } from './focus';
-import { FieldInput, type FieldInputProps } from './FieldInput';
+import { FieldInput, type FieldHandle, type FieldInputProps } from './FieldInput';
 import { SecretInput } from './SecretInput';
-import { apply, cellWidth, edit, insert, wordJump } from './Caret';
+import { apply, cellWidth, clampEdit, edit, engineOffsetOf, insert, unitsOf, wordJump } from './Caret';
 
 function Host(props: Partial<FieldInputProps> & { seen?: string[]; submitted?: string[]; filter?: (v: string) => string; initial?: string }) {
   const [v, set] = useState(props.initial ?? '');
@@ -109,6 +109,73 @@ test('multiline: Enter is a new line', async () => {
   await t.settle();
   expect(seen.at(-1)).toBe('a\nb');
   t.renderer.destroy();
+});
+
+test('multiline at its maxLength: typing and pasting past it leave neither the value nor the screen over the limit', async () => {
+  const seen: string[] = [];
+  const t = await drawTest(<Host lines={3} maxLength={5} initial="abcde" seen={seen} />, { width: 40, height: 5 });
+  t.mockInput.pressKey('END');
+  await t.mockInput.typeText('XYZ');
+  let f = await t.settle();
+  expect(f).toContain('abcde');
+  expect(f).not.toContain('X');
+  // The caret stayed at the end: a paste there is cut away too, and typing after a Home lands at the start.
+  await t.mockInput.pasteBracketedText('PASTED');
+  f = await t.settle();
+  expect(f).toContain('abcde');
+  expect(f).not.toContain('P');
+  expect(seen.every((v) => v.length <= 5)).toBe(true);
+  t.renderer.destroy();
+});
+
+test('multiline at its maxLength: typing at the start of a full field keeps its text whole', async () => {
+  const seen: string[] = [];
+  const t = await drawTest(<Host lines={3} maxLength={5} initial="abcde" seen={seen} />, { width: 40, height: 5 });
+  t.mockInput.pressKey('HOME');
+  await t.mockInput.typeText('X');
+  const f = await t.settle();
+  expect(f).toContain('abcde');
+  expect(f).not.toContain('X');
+  expect(seen.every((v) => v === 'abcde' || v.length <= 5)).toBe(true);
+  expect(seen).not.toContain('Xabcd');
+  t.renderer.destroy();
+});
+
+test('multiline at its maxLength: a paste repeating the text beside it keeps the old text whole', async () => {
+  const seen: string[] = [];
+  const t = await drawTest(<Host lines={3} maxLength={4} initial="abc" seen={seen} />, { width: 40, height: 5 });
+  t.mockInput.pressKey('HOME');
+  await t.mockInput.pasteBracketedText('aX');
+  const f = await t.settle();
+  expect(f).toContain('aabc');
+  expect(seen.at(-1)).toBe('aabc');
+  t.renderer.destroy();
+});
+
+test('clampEdit: only the insert is cut, to whole graphemes, never half a surrogate pair', () => {
+  expect(clampEdit('abcde', 'Xabcde', 5)).toEqual({ text: 'abcde', caret: 0 });
+  expect(clampEdit('abc', 'abXYZc', 5)).toEqual({ text: 'abXYc', caret: 4 });
+  // One unit left before an emoji (two units): the emoji does not fit and is dropped whole.
+  expect(clampEdit('abcd', 'abcd😀', 5)).toEqual({ text: 'abcd', caret: 4 });
+  expect(clampEdit('abc', 'ab😀😀c', 5)).toEqual({ text: 'ab😀c', caret: 4 });
+  expect(clampEdit('ab', 'ab', 5)).toEqual({ text: 'ab', caret: -1 });
+  // A paste that repeats the text beside it: the caret after it places the insert, and only the insert is cut.
+  expect(clampEdit('ab', 'aXab', 3, 2)).toEqual({ text: 'aab', caret: 1 });
+  expect(clampEdit('abc', 'aXabc', 4, 2)).toEqual({ text: 'aabc', caret: 1 });
+  // A caret that does not fit the texts falls back to the common prefix and suffix.
+  expect(clampEdit('abc', 'abXYZc', 5, 99)).toEqual({ text: 'abXYc', caret: 4 });
+  for (const r of [clampEdit('abcd', 'abcd😀', 5), clampEdit('a', 'a😀😀😀', 4)]) expect(/[\ud800-\udbff](?![\udc00-\udfff])/.test(r.text)).toBe(false);
+});
+
+test('caret conversion follows the editor\'s own measure: a tab runs to its stop', () => {
+  // A stand-in for EditBuffer.measureText with tab stops every 4 cells.
+  const measure = (s: string): number => { let c = 0; for (const ch of s) c = ch === '\t' ? (Math.floor(c / 4) + 1) * 4 : c + cellWidth(ch); return c; };
+  const text = 'a\t中b';
+  expect(engineOffsetOf(text, 2, measure)).toBe(4);
+  expect(engineOffsetOf(text, 3, measure)).toBe(6);
+  expect(unitsOf(text, 4, measure)).toBe(2);
+  expect(unitsOf(text, 6, measure)).toBe(3);
+  expect(unitsOf(text, 5, measure)).toBe(2);
 });
 
 test('Caret: graphemes, words, maxLength, cells', () => {
@@ -296,3 +363,17 @@ test('masked: an empty value the field sent itself keeps undo', async () => {
   expect(seen.at(-1)).toBe('');
   t.renderer.destroy();
 }, 30_000);
+
+test('setCaret takes UTF-16 units after an emoji or a wide character, on one line and in an area', async () => {
+  for (const lines of [undefined, 3]) {
+    let h: FieldHandle | null = null;
+    const seen: string[] = [];
+    const t = await drawTest(<Host lines={lines} initial="😀中ab" seen={seen} handle={(x: FieldHandle | null) => { h = x; }} />, { width: 40, height: 5 });
+    await t.settle();
+    h!.setCaret!('😀中a'.length);
+    await t.mockInput.typeText('x');
+    await t.settle();
+    expect(seen.at(-1), `lines ${lines}`).toBe('😀中axb');
+    t.renderer.destroy();
+  }
+});

@@ -52,13 +52,13 @@ export interface StartOpts {
 export type OwOutcome =
   | { kind: 'listed'; key: string; done: Promise<void> }
   /** `kept` (held, running): found only after this press claimed, and that claim could not be cleared; or (held) the
-   *  hold that refused the claim is a start an earlier cleanup could not clear (C9). */
+   *  hold that refused the claim is a start an earlier cleanup could not clear. */
   | { kind: 'held'; key?: string; words: Words; kept?: true }
   | { kind: 'running'; key: string; words: Words; kept?: true }
   | { kind: 'ask'; key: string; words: Words }
   | { kind: 'refused'; words: Words }
   /** The account, realm or computer changed while it was being prepared: nothing was sent. `kept`: what it had
-   *  claimed could not be cleared, so that start stays reserved (C9: said, never hidden). */
+   *  claimed could not be cleared, so that start stays reserved (said, never hidden). */
   | { kind: 'dropped'; kept?: boolean };
 type Listed = Extract<OwOutcome, { kind: 'listed' }>;
 export type Prepared = { ok: true; go: () => Listed; unsent: Ledger['unsent'] } | { ok: false; out: Exclude<OwOutcome, Listed> };
@@ -146,7 +146,7 @@ export async function prepareLaunch(env: OwEnv, plan: ScriptPlan, o: StartOpts):
   if (!c.ok) {
     if (c.code === 'HELD') {
       const key = same[0]?.key;
-      // Held by a start whose unsent cleanup this tab saw fail: the row says it is kept (C9).
+      // Held by a start whose unsent cleanup this tab saw fail: the row says it is kept.
       return { ok: false, out: { kind: 'held', ...(key ? { key } : {}), words: words('r.held'), ...keptNow() } };
     }
     return no(c.code === 'FULL' ? 'r.full' : c.code === 'NO_ACCOUNT' ? 'r.noAccount' : c.code === 'TOO_LARGE' ? 'r.tooLarge' : 'w.notDurable');

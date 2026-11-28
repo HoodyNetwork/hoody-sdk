@@ -114,3 +114,31 @@ test('locked: no typing, no press; a read landing after a lock began is dropped'
   expect(got).toEqual(['1']);
   t.renderer.destroy();
 });
+
+// A read that answers after the field unmounted never reaches the parent.
+let setShown: (b: boolean) => void = () => {};
+function Gone({ read, onChange }: { read: () => Promise<IpDetails | null>; onChange: () => void }) {
+  const [on, setOn] = useState(true);
+  setShown = setOn;
+  return <FocusRoot>{on ? <IpAllowlistField label="Allowed IPs" value="" onChange={onChange} readIp={read} /> : null}</FocusRoot>;
+}
+
+test('a read that answers after the field unmounted does not call the parent', async () => {
+  let answer: (d: IpDetails | null) => void = () => {};
+  let reads = 0;
+  const read = () => { reads++; return new Promise<IpDetails | null>((r) => { answer = r; }); };
+  let calls = 0;
+  const t = await drawTest(<Gone read={read} onChange={() => { calls++; }} />, W);
+  t.mockInput.pressTab();
+  t.mockInput.pressTab();
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(reads).toBe(1);
+  setShown(false);
+  await t.settle();
+  answer(v4('203.0.113.9'));
+  await new Promise((r) => setTimeout(r, 10));
+  await t.settle();
+  expect(calls).toBe(0);
+  t.renderer.destroy();
+});

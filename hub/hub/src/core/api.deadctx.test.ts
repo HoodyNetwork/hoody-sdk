@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 const outcome = (p: Promise<unknown>): Promise<HubError> => p.then(() => ({}) as HubError, (e: HubError) => e);
 
-describe('d1: a definite 4xx after the context died is pending, never stale', () => {
+describe('a definite 4xx after the context died is pending, never stale', () => {
   for (const [status, code] of [
     [400, 'BAD_REQUEST'], [403, 'FORBIDDEN'], [404, 'NOT_FOUND'], [409, 'CONFLICT'],
     [410, 'GONE'], [422, 'VALIDATION_ERROR'], [429, 'RATE_LIMITED'], [499, 'CLIENT_CLOSED'],
@@ -53,7 +53,7 @@ describe('d1: a definite 4xx after the context died is pending, never stale', ()
   });
 });
 
-describe('d2: answers that leave the outcome open stay pending after the context died', () => {
+describe('answers that leave the outcome open stay pending after the context died', () => {
   for (const [what, reply] of [
     ['409 in_progress', { status: 409, body: { error: 'in_progress' } }],
     ['409 IDEMPOTENCY_REQUEST_IN_PROGRESS', { status: 409, body: { error: 'IDEMPOTENCY_REQUEST_IN_PROGRESS' } }],
@@ -89,7 +89,7 @@ describe('d2: answers that leave the outcome open stay pending after the context
   });
 });
 
-describe('d3: while the context lives nothing changes', () => {
+describe('while the context lives nothing changes', () => {
   it('d3 a 404 is failed, a 409 RUN_BUSY listed in unknownCodes is pending', async () => {
     boot({ realm: R1 });
     onFetch(() => ({ status: 404, body: { error: 'NOT_FOUND' } }));

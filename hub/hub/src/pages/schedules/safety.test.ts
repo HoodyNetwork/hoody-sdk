@@ -1,4 +1,4 @@
-// Vitest: the schedules page's safety rules (C9 proof, reveal wipe, editable targets).
+// Vitest: the schedules page's safety rules (unknown-outcome proof, reveal wipe, editable targets).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import defaultFixtures from './fixtures';
@@ -21,7 +21,10 @@ async function allowAgain(): Promise<void> {
 
 const settleAct = vi.fn();
 const settleSave = vi.fn();
-vi.mock('./data', async (orig) => ({ ...(await orig<typeof Data>()), settleAct: (a: unknown) => settleAct(a), settleSave: (a: unknown) => settleSave(a) }));
+// The person's warned releases, apart from the proof's settles: they name the hold the note was shown for.
+const dismissAct = vi.fn(async (_a: unknown, _hold?: string) => true);
+const dismissSave = vi.fn(async (_a: unknown, _hold?: string) => true);
+vi.mock('./data', async (orig) => ({ ...(await orig<typeof Data>()), settleAct: (a: unknown) => settleAct(a), settleSave: (a: unknown) => settleSave(a), dismissAct: (a: unknown, h?: string) => dismissAct(a, h), dismissSave: (a: unknown, h?: string) => dismissSave(a, h) }));
 
 const heldOp = (suffix: string) => [...opsStore.snapshot()].find(([k]) => k.endsWith(`\u0001${suffix}`))?.[1];
 const raw = (defaultFixtures.states.many.schedules as { data: RawSchedules }).data;
@@ -33,6 +36,8 @@ beforeEach(() => {
   opsStore.reset();
   settleAct.mockClear();
   settleSave.mockClear();
+  dismissAct.mockClear();
+  dismissSave.mockClear();
 });
 
 describe('proofOf: only an ok, complete read proves anything', () => {
@@ -100,9 +105,12 @@ describe('schedules page: safety rules', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: /^Stop tracking…?$/ }))[0] as HTMLElement);
     // The kit asks first on a pending banner: nothing is released until "Stop tracking".
     expect(settleAct).not.toHaveBeenCalled();
+    const shown = heldOp('cron:user/a3');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Stop tracking( anyway)?$/ }));
-    expect(settleAct).toHaveBeenCalledTimes(1);
-    expect(heldOp('cron:user/a3')).toBeUndefined();
+    // Only the warned release of the hold the note was shown for (none recorded: nothing is let go), never a proof's settle.
+    await waitFor(() => expect(heldOp('cron:user/a3')).toBeUndefined());
+    expect(settleAct).not.toHaveBeenCalled();
+    expect(dismissAct.mock.calls.map((c) => c[1])).toEqual(shown?.hold !== undefined ? [shown.hold] : []);
   });
 
   it('a held edit that Check again cannot prove stays held, says so, and allows another try only on request', async () => {
@@ -114,7 +122,8 @@ describe('schedules page: safety rules', () => {
     expect(await screen.findByText(strings['ed.stuck'])).toBeInTheDocument();
     expect(settleSave).not.toHaveBeenCalled();
     await allowAgain();
-    expect(settleSave).toHaveBeenCalledTimes(1);
+    expect(settleSave).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText(strings['ed.stuck'])).toBeNull());
   });
 });
 
@@ -199,7 +208,10 @@ describe('editProven: every field that was sent must read back', () => {
   it('a command-only edit needs the revision to move; the same schedule and name prove nothing', () => {
     const cmdOnly = { ...sent, name: nameOf(before), command: 'echo new' };
     expect(editProven(cmdOnly, before)).toBe(false);
-    expect(editProven(cmdOnly, entry({}, 'r2'))).toBe(true);
+    // The moved revision proves it only with the sent command reading back (another edit can move it too).
+    expect(editProven(cmdOnly, entry({}, 'r2'), 'echo new')).toBe(true);
+    expect(editProven(cmdOnly, entry({}, 'r2'), 'echo other')).toBe(false);
+    expect(editProven(cmdOnly, entry({}, 'r2'))).toBe(false);
   });
   it('without a revision, a typed command cannot be proven at all', () => {
     const bare = { ...before, ref: { ...before.ref, revision: null } } as SchedRow;

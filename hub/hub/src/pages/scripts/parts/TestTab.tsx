@@ -3,9 +3,9 @@
 import { hostEnv } from '@core';
 import { Button, CodeBlock, ConfirmDialog, EmptyState, Facts, ItemList, NotifyHint, Panel, Select, Stack, Spinner, StatusPill, TextField, cx, formatBytes, notifyAlert, showToast, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
-import { dismissRun, useRunTest, useTests, useTestsDelete, useTestsPut } from '../data';
+import { useRunTest, useTests, useTestsDelete, useTestsPut, type RunHeld } from '../data';
 import { links } from '../links';
-import { folderOf, looksJson, methodSuggest, newOpId, probeRoute } from '../logic';
+import { folderOf, looksJson, methodSuggest, newOpId, probeRoute, savedBody, savedBodyKind, typedBodyKind, type BodyKind } from '../logic';
 import { scrubDisplay } from '../secrets';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, TestCase } from '../types';
@@ -33,6 +33,10 @@ function scrubAnswer(d: RunAnswer, known: readonly string[]): RunAnswer {
  *  Its answer may repeat that value anywhere, so the answer's content type, headers and body stay out of the page until
  *  the person shows them. A fragment (#…) is never sent, so it does not count. */
 const sentTypedValue = (m: 'GET' | 'POST', r: string, b: string): boolean => (m === 'POST' && b !== '') || r.includes('?');
+/** A body as a saved test keeps it: the kind it is sent as, so a run of the saved test sends what this request sent. */
+const savedOf = (text: string, as: BodyKind): NonNullable<TestCase['body']> => (as === 'json' ? { type: 'json', value: JSON.parse(text) as unknown } : { type: 'text', value: text });
+/** The request the banner shows, and the core hold it shows (by token). */
+type Shown = { m: 'GET' | 'POST'; r: string; b: string | null; as?: BodyKind; hold?: string };
 
 export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void }) {
   const t = useStrings(strings);
@@ -56,7 +60,11 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   }, [focusSend]);
   const tests = useTests(item.id, !!comp.caps?.tests);
   const exec = folderOf(item.path);
-  const run = useRunTest(comp.id, exec);
+  const [method, setMethod] = useState<'GET' | 'POST'>(() => methodSuggest(''));
+  const [route, setRoute] = useState(() => probeRoute(item.path) ?? item.route);
+  // Only this script's held request shows here (another script's, on the same computer and folder, never does); one an
+  // older build recorded with no script shows for the request the form is about to send, which it refuses.
+  const run = useRunTest(comp.id, exec, { path: item.path, route: probeRoute(item.path) ?? item.route }, { method, route });
   const put = useTestsPut();
   const del = useTestsDelete();
   const opSaved = useOpCheck();
@@ -67,39 +75,71 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   // Removing the last saved case removes the saved set (tests/delete); every other save is a put. Both are this script's saved tests.
   const delH = forScript(del, ofPath(item.path, comp.id));
   const saving = useChange(place, putH, delH);
-  const [method, setMethod] = useState<'GET' | 'POST'>(() => methodSuggest(''));
-  const [route, setRoute] = useState(() => probeRoute(item.path) ?? item.route);
   const [body, setBody] = useState('');
+  // How the body field's text is sent: a saved test's kind while its body is shown unedited; undefined once typed (typedBodyKind).
+  const [bodyAs, setBodyAs] = useState<BodyKind | undefined>(undefined);
   const [name, setName] = useState('');
   const [answer, setAnswer] = useState<{ status: number; ms: number; body: string; headers?: ReadonlyArray<readonly [string, string]>; size?: number; at: string; unknown?: boolean; withheld: boolean } | null>(null);
   // The body shows only on the person's Show body; each new answer starts hidden. For a withheld answer
   // (sentTypedValue) the same toggle, named Show answer, also holds back its content type and headers.
   const [bodyShown, setBodyShown] = useState(false);
-  const [askAgain, setAskAgain] = useState(false);
+  // The warned Send again / Stop tracking, bound to the hold it was opened for (null: this mount's own send, held nowhere else)
+  // and to the request the banner showed for that hold, which is what Send again sends.
+  const [askAgain, setAskAgain] = useState<{ hold: RunHeld | null; q: Shown } | null>(null);
   // Remove asks first, bound to the one saved test it names: closes if that test leaves the saved set before the press.
   const [removeId, setRemoveId] = useState<string | null>(null);
   const removeAsk = removeId === null ? undefined : tests.data?.cases.find((x) => x.id === removeId);
   useEffect(() => { if (removeId !== null && !removeAsk) setRemoveId(null); }, [removeId, removeAsk]);
-  // b is null for a held POST found after a remount: its body was never kept (it may hold a secret), so it cannot be replayed.
-  const last = useRef<{ m: 'GET' | 'POST'; r: string; b: string | null } | null>(null);
-  // Back on the tab: a request that may have gone through is still held in core (whatever method it was). The form shows it.
+  // The request the banner shows. b is null for a held POST found after a remount: its body was never kept (it may hold a
+  // secret), so it cannot be replayed. `hold`: the token of the core hold it shows (undefined: this mount's send, not yet held).
+  const last = useRef<Shown | null>(null);
+  // The hold this mount's own send left, as its answer named it (RunResult.hold), with the request it sent. Only that
+  // token binds the request (and its body) to a hold: a refused press (READ_BACK_FIRST) left none, so a hold with the same
+  // method and address is another send's and shows as found, without a body to send again.
+  const sentHold = useRef<{ q: Shown; hold: string } | null>(null);
+  // A request that may have gone through is held in core (whatever method it was): the form and banner show that one hold,
+  // bound by its token. Another token (an earlier visit's, another tab's, or one that replaced the shown hold with the same
+  // method and address) shows its own request; the shown hold gone (freed elsewhere) takes its banner with it.
   const held = run.held;
+  const heldToken = held?.hold ?? null;
   useEffect(() => {
-    if (!held || send.locked) return;
+    // A send of this mount is out: its own answer decides the banner.
+    if (send.busy) return;
+    const q = last.current;
+    if (!held) {
+      if (q?.hold !== undefined) { last.current = null; send.settle(); }
+      return;
+    }
+    if (q?.hold === held.hold) return;
+    // This mount's own send, held as it came back (the same request): from here it is bound to that hold.
+    if (q && q.hold === undefined && sentHold.current?.q === q && sentHold.current.hold === held.hold) {
+      last.current = { ...q, hold: held.hold };
+      return;
+    }
     const m = held.method === 'POST' ? 'POST' : 'GET';
     setMethod(m);
     setRoute(held.route);
-    last.current = { m, r: held.route, b: m === 'GET' ? '' : null };
+    last.current = { m, r: held.route, b: m === 'GET' ? '' : null, hold: held.hold };
     send.hold();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [held?.method, held?.route, held?.compId]);
+  }, [heldToken, send.busy]);
   const canSave = !!comp.caps?.tests && comp.instances !== null && !item.managed;
 
-  const go = async (m = method, r = route, b = body) => {
+  // `kind`: how the body is sent; the form's own kind when left out, none when null (a saved case without a body, or a
+  // typed one: typedBodyKind).
+  const go = async (m = method, r = route, b = body, kind: BodyKind | null | undefined = bodyAs) => {
+    const as = kind ?? undefined;
     setAnswer(null);
     setBodyShown(false);
-    last.current = { m, r, b };
-    const res = await send.run(() => run.mutateAsync({ compId: comp.id, exec, method: m, route: r, ...(m === 'POST' ? { body: b } : {}) }));
+    const q: Shown = { m, r, b, ...(as ? { as } : {}) };
+    last.current = q;
+    sentHold.current = null;
+    const res = await send.run(async () => {
+      const x = await run.mutateAsync({ compId: comp.id, exec, path: item.path, method: m, route: r, ...(m === 'POST' ? { body: b, ...(as ? { bodyAs: as } : {}) } : {}) });
+      // Recorded before the banner shows the answer, so the hold effect binds this send by its own token.
+      if (x.outcome === 'pending' && x.hold) sentHold.current = { q, hold: x.hold };
+      return x;
+    });
     // The script answered: a browser alert for a person who has looked away (notifyAlert does nothing otherwise). Once per
     // send, and its words are fixed: never the script's name, request or answer. A click opens this tab of this script in
     // its own exec folder (links.script adds ?exec= past folder 1), so the answer shown here stays mounted. The tag is that
@@ -117,19 +157,35 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   // The unlock after "may have gone through": a test send has no read that proves whether it ran, so the way out is this choice.
   // Send again asks first, for any method (the earlier request may already have been applied), then closes the hold and sends the
   // request again; a held POST found after a remount has no body left to send, so it only closes the hold.
-  const sendAgain = () => {
-    const q = last.current;
-    setAskAgain(false);
-    if (!q) return;
-    // Dismiss: core keeps no read that proves a request ran, so the person closes the hold knowingly.
-    dismissRun({ compId: comp.id, exec, method: q.m, route: q.r });
+  const sendAgain = async () => {
+    const asked = askAgain;
+    setAskAgain(null);
+    if (!asked) return;
+    const q = asked.q;
+    // Dismiss: core keeps no read that proves a request ran, so the person closes the hold knowingly. Only the hold the
+    // warning was opened for is freed, in core (a reload does not bring it back); one that changed since frees nothing,
+    // and only the request shown for it is sent again.
+    if (asked.hold) {
+      if (run.held?.hold !== asked.hold.hold || last.current?.hold !== asked.hold.hold) return;
+      if (!(await run.dismiss(asked.hold))) return;
+    } else if (run.held || last.current !== q) return;
     send.settle();
-    if (q.b !== null) void go(q.m, q.r, q.b);
+    last.current = null;
+    if (q.b !== null) void go(q.m, q.r, q.b, q.as ?? null);
   };
-  const onSendAgain = () => setAskAgain(true);
+  // Opened only for the hold the banner shows now: a request bound to another token (or to none while one is held) waits
+  // for the banner to show the hold first.
+  const onSendAgain = () => {
+    const q = last.current;
+    if (!q || (q.hold ?? null) !== (run.held?.hold ?? null)) return;
+    setAskAgain({ hold: run.held, q });
+  };
+  // The warning is bound to the hold it was opened for: once that hold is gone or replaced, it closes.
+  const askedHold = askAgain?.hold?.hold ?? null;
+  useEffect(() => { if (askedHold !== null && run.held?.hold !== askedHold) setAskAgain(null); }, [askedHold, run.held?.hold]);
   // A held POST found after a remount (b null) only stops tracking: its labels say so, never Send again.
   const again =
-    last.current?.b === null
+    (askAgain?.q ?? last.current)?.b === null
       ? ({ button: 'test.stopTrack', title: 'test.stopTrackTitle', body: 'test.stopTrackBody', confirm: 'test.stopTrackConfirm' } as const)
       : ({ button: 'test.sendAgain', title: 'test.sendAgainTitle', body: 'test.sendAgainBody', confirm: 'test.sendAgainConfirm' } as const);
 
@@ -150,7 +206,8 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
 
   const saveAsTest = async () => {
     if (!name.trim() || !tests.data) return;
-    const c: TestCase = { id: `t${Date.now().toString(36)}`, name: name.trim(), method, route, ...(method === 'POST' && body ? { body: { type: 'text', value: body } } : {}) };
+    // The send's body rule (useLiveRunTest): a body with text, or an empty one whose kind is set (empty text stays empty text).
+    const c: TestCase = { id: `t${Date.now().toString(36)}`, name: name.trim(), method, route, ...(method === 'POST' && (body !== '' || bodyAs !== undefined) ? { body: savedOf(body, bodyAs ?? typedBodyKind(body)) } : {}) };
     const r = await writeCases([...tests.data.cases, c], t('test.savedToast'));
     if (r?.outcome === 'done') setName('');
   };
@@ -177,7 +234,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
               />
               <TextField label={t('test.address')} value={route} onChange={setRoute} mono className={s.grow} />
             </div>
-            {method === 'POST' ? <TextField label={t('test.requestBody')} value={body} onChange={setBody} multiline rows={6} mono /> : null}
+            {method === 'POST' ? <TextField label={t('test.requestBody')} value={body} onChange={(v) => { setBody(v); setBodyAs(undefined); }} multiline rows={6} mono /> : null}
             <div className={s.actions}>
               <Button variant="primary" icon="play" busy={send.busy} isDisabled={send.locked} onPress={() => void go()} data-send="">
                 {t('test.send')}
@@ -204,12 +261,12 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
               }}
             />
             <ConfirmDialog
-              isOpen={askAgain}
-              onOpenChange={setAskAgain}
+              isOpen={askAgain !== null}
+              onOpenChange={(open) => { if (!open) setAskAgain(null); }}
               title={t(again.title)}
               body={t(again.body)}
               confirmLabel={t(again.confirm)}
-              onConfirm={sendAgain}
+              onConfirm={() => void sendAgain()}
             />
             {canSave ? (
               <div className={s.testRow}>
@@ -281,14 +338,20 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
                 id: 'run',
                 label: t('test.run'),
                 icon: 'play' as const,
-                ...(send.locked ? { disabledReason: t('test.runWait') } : {}),
+                ...(send.locked ? { disabledReason: t('test.runWait') } : savedBody(c.body) === null ? { disabledReason: t('test.runBodyUnreadable') } : {}),
                 onPress: () => {
                   // A held send stays bound to its own request (Send again resends it): nothing replaces it until it settles.
                   if (send.locked) return;
                   const m = c.method === 'POST' ? 'POST' : 'GET';
+                  // The body as saved (a JSON value written as JSON); the form shows what is sent.
+                  const b = savedBody(c.body);
+                  if (b === null) return;
                   setMethod(m);
                   setRoute(c.route);
-                  void go(m, c.route, typeof c.body?.value === 'string' ? c.body.value : '');
+                  const as = c.body ? savedBodyKind(c.body) : undefined;
+                  if (m === 'POST') { setBody(b); setBodyAs(as); }
+                  // A case without a body sends none: null, never the kind the form had before.
+                  void go(m, c.route, m === 'POST' ? b : '', m === 'POST' ? (as ?? null) : null);
                 },
               };
               // Remove waits, with its reason, while another change to the saved tests is still open.

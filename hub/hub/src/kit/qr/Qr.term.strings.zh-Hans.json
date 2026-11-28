@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "二维码需要 {{cols}} × {{rows}} 个字符格，当前窗格太小。",
+  "qr.term.noRoomReason": "裁切后的二维码无法扫描。加宽终端或在网页上打开。",
+  "qr.term.noRoomSecret": "此二维码包含仅在此处显示的密钥，无法在网页上显示。加宽终端或复制密钥。",
+  "qr.term.what": "二维码",
+  "qr.term.unreadable": "无法在此处绘制二维码。将下方的密钥输入到应用中。"
+}

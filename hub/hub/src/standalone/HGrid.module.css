@@ -1,8 +1,8 @@
 /* The sign-in screens' backdrop (HGrid.tsx): the page grid with a small "H" in every cell, in the page ink, as faint
    as on hoody.com (lines 2.5%, corner ticks and marks 3%), so it reads the same on the light and the dark ground. It
-   fills the screen's box, sits under the card and takes no pointer. A lit mark is the accent and the tile a cell
-   leaves behind the soft accent; both are decoration and are not drawn under reduced motion or Performance mode (the
-   rules at the end). --hgrid-tile is how strong a fresh tile is: half on the light ground, where the soft accent is a
+   fills the screen's box, sits under the card and takes no pointer. A lit mark is --hx-mark-lit (ink in light, the
+   accent in dark) and the tile a cell leaves behind the soft accent; both are decoration and are not drawn under
+   reduced motion or Performance mode (the rules at the end). --hgrid-tile is how strong a fresh tile is: half on the light ground, where the soft accent is a
    pale tint, and whole on the dark one, where it is already a dark tint. */
 .grid {
   --hgrid-tile: 0.5;
@@ -36,16 +36,16 @@
   --hgrid-tile: 1;
 }
 
-/* The mark under the pointer: full accent, fading out. */
+/* The mark under the pointer, fading out: ink on the light ground, the accent on the dark one (--hx-mark-lit). A
+   yellow or white H on the near-white page is a logo colour pair the design forbids. */
 .lit {
-  fill: var(--hx-acc);
+  fill: var(--hx-mark-lit);
   opacity: 0;
   animation: hgrid-fade calc(1.2 * var(--dur-4)) linear;
 }
 
-/* The chalk highlight is white and its soft tint near white, which the light ground swallows: there the lit mark and
-   the tile a cell leaves behind take the highlight's edge shade. On the dark ground both read and stay. */
-:root[data-hx-hl="chalk"]:not([data-hx-theme="dark"]) .lit,
+/* The chalk highlight's soft tint is near white, which the light ground swallows: there the tile a cell leaves behind
+   takes the highlight's edge shade. On the dark ground it reads and stays. */
 :root[data-hx-hl="chalk"]:not([data-hx-theme="dark"]) .tile {
   fill: var(--hx-acc-edge);
 }
@@ -71,8 +71,7 @@
   animation-delay: calc(-1 * (var(--dur-0) + var(--dur-1)));
 }
 
-/* A cell the pointer left: the soft accent over the whole cell, starting at the share of light its mark still had
-   (--hgrid-left, set by HGrid.tsx) and fading out. */
+/* The soft accent fades from the fill opacity the mark had when the pointer left. */
 .tile {
   fill: var(--hx-acc-soft);
   opacity: 0;
@@ -81,7 +80,7 @@
 
 @keyframes hgrid-tile {
   from {
-    opacity: calc(var(--hgrid-tile) * var(--hgrid-left, 1));
+    opacity: var(--hgrid-tile);
   }
 
   to {

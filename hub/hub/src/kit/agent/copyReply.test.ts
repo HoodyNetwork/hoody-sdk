@@ -25,6 +25,12 @@ describe('copyReply', () => {
     expect(await copyReply([], '')).toEqual({ k: 'empty' });
     expect(written).toEqual([]);
   });
+  it('a key the chat hides is copied hidden, written or percent-encoded, as the reply\'s Copy button copies it', async () => {
+    const enc = 'sk%2D' + 'live0123456789abcdef';
+    expect(await copyReply([reply(0, `key ${enc} here`)], '')).toEqual({ k: 'copied' });
+    expect(written).toEqual(['key [hidden] here']);
+    expect(written[0]).not.toContain('sk%2D');
+  });
   it('a clipboard that refuses is failed', async () => {
     refuse = true;
     expect(await copyReply(blocks, '')).toEqual({ k: 'failed' });

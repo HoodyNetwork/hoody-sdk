@@ -1,5 +1,5 @@
 // Home widget "Billing": the wallet balance and the paid servers that need money first, in 32 px rows, with View all.
-// C9: a balance or a list that did not load is said to have not loaded (Try again), never shown as 0 or as "no servers".
+// A balance or a list that did not load is said to have not loaded (Try again), never shown as 0 or as "no servers".
 // The card's own frame carries "View all", so the body has none. A framed Hub reads nothing here: Billing is a sensitive page and opens in the Hub's own tab.
 import { EmptyState, ErrorState, Link, Skeleton, type Tone, WidgetList, WidgetRow, WidgetStat, useStrings } from '@kit';
 import { isFramed } from '@core';

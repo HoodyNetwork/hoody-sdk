@@ -1,0 +1,3 @@
+{
+  "term.money.reason": "Les paiements et les changements d’offre s’effectuent dans le Hub web. Le terminal n’envoie aucune demande de ce type. Rien n’a été envoyé et aucun montant n’a été débité."
+}

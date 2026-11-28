@@ -12,22 +12,23 @@ On atlas ▾             │  │ Try this                  │   SDK           
  Schedules             │  │ Topics                    │ ▸ SSH             1. Connect through Hoody                   │
  Scripts               │  │ Keyboard                  │   Browser          ssh hoody.com                   ⧉ copy    │
  Logs                  │  │ Look                      │                   2. Connect to this computer                │
- Tunnels               │                              │                    ssh atlas.ssh.hoody.network     ⧉ copy    │
- Notes                 │   [j] [k] move between       │                                                              │
- AI                    │   sections                   └──────────────────────────────────────────────────────────────┘
- VMs                   │
-                       │                              ┌──────────────────────────────────────────────────────────────┐
-Account                │                              │ Skills                                                       │
- Plans & Billing       │                              │ A skill is a file that teaches a coding agent how Hoody's    │
- Referrals             │                              │ HTTP API works: which calls exist and how to make them. It   │
- Keys and tokens       │                              │ gives no access by itself; a key or a sign-in does that.     │
- API                   │                              │                                                              │
- Notifications      26 │                              │ Install the skill                                            │
- Account               │                              │ Run one of these in the folder where you use your agent. The │
-                       │                              │ tool asks which of your agents to add the skill to.          │
- + Rent servers        │                              │                                                              │
-▌Guide                 │                              │ Install the skill                                 ⧉ Copy all │
- Support               │                              │ 1. The Hoody skill                                           │
+ Tunnels               │                              │                    ssh 6a00…0001-c0a7…00a1-        ⧉ copy    │
+ Notes                 │   [j] [k] move between       │                    ssh.n12.computers.hoody.com               │
+ AI                    │   sections                   │                                                              │
+ VMs                   │                              └──────────────────────────────────────────────────────────────┘
+                       │
+Account                │                              ┌──────────────────────────────────────────────────────────────┐
+ Plans & Billing       │                              │ Skills                                                       │
+ Referrals             │                              │ A skill is a file that teaches a coding agent how Hoody's    │
+ Keys and tokens       │                              │ HTTP API works: which calls exist and how to make them. It   │
+ API                   │                              │ gives no access by itself; a key or a sign-in does that.     │
+ Notifications      26 │                              │                                                              │
+ Account               │                              │ Install the skill                                            │
+                       │                              │ Run one of these in the folder where you use your agent. The │
+ + Rent servers        │                              │ tool asks which of your agents to add the skill to.          │
+▌Guide                 │                              │                                                              │
+ Support               │                              │ Install the skill                                 ⧉ Copy all │
+                       │                              │ 1. The Hoody skill                                           │
                        │                              │  $ npx skills add https://hoody.com/SKILLS/SKILL.md  ⧉ copy  │
                        │                              │ 2. The same skill with every docs page on disk               │
                        │                              │  $ npx skills add HoodyNetwork/hoody-sdk             ⧉ copy  │
@@ -36,5 +37,4 @@ Account                │                              │ Skills              
                        │                              │  code -y                                                     │
                        │                              │ 4. For every project on this device                          │
                        │                              │  $ npx skills add HoodyNetwork/hoody-sdk -g          ⧉ copy  │
-                       │                              │ npx comes with Node.js. The skills tool needs Node.js 22.20  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

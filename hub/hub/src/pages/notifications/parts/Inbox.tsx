@@ -33,7 +33,7 @@ import {
   type RowActionEntry,
   type ViewFilter,
 } from '@kit';
-import { hubSiteOrigin } from '@core';
+import { alive, capture, hubSiteOrigin, identityEpoch, useCore, type Ctx } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Box,
@@ -86,7 +86,7 @@ export function linkHref(l: PageLink): string {
   return origin ? new URL((l as { href: string }).href, origin).href : '';
 }
 
-/** Each notice's last acknowledgement, shown where it was pressed (C9). Pending ones are core's (its lock per
+/** Each notice's last acknowledgement, shown where it was pressed. Pending ones are core's (its lock per
  * notice outlives this page: a tab or realm switch, a press still in flight when the page was left); this page
  * keeps only the answers it saw, done or failed, one per row (insertion order = newest last). */
 type AckKind = 'done' | 'pending' | 'failed';
@@ -124,7 +124,6 @@ export function Inbox() {
     const ids = new Set(live.map((n) => n.id));
     return [...live, ...kept.filter((n) => !ids.has(n.id))];
   }, [list.data?.rows, kept, box]);
-  const keptShown = rows && list.data ? rows.length - list.data.rows.length : 0;
   // The text of a stopped-computer notice points at Computers and the logs: link each one this load serves; no
   // link for a hidden page.
   const computersLink = usePageLink('computers');
@@ -142,9 +141,19 @@ export function Inbox() {
       return kind ? { ...rest, [id]: kind } : rest;
     });
   const ackOf = (id: string): AckKind | undefined => (pendingIds.includes(id) ? 'pending' : seen[id]);
-  const [bulkRunning, setBulkRunning] = useState(false);
+  // The bulk run in progress: its number, so only that run's end clears it (an account change drops it at once).
+  const [bulkRun, setBulkRun] = useState<number | null>(null);
+  const bulkRunning = bulkRun !== null;
+  const runs = useRef(0);
   const [allState, setAll] = useState<'done' | 'pending' | 'failed' | null>(null);
   const asked = useRef(new Set<string>());
+  // Each account shown gets its own generation (A, B and A again are three): an action started under one never shows
+  // its answer, or goes on, under another, nor under the same account shown again. Core counts the changes as they
+  // happen (identityEpoch), so two switches before React draws either still count; the view's own count adds a
+  // remount's.
+  const shownGen = useRef(0);
+  const start = (): { ctx: Ctx; gen: number; epoch: number } => ({ ctx: capture(), gen: shownGen.current, epoch: identityEpoch() });
+  const still = (at: { ctx: Ctx; gen: number; epoch: number }): boolean => alive(at.ctx) && at.gen === shownGen.current && at.epoch === identityEpoch();
 
   const current = selected
     ? [...(rows ?? []), ...(unread.data?.rows ?? []), ...(archive.data?.rows ?? [])].find((n) => n.id === selected)
@@ -165,6 +174,9 @@ export function Inbox() {
   // Records one answer for notice `id`; the kind it shows, or null when nothing changed (BUSY: the earlier press
   // of the same change is still in flight, and its own answer will be recorded).
   const record = (id: string, r: Change): AckKind | null => {
+    // Stale: the press belongs to an account no longer shown (core sent nothing, or its answer is that account's). It
+    // is never recorded here, under the account shown now.
+    if (r.outcome === 'stale') return null;
     if (r.outcome === 'done') {
       setAck(id, 'done');
       const n = unread.data?.rows.find((x) => x.id === id);
@@ -185,7 +197,10 @@ export function Inbox() {
   // Mark read button stays. A press of that button still says what became of it.
   const ack = async (id: string, opened = false) => {
     asked.current.add(id); // every press counts as the ask: opening the row afterwards must not send a second one
+    const at = start();
     const r = await markRead.run(id);
+    // An answer that comes after a switch of account is the old account's: nothing of it shows under the new one.
+    if (!still(at)) return;
     if (opened && r.outcome === 'not_sent' && r.code !== 'READ_BACK_FIRST') return;
     record(id, r);
   };
@@ -194,8 +209,9 @@ export function Inbox() {
   // pending mark was proved.
   const checkAck = () => markRead.readBack();
   const checkAll = async () => {
+    const at = start();
     const proved = await markAll.readBack();
-    if (proved) setAll(null);
+    if (proved && still(at)) setAll(null);
     return proved;
   };
   // The hold is core's, shared with the Home widget: a Mark all read pressed there shows here too.
@@ -211,6 +227,13 @@ export function Inbox() {
     setAll(null);
     asked.current.clear();
   }, [account]);
+  // The account core shows (known at once, unlike the profile read above): each change is a new generation, and a bulk
+  // run of the one before no longer holds the button.
+  const coreAccount = useCore().account;
+  useEffect(() => {
+    shownGen.current++;
+    setBulkRun(null);
+  }, [coreAccount]);
   const currentAck = current ? ackOf(current.id) : undefined;
   // Rows not open in the inspector: every one that may have gone through (pending outranks failed), and the
   // newest failure.
@@ -228,8 +251,10 @@ export function Inbox() {
   }, [current?.id, current?.read]);
 
   const readAll = async () => {
+    const at = start();
     const shown = readAllShown(await markAll.run());
-    if (shown) setAll(shown);
+    // The answer of a press under another account (or this one shown again) is not this view's.
+    if (shown && still(at)) setAll(shown);
   };
 
   const columns = useMemo(
@@ -472,6 +497,9 @@ export function Inbox() {
   const noAccess = refused === 'TOKEN_SESSION_REFUSED' || refused === 'TOKEN_LACKS';
 
   const total = box === 'unread' ? unreadTotal : list.data?.total;
+  // The unread among the rows the search and filters match: a read row kept in the unread box (opened or marked here)
+  // is a match but no longer unread, and one the filters leave out is no match at all.
+  const unreadMatched = view.matchedRows.reduce((k, n) => k + (n.read ? 0 : 1), 0);
   const capped = list.data !== undefined && list.data.total > list.data.rows.length && box === 'unread' ? list.data : undefined;
 
   return (
@@ -530,9 +558,9 @@ export function Inbox() {
             columns={columns}
             countLabel={(n) =>
               capped
-                ? t('count.unreadOf', { n, total: capped.total })
+                ? t('count.unreadOf', { n: unreadMatched, total: capped.total })
                 : t(box === 'unread' ? 'count.unread' : 'count.archive', {
-                    count: box === 'unread' ? Math.max(0, n - keptShown) : n,
+                    count: box === 'unread' ? unreadMatched : n,
                   })
             }
             onRetry={() => void list.refetch()}
@@ -549,20 +577,27 @@ export function Inbox() {
                 isDisabled={bulkRunning}
                 onPress={() => {
                   void (async () => {
-                    setBulkRunning(true);
+                    const run = ++runs.current;
+                    setBulkRun(run);
+                    // The picked rows are this account's: a switch of account ends the run, and an answer that comes
+                    // after it is never recorded or selected under the new account (nor under it shown again).
+                    const at = start();
                     try {
                       for (const n of picked) {
+                        if (!still(at)) break;
                         // Already read (kept in the list), done here, or locked until read back: nothing to send.
                         if (n.read || ackOf(n.id) === 'pending' || ackOf(n.id) === 'done') continue;
                         asked.current.add(n.id);
-                        const kind = record(n.id, await markRead.run(n.id));
+                        const r = await markRead.run(n.id);
+                        if (!still(at)) break;
+                        const kind = record(n.id, r);
                         if (kind === 'pending' || kind === 'failed') {
                           select(n.id);
                           break;
                         }
                       }
                     } finally {
-                      setBulkRunning(false);
+                      setBulkRun((b) => (b === run ? null : b));
                     }
                   })();
                 }}

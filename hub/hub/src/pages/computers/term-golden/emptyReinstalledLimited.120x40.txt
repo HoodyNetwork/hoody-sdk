@@ -6,12 +6,12 @@
  Board                 │
  Demo                  │
  Vault                 │
-                       │                          ┌────────────────────────────────────────────┐
-On this computer       │                          │ No computers here yet                      │
- Programs              │                          │                                            │
- Schedules             │                          │ Create your first computer to get started. │
- Scripts               │                          └────────────────────────────────────────────┘
- Logs                  │
+                       │              ┌───────────────────────────────────────────────────────────────────┐
+On this computer       │              │ No computers here yet                                             │
+ Programs              │              │                                                                   │
+ Schedules             │              │ This login can't get computers. Open Computers with a login that  │
+ Scripts               │              │ can, such as the account owner's.                                 │
+ Logs                  │              └───────────────────────────────────────────────────────────────────┘
  Tunnels               │
  Notes                 │
  AI                    │

@@ -27,7 +27,10 @@ const colour = (name: string) => within(row()).getByRole('group', { name });
 const hexOf = (name: string) => within(colour(name)).getByRole('textbox', { name: 'Hex code' });
 const typeHex = async (name: string, value: string) => {
   const hex = hexOf(name);
-  await act(async () => { fireEvent.focus(hex); fireEvent.change(hex, { target: { value } }); fireEvent.blur(hex); });
+  // As a person does it: the field holds the focus while it is typed in, then loses it to another control in the dialog.
+  const away = within(dialog()).getByRole('button', { name: /^Colours/ });
+  await act(async () => { hex.focus(); fireEvent.change(hex, { target: { value } }); away.focus(); });
+  expect(away).toHaveFocus();
 };
 const editor = () => within(dialog()).getByRole('textbox', { name: 'Theme JSON' });
 const save = () => press(within(dialog()).getByRole('button', { name: 'Save' }));

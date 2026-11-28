@@ -1,0 +1,10 @@
+{
+  "track.state.done": "Tamamlandı",
+  "track.state.now": "İşlem gerekli",
+  "track.state.later": "Yapılacak",
+  "track.state.wait": "Bekliyor",
+  "track.state.unknown": "Belirlenemedi",
+  "track.optional": "İsteğe bağlı",
+  "track.open": "Göster",
+  "track.state.sr": " · {{state}}"
+}

@@ -1,0 +1,6 @@
+{
+  "export.copied": "채팅을 Markdown으로 복사했어요.",
+  "export.copiedBody": "터미널에서는 파일로 저장하지 않아요. 복사한 내용을 {{name}} 또는 원하는 곳에 붙여 넣으세요.",
+  "export.notCopied": "채팅을 복사하지 못했어요.",
+  "export.notCopiedBody": "이 터미널에서 복사하지 못했어요. 내용이 너무 길 수 있어요. 파일로 저장하려면 웹 Hub에서 내보내세요."
+}

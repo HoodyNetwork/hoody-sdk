@@ -118,6 +118,12 @@ export interface DataView<T> {
   rows: T[];
   /** Rows matching search and filters (client) or the server's total. */
   matched: number;
+  /** Where `rows` start in the whole result (0-based): what aria-rowindex counts from. While server mode keeps the last
+   *  answer on screen for a page that is still loading (or failed), it is that answer's own start, not the asked page's. */
+  rowOffset: number;
+  /** Every row matching search and filters, in order, before paging (client); the rows given (server). A page counts
+   *  what its own label needs over these (the Inbox's unread among the matches), never re-filtering the rows itself. */
+  matchedRows: readonly T[];
   /** All rows before search and filters (client) or the server's total. */
   total: number;
   query: DataQuery;
@@ -533,13 +539,26 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
 
   // ── rows: server mode keeps the last answer of this context on screen while a new one loads;
   // a context switch drops it (and the selection) before anything renders.
-  const lastRows = useRef<{ key: string; rows: readonly T[] } | undefined>(undefined);
-  if (o.rows !== undefined) lastRows.current = { key: contextKey, rows: o.rows };
+  // The start of the answer is kept with its rows: retained rows keep the place they were read at (rowOffset). An
+  // answer takes the asked page's start when it arrives (a new rows array); the same array still given after the page
+  // changed (a query keeping its previous data) keeps the start it came with.
+  const askedStart = serverMode && o.pageSize && !o.more && !(o.server?.hasMore !== undefined) ? (page - 1) * o.pageSize : 0;
+  const lastRows = useRef<{ key: string; rows: readonly T[]; start: number; total?: number } | undefined>(undefined);
+  if (o.rows !== undefined) {
+    const same = lastRows.current?.key === contextKey && lastRows.current.rows === o.rows;
+    // The total read with the answer stays with it: a later request that names none (still loading, failed) leaves it.
+    const total = o.server?.total ?? (same ? lastRows.current!.total : undefined);
+    lastRows.current = { key: contextKey, rows: o.rows, start: same ? lastRows.current!.start : askedStart, ...(total !== undefined ? { total } : {}) };
+  }
   else if (lastRows.current?.key !== contextKey) lastRows.current = undefined;
   const source = o.rows ?? (serverMode ? lastRows.current?.rows : undefined);
   const error = o.server?.error ?? o.error;
+  // The page's own request state, when it gives one: a read it reports settled (isLoading false) with an error is
+  // over, even with no rows for it (the last rows stay on screen under the error, never under a progress bar).
+  const asked = o.server?.isLoading ?? o.isLoading;
+  const settledFailure = Boolean(error) && asked === false;
   // A failed read with nothing to show is an error, not loading.
-  const isLoading = (Boolean(o.server?.isLoading ?? o.isLoading) || o.rows === undefined) && !(error && source === undefined);
+  const isLoading = !settledFailure && (Boolean(asked) || o.rows === undefined) && !(error && source === undefined);
   const isRefreshing = isLoading && source !== undefined;
 
   const searchFn = useMemo(() => {
@@ -621,15 +640,29 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   }, [groupOpt, groupRank, matchedRows]);
 
   const size = o.pageSize;
-  const matched = serverMode ? (o.server?.total ?? matchedRows.length) : matchedRows.length;
-  const pages = size && !o.more ? Math.max(1, Math.ceil(matched / size)) : 1;
+  // Server mode: the request's total, else the total of the answer kept on screen (a page still loading or failed
+  // names none), else the rows given. Row indices, the footer's range, `total` and "Show more" count against the same number.
+  const serverTotal = serverMode ? (o.server?.total ?? lastRows.current?.total) : undefined;
+  const matched = serverMode ? (serverTotal ?? matchedRows.length) : matchedRows.length;
+  // One paging mode: a list that grows (`more`, or a server cursor that says hasMore either way) has no numbered pages;
+  // everything else with a page size steps with the pager. "Show more" and the pager never show together.
+  const grows = Boolean(o.more) || (serverMode && o.server?.hasMore !== undefined);
+  const pages = size && !grows ? Math.max(1, Math.ceil(matched / size)) : 1;
   const shownPage = Math.min(page, pages);
   const rows = useMemo(() => {
     if (serverMode || !size) return matchedRows;
     if (o.more) return matchedRows.slice(0, page * size);
     return matchedRows.slice((shownPage - 1) * size, shownPage * size);
   }, [serverMode, size, o.more, matchedRows, page, shownPage]);
-  const canShowMore = serverMode ? Boolean(o.server?.hasMore) || (o.server?.total !== undefined && rows.length < o.server.total) : Boolean(o.more && size && rows.length < matched);
+  const rowOffset = serverMode ? (lastRows.current?.start ?? 0) : size && !o.more ? (shownPage - 1) * size : 0;
+  // Server mode: "Show more" is for a list that grows (cursor or accumulated rows), never for numbered pages, whose
+  // pager steps instead. A page's own `hasMore` decides; without one, an accumulating (`more`) list has more while
+  // its rows are fewer than the total. A numbered page's own row count says nothing about a next page.
+  const canShowMore = serverMode
+    ? o.server?.hasMore !== undefined
+      ? o.server.hasMore
+      : Boolean(o.more && serverTotal !== undefined && rows.length < serverTotal)
+    : Boolean(o.more && size && rows.length < matched);
   const showMore = useCallback(() => setPage(page + 1), [setPage, page]);
 
   // ── chips for the toolbar
@@ -668,6 +701,9 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   // The selection belongs to its context: a switch empties it in the same render, so no row or
   // bulk action ever runs on the old context's ids.
   const [picked, setPicked] = useState<{ key: string; ids: Set<string> }>(() => ({ key: contextKey, ids: new Set() }));
+  // A switch also discards the stored picks (not only hides them), so coming back to the old context never revives
+  // them. Set during render: this render already shows none (below), and React redraws before committing.
+  if (picked.key !== contextKey) setPicked({ key: contextKey, ids: new Set() });
   const selected = useMemo(() => (picked.key === contextKey ? picked.ids : new Set<string>()), [picked, contextKey]);
   const pickOne = o.pickOne === true;
   const setSelectedState = useCallback(
@@ -675,7 +711,10 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     [contextKey, pickOne],
   );
   const getRowId = o.getRowId;
-  const selectedRows = useMemo(() => (source ?? []).filter((r) => selected.has(getRowId(r))), [source, selected, getRowId]);
+  // The picks among the current results (search and filters, every page), in the order on screen (sort, groups): a
+  // bulk action runs on what the person can see is picked, never on a pick a filter hides (the pick itself is kept and
+  // comes back with the rows).
+  const selectedRows = useMemo(() => (selected.size === 0 ? [] : matchedRows.filter((r) => selected.has(getRowId(r)))), [matchedRows, selected, getRowId]);
   const activeId = search[keys.sel];
   const open = useCallback((id: string | undefined, opts?: { replace?: boolean }) => write({ [keys.sel]: id }, { replace: opts?.replace ?? false }), [write, keys.sel]);
 
@@ -694,7 +733,9 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   return {
     rows,
     matched,
-    total: serverMode ? (o.server?.total ?? matchedRows.length) : (source?.length ?? 0),
+    matchedRows,
+    rowOffset,
+    total: serverMode ? (serverTotal ?? matchedRows.length) : (source?.length ?? 0),
     query,
     q,
     setQ,
@@ -708,7 +749,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     page: shownPage,
     pages,
     setPage,
-    more: Boolean(o.more) || (serverMode && o.server?.hasMore !== undefined),
+    more: grows,
     canShowMore,
     showMore,
     selected,

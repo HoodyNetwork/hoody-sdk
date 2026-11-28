@@ -1,4 +1,4 @@
-// New program and Run once: one send each, under C9.
+// New program and Run once: one send each, under the unknown-outcome rule.
 //
 // Neither route takes an idempotency key, so a send whose outcome is unknown is held in core (holdAttempt) before it
 // leaves, for every tab of the account and after a reload, and nothing sends it again until a read proves it or the
@@ -25,7 +25,8 @@
 //   - add 400 "program <id> saved but NOT applied…" / "…persisted but its configuration was NOT applied…": the
 //     program was SAVED, then the apply failed: shown as added but not applied, never refused.
 //   - quick-start 400 carrying a temporary_id: it was created, and its start failed: shown as such.
-//   - a 400 with no readable text: unclear (may have saved), held like an unknown.
+//   - a 400 with no readable text (none, or only blanks) and no row named: unclear (may have saved), held like an
+//     unknown.
 //   - any other 400, and 413: refused, nothing saved; the daemon's text is shown.
 //   - pending (5xx, timeout, network): held, unknown.
 // A keep may carry Advanced fields and a sandbox block (extra.body). Its environment values stay out of what is
@@ -34,7 +35,7 @@ import { api, attemptFor, capture, heldAttempts, holdAttempt, outcomeOf, type Ct
 import { readOverview } from '../data';
 import { addBody, onceBody, type AddForm, type AddMode } from './addform';
 import { shownText, type EnvRow } from './advanced';
-import { daemonText } from './data';
+import { daemonText, noText, rawText } from './data';
 import { sandboxRoutes as routes } from './routes';
 
 const IDX = 1;
@@ -129,8 +130,8 @@ function rowOf(mode: AddMode, name: string, l: Listed): string | null {
   return hits.length === 1 && hits[0] ? hits[0].key : null;
 }
 
-// What a proved temporary's status says about its start (C9): only `running` is a start; `failed` and `fatal` never
-// ran (ephemeral_manager: a failed start or save); everything else (starting, stopped, exited, backoff, unknown,
+// What a proved temporary's status says about its start: only `running` is a start; `failed` and `fatal` never
+// ran (a failed start or save); everything else (starting, stopped, exited, backoff, unknown,
 // missing) proves nothing either way.
 export type Start = 'started' | 'notStarted' | 'unknown';
 export function startOf(status: string | null): Start {
@@ -162,9 +163,11 @@ export function judge(meta: AddMeta, now: Listed): Judged {
 }
 
 export type AddOutcome =
-  | { kind: 'done'; key: string; name: string }
+  /** Added (keep) or started (once). key '' when the answer named no row and the list read after it could not find
+   *  one: the row is not opened. */
+  | { kind: 'done'; mode: AddMode; key: string; name: string }
   /** Saved (keep) or created (once), then it failed to apply or start: the row exists. */
-  | { kind: 'doneProblem'; key: string; name: string; text: string; withheld?: boolean }
+  | { kind: 'doneProblem'; mode: AddMode; key: string; name: string; text: string; withheld?: boolean }
   | { kind: 'refused'; text: string; tooLarge: boolean; withheld?: boolean }
   | { kind: 'pending'; hold: string; name: string; mode: AddMode }
   /** Nothing sent: the list read before it failed, a hold for the name is already out, storage cannot keep one… */
@@ -173,10 +176,6 @@ export type AddOutcome =
 
 const SAVED_THEN = /^program (\d+) (?:saved but NOT applied|persisted but its configuration was NOT applied)/;
 const QUICK = /^quick_[0-9]{1,20}_[0-9]{1,10}$/;
-const rawError = (e: HubError | undefined): string | null => {
-  const d = e?.data as { error?: unknown } | undefined;
-  return typeof d?.error === 'string' ? d.error : null;
-};
 
 /** What a keep adds to its body (Advanced, sandbox), and the environment rows whose values are never shown. */
 export interface AddExtra {
@@ -231,7 +230,7 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
       hold.release();
       return o === 'stale' ? { kind: 'stale' } : { kind: 'notSent', why: 'core' };
     }
-    const raw = rawError(e);
+    const raw = rawText(e);
     const status = e?.status;
     const said = shownText(raw ?? '', daemonText(e), mode === 'keep' ? extra.env : []);
     const text = said ?? '';
@@ -240,18 +239,26 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
       hold.release();
       return { kind: 'refused', text, tooLarge: true, ...withheld };
     }
-    if (status === 400 && raw !== null) {
-      const saved = mode === 'keep' ? SAVED_THEN.exec(raw) : null;
-      const tid = mode === 'once' ? (e.data as { temporary_id?: unknown }).temporary_id : undefined;
-      hold.release();
-      if (saved) return { kind: 'doneProblem', key: `prog:${saved[1]}`, name, text, ...withheld };
-      if (typeof tid === 'string' && QUICK.test(tid)) return { kind: 'doneProblem', key: `temp:${tid}`, name, text, ...withheld };
-      return { kind: 'refused', text, tooLarge: false, ...withheld };
-    }
-    // A 400 with no readable text may be a post-save failure; anything else unexplained may have gone through.
     if (status === 400) {
-      hold.sent();
-      return { kind: 'pending', hold: hold.id, name, mode };
+      // A row the answer names proves it was made, whatever its text says (or does not).
+      const saved = mode === 'keep' && raw !== null ? SAVED_THEN.exec(raw) : null;
+      const tid = mode === 'once' ? (e.data as { temporary_id?: unknown } | undefined)?.temporary_id : undefined;
+      if (saved) {
+        hold.release();
+        return { kind: 'doneProblem', mode, key: `prog:${saved[1]}`, name, text, ...withheld };
+      }
+      if (typeof tid === 'string' && QUICK.test(tid)) {
+        hold.release();
+        return { kind: 'doneProblem', mode, key: `temp:${tid}`, name, text, ...withheld };
+      }
+      // A 400 with no readable text (none, or only blanks: sandbox/data.ts noText) may be a post-save failure: it may
+      // have gone through, so the hold stays.
+      if (raw === null || noText(raw)) {
+        hold.sent();
+        return { kind: 'pending', hold: hold.id, name, mode };
+      }
+      hold.release();
+      return { kind: 'refused', text, tooLarge: false, ...withheld };
     }
     hold.release();
     return { kind: 'refused', text, tooLarge: false, ...withheld };
@@ -262,9 +269,9 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
     // A 2xx this Hub cannot read: it was added, the row is found by name.
     const now = await readListed(target);
     const key = now ? rowOf(mode, name, now) : null;
-    return { kind: 'done', key: key ?? '', name };
+    return { kind: 'done', mode, key: key ?? '', name };
   }
-  return { kind: 'done', key: mode === 'keep' ? `prog:${m.id}` : `temp:${m.id}`, name: m.name };
+  return { kind: 'done', mode, key: mode === 'keep' ? `prog:${m.id}` : `temp:${m.id}`, name: m.name };
 }
 
 export type CheckResult = Judged | { kind: 'readFailed' } | { kind: 'inFlight' } | { kind: 'gone' };
@@ -285,9 +292,13 @@ export async function checkHeld(holdId: string, target: Target): Promise<CheckRe
   return j;
 }
 
-/** The person's warned Dismiss of the hold that was shown: frees it, nothing else. */
-export function dismissAdd(holdId: string): boolean {
-  const h = heldAttempts().find((x) => x.id === holdId && x.by === ADD_BY);
+/** The person's warned Dismiss of the hold that was shown (its id and the meta version shown): frees it, nothing else.
+ *  True only once core removed it (free('dismissed') answered 'freed'). A send still out, a record that moved since it
+ *  was shown, another account, or a removal storage did not take all answer false: the hold stays, and stays shown. */
+export async function dismissAdd(shown: { readonly id: string; readonly metaVersion: number }): Promise<boolean> {
+  const h = heldAttempts().find((x) => x.id === shown.id && x.by === ADD_BY);
   if (!h || h.inFlight) return false;
-  return attemptFor(holdId, ADD_BY)?.dismiss(true) ?? false;
+  const handle = attemptFor(shown.id, ADD_BY);
+  if (!handle) return false;
+  return (await handle.free('dismissed', { metaVersion: shown.metaVersion }).catch(() => 'unresolved' as const)) === 'freed';
 }

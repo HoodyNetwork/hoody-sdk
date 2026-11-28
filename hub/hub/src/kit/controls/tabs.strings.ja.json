@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "タブの操作：{{name}}",
+  "tabs.rename": "名前を変更",
+  "tabs.renameLabel": "{{name}}の名前を変更",
+  "tabs.moveLeft": "左へ移動",
+  "tabs.moveRight": "右へ移動",
+  "tabs.moved": "{{name}}を全{{total}}件中{{n}}番目に移動しました"
+}

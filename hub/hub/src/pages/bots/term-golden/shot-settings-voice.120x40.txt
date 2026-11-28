@@ -10,7 +10,7 @@
 On atlas ▾┃ │ Helpers               │ └─────────────────────────────────────────────────────────────────────────────┘ │
  Programs ┃ │ Guardrails and        │ ┌─────────────────────────────────────────────────────────────────────────────┐ │
  Schedules┃ │ limits                │ │                                                                             │ │
- Scripts  ┃ │ Advanced              │ │ Voice check                     [Check it works]                            │ │
+ Scripts  ┃ │ Advanced              │ │ Run a check                     [Check it works]                            │ │
  Logs     ┃                         │ │                                                                             │ │
  Tunnels  ┃                         │ │ Choose the models and voice     [□ off]                                     │ │
  Notes    ┃                         │ │ myself                                                                      │ │

@@ -1,6 +1,6 @@
 // Step 5, "Make it live", and its end, "It's live". What is sent
 // is the checked snapshot, as is, once per draft (deploy.ts): the draft's record is reserved across tabs before anything
-// is sent, and no answer frees that reservation (C9) except the computer's definite refusal of a first write
+// is sent, and no answer frees that reservation except the computer's definite refusal of a first write
 // send, which frees the draft back to open (deploy.ts). The step reads what to show from the stored
 // record, so another tab and a reload see the same:
 // - a send known not to have gone out (phase didnt): "Didn't deploy", Try again (the same reservation) or a warned Discard;
@@ -19,7 +19,7 @@ import { AnatomySection, Band, ComputerLink, ConfirmDialog, CopyField, Facts, In
 import { buildPortUrl } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { compIdOf, useAliasCreate, useBoundSends, type Binding, type NoAnswer } from '../data';
-import { addressOk, expectRoute, instantiateBody, newKey, pathFor, routeOf, template } from '../logic';
+import { addressOk, execOf, expectRoute, instantiateBody, newKey, pathFor, routeOf, template } from '../logic';
 import strings from '../strings.en.json';
 import { LOGIN_REFUSALS, confirmDeployed, deployInstantiate, deployWrite, type DeployAnswer } from './deploy';
 import { ScriptAddress } from '../parts/ScriptAddress';
@@ -148,11 +148,16 @@ export function useLive(o: LiveIn) {
   const via = o.way === 'idea' ? 'idea' : 'write';
   const words = (kind: 'failed' | 'not_sent', code: string | null) => liveError({ via, kind, code, computer: o.computer, route: o.route });
 
+  // `p` is the deployed file (`default/<n>/notes.ts`); a link lands on the address that file answers (`/notes`) in its own folder,
+  // never on the file path. A path that names no address of a folder sends nothing.
   const sendLink = (p: string) => {
     if (!o.link || linked.current === p) return;
     linked.current = p;
+    const route = routeOf(p);
+    const at = execOf(p);
+    if (route === null || at === null || !addressOk(route)) { setLink({ k: 'refused', code: '' }); return; }
     setLink({ k: 'sending' });
-    void alias.mutateAsync({ compId: o.compId, target: p, alias: o.link, exec }).then(
+    void alias.mutateAsync({ compId: o.compId, target: route, alias: o.link, exec: at }).then(
       (r) => setLink(r?.outcome === 'done' ? { k: 'made', url: madeLinkUrl(r.data) } : r?.outcome === 'failed' ? { k: 'refused', code: r.code ?? '' } : r?.outcome === 'not_sent' ? { k: 'refused', code: '' } : { k: 'unknown' }),
       () => setLink({ k: 'unknown' }),
     );
@@ -255,7 +260,7 @@ export function useLive(o: LiveIn) {
       }
       if (!o.snap || !o.verdict) { refuse(NOT_CHECKED); return; }
       // The route guard names the address the write goes to: on Try again, the reservation's own, never the draft's current one.
-      // hoody-exec checks it against the tree the write leaves (scripts/write checkRouteEffect), where the new file answers its
+      // hoody-exec checks it against the tree the write leaves, where the new file answers its
       // own address: answeredBy is the written path. Null ("nothing answers it") is refused 409 ROUTE_EFFECT_CHANGED, nothing
       // written, on every send.
       const route = resv ? routeOf(resv.path) : o.route;

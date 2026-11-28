@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "{{min}} 至 {{max}}",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "起始值",
+  "range.max": "结束值",
+  "range.any": "任意",
+  "range.apply": "应用",
+  "clearAll": "全部清除"
+}

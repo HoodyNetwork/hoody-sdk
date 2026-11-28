@@ -4,7 +4,7 @@
  Files                 │  sessions connected to atlas · tunnel program running since 06:00 AM
  Bots                  │
  Board                 │  ‹ Tunnels  Esc
- Demo                  │  Web address :8080  ● Reconnecting                                          [Put on Board] [⋯]
+ Demo                  │  Web address :8080  ● Reconnecting or closing                               [Put on Board] [⋯]
  Vault                 │
                        │  i This address is waiting for its session: a laptop reconnecting, or a   What does this mean?
 On atlas ▾             │    session closing. First seen at 09:00 AM.

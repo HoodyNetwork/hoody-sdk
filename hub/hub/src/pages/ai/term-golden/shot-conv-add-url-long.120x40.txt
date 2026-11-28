@@ -27,9 +27,9 @@ Account                │ │     The page's main text, cleaned up by a hidden 
                        │ │   file holds. You can attach the first 24 KB; the rest is left     │ick a model that can
  + Rent servers        │ │   out.                                                             │
  Guide                 │ │                                                                    │
- Support               │ │                                 [Cancel]   Attach the first 24 KB  │one trusts them. You
-                       │ └────────────────────────────────────────────────────────────────────┘
-                       │
+ Support               │ │                                 [Cancel]   Attach the first 24 KB  │
+                       │ └────────────────────────────────────────────────────────────────────┘one trusts them. You
+                       │  check and trust them in the Agent app.
                        │
                        │
                        │

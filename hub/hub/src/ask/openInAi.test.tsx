@@ -38,6 +38,7 @@ import './data';
 import { ShellDataProvider, type ShellData } from '../shell/context';
 import { PagesProvider } from '../shell/pageLinks';
 import { dockConvRef, Header, useOpenInAi, type HeaderProps } from './AskPanel';
+import type { ConvRef } from '@kit/agent/source';
 import type { AskEngine } from './engine';
 import type { FakeAgent } from './fake';
 import { useSnapshot } from './registry';
@@ -69,15 +70,15 @@ const sent = (text: string): number => fake().log.filter(([m, a]) => (m === 'tur
 const states = (e: AskEngine): string[] => Object.values(e.getSnapshot().conv.users).map((u) => u.state);
 
 /** The dock's header over the engine, as the panel draws it: the same hook, the same button. */
-function Dock({ eng, onClose, name }: { eng: AskEngine; onClose: () => void; name: string }) {
+function Dock({ eng, onClose, name, conv }: { eng: AskEngine; onClose: () => void; name: string; conv?: ConvRef | null }) {
   const snap = useSnapshot(eng);
-  const openInAi = useOpenInAi(eng, dockConvRef(eng, target), snap, onClose, name);
-  return <Header t={t} phone={false} onClose={onClose} realmName="Realm" computer="atlas" computerHref="" eng={eng} snap={snap} agentUrl="" openInAi={openInAi} />;
+  const openInAi = useOpenInAi(eng, conv !== undefined ? conv : dockConvRef(eng, name), snap, onClose);
+  return <Header t={t} phone={false} onClose={onClose} realmName="Realm" computer="atlas" computerHref="" eng={eng} snap={snap} openInAi={openInAi} />;
 }
 
-async function mount(eng: AskEngine, onClose: () => void, pages = ['ai'], name = 'atlas'): Promise<AnyRouter> {
+async function mount(eng: AskEngine, onClose: () => void, pages = ['ai'], name = 'atlas', conv?: ConvRef | null): Promise<AnyRouter> {
   const data: ShellData = { realms: [], realmId: 'r1', computers: [] };
-  const Component = () => <PagesProvider pages={pages.map(pg)}><ShellDataProvider value={data}><Dock eng={eng} onClose={onClose} name={name} /></ShellDataProvider></PagesProvider>;
+  const Component = () => <PagesProvider pages={pages.map(pg)}><ShellDataProvider value={data}><Dock eng={eng} onClose={onClose} name={name} conv={conv} /></ShellDataProvider></PagesProvider>;
   const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: ['/computers'] }) });
   await act(async () => { render(<RouterProvider router={router} />); await router.load(); });
   return router;
@@ -117,6 +118,15 @@ describe('Open in AI', () => {
     await act(async () => { button().click(); });
     expect(where(router)).toBe('/computers');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('opens the reference the dock holds, as it is (never one rebuilt beside it)', async () => {
+    const { eng, sid } = await settled();
+    const held: ConvRef = { computer: computerHandle({ ...AT, name: 'atlas-renamed' }), realm: REALM, sid };
+    const router = await mount(eng, () => undefined, ['ai'], 'atlas', held);
+    await act(async () => { button().click(); });
+    await vi.waitFor(() => expect(where(router)).toContain('/ai/c/'), { timeout: 5000 });
+    expect(new URL(where(router), 'https://hub.example').searchParams.get('computer'), 'Open in AI built its own reference').toBe(held.computer);
   });
 
   it('a load that serves no AI page has no such button', async () => {
@@ -256,5 +266,19 @@ describe('Open in AI', () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), { timeout: 15000 });
     expect(sent('and a table'), 'the message was not sent exactly once').toBe(1);
     h.unhold();
+  });
+});
+
+describe('the dock\'s conversation reference', () => {
+  // The dock's reference and Open in AI's name the computer the same way: by its display name, never the server it runs on.
+  const stub = (sid: string | null) => ({ session: () => sid, record: sid ? { r: REALM } : null, slot: { computer: slot.computer } }) as unknown as AskEngine;
+  it('a computer whose name differs from its server is named by its name, as every other reference of it is', () => {
+    const ref = dockConvRef(stub('sess-1'), 'orion');
+    expect(ref).toEqual({ computer: computerHandle({ id: slot.computer, name: 'orion' }), realm: REALM, sid: 'sess-1' });
+    expect(ref!.computer).not.toBe(computerHandle({ id: slot.computer, name: 'atlas' }));
+  });
+  it('no name (the row is not known yet), or no session: no reference', () => {
+    expect(dockConvRef(stub('sess-1'), '')).toBeNull();
+    expect(dockConvRef(stub(null), 'orion')).toBeNull();
   });
 });

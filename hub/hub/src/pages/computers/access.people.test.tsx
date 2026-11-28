@@ -1,4 +1,4 @@
-// "Only people or keys I pick" in the access drawer (C9): adding a key link or a person asks first, saying
+// "Only people or keys I pick" in the access drawer: adding a key link or a person asks first, saying
 // what it means; it sends one step at a time (the group, each program, everyone else kept out, last), each with
 // If-Match on the version a fresh read after the previous answer gave (the API's step answers carry no version).
 // The password or key is made here, sent only with its group step, shown once, and never kept: not in a held
@@ -567,9 +567,31 @@ describe('computers: access, only people or keys I pick', () => {
     expect(accessStepSends.slice(1, 3).map((x) => x.body)).toEqual([{ program: '*', access: true }, { program: 'logs', access: true }]);
     expect(accessStepSends).toHaveLength(4);
     expect(table(d)).toHaveTextContent(`${strings['acc.adv.everyProgram']}, Logs`);
-    for (const p of ['agent', 'terminal', 'files', 'browser'] as const) {
+    for (const p of ['terminal', 'files', 'browser'] as const) {
       expect(within(d).getByText(strings['acc.p.secretKey'].replace('{{program}}', strings[`acc.p.prog.${p}`]))).toBeTruthy();
     }
+    // The Agent is covered by the rule but has no page: no key link to it.
+    expect(within(d).queryByText(strings['acc.p.secretKey'].replace('{{program}}', strings['acc.p.prog.agent']))).toBeNull();
+  });
+
+  it('the Agent is a program a rule can name, never a key link: its rule is sent, only the programs with a page get a link', async () => {
+    const d = await openPeople(THIRD);
+    await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addKey'] }));
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['acc.p.name'] }), 'bot');
+    const agent = within(d).getByRole('checkbox', { name: strings['acc.p.prog.agent'] });
+    await userEvent.click(agent);
+    // The Agent alone: no link to give, so no key.
+    expect(d).toHaveTextContent(strings['acc.p.noPage']);
+    expect(within(d).getByRole('button', { name: strings['acc.p.continue'] })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(within(d).getByRole('checkbox', { name: strings['acc.p.prog.terminal'] }));
+    expect(d).not.toHaveTextContent(strings['acc.p.noPage']);
+    await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.continue'] }));
+    await confirmIn(await screen.findByRole('alertdialog'), 'acc.p.confirmGo');
+    await within(d).findByText(strings['acc.now.people'], undefined, SLOW);
+    expect(accessStepSends.slice(1, 3).map((x) => x.body)).toEqual([{ program: 'agent', access: true }, { program: 'terminal', access: true }]);
+    expect(within(d).getByText(strings['acc.p.secretKey'].replace('{{program}}', strings['acc.p.prog.terminal']))).toBeTruthy();
+    expect(within(d).queryByText(strings['acc.p.secretKey'].replace('{{program}}', strings['acc.p.prog.agent']))).toBeNull();
+    expect(d.innerHTML).not.toMatch(/-agent-\d/);
   });
 
   it('the programs go in the order they were ticked; ticking then unticking All programs brings back the ones picked before', async () => {

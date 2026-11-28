@@ -1,0 +1,5 @@
+{
+  "address.copy": "Kopyala: {{what}}",
+  "address.open": "Yeni sekmede aç: {{what}}",
+  "address.openIdle": "Yeni sekmede aç: {{what}} (başlatılana kadar yanıt vermez)"
+}

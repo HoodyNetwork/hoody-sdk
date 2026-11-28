@@ -1,0 +1,7 @@
+{
+  "qr.term.noRoom": "Kode QR memerlukan {{cols}} × {{rows}} sel. Panel ini lebih kecil.",
+  "qr.term.noRoomReason": "Kode QR yang terpotong tidak dapat dipindai. Perlebar terminal atau buka di web.",
+  "qr.term.noRoomSecret": "Kode ini berisi kunci yang hanya ditampilkan di sini, sehingga web tidak dapat menampilkannya. Perlebar terminal atau salin kuncinya.",
+  "qr.term.what": "Kode QR",
+  "qr.term.unreadable": "Kode QR ini tidak dapat ditampilkan di sini. Ketik kunci di bawah ke aplikasi Anda."
+}

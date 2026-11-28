@@ -1,7 +1,7 @@
 // What the provider flows need from a computer, as one interface.
 // Every call settles ({ok, body} or {ok:false, err}) and never rejects, so a flow reads each answer once and
 // decides. call.ts builds the real one over core; tests build fakes. The flows in flows-*.ts are plain async
-// functions over this interface and an Env (timers, hashing, visibility), which is what makes the C9 rules
+// functions over this interface and an Env (timers, hashing, visibility), which is what makes the unknown-outcome rules
 // (read back a lost answer, never resend blindly) testable without a browser.
 import type { Catalogue, Outcome, Settled } from './types';
 

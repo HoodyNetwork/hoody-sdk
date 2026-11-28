@@ -24,18 +24,22 @@ import {
   onBump,
   useChangesVersion,
   useRealms as useCoreRealms,
+  sshKeyIdentity,
+  sshKeyProves,
   type Ctx,
   type HeldByOther,
   type HeldChange,
   type HeldFrom,
+  type HeldRow,
   type HeldSecret,
+  type MutationDef,
 } from "@core";
+import { tokenListOf } from "@core/pure";
 import { ipDetailsFrom, type IpDetails, type OutcomeKind } from "@kit";
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { routes } from "./routes";
 import { future, take } from "./share-logic";
-import { keyBody, keyPrint } from "./ssh-logic";
-import type { Body } from "./logic";
+import { SOON_MS, type Body } from "./logic";
 import type {
   RawList,
   RawTemplate,
@@ -94,14 +98,22 @@ export function useIsAccount(): boolean {
 
 export type { RawList };
 
+/**
+ * The key list answer, parsed at the boundary. A `data` that is not a list, a row without a usable id, or a
+ * `truncated` that is present but not a boolean is not a list: it throws, so a fresh read of it fails (readFresh
+ * answers null) and its absence never proves a delete or a stop. `truncated` is left out by the API when false.
+ */
+export function listOf(r: unknown): RawList {
+  // The shared rule (@core/pure tokenListOf, Home's milestone reads it too): a key id is 24 lowercase hex, since any other
+  // id cannot be told from the key it stands for; an id listed twice makes the list inconsistent, so neither row is
+  // the key and its absence elsewhere proves nothing.
+  const list = tokenListOf(r);
+  if (!list) throw { kind: "unavailable", status: 0, code: "BAD_LIST" };
+  return { rows: list.rows as RawToken[], truncated: list.truncated };
+}
 const listQ = defineQuery<{ data?: RawToken[]; truncated?: boolean }, RawList>(
   routes.list,
-  {
-    select: (r) => ({
-      rows: Array.isArray(r?.data) ? r.data : [],
-      truncated: r?.truncated === true,
-    }),
-  },
+  { select: listOf },
 );
 const templatesQ = defineQuery<{ data?: RawTemplate[] }, RawTemplate[]>(
   routes.templates,
@@ -127,8 +139,13 @@ const computerQ = defineQuery<
       id: d.id,
       name: d.name || `${d.id.slice(0, 4)}…${d.id.slice(-4)}`,
       ...(d.ssh_hostname ? { ssh_hostname: d.ssh_hostname } : {}),
-      ssh_public_key:
-        typeof d.ssh_public_key === "string" ? d.ssh_public_key : "",
+      // The key slot as read: a string, '' for a known-empty slot (null), absent when the answer did not carry it
+      // (or carried something else): an unread slot never proves a removal.
+      ...(typeof d.ssh_public_key === "string"
+        ? { ssh_public_key: d.ssh_public_key }
+        : d.ssh_public_key === null
+          ? { ssh_public_key: "" }
+          : {}),
     };
   },
 });
@@ -249,7 +266,7 @@ export function useComputerReadFail(e: unknown): ComputerReadFail {
   return computerReadFail(e, useCoreRealms().selected);
 }
 
-// ── changes: each resolves with a C9 outcome, never retries, never resends ───────────────
+// ── changes: each resolves with a change outcome, never retries, never resends ───────────────
 
 export interface Change {
   outcome: OutcomeKind;
@@ -292,7 +309,7 @@ function settle(r: {
   };
 }
 
-// Proof (C9, "held unless proven"). Pause/Resume and Delete are freed only by the tabs' own fresh, complete read
+// Proof ("held unless proven"). Pause/Resume and Delete are freed only by the tabs' own fresh, complete read
 // (KeysTab checkOp/checkDelete, SharedTab checkStop: the field asked for, or the key's absence; a cut list proves no
 // absence) or by the person's warned Dismiss. A read still showing the old state proves nothing (the write may
 // still land): it stays unconfirmed, with Check again and the warned Dismiss. A create is freed only by a read
@@ -345,30 +362,12 @@ const sshSetM = defineMutation<{ computer: string; key: string | null }>(
     lockKey: (v) => ({ computer: v.computer }),
     // What the held change shows and proves: the computer and short prints of the key sent (computers/data.ts
     // records { computer, key } the same way; `body` lets a stored key without its comment still match).
-    identity: (v) => ({
-      computer: v.computer,
-      key: keyPrint(v.key),
-      body: keyPrint(keyBody(v.key)),
-    }),
+    identity: (v) => sshKeyIdentity(v.computer, v.key),
     reads: [computerQ],
     // Only a read showing the key sent (or none after a removal) proves it, as on Computers; a read showing
     // another key leaves it held (the tab's own Check again says so and offers Dismiss).
-    proves: (identity, answers) => {
-      const i = (identity ?? {}) as {
-        computer?: string;
-        key?: string;
-        body?: string;
-      };
-      const c = (
-        (answers[0] ?? []) as readonly (TopComputer | null | undefined)[]
-      ).find((x) => !!x && x.id === i.computer);
-      if (!c) return undefined;
-      const now = c.ssh_public_key || null;
-      if (keyPrint(now) === i.key) return "applied";
-      return i.body && i.body !== "none" && keyPrint(keyBody(now)) === i.body
-        ? "applied"
-        : undefined;
-    },
+    // Strict and shared with Computers (core sshKeyProves): a row without the field proves nothing.
+    proves: (identity, answers) => sshKeyProves(identity, (answers[0] ?? []) as readonly unknown[]),
     input: (v) => ({
       params: { id: v.computer },
       body: { ssh_public_key: v.key },
@@ -404,8 +403,9 @@ const setSsh = runner(sshSetM);
 
 /**
  * Frees core's hold on a change that may have gone through, keeping its key. Called after the page's own fresh,
- * complete read proved what happened (the same rules as `proves` above), or for the person's warned Dismiss
- * ("it may have gone through"), with exactly the variables the change was run with. Frees only this page's own
+ * complete read proved what happened (the same rules as `proves` above; core's settle), or for the person's warned
+ * Dismiss ("it may have gone through"; `how` "warned", core's dismiss), with exactly the variables the change was
+ * run with. Frees only this page's own
  * change: one Computers sent under the shared SSH lock is freed only on Computers (its Check or Dismiss).
  * Answers Elsewhere when another page's change holds these variables (core's settle frees nothing then and says
  * nothing): asked before, and again after, so one another page took meanwhile is never announced as freed. The
@@ -416,21 +416,22 @@ const setSsh = runner(sshSetM);
  * `hold` is core's hold of this page's change taken BEFORE the page's own read (holdOf.*; undefined: none held
  * then). Only that send is freed: a later send of the change (another incarnation) was not covered by the read.
  */
+/** What settleOwn needs of a change definition (a defineMutation's own members, so a stub typed by it cannot drift). */
+export type OwnChange<V> = Pick<MutationDef<V, unknown>, "heldByOther" | "settle" | "dismiss" | "holdOf">;
 export const settleOwn = async <V>(
-  m: {
-    heldByOther(v: V): Promise<HeldByOther | undefined>;
-    settle(v: V, hold: string): Promise<boolean>;
-    holdOf(v: V): Promise<string | undefined>;
-  },
+  m: OwnChange<V>,
   v: V,
   hold: string | undefined,
+  /** "warned": the person's warned Dismiss of the send shown (core's dismiss: also an older build's hold, one that
+   *  records no sender, or one another tab is still sending); else a proof (core's settle, which refuses those). */
+  how: "proof" | "warned" = "proof",
 ): Promise<Settled> => {
   const at = capture();
   const moved = () => !alive(at) || capture().realm !== at.realm;
   const before = elsewhereOf(await m.heldByOther(v));
   if (moved()) return NOT_SETTLED;
   if (before) return before;
-  if (hold) await m.settle(v, hold);
+  if (hold) await (how === "warned" ? m.dismiss(v, hold) : m.settle(v, hold));
   if (moved()) return NOT_SETTLED;
   // Still held by this page (core kept the hold: a send the read did not cover, or one adopted again under a new
   // token meanwhile): nothing is announced as freed.
@@ -464,6 +465,21 @@ const holdOf = {
   edit: (v: EditV) => editM.holdOf(v),
   ssh: (v: SshV) => sshSetM.holdOf(v),
 };
+/** True while a held change of this kind names no key or computer (`field` missing from its identity: an older
+ *  build's, converted on load). Core refuses every press of the kind for it, and no row can name it: only the band's
+ *  Stop tracking (useUnshownHolds) frees it. */
+const namesNone = (rows: readonly HeldRow[], field: "id" | "computer"): boolean =>
+  rows.some((r) => typeof (r.identity as Record<string, unknown> | null | undefined)?.[field] !== "string");
+/** The person's warned Dismiss of a row. A row with no hold names no send to free: while a hold that names
+ *  no key holds the kind back, nothing is freed and the row says so (NOT_SETTLED), never "freed". With nothing held
+ *  at all the row clears (settleOwn: nothing held now). */
+const warnedOwn = <V>(
+  m: OwnChange<V> & Pick<MutationDef<V, unknown>, "heldAny">,
+  field: "id" | "computer",
+  v: V,
+  hold: string | undefined,
+): Promise<Settled> =>
+  !hold && namesNone(m.heldAny(), field) ? Promise.resolve(NOT_SETTLED) : settleOwn(m, v, hold, "warned");
 const settleChange = {
   /** Frees exactly the send `hold` names: the one the page showed (its row's or result's hold, carried from
    *  MutationResult.hold or HeldChange.hold). A proving read and the person's warned Dismiss both pass it; there
@@ -473,9 +489,70 @@ const settleChange = {
   remove: (v: RemoveV, hold: string | undefined) => settleOwn(removeM, v, hold),
   edit: (v: EditV, hold: string | undefined) => settleOwn(editM, v, hold),
   ssh: (v: SshV, hold: string | undefined) => settleOwn(sshSetM, v, hold),
+  /** The person's warned Dismiss ("it may have gone through") of exactly the send shown: core's warned release, never
+   *  the proof rule. Same answers as above; the page clears its note only on undefined. */
+  dismiss: {
+    setEnabled: (v: SetEnabledV, hold: string | undefined) => warnedOwn(setEnabledM, "id", v, hold),
+    remove: (v: RemoveV, hold: string | undefined) => warnedOwn(removeM, "id", v, hold),
+    edit: (v: EditV, hold: string | undefined) => warnedOwn(editM, "id", v, hold),
+    ssh: (v: SshV, hold: string | undefined) => warnedOwn(sshSetM, "computer", v, hold),
+  },
   holdOf,
 };
 export const useSettleChange = () => settleChange;
+
+// ── holds no key row can show ──────────────────────────────────────────────────
+
+export type UnshownKind = "setEnabled" | "edit" | "remove" | "ssh";
+/** One held pause, resume, edit or delete of a key that no row shows, with the kind of change that holds it. */
+export interface UnshownHold {
+  readonly kind: UnshownKind;
+  readonly row: HeldRow;
+}
+/**
+ * This page's held key changes (pause, resume, edit, delete, and SSH key saves naming no computer) that no row can show: those whose key the list loaded
+ * now does not hold (a key gone, or one a cut list leaves out), and those whose hold names no key at all (an older
+ * build's, converted on load, which also holds back that kind of change for every key). Holds recording no sender
+ * (heldAny's `by: "nobody"`) are among them: no read can prove one, and the person's warned Stop tracking is their
+ * one way out. A hold of a listed key is its row's (Check again, Stop tracking there), never here.
+ * While the list is not loaded only holds naming no key are listed. Another page's holds are never listed (its row
+ * shows them read-only; core's
+ * dismissHeld frees only this page's or nobody's).
+ * `dismiss(shown)`: the person's warned Stop tracking of exactly the holds the band showed when it was asked (by
+ * token, under the account each was read in, core's warned release); true only when every one was freed.
+ */
+export function useUnshownHolds(listed: readonly { id: string }[] | undefined): {
+  holds: readonly UnshownHold[];
+  dismiss(shown: readonly UnshownHold[]): Promise<boolean>;
+} {
+  useChangesVersion();
+  const hooks = { setEnabled: setEnabledM.use(), edit: editM.use(), remove: removeM.use(), ssh: sshSetM.use() };
+  const ids = new Set((listed ?? []).map((r) => r.id));
+  // Only this page's holds (the hook's held(): its own sender) and those recording no sender (the definition's
+  // heldAny rows of nobody). Never another page's: that page settles it, and its row shows it read-only.
+  const defs = { setEnabled: setEnabledM, edit: editM, remove: removeM, ssh: sshSetM };
+  const rowsOf = (kind: UnshownKind): HeldRow[] => {
+    const all = new Map<string, HeldRow>();
+    for (const row of [...hooks[kind].held(), ...defs[kind].heldAny().filter((r) => r.by === "nobody")]) all.set(row.hold, row);
+    return [...all.values()];
+  };
+  const holds: UnshownHold[] = [];
+  for (const kind of ["setEnabled", "edit", "remove"] as const) {
+    for (const row of rowsOf(kind)) {
+      const id = (row.identity as { id?: unknown } | null | undefined)?.id;
+      if (typeof id === "string" && (listed === undefined || ids.has(id))) continue;
+      holds.push({ kind, row });
+    }
+  }
+  // SSH: only holds naming no computer (the SSH tab shows every hold that names one).
+  for (const row of rowsOf("ssh"))
+    if (typeof (row.identity as { computer?: unknown } | null | undefined)?.computer !== "string") holds.push({ kind: "ssh", row });
+  const dismiss = async (shown: readonly UnshownHold[]): Promise<boolean> => {
+    const freed = await Promise.all(shown.map((h) => hooks[h.kind].dismissHeld(h.row)));
+    return freed.every(Boolean);
+  };
+  return { holds, dismiss };
+}
 
 /** Core's read-back of this page's SSH changes held for this computer: true only when a fresh read of the computer
  *  proved each one (proves above). A change Computers sent is never freed here, so false while one is held, even
@@ -760,7 +837,8 @@ export function useFreshKey(): (id: string) => Promise<{
     const now = capture();
     if (now.gen !== at.gen || now.realm !== at.realm)
       return { data: undefined, error: true };
-    return r ? { data: r.data, error: false } : { data: undefined, error: true };
+    // An answer about another key (or none with a usable id) is no read of this one.
+    return r && r.data && r.data.id === id ? { data: r.data, error: false } : { data: undefined, error: true };
   };
 }
 
@@ -792,4 +870,37 @@ export function useFreshComputer(): (id: string) => Promise<{
     }
     return { data: undefined, error: true };
   };
+}
+
+/** The first expiry after `now` among `rows` (epoch ms), or null when none is ahead. */
+export function nextExpiry(rows: ReadonlyArray<Pick<RawToken, "expires_at">>, now: number): number | null {
+  let next: number | null = null;
+  for (const r of rows) {
+    const at = typeof r.expires_at === "string" ? Date.parse(r.expires_at) : NaN;
+    if (!Number.isFinite(at)) continue;
+    // Each key's two boundaries: entering "Soon" (endsBucket, the Ends filter) and expiring.
+    for (const b of [at - SOON_MS, at]) if (b > now && (next === null || b < next)) next = b;
+  }
+  return next;
+}
+
+/** setTimeout's own ceiling (about 24.8 days): a later boundary is waited for in steps. */
+const MAX_WAIT = 2 ** 31 - 1;
+
+/**
+ * The time the key list is judged at: taken again whenever the rows change, when a key enters the Soon window and when
+ * the next key expires, so a key open across either turns Soon or expired on its row, in the Ends filter and in its
+ * inspector without a refetch. No ticking in between.
+ */
+export function useExpiryNow(rows: ReadonlyArray<Pick<RawToken, "expires_at">> | undefined): number {
+  const [tick, setTick] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the time is taken again on new rows and on each boundary tick
+  const now = useMemo(() => Date.now(), [rows, tick]);
+  const next = useMemo(() => nextExpiry(rows ?? [], now), [rows, now]);
+  useEffect(() => {
+    if (next === null) return undefined;
+    const id = setTimeout(() => setTick((n) => n + 1), Math.min(Math.max(next - Date.now(), 0) + 1, MAX_WAIT));
+    return () => clearTimeout(id);
+  }, [next, tick]);
+  return now;
 }

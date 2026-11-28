@@ -1,9 +1,8 @@
 // A render starts clean: what the render before it in the same process left in the app's process-wide UI stores is
 // not drawn (scripts/term/render.ts closes the one toast queue and forgets the Ask dock's cached state before it
 // boots). The golden runner draws every case through renderPage, so this is also "a golden case starts clean".
-// Before, an error toast (they stay until closed) covered rows of every later render: realms-card 80x24, order-sum,
-// BoardView and the schedules goldens failed after a file that left one, and vault's new-entry goldens typed the value
-// into Name because two "Saved." toasts covered the Value field. Both renders are in one test: the test preload
+// An error toast (they stay until closed) left by one render never covers rows of a later one, and two "Saved." toasts
+// never cover vault's Value field. Both renders are in one test: the test preload
 // resets the Ask dock between tests, the golden runner has no such step.
 import { expect, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';

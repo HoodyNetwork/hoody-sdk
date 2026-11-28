@@ -20,8 +20,9 @@ export interface LedgerRow {
   /** One line under the row (when it is released, why it is held): full width. */
   note?: ReactNode;
   /** `muted`: a zero or not-yet amount reads quieter. `warn`: a shortfall ("Short by $6.80"), in the warning colour
-   *  with a warning mark; its words say it too, so colour is never the only sign. */
-  tone?: 'muted' | 'warn';
+   *  with a warning mark; its words say it too, so colour is never the only sign. `ok`: a saving ("Savings  −$24.00"), in
+   *  the positive colour; its label and its minus sign say what it is. */
+  tone?: 'muted' | 'warn' | 'ok';
 }
 
 /** The strip attached under the list for a shortfall (a `warn` row, "Short by $6.80"): the page's own sentence and
@@ -41,16 +42,18 @@ export interface LedgerProps {
   total?: { label: string; amount: ReactNode };
   /** A strip joined under the list, in the warning look, about its warn row: one sentence and one button. */
   attach?: LedgerAttach;
+  /** `relaxed`: more air above and below each row (a ledger under a large headline amount, Referrals' credit). */
+  density?: 'relaxed';
 }
 
 /** Money rows: a label and one end-aligned amount each, an optional total after a rule, and a strip for a shortfall.
  * Use Facts instead when the pairs are not amounts that add up, StatStrip for a few headline numbers. */
-export function Ledger({ label, rows, total, attach }: LedgerProps) {
+export function Ledger({ label, rows, total, attach, density }: LedgerProps) {
   const stripId = useId();
   const list = (
-    <dl className={s.ledger} aria-label={label} aria-describedby={attach ? stripId : undefined}>
+    <dl className={cx(s.ledger, density === 'relaxed' && s.relaxed)} aria-label={label} aria-describedby={attach ? stripId : undefined}>
       {rows.map((r) => (
-        <div key={r.id} className={cx(s.row, r.tone === 'muted' && s.muted, r.tone === 'warn' && s.warn)} data-ledger-tone={r.tone}>
+        <div key={r.id} className={cx(s.row, r.tone === 'muted' && s.muted, r.tone === 'warn' && s.warn, r.tone === 'ok' && s.ok)} data-ledger-tone={r.tone}>
           <dt className={s.label}>
             {r.tone === 'warn' && <Icon name="warn" size="sm" className={s.mark} />}
             {r.label}

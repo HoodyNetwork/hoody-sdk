@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "Periode 5 jam",
+  "rl.window.seven_day": "Periode mingguan",
+  "rl.window.seven_day_opus": "Periode mingguan Opus",
+  "rl.window.seven_day_sonnet": "Periode mingguan Sonnet",
+  "rl.window.seven_day_overage_included": "Periode mingguan Fable",
+  "rl.window.overage": "Kredit penggunaan",
+  "rl.used": "{{window}} {{percent}}%",
+  "rl.usedResets": "{{window}} {{percent}}%, direset {{at}}",
+  "rl.resets": "{{window}}, direset {{at}}",
+  "rl.usedUp": "{{window}} habis",
+  "rl.usedUpResets": "{{window}} habis, direset {{at}}"
+}

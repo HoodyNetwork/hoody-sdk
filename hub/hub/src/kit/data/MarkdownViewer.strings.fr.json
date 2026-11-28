@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Avec mise en forme",
+  "viewer.raw": "Brut",
+  "viewer.view": "Affichage de {{label}}",
+  "viewer.copy": "Copier {{label}}",
+  "viewer.copyShort": "Copier",
+  "viewer.download": "Télécharger {{file}}",
+  "viewer.downloadShort": "Télécharger",
+  "viewer.more": "Actions pour {{label}}",
+  "viewer.empty": "Ce fichier est vide",
+  "viewer.failed": "Impossible de lire ce fichier",
+  "viewer.withheld": "Le texte est entièrement masqué, car il pourrait contenir un secret. Les boutons « Copier » et « Télécharger » utilisent le texte de remplacement, pas le texte masqué.",
+  "viewer.tooLong": "Affiché en texte brut, car trop long pour être mis en forme ici",
+  "viewer.saveRefused": "Ce fichier est trop volumineux pour être téléchargé ici"
+}

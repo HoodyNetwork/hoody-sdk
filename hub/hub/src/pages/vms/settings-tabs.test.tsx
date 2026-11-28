@@ -216,6 +216,22 @@ describe('Settings', () => {
     await stopTracking();
   });
 
+  it('settings-held: the VM\'s other tabs and the list say another change is held, read-only, and offer no power', async () => {
+    await editCpus('settings-held', '4');
+    expect(await screen.findByText(say('settings.chg.held.settings', { vm: 'win11' }), undefined, WAIT)).toBeInTheDocument();
+    // Overview: the screen's notice names the held change and where to settle it; Start says why it is off.
+    await userEvent.click(screen.getByRole('tab', { name: strings['tab.overview'] }));
+    expect(await screen.findByText(strings['power.held.other'], undefined, WAIT)).toBeInTheDocument();
+    const start = await button(strings['power.start']);
+    expect(start).toHaveAttribute('aria-disabled', 'true');
+    // The list: the same, naming the VM.
+    // The header draws the crumb twice (full trail and the narrow "back" form); both open the list.
+    await userEvent.click(screen.getAllByRole('link', { name: strings['vm.crumb'] })[0]!);
+    expect(await screen.findByText(say('power.held.other.named', { vm: 'win11' }), undefined, WAIT)).toBeInTheDocument();
+    expect(changeLog).toHaveLength(1);
+    expect(held()).toHaveLength(1);
+  });
+
   it('settings-held-made: Check again proves it from the same VM\'s fresh read', async () => {
     await editCpus('settings-held-made', '4');
     expect(await screen.findByText(say('settings.chg.held.settings', { vm: 'win11' }), undefined, WAIT)).toBeInTheDocument();

@@ -157,7 +157,7 @@ describe('a lease call nobody pressed raises no shell notice', () => {
   // Known exception, kept visible: `recovers` only holds while the context lives. A call whose context ended before its
   // answer (the realm switched or the person signed out while it was on its way) is reported by core like any change
   // that went out. A "background" call flag that never notifies is not built yet.
-  it('known exception: a release answered after its context ended still raises the one notice', async () => {
+  it('a release answered after its context ended still raises the one notice', async () => {
     page();
     let go: () => void = () => {};
     const gate = new Promise<void>((r) => { go = r; });

@@ -4,8 +4,8 @@
  same notes.
  / Search               Filters                         ↻ Refresh  View options
 
- ✗ Notes: This didn't load
- Try again
+ ✗ Notes: No answer from the server. Check your connection, then try again.
+ Try again  ▸ Details
 
 
 

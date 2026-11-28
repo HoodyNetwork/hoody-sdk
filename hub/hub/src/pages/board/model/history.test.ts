@@ -1,4 +1,4 @@
-// Vitest, S-hist-model: Closed Boards' rules. The caps (ten entries, the store's byte limit)
+// Vitest: Closed Boards' rules. The caps (ten entries, the store's byte limit)
 // keep the newest and never the entry this tab just closed; every entry that goes is remembered in `removed` (newest 256),
 // so a merge with a tab still holding it never brings it back; an empty Board is never an entry, and a Board with a tile
 // is kept whole (its Scroll mode included). What is stored is read fail closed.

@@ -10,6 +10,8 @@ export default definePage({
   description: 'What this page is for (never shown).',
   nav: { group: 'main', order: 100, icon: 'apps', label: 'nav' },
   layout: 'table',
+  // One screen: the page path. State that rides the query (?sel=, ?step=) is not a screen (HUB-GUIDE.md "Screens").
+  screens: [{ id: 'list', path: '' }],
   load: () => import('./view'),
   status: 'hidden',
   sensitive: false,

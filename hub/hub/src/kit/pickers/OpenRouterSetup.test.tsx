@@ -1,5 +1,5 @@
 // Vitest: the kit's OpenRouter sign-in (OpenRouterSetup: the AI page step's cases,
-// moved with fake api/env adapters and the kit's words; the C9 cases are unchanged) over a scripted Api. The person pastes the address of
+// moved with fake api/env adapters and the kit's words; the unknown-outcome cases are unchanged) over a scripted Api. The person pastes the address of
 // the localhost page OpenRouter sent them to; the step sends its code once, never shows it (the field is masked, the text
 // is cleared at the send), never sends it again after a lost or "already" answer, and says "signed in" only when the
 // job itself ends complete. Leaving or cancelling ends the job; a lost cancel reads the job's end before it says anything.
@@ -261,7 +261,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
     expect(f.argsOf('pkceStart')).toEqual([['openrouter', 'idem-1'], ['openrouter', 'idem-2']]);
   });
 
-  // Check again only reads (C9). A lost start is never sent again from it, under any key; a new
+  // Check again only reads. A lost start is never sent again from it, under any key; a new
   // start (Back, then sign in) adopts the job the lost one may have made (oauth_in_progress).
   it('a start whose answers are lost is not confirmed; checking only reads whether OpenRouter is signed in', async () => {
     const f = setup({ pkceStart: [lost(), lost(), ok({ job_id: 'j3' })], pkcePoll: [pending()] });

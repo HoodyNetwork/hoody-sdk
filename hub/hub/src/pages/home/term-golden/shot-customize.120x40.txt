@@ -14,21 +14,20 @@ On atlas ▾             │  │ [What is running on atlas?] [Bac┃ │ [■ o
  Logs                  │  │ Your computer                   ┃ └───────────────────────────────────────────────────────┘
  Tunnels               │  │ atlas ● Running SG n12 Up 5d 0h ┃
  Notes                 │  │                                 ┃
- AI                    │  │ Agent ⇗     ⧉ copy [QR] [Put Age┃
- VMs                   │  │ Terminal ⇗  ⧉ copy [QR] [Put Ter┃
-                       │  │ Desktop ⇗   ⧉ copy [QR] [Put Des┃
-Account                │  │ Files ⇗     ⧉ copy [QR] [Put Fil┃
- Plans & Billing       │  │ Browser ⇗   ⧉ copy [QR] [Put Bro┃
- Referrals             │  │                                 ┃
- Keys and tokens       │  │ Programs: 10 running ! 3 need a ┃
- API                   │  └─────────────────────────────────┃
- Notifications      26 │                                    ┃
- Account               │  ┌─────────────────────────────────┃
-                       │  │ Start something                 ┃
- + Rent servers        │  │                                 ┃
- Guide                 │  │ New Bot               Open the B┃
- Support               │  │ Assistants that work  Programs, ┃
-                       │  │ on your computers     and displa┃
+ AI                    │  │ Terminal ⇗  ⧉ copy [QR] [Put Ter┃
+ VMs                   │  │ Desktop ⇗   ⧉ copy [QR] [Put Des┃
+                       │  │ Files ⇗     ⧉ copy [QR] [Put Fil┃
+Account                │  │ Browser ⇗   ⧉ copy [QR] [Put Bro┃
+ Plans & Billing       │  │                                 ┃
+ Referrals             │  │ Programs: 10 running ! 4 need a ┃
+ Keys and tokens       │  └─────────────────────────────────┃
+ API                   │                                    ┃
+ Notifications      26 │  ┌─────────────────────────────────┃
+ Account               │  │ Start something                 ┃
+                       │  │                                 ┃
+ + Rent servers        │  │ New Bot               Open the B┃
+ Guide                 │  │ Assistants that work  Programs, ┃
+ Support               │  │ on your computers     and displa┃
                        │  │                       side      ┃
                        │  │                                 ┃
                        │  │ New script            New schedu┃
@@ -36,5 +35,6 @@ Account                │  │ Files ⇗     ⧉ copy [QR] [Put Fil┃
                        │  │ can run again         hour, day ┃
                        │  │                                 ┃
                        │  │ MORE                            ┃
-                       │  │ Keys and tokens  Open Vault     ┃ ─────────────────────────────────────────────────────────
+                       │  │ Open Keys and tokens  Open Vault┃
+                       │  │ Connect an AI model  Get another┃ ─────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit  ┃ [Reset to default]   Done

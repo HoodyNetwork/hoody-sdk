@@ -6,8 +6,9 @@
 import { asWritten, cleanAgentText as clean } from '@kit';
 import type { HookRow, HooksBlock } from './hooks';
 
-/** A hook as the review shows it: its command as written (asWritten: what a screen would hide or change is marked, ⟨ESC⟩, ⟨U+200B⟩),
- *  bounded, `marked` when a mark was added; and whether it is off. */
+/** A hook as the review shows it: its event, matcher and command as written (asWritten: what a screen would hide or change is
+ *  marked, ⟨TAB⟩, ⟨ESC⟩, ⟨U+200B⟩), bounded, `marked` when a mark was added to the command; and whether it is off. The dialog
+ *  draws these texts, the ones the tick is about, never the raw strings. */
 export interface ReviewHook { event: string; matcher: string; command: string; off: boolean; marked: boolean }
 /** The set the person is asked to trust. */
 export interface Review {
@@ -30,6 +31,8 @@ export interface Review {
 
 export const COMMAND_SHOWN = 2000;
 export const TARGET_SHOWN = 2000;
+/** A hook's event or matcher, the "when" line of the review: past it the set cannot be trusted from here. */
+export const WHEN_SHOWN = 200;
 
 const same = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -50,8 +53,12 @@ export function reviewOf(block: HooksBlock): Review | null {
     return { text: c.text, marked };
   };
   const hooks = block.hooks.map((h: HookRow): ReviewHook => {
+    // The event and matcher are what the review says the command runs on: read like the command, so one too long to
+    // show whole, or holding what a screen would hide or change, keeps Trust off or asks for the tick too.
+    const e = shown(h.event, WHEN_SHOWN);
+    const m = shown(h.matcher, WHEN_SHOWN);
     const c = shown(h.command, COMMAND_SHOWN);
-    return { event: h.event, matcher: h.matcher, command: c.text, off: h.disabled, marked: c.marked };
+    return { event: e.text, matcher: m.text, command: c.text, off: h.disabled, marked: c.marked };
   });
   const targets = t.unverifiable.map((x) => shown(x, TARGET_SHOWN).text);
   return { hash: t.hash, unverifiable: t.unverifiable, targets, hooks, complete, hidden };

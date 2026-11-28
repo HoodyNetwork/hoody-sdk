@@ -1,0 +1,9 @@
+{
+  "dt.date": "日期",
+  "dt.time": "时间",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "输入日期，例如 2026-10-23。",
+  "dt.timeInvalid": "按 24 小时制输入时间，例如 09:30。",
+  "dt.timeSkipped": "当天不存在这个时间：时钟会跳过它。选择其他时间。"
+}

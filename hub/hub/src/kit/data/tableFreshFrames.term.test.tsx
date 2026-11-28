@@ -1,7 +1,7 @@
 // A table's columns depend on the pane's width and the data only, never on the widths the table passed through while
-// the page started. Before TableClip's need was made independent of the cell's current
-// width, fresh renders of one page drew one of two column sets: scripts 160x45 3 of 6 ("Script" 19 or 26 cells),
-// schedules 120x40 3 of 10 (Name 31 or 36). By chance on the old code, so these must never fail on the new.
+// the page started. TableClip's need is independent of the cell's current width;
+// if it were not, fresh renders of one page would draw one of two column sets: scripts 160x45 ("Script" 19 or 26 cells),
+// schedules 120x40 (Name 31 or 36). These must never fail.
 import { expect, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 

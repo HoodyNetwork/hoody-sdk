@@ -7,18 +7,18 @@
  │ This computer                                                             │█
  │ VMs need a bare-metal server, with KVM on for the computer.               │█
  │                                                                           │█
- │ What this computer can run                                                │█
+ │ KVM                                                                       │█
  │ Could not check what kind of server this computer is on.                  │█
  │ ┌───────────────────────────────────────────────────────────────────────┐ │
  │ │                                                                       │ │
- │ │ Run VMs on this computer (KVM)  On                                    │ │
+ │ │ Run VMs on this computer        On                                    │ │
  │ │ KVM is on for this computer.                                          │ │
  │ │                                                                       │ │
  │ └───────────────────────────────────────────────────────────────────────┘ │
- │ Server  Not known                                                         │
  │                                                                           │
  │ Room for VMs                                                              │
- │ Memory for VMs          █████░░░░░ 7.8 GB of 16 GB in use                 │
- │ Largest VM that can     8 GB                                              │
- │ start                                                                     │
+ │ Server               Not known                                            │
+ │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                    │
+ │ Largest VM to start  8 GB                                                 │
+ │ Running VMs          ██░░░░░░░░ 3 of 16                                   │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

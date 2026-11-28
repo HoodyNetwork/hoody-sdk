@@ -15,5 +15,6 @@
   "run.testOpens": "Opens a new terminal on {{computer}}. Copy a command above, paste it there and press Enter.",
   "run.off": "{{computer}} is not running.",
   "run.noTerminal": "The terminal address of {{computer}} is not known here.",
-  "run.note.unroutable": "This script's file name has characters an address can't carry, so nothing can call it by address."
+  "run.note.unroutable": "This script's file name has characters an address can't carry, so nothing can call it by address.",
+  "run.note.unserved": "This file has no address of its own, so nothing can call it by address."
 }

@@ -10,7 +10,8 @@
 //   --section-menu-current-line  colour of a 2 px line under the current item (transparent). Both strips: --hx-selected-bar.
 // sectionmenu.hooks.test.ts holds the defaults and the callers to this list.
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { cx } from '../controls/Button';
+import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
+import { anchorProps, cx } from '../controls/Button';
 import s from './SectionMenu.module.css';
 
 /** The column of items; draws the rail. */
@@ -30,18 +31,27 @@ export type SectionMenuItemProps =
   | (ItemLook & Omit<ComponentPropsWithRef<'a'>, 'className' | 'children'> & { href: string });
 
 /** One section: a button (SettingsPage scrolls to it) or, given href, a link (the Guide's anchors). */
-export function SectionMenuItem({ current, className, children, ...rest }: SectionMenuItemProps) {
+export function SectionMenuItem(props: SectionMenuItemProps) {
+  if (typeof props.href === 'string') return <LinkItem {...(props as LinkItemProps)} />;
+  const { current, className, children, ...rest } = props;
   const cls = cx(s.item, current && s.current, className);
-  if (typeof rest.href === 'string') {
-    return (
-      <a {...(rest as ComponentPropsWithRef<'a'>)} className={cls}>
-        {children}
-      </a>
-    );
-  }
   return (
     <button {...(rest as ComponentPropsWithRef<'button'>)} type="button" className={cls}>
       {children}
     </button>
+  );
+}
+
+type LinkItemProps = ItemLook & Omit<ComponentPropsWithRef<'a'>, 'className' | 'children'> & { href: string };
+
+/** A link item renders the href every kit link renders: React Aria's router resolves it (in the Hub, hubHref: a '#/'
+ *  route, an /auth page and an http(s) URL as given, a '/x' path, '//host' too, as the in-Hub hash '#/x', anything else,
+ *  another scheme included, as '#/'), and an http(s) URL opens a new tab without opener, as a kit Link's does. */
+function LinkItem({ current, className, children, href, ...rest }: LinkItemProps) {
+  const shown = useAriaRouter().useHref(href);
+  return (
+    <a {...rest} {...anchorProps(shown, rest)} className={cx(s.item, current && s.current, className)}>
+      {children}
+    </a>
   );
 }

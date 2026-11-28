@@ -16,8 +16,10 @@
 //   - 410 or 404 on a renew while still needed: acquire again (an expired lease, or an agent restart that forgot it). A
 //     404 on the acquire itself means the conversation is closing or gone: phase `gone`, nothing more is tried until
 //     forget(). Any other failure retries with backoff (1, 2, 5, 10 s) for as long as it is needed.
-//   - The lease id is kept in the session's journal record (LeaseStore) so a reload renews instead of minting; an
-//     orphan simply expires. A lease the agent no longer knows (410/404) is dropped from the store.
+//   - The page's manager (leases()) keeps the lease id in memory only: a reload, or a release that never arrived, leaves
+//     the old lease to expire by itself (about 2 minutes) and a later need acquires a new one. A manager made with a
+//     LeaseStore (createLeaseManager({ store })) renews a stored id instead of minting, and drops an id the agent no
+//     longer knows (410/404); no production caller gives one.
 //   - ensure(ref) is the stream budget's beforeCut hook: it takes the lease now, while the stream is still open, and
 //     counts the stream as already gone until a handle next reports `streaming`.
 //   - The computer is the ref's own: every request of a session goes to `ref.target` (the conversation's Target, never
@@ -365,7 +367,7 @@ export function createLeaseManager(deps: LeaseDeps = {}): LeaseManager {
 
 let shared: LeaseManager | null = null;
 /** The page's one lease manager, wired to the page (lease-live.ts: pagehide/freeze give the leases back, pageshow/resume take
- *  them again, an account change drops them). Its store is the journal's. */
+ *  them again, an account change drops them). It has no store: a lease whose release was lost expires by itself. */
 export function leases(): LeaseManager {
   if (shared) return shared;
   const m = createLeaseManager();

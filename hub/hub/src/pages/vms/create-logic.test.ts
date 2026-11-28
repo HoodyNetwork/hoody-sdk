@@ -51,7 +51,7 @@ describe('the create body', () => {
     expect(body(form({ source: 'image', imageFrom: 'path', imagePath: '/srv/debian.iso' })).source).toEqual({ type: 'iso', path: '/srv/debian.iso', gib: 20 });
     expect(body(form({ source: 'template', template: 'debian-13' })).source).toEqual({ type: 'template', id: 'debian-13' });
     expect(body(form({ source: 'file', filePath: '/srv/disk.qcow2' })).source).toEqual({ type: 'offline-file', path: '/srv/disk.qcow2' });
-    expect(body(form({ source: 'copy', copyOf: 'old' }), ctx({ rows: [row('old', 'id-1')] })).source).toEqual({ type: 'vm-disk', name: 'old' });
+    expect(body(form({ source: 'copy', copyOf: 'old', copyOfId: 'id-1' }), ctx({ rows: [row('old', 'id-1')] })).source).toEqual({ type: 'vm-disk', name: 'old' });
   });
 
   it('Windows 11 sends its system and leaves Secure Boot and TPM to the program', () => {
@@ -124,6 +124,15 @@ describe('the fields', () => {
     expect(copySources(rows)).toEqual(['old']);
     expect(errors(form({ source: 'copy', copyOf: 'live' }), ctx({ rows })).copyOf).toBe('copyRunning');
     expect(errors(form({ source: 'copy', copyOf: '' }), ctx({ rows })).copyOf).toBe('copyNone');
+  });
+
+  it('a copy is sent only while the picked name still holds the VM picked (its id at the pick)', () => {
+    // Another stopped VM took the name since the pick: nothing is sent.
+    expect(errors(form({ source: 'copy', copyOf: 'old', copyOfId: 'id-1' }), ctx({ rows: [row('old', 'id-9')] })).copyOf).toBe('copyReplaced');
+    // No id captured, or a row with no id: nothing to bind the copy to.
+    expect(errors(form({ source: 'copy', copyOf: 'old', copyOfId: null }), ctx({ rows: [row('old', 'id-1')] })).copyOf).toBe('copyReplaced');
+    expect(errors(form({ source: 'copy', copyOf: 'old', copyOfId: 'id-1' }), ctx({ rows: [row('old', null)] })).copyOf).toBe('copyReplaced');
+    expect(check(form({ source: 'copy', copyOf: 'old', copyOfId: 'id-1' }), ctx({ rows: [row('old', 'id-1')] })).ok).toBe(true);
   });
 
   it('sizes outside their bounds are refused', () => {

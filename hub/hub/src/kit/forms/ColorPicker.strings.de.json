@@ -1,0 +1,21 @@
+{
+  "cp.hex": "Hex-Code",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "Beliebige Farbe",
+  "cp.hexInvalid": "Gib einen Hex-Code ein, etwa #4ECDC4 oder #4CC.",
+  "cp.c.FF6B6B": "Koralle",
+  "cp.c.4ECDC4": "Türkis",
+  "cp.c.45B7D1": "Himmelblau",
+  "cp.c.96CEB4": "Salbeigrün",
+  "cp.c.FFEAA7": "Creme",
+  "cp.c.DDA0DD": "Pflaume",
+  "cp.c.98D8C8": "Mint",
+  "cp.c.F7DC6F": "Sonnenblumengelb",
+  "cp.c.BB8FCE": "Lavendel",
+  "cp.c.85C1E9": "Hellblau",
+  "cp.c.82E0AA": "Hellgrün",
+  "cp.c.F8C471": "Apricot",
+  "cp.c.F1948A": "Lachs",
+  "cp.c.AED6F1": "Puderblau",
+  "cp.c.A9DFBF": "Blassgrün"
+}

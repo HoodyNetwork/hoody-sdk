@@ -1,5 +1,5 @@
 // Every request the Tunnels page may send, declared once. They go to the tunnel program of the computer (kit
-// 'tunnel', index 1: `<project>-<computer>-tunnel-1`, the same address the CLI uses); kit calls carry no
+// 'tunnel', index 1, the same address the CLI uses); kit calls carry no
 // credentials. Only what hoody-tunnel serves today: its `/metrics` repeats
 // these counts as Prometheus text, so the page does not read it. The one change is Disconnect (DELETE a session).
 import { defineRoute } from '@core';

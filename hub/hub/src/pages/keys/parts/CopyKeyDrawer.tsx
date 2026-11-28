@@ -4,24 +4,18 @@ import {
   Button,
   DateField,
   Drawer,
-  DrawerCancel,
   Form,
-  Outcome,
   SegmentedControl,
   TextField,
   useStrings,
-  type DrawerProps,
 } from "@kit";
 import { useRef, useState } from "react";
 import { useRealm } from "../data";
 import { copyableIn, copyBody, RID } from "../logic";
 import strings from "../strings.en.json";
 import type { CopyEnds, CopyInput, Key, Realm } from "../types";
-import { DismissButton } from "./Dismiss";
-import { ElsewhereNote } from "./Elsewhere";
-import { NoSecretPanel, PendingPanel, ShownPanel } from "./MintPanels";
 import { useMintFlow } from "./mint-flow";
-import { deleteMadeText, outcomeText, worksText } from "./words";
+import { mintBanner, mintPhaseView, type MintFoot } from "./mint-phase";
 import type { Catalogue } from "../types";
 import { enterSubmits } from "./words";
 import s from "./keys.module.css";
@@ -84,7 +78,9 @@ export function CopyKeyDrawer({
       return;
     }
     const alias = typeof r.body.alias === "string" ? r.body.alias : null;
-    await flow.start({ kind: "copy", body: r.body, source, alias });
+    const res = await flow.start({ kind: "copy", body: r.body, source, alias });
+    // The name is taken (the flow sets no banner for it): said at the Name field, as New key does.
+    if (res?.code === "DUPLICATE_ALIAS") setNameError(t("out.err.DUPLICATE_ALIAS"));
   };
 
   // The kit Drawer asks first when typed input or a shown-once key would be lost; this runs once it is agreed.
@@ -93,126 +89,17 @@ export function CopyKeyDrawer({
     flow.wipe();
     onClose();
   };
-  const banner = flow.banner ? (
-    <Outcome
-      wrap
-      outcome={
-        flow.banner.kind === "not_sent" || flow.banner.kind === "pending"
-          ? flow.banner.kind
-          : "failed"
-      }
-      detail={
-        flow.banner.said ??
-        (phase.kind === "nosecret"
-          ? deleteMadeText(t, { outcome: flow.banner.kind, code: flow.banner.code }, phase.key.name || t("unnamed"))
-          : outcomeText(
-              t,
-              { outcome: flow.banner.kind, code: flow.banner.code },
-              // The copy is a new key: its outcome names the copy, never the original (which was not touched).
-              input.name.trim() || t("cp.copyOf", { name: source.name || t("unnamed") }),
-              true,
-            ))
-      }
-    />
-  ) : undefined;
+  // The copy is a new key: its outcome names the copy, never the original (which was not touched).
+  const banner = mintBanner(t, flow, input.name.trim() || t("cp.copyOf", { name: source.name || t("unnamed") }));
+  const result = mintPhaseView(t, flow, realms, banner);
 
   let body;
-  let foot: Pick<
-    DrawerProps,
-    "primary" | "secondary" | "outcome" | "reason" | "cancel" | "dirty" | "busy"
-  > = {};
+  let foot: MintFoot = {};
   let title = t("cp.title", { name: source.name || t("unnamed") });
-  if (phase.kind === "shown") {
-    title = t("sh.title", { name: phase.key.name || t("unnamed") });
-    body = (
-      <ShownPanel
-        held={phase.held}
-        ctx={phase.ctx}
-        where={worksText(t, phase.key, realms)}
-        ends={phase.key.endsAt}
-      />
-    );
-    // Done is the primary; it closes through the same guard as Esc (the key is shown once).
-    foot = { primary: <DrawerCancel variant="secondary" label={t("sh.close")} />, cancel: false, dirty: true };
-  } else if (phase.kind === "pending") {
-    body = (
-      <PendingPanel
-        candidates={phase.candidates}
-        named={phase.named}
-        failed={phase.failed}
-        checked={phase.checked}
-        settled={phase.settled === true}
-      />
-    );
-    foot = {
-      // Settled: nothing is left to check, so Close is the primary.
-      cancel: phase.settled ? false : t("pd.close"),
-      // The person can always end it, warned that a key may have been made: whatever the reads show (a
-      // namesake listed, a read that failed), Check again may not prove it.
-      // A read proved it here (settled): nothing is left to check or dismiss.
-      secondary:
-        !phase.reading && !phase.settled ? (
-          <DismissButton
-            key={phase.hold ?? ""}
-            onDismiss={() => flow.dismiss(phase)}
-            body={t("dismiss.bodyMint")}
-            variant="secondary"
-            size="md"
-          />
-        ) : undefined,
-      primary: phase.settled ? (
-        <DrawerCancel variant="primary" label={t("pd.close")} />
-      ) : (
-        <Button
-          variant="primary"
-          icon="reload"
-          busy={phase.reading}
-          onPress={() => void flow.check()}
-        >
-          {t("action.checkAgain")}
-        </Button>
-      ),
-    };
-  } else if (phase.kind === "nosecret") {
-    body = (
-      <>
-        <NoSecretPanel />
-        {phase.away && <ElsewhereNote away={phase.away} />}
-      </>
-    );
-    foot = {
-      busy: phase.reading,
-      cancel: t("pd.close"),
-      outcome: banner,
-      // A delete that may have gone through: Check again, or the person's warned Dismiss (another page's: neither).
-      secondary:
-        phase.unsure && !phase.away && !phase.reading ? (
-          <DismissButton
-            key={phase.hold ?? ""}
-            onDismiss={() => flow.dismissMade(phase)}
-            variant="secondary"
-            size="md"
-          />
-        ) : undefined,
-      primary: phase.away ? undefined : phase.unsure ? (
-        <Button
-          variant="primary"
-          icon="reload"
-          busy={phase.reading}
-          onPress={() => void flow.checkMade()}
-        >
-          {t("action.checkAgain")}
-        </Button>
-      ) : (
-        <Button
-          tone="danger"
-          busy={phase.reading}
-          onPress={() => void flow.deleteMade()}
-        >
-          {t("ns.action")}
-        </Button>
-      ),
-    };
+  if (result) {
+    body = result.body;
+    foot = result.foot;
+    if (result.title) title = result.title;
   } else {
     body = (
       <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>

@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { tileHostFits } from '../board/links';
 import { DESKTOP_FRAME_FEATURES, DESKTOP_FRAME_SANDBOX, DESKTOP_MAX, desktopDisplay, desktopFrameAllow, desktopsOf } from './desktop';
-import { computers } from './fixtures';
+import { fixtureWorld } from '@core';
+import { computers, ownedBy } from './fixtures';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
@@ -57,11 +58,15 @@ describe('computers: desktop numbers', () => {
     const desk = new URL(desktopUrl(atlas, 3)).origin;
     const disp = new URL(desktopViewerUrl(atlas, 3)).origin;
     expect(disp).toMatch(/^https:\/\/[0-9a-f]+-c0a7150000000000000000a1-display-1603\./);
-    expect(desktopFrameAllow([desktopUrl(atlas, 3), desktopViewerUrl(atlas, 3)])).toBe(
+    expect(desktopFrameAllow([desktopUrl(atlas, 3), desktopViewerUrl(atlas, 3)], { clipboardRead: true })).toBe(
       `clipboard-read ${desk} ${disp}; clipboard-write ${desk} ${disp}; fullscreen ${desk} ${disp}; keyboard-map ${desk} ${disp}`,
     );
-    expect(desktopFrameAllow(['', 'http://plain.example', 'javascript:alert(1)', 'not a url'])).toBe('');
-    expect(desktopFrameAllow([desktopUrl(atlas, 1), desktopUrl(atlas, 1)])).toBe(DESKTOP_FRAME_FEATURES.map((f) => `${f} ${new URL(desktopUrl(atlas, 1)).origin}`).join('; '));
+    // Not the account's own computer: everything but clipboard-read.
+    expect(desktopFrameAllow([desktopUrl(atlas, 3), desktopViewerUrl(atlas, 3)], { clipboardRead: false })).toBe(
+      `clipboard-write ${desk} ${disp}; fullscreen ${desk} ${disp}; keyboard-map ${desk} ${disp}`,
+    );
+    expect(desktopFrameAllow(['', 'http://plain.example', 'javascript:alert(1)', 'not a url'], { clipboardRead: true })).toBe('');
+    expect(desktopFrameAllow([desktopUrl(atlas, 1), desktopUrl(atlas, 1)], { clipboardRead: true })).toBe(DESKTOP_FRAME_FEATURES.map((f) => `${f} ${new URL(desktopUrl(atlas, 1)).origin}`).join('; '));
   });
 
   it('the Board can address every desktop’s display (1600 + N, up to 9999) on this computer', () => {
@@ -93,10 +98,12 @@ describe('computers: Desktop tab', () => {
 
   it('frames desktop 1 from the Hub’s own address with the deliberate sandbox and allow list', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop' });
+    // atlas's project is the signed-in account's own (the fixtures' projects list names it the owner): clipboard-read
+    // too, once that list is read (the frame is new then).
+    await waitFor(() => expect(document.querySelector('iframe')?.getAttribute('allow')).toBe(desktopFrameAllow([desktopUrl(atlas, 1), desktopViewerUrl(atlas, 1)], { clipboardRead: true })), { timeout: 8000 });
     const f = await frameOf();
     expect(f.getAttribute('src')).toBe(desktopUrl(atlas, 1));
     expect(f.getAttribute('sandbox')).toBe(DESKTOP_FRAME_SANDBOX);
-    expect(f.getAttribute('allow')).toBe(desktopFrameAllow([desktopUrl(atlas, 1), desktopViewerUrl(atlas, 1)]));
     expect(f.getAttribute('referrerpolicy')).toBe('no-referrer');
     for (const w of ['allow-top-navigation', 'allow-modals', 'allow-downloads']) expect(DESKTOP_FRAME_SANDBOX).not.toContain(w);
     for (const w of ['microphone', 'camera', 'autoplay', 'geolocation', '*', "'src'"]) expect(f.getAttribute('allow')).not.toContain(w);
@@ -104,6 +111,22 @@ describe('computers: Desktop tab', () => {
     expect(open).toHaveAttribute('href', desktopUrl(atlas, 1));
     expect(open).toHaveAttribute('target', '_blank');
     expect(open.getAttribute('rel')).toContain('noopener');
+  }, 30000);
+
+  it('a computer in a project another account shares: its desktop never gets clipboard-read', async () => {
+    const at = fixtureWorld.projects.findIndex((p) => p.id === atlas.project_id);
+    expect(at).toBeGreaterThanOrEqual(0);
+    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', rules: [ownedBy('f'.repeat(24), at)] });
+    const want = desktopFrameAllow([desktopUrl(atlas, 1), desktopViewerUrl(atlas, 1)], { clipboardRead: false });
+    // The projects list is read (the head names the project), and the frame still has everything but clipboard-read.
+    const name = fixtureWorld.projects[at]!.name;
+    await screen.findAllByText(name, undefined, { timeout: 8000 });
+    await waitFor(() => expect(document.querySelector('iframe')?.getAttribute('allow')).toBe(want), { timeout: 8000 });
+    await new Promise((r) => setTimeout(r, 100));
+    const allow = (await frameOf()).getAttribute('allow') ?? '';
+    expect(allow).toBe(want);
+    expect(allow).not.toContain('clipboard-read');
+    expect(allow).toContain('clipboard-write');
   }, 30000);
 
   it('says it is loading until the frame loads, never a bare frame as working', async () => {

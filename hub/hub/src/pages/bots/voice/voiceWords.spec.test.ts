@@ -5,10 +5,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import gen from './voiceCodes.gen.json';
 
-const SPEC_FILE = monorepoPath(process.env.HUB_AGENT_SPEC, 'hoody-kit', 'hoody-agent', 'internal', 'httpapi', 'openapi.json') ?? '';
+const SPEC_FILE = siblingPath(process.env.HUB_AGENT_SPEC, 'agent-spec') ?? '';
 const VOICE_PATH = '/api/v1/agent/bots/{id}/voice';
 type Prop = { enum?: string[]; description?: string };
 const hasSpec = existsSync(SPEC_FILE);

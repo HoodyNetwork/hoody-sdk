@@ -126,7 +126,7 @@ describe('Dialog leave toast keeps Check again', () => {
   });
 });
 
-describe('Dialog leave toast through the header x (OP-G)', () => {
+describe('Dialog leave toast through the header x', () => {
   it('the header x on a page that nulls onCheck on close leaves a toast whose Check again reads back', async () => {
     const onCheck = vi.fn();
     render(<ClearsOnClose onCheck={onCheck} />);

@@ -1,5 +1,5 @@
 // Chat apps, Chats: the chats the Bot is in on one app. Approve or mute a chat, choose where the Bot's updates go (the home chat),
-// and forget a chat. Every send is a held change (C9). Approving a group says first that everyone in it can read the Bot's replies.
+// and forget a chat. Every send is a held change. Approving a group says first that everyone in it can read the Bot's replies.
 import { AnatomySection, Band, CellLines, ConfirmDialog, DataTable, Dialog, EmptyState, StatusPill, Tag, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Change, Channel, ChannelChange, ChannelVars, ChatRow } from '../data';

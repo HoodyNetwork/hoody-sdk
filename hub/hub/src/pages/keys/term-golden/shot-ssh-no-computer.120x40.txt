@@ -6,12 +6,12 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
  Vault                 │              ┌───────────────────────────────────────────────────────────────────┐
-                       │              │ Pick a computer in the top bar                                    │
+                       │              │ No computers in this realm                                        │
 On this computer       │              │                                                                   │
- Programs              │              │ An SSH key belongs to one computer. Pick it in the top bar, then  │
- Schedules             │              │ come back.                                                        │
+ Programs              │              │ Show all realms to see every computer on this account, or to get  │
+ Schedules             │              │ one.                                                              │
  Scripts               │              │                                                                   │
- Logs                  │              │ Open Computers                                                    │
+ Logs                  │              │  Show all realms                                                  │
  Tunnels               │              └───────────────────────────────────────────────────────────────────┘
  Notes                 │
  AI                    │

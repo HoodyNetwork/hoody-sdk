@@ -1,0 +1,13 @@
+{
+  "dev.label": "Kontrol data uji",
+  "dev.short": "FX",
+  "dev.open": "Tampilkan kontrol data uji",
+  "dev.close": "Sembunyikan kontrol data uji",
+  "dev.hide": "Sembunyikan",
+  "dev.page": "halaman: {{id}}",
+  "dev.noPage": "tidak ada halaman",
+  "dev.state": "Status data uji",
+  "dev.latency": "Latensi",
+  "dev.light": "Terang",
+  "dev.dark": "Gelap"
+}

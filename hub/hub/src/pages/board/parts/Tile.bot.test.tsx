@@ -30,7 +30,7 @@ const S = strings as Record<string, string>;
 const t = (k: string, v: Record<string, unknown> = {}) => (S[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(v[x]));
 const R = '0123456789abcdef01234567';
 const comp = (status: string) => computerOf({ id: 'c1', name: 'atlas', status, project_id: 'p1', server_name: 'n12' })!;
-const ctx = (status: string, over: Partial<InfoCtx> = {}): InfoCtx => ({ computers: [comp(status)], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t, ...over });
+const ctx = (status: string, over: Partial<InfoCtx> = {}): InfoCtx => ({ computers: [comp(status)], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t, ...over });
 const bot: BotTile = { project: 'p1', computer: 'c1', realm: R, bot: 'chief' };
 const info = (status = 'running', over: Partial<InfoCtx> = {}): TileInfo => infoFor('s1', bot, ctx(status, over), { selected: R, rows: [] });
 const held: Power = {

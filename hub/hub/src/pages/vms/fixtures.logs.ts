@@ -32,10 +32,13 @@ export const LOG_TEXT: Readonly<Record<string, Readonly<Record<string, string>>>
 export const sentLines: string[] = [];
 /** Every log read a state's rules answered (`<name>/<source>`), in order. Tests clear it in beforeEach. */
 export const logReads: string[] = [];
+/** Tests: while `wait` is set, a console line is answered only once it settles (a line still out). */
+export const lineGate: { wait: Promise<void> | null } = { wait: null };
 /** A new session: forget what the last one sent and read. */
 export function resetLogFixtures(): void {
   sentLines.length = 0;
   logReads.length = 0;
+  lineGate.wait = null;
 }
 
 function nameOf(req: FixtureRequest): string { return decodeURIComponent(req.path.split('/vms/')[1]?.split('/')[0] ?? ''); }
@@ -68,8 +71,9 @@ function logAnswer(req: FixtureRequest, text: (name: string, source: string) => 
 
 /** The console line: answered with `a`, after noting what was sent. */
 function lineRule(a: FixtureAnswer): FixtureRule {
-  return reply(routes.consoleWrite, (req) => {
+  return reply(routes.consoleWrite, async (req) => {
     sentLines.push(String(req.body));
+    if (lineGate.wait) await lineGate.wait;
     return a;
   });
 }

@@ -22,8 +22,8 @@ export const UID = '64f0c0ffee0000000000c0de';
 export const OTHER = '64f0c0ffee0000000000beef';
 export const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 export const R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
-export const DOMAIN = 'api.hoody.test';
-export const PROXY = 'computers.hoody.test';
+export const DOMAIN = 'api.cloud.test';
+export const PROXY = 'computers.cloud.test';
 export const TARGET: Target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } };
 export const AGENT = `https://p1-c1-agent-1.sv1.${PROXY}/api/v1/agent`;
 

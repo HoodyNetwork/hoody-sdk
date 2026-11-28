@@ -1,7 +1,7 @@
 // The focal point of Home: one input whose question starts a NEW conversation in the shell's Ask dock
 // (sent as its first message; the conversation open before stays in Recent, untouched), then shows
 // the dock on it. Its submit is the page's one primary button: one press, one start. The text stays
-// here until the agent took it; not sent, or maybe sent (C9), the box keeps it and says so. The
+// here until the agent took it; not sent, or maybe sent, the box keeps it and says so. The
 // chips only fill the input; they never send. While the dock is open the card hands off to it: one
 // line saying Agent is open and a Go to Agent button (into the dock's composer), never a second composer
 // beside the dock's own.
@@ -63,7 +63,7 @@ export function AskStrip({ name, bare }: { name: string; bare?: boolean }) {
   };
   // One status line, mounted empty from the start and kept in the same place whether the dock is open or not (the
   // card's body changes around it), so a screen reader announces the words when they come.
-  const said = <p className={cx(s.askNote, !outcome && s.askNoteEmpty)} role="status">{outcome ? t(outcome === 'unknown' ? 'ask.startUnknown' : 'ask.startNotSent') : ''}</p>; // reason: an always-mounted live region for a start's C9 outcome; the kit Outcome mounts only with an outcome and words saves
+  const said = <p className={cx(s.askNote, !outcome && s.askNoteEmpty)} role="status">{outcome ? t(outcome === 'unknown' ? 'ask.startUnknown' : 'ask.startNotSent') : ''}</p>; // reason: an always-mounted live region for a start's change outcome; the kit Outcome mounts only with an outcome and words saves
   // Ask is off until a live turn is proven: no input that would do nothing.
   if (!askOn()) return null;
   if (dock.isOpen) {

@@ -3,8 +3,8 @@
   Try this  Realms  Topics  Keyboard  Look
  │ The Hub has no private powers. Every page here calls Hoody's public HTTP  │
  │ API. Your own page, script or agent can make the same calls, within what  │
- │ its key or sign-in may do, so you can build the interface you want, or    │
- │ run your account from your own agents.                                    │ █
+ │ its key or sign-in may do, so you can build the interface you want, or    │ ▄
+ │ run your account from your own agents.                                    │ ▀
  │                                                                           │
  │ See the Hub's own calls                                                   │
  │ These steps are for the web Hub, since a terminal has no developer tools. │

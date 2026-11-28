@@ -4,7 +4,7 @@
  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! This computer's logs are private.                                [Try again]
+ ! This computer's logs are private. The rows below are what could be read.
    Time     Result   From    What happened
  ▌ 08:35:00          Changes Computer started
    06:25:00          Changes Computer renamed

@@ -12,8 +12,8 @@
   [click](javascript:alert(1)) javascript:alert(2)
   A real link:
 
- We'll answer here. You'll get a notice when we reply.
  ──────────────────────────────────────────────────────────────────────────────
+ We'll answer here. You'll get a notice when we reply.
  Your reply
  │
 

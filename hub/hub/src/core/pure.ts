@@ -3,4 +3,7 @@
 // cannot load there. A name joins only when kit/entries.closure.test.ts passes with it; its list there is the
 // membership. Pages import it as '@core/pure'.
 export { isRealmId, isRealmOrGlobal } from './realm-id';
+export { OTHER_PUBLIC_KEY_TYPES, checkSshKey, secretLike, startsLikePublicKey, type SshCheck } from './ssh-paste';
 export { utf8Bytes } from './utf8';
+export { hash53 } from './hash53';
+export { TOKEN_ID, tokenListOf } from './token-list';

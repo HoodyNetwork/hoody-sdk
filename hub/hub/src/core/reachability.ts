@@ -14,7 +14,7 @@
 //   - 'unknown' for everything else: an abort by the user (cancelled, kind or code 'aborted'), a stale or superseded
 //     answer, nothing sent, a refused preflight, a wrapped foreign throw (CALL_FAILED), any other code, error facts
 //     (ErrorInfo keeps no `answered`, so it can never prove that nothing answered), any other value.
-//   - It answers reachability only: a change's outcome stays what core/errors.ts says (C9), whatever this says.
+//   - It answers reachability only: a change's outcome stays what core/errors.ts says, whatever this says.
 import { isErrorInfo } from './errors';
 import { SourceError } from './source';
 

@@ -8,7 +8,7 @@
  │ At a glance                                                               │█
  │ Kind      Your program                                                    │█
  │ State     Stopped                                                         │█
- │ Restarts  Runs once and stays stopped                                     │█
+ │ Restarts  Stays stopped when it ends                                      │█
  │ Startup   [□ off] Start with the computer                                 │█
  └───────────────────────────────────────────────────────────────────────────┘█
 
@@ -16,9 +16,9 @@
  │ Ports                                                       Start a port  │
  │ 0 of 40 ports running                                                     │
  │    Port             State         Address           Alias                 │
- │› ▸ 9100             · not started Open port 9100 (…              [Start] ⋯│
- │  ▸ 9101             · not started Open port 9101 (…              [Start] ⋯│
- │  ▸ 9102             · not started Open port 9102 (…              [Start] ⋯│
- │  ▸ 9103             · not started Open port 9103 (…              [Start] ⋯│
- │  ▸ 9104             · not started Open port 9104 (…              [Start] ⋯│
+ │› ▸ 9100             · Not started Open port 9100 (…              [Start] ⋯│
+ │  ▸ 9101             · Not started Open port 9101 (…              [Start] ⋯│
+ │  ▸ 9102             · Not started Open port 9102 (…              [Start] ⋯│
+ │  ▸ 9103             · Not started Open port 9103 (…              [Start] ⋯│
+ │  ▸ 9104             · Not started Open port 9104 (…              [Start] ⋯│
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -17,7 +17,7 @@ function must<T extends object>(x: T | Refusal): Exclude<T, Refusal> {
 const term = (session: number, computer = 'c1'): TileRef => ({ project: 'p1', computer, program: 'terminal', session });
 const NANO = { for: { c: 'c1', k: 'ow:nano' }, name: 'Nano · atlas' };
 const realmWith = (boards: number): RealmBoards => { let s = freshRealm(rand); while (s.boards.length < boards) s = must(createBoard(s, rand)); return s; };
-// Tiles as compared here: without their tile ids (S-id; the id rules are boards.tid.test.ts).
+// Tiles as compared here: without their tile ids (the id rules are boards.tid.test.ts).
 const tilesOf = (b: Board | undefined) => Object.values(b?.tiles ?? {}).filter(Boolean).map((t) => { const { tid: _tid, ...rest } = t as TileRef; return rest; });
 
 describe('keyed_add_creates_then_reuses_program_board', () => {
@@ -153,6 +153,6 @@ describe('duplicate_takes_the_lowest_free_number', () => {
     expect(nextSession(withSessions(all.slice(0, 65534), 'files'), 'c1', 'files')).toBe(65535);
     expect(nextSession(withSessions(all, 'files'), 'c1', 'files')).toEqual({ refused: 'SESSIONS_FULL' });
     // The same numbers on another program leave files free.
-    expect(nextSession(withSessions(all, 'files'), 'c1', 'agent')).toBe(1);
+    expect(nextSession(withSessions(all, 'files'), 'c1', 'display')).toBe(1);
   });
 });

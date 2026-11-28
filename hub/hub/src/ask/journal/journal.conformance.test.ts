@@ -387,7 +387,7 @@ const IO_SITES: Record<string, number> = {
   "ask/registry.ts::value@CallExpression::keepIO(k, slot, io)": 2,
   "ask/registry.ts::value@CallExpression::readActivity(sharedIO(k, a.slot, a.target), recs)": 1,
   "ask/registry.ts::value@ExpressionStatement::io = ioFor(slot, target);": 1,
-  "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, journal.view(ref.computer, ref.sid), realClock, { sid: ref.sid, journal: { j": 1,
+  "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, j": 1,
   "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage })": 1,
   "ask/registry.ts::value@PrefixUnaryExpression::!io": 1,
   "ask/registry.ts::value@ReturnStatement::return fakeFor(slot);": 1,
@@ -486,6 +486,19 @@ describe('journal conformance', () => {
   });
   it('6: dismissal() is called only from the Dismiss handlers (the engine\'s dismissRow and dismissDecision)', () => {
     expect(holders(/\bdismissal\(\)/)).toEqual(['ask/engine.ts', 'ask/journal/proof.ts', 'ask/journal/testing.ts']);
+  });
+  it('6b: a decision\'s Dismiss runs only through the card\'s warned Stop question, bound to the attempt drawn', () => {
+    // The engine's dismissDecision is reached only through the source plumbing, and the views hand it to the card's onDismiss
+    // with the tok canDismiss gave when the card was drawn; both cards run onDismiss only on the Stop question's yes.
+    expect(holders(/\.dismissDecision\(/)).toEqual(['ask/active.ts', 'kit/agent/SessionView.term.tsx', 'kit/agent/SessionView.tsx', 'kit/agent/activate.ts', 'pages/ai/parts/Conversation.tsx']);
+    for (const r of ['kit/agent/SessionView.tsx', 'kit/agent/SessionView.term.tsx']) {
+      const text = prod.find((f) => f.r === r)!.text;
+      expect(text.match(/\.dismissDecision\(/g), r).toHaveLength(1);
+      expect(text, r).toMatch(/onDismiss=\{dismissTok !== false \? \(\) => \{ \(source as ActiveSource\)\.dismissDecision\(g\.ref, dismissTok\); \}/);
+    }
+    for (const r of ['kit/agent/GateCard.tsx', 'kit/agent/GateCard.term.tsx']) {
+      expect(prod.find((f) => f.r === r)!.text, r).toMatch(/onDismiss: dismiss \? \(\) => stop\.ask\(dismiss\) : undefined/);
+    }
   });
   it('7: AskEngine keeps no reference to its unguarded io', () => {
     const eng = prod.find((f) => f.r === 'ask/engine.ts')!.text;
@@ -654,7 +667,7 @@ describe('journal conformance', () => {
     // A file that cannot hold an AgentIO has no site: one the list names there is stale.
     expect([...files].filter((r) => !reach().files.has(r ?? '')), 'a listed file outside the reach (a stale entry)').toEqual([]);
   });
-  it('12d-stale: a list with a site the code no longer has (an extra signature, or a count one too high) fails with the stale-entry diagnostic', { timeout: 180000 }, () => {
+  it('a list with a site the code no longer has (an extra signature, or a count one too high) fails with the stale-entry diagnostic', { timeout: 180000 }, () => {
     const first = Object.keys(IO_SITES)[0]!;
     const extra = scanSites({ ...IO_SITES, 'ask/engine.ts::value@CallExpression::gone(this.io)': 1 }, reachProd());
     expect(extra, 'an extra signature').toEqual(['ask/engine.ts stale ask/engine.ts::value@CallExpression::gone(this.io)']);
@@ -725,18 +738,18 @@ function enclosingCalls(text: string, callee: RegExp): Array<{ at: number; insid
   return out;
 }
 describe('fork recovery conformance', () => {
-  it('C1: the fork target lock names are built only in locks.ts (and, for a target with no record yet, by runFork); a record is locked through lockNameOf', () => {
+  it('the fork target lock names are built only in locks.ts (and, for a target with no record yet, by runFork); a record is locked through lockNameOf', () => {
     expect(holders(/\b(forkLockName|badForkLockName)\(/)).toEqual(['ask/engine.ts', 'ask/journal/locks.ts']);
     expect(holders(/\bholdIfFree\(/)).toEqual(['ask/engine.ts', 'ask/forkRecovery.ts', 'ask/journal/locks.ts']);
   });
-  it('C2: holdIfFree( is never inside a send, record-lock or post callback (T is only ever tried first)', () => {
+  it('holdIfFree( is never inside a send, record-lock or post callback (T is only ever tried first)', () => {
     for (const f of prod) {
       for (const c of enclosingCalls(f.text, /(^|\.)holdIfFree$/)) {
         expect(c.inside.filter((n) => /(withRecsLock|withFreeSendLock|\.post|sendJ|withLock)$/.test(n)), `${f.r}@${c.at}`).toEqual([]);
       }
     }
   });
-  it('C3: createKeyRetire is called twice in recover.ts - byKey and retireFork - and both run inside withFreeSendLock; byKey fences a fork key before ITS read and again inside the lock', () => {
+  it('createKeyRetire is called twice in recover.ts - byKey and retireFork - and both run inside withFreeSendLock; byKey fences a fork key before ITS read and again inside the lock', () => {
     const t = textOf('ask/journal/recover.ts');
     expect(t.match(/\bio\.createKeyRetire\(/g)).toHaveLength(2);
     const retireFork = member(t, /async retireFork\(/);
@@ -750,23 +763,23 @@ describe('fork recovery conformance', () => {
     expect(guards.length, 'the guard runs before the read and again under the lock').toBeGreaterThanOrEqual(2);
     expect(guards.some((g) => g.inside.some((n) => /withFreeSendLock$/.test(n)))).toBe(true);
   });
-  it('C4: the ForkHold brand is not exported, and holdIfFree is the only place that makes a hold', () => {
+  it('the ForkHold brand is not exported, and holdIfFree is the only place that makes a hold', () => {
     const t = textOf('ask/journal/locks.ts');
     expect(t).toMatch(/declare const forkHoldBrand: unique symbol;/);
     expect(t).not.toMatch(/export\s+(declare\s+)?const\s+forkHoldBrand/);
     expect(holders(/\bas unknown as ForkHold\b|\bas ForkHold\b|<ForkHold>/)).toEqual(['ask/journal/locks.ts']);
     expect(t.match(/as unknown as ForkHold/g)).toHaveLength(1);
   });
-  it('C5: dismissFork has no insert path: it rewrites a record it found, and nothing else', () => {
+  it('dismissFork has no insert path: it rewrites a record it found, and nothing else', () => {
     const body = member(textOf('ask/journal/records.ts'), /dismissFork\(h: string/);
     expect(body).toMatch(/!x \|\| x\.k1 !== k1 \|\| !unresolvedFork\(x\)/);
     expect(body.match(/\bd\[[^\]]*\]\s*=/g)).toHaveLength(1);
     expect(body).toMatch(/d\[id\] = \{ \.\.\.x, dk:/);
   });
-  it('C6: endedAsUnavailable( is called only by the fork recovery (and defined in proof.ts)', () => {
+  it('endedAsUnavailable( is called only by the fork recovery (and defined in proof.ts)', () => {
     expect(holders(/\bendedAsUnavailable\(/).filter((r) => r !== 'ask/journal/proof.ts')).toEqual(['ask/forkRecovery.ts']);
   });
-  it('C7: the fork record facades take the account explicitly, and read currentAccount() only to compare it with it', () => {
+  it('the fork record facades take the account explicitly, and read currentAccount() only to compare it with it', () => {
     const rec = textOf('ask/journal/records.ts');
     for (const name of [/claimFork\(h: string/, /forkHeld\(h: string/, /dismissFork\(h: string/, /lookupK1\(h: string/]) {
       const b = member(rec, name);
@@ -779,7 +792,7 @@ describe('fork recovery conformance', () => {
       expect(line, String(name)).toMatch(/acct: string|scope: OpScope/);
     }
   });
-  it('C8: byKey asks lookupK1 (through its guard) before it calls createKeyGet', () => {
+  it('byKey asks lookupK1 (through its guard) before it calls createKeyGet', () => {
     const byKey = member(textOf('ask/journal/recover.ts'), /private async byKey\(/);
     const lookup = byKey.indexOf('lookupK1(');
     const guardCall = byKey.indexOf('const barred = forkGuard()');
@@ -789,7 +802,7 @@ describe('fork recovery conformance', () => {
     expect(read).toBeGreaterThan(guardCall);
     expect(byKey.indexOf('await call(get)')).toBeGreaterThan(guardCall);
   });
-  it('C9: in runFork, forkHeld( sits inside the call argument of sendJ, before this.io.create(, so a claim displaced after admission sends nothing', () => {
+  it('in runFork, forkHeld( sits inside the call argument of sendJ, before this.io.create(, so a claim displaced after admission sends nothing', () => {
     const run = member(textOf('ask/engine.ts'), /private async runFork\(/);
     const sends = enclosingCalls(run, /^forkHeld$|^jr\.j\.forkHeld$/);
     expect(sends.length, 'forkHeld is called in runFork').toBeGreaterThan(0);
@@ -801,7 +814,7 @@ describe('fork recovery conformance', () => {
     expect(enclosingCalls(run, /^this\.io\.create$/).every((c) => c.inside.some((n) => /(^|\.)sendJ$/.test(n)))).toBe(true);
     expect(run.match(/\bthis\.io\.create\(/g)).toHaveLength(1);
   });
-  it('C10: claimFork scans the entries inside its record-lock callback, with the account, and frees only entry-less claims of its own computer that are not bad', () => {
+  it('claimFork scans the entries inside its record-lock callback, with the account, and frees only entry-less claims of its own computer that are not bad', () => {
     const b = member(textOf('ask/journal/records.ts'), /claimFork\(h: string/);
     const lock = b.indexOf('this.locked<ForkClaim>(');
     expect(lock).toBeGreaterThan(-1);

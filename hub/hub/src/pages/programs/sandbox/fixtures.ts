@@ -22,6 +22,8 @@ export interface SandboxWorld {
   failStatus?: boolean;
   /** Called on every status read (tests take the request's computer from it). */
   onStatus?: (req: FixtureRequest) => void;
+  /** When set, a status read answers only once this resolves (a read still out across an account end). */
+  statusGate?: () => Promise<void>;
   /** Every edit body the world received, in order (tests read it). */
   sent?: { id: string; body: unknown }[];
   /** New program's answer; default: added as id 21 (the answer echoes a secret-looking environment the page must
@@ -66,8 +68,9 @@ export function sandboxRulesFor(w: SandboxWorld = {}): FixtureRule[] {
   // The world's own map: an accepted edit writes it, and a test may rewrite it between reads.
   const status: Record<string, Status> = (w.status ??= {});
   return [
-    reply(routes.status, (req) => {
+    reply(routes.status, async (req) => {
       w.onStatus?.(req);
+      if (w.statusGate) await w.statusGate();
       if (w.failStatus) return { status: 502, body: { error: 'BAD_GATEWAY' } };
       return answers.ok(status[idOf(req)] ?? statusSamples.none);
     }),

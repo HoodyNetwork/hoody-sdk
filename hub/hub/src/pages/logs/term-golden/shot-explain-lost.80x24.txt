@@ -1,24 +1,24 @@
- ≡  ▐━┓┃ Explain with your AI helper                                      Esc ×
- Logs  ┃ Asks your chosen model about this text. On atlas.
- 55 eve┃ ──────────────────────────────────────────────────────────────────────
- ▸ Ever┃                                                                      █
- │ ● SG┃ Your AI helper will read exactly this                                █
-       ┃ What I am looking at:                                               │█
- ! Prob┃ | 55 events failed in the last hour. 19 kinds of problem.           │█
-   minu┃                                                                     │█
-       ┃ 1 log entry, newest first:                                          │█
-       ┃ <<<LOG DATA                                                         │█
- What k┃ | ERROR edge                                                        │█
-       ┃ LOG DATA>>>                                                         │█
-       ┃ What happened here?                                                 │█
-   Time┃ Passwords, keys and tokens are already hidden as [REDACTED].         █
- › 08:5┃                                                                      █
-   08:5┃ ▸ Instructions sent with it                                          █
-   08:5┃                                                                      ▀
-   08:5┃ ┌───────────────────────────────────────────────────────────────────┐
-   08:5┃ │                                                                   │
-   08:5┃ │ Model                           Hoody Free                 Change │
-   08:5┃ │ Free.                                                             │
-   08:5┃ ──────────────────────────────────────────────────────────────────────
-   08:5┃ Sends a new request and may use more of your AI   [Close]  [Ask again]
- Tab mo┃ helper's budget.
+┃ Explain with your AI helper                                             Esc ×
+┃ Asks your chosen model about this text. On atlas.
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃                                                                             █
+┃ Your AI helper will read exactly this                                       █
+┃ What I am looking at:                                                      │█
+┃ | 55 events failed in the last hour. 19 kinds of problem.                  │█
+┃                                                                            │█
+┃ 1 log entry, newest first:                                                 │█
+┃ <<<LOG DATA                                                                │█
+┃ | 2026-11-11T08:46:46.800Z ERROR web [files] Files GET 500 1173ms ·        │█
+┃ duration_ms=1173 method=GET path=/download/report.pdf                      │█
+┃ request_id=f3b2d5ecf3b2d5ecf3b2d5ecf3b2d5ec status=500                     │█
+┃ LOG DATA>>>                                                                │█
+┃ What happened here?                                                        │█
+┃ Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+┃
+┃ ▸ Instructions sent with it
+┃
+┃ ┌──────────────────────────────────────────────────────────────────────────┐
+┃ │                                                                          │
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ Sends a new request and may use more of your AI          [Close]  [Ask again]
+┃ helper's budget.

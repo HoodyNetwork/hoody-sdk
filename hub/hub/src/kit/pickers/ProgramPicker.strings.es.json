@@ -1,0 +1,7 @@
+{
+  "placeholder": "Elegir programa",
+  "loading": "Cargando programas…",
+  "search": "Buscar programa",
+  "empty": "Aquí aún no hay programas.",
+  "failed": "No se pudo leer la lista de programas"
+}

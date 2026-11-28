@@ -1,0 +1,18 @@
+{
+  "pause.description": "Al pausar, todos los agentes de {{computer}} se detienen antes de su siguiente paso, en todos los reinos. Los mensajes que envíes se reciben y quedan en espera. Si hay un paso en curso, terminará. Las tareas de shell siguen en ejecución. No se cancela nada.",
+  "pause.pause": "Pausar agentes",
+  "pause.pausing": "Pausando…",
+  "pause.resume": "Reanudar",
+  "pause.resuming": "Reanudando…",
+  "pause.strip": "En pausa · los turnos esperan en su siguiente paso",
+  "pause.band": "Los agentes de {{computer}} están en pausa. Los mensajes que envíes se reciben y quedan en espera hasta que pulses Reanudar.",
+  "pause.unsure": "Puede que los agentes de {{computer}} estén en pausa. No llegó la respuesta al último cambio y lo estamos revisando.",
+  "pause.unsureStrip": "Posible pausa",
+  "pause.checkAgain": "Volver a revisar",
+  "pause.readFailed": "No se pudo comprobar si los agentes de {{computer}} están en pausa.",
+  "pause.readFailedStrip": "Estado de pausa desconocido",
+  "pause.tryAgain": "Reintentar",
+  "pause.setFailed": "El agente rechazó el cambio. No cambió nada ({{code}}).",
+  "pause.setFailedNoCode": "El agente rechazó el cambio. No cambió nada.",
+  "pause.refusedStrip": "Cambio rechazado · no cambió nada"
+}

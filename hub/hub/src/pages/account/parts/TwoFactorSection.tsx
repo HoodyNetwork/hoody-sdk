@@ -2,8 +2,8 @@
 // when API keys change" switch. An unreadable status says so; it never guesses "off". A change whose outcome
 // is unknown replaces the actions with "May have gone through · Check again" until the status is read back.
 import { Button, OutcomeBanner, Row, SettingRow, Skeleton, Stack, StatusPill, Switch, Why, useStrings } from '@kit';
-import { useState } from 'react';
-import { pressContext, provenBy, useNewCodes, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
+import { useEffect, useRef, useState } from 'react';
+import { pressContext, provenBy, type ShownHold, useNewCodes, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
 import { pageFaq } from '../faq';
 import { errorKey, limitWords, refusal } from '../logic';
 import strings from '../strings.en.json';
@@ -24,21 +24,30 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   const newCodes = useNewCodes();
   const held: Record<'setup' | 'codes' | 'off' | 'gate', boolean> = {
     // Step 2 of the setup is held by core's own lock for it, which no drawer need be open to show.
-    setup: useOpLock('setup') === 'pending' || verify.pending,
-    codes: useOpLock('codes') === 'pending',
-    off: useOpLock('off') === 'pending',
-    gate: useOpLock('gate') === 'pending',
+    // Core's own holds count too: after a reload or in another tab the page locks are empty while core still holds them.
+    setup: useOpLock('setup') === 'pending' || start.pending || verify.pending,
+    codes: useOpLock('codes') === 'pending' || newCodes.pending,
+    off: useOpLock('off') === 'pending' || turnOff.pending,
+    gate: useOpLock('gate') === 'pending' || gate.pending,
   };
   const startOnly = held.setup && !verify.pending;
   const [checking, setChecking] = useState(false);
   // A check that could not tell: the person may then forget a change no read can prove (new codes, a set-up start).
   const [unsure, setUnsure] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
+  // What the warning was shown over, taken when a Check again could not tell: which changes it named and each one's
+  // holds. Start over frees exactly those; a change that became pending after it (another tab, the drawer) is not named
+  // here, so it stays held, and a send that replaced a shown hold is not freed either.
+  // The page-lock versions are taken with them: Start over settles only the page lock the warning was shown over, never
+  // one a newer send of the same change put in its place.
+  const shown = useRef<{ codes: readonly ShownHold[] | null; setup: readonly ShownHold[] | null; vc: number; vs: number } | null>(null);
+  // Codes that may have been made already (core holds the send, a reload or another tab): the next new-codes send asks
+  // for the repeat tick, as after this tab's own unknown send (CodeSheet repeatRisk).
+  useEffect(() => {
+    if (newCodes.pending) locks.markMaybe('codes');
+  }, [newCodes.pending]);
 
-  if (status.isPending) return <Skeleton variant="rows" rows={3} />;
-  const f = status.error ? null : status.data;
-
-  const pending = anyLock || held.setup;
+  const pending = anyLock || held.setup || held.codes || held.off || held.gate;
   // Each waiting change reads back through its own core lock; the status is read once after them.
   const readers: Record<OpName, () => Promise<boolean>> = {
     setup: async () => (await Promise.all([start.readBack(), verify.readBack()])).every(Boolean),
@@ -60,17 +69,30 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
     for (const op of waiting) owns.push(await readers[op]());
     const r = await status.refetch();
     setChecking(false);
-    let left = false;
+    const unproven = new Set<(typeof waiting)[number]>();
     waiting.forEach((op, i) => {
       if (provenBy(owns[i] ?? false, r)) {
         releaseOp(op, versions[i] ?? -1);
         if (op === 'gate') setGateError(null);
-      } else left = true;
+      } else unproven.add(op);
     });
+    const left = unproven.size > 0;
+    // An inconclusive Check again is the person's refresh: the warning is shown over the changes it read and could not
+    // prove (one this read proved and released is not part of it) and the holds they hold now.
+    if (left)
+      shown.current = {
+        codes: unproven.has('codes') ? newCodes.heldNow() : null,
+        setup: unproven.has('setup') && !verify.pending ? start.heldNow() : null,
+        vc: locks.version('codes'),
+        vs: locks.version('setup'),
+      };
     setUnsure(left);
   };
-  // Only a change with no proves can be stuck for good with the drawer closed: this is its way out (a warned Start over).
-  const forgettable = held.codes || startOnly;
+  // Only a change with no proves can be stuck for good with the drawer closed: this is its way out (a warned Stop tracking).
+  // The warning and its Stop tracking follow the same targets: the changes the last inconclusive Check again captured. A
+  // hold that arrived after it gets Check again only, until a Check again reads it too.
+  const snap = shown.current;
+  const forgettable = (held.codes && snap?.codes != null) || (startOnly && snap?.setup != null);
   const banner = (
     <OutcomeBanner
       kind="pending"
@@ -79,29 +101,37 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
       stopLine={unsure && forgettable ? t('check.stopLine') : undefined}
       onCheck={() => void readBack()}
       checking={checking}
-      actions={
-        unsure && forgettable ? (
-          <Button
-            size="sm"
-            onPress={() => {
-              // Each page lock settles only once core stored its free, in the context it was pressed in, and only
-              // the lock version it was pressed over; a refused one keeps its hold and the warning.
-              const codes = held.codes, setup = startOnly;
-              const at = pressContext(), vc = locks.version('codes'), vs = locks.version('setup');
-              void Promise.all([codes ? newCodes.dismissShown() : true, setup ? start.dismissShown() : true]).then(([c, s]) => {
+      // The warned Stop tracking (the kit asks first) over the snapshot the warning was shown for. Each page lock
+      // settles only once core stored its free, in the context it was confirmed in, and only the lock version the
+      // snapshot took; a refused one keeps its hold and the warning.
+      attempt={snap}
+      onDismiss={
+        unsure && forgettable
+          ? () => {
+              const codes = snap?.codes != null, setup = snap?.setup != null;
+              const at = pressContext(), vc = snap?.vc ?? -1, vs = snap?.vs ?? -1;
+              void Promise.all([snap?.codes ? newCodes.dismissRows(snap.codes) : true, snap?.setup ? start.dismissRows(snap.setup) : true]).then(([c, s]) => {
                 if (!at.still()) return;
-                const rc = codes && c ? releaseOp('codes', vc) : !codes;
-                const rs = setup && s ? releaseOp('setup', vs) : !setup;
+                // Only core held one (a reload, another tab): no page lock to settle, that part is done.
+                const rc = codes && c ? releaseOp('codes', vc) || locks.snapshot().get('codes') === undefined : !codes;
+                const rs = setup && s ? releaseOp('setup', vs) || locks.snapshot().get('setup') === undefined : !setup;
                 if (rc && rs) setUnsure(false);
               });
-            }}
-          >
-            {t('check.startOver')}
-          </Button>
-        ) : undefined
+            }
+          : undefined
       }
     />
   );
+
+  // A held change keeps its banner while the status is still being read: its Check again needs no status first.
+  if (status.isPending)
+    return (
+      <>
+        {pending && banner}
+        <Skeleton variant="rows" rows={3} />
+      </>
+    );
+  const f = status.error ? null : status.data;
 
   // A pending change shows its banner whether or not the status can be read (the status row follows it).
   if (f === null || f === undefined) {

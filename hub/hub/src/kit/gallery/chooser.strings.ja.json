@@ -1,0 +1,19 @@
+{
+  "tab": "モデル設定",
+  "title": "設定付きモデル選択",
+  "desc": "状態はページごとに1つです。状態を選ぶか、?tab=chooser&ch=<state>で開きます。サンプルコンピューターは架空の応答を返し、外部への送信はありません。",
+  "states": "状態",
+  "frame": "設定付きモデル選択のサンプル",
+  "chosen": "選択済み：{{what}}",
+  "chosen.none": "まだ選択されていません",
+  "chosen.inherit": "エージェントの既定値",
+  "ch.key": "APIキー",
+  "ch.chatgpt": "ChatGPTでログイン",
+  "ch.openrouter": "OpenRouterでログイン",
+  "ch.endpoint": "エンドポイントキー",
+  "ch.confirming": "確認中",
+  "ch.unconfirmed": "確認できませんでした",
+  "ch.still": "設定が必要",
+  "computer": "atlas",
+  "origin": "サンプルページ"
+}

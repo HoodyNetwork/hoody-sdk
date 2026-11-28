@@ -7,6 +7,7 @@ import fixtures, { FIXTURE_PASSWORD, FIXTURE_PLAINTEXT, REALM_A, REALM_B, reques
 import { sdkVectors } from './crypto.vectors';
 import { exportFileName, exportText, runExport, type ExportOptions, type ExportProgress, type ExportRun } from './exportVault';
 import { routes } from './routes';
+import { ALIAS_KEY, GLOBAL, type Partition } from './logic';
 
 const ENV = sdkVectors[0]!.envelope;
 const PW = 'export-test-pw';
@@ -120,7 +121,8 @@ describe('the file', () => {
     for (let i = 0; i < 20_000; i++) tree = [tree];
     boot('default', [
       reply(routes.list, () => answers.ok({ statusCode: 200, data: [{ key: 'deep', realm_id: REALM_A, metadata: { tree }, size_bytes: 4, created_at: '2026-10-30T00:00:00Z', updated_at: '2026-10-30T00:00:00Z' }] })),
-      readOf('deep', () => answers.ok({ statusCode: 200, data: { key: 'deep', value: 'deep-value-01' } })),
+      // The entry read carries the row (as the API answers: key, realm_id, metadata) with its value.
+      readOf('deep', () => answers.ok({ statusCode: 200, data: { key: 'deep', realm_id: REALM_A, metadata: { tree }, value: 'deep-value-01' } })),
     ]);
     const r = await runExport(REALM_A, opts({ mode: 'readable', password: '' }));
     expect(r).toEqual({ ok: false, why: 'serialize' });
@@ -155,7 +157,7 @@ describe('the read loop', () => {
 
   it('a Retry-After is waited out, then the same entry is read again', async () => {
     let n = 0;
-    boot('default', [readOf('github-token', () => (n++ === 0 ? { status: 429, body: { error: 'x' }, headers: { 'retry-after': '7' } } : answers.ok({ statusCode: 200, data: { key: 'github-token', value: 'after-wait' } })))]);
+    boot('default', [readOf('github-token', () => (n++ === 0 ? { status: 429, body: { error: 'x' }, headers: { 'retry-after': '7' } } : answers.ok({ statusCode: 200, data: { key: 'github-token', realm_id: REALM_A, metadata: null, value: 'after-wait' } })))]);
     const sleep = vi.fn((_ms: number, _signal: AbortSignal) => Promise.resolve());
     const seen: ExportProgress[] = [];
     const r = await runExport(REALM_A, opts({ mode: 'readable', password: '', sleep, onProgress: (p) => seen.push(p) }));
@@ -176,6 +178,46 @@ describe('the read loop', () => {
     boot('default', [readOf('deploy.notes', () => answers.refused(403, 'INSUFFICIENT_PERMISSIONS'))]);
     const r = await runExport(REALM_A, opts({ mode: 'readable', password: '' }));
     expect(r).toEqual({ ok: false, why: 'refused', problem: { kind: 'forbidden' } });
+  });
+
+  it('value and metadata come from the same entry answer, never the list', async () => {
+    // Replaced between the list and its read: the read answers the new value with the new metadata.
+    boot('default', [readOf('deploy.notes', () => answers.ok({ statusCode: 200, data: { key: 'deploy.notes', realm_id: REALM_A, value: 'fixture-new-value', metadata: { owner: 'dev' } } }))]);
+    const r = await runExport(REALM_A, opts({ mode: 'readable', password: '' }));
+    expect(parsed(r)['deploy.notes']).toEqual({ value: 'fixture-new-value', metadata: { owner: 'dev' } });
+  });
+
+  it('an entry answer naming another entry or partition, or odd metadata, is left out and named', async () => {
+    for (const data of [
+      { key: 'other', realm_id: REALM_A, value: 'fixture-x', metadata: null },
+      { key: 'deploy.notes', realm_id: REALM_B, value: 'fixture-x', metadata: null },
+      { key: 'deploy.notes', realm_id: REALM_A, value: 'fixture-x', metadata: [1] },
+    ]) {
+      boot('default', [readOf('deploy.notes', () => answers.ok({ statusCode: 200, data }))]);
+      const r = await runExport(REALM_A, opts({ mode: 'readable', password: '' }));
+      expect(r).toMatchObject({ ok: true, failed: ['deploy.notes'] });
+    }
+  });
+
+  it('an entry answer must name its partition: only an explicit "" is Global, a missing or null realm_id is left out', async () => {
+    const cases: Array<[Partition, Record<string, unknown>, string[]]> = [
+      [REALM_A, { realm_id: REALM_A }, []],
+      [REALM_A, {}, ['github-token']],
+      [REALM_A, { realm_id: null }, ['github-token']],
+      [REALM_A, { realm_id: '' }, ['github-token']],
+      [GLOBAL, { realm_id: '' }, []],
+      [GLOBAL, {}, ['shared-webhook-url']],
+      [GLOBAL, { realm_id: null }, ['shared-webhook-url']],
+      [GLOBAL, { realm_id: REALM_A }, ['shared-webhook-url']],
+    ];
+    for (const [p, realm, failed] of cases) {
+      const key = p === GLOBAL ? 'shared-webhook-url' : 'github-token';
+      // Global also holds the alias entry: answered as the API does, with its explicit ''.
+      const alias = readOf(ALIAS_KEY, () => answers.ok({ statusCode: 200, data: { key: ALIAS_KEY, realm_id: '', value: '{}', metadata: null } }));
+      boot('default', [readOf(key, () => answers.ok({ statusCode: 200, data: { key, value: 'fixture-x', metadata: null, ...realm } })), alias]);
+      const r = await runExport(p, opts({ mode: 'readable', password: '' }));
+      expect(r, JSON.stringify([p, realm])).toMatchObject({ ok: true, failed });
+    }
   });
 
   it('an entry removed meanwhile (404) is left out and counted', async () => {

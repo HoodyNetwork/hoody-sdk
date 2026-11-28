@@ -215,10 +215,11 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
       jumpTo,
       find: (text: string) => {
         openFind(text);
-        return findHits(value, text, false).length;
+        // The count the find bar shows: the same case rule as its Match case switch.
+        return findHits(value, text, matchCase).length;
       },
     }),
-    [jumpTo, openFind, value],
+    [jumpTo, openFind, value, matchCase],
   );
 
   // Typing in find selects the first match from the top.

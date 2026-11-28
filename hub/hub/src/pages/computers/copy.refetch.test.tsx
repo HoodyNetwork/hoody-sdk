@@ -1,6 +1,7 @@
-// A copy form keeps what the person typed and picked when the server list is read again behind it: the fields are
-// set once per source computer, the server is picked again only when the one shown left the list, and a server that
-// left the list is never sent.
+// A copy form keeps what the person typed when the server list is read again behind it, and offers only the source
+// computer's own server (a copy stays on its machine): other servers in the list are never offered or sent, and while
+// the source's server is listed without room nothing is sent (one the list does not show is offered as the computer
+// row names it).
 import { definePage } from '@kit';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -25,7 +26,8 @@ async function mount() {
     return (
       <>
         <button type="button" onClick={() => setList([A, B, C])}>more-servers</button>
-        <button type="button" onClick={() => setList([A])}>fewer-servers</button>
+        <button type="button" onClick={() => setList([B, C])}>others-only</button>
+        <button type="button" onClick={() => setList([{ ...A, cap: { used: 2, max: 2 } }, B, C])}>own-full</button>
         <output data-testid="count">{list.length}</output>
         <CreateDrawer isOpen servers={list} serversError={false} projects={projects} realms={undefined} onClose={() => {}} onDone={() => {}} canCopy computers={computers} />
       </>
@@ -50,31 +52,46 @@ beforeEach(() => {
 });
 
 describe('Copy form: the server list read again behind it', () => {
-  it('a longer list keeps the typed name and the picked server', async () => {
+  it('only the source computer\'s own server is offered, and a longer list keeps it and the typed name', async () => {
     const d = await mount();
+    await waitFor(() => expect(serverButton(d)).toHaveTextContent('paris-1'));
     await userEvent.clear(nameField(d));
     await userEvent.type(nameField(d), 'my-own-name');
     await userEvent.click(serverButton(d));
-    await userEvent.click(await screen.findByRole('option', { name: /paris-2/ }));
-    await waitFor(() => expect(serverButton(d)).toHaveTextContent('paris-2'));
+    const opts = await screen.findAllByRole('option');
+    expect(opts.map((o) => o.textContent ?? '').filter((x) => /paris-/.test(x))).toEqual([expect.stringMatching(/paris-1/)]);
+    await userEvent.keyboard('{Escape}');
     await press('more-servers', 3);
     expect(nameField(d).value).toBe('my-own-name');
-    expect(serverButton(d)).toHaveTextContent('paris-2');
+    expect(serverButton(d)).toHaveTextContent('paris-1');
+    expect(within(d).getByText(strings['copyd.sameServer'].replace('{{name}}', src.name))).toBeTruthy();
+    await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
+    await waitFor(() => expect(copySends.length).toBe(1));
+    expect((copySends[0] as { target_server_id?: string }).target_server_id).toBe(A.id);
   }, 60000);
 
-  it('the picked server leaving the list: another is picked, the typed name stays, and the one sent is in the list', async () => {
+  it('the source\'s server leaving the list: it is still offered as the computer names it, never another', async () => {
     const d = await mount();
     await userEvent.clear(nameField(d));
     await userEvent.type(nameField(d), 'my-own-name');
+    await press('others-only', 2);
     await userEvent.click(serverButton(d));
-    await userEvent.click(await screen.findByRole('option', { name: /paris-2/ }));
-    await waitFor(() => expect(serverButton(d)).toHaveTextContent('paris-2'));
-    await press('fewer-servers', 1);
-    await waitFor(() => expect(serverButton(d)).toHaveTextContent('paris-1'));
+    const opts = await screen.findAllByRole('option');
+    expect(opts.some((o) => /paris-2|paris-3/.test(o.textContent ?? ''))).toBe(false);
+    expect(opts).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
     expect(nameField(d).value).toBe('my-own-name');
     await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
     await waitFor(() => expect(copySends.length).toBe(1));
-    // The server sent is the one the form switched to, which is in the list.
-    expect((copySends[0] as { target_server_id?: string }).target_server_id).toBe(A.id);
+    expect((copySends[0] as { target_server_id?: string }).target_server_id).toBe(src.server_id);
+  }, 60000);
+
+  it('the source\'s server listed without room: no other server is offered and nothing is sent', async () => {
+    const d = await mount();
+    await press('own-full', 3);
+    await waitFor(() => expect(within(d).getByText(strings['copyd.noServer'].replace('{{name}}', src.name))).toBeTruthy());
+    await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(copySends.length).toBe(0);
   }, 60000);
 });

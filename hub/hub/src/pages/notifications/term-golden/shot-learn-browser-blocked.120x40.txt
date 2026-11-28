@@ -1,12 +1,12 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │
- Bots                  │    Inbox 26    Notices  ▸ Get notified
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │   What you get notified about  Where you see them ▌Browser alerts  On your phone  Questions
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │    Inbox 26    Notices  ▸ Get notified
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │   What you get notified about  Where you see them ▌Browser alerts  On your phone  Questions
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
 On atlas ▾             │
  Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
  Schedules             │  │ Browser alerts                                                                        │
@@ -29,7 +29,7 @@ Account                │  ┌────────────────�
  Guide                 │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Support               │
                        │
-                       │  Questions                                                                                ▄
+                       │  Questions                                                                                █
                        │  ▸ What am I notified about?                                                              █
                        │  ▸ How do the count and the Inbox work?                                                   █
                        │  ▸ How soon does a new notice show up?                                                    █

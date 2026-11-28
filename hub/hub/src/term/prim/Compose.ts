@@ -11,14 +11,23 @@
 //                         (the transcript: End jumps to the newest message)
 //
 // The value is controlled like FieldInput's. Paste arrives whole (bracketed paste) at `onPaste` first: return true to take
-// it (a paste of file paths attaches them there) or false to let the editor insert it. The caret offset is reported, and a
+// it (a paste of file paths attaches them there) or false to have it inserted. The caret offset is reported, and a
 // handle can focus, insert at the caret and place the caret. The box grows with its wrapped lines, minLines..maxLines.
+// Text safety: the editor is written to directly, past the React host's text filter, so everything written into it (a
+// value the caller sets, a handle insert, a paste) passes editorText (safe.ts) first: a character that could steer the
+// terminal is marked or removed, TAB, LF and CR stay. A caller value it changes is put in the editor filtered and the
+// filtered text is reported back through onChange, so what is sent is what is shown.
 import { createElement, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactElement, type Ref } from 'react';
 import type { TextareaRenderable } from '@opentui/core';
 import type { BoxRenderable } from './otui';
 import { useFocusChange, useFocusable, type Key, type KeyHandler } from './focus';
+import { engineOffsetOf, unitsOf, type MeasureText } from './Caret';
+
+/** The editor's own offset rule (its width method and tab width): Caret.ts converts with it. */
+const measureOf = (n: TextareaRenderable): MeasureText => (s) => n.editBuffer.measureText(s);
 import { colour } from './tokens';
 import { useSem, type Sem } from './semantics';
+import { editorText } from './safe';
 
 export interface ComposeHandle {
   focus(): void;
@@ -54,6 +63,7 @@ export interface ComposeProps {
 
 /** Keys the editor never takes. */
 const NOT_EDITOR = new Set(['escape', 'pageup', 'pagedown', 'tab']);
+
 /** The chat key rule, as the engine's textarea bindings (they replace its defaults for these keys). */
 const BINDINGS = [
   { name: 'return', action: 'submit' },
@@ -115,13 +125,18 @@ export function Compose(p: ComposeProps): ReactElement {
     if (now === p.value) { emitted.current = null; return; }
     if (now === emitted.current && !callerMoved) return;
     if (!callerMoved && now !== emitted.current) { emitted.current = now; live.current.onChange(now); return; }
-    syncing.current = true;
-    try { n.replaceText(p.value); n.cursorOffset = p.value.length; } finally { syncing.current = false; }
-    fit();
+    const want = editorText(p.value);
+    if (now !== want) {
+      syncing.current = true;
+      try { n.replaceText(want); n.gotoBufferEnd(); } finally { syncing.current = false; }
+      fit();
+    }
+    // The caller holds text the editor may not show (a control or format character): it is told what the editor holds.
+    if (want !== p.value) { emitted.current = want; live.current.onChange(want); }
   });
   useEffect(fit, [fit]);
   // A kept draft (text held at mount) is continued at its end, as a browser field is after its value is restored.
-  useEffect(() => { const n = node.current; if (n && !n.isDestroyed && p.value) n.cursorOffset = p.value.length; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const n = node.current; if (n && !n.isDestroyed && p.value) n.gotoBufferEnd(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The engine wraps with the width layout gives it, which comes after mount and changes with the pane: the text is
   // counted again when the editor's width changes (a no-op when the count stands). The engine takes a new width in at
   // its next paint, so the count is read after that.
@@ -134,9 +149,9 @@ export function Compose(p: ComposeProps): ReactElement {
   useImperativeHandle(p.handle, () => ({
     focus: f.focus,
     blur: f.blur,
-    insert: (text: string) => { const n = node.current; if (n && !n.isDestroyed && !live.current.disabled) n.insertText(text); },
-    caret: () => node.current?.cursorOffset ?? p.value.length,
-    setCaret: (o: number) => { const n = node.current; if (n && !n.isDestroyed) n.cursorOffset = o; },
+    insert: (text: string) => { const n = node.current; if (n && !n.isDestroyed && !live.current.disabled) n.insertText(editorText(text)); },
+    caret: () => { const n = node.current; return n && !n.isDestroyed ? unitsOf(n.plainText, n.cursorOffset, measureOf(n)) : p.value.length; },
+    setCaret: (o: number) => { const n = node.current; if (n && !n.isDestroyed) n.cursorOffset = engineOffsetOf(n.plainText, o, measureOf(n)); },
     get focused() { return f.focused; },
   }), [f, p.value.length]);
   const fg = colour(p.disabled ? 'faint' : 'ink');
@@ -159,11 +174,16 @@ export function Compose(p: ComposeProps): ReactElement {
       fit();
       if (v !== live.current.value) { emitted.current = v; live.current.onChange(v); }
     },
-    onCursorChange: () => { const n = node.current; if (n) live.current.onCaret?.(n.cursorOffset); },
+    onCursorChange: () => { const n = node.current; if (n) live.current.onCaret?.(unitsOf(n.plainText, n.cursorOffset, measureOf(n))); },
     onPaste: (e: { bytes: Uint8Array; preventDefault(): void }) => {
       if (live.current.disabled) { e.preventDefault(); return; }
       const text = new TextDecoder().decode(e.bytes).replace(ANSI, '');
-      if (live.current.onPaste?.(text) === true) e.preventDefault();
+      // Taken by the caller, or inserted here filtered: the engine's own insert would keep C1 controls and bidi overrides.
+      e.preventDefault();
+      if (live.current.onPaste?.(text) === true) return;
+      const n = node.current;
+      const clean = editorText(text);
+      if (n && !n.isDestroyed && clean !== '') n.insertText(clean);
     },
     onMouseDown: () => { if (!live.current.disabled) f.focus(); },
     // A key the focus store did not route here (the engine still had this editor focused while the store moved on).

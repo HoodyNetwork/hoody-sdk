@@ -1,0 +1,18 @@
+{
+  "head.untitled": "새 채팅",
+  "head.back": "채팅 목록으로",
+  "head.details": "세부 정보",
+  "head.detailsClose": "세부 정보 닫기",
+  "head.status.loading": "불러오는 중",
+  "head.status.idle": "대기 상태",
+  "head.status.running": "실행 중",
+  "head.status.needs": "확인 필요",
+  "head.status.paused": "일시정지됨",
+  "head.status.closed": "닫힘",
+  "head.status.unreachable": "연결 불가",
+  "head.runsOn": "실행 위치",
+  "head.change": "변경",
+  "head.model": "모델: {{name}}. 모델 또는 추론 수준을 변경해요.",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "채팅 실행 위치"
+}

@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Modalità di approvazione",
+  "chipDesc": "L'indicatore nel campo di scrittura della chat mostra la modalità rilevata per le approvazioni, con un indicatore per ogni stato. Il menu offre i tre stati disponibili per l'agente. Sono dati di esempio. Nessun dato viene inviato.",
+  "liveTitle": "Esempio interattivo della modalità di approvazione",
+  "liveDesc": "Scegli uno stato dal menu. L'esempio risponde subito con una lettura che mostra la modifica. “Consenti tutto” apre prima una conferma del rischio che indica il computer e l'ambito della modifica. La conferma appartiene alla chat che l'ha aperta.",
+  "openConfirm": "Mostra conferma",
+  "computer": "atlas"
+}

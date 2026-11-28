@@ -627,7 +627,7 @@ const refreshList = async () => { await act(async () => { await queryClient.refe
 const held = () => screen.queryByText(/Check again reads the servers only/);
 
 describe('the hash a change is checked against is the one reviewed', () => {
-  it('Turn on: a newer list showing its layer changed closes the open confirm and sends nothing (rule 3), with Compare', async () => {
+  it('Turn on: a newer list showing its layer changed closes the open confirm and sends nothing, with Compare', async () => {
     await show();
     await rowMenu(/^linear ·/, strings.turnOn);
     await confirmDialog();
@@ -1043,7 +1043,7 @@ describe('an open dialog across a session replacement', () => {
     expect(servers.some((v) => v.name === 'pg')).toBe(false);
   });
 
-  it('a conflict banner open across the swap claims nothing about the entry until the new list is read (2b)', async () => {
+  it('a conflict banner open across the swap claims nothing about the entry until the new list is read', async () => {
     await show();
     await rowMenu(/^pg ·/, strings.edit);
     const dlg = await screen.findByRole('dialog');
@@ -1069,7 +1069,7 @@ describe('an open dialog across a session replacement', () => {
     expect(writes()).toHaveLength(0);
   });
 
-  it('a confirm open at the swap is held, then judged by the new list and sent on the new session (2b)', async () => {
+  it('a confirm open at the swap is held, then judged by the new list and sent on the new session', async () => {
     await show();
     await rowMenu(/^linear ·/, strings.turnOn);
     await confirmDialog();
@@ -1172,7 +1172,7 @@ const editArgs = async (to: string) => {
   await confirmSave();
 };
 
-describe('class 1: a confirmation binds to the merged entry and every layer', () => {
+describe('a confirmation binds to the merged entry and every layer', () => {
   it('a newer list showing ANOTHER layer changed closes the open confirm; nothing is sent', async () => {
     await folderWith([projectPg]);
     await rowMenu(/^pg ·/, strings.remove);
@@ -1213,7 +1213,7 @@ describe('class 1: a confirmation binds to the merged entry and every layer', ()
   });
 });
 
-describe('class 2: Compare never edits', () => {
+describe('Compare never edits', () => {
   it('an entry now declared by another layer is shown, never reopened as an edit of that layer', async () => {
     over.upsert = (c) => {
       if (c.body?.scope !== 'project') return undefined;
@@ -1249,7 +1249,7 @@ describe('class 2: Compare never edits', () => {
   });
 });
 
-describe('class 3: unknown stays unknown', () => {
+describe('unknown stays unknown', () => {
   it('a 404 with no readable message on a write is held: no new session, no resend', async () => {
     over.enable = () => ({ status: 404, body: { code: 'not_found' } });
     await show();
@@ -1300,7 +1300,7 @@ describe('class 3: unknown stays unknown', () => {
   });
 });
 
-describe('class 3: a 404 read once, exactly (notFoundOf)', () => {
+describe('a 404 read once, exactly (notFoundOf)', () => {
   const nf = (status: number, data: unknown, code: unknown = 'not_found') => ({ status, code, data });
   it.each([
     ['the agent\'s session answer', nf(404, { code: 'not_found', message: 'session not found' }), 'session_lost'],
@@ -1336,7 +1336,7 @@ describe('class 3: a 404 read once, exactly (notFoundOf)', () => {
   });
 });
 
-describe('class 4: one recovery budget for the list and the writes', () => {
+describe('one recovery budget for the list and the writes', () => {
   it('a write loses s1, the replacement s2 is lost on its first list while the write waits: two sessions, then Try again', async () => {
     await show();
     await screen.findByText(/^pg ·/);
@@ -1360,7 +1360,7 @@ describe('class 4: one recovery budget for the list and the writes', () => {
   });
 });
 
-describe('class 5: no valid name drops from the request', () => {
+describe('no valid name drops from the request', () => {
   it('an env value named __proto__ is its own key in the request', async () => {
     await show();
     await fillAdd({ name: 'files', command: 'npx', env: ['__proto__', SECRET] });
@@ -1412,7 +1412,7 @@ const docsFolder = async (d: Docs) => {
 };
 const turnOnConfirm = async () => { await rowMenu(/^pg ·/, strings.turnOn); return confirmDialog(); };
 
-describe('class 1: a version-only skip of an inherited layer, every hash unchanged', () => {
+describe('a version-only skip of an inherited layer, every hash unchanged', () => {
   // user gives arguments B, project overrides them with A, local declares the command and keeps pg off: the confirm shows A.
   const docs = (projectVersion: number): Docs => ({
     user: { version: 1, mcp_servers: [{ name: 'pg', command: 'npx', args: ['B'] }] },
@@ -1443,7 +1443,7 @@ describe('class 1: a version-only skip of an inherited layer, every hash unchang
   });
 });
 
-describe('class 1: rows and hashes read apart', () => {
+describe('rows and hashes read apart', () => {
   // project pg inherits user arguments and is off. The first lists carry user arguments A with the hash of B (the agent loaded
   // the entries, then the file changed before it hashed it); the next lists carry B under exactly those hashes.
   const at = (args: string): Docs => ({
@@ -1479,7 +1479,7 @@ describe('class 1: rows and hashes read apart', () => {
   });
 });
 
-describe('class 1: an inherited state is never a proof', () => {
+describe('an inherited state is never a proof', () => {
   it('a lost Turn off stays held when the state shown comes from an unhashed MCP_SERVERS key of another layer', async () => {
     const docs = (projectOn: boolean, x: string): Docs => ({
       user: { version: 1, mcp_servers: [{ name: 'pg', command: 'npx', enabled: true }] },
@@ -1501,7 +1501,7 @@ describe('class 1: an inherited state is never a proof', () => {
   });
 });
 
-describe('class 1: a list never proves a lost change', () => {
+describe('a list never proves a lost change', () => {
   it('a lost edit stays held when its arguments now come from a lower layer\'s unhashed MCP_SERVERS key', async () => {
     // user gives pg arguments A under MCP_SERVERS; project declares pg canonically without arguments, and an unrelated x
     const docs = (args: string, x: string): Docs => ({
@@ -2338,5 +2338,61 @@ describe('import: a page hide drops every copy of the paste', () => {
     await back();
     expect(screen.queryByRole('button', { name: strings['imp.reviewAgain'] })).toBeNull();
     expect(importCalls()).toHaveLength(1);
+  });
+});
+
+describe('a page hide drops every typed credential value', () => {
+  const hide = async () => { await act(async () => { window.dispatchEvent(new Event('pagehide')); }); await flush(); };
+  const back = async () => { await act(async () => { window.dispatchEvent(new Event('pageshow')); }); await flush(); };
+
+  it('a value staged in the add dialog, and one being typed, are gone after the hide', async () => {
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: strings.add }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) }), 'db');
+    await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.newName']}`) }), 'PGPASSWORD');
+    await userEvent.type(dlg.querySelector('input[type="password"]') as HTMLElement, SECRET);
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.addValue'] }));
+    await userEvent.type(dlg.querySelector('input[type="password"]') as HTMLElement, 'half-typed');
+    expect(within(dlg).getByText('PGPASSWORD')).toBeInTheDocument();
+    await hide();
+    await back();
+    expect(within(dlg).queryByText('PGPASSWORD'), 'the staged value row').toBeNull();
+    expect((dlg.querySelector('input[type="password"]') as HTMLInputElement).value).toBe('');
+    // What names no secret stays.
+    expect(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) })).toHaveValue('db');
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('a save confirm holding a value closes on the hide and sends nothing after the page is back', async () => {
+    await show();
+    await fillAdd({ name: 'db', command: 'node', env: ['PGPASSWORD', SECRET] });
+    expect(within(await confirmDialog()).getByRole('button', { name: strings['save.confirm'] })).toBeInTheDocument();
+    await hide();
+    await back();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('a save on its way at the hide whose conflict comes back after it: Compare reopens the draft without its values', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => { release = r; });
+    over.upsert = () => gate.then(() => agentConflict());
+    await show();
+    await fillAdd({ name: 'db', command: 'node', env: ['PGPASSWORD', SECRET] });
+    await confirmSave();
+    expect(writes()).toHaveLength(1);
+    await hide();
+    await back();
+    await act(async () => { release(); });
+    await flush();
+    expect(await screen.findByText(conflictText)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['conflict.compare'] }));
+    const again = await screen.findByRole('dialog');
+    // The draft as reviewed, but not the value the hide dropped (nor its staged row).
+    expect(within(again).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) })).toHaveValue('db');
+    expect(within(again).queryByText('PGPASSWORD'), 'the staged value row').toBeNull();
+    expect(writes()).toHaveLength(1);
   });
 });

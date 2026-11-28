@@ -95,7 +95,7 @@ describe('storage logic', () => {
     expect(isMounted({ id: A, type: 'sftp', user: '', mountPaths: [] }, ms)).toBe(true);
   });
 
-  it('phase B: a pasted rclone token is sent rebuilt from its checked fields only', () => {
+  it('a pasted rclone token is sent rebuilt from its checked fields only', () => {
     const tok = '{"access_token":"ya29.a0Af","token_type":"Bearer","refresh_token":"1//0gRf","expiry":"2026-10-24T10:00:00.1+00:00"}';
     expect(tokenText(tok)).toBe(tok);
     expect(tokenText(`  ${tok}\n`)).toBe(tok);
@@ -123,7 +123,7 @@ describe('storage logic', () => {
       expect(tokenText(bad)).toBeNull();
   });
 
-  it('phase B: token providers send the token text, an own client id with its secret, and their optional choices', () => {
+  it('token providers send the token text, an own client id with its secret, and their optional choices', () => {
     const tok = '{"access_token":"a","token_type":"Bearer","refresh_token":"r","expiry":"x"}';
     expect(connectBody('drive', { token: `x --->\n${tok}\n<---End paste` })).toEqual({ token: tok });
     expect(connectBody('drive', { token: 'nope' })).toBeNull();

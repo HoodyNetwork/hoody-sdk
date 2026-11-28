@@ -19,13 +19,13 @@ On atlas ▾             │  │ / Search                 Filters              
                        │  │                                                                                       │
 Account                │  │   Computer ↑        Key                                                               │
  Plans & Billing       │  │ › atlas             ED25519 …AcctKey1                                                 │
- Referrals             │  │                     ada@laptop                                                        │
- Keys and tokens       │  │   borealis          · No key                                                          │▄
+ Referrals             │  │                     ada@laptop                                                        │▄
+ Keys and tokens       │  │   borealis          · No key                                                          │█
  API                   │  │   cedar             RSA …lyCedar9                                                     │█
  Notifications      26 │  │   fjord             · No key                                                          │█
 ▌Account               │  │   granite           ED25519 …Granite7                                                 │█
                        │  │                     ci-deploy@build-runner-07.acme.example (rotated 2026-11-01,       │█
- + Rent servers        │  │                     owner platform team, read-only)                                   │█
+ + Rent servers        │  │                     owner platform team, read-only)                                   │
  Guide                 │  │ Only the computers in this realm are listed. Pick All realms in the realm menu to see │
  Support               │  │ every computer.                                                                       │
                        │  └───────────────────────────────────────────────────────────────────────────────────────┘
@@ -33,8 +33,8 @@ Account                │  │   Computer ↑        Key                       
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Emails                                                                                │
                        │  │ What Hoody also sends to your email address.                                          │
-                       │  │                                                                                       │
-                       │  │ Support replies                 [■ on ]                                               │
-                       │  │ Email me when support replies                                                         │
-                       │  │ to one of my tickets. The                                                             │
+                       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+                       │  │ │                                                                                   │ │
+                       │  │ │ Support replies                 [■ on ]                                           │ │
+                       │  │ │ Email me when support replies                                                     │ │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

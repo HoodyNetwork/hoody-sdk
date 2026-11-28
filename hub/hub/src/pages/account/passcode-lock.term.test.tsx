@@ -1,7 +1,7 @@
 // Account > Passcode lock in the terminal. The terminal Hub keeps no passcode (its host refuses one), so the section
 // says so in its own words, hands setting one to the web Hub (kit Handoff: the reason, its keys and the address) and
-// draws no Set a passcode. Before, it drew the web's unsupported state: a disabled Set a passcode that could never
-// work and "This browser can't keep a passcode.", a sentence about a browser.
+// draws no Set a passcode: not the web's unsupported state (a disabled Set a passcode and "This browser can't keep a
+// passcode.", a sentence about a browser).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { queryAllByRole, semanticsOf, semText, type SemNode } from '../../term/prim/semantics';

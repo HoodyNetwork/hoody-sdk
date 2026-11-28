@@ -3,7 +3,7 @@
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots             Working now    ! Need you    In chat apps
- Board                 │  4                1              13            2
+ Board                 │  16               1              13            2
  Demo                  │  on 1 computer    Show           Show          Show
  Vault                 │
                        │  / Search                   Filters                           4 Bots  ↻ Refresh  View options█
@@ -28,7 +28,7 @@ Account                │      Asked you something: answer to let it go on     
  + Rent servers        │       · Model Hoody Free                                                                     █
  Guide                 │      Discord                                                                                 █
  Support               │    D Digest with a very long Bot name that keeps going past…  ● 2 messages waiting          ⋯█
-                       │      2 messages to read next · Writes the daily summary of what changed                      ▀
+                       │      2 messages to read next · Writes the daily summary of what changed
                        │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client
                        │       · Model Hoody Free
                        │      Only here in the Hub

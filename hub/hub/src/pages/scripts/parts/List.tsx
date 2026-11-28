@@ -1,7 +1,7 @@
 // The scripts table: one row per script across every ready computer. Search, filters, grouping by computer
 // (only when more than one computer shows), a ⋯ menu per row, and the computers that could not be read
 // listed above with the way to fix each.
-import { Button, ComputerMark, DataTable, EmptyState, GroupNotes, Icon, IconButton, InlineActions, Link, StatusPill, Tag, createColumnHelper, useDataView, usePageLink, useStrings, type DataView, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
+import { hubLocale, Button, ComputerMark, DataTable, EmptyState, GroupNotes, Icon, IconButton, InlineActions, Link, StatusPill, Tag, createColumnHelper, useDataView, usePageLink, useStrings, type DataView, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
 import { useMemo, type ReactNode } from 'react';
 import { TEMPLATES, writable } from '../logic';
 import { cronOf, schedText } from './schedWords';
@@ -58,7 +58,7 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
           const f = c.row.original.failed ?? 0;
           return (
             <span title={t('calls.title', { calls: v, failed: f })}>
-              {v.toLocaleString('en')}
+              {v.toLocaleString(hubLocale())}
               {f > 0 ? <span className={s.failedN}> · {t('calls.failedN', { count: f })}</span> : null}
             </span>
           );

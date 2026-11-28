@@ -18,12 +18,12 @@ vi.mock('@core', async (orig) => {
   return { ...real, useCore: () => ({ ...real.useCore(), realm: core.realm }), useComputersAll: (...a: unknown[]) => core.all(...a) };
 });
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const OTHER = 'c'.repeat(24);
 const on = (name: string, n: number | string = 1, c = C, p = P) => `https://${p}-${c}-${name}-${n}.sg1.${PROXY}`;
-const env = () => ({ proxy: PROXY, origin: 'https://hub.hoody.test' });
+const env = () => ({ proxy: PROXY, origin: 'https://hub.cloud.test' });
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };
 const list = (status: string, more: Partial<HostComputers> = {}): HostComputers => ({ rows: [{ id: C, project_id: P, name: 'atlas', status }], complete: true, failed: false, ...more });
 const hostOf = (computers: HostComputers | null, more: Partial<LinkHostValue> = {}): LinkHostValue => ({ realm: 'global', lives: atlas, runs: atlas, computers, openHub: () => undefined, ...more });

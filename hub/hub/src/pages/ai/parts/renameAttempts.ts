@@ -4,6 +4,7 @@
 // While it is unknown, the chat's rename offers only Check again and the warned Stop tracking (drop). Every change is published
 // (subscribe/version), so a menu mounted again while the request is out follows it to its end.
 import type { agent } from '@core';
+import { createAttemptStore, type AttemptStore } from './attemptStore';
 import type { ChatId } from './closeAttempts';
 
 export interface RenameAttempt {
@@ -23,47 +24,10 @@ export interface RenameAttempt {
   failure?: 'gone' | 'bad' | 'refused';
 }
 
-export interface RenameAttempts {
-  /** The live record (sending or unknown) for a key. */
-  get(key: string): RenameAttempt | undefined;
-  set(a: RenameAttempt): void;
-  /** Ends the record with a final phase. Only the record itself can end: a late settle of a replaced attempt does nothing. */
-  end(a: RenameAttempt, phase: 'done' | 'failed', failure?: RenameAttempt['failure']): void;
-  /** Turns the record from sending to unknown. */
-  lost(a: RenameAttempt): void;
-  /** Stop tracking: removes the record while it is this unknown one (nothing is sent). False when it is not (settled, or another). */
-  drop(a: RenameAttempt): boolean;
-  subscribe(fn: () => void): () => void;
-  /** Changes with every publish (a useSyncExternalStore snapshot). */
-  version(): number;
-}
+/** With the warned Stop tracking (`drop`). */
+export type RenameAttempts = AttemptStore<RenameAttempt>;
 
-export function createRenameAttempts(): RenameAttempts {
-  const m = new Map<string, RenameAttempt>();
-  const subs = new Set<() => void>();
-  let v = 0;
-  const publish = () => { v++; for (const f of [...subs]) { try { f(); } catch { /* the subscriber's */ } } };
-  return {
-    get: (k) => m.get(k),
-    set: (a) => { m.set(a.key, a); publish(); },
-    end: (a, phase, failure) => {
-      if (m.get(a.key) === a) m.delete(a.key);
-      a.phase = phase;
-      if (failure) a.failure = failure;
-      publish();
-    },
-    lost: (a) => { if (m.get(a.key) === a) { a.phase = 'unknown'; publish(); } },
-    drop: (a) => {
-      if (m.get(a.key) !== a || a.phase !== 'unknown') return false;
-      m.delete(a.key);
-      a.phase = 'dropped';
-      publish();
-      return true;
-    },
-    subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; },
-    version: () => v,
-  };
-}
+export const createRenameAttempts = (): RenameAttempts => createAttemptStore<RenameAttempt>();
 
 /** The tab's attempts: they outlive a menu that unmounts and mounts again for the same chat. */
 export const renameAttempts: RenameAttempts = createRenameAttempts();

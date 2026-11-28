@@ -1,0 +1,22 @@
+{
+  "title": "Kartu pilihan",
+  "grid": "Program contoh",
+  "gridNote": "Penanda lg dan xl, polos dan berona. Kisi mendapat satu pemberhentian Tab: tombol panah memindahkan fokus, ketik huruf untuk melompat ke nama, dan Enter memilih serta menandai kartu asal. Kartu yang berdiri sendiri merupakan satu tombol.",
+  "here": "Anda membuka ini",
+  "web": "Halaman web",
+  "api": "API",
+  "terminal": "Terminal",
+  "kuma.line": "Pemantau uptime dengan halaman status",
+  "kuma.why": "Ketahui saat situs Anda tidak dapat diakses, dengan peringatan dan halaman status yang dapat dibagikan.",
+  "gitea.line": "Hosting kode dengan pelacakan issue dan tinjauan",
+  "gitea.why": "Hosting kode ringan milik Anda untuk repositori privat.",
+  "ollama.line": "Menjalankan model AI di komputer",
+  "ollama.why": "Server model yang dihubungi aplikasi chat seperti Open WebUI.",
+  "lazygit.line": "Git di terminal, dengan panel",
+  "memos.line": "Catatan singkat dalam linimasa",
+  "memos.why": "Tulis catatan singkat dari perangkat apa pun. Catatan tersimpan di satu database kecil milik Anda.",
+  "own": "lisensi sendiri",
+  "unknown": "Tidak ada di pustaka",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

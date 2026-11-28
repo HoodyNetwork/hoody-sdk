@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB                          ┃ New Bot                                                                 Esc ×
  Home                  │  Bots          ┃ ─────────────────────────────────────────────────────────────────────────────
- Computers             │  Every Bot on y┃ │ The Bot                                                                  │
- Files                 │                ┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
-▌Bots                  │  Bots          ┃ │ │                                                                      │ │█
- Board                 │  23            ┃ │ │ Computer                        │ ● SG atlas · Acme client ▾         │ │█
- Demo                  │  on 2 computers┃ │ │ The Bot runs here and starts                                         │ │█
- Vault                 │                ┃ │ │ its tasks here.                                                      │ │█
-                       │  / Search      ┃ │ │                                                                      │ │█
-On atlas ▾             │                ┃ │ │ Name                                                                 │ │█
- Programs              │  › C Chief     ┃ │ │ Its identifier will be calm-olive-panda.                             │ │█
+ Computers             │  Every Bot on y┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ Files                 │                ┃ │ The Bot                                                                  │█
+▌Bots                  │  Bots          ┃ │ ┌──────────────────────────────────────────────────────────────────────┐ │█
+ Board                 │  23            ┃ │ │                                                                      │ │█
+ Demo                  │  on 2 computers┃ │ │ Computer                        │ ● SG atlas · Acme client ▾         │ │█
+ Vault                 │                ┃ │ │ The Bot runs here and starts                                         │ │█
+                       │  / Search      ┃ │ │ its tasks here.                                                      │ │█
+On atlas ▾             │                ┃ │ │                                                                      │ │█
+ Programs              │  › C Chief     ┃ │ │ Name                                                                 │ │█
  Schedules             │      Asked you ┃ │ │ │ calm-olive-panda                            [Suggest another name] │ │█
  Scripts               │       · Runs th┃ │ │                                                                      │ │█
  Logs                  │       · Model H┃ │ │ Model                           Hoody Free  Included        [Change] │ │█
@@ -29,7 +29,7 @@ Account                │    S Support   ┃ └──────────�
  Guide                 │      Last activ┃ │ │ it on the Bot's page.                                                │ │█
  Support               │       · Model g┃ │ │                                                                      │ │█
                        │      Telegram  ┃ │ │ Public link                     [□ off]                              │ │█
-                       │    N Notes     ┃ │ │ Off: you talk to it in the                                           │ │▀
+                       │    N Notes     ┃ │ │ Off: you talk to it in the                                           │ │
                        │      Last activ┃ │ │ Hub. Add one in Link and keys.                                       │ │
                        │       · Model H┃ │ │                                                                      │ │
                        │      Only here ┃ │ └──────────────────────────────────────────────────────────────────────┘ │

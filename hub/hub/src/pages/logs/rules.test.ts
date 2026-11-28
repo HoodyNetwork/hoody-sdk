@@ -7,7 +7,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- these tests feed the rules hostile and malformed input on purpose */
 import { describe, test, expect } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import * as Rules from './rules';
 import { readFileSync } from 'node:fs';
 import { fakeClock, fakeLogsDb, query, rowsEvery, T0 } from './fake-kit';
@@ -348,27 +348,6 @@ describe('scheduler: a client estimate per (computer, kit); server answers stay 
     expect(S.state(K).queued).toBe(0);
   });
 
-  test('the filter slot debounces 400 ms and aborts the read in flight', async () => {
-    const clock = fakeClock();
-    const slot = D.createSlot({ clock });
-    const runs: string[] = [];
-    const signals: any[] = [];
-    const go = (n: string) => slot.submit((sig: any) => { runs.push(n); signals.push(sig); return new Promise(() => {}); });
-    const a = go('a'); await clock.advance(100);
-    const b = go('b'); await clock.advance(399);
-    expect(runs).toEqual([]);
-    await clock.advance(1);
-    expect(runs).toEqual(['b']);
-    expect(await a.then(() => 'ok', (e: any) => e)).toMatchObject({ code: 'aborted' });
-    const c = go('c');
-    expect(signals[0].aborted).toBe(true);
-    expect(await b.then(() => 'ok', (e: any) => e)).toMatchObject({ code: 'aborted' });
-    await clock.advance(400);
-    expect(runs).toEqual(['b', 'c']);
-    slot.cancel();
-    expect(signals[1].aborted).toBe(true);
-    expect(await c.then(() => 'ok', (e: any) => e)).toMatchObject({ code: 'aborted' });
-  });
 });
 
 // ── window ───────────────────────────────────────────────────────
@@ -684,9 +663,9 @@ describe('export drain: watermark walk and conservative "may be incomplete"', ()
   });
 });
 
-// ── row outcomes and the Everything merge ───────────────────────────────────
+// ── row outcomes ───────────────────────────────────
 
-describe('row outcomes and merging by time', () => {
+describe('row outcomes', () => {
   test('outcome follows the same rule as the view\'s "How it went" predicate', () => {
     expect(D.outcome({ status: 200 }, 'visits')).toBe('ok');
     expect(D.outcome({ status: 404 }, 'visits')).toBe('problem');
@@ -697,12 +676,6 @@ describe('row outcomes and merging by time', () => {
     expect(D.outcome({ event_type: 'x' }, 'changes')).toBe('neutral');
   });
 
-  test('Everything merges newest first by time; ties keep source order', () => {
-    const kit = [{ id: 3, tsMs: 300 }, { id: 2, tsMs: 200 }, { id: 1, tsMs: 100 }];
-    const ch = [{ id: 'e2', created_at: new Date(250).toISOString() }, { id: 'e1', created_at: new Date(100).toISOString() }, { id: 'bad', created_at: 'nope' }];
-    const m = D.merge([{ src: 'kit', rows: kit }, { src: 'changes', rows: ch }]);
-    expect(deep(m).map((x: any) => [x.src, x.row.id, x.t])).toEqual([['kit', 3, 300], ['changes', 'e2', 250], ['kit', 2, 200], ['kit', 1, 100], ['changes', 'e1', 100]]);
-  });
 });
 
 // ── Changes and account export drains ──────────────────────────────
@@ -811,43 +784,11 @@ describe('problem groups, stats series and the spike notice', () => {
   });
 });
 
-// ── hand-off, share links, storage ─────────────────────────────
+// ── storage ─────────────────────────────
 
-describe('Scripts hand-off, share links and what may be stored', () => {
-  const PID = 'abcdef000000000000000001', REALM = '0123456789abcdef01234567';
-  const ok = { source: 'exec', from: 'scripts', computer: { projectId: PID, containerId: CID }, realm: REALM, script: 'default/1/jobs/nightly.ts', execId: '1', status: 'failed', executionId: 'exec_01', window: '24h' };
-  const ctx = { realm: REALM, computers: [{ projectId: PID, containerId: CID }] };
+describe('what may be stored', () => {
 
-  test('a valid hand-off becomes the session record', () => {
-    expect(deep(D.handoff(ok, ctx))).toEqual({ source: 'scripts', computer: { projectId: PID, containerId: CID }, realm: REALM, script: 'default/1/jobs/nightly.ts', execId: '1', severity: 'failed', executionId: 'exec_01', window: '24h' });
-    expect(deep(D.handoff({ ...ok, status: undefined, executionId: undefined, window: undefined }, ctx))).toMatchObject({ severity: 'all', executionId: null, window: null });
-  });
 
-  test('every key is checked; anything off asks to open it from Scripts again', () => {
-    const bad: any[] = [
-      { source: 'scripts' }, { from: 'home' }, { computer: { projectId: PID } }, { computer: { projectId: 'x', containerId: CID } },
-      { realm: 'global' }, { realm: REALM.toUpperCase() }, { script: '/abs.ts' }, { script: 'a/../b.ts' }, { script: 'a\u0007.ts' }, { script: 'x'.repeat(513) },
-      { script: 'a\\b.ts' }, { execId: '' }, { execId: 1 }, { execId: 'a b' }, { executionId: '../x' }, { status: 'problems' }, { window: '2d' },
-      { computer: { projectId: PID, containerId: 'c0ffee000000000000000c02' } }, { computer: { projectId: 'abcdef000000000000000002', containerId: CID } },
-    ];
-    for (const b of bad) expect(deep(D.handoff({ ...ok, ...b }, ctx))).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff(ok, { ...ctx, computers: [] }))).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff(null, ctx))).toEqual({ error: 'reopen' });
-    // ids are shape-checked even when the computer list holds the same value
-    expect(deep(D.handoff({ ...ok, computer: { projectId: 'P1', containerId: CID } }, { ...ctx, computers: [{ projectId: 'P1', containerId: CID }] }))).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff({ ...ok, realm: 'global' }, { ...ctx, realm: 'global' }))).toMatchObject({ realm: 'global' });
-  });
-
-  test('share links carry the computer id and enumerated values only', () => {
-    expect(D.linkFor({ computer: CID, source: 'visits', severity: 'failed', window: '24h', search: 'secret', requestId: 'abc' })).toBe('#c=' + CID + '&s=visits&b=failed&t=24h');
-    expect(D.linkFor({ computer: CID, source: 'nope', severity: 'all', window: '3d' })).toBe('#c=' + CID);
-    expect(D.linkFor({ source: 'visits' })).toBe('');
-    expect(deep(D.parseLink('#c=' + CID + '&s=bots&b=problems&t=7d&q=token&ip=1.2.3.4'))).toEqual({ computer: CID, source: 'bots', severity: 'problems', window: '7d' });
-    expect(deep(D.parseLink('#c=' + CID + '&s=__proto__&b=all&t=constructor'))).toEqual({ computer: CID });
-    expect(D.parseLink('#s=visits')).toBe(null);
-    expect(D.parseLink('')).toBe(null);
-    expect(deep(D.parseLink(D.linkFor({ computer: CID, source: 'account', severity: 'problems', window: '15m' })))).toEqual({ computer: CID, source: 'account', severity: 'problems', window: '15m' });
-  });
 
   test('storage keeps enumerated and shape-checked fields only: never search text, request ids or IPs', () => {
     const v = { name: 'Failed visits', source: 'visits', severity: 'failed', window: '7d', program: 'web.app', script: 'default/1/a.ts', status: { min: 400, max: 499 },
@@ -865,8 +806,8 @@ describe('Scripts hand-off, share links and what may be stored', () => {
   });
 
   // The model a view saves is a catalogue spec. The whole catalogue must round-trip; a missing
-  // catalogue is a failure, not a skip. Outside the monorepo there is no catalogue to read, and the test is skipped.
-  const PROVIDERS = monorepoPath(process.env.HOODY_PROVIDERS_JSON, 'hoody-kit', 'hoody-agent', 'internal', 'providers', 'providers.json');
+  // catalogue is a failure, not a skip. Where the catalogue is absent there is none to read, and the test is skipped.
+  const PROVIDERS = siblingPath(process.env.HUB_MODEL_CATALOGUE, 'model-catalogue');
   test.skipIf(PROVIDERS === null)('a saved model is any catalogue spec, \'@\' and \'~\' included, and nothing that can leave the value', () => {
     const file = PROVIDERS ?? '';
     const specs: string[] = JSON.parse(readFileSync(file, 'utf8')).providers.flatMap((p: any) => p.models.map((m: any) => m.spec));
@@ -1079,9 +1020,6 @@ describe('the AI helper: agent /logs, no realm, credentials include', () => {
 
 
 describe('Visits of exec: the fallback while Scripts has no per-script logs', () => {
-  const PID = 'abcdef000000000000000001', REALM = '0123456789abcdef01234567';
-  const st = { source: 'exec', from: 'scripts', computer: { projectId: PID, containerId: CID }, realm: REALM, script: 'jobs/a.ts', execId: '1', status: 'failed', window: '24h' };
-  const ctx = { realm: REALM, computers: [{ projectId: PID, containerId: CID }] };
 
   test('edge requests of the exec program, filtered and searched like Visits', () => {
     expect(Rules.SOURCE_IDS).toContain('execVisits');
@@ -1093,104 +1031,8 @@ describe('Visits of exec: the fallback while Scripts has no per-script logs', ()
     expect(D.outcome({ status: 502 }, 'execVisits')).toBe('failed');
   });
 
-  test('links and saved views keep it', () => {
-    expect(D.linkFor({ computer: CID, source: 'execVisits' })).toBe('#c=' + CID + '&s=execVisits');
-    expect(deep(D.parseLink('#c=' + CID + '&s=execVisits'))).toEqual({ computer: CID, source: 'execVisits' });
+  test('saved views keep it', () => {
     expect(deep(D.storable({ source: 'execVisits' }))).toEqual({ source: 'execVisits' });
   });
 
-  test('execFallback turns a hand-off record into that view and says why', () => {
-    const rec = D.handoff(st, ctx);
-    expect(deep(D.execFallback(rec))).toEqual({ view: { source: 'execVisits', severity: 'failed', window: '24h' }, note: 'scripts_need_update' });
-    expect(deep(D.execFallback(D.handoff({ ...st, status: undefined, window: undefined }, ctx)))).toEqual({ view: { source: 'execVisits', severity: 'all', window: '1h' }, note: 'scripts_need_update' });
-    expect(D.predicate(D.execFallback(rec).view, T0).ok).toBe(true);
-    for (const r of [null, undefined, { error: 'reopen' }, { source: 'visits' }]) expect(D.execFallback(r)).toBeNull();
-  });
-});
-
-
-describe('Programs hand-off', () => {
-  const PID = 'abcdef000000000000000001', REALM = '0123456789abcdef01234567';
-  const ok = { from: 'programs', source: 'programs', computer: { projectId: PID, containerId: CID }, realm: REALM, program: '3', port: 8001 };
-  const ctx = { realm: REALM, computers: [{ projectId: PID, containerId: CID }] };
-
-  test('a valid hand-off becomes the record: source, computer, realm, program and port', () => {
-    expect(deep(D.handoff(ok, ctx))).toEqual({ source: 'programs', computer: { projectId: PID, containerId: CID }, realm: REALM, program: '3', port: 8001 });
-    expect(deep(D.handoff({ ...ok, port: undefined }, ctx))).toEqual({ source: 'programs', computer: { projectId: PID, containerId: CID }, realm: REALM, program: '3', port: null });
-    expect(deep(D.handoff({ ...ok, program: '4294967295', port: 1 }, ctx))).toMatchObject({ program: '4294967295', port: 1 });
-    expect(deep(D.handoff({ ...ok, port: 65535 }, ctx))).toMatchObject({ port: 65535 });
-    expect(deep(D.handoff({ ...ok, realm: 'global' }, { ...ctx, realm: 'global' }))).toMatchObject({ source: 'programs', realm: 'global' });
-  });
-
-  test('every key is checked, and a key it does not know is refused', () => {
-    const bad: any[] = [
-      { from: 'scripts' }, { from: 'home' }, { source: 'exec' }, { source: 'scripts' }, { from: undefined },
-      { program: 3 }, { program: '' }, { program: '12345678901' }, { program: 'web' }, { program: '3a' }, { program: ' 3' }, { program: '-3' }, { program: '3.0' }, { program: null },
-      { port: 0 }, { port: 65536 }, { port: 8000.5 }, { port: '8000' }, { port: -1 }, { port: NaN }, { port: Infinity }, { port: true },
-      { realm: 'global' }, { realm: REALM.toUpperCase() }, { realm: 'all' }, { realm: undefined },
-      { computer: { projectId: PID } }, { computer: { projectId: 'x', containerId: CID } }, { computer: null },
-      { computer: { projectId: PID, containerId: 'c0ffee000000000000000c02' } }, { computer: { projectId: 'abcdef000000000000000002', containerId: CID } },
-      { script: 'a.ts' }, { execId: '1' }, { severity: 'failed' }, { window: '1h' }, { extra: 1 },
-    ];
-    for (const b of bad) expect(deep(D.handoff({ ...ok, ...b }, ctx)), JSON.stringify(b)).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff(ok, { ...ctx, computers: [] }))).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff(ok, { ...ctx, realm: 'global' }))).toEqual({ error: 'reopen' });
-    // the Scripts hand-off is unchanged and still refuses a programs key it does not know
-    const sc = { source: 'exec', from: 'scripts', computer: { projectId: PID, containerId: CID }, realm: REALM, script: 'jobs/a.ts', execId: '1' };
-    expect(deep(D.handoff(sc, ctx))).toMatchObject({ source: 'scripts', script: 'jobs/a.ts' });
-    expect(deep(D.handoff({ ...sc, from: 'programs' }, ctx))).toEqual({ error: 'reopen' });
-  });
-
-  test('realm all: accepted only while the Hub is on all realms too; every other check still applies', () => {
-    const all = { realm: 'all', computers: [{ projectId: PID, containerId: CID }] };
-    expect(deep(D.handoff({ ...ok, realm: 'all' }, all))).toEqual({ source: 'programs', computer: { projectId: PID, containerId: CID }, realm: 'all', program: '3', port: 8001 });
-    expect(deep(D.handoff({ ...ok, realm: 'all', port: undefined }, all))).toMatchObject({ realm: 'all', port: null });
-    // the Hub on one realm, the hand-off on all (and the reverse): refused
-    expect(deep(D.handoff({ ...ok, realm: 'all' }, ctx))).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff(ok, all))).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff({ ...ok, realm: 'global' }, all))).toEqual({ error: 'reopen' });
-    for (const r of ['ALL', 'All', ' all', 'all ', '__all__', '*', '', null, undefined]) {
-      expect(deep(D.handoff({ ...ok, realm: r }, all)), String(r)).toEqual({ error: 'reopen' });
-      expect(deep(D.handoff({ ...ok, realm: 'all' }, { ...all, realm: r })), 'ctx ' + String(r)).toEqual({ error: 'reopen' });
-    }
-    // the rest of the record is checked exactly as for one realm
-    const bad: any[] = [
-      { computer: { projectId: PID, containerId: 'c0ffee000000000000000c02' } }, { computer: null }, { program: '12345678901' }, { program: 'web' },
-      { port: 0 }, { port: 65536 }, { port: '8000' }, { source: 'exec' }, { extra: 1 }, { script: 'a.ts' },
-    ];
-    for (const b of bad) expect(deep(D.handoff({ ...ok, realm: 'all', ...b }, all)), JSON.stringify(b)).toEqual({ error: 'reopen' });
-    expect(deep(D.handoff({ ...ok, realm: 'all' }, { ...all, computers: [] }))).toEqual({ error: 'reopen' });
-    // the Scripts hand-off does not gain realm all
-    const sc = { source: 'exec', from: 'scripts', computer: { projectId: PID, containerId: CID }, realm: 'all', script: 'jobs/a.ts', execId: '1' };
-    expect(deep(D.handoff(sc, all))).toEqual({ error: 'reopen' });
-  });
-
-  test('a share link names the Programs source; the all-realms link (#c=…&s=programs) opens it with no other state', () => {
-    expect(deep(D.parseLink('#c=' + CID + '&s=programs'))).toEqual({ computer: CID, source: 'programs' });
-    expect(D.linkFor({ computer: CID, source: 'programs' })).toBe('#c=' + CID + '&s=programs');
-    expect(deep(D.parseLink('#c=' + CID + '&s=programs&p=3&port=8001'))).toEqual({ computer: CID, source: 'programs' });
-  });
-});
-
-
-// Kept as is: hub_logs_v1 and the Scripts/Programs navigation hand-off keep the field computer.containerId. A record the
-// build before the rename wrote (this JSON text is its serialized form) is accepted, not sent to REOPEN.
-describe('hand-off records keep computer.containerId', () => {
-  const PID = 'abcdef000000000000000001', REALM = '0123456789abcdef01234567';
-  const golden = `{"source":"scripts","computer":{"projectId":"${PID}","containerId":"${CID}"},"realm":"${REALM}","script":"default/1/jobs/nightly.ts","execId":"1","severity":"failed","executionId":"exec_01","window":"24h"}`;
-  const ctx = { realm: REALM, computers: [{ projectId: PID, containerId: CID }] };
-
-  test('a stored Scripts hand-off written by the current build restores whole', () => {
-    const r = D.restore(JSON.parse(golden), ctx);
-    expect(r).not.toBeNull();
-    expect(deep(r)).toMatchObject({ source: 'scripts', computer: { projectId: PID, containerId: CID }, realm: REALM, script: 'default/1/jobs/nightly.ts', severity: 'failed' });
-  });
-  test('a hand-off with the id under another name is not accepted: the stored key is containerId and nothing else', () => {
-    const renamed = JSON.parse(golden.replace('"containerId"', '"computerId"'));
-    expect(D.restore(renamed, ctx)).toBeNull();
-  });
-  test('a Programs hand-off keeps the same key', () => {
-    const rec = { from: 'programs', source: 'programs', computer: JSON.parse(golden).computer, realm: REALM, program: '3', port: 8001 };
-    expect(deep(D.handoff(rec, ctx))).toMatchObject({ source: 'programs', computer: { projectId: PID, containerId: CID }, program: '3', port: 8001 });
-  });
 });

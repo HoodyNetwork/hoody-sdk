@@ -1,0 +1,9 @@
+{
+  "dt.date": "날짜",
+  "dt.time": "시간",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "2026-10-23과 같은 형식으로 날짜를 입력하세요.",
+  "dt.timeInvalid": "09:30과 같이 24시간 형식으로 시간을 입력하세요.",
+  "dt.timeSkipped": "그날에는 이 시간이 없어요. 시계가 이 시간을 건너뛰어요. 다른 시간을 선택하세요."
+}

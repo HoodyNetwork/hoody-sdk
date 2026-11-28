@@ -3,7 +3,7 @@
 // Contract, in plain words:
 //   - coreSource(pageId, table, fallback?) returns {useQuery(key, params?), useQueries(key, params[]), useMutation(key)} like
 //     fixtureSource: useQuery gives a TanStack query result of the page's own shape; useMutation gives a TanStack
-//     mutation whose result is {outcome, data?, code?} (C9 outcome: done | pending | failed | not_sent | stale).
+//     mutation whose result is {outcome, data?, code?} (change outcome: done | pending | failed | not_sent | stale).
 //   - On a live page every key goes through core: `table.reads[key]` names a declared route (defineRoute), the
 //     call input from the params, and select(raw, params) turns the API answer into the page's shape;
 //     `table.changes[key]` names a change route, its input from the variables, select for the answer, and the
@@ -34,9 +34,9 @@ import {
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { api, keptDetails, outcomeOf, type HubError, type Outcome } from './api';
 import { alive, capture, snapshot, type CoreSnapshot, type Ctx, type Target } from './ctx';
-import { changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, refusalOf, refusingHold, release, senderOfLock, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow } from './changes';
+import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, refusalOf, refusingHold, release, senderOfLock, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow } from './changes';
 import { newKey } from './kit';
-import { answersFor, changeRealm, changeScope, dropUnheld, explicitRealmRefusal, explicitRealmRoute, flight, freeByVerdict, keyReadsRealm, proveByVerdict, LOCKKEY_THREW, readBackHold, lockRealm, needsLockKey, prefix, queryClient, readBackStates, readsRealm, refreshFresh, subscribeScope, useCore, pressBytes, varsDigest, type FreshRead, type ReadVerdict } from './query';
+import { answersFor, changeRealm, changeScope, dropUnheld, explicitRealmRefusal, explicitRealmRoute, flight, freeByVerdict, invalidateAfterChange, keyReadsRealm, proveByVerdict, LOCKKEY_THREW, readBackHold, lockRealm, needsLockKey, prefix, queryClient, readBackStates, readsRealm, refreshFresh, subscribeScope, useCore, pressBytes, varsDigest, type FreshRead, type ReadVerdict } from './query';
 import { isChangeRoute, routeOf, type CallInput, type Route } from './routes';
 import { traceIdOf } from './trace-id';
 import { fixtureModeActive } from './transport';
@@ -50,6 +50,9 @@ export interface LiveRead<P = never> {
   readonly select?: (raw: unknown, params: P) => unknown;
   readonly staleTime?: number;
   readonly refetchMs?: number;
+  /** false: every answer is kept as its own value, never swapped for an equal earlier one (a page that records facts
+   *  of an answer by the value its select returned needs each answer's own value). */
+  readonly structuralSharing?: false;
 }
 export interface LiveChange<V = never> {
   readonly route: Route<unknown, unknown>;
@@ -104,7 +107,7 @@ export class SourceError extends Error {
   /** The declared route of the call, "METHOD /template" (api.ts); null when no call was made. */
   readonly route: string | null;
   /** The call was a change (its route's method is not GET or HEAD), kept even when its route is not: error details
-   *  read a change still running as pending (C9). */
+   *  read a change still running as pending. */
   readonly change: boolean;
   /** A token session's refusal before sending: the leaf the token lacks (errorInfo keeps it only when routePerms.ts
    *  knows it); null otherwise. */
@@ -123,8 +126,8 @@ export interface SourceResult<T> {
   code?: string;
   /** The HTTP status of a refused send (401, 429...), kept when the code is blank. */
   status?: number;
-  /** A refused send's wait in whole seconds (Retry-After, else the body's data.retry_after; at most a day), on
-   *  'failed' only: never on a pending answer, which may have applied. */
+  /** A refused send's wait in whole seconds (Retry-After, else the body's data.retry_after_seconds, else its
+   *  data.retry_after; at most a day), on 'failed' only: never on a pending answer, which may have applied. */
   retryAfter?: number;
   /** The idempotency key the send used (routes with idem): a pending change's receipt is read with it (the
    *  lock keeps it too: heldChanges()). */
@@ -148,15 +151,16 @@ export interface SourceResult<T> {
   detailsDropped?: true;
 }
 
-/** A change's recovery controls (C9), from core's lock, not page state: render "may have gone through" and
+/** A change's recovery controls, from core's lock, not page state: render "may have gone through" and
  *  Check again from `pending`. */
 export interface ChangeControls<V> {
   /** True while a change of this key may have gone through and is not released (this mount's or an earlier one's). */
   readonly pending: boolean;
   /** Re-reads the change's declared reads now; true only when the fresh read PROVED this key's changes (proves)
    *  and no change of the lock is still held in a realm read now (or nothing was pending). A failed, unproven or
-   *  errored read keeps it pending. */
-  readBack(): Promise<boolean>;
+   *  errored read keeps it pending. With `{ hold }` (the send a band shows) only that send is read and judged:
+   *  true only when this read proved it, never from nothing pending (readBackNow). */
+  readBack(only?: { hold: string }): Promise<boolean>;
   /** The page's own proof: frees this key's own changes (these
    *  variables and the hold shown; without, in a realm read now, only the sends THIS mount made, each while it
    *  still holds the token the mount recorded: never a hold of this key from an earlier mount or another editor,
@@ -251,6 +255,19 @@ export interface CoreSource {
  * With o.computer, a read of another computer does not match; a read that names no computer (base or realm scope)
  * still does. Pages use this instead of spelling the key layout.
  */
+/** A refused send's wait, in seconds as sent (the caller rounds and caps): the Retry-After header first, else the
+ *  body's data.retry_after_seconds (the API's limit answers), else its data.retry_after. A rejection carries the
+ *  body in one of two shapes (as core/lockout.ts reads it): `data` is the whole answer body (the web page's
+ *  client), or `data` is the body's own `data` (the terminal's client). Both are read, the whole-body shape first
+ *  for each field. A finite number >= 0 only; undefined for anything else. */
+export function retryWaitOf(e: unknown): number | undefined {
+  type Wait = { retry_after_seconds?: unknown; retry_after?: unknown };
+  const w = e as { retryAfter?: unknown; data?: Wait & { data?: Wait } } | null;
+  const d = w?.data && typeof w.data === 'object' ? w.data : undefined;
+  const inner = d?.data && typeof d.data === 'object' ? d.data : undefined;
+  return [w?.retryAfter, inner?.retry_after_seconds, d?.retry_after_seconds, inner?.retry_after, d?.retry_after].find((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0);
+}
+
 export function sourceReads(pageId: string, keys?: string | readonly string[], o?: { computer?: string }): (k: readonly unknown[]) => boolean {
   const names = typeof keys === 'string' ? [keys] : keys;
   return (k) => {
@@ -322,7 +339,8 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     [...prefix(s), SRC, pageId, key, params === undefined ? null : params, target ?? null, realm ?? null];
   const mine = (keys?: readonly string[]) => (k: QueryKey): boolean =>
     k[0] === 'hub' && k[4] === SRC && k[5] === pageId && (!keys || keys.includes(k[6] as string));
-  const invalidate = (keys?: readonly string[]) => queryClient.invalidateQueries({ predicate: (q) => mine(keys)(q.queryKey) });
+  // After a done change: a load sent before it is cancelled, never handed to the view (query.ts invalidateAfterChange).
+  const invalidate = (keys?: readonly string[]) => invalidateAfterChange((q) => mine(keys)(q.queryKey));
   // Each declared read key with an enabled query re-reads with a request sent now; none may fail and at least
   // one must answer (a key with only disabled queries proves nothing either way and is skipped). Resolves what
   // each key's requests fetched (a change's proves() judges only that), or null.
@@ -372,6 +390,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       enabled: o?.enabled ?? true,
       refetchInterval: o?.refetchInterval ?? def?.refetchMs,
       staleTime: def?.staleTime,
+      ...(def?.structuralSharing === false ? { structuralSharing: false } : {}),
       queryFn: async ({ signal }: { signal: AbortSignal }): Promise<unknown> => {
         if (!def) throw new SourceError('not_wired');
         // The computer the key names (not whatever is current when a background refetch runs): a cached read of
@@ -473,7 +492,14 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       const last = lastRef.current;
       return isPending(curScope(), undefined, compatOf()) || (!!last && inRealm(last.realm) && isPending(last.scope, last.digest)) || explicitPending();
     }, () => false);
-    const busy = useSyncExternalStore(subscribeScope, () => isBusy(curScope(), undefined, compatOf()) || (!!lastRef.current && isBusy(lastRef.current.scope, lastRef.current.digest)), () => false);
+    // Being sent, the same way: an explicitRealm change in flight on the current computer, in any realm, runs here too.
+    const explicitBusy = (): boolean => {
+      const def = changes[key];
+      if (!def?.explicitRealm) return false;
+      const ids = (t: Target | null | undefined): string => (t ? t.project.id + '/' + t.container.id : '-');
+      return busyOf(baseOf()).some((c) => ids(c.target as Target | null) === ids(snapshot().target));
+    };
+    const busy = useSyncExternalStore(subscribeScope, () => isBusy(curScope(), undefined, compatOf()) || (!!lastRef.current && isBusy(lastRef.current.scope, lastRef.current.digest)) || explicitBusy(), () => false);
     // One change: re-read its reads against the computer it went to, then free only that change, and only when
     // this key sent it (freeByVerdict's `by`). True when it is not pending afterwards. The reads are the current
     // realm's: a change sent in another realm (or one whose realm moved during the read) stays. With `requested`
@@ -562,7 +588,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
         lastRef.current = { scope: p.scope, digest: d, target: p.target, realm: p.realm };
         let data: T | undefined;
         const res = await guarded(p.scope, d, async (replayKey) => {
-          // The replayed key wins (C9); a key only where the route takes one.
+          // The replayed key wins; a key only where the route takes one.
           const idem = def.route.idem ? replayKey || input.idem || newKey() : undefined;
           try {
             const raw = await api(def.route, { ...input, idem, ctx: p.ctx });
@@ -573,8 +599,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
           } catch (e) {
             const code = typeof (e as HubError | null)?.code === 'string' ? ((e as HubError).code as string) : undefined;
             const status = typeof (e as HubError | null)?.status === 'number' && (e as HubError).status ? ((e as HubError).status as number) : undefined;
-            const w = e as { retryAfter?: unknown; data?: { data?: { retry_after?: unknown } } } | null;
-            const ra = [w?.retryAfter, w?.data?.data?.retry_after].find((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0);
+            const ra = retryWaitOf(e);
             const traceId = traceIdOf((e as HubError | null)?.traceId), route = routeOf((e as HubError | null)?.route);
             const kept = def.route.keepDetails ? { ...keptDetails(def.route, e), ...((e as HubError | null)?.detailsDropped ? { detailsDropped: true as const } : {}) } : {};
             let outcome = outcomeOf(e, true);
@@ -732,7 +757,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       let account: string;
       try { account = changeOwner(); } catch { return []; }
       const def = changes[key], mine = senderOf();
-      return heldOfBase(baseOf()).filter((h) => h.by === mine && h.hold !== undefined && (def?.acrossRealms || inRealm(h.realm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account }));
+      return heldOfBase(baseOf()).filter((h) => h.by === mine && h.hold !== undefined && (def?.acrossRealms || inRealm(h.realm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: 'self' as const }));
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key, senderOf]);
     // By token: found now, under the account the row was read under, only this key's send (or, for the warned

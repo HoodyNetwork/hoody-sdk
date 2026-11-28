@@ -4,6 +4,7 @@
 import { heldAttempts, type providers, type Target } from '@core';
 import { render, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetAttempts } from '@core/attempts';
+import { CHANGE_STORE_KEY, readChanges, writeChanges } from '@core/change-store';
 import { boot } from '@core/test/env';
 import kit from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
@@ -110,6 +111,23 @@ describe('Claude Code: an unknown change is held by core', () => {
     await banner();
     expect(useIt()).toBeDisabled();
     expect(put).toHaveBeenCalledTimes(1);
+  });
+
+  it('another held change taking the hold\'s place closes the open Stop tracking question, and nothing is freed', async () => {
+    render(draw());
+    await userEvent.click(useIt());
+    await banner();
+    await waitFor(() => expect(heldAttempts(LOCK())[0]?.inFlight).toBe(false));
+    const first = heldAttempts(LOCK())[0]!;
+    await userEvent.click(await screen.findByRole('button', { name: kitStates['err.stopTracking'] }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    // The same lock held by a later send: its record's id carries another incarnation (as another tab's write is told).
+    writeChanges((readChanges() ?? []).map((r) => (r.id === first.id ? { ...r, id: `${r.id.slice(0, r.id.lastIndexOf('\u0000') + 1)}later` } : r)));
+    window.dispatchEvent(new StorageEvent('storage', { key: CHANGE_STORE_KEY }));
+    await waitFor(() => expect(heldAttempts(LOCK())[0]?.id).not.toBe(first.id));
+    await banner();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(heldAttempts(LOCK())).toHaveLength(1);
   });
 
   it('Stop tracking, after the kit question, lets the hold go: only then can Use it send again', async () => {

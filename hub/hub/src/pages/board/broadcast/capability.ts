@@ -1,4 +1,4 @@
-// What this browser can do for a broadcast (the checks of the pipe's own share page, src/pages/share.ts).
+// What this browser can do for a broadcast (the checks of the pipe's own share page).
 //
 // Contract, in plain words:
 //   - unsupported(env) → null when Start may be offered, else why not (the first that applies):
@@ -43,7 +43,7 @@ export function canStreamUpload(env: Pick<BrowserEnv, 'Request' | 'ReadableStrea
   try {
     let duplexRead = false;
     const init = { method: 'POST', body: new RS(), get duplex() { duplexRead = true; return 'half'; } } as RequestInit;
-    const hasType = new R('https://hoody.invalid/', init).headers.has('Content-Type');
+    const hasType = new R('https://cloud.invalid/', init).headers.has('Content-Type');
     return duplexRead && !hasType;
   } catch {
     return false;

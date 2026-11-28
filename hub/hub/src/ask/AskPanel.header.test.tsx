@@ -39,7 +39,7 @@ async function engine() {
   await flush();
   return { eng, agent, flush };
 }
-const header = (eng: AskEngine) => <Header t={t} phone={false} onClose={() => {}} realmName="Realm" computer="" computerHref="" eng={eng} snap={eng.getSnapshot()} agentUrl="" />;
+const header = (eng: AskEngine) => <Header t={t} phone={false} onClose={() => {}} realmName="Realm" computer="" computerHref="" eng={eng} snap={eng.getSnapshot()} />;
 
 describe('the header\'s New conversation while a message is on its way', () => {
   it('is aria-disabled with the reason, and pressing it leaves the sending row', async () => {

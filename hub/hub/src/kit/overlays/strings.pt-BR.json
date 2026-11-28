@@ -1,0 +1,20 @@
+{
+  "close": "Fechar",
+  "cancel": "Cancelar",
+  "confirm": "Confirmar",
+  "more": "Mais ações",
+  "menuActions": "Ações do menu",
+  "back": "Voltar a {{title}}",
+  "discardAsk": "Descartar alterações?",
+  "keepEditing": "Continuar editando",
+  "discard": "Descartar",
+  "busyHint": "Aguarde a resposta antes de fechar",
+  "typeToConfirm": "Digite {{text}} para confirmar",
+  "copied": "Copiado",
+  "copyFailed": "Não foi possível copiar. Selecione o texto.",
+  "busyLeave": "Aguarde a conclusão antes de sair.",
+  "checkingHint": "A verificação continua. Você pode fechar quando ela terminar.",
+  "pendingHint": "A operação pode ter sido concluída. Escolha uma ação para fechar.",
+  "resize": "Redimensionar painel",
+  "resizeValue": "{{width}} pixels de largura"
+}

@@ -14,11 +14,11 @@
  ▾ boreali│ [Stop tracking this note]                                │        █
      Stagi│                                                          │       ⋯█
      Custo│ ◷ This may have gone through                             │       ⋯█
-     Launc│ Not found yet. It may still arrive, or it may not have   │       ⋯█
-     Open │ gone through.                                            │       ⋯█
+     Launc│ Not confirmed yet. It may still arrive, or it may not    │       ⋯█
+     Open │ have gone through.                                       │       ⋯█
    cedar T│                                                          │        █
    dune Th│ [Check again]                                            │mputers █
    ember T│                                                          │omputers█
-   fjord T│                                   [Cancel]   Send again  │        █
+   fjord T│                                                 [Cancel] │        █
    granite└──────────────────────────────────────────────────────────┘ Notes  ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

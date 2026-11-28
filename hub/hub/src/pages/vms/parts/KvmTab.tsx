@@ -130,6 +130,7 @@ export function KvmTab() {
             text={t(heldKey(h.what, h.want), { name: r.target.name })}
             readOnly={!h.own}
             onCheck={() => flow.check(r.target.id)}
+            attempt={h.hold}
             onDismiss={() => flow.dismiss(r.target.id)}
           />
         );

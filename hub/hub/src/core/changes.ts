@@ -1,4 +1,4 @@
-// changes.ts: the one registry of unresolved changes (C9), shared by defineMutation (run() and use()),
+// changes.ts: the one registry of unresolved changes, shared by defineMutation (run() and use()),
 // useLockedChange and coreSource's useMutation.
 //
 // Contract, in plain words:
@@ -96,6 +96,9 @@ export interface ChangeMeta {
 }
 export interface ChangeLock {
   busy: boolean; pending: boolean; seq: number; key: string | null; meta?: ChangeMeta;
+  /** The metadata of a press of this tab whose admission is awaited (the store lock not granted yet): busyOf reads it,
+   *  so the change shows as running from the press on, before admission installs it as meta. Never stored. */
+  admitting?: ChangeMeta;
   /** The record format (StoredChange.fmt): CHANGE_FMT from this lock's first admission or adoption on (an older
    *  build's record is never adopted; see "records of older builds"). */
   fmt?: number;
@@ -165,7 +168,7 @@ onBump((reason) => {
     // The account ended here (endAccount: sign-out, expiry, another tab's account): its holds leave this page's
     // memory, never another account's view. The stored records stay (each is filed under its account and only
     // that account loads it), so the same account signing in again gets its unresolved changes back. A sign-out
-    // and the auth purge do not remove them (C9: the key is purge:false, registry.ts; lifecycle.ts); only Forget
+    // and the auth purge do not remove them (the key is purge:false, registry.ts; lifecycle.ts); only Forget
     // this browser (forget:true), the account's own forget, or the warned sign-out forget (forgetAccountChanges)
     // removes them. A kept record holds digests, keys and stamps, never variables and no digest of the full
     // variables (keyBytes stays in memory). A test boot is a fresh browser.
@@ -426,11 +429,9 @@ let staleTimer: ReturnType<typeof setTimeout> | null = null;
 const beats = new Set<ReturnType<typeof setInterval>>();
 let resets = 0;
 // ---- records of older builds ----
-// Older builds stored keyBytes (a digest of a change's variables), and filed a change under a digest of its full
-// variables when it had no lockKey then or its lockKey threw (an identity() could be stored with it): such an id may
-// be derived from a secret, and nothing in the record tells which. So every record this build writes carries
-// CHANGE_FMT (StoredChange.fmt; any other value makes the store corrupt), and a changes record without it is an older
-// build's, whatever its base, metadata or account. This build never adopts one into memory (adopt refuses it, for
+// Every record this build writes carries CHANGE_FMT (StoredChange.fmt; any other value makes the store corrupt), and
+// a changes record without it is an older one, whatever its base, metadata or account: its id and any keyBytes it
+// carries are never trusted. This build never adopts one into memory (adopt refuses it, for
 // every caller), so it never shows, replays or writes one back. Each converts at ONE point: the start of a store-lock
 // turn, before the turn's own function runs, with the turn's one time (change-store.ts underChangeStore, olderPlan
 // below). Every read a turn makes comes after that write, so no writer, rollback or
@@ -449,8 +450,12 @@ const QUARANTINE = '\u0000q~';
 export const quarantinedDigest = (digest: string): boolean => digest.startsWith('q~');
 /** The scope part of a change's lock id (account included, before the digest). */
 const scopeOfId = (id: string): string => id.slice(0, id.lastIndexOf('\u0000'));
-/** An older build's changes record (see above). */
-const olderRecord = (r: StoredChange): boolean => r.fmt === undefined && !r.id.startsWith(ATTEMPT_PREFIX);
+/** An older build's changes record (see above). A record in this build's format that is held (pending, or stamped as
+ *  being sent) with no incarnation is one too: no build writes it (an admission mints the incarnation before the record
+ *  is stored), so it is a damaged store's, and adopted as it is it would be a hold with no token, which no proof and no
+ *  Dismiss can name. It converts the same way: held under a fresh id with a token, its identity and key dropped, freed
+ *  only by a warned Dismiss. */
+const olderRecord = (r: StoredChange): boolean => (r.fmt === undefined || ((r.pending || !!r.sending) && r.inc === undefined)) && !r.id.startsWith(ATTEMPT_PREFIX);
 /** An older record whose sending stamp is another tab's and live: it stays until that send is answered. */
 const olderSendOut = (r: StoredChange, now: number): boolean => olderRecord(r) && !!r.sending && r.sending.tab !== changeStoreTab() && sendingLive(r.sending, now);
 /** An older build's record not converted yet (a live stamp, a stale one, or pending: what conversion turns into an
@@ -598,8 +603,8 @@ function armStale(deadline: number): void {
   if (next === Infinity && deadline !== Infinity && toConvert(rd.list, now)) next = now;
   setStaleTimer(next);
 }
-// An older build stored keyBytes with a record: the digest of the full variables a key went with (unsalted, a
-// password change's too). Under the store lock, over a clean read, every stored record (any
+// A stored record may carry keyBytes (the digest of the full variables a key went with); this build never stores
+// it. Under the store lock, over a clean read, every stored record (any
 // account's) loses it in place: same id, same version, nothing else moved, nothing removed. A held record keeps
 // its id, so a press of the same change still refuses (READ_BACK_FIRST) and sends nothing; a kept key is
 // replayed only for bytes this tab sent it with (adopt never trusts a stored keyBytes). A corrupt store is left
@@ -657,10 +662,10 @@ function senderOf(m: ChangeMeta | undefined): string | undefined {
 // so each honours the other's hold of the same change, whichever was sent first: a hold of
 // the same base and digest filed the other way refuses a press (refusalOf/guarded with `compat`), counts for the
 // hooks (isPending/isBusy with `compat`) and is what a read-back or a Dismiss names (refusingHold). An across base
-// also shows its realm-scoped holds and sends in every realm view (shownIn). Rollout precondition: a tab of a build
-// without this check checks its realm-scoped id only and nothing here can change that, so a definition may turn
-// acrossRealms only once no such tab still mutates: shipping a build with the check first does not reload tabs
-// already open, which must be retired or reloaded before the flag turns on.
+// also shows its realm-scoped holds and sends in every realm view (shownIn). A tab of a build
+// without this check checks its realm-scoped id only, and nothing here can change that.
+// Such a tab, once open, keeps the build it was loaded with
+// until it is reloaded.
 const acrossBases = new Set<string>();
 /** query.ts / source.ts only: a definition of this lock base files its locks across realms. */
 export function declareAcrossRealms(base: string): void { acrossBases.add(base); }
@@ -773,6 +778,7 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
   // change out (the header's overlap note).
   if (sendsOut.has(id)) return { outcome: 'not_sent', code: 'BUSY' };
   l.busy = true;
+  l.admitting = meta;
   changed();
   // Set when this press made the hold's key (firstKey): not a replay, and dropped again if nothing was sent.
   let minted = false;
@@ -874,6 +880,8 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
     // A turn whose conversion could not be stored ran nothing: refused unsent, as storage that refuses a write.
     try { refused = await underChangeStoreLocked(admit); } catch (e) { refused = e instanceof ChangeStoreRefused ? unavailable : { outcome: 'not_sent', code: 'NO_COORDINATION' }; }
   }
+  // Admitted (meta installed) or refused: the press is no longer awaiting admission.
+  if (l.admitting === meta) l.admitting = undefined;
   if (refused) {
     l.busy = false;
     tidy(id, l);
@@ -1132,8 +1140,17 @@ export function heldInstance(base: string, hold: string, kept = false): { scope:
  *  input.target, else the shown computer, whatever the route's scope; null only when none was selected), and the
  *  account it was read under (opaque): a call under another account frees nothing. For a computer-scoped route the
  *  target is the computer the send went to, so a page tells two sends of one identity on two computers apart by it;
- *  for an account-wide or realm route it only says what was selected, and a page must not filter by it there. */
-export interface HeldRow { readonly hold: string; readonly at: number; readonly identity: unknown; readonly target: ChangeTarget | null; readonly account: string }
+ *  for an account-wide or realm route it only says what was selected, and a page must not filter by it there.
+ *  `by`: whose send it is for the reader that listed it (heldRowBy): 'self' the listing sender's own (a hook's held()
+ *  lists only these), 'other' another sender's (another page's: only that page shows or frees it), 'nobody' a hold
+ *  recording no sender (an older build's, converted on load: no page can prove it, and only the person's warned
+ *  Dismiss frees it). Never the sender's id. */
+export interface HeldRow { readonly hold: string; readonly at: number; readonly identity: unknown; readonly target: ChangeTarget | null; readonly account: string; readonly by: 'self' | 'other' | 'nobody' }
+/** HeldRow.by of a held change for the sender `reader`: the one rule heldByOther, foreignLock and nobodysHeld decide
+ *  on (a recorded sender equal to the reader, another recorded sender, none recorded). */
+export function heldRowBy(h: Pick<HeldChange, 'by'>, reader: string): HeldRow['by'] {
+  return h.by === undefined ? 'nobody' : h.by === reader ? 'self' : 'other';
+}
 /** The page that sent a held change: its id and its route, for a link ("Sent from Computers"). */
 export interface HeldFrom { readonly page: string; readonly path: string }
 /** HeldFrom of a change's metadata; null when the declaration named no page. */
@@ -1207,7 +1224,7 @@ export function nobodysHeld(lock: string, o?: { realm?: string | null }): HeldRo
   let account: string;
   try { account = owner(); } catch { return []; }
   return heldChanges(lock, o).filter((h) => h.by === undefined && typeof h.hold === 'string' && h.hold !== '')
-    .map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account }));
+    .map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: 'nobody' as const }));
 }
 // The view filter heldChanges and sendingChanges share: this account's locks of `base` only. o.realm (the realm
 // shown; 'all' shows every realm): a change sent in another realm is left out, so a page never blocks on a hold it
@@ -1581,6 +1598,22 @@ export function unresolvedChanges(): number {
   return changeHoldRefs().length;
 }
 
+/** Every change of a base (this account) whose send is in flight (here, or live in another tab): its recorded computer,
+ *  the scope it is filed under, its recorded identity (a deep-frozen copy; undefined when it records none) and its sender.
+ *  An explicitRealm change is filed under the realm it names, so a hook in another realm view finds it only here. */
+export function busyOf(base: string): Array<{ target: ChangeTarget | null; scope: string; identity: unknown; by?: string }> {
+  const out: Array<{ target: ChangeTarget | null; scope: string; identity: unknown; by?: string }> = [];
+  const own = owner();
+  for (const [id, l] of reg) {
+    // A press awaiting admission is named by its own metadata (admitting), an admitted or away send by the lock's.
+    const m = (l.busy && l.admitting) || l.meta;
+    if (!((l.busy || awayLive(l)) && m && m.base === base && id.startsWith(own))) continue;
+    const by = senderOf(m);
+    out.push({ target: m.target, scope: id.slice(own.length, id.lastIndexOf('\u0000')), identity: frozen(m.identity), ...(by !== undefined ? { by } : {}) });
+  }
+  return out;
+}
+
 /** True while a send of some change of the scope (one digest, or any) is in flight. With `compat`, also one filed
  *  the other way. */
 export function isBusy(scope: string, digest?: string, compat?: Compat): boolean {
@@ -1593,7 +1626,7 @@ export function subscribeChanges(fn: () => void): () => void {
   return listeners.add(fn);
 }
 export const changesVersion = (): number => version;
-/** Re-renders when a C9 lock moves (a change went pending, was released or discarded, or a bump dropped them). */
+/** Re-renders when an unknown-outcome lock moves (a change went pending, was released or discarded, or a bump dropped them). */
 export function useChangesVersion(): number { return useSyncExternalStore(subscribeChanges, changesVersion, changesVersion); }
 
 /** The registry, tombstones and sends-out forgotten, the stale re-read timer and the sending heartbeats stopped (session

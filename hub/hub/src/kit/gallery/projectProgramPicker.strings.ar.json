@@ -1,0 +1,20 @@
+{
+  "title": "أداتا اختيار المشاريع والبرامج",
+  "project": "مشروع تجريبي",
+  "program": "برنامج تجريبي",
+  "field": "المشروع في نموذج",
+  "fieldHelp": "المشروع الذي سيضاف إليه الجهاز الجديد.",
+  "fieldError": "اختر مشروعا أولا",
+  "newProject": "مشروع جديد",
+  "computers_zero": "الأجهزة: {{count}}",
+  "computers_one": "جهاز كمبيوتر واحد",
+  "computers_two": "جهازا كمبيوتر",
+  "computers_few": "الأجهزة: {{count}}",
+  "computers_many": "الأجهزة: {{count}}",
+  "computers_other": "الأجهزة: {{count}}",
+  "notInRealm": "خارج هذا المجال",
+  "groupYours": "ما تملكه",
+  "groupSystem": "النظام",
+  "running": "قيد التشغيل",
+  "stopped": "متوقف"
+}

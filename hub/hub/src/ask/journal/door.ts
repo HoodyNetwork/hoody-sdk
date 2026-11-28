@@ -226,9 +226,23 @@ const issuer: TicketIssuer = {
   },
 };
 let mintTicket: ((b: TicketBind) => Ticket) | null = null;
+const claimJournal = (): ((b: TicketBind) => Ticket) => (mintTicket = claimTickets('journal', issuer));
+/** The journal's mint, claimed lazily. A core session disposal (dispose.ts resetTickets) retires every mint: the next session in
+ *  the same process (a terminal remount, a sign-in after a sign-out) claims a fresh one at its first send, never keeps the retired one
+ *  (that one refuses every ticket, so no journaled send could leave). */
 export function mintFn(): (b: TicketBind) => Ticket {
-  if (!mintTicket) mintTicket = claimTickets('journal', issuer);
-  return mintTicket;
+  // The mint is read at every call, never captured: a wrapper kept across any number of disposals mints with the current one.
+  return (b) => {
+    for (let tries = 0; tries < 2; tries++) {
+      const m = mintTicket ?? claimJournal();
+      try { return m(b); } catch (e) {
+        if (!(e instanceof Error) || e.message !== 'TICKET_MINT_RETIRED') throw e;
+        // Retired by a disposal: forget it, so the next turn claims a fresh one (a mint another caller claimed meanwhile is kept).
+        if (mintTicket === m) mintTicket = null;
+      }
+    }
+    return (mintTicket ?? claimJournal())(b);
+  };
 }
 /** Tests only: forget the lazy claim of the issuer (core's resetTickets forgets the mint). */
 export function resetDoorForTests(): void { mintTicket = null; }
@@ -277,7 +291,7 @@ const MEMBERS: Record<keyof AgentIO, true> = {
   health: true, version: true, authStatus: true, probe: true, signIn: true, sessions: true, create: true, attach: true, turn: true,
   turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
   turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, replay: true, transcript: true, confirm: true, answer: true,
-  approval: true, yolo: true, cancel: true, stream: true, computer: true, start: true, alive: true,
+  approval: true, yolo: true, cancel: true, stream: true, computer: true, start: true, alive: true, replaceLogin: true, signInState: true, owner: true,
 };
 /** The engine's only io. A journaled method needs its ticket and a matching call; every other member of AgentIO passes through,
  *  bound to the io. The guard is a frozen object with no prototype that carries exactly those members: valueOf, toString,

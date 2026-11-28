@@ -1,0 +1,18 @@
+{
+  "head.untitled": "Nouveau chat",
+  "head.back": "Retour aux chats",
+  "head.details": "Détails",
+  "head.detailsClose": "Fermer les détails",
+  "head.status.loading": "Chargement",
+  "head.status.idle": "Inactif",
+  "head.status.running": "En cours",
+  "head.status.needs": "Action requise",
+  "head.status.paused": "En pause",
+  "head.status.closed": "Fermé",
+  "head.status.unreachable": "Injoignable",
+  "head.runsOn": "S’exécute sur",
+  "head.change": "Changer",
+  "head.model": "Modèle : {{name}}. Changez le modèle ou son effort de raisonnement",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "Où s’exécute ce chat"
+}

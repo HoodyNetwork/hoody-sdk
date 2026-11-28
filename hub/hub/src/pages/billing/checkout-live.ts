@@ -4,7 +4,7 @@
 // turns a machine's answers into the drawer's quote and events.
 import { type commerce, commerceRules, type ErrorInfo } from '@core';
 import type { CheckoutKind, CheckoutQuote, QuoteLine } from './checkout-logic';
-import { cents, quoteBlock, type QuoteCap } from './logic';
+import { cents, day, quoteBlock, termOffer, termSentence, type NamedTermKeys, type QuoteCap } from './logic';
 import { placeName } from './plans-regions';
 import { splitTerm } from './servers/logic';
 import type { Change, SendData } from './settle';
@@ -28,6 +28,17 @@ export interface QuoteEnv {
   placeName?: string | null;
   /** Buy a plan: the location code the attempt asks for (a kept request's own); null: Automatic. */
   region?: string | null;
+  /** Buy a plan: the billing term (months) the attempt asks for (a kept request's own); a price for another term is
+   *  blocked. null or absent for the other kinds. */
+  termMonths?: number | null;
+  /** Pay / upgrade: the subscription's longest billing term in play now (its current term, or a switch it has scheduled);
+   *  null when unknown. */
+  subTermMonths?: number | null;
+  /** Upgrade: the term the subscription's next renewal bills (a switch it has scheduled, else its current term): the
+   *  term an upgrade's fall back to monthly is about. null when unknown. */
+  subRenewTermMonths?: number | null;
+  /** Upgrade: the subscription's whole id (its quote names it). */
+  subId?: string | null;
 }
 
 /** The wallet lines: the general wallet, then Referral credit when there is some (used first). */
@@ -37,17 +48,50 @@ function walletLine(env: QuoteEnv): QuoteLine[] {
   return env.referralCents > 0 ? [general, { label: 'buy.referral', cents: env.referralCents }] : [general];
 }
 
+// The term sentences' whole keys for the standard terms (one name per term: "renews yearly", never "every 12 months"
+// beside "Yearly"); any other length keeps the count key.
+const BUY_THEN: NamedTermKeys = { 3: 'buy.thenTermQuarterly', 12: 'buy.thenTermYearly' };
+const UP_THEN: NamedTermKeys = { 3: 'up.thenTermQuarterly', 12: 'up.thenTermYearly' };
+const UP_FALLBACK: NamedTermKeys = { 3: 'up.fallbackMonthlyQuarterly', 12: 'up.fallbackMonthlyYearly' };
+
 /** A buy / pay / upgrade quote as the drawer shows it. */
 export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: QuoteEnv): CheckoutQuote {
   const charge = q.charge_cents;
+  // A buy's own term fields (core already refused a buy quote that fails them: BAD_QUOTE); an upgrade's, when they read.
+  const bt = kind === 'buy' ? commerceRules.parseBuyQuote(q) : null;
+  const up = kind === 'upgrade' ? commerceRules.parseUpgradeQuote(q, env.subId ?? undefined) : null;
   const first: QuoteLine =
     kind === 'upgrade'
       ? { label: 'co.upgradeDifference', cents: charge }
-      : { label: 'co.plan', cents: kind === 'buy' ? (q.price_cents_per_month ?? charge) : charge };
+      : bt && bt.savingsCents > 0
+        ? // A term with a saving: the plan at its list price for the term, then the saving, then what is charged.
+          { label: 'buy.planForTerm', vars: { count: bt.termMonths }, cents: bt.listCents }
+        : { label: 'co.plan', cents: kind === 'buy' ? (bt && bt.termMonths > 1 ? bt.chargeCents : (q.price_cents_per_month ?? charge)) : charge };
+  const saving: QuoteLine[] = bt && bt.savingsCents > 0 ? [{ label: 'buy.savings', cents: bt.savingsCents, tone: 'ok', ...(termOffer(bt) ? { note: termOffer(bt)! } : {}) }] : [];
   const notes: Word[] = kind === 'buy' ? [{ k: 'co.newServer' }] : [];
+  // What the term pays for and how it renews (at today's rate: a renewal is quoted again when it comes).
+  if (bt) {
+    const until = day(bt.paidThrough);
+    if (until && bt.termMonths > 1) notes.push({ k: 'buy.paidUntilEff', v: { date: until, eff: cents(bt.effectiveCentsPerMonth) } });
+    if (bt.termMonths > 1) notes.push(termSentence('buy.thenTerm', bt.termMonths, BUY_THEN, { charge: cents(bt.chargeCents) }));
+  }
+  // An upgrade keeps the period paid; its renewal goes on at its term, or monthly when the new plan does not sell it.
+  // That fall back is a warning (the person loses the term's price), named by the term the next renewal was to bill:
+  // a scheduled switch's, else the running one (the API decides the fall back on that term, not on the period's own).
+  let fallback: Word | null = null;
+  if (up) {
+    const until = day(q.paid_through);
+    const lost = env.subRenewTermMonths ?? up.termMonths;
+    if (until && up.fallsBackToMonthly) fallback = termSentence('up.fallbackMonthly', lost, UP_FALLBACK, { date: until, charge: cents(up.renewalChargeCents) });
+    else if (until) notes.push(termSentence('up.thenTerm', up.renewalTermMonths, UP_THEN, { date: until, charge: cents(up.renewalChargeCents) }));
+  }
+  // A payment of a held server pays one month: a longer term it had ends, and it renews monthly. A recovery (a payment
+  // that already went through, resuming the server) charges nothing and keeps the running term: no such note.
+  if (kind === 'pay' && q.recovery !== true && env.subTermMonths && env.subTermMonths > 1) notes.push({ k: 'subs.payMonthly', v: { count: env.subTermMonths } });
   const warnings: Word[] =
     kind === 'upgrade'
       ? [
+          ...(fallback ? [fallback] : []),
           { k: 'up.downtime', v: { server: env.server } },
           { k: 'up.oneWay', v: { server: env.server } },
         ]
@@ -58,16 +102,26 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
   const place = kind === 'buy' ? commerceRules.paidPlace(q.region) : null;
   const elsewhere = kind === 'buy' && !!env.region && !!place && place.region !== env.region;
   const unread = kind === 'buy' && !!env.region && !place;
+  // The same for the billing term: a price for another term than the one asked for (or one that names none it can read)
+  // is not this purchase's price.
+  const asked = env.termMonths ?? 1;
+  const echoed = commerceRules.termMonths(q.term_months) ? q.term_months : null;
+  const termOther = kind === 'buy' && echoed !== null && echoed !== asked;
+  const termUnread = kind === 'buy' && echoed === null;
   return {
     chargeCents: charge,
-    lines: [first, { label: 'buy.chargeNow', cents: charge, strong: true }, ...walletLine(env)],
+    lines: [first, ...saving, { label: 'buy.chargeNow', cents: charge, strong: true }, ...walletLine(env)],
     balanceCents: env.spendableCents,
     notes,
-    blocked: elsewhere
-      ? { k: 'loc.mismatch', v: { got: placeName(place), asked: env.placeName || String(env.region).toUpperCase() } }
-      : unread
-        ? { k: 'loc.unread', v: { asked: env.placeName || String(env.region).toUpperCase() } }
-        : quoteBlock(q as { available?: unknown; cap?: QuoteCap | null }, kind === 'buy' ? env.placeName : null),
+    blocked: termOther
+      ? { k: 'term.mismatch', v: { count: echoed } }
+      : termUnread
+        ? { k: 'term.unread' }
+        : elsewhere
+          ? { k: 'loc.mismatch', v: { got: placeName(place), asked: env.placeName || String(env.region).toUpperCase() } }
+          : unread
+            ? { k: 'loc.unread', v: { asked: env.placeName || String(env.region).toUpperCase() } }
+            : quoteBlock(q as { available?: unknown; cap?: QuoteCap | null }, kind === 'buy' ? env.placeName : null),
     warnings,
     // The quote's own place: the chosen location, or where Automatic would place the server right now.
     ...(kind === 'buy' ? { place } : {}),
@@ -112,7 +166,7 @@ export function purchaseQuote(
   };
 }
 
-/** One buy / pay / upgrade answer as a change outcome (C9): only a definitive refusal is `failed`. */
+/** One buy / pay / upgrade answer as a change outcome: only a definitive refusal is `failed`. */
 export function attemptChange(r: commerce.AttemptConfirm, errorCode: string | null, info?: ErrorInfo | null): Change<SendData> {
   if (r.ok) {
     const op = rec(r.result.operation);

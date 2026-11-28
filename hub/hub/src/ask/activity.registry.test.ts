@@ -132,8 +132,8 @@ describe('activity registry', () => {
 });
 
 // Recent's phases come from the store read each round starts with, whatever the agent answers,
-// and stay while nobody looks; never back to the phase read when Recent opened (C9: an unknown send stays unknown).
-describe('Recent phases from the round\'s store read (C9)', () => {
+// and stay while nobody looks; never back to the phase read when Recent opened (an unknown send stays unknown).
+describe('Recent phases from the round\'s store read', () => {
   const unsettled = (k1: string, s: string): AskRecord => ({ ...rec(k1, s), k3: ['t2'] }) as AskRecord;
   it('an unknown send shown after a good round stays unknown when an unrelated read fails', async () => {
     stored = [unsettled('a', 's1'), rec('b', 's2')];

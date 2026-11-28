@@ -7,11 +7,11 @@
 // The one exception to "sent once" is a session the agent lost (Session.ts): its 404 is a refusal made before anything was
 // applied, so the write is made again on a new session with a new nonce, against the same revision.
 import {
-  api, coreSource, heldChanges, refreshFresh, sourceReads, useLockedChange,
+  api, coreSource, refreshFresh, sourceReads,
   type Ctx, type HeldChange, type HubError, type LockedResult, type SourceTable, type Target,
 } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useHeldIn } from '../../heldIn';
+import { useProbedChange, type ReadKey } from '../probedChange';
 import { CALL_WHEN, listHasWhen, nonceOf, rulesBlockOf, rulesProved, writeBody, writtenOf, type Read, type Rule, type RuleScope, type Written } from './logic';
 import { rulesRoutes } from './routes';
 import { SessionError, scopeKeyOf, settingsSessions, type Hold, type SettingsAt } from './Session';
@@ -187,7 +187,6 @@ export function sendRules(v: SaveVars, ctx: Ctx): Promise<Written> {
   }, false, undefined, listHasWhen(v.rules) ? CALL_WHEN : undefined);
 }
 
-export const keyOfIdentity = (identity: unknown): string => JSON.stringify(identity ?? null);
 
 /** What the lock holds for one scope: the place and the scope. A folder only names the project and local scopes. */
 export const lockKeyOf = (v: SaveVars) => ({ computer: computerOf(v), realm: v.realm, scope: v.scope, cwd: v.scope === 'user' ? '' : (v.cwd ?? '') });
@@ -200,7 +199,8 @@ export interface SaveChange {
   held: HeldChange | null;
   /** One new read for the hold held now; true when that check ended the hold. It says nothing about whether the change went through. */
   check: () => Promise<boolean>;
-  stopWaiting: () => Promise<boolean>;
+  /** Stop tracking the hold the warning showed (captured when it opened): frees that one send only, never one that came after. */
+  stopWaiting: (shown: HeldChange) => Promise<boolean>;
 }
 
 /**
@@ -208,67 +208,18 @@ export interface SaveChange {
  * after that press, for the hold held at that moment, judged by rulesProved on what that read fetched) or by Stop tracking.
  */
 export function useSaveRules(at: SettingsAt | null): SaveChange {
-  const probe = useRef<{ hold: string; key: string } | null>(null);
+  // The hold's recovery is the AI tab's one implementation (../probedChange.ts).
   const atRef = useRef(at);
   atRef.current = at;
   const pick = useCallback((i: Record<string, unknown>) => !!atRef.current && i.computer === computerOf(atRef.current) && i.realm === atRef.current.realm, []);
-  const heldNow = useCallback((): HeldChange | null => {
-    const a = atRef.current;
-    if (!a) return null;
-    return heldChanges(RULES_LOCK, { realm: a.realm }).find((x) => pick((x.identity ?? {}) as Record<string, unknown>)) ?? null;
-  }, [pick]);
-  const reads = useCallback((): readonly ((k: readonly unknown[]) => boolean)[] => {
+  const reads = useCallback((): readonly ReadKey[] => {
     const a = atRef.current;
     return a ? [sourceReads(RULES_SOURCE, ['rules'], { computer: computerOf(a) })] : [];
   }, []);
-  const locked = useLockedChange<SaveVars, Written>(
-    (v, _idem, ctx) => sendRules(v, ctx),
-    reads(),
-    'ai-rules.save',
-    {
-      // Filed under the realm the save names (under All realms a computer's own, not the context's 'all').
-      lock: RULES_LOCK, route: rulesRoutes.set, sentIn: at?.realm, lockKey: lockKeyOf, identity: identityOf, page: PAGE,
-      proves: (identity, answers) => {
-        const pr = probe.current;
-        if (!pr || pr.key !== keyOfIdentity(identity)) return undefined;
-        const now = heldNow();
-        if (!now || now.hold !== pr.hold || keyOfIdentity(now.identity) !== pr.key) return undefined;
-        return rulesProved(identity, answers);
-      },
-    },
-  );
-  // In the place's realm, where the save is filed (sentIn), never the top bar's: a Global place under a realm keeps its notice.
-  const held = useHeldIn(RULES_LOCK, pick, at?.realm ?? null);
-  const epoch = useRef(0);
-  // A hold that goes, however it went, makes the visible rules stale: fetch them again (reads only). Nothing is claimed here.
-  const prevHeld = useRef<HeldChange | null>(held);
-  useEffect(() => {
-    const prev = prevHeld.current;
-    prevHeld.current = held;
-    if (!prev || (held && held.hold === prev.hold)) return;
-    for (const r of reads()) { try { void refreshFresh(r).catch(() => undefined); } catch { /* a read that cannot start changes nothing */ } }
-  }, [held, reads]);
-  const run = useCallback((v: SaveVars): Promise<LockedResult<Written>> => {
-    epoch.current += 1;
-    probe.current = null;
-    return locked.run(v);
-  }, [locked]);
-  const check = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    if (!h || typeof h.hold !== 'string' || h.hold === '') return false;
-    const mine = epoch.current;
-    const pr = { hold: h.hold, key: keyOfIdentity(h.identity) };
-    probe.current = pr;
-    // The read this check judges is one this press sends: any read already out is cancelled and answers nobody.
-    for (const r of reads()) { try { void refreshFresh(r, { own: true }).catch(() => undefined); } catch { /* a read that cannot start proves nothing */ } }
-    try { await locked.readBack(); } finally { if (probe.current === pr) probe.current = null; }
-    return epoch.current === mine && heldNow() === null;
-  }, [locked, heldNow, reads]);
-  const stopWaiting = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    epoch.current += 1;
-    probe.current = null;
-    return h ? locked.dismissOne(h.identity) : false;
-  }, [locked, heldNow]);
-  return { run, state: locked.state, held, check, stopWaiting };
+  // Filed under the realm the save names (under All realms a computer's own, not the context's 'all'), and its hold looked
+  // up there, never in the top bar's: a Global place under a realm keeps its notice.
+  return useProbedChange<SaveVars, Written>({
+    id: 'ai-rules.save', send: sendRules, lock: RULES_LOCK, route: rulesRoutes.set, lockKey: lockKeyOf, identity: identityOf, page: PAGE,
+    realm: at?.realm, pick, reads, proves: rulesProved,
+  });
 }

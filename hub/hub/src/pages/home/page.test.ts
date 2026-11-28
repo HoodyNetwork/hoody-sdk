@@ -35,7 +35,7 @@ import './testWaits';
 const ov = (patch: Partial<Overview>): Overview => ({
   shared: false,
   realm: { id: 'r', name: 'R', all: false },
-  computers: [{ id: 'a', name: 'a', running: true, state: 'running', handle: 'a.a' }],
+  computers: [{ id: 'a', name: 'a', running: true, state: 'running', displayState: 'running', handle: 'a.a' }],
   pickedId: 'a',
   facts: { computer: true, key: false },
   checklistHidden: false,

@@ -10,25 +10,24 @@
 On atlas ▾             │  │ Main code                                                                                │█
  Programs              │  │ Given when you joined. It stays with your account, can't be retired, and doesn't count   │█
  Schedules             │  │ toward your own codes.                                                                   │█
- Scripts               │  │                                                                                          │█
+ Scripts               │  │                                                                                          │▀
  Logs                  │  │ k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗            ⧉ Copy link │
  Tunnels               │  │                                                                                          │
- Notes                 │  │                                                                                          │
- AI                    │  │ Your own codes                                                                           │
- VMs                   │  │ 1 of 3 active · 2 more can be made now                                                   │
-                       │  │                                                                                          │
-Account                │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy      │
- Plans & Billing       │  │ [Retire…]ⓘ ┌─ About retiring a code ─────────┐                                           │
-▌Referrals             │  │ New code   │ Retiring stops this code for    │                                           │
- Keys and tokens       │  │ │ _________│ new signups, for good. People   │__________________________________________ │
- API                   │  │            │ who already signed up with it   │                                           │
- Notifications      26 │  │ [Create] ⓘ │ stay yours. It still counts     │                                           │
- Account               │  │ Up to 3 of │ toward your lifetime limit of   │d 10 over the life of your account. A      │
-                       │  │ retired cod│ 10.                             │ that could be mistaken for Hoody or its   │
- + Rent servers        │  │ offers, or └─────────────────────────────────┘                                           │
+ Notes                 │  │ Your own codes                                                                           │
+ AI                    │  │ 1 of 3 active · 2 more can be made now                                                   │
+ VMs                   │  │                                                                                          │
+                       │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy      │
+Account                │  │ [Retire…]ⓘ ┌─ About retiring a code ─────────┐                                           │
+ Plans & Billing       │  │            │ Retiring stops this code for    │                                           │
+▌Referrals             │  │ New code   │ new signups, for good. People   │                                           │
+ Keys and tokens       │  │ │ _________│ who already signed up with it   │__________________________________________ │
+ API                   │  │            │ stay yours. It still counts     │                                           │
+ Notifications      26 │  │ [Create] ⓘ │ toward your lifetime limit of   │                                           │
+ Account               │  │ Up to 3 of │ 10.                             │d 10 over the life of your account. A      │
+                       │  │ retired cod└─────────────────────────────────┘ that could be mistaken for Hoody or its   │
+ + Rent servers        │  │ offers, or are offensive, are refused.                                                   │
  Guide                 │  │ Code rules ⇗                                                                             │
  Support               │  │                                                                                          │
-                       │  │                                                                                          │
                        │  │ Share material                                                                           │
                        │  │ Logos, banners and text you can use when you share Hoody.                                │
                        │  │                                                                                          │
@@ -37,4 +36,5 @@ Account                │  │ maya-builds  Your own   https://api.hoody.com/au
                        │  │ with one of your codes typed at signup. A link opened while signed out is remembered in  │
                        │  │ the browser for up to 7 days, or until someone signs in. An earlier remembered code      │
                        │  │ stays; one typed at signup replaces it. A retired or blocked code refers no one, and     │
+                       │  │ none of your codes does while your account isn't earning; the Program rules list the     │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

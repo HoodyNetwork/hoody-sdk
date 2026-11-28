@@ -4,13 +4,15 @@
 import { AgentHint, ComputerRequired, EmptyState, ErrorState, ListDetailPage, useGo, usePageShortcuts, useSearchParam, useStrings, useSubPath, type PageHeaderProps } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { EXEC_DEFAULT, useAgentScopeFacts } from '@core';
-import { ExecFolderProvider, useExclusive, useExec, useHeldWrites, useOverview } from './data';
+import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrites, useOverview, useScriptsTarget } from './data';
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
-import { itemId, itemKey, newKeyEnabled } from './logic';
+import { itemId, newKeyEnabled } from './logic';
 import { useRunScript } from './parts/runScript';
 import { pageFaq } from './faq';
 import { Detail, Gone } from './parts/Detail';
+import { draftKey, type DraftStore } from './parts/useEditor';
 import { DeletedDrawer } from './parts/DeletedDrawer';
+import { HeldDeletes } from './parts/HeldDeletes';
 import { HeldWrites } from './parts/HeldWrites';
 import { FolderAdvanced, FolderChip } from './parts/Folder';
 import { ScriptsList, useScriptsView } from './parts/List';
@@ -39,11 +41,15 @@ function ScriptsPageIn() {
   const overview = useOverview(exec);
   const withExec = (url: string): string => (exec === EXEC_DEFAULT ? url : `${url}${url.includes('?') ? '&' : '?'}exec=${exec}`);
   const [deletedOpen, setDeletedOpen] = useState(false);
+  // Unsaved code of a script the person left for another one, by computer and full path: kept while this page is open.
+  const [drafts] = useState<DraftStore>(() => new Map());
+  const target = useScriptsTarget();
   const run = useRunScript();
   const heldWrites = useHeldWrites();
 
   const computers = useMemo(() => overview.data?.computers ?? [], [overview.data]);
   const items = overview.items;
+  const heldDeletes = useHeldDeletes(items);
   const { view, columns } = useScriptsView(items, computers, overview.isPending, overview.error);
   const sel = view.activeId;
   const select = (id: string | undefined) => view.open(id);
@@ -106,7 +112,9 @@ function ScriptsPageIn() {
 
   // A save whose answer was lost, on any computer: shown here whichever computer is on (Home's Check links here), and above
   // ComputerRequired too, where its Check reads the save's own computer and keeps it when that cannot answer.
-  const heldBanner = heldWrites.rows.length + heldWrites.unnamed.length > 0 ? <HeldWrites held={heldWrites} computers={computers} /> : undefined;
+  // A delete whose answer was lost and whose script is not listed (gone, unreadable, another computer): its Settings tab
+  // cannot be opened, so its Check and Stop tracking are here.
+  const heldBanner = heldWrites.rows.length + heldWrites.unnamed.length + heldDeletes.rows.length > 0 ? <><HeldWrites held={heldWrites} computers={computers} /><HeldDeletes held={heldDeletes} computers={computers} /></> : undefined;
 
   // Nothing to list without a computer that is on: the shell's state says so, with this page's header. A computer that is
   // on but did not answer is not "No computer selected": it says so, with Try again.
@@ -172,9 +180,11 @@ function ScriptsPageIn() {
         detail={
           selected && comp ? (
             <Detail
-              key={itemKey(selected)}
+              // One editor per project, computer and path: the same container id in another project is another editor.
+              key={draftKey(target, selected)}
               item={selected}
               comp={comp}
+              drafts={drafts}
               onChanged={reload}
               onDeleted={() => {
                 select(undefined);

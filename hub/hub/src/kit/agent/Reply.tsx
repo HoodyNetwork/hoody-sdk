@@ -1,17 +1,20 @@
 // Reply: the agent's reply as markdown (md.ts nodes drawn as React text, never HTML), the streaming caret, and the
 // reply footer (Copy · cost · time). Fenced code goes through the kit CodeBlock, folded after 14 lines. The dock and the
-// AI page draw a reply with this one part; engine-free: props only.
+// AI page draw a reply with this one part; engine-free: props only. A script or local address without a mark is its words and
+// Copy, never a link (Reply.term.tsx: its words, no hyperlink).
 import { Fragment, createContext, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cx } from '../controls/Button';
 import { Link, TextButton, holdsId } from '../controls/Link';
+import { BULLETS } from '../controls/Link.pure';
 import { CodeBlock, CopyButton } from '../data/Ids';
-import { formatNumber } from '../format';
+import { formatTime } from '../format';
 import { Tooltip } from '../overlays/Overlays';
 import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
 import { LinkMark } from './LinkMark';
 import { useLinkHost, type Mark } from './linkHost';
 import { marksOf, pathsOf } from './Reply.pure';
+import { money } from './Usage.pure';
 import { maskAddress } from '@core';
 import { hideSecrets, parseMd, plain, type Inline, type MdBlock } from './md';
 export { siteMark } from './Reply.pure';
@@ -24,6 +27,10 @@ import s from './Conversation.module.css';
 const Marks = createContext<ReadonlyMap<Inline, Mark> | null>(null);
 /** The targets of one reply's actionable paths: the first PATHS_MAX distinct ones in reading order; any other path is text. */
 const Paths = createContext<ReadonlySet<string> | null>(null);
+
+/** A link the reply never draws as one without its mark: a script (opening it runs it) or a local address (the person's own
+ *  machine, never the chat's computer). */
+const unopened = (x: Inline): boolean => x.k === 'a' && (x.read?.family === 'script' || x.read?.family === 'local');
 
 function Inlines({ c }: { c: readonly Inline[] }) {
   const t = useStrings(strings);
@@ -49,6 +56,20 @@ function Inlines({ c }: { c: readonly Inline[] }) {
         // them (the mark opens it). The kit's Link would show a computer's address masked in place of the words. Words that hold
         // an id (the Link's own rule, holdsId) are not shown: the mark stands alone, as for a bare address.
         if (m) return x.bare || holdsId(plain(x.c)) ? <LinkMark key={i} mark={m} /> : <LinkMark key={i} mark={m}><Inlines c={x.c} /></LinkMark>;
+        // A script or a local address left without a mark (the reply streams, no host, past the reply's marks): opening it would
+        // run the script, or open the person's own machine, so it is never a link. Its words (an address masked) and Copy.
+        if (unopened(x)) {
+          const words = plain(x.c);
+          const masked = maskAddress(words);
+          return (
+            <span key={i} className={s.markLabelled}>
+              {x.bare || holdsId(words) ? (holdsId(masked) ? BULLETS : masked) : <Inlines c={x.c} />}
+              <span className={s.markTail}>
+                <CopyButton text={x.href} label={t('agent.linkCopy', { host: maskAddress(x.host) })} />
+              </span>
+            </span>
+          );
+        }
         // The tooltip names the host as every shown address is: a computer's ids masked (the kit Link already draws such an
         // address as a masked button; this keeps the tooltip right whatever the Link does).
         const link = (
@@ -171,8 +192,9 @@ export function ReplyFooter({ text, cost, at, menu }: { text: string; cost: numb
       <FooterMenuOpen.Provider value={setMenuOpen}>{menu}</FooterMenuOpen.Provider>
       {/* The gap pushes cost and time, quiet text, to the end. */}
       <span className={s.replyGap} aria-hidden="true" />
-      {cost !== null && cost > 0 && <span className={s.replyMeta}>{t('agent.cost', { n: cost < 0.01 ? cost.toFixed(4) : formatNumber(Math.round(cost * 1000) / 1000) })}</span>}
-      {at !== null && <span className={s.replyMeta}>{new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
+      {/* The cost as Usage writes it (fixed dollar digits), the time in the Hub's language. */}
+      {cost !== null && cost > 0 && <span className={s.replyMeta}>{money(cost)}</span>}
+      {at !== null && <span className={s.replyMeta}>{formatTime(at)}</span>}
     </div>
   );
 }

@@ -8,9 +8,9 @@
  Vault                 │                  │ Pick a computer                                            │
                        │                  │                                                            │
 On this computer ▾     │                  │ AI runs on one of your computers. Pick one in the top bar. │
- Programs              │                  └────────────────────────────────────────────────────────────┘
- Schedules             │
- Scripts               │
+ Programs              │                  │                                                            │
+ Schedules             │                  │ [Pick a computer]                                          │
+ Scripts               │                  └────────────────────────────────────────────────────────────┘
  Logs                  │
  Tunnels               │
  Notes                 │

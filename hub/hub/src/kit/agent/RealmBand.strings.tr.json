@@ -1,0 +1,20 @@
+{
+  "realm": "Grup {{realm}}",
+  "sep": "  ·  ",
+  "loading": "Bu grubun hafızasının nerede saklandığı aranıyor…",
+  "leader": "{{host}} üzerinde saklanıyor (bu grubun hafıza ana makinesi)",
+  "follower": "{{host}} üzerinde saklanıyor (bu grubun hafıza ana makinesi)",
+  "electing": "Bu grubun hafıza ana makinesi seçiliyor…",
+  "unavailable": "Hafıza ana makinesine şu anda erişilemiyor",
+  "stuck": "Hafıza ana makinesi seçimi takıldı",
+  "not_realm_member": "{{computer}} bilgisayarı {{realm}} grubunun üyesi değil",
+  "fleet_disabled": "{{computer}} bilgisayarında paylaşılan hafıza kapalı. Hafıza yerel olarak saklanıyor",
+  "realm_blocked": "{{realm}} grubunun hafızası engellendi",
+  "cold": "{{realm}} grubunun hafızası şu anda {{computer}} bilgisayarında bağlı değil. Grup {{computer}} bilgisayarında kullanılırken bağlanır.",
+  "unreachable": "Hafızaya şu anda erişilemiyor",
+  "on": "hafıza açık",
+  "off": "hafıza kapalı",
+  "retry": "Tekrar dene",
+  "details": "Ayrıntılar",
+  "hideDetails": "Ayrıntıları gizle"
+}

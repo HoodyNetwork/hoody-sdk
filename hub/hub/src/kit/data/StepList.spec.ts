@@ -1,6 +1,6 @@
 // Playwright on the gallery's panel-steps specimen (/_kit?tab=pieces #panel-steps),
 // light and dark:
-// - StepList: at 1440 a row's control sits beside its text; at 390 it drops under it (rule 37); nothing scrolls sideways.
+// - StepList: at 1440 a row's control sits beside its text; at 390 it drops under it; nothing scrolls sideways.
 // - CodeLine: the copy cell is the icon hit (28) on a fine pointer and 44 x 44 on a coarse one; the code ends in an
 //   ellipsis inside the line, never past it.
 // - Facts spec: two columns at 1440, one at 390 (the one phone breakpoint, as the default grid); a label never wraps;

@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
  Home                  │   Chats   Agent┃ Connect an account
  Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  atlas › Models┃ Anthropic API key * (required)
+ Files                 │  atlas › Models┃ Google Gemini API key * (required)
  Bots                  │  Models & keys ┃ ┃
- Board                 │  atlas uses Hoo┃ ✗ Anthropic did not accept this key.
+ Board                 │  atlas uses Hoo┃ ✗ Google Gemini did not accept this key.
  Demo                  │                ┃
  Vault                 │  ▌Default model┃ ✗ Didn't go through
                        │  ──────────────┃ The key was refused. Nothing was saved.             [Cancel]  Check and save

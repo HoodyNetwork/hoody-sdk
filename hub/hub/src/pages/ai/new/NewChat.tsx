@@ -48,8 +48,8 @@ import { useSlashCommands, type SlashCommand } from '../parts/slashCommands';
 import { useMentionFiles } from '../parts/mentionFiles';
 import { Block, GroupBox } from '../parts/raw';
 import {
-  FIRST, approvalsStart, defaultAgent, defaultModel, folderName, linkedAgent, modelName, noModelFor, parseRemembered, reconcileAgent, rememberedOf, runsWithNow, startOptsOf, type AgentPick,
-  type Approvals, type Choices, type Remembered, type RunsWith,
+  FIRST, approvalsStart, defaultAgent, defaultModel, folderName, linkedAgent, modelName, noModelFor, parseRemembered, reconcileAgent, runsWithNow, startOptsOf, withPicks, type AgentPick,
+  type Approvals, type Choices, type Picks, type Remembered, type RunsWith,
 } from './logic';
 import { FolderDialog, OptionsDrawer } from './Options';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
@@ -107,16 +107,28 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const readable = one && !stopped;
 
   // A pick made while the saved choices still open is stored once they are open (usePrefUpdate), never lost.
-  const { value: saved, update: save } = usePrefUpdate<Remembered>(PREF_KEY, parseRemembered);
-  // This page's own pick wins over the saved one: it applies here at once, also when this browser cannot store it.
-  const [picked, setPicked] = useState<Remembered | null>(null);
-  const stored = picked ?? saved;
+  const { value: saved, update: save, status: prefStatus } = usePrefUpdate<Remembered>(PREF_KEY, parseRemembered);
+  // This page's own picks win over the saved ones, field by field: they apply here at once, also when this browser cannot
+  // store them, and only the fields picked are written over the saved value once it is open (withPicks), so a pick made
+  // while it still opens never replaces the others with first-run defaults.
+  const [picks, setPicks] = useState<Picks | null>(null);
   const claude = useClaude(readable ? realm : '');
   // Until the person picks one, the realm's default backend preselects Runs with (only a stored pick is theirs).
-  const wanted: RunsWith = stored === FIRST && claude.preferClaude ? 'claude' : stored.runsWith;
+  const preselect: RunsWith = saved === FIRST && claude.preferClaude ? 'claude' : saved.runsWith;
+  const stored = picks ? withPicks(saved, picks, preselect) : saved;
+  const wanted: RunsWith = picks ? stored.runsWith : preselect;
   const runsWith = runsWithNow(wanted, claude.claude);
-  const [folder, setFolder] = useState<string | null>('');
-  const [models, setModels] = useState<Record<RunsWith, string>>({ hoody: defaultModel('hoody'), claude: defaultModel('claude') });
+  // The folder and the model are this computer's: another computer starts from the defaults (its folders and catalogue are
+  // its own), read from its very first render.
+  const cidNow = c.at.target.container.id;
+  type Placed = { cid: string; folder: string | null; models: Record<RunsWith, string> };
+  const blank = (): Placed => ({ cid: cidNow, folder: '', models: { hoody: defaultModel('hoody'), claude: defaultModel('claude') } });
+  const [placed, setPlaced] = useState<Placed>(blank);
+  const here = placed.cid === cidNow ? placed : blank();
+  const folder = here.folder, models = here.models;
+  const setFolder = (f: string | null) => setPlaced((p) => ({ ...(p.cid === cidNow ? p : blank()), folder: f }));
+  const setModels = (f: (m: Record<RunsWith, string>) => Record<RunsWith, string>) =>
+    setPlaced((p) => { const b = p.cid === cidNow ? p : blank(); return { ...b, models: f(b.models) }; });
   // In the chat's realm (above), as every read here: under All realms the context's realm is 'all', which GET /agents refuses unsent.
   const agents = useAgents(readable, realm);
   const cat = useCatalogue(readable);
@@ -137,10 +149,14 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const dropped = linked === null && own === null && stored.agent?.kind === 'other' ? stored.agent.name : null;
   const choices: Choices = { agent: agentPick, folder, approvals: stored.approvals, runsWith, model: models[runsWith] };
   // What is remembered is the person's own pick (`own`; none stays none), never a link's agent or the computer's default.
-  const remember = (next: Partial<Pick<Remembered, 'agent' | 'approvals' | 'runsWith'>>) => {
-    const v = rememberedOf({ agent: own, approvals: choices.approvals, runsWith: wanted, ...next });
-    setPicked(v);
-    save(() => v);
+  // Once the saved value is open, a pick also stores the shown agent (a remembered one no longer offered is dropped then);
+  // while it opens, only the picked field is kept, applied onto the value when it opens.
+  const prefOpen = prefStatus !== 'loading';
+  const remember = (next: Picks) => {
+    const all: Picks = { ...(prefOpen && !('agent' in next) ? { agent: own } : {}), ...(picks ?? {}), ...next };
+    setPicks(all);
+    const first = preselect;
+    save((prev) => withPicks(prev, all, first));
   };
 
   const catalogueFailed = cat.isError || cat.data === null;
@@ -243,6 +259,10 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
       : busy ? t('send.busy')
         : !opts ? t('send.pickFolder')
           : !agentKnown ? t('send.agentLoading')
+            // The saved approvals decide Strict: nothing starts on the first-run default while they still open, nor when a saved
+            // value does not open on this browser (locked: the default only shows), unless the approvals are picked here.
+            : prefStatus === 'loading' && picks?.approvals === undefined ? t('send.prefsLoading')
+            : prefStatus === 'locked' && picks?.approvals === undefined ? t('send.prefsLocked')
             : noModel ? t('band.noModel') : '';
   const canSend = why === '' && plain.trim() !== '' && composerCount(plain) <= MAX;
   const send = () => {
@@ -428,7 +448,9 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         isOpen={optionsOpen}
         onOpenChange={setOptionsOpen}
         computer={computer}
+        computerId={cidNow}
         choices={choices}
+        approvalsUnset={(prefStatus === 'loading' || prefStatus === 'locked') && picks?.approvals === undefined}
         approvalsStart={approvalsNow}
         folders={folders}
         claude={claude}
@@ -451,6 +473,9 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
               purpose={runsWith === 'claude' ? 'agent' : 'default'}
               {...(runsWith === 'hoody' ? { defaultSpec: providers.FREE } : {})}
               offer={{ endpoint: false, claude: runsWith === 'claude' }}
+              // No Claude plan words here (no `hasClaudePlan`): with Hoody's agent an Anthropic model from this list is paid with
+              // a key, and this drawer has no step to say where a plan works; with Claude Code, Anthropic's own rows are not
+              // listed and the plan is reached through the Claude Code group's setup (onOtherWay).
               onChoose={(ch) => {
                 setModels((m) => ({ ...m, [runsWith]: ch.kind === 'model' ? ch.spec : '' }));
                 setModelOpen(false);

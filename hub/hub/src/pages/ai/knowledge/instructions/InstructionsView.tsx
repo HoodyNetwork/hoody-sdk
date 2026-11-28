@@ -6,7 +6,7 @@
 //     mine bases the draft on theirs (press Save again), Load theirs drops the draft. A realm settings.local.json that sets a field:
 //     nothing written, the band names the field.
 //   - A lost answer MAY have been saved: no second send, "Check what is saved" reads back (edit.ts).
-//   - A failed read, an answer of the wrong shape and an agent without the route each say so; none reads as "no instructions" (C9).
+//   - A failed read, an answer of the wrong shape and an agent without the route each say so; none reads as "no instructions".
 //   - An edit holding work outlives the page (held.ts): reselecting the computer, another computer, realm or page and back shows it.
 //   - A failed Read again keeps what is shown and says it is from the last read.
 // Kit layout primitives only: DetailPage notice for the bands, a Form with a SettingSwitch, a TextField and

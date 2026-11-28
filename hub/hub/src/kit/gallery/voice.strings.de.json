@@ -1,0 +1,18 @@
+{
+  "tab": "Sprachmodus",
+  "sec.mic": "Schaltfläche zum Sprechen",
+  "sec.micDesc": "Startet den Sprachmodus in einer Bot-Unterhaltung. Ist der Sprachmodus hier nicht verfügbar, bleibt die Schaltfläche fokussierbar und zeigt den Grund an.",
+  "sec.live": "Sprachleiste, live",
+  "sec.liveDesc": "Zum Sprechen halten, Modus, Pegel, Stummschaltung, Stopp und Geräte. Halte die Schaltfläche gedrückt oder halte bei fokussierter Schaltfläche Space oder Enter gedrückt. Lass los, um zu senden.",
+  "sec.phases": "Sprachleiste, alle übrigen Phasen",
+  "sec.phasesDesc": "Jede Phase erscheint in einer eigenen Leiste und zeigt, wie es weitergeht.",
+  "sec.captions": "Untertitel",
+  "sec.captionsDesc": "Gehörtes erscheint sofort. Nur fertige Zeilen werden vorgelesen.",
+  "sample.device": "Tischmikrofon",
+  "sample.speaker": "Kopfhörer",
+  "sample.stage": "Anbieter für Sprachverarbeitung",
+  "sample.bot": "Juno",
+  "sample.you": "buch den Flug für Freitag",
+  "sample.kitButton": "Kit-Schaltfläche",
+  "sample.reply": "Ich starte dafür eine Aufgabe"
+}

@@ -1,6 +1,6 @@
 // Keys > SSH key, a key made here ("Make one here" sits right under the key it makes). The flow ends in
 // using it: after the private half is downloaded, "Use this key on this computer" sends the public line through the
-// tab's own save (its C9 outcome), and once it went through the tab says the computer uses it and keeps the steps to
+// tab's own save (its change outcome), and once it went through the tab says the computer uses it and keeps the steps to
 // put the private key in place and connect (ssh -i). Nothing is sent before that press.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -58,7 +58,7 @@ describe('keys: a key made here ends in using it', () => {
     const done = screen.getByRole('region', { name: interpolate(strings['ssh.made.title'], { name: 'atlas' }) });
     // The steps are coloured shell lines (in parts): read each line whole.
     const lines = [...done.querySelectorAll('pre > span, code')].map((l) => l.textContent ?? '');
-    const sshLine = new RegExp(`ssh -i \\S*${file}\\S* -o IdentitiesOnly=yes atlas\\.ssh\\.hoody\\.example`);
+    const sshLine = new RegExp(`ssh -i \\S*${file}\\S* -o IdentitiesOnly=yes atlas\\.ssh\\.cloud\\.example`);
     expect(lines.some((l) => sshLine.test(l))).toBe(true);
     expect(lines.some((l) => new RegExp(`Downloads\\S*${file}`).test(l))).toBe(true);
     // The current key row (outside the finish block) names the made key.

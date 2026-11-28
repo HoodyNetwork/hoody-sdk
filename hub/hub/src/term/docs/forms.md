@@ -92,7 +92,7 @@ Raw `<form>` elements drawn by the compat runtime submit through the same path (
 
 | Prim | Use for |
 |---|---|
-| `FieldInput` | Every kit text field. `mask` draws bullets. `lines` > 1 is multiline. `readOnly` allows focus and movement, no edits. |
+| `FieldInput` | Every kit text field. `mask` draws bullets. `lines` > 1 is multiline. `readOnly` allows focus and movement, no edits. A value holding a terminal control or format character (on one line, also a line break) is shown read-only; TABs and line ends stay editable. |
 | `TextInput` | The shell's own inputs. Not for kit fields. |
 | `SecretInput` (prim) | Typing a secret. |
 | `Compose` | A chat message editor. |

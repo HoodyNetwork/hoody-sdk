@@ -1,7 +1,7 @@
 // The loops list's pure parts: a loop row from the agent's listing (GET /loops, LoopInfo), which loops count
 // toward the computer's limit, a chat's title, and the inputs of the Every / Runs / Spent words. No React, no I/O.
 
-import { stringOrEmpty as str } from '@core';
+import { agent, stringOrEmpty as str } from '@core';
 
 /** At most this many loops are active on one computer, counted over every realm (daemon loopMaxConcurrent). */
 export const LOOP_CAP = 8;
@@ -55,9 +55,10 @@ const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x)
 /** The listing's rows; a row without its loop or session id is dropped, never guessed. An answer that is not a
  *  listing throws (the read fails): it never reads as "no loops". */
 export function loopsOf(raw: unknown): Rec[] {
-  const items = rec(raw)?.items;
-  if (!Array.isArray(items)) throw new Error('not a loop listing');
-  return items.map(rec).filter((r): r is Rec => !!r && !!str(r.id) && !!str(r.session_id));
+  // Core's one loop-listing reader (agent.loopListOf): the rows that name a loop.
+  const l = agent.loopListOf(raw);
+  if (!l) throw new Error('not a loop listing');
+  return l.rows;
 }
 
 export function loopRow(l: Rec): LoopRow {

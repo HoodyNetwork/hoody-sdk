@@ -8,6 +8,7 @@ import { SR_ONLY } from '../controls/SrOnly';
 import { Icon, type IconName } from '../icons';
 import { useStrings } from '../strings';
 import { CardEdge, useCardCut } from '../layouts/CardEdge';
+import { CutFrame } from '../layouts/CutFrame';
 import { InClampedSubtitle } from '../layouts/subtitleScope';
 import { InfoTip, plainText } from '../overlays/InfoTip';
 import { CopyButton, IdChip } from './Ids';
@@ -22,6 +23,9 @@ export interface StatusPillProps {
   tone?: Tone;
   /** A leading dot (live states) instead of an icon. */
   dot?: boolean;
+  /** With `dot`: the dot sends out a slow, soft pulse, for a state that is being watched right now and will change by
+   * itself ("On the list"). Look only: the word says the state. Still under reduced motion and in performance mode. */
+  live?: boolean;
   icon?: IconName;
   /** A short Hub-written status word. The theme may set it in capitals, so user or server text (names,
    * addresses, error prose) goes in a Tag or plain text instead. */
@@ -35,10 +39,10 @@ export interface StatusPillProps {
 
 /** The state of a thing in one short Hub-written word (Running, Failed), with a tone and an optional dot or icon.
  * Use Tag instead when the words are a label that does not change on its own, or text a person typed. */
-export function StatusPill({ tone = 'neutral', dot, icon, children, className, tip }: StatusPillProps) {
+export function StatusPill({ tone = 'neutral', dot, live, icon, children, className, tip }: StatusPillProps) {
   return (
     <span className={cx(s.pill, s[tone], className)}>
-      {dot && <span className={s.dot} aria-hidden="true" />}
+      {dot && <span className={cx(s.dot, live && s.dotLive)} aria-hidden="true" />}
       {icon && <Icon name={icon} size="sm" />}
       {tip ? (
         <InfoTip text={tip} subject={plainText(children)}>
@@ -51,7 +55,7 @@ export function StatusPill({ tone = 'neutral', dot, icon, children, className, t
   );
 }
 
-export interface StatusToggleProps extends Omit<StatusPillProps, 'className' | 'tip'> {
+export interface StatusToggleProps extends Omit<StatusPillProps, 'className' | 'tip' | 'live'> {
   /** Presses the switch: the caller changes the state (after a confirm, if one direction needs it). */
   onPress: () => void;
   /** On, off, or `'mixed'` when the state cannot be told (aria-pressed). */
@@ -158,7 +162,7 @@ export interface MonogramProps {
 const MONOGRAM_SIZE = { sm: undefined, md: s.monogram_md, lg: s.monogram_lg, xl: s.monogram_xl } as const;
 
 /** A provider or app mark: the first letter in a square. Decorative; the name sits next to it.
- * The swap point if real logos ship later. */
+ */
 export function Monogram({ name, size = 'sm', tint, className }: MonogramProps) {
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '';
   return (
@@ -195,8 +199,10 @@ export interface FactsProps {
    * with a `meter` draws it under the value. `spec`: a spec sheet, the label at the start
    * and the value at the end of one row, a hairline under each row, a label that stays on one line until it would
    * take more than half the row; `columns` as for grid (one column below the phone breakpoint, 600 px of its own width).
+   * `plain`: the spec rows without their rules: the label muted in a fixed column at the start, the value after it,
+   * read as one more row of the list above it (Referrals' Withdrawal under the credit ledger).
    */
-  layout?: 'grid' | 'spec';
+  layout?: 'grid' | 'spec' | 'plain';
   className?: string;
 }
 
@@ -274,7 +280,7 @@ export function Facts({ items, columns = 2, label, layout = 'grid', className }:
     </div>
   );
   return (
-    <div className={cx(s.factsWrap, s.spec, className)}>
+    <div className={cx(s.factsWrap, layout === 'spec' ? s.spec : s.plain, className)}>
       <dl className={cx(s.facts, s[`cols${columns}`])} style={{ '--fact-rows': rows } as CSSProperties} aria-label={label}>
         {grid.map(row)}
       </dl>
@@ -333,6 +339,10 @@ export interface StatStripProps {
   /** Below 600 px wide: `pairs` (default) wraps the cells two to a row; `rows` gives each stat a row, label and caption
    *  at the start and the number at the end (an odd count never leaves one cell alone on a row). */
   narrow?: 'pairs' | 'rows';
+  /** `balance`: one amount that is yours (a referral credit) on a grey ticket plate, its label after an accent pip and
+   *  the amount large in ink, label, amount and caption one under the other at every width (`narrow` is not read).
+   *  `quiet-ledger`: counts that inform rather than lead: caps labels, quieter muted numbers, roomier cells. */
+  appearance?: 'balance' | 'quiet-ledger';
   className?: string;
 }
 
@@ -342,25 +352,35 @@ export interface StatStripProps {
  * with `narrow="rows"`. Use StatTile instead when one number stands alone as a card, Facts for label/value pairs
  * that are not headline numbers.
  */
-export function StatStrip({ items, label, narrow = 'pairs', className }: StatStripProps) {
+export function StatStrip({ items, label, narrow = 'pairs', appearance, className }: StatStripProps) {
+  const balance = appearance === 'balance';
+  const dl = (
+    <dl className={cx(s.ss, balance && s.balance, appearance === 'quiet-ledger' && s.quietLedger)} aria-label={label} data-narrow={balance ? undefined : narrow}>
+      {items.slice(0, 5).map((x) => (
+        <div key={x.label} className={s.ssItem}>
+          <dt className={s.ssLabel}>
+            {x.status && (
+              <span className={cx(s.ssDot, s[`ssDot_${x.status}`])} role={x.statusLabel ? 'img' : undefined} aria-label={x.statusLabel} aria-hidden={x.statusLabel ? undefined : true} />
+            )}
+            {x.label}
+          </dt>
+          <dd className={s.ssValue}>
+            <span className={s.ssNumber}>{x.value}</span>
+            {x.detail !== undefined && <span className={s.ssDetail}>{x.detail}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <div className={cx(s.ssWrap, className)}>
-      <dl className={s.ss} aria-label={label} data-narrow={narrow}>
-        {items.slice(0, 5).map((x) => (
-          <div key={x.label} className={s.ssItem}>
-            <dt className={s.ssLabel}>
-              {x.status && (
-                <span className={cx(s.ssDot, s[`ssDot_${x.status}`])} role={x.statusLabel ? 'img' : undefined} aria-label={x.statusLabel} aria-hidden={x.statusLabel ? undefined : true} />
-              )}
-              {x.label}
-            </dt>
-            <dd className={s.ssValue}>
-              <span className={s.ssNumber}>{x.value}</span>
-              {x.detail !== undefined && <span className={s.ssDetail}>{x.detail}</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {balance ? (
+        <CutFrame cut={18} ticket={{ kind: 'plate' }}>
+          {dl}
+        </CutFrame>
+      ) : (
+        dl
+      )}
     </div>
   );
 }

@@ -1,0 +1,20 @@
+{
+  "realm": "领域 {{realm}}",
+  "sep": " · ",
+  "loading": "正在查找此领域的记忆存储位置……",
+  "leader": "存储在 {{host}}（此领域的记忆主机）",
+  "follower": "存储在 {{host}}（此领域的记忆主机）",
+  "electing": "正在为此领域选择记忆主机……",
+  "unavailable": "记忆主机暂不可用",
+  "stuck": "记忆主机选择过程卡住了",
+  "not_realm_member": "{{computer}} 不属于领域 {{realm}}",
+  "fleet_disabled": "{{computer}} 已关闭共享记忆，记忆保存在本机",
+  "realm_blocked": "领域 {{realm}} 的记忆已屏蔽",
+  "cold": "{{computer}} 目前未连接到领域 {{realm}} 的记忆。此领域在 {{computer}} 上使用时会自动连接。",
+  "unreachable": "目前无法访问记忆",
+  "on": "记忆已开启",
+  "off": "记忆已关闭",
+  "retry": "重试",
+  "details": "详情",
+  "hideDetails": "隐藏详情"
+}

@@ -1,5 +1,5 @@
 // Share a realm: the panel in sections, a QR code with a choice to include the token
-// and a ready-to-paste prompt for an agent (70). The token never reaches the page's markup or storage until Show, and
+// and a ready-to-paste prompt for an agent. The token never reaches the page's markup or storage until Show, and
 // the "Include the token" choice is the drawer's own state (off on every open).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
@@ -160,6 +160,23 @@ describe("share panel (QR code and agent prompt)", () => {
     expect(copied).toMatch(TOKEN);
     expect(copied).toContain(`https://${REALM_A}.api.fixture.invalid/api/v1`);
     expect(copied).toContain("Authorization: Bearer hdy_");
+  });
+
+  it("the preview, the copy with the token and the copy without it say the same rights", async () => {
+    const write = vi.fn(async (_: string) => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: write }, configurable: true });
+    const d = await made();
+    const canLine = (text: string) => text.split("\n").find((l) => l.startsWith(strings["share.promptCan"].replace("{{rights}}", "")));
+    const plain = within(d).getByTestId("share-prompt").textContent ?? "";
+    const line = canLine(plain);
+    expect(line, "the token-free prompt says what the share can do").toBeTruthy();
+    await userEvent.click(within(within(d).getByTestId("share-prompt").parentElement!).getByRole("button", { name: strings["share.promptCopy"] }));
+    await userEvent.click(within(d).getByRole("switch", { name: strings["share.withToken"] }));
+    expect(canLine(within(d).getByTestId("share-prompt-masked").textContent ?? "")).toBe(line);
+    await userEvent.click(within(within(d).getByTestId("share-prompt-masked").parentElement!).getByRole("button", { name: strings["share.promptCopy"] }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    expect(canLine(String(write.mock.calls[0]?.[0] ?? ""))).toBe(line);
+    expect(canLine(String(write.mock.calls[1]?.[0] ?? ""))).toBe(line);
   });
 
   it("a shown token code hides again when the tab is hidden", async () => {

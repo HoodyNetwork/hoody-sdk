@@ -1,0 +1,11 @@
+{
+  "keys": "Enter zum Senden · Alt+Enter oder Ctrl+J für eine neue Zeile · / für Befehle · @ für Dateien · PgUp zum Scrollen",
+  "attach": "Datei anhängen",
+  "pathLabel": "Dateipfad:",
+  "remove": "Entfernen",
+  "file.not_found": "{{path}}: Datei nicht gefunden.",
+  "file.not_file": "{{path}} ist keine Datei.",
+  "file.too_big": "{{path}} ist zu groß zum Anhängen.",
+  "file.unreadable": "{{path}} ließ sich nicht lesen.",
+  "file.unsupported": "Hier lassen sich keine Dateien per Pfad anhängen."
+}

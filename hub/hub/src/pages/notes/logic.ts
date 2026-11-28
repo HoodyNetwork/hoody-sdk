@@ -279,7 +279,7 @@ export function emptyWays(k: EmptyKinds, o: { canNew: boolean; computers: boolea
 
 /** A note's Copy link and Copy read-only link: the note's own address in its computer's Notes (noteUrl, the address Open
  *  note opens), never the Hub's. `readOnly` adds Notes' view option mode=readonly: the note opens with editing turned off.
- *  That option is a view, not a right: Notes still lets whoever opens it edit once the option is taken off the address.
+ *  That option is a view, not a right.
  *  null when noteUrl gives none. */
 export function noteLink(base: string | null, userId: string, nodeId: string, readOnly = false): string | null {
   const u = noteUrl(base, userId, nodeId);

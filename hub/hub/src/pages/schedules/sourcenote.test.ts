@@ -1,6 +1,6 @@
 // Vitest: a line that blames a stopped program shows only when that source has a schedule it knows of.
 // A stopped Curl can't be listed, so it never has one: no "Web-request schedules are paused" on a computer that may
-// have none. A source that could not be read while its schedules may still run keeps its line (C9).
+// have none. A source that could not be read while its schedules may still run keeps its line.
 import { describe, expect, it } from 'vitest';
 import { sourceNote } from './parts/words';
 import strings from './strings.en.json';

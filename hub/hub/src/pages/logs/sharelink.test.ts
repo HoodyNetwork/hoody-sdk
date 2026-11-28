@@ -2,7 +2,7 @@
 // standalone Hub this page's own place (another site, a file) has no Hub, so the link is the served Hub's page.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const fx = vi.hoisted(() => ({ standalone: false, served: 'https://hoody.example/auth/home' }));
+const fx = vi.hoisted(() => ({ standalone: false, served: 'https://cloud.example/auth/home' }));
 
 vi.mock('@core', async (orig) => {
   const real = await orig<Record<string, unknown>>();
@@ -17,7 +17,7 @@ import { shareLink } from './logic';
 
 const ROUTE = '/logs?src=bots&sev=error';
 
-beforeEach(() => { fx.standalone = false; fx.served = 'https://hoody.example/auth/home'; });
+beforeEach(() => { fx.standalone = false; fx.served = 'https://cloud.example/auth/home'; });
 
 describe('the copied view link', () => {
   it('served: this page, the kept search, the view in the hash route', () => {
@@ -26,7 +26,7 @@ describe('the copied view link', () => {
 
   it('standalone: the served Hub page with the view, never the file or site the one-file Hub was opened from', () => {
     fx.standalone = true;
-    expect(shareLink(ROUTE, { origin: 'file://', pathname: '/home/me/hub.html', search: '' })).toBe(`https://hoody.example/auth/home#${ROUTE}`);
+    expect(shareLink(ROUTE, { origin: 'file://', pathname: '/home/me/hub.html', search: '' })).toBe(`https://cloud.example/auth/home#${ROUTE}`);
   });
 
   it('standalone with no Hoody chosen yet: no link', () => {

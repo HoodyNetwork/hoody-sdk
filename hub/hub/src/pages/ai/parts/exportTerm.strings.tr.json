@@ -1,0 +1,6 @@
+{
+  "export.copied": "Sohbet Markdown olarak kopyalandı",
+  "export.copiedBody": "Terminal dosya kaydetmez. Sohbeti {{name}} içine veya saklamak istediğiniz yere yapıştırın.",
+  "export.notCopied": "Sohbet kopyalanmadı",
+  "export.notCopiedBody": "Terminal kopyalamayı kabul etmedi. Sohbet çok uzun olabilir. Dosya olarak kaydetmek için Hub'ın web uygulamasından dışa aktarın."
+}

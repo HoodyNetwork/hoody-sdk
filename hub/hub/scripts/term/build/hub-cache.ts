@@ -4,7 +4,7 @@
 // native library to `<tmp>/.bun-<uid>-<hash>.so` when the engine opens it, where <tmp> is BUN_TMPDIR, else TMPDIR,
 // else /tmp, read from the environment the process STARTED with (setting process.env later changes nothing). It never
 // deletes the copy. When a regular file of that name and the SAME SIZE is already there it loads that file WITHOUT
-// reading it: a planted library of the right size runs inside the Hub. A file of another size, or a link, is replaced
+// reading it. A file of another size, or a link, is replaced
 // (temp file + rename).
 //
 // So before the engine loads, the executable (runInHubCache):
@@ -25,16 +25,16 @@
 // SYSTEM_LIBRARY_DIR. A file there with the bytes of a library embedded in this executable is opened in place
 // (OPENTUI_LIB_PATH, set here after the caller's own value was dropped): nothing is extracted, so there is no cache
 // and no second start. The file is opened once, hashed through that descriptor, and the engine is given the
-// descriptor (/proc/self/fd/<n>), so what was hashed is what is mapped. The SSH gateway image does this: its session
-// sandbox lets a program map code only from the image's system library paths, never from the home directory or
-// /tmp, so an extracted copy can never load there. A system directory that EXISTS but holds no usable copy of this
+// descriptor (/proc/self/fd/<n>), so what was hashed is what is mapped. This suits a system where programs may map
+// code only from system library paths, never from the home directory or
+// /tmp: an extracted copy cannot load there. A system directory that EXISTS but holds no usable copy of this
 // build's library stops the start (TERM_HUB_SYSTEM_LIBRARY): the image is broken, and extracting instead would hide
-// it (and, in the gateway, fail later with a refusal nobody can read).
-// Known limits of the system copy:
+// it (and fail later with a refusal nobody can read).
+// Limits of the system copy:
 //  - exactly ONE embedded native library is supported (the build step asserts one; installSystemLibrary and the start
 //    refuse any other count): a second library would still be extracted to the temp directory, with no prepared cache;
-//  - owners and modes are judged, POSIX ACLs are not read: an ACL that lets another user write the file or a directory
-//    above it is not seen;
+//  - owners and modes are judged; POSIX ACLs are outside what the check reads: it covers the file and every directory
+//    above it by owner and permission bits;
 //  - a machine with a system directory runs only the build that directory was written by: a hoody updated per user
 //    stops with TERM_HUB_SYSTEM_LIBRARY (exit 70) until root runs `hoody hub --install-library` again (the image is
 //    rebuilt);
@@ -93,7 +93,7 @@ export async function embeddedLibraries(): Promise<Set<string>> {
 
 export interface PreparedCache { dir: string; kept: string[]; removed: string[] }
 
-/** Where an operating-system image ships this build's native library (the SSH gateway image; see the header). */
+/** Where an operating-system image ships this build's native library (see the header). */
 export const SYSTEM_LIBRARY_DIR = '/usr/lib/hoody/hub';
 
 /** sha256 of an open file, read through the descriptor (not the path). */
@@ -127,9 +127,9 @@ export interface SystemLibrary { file: string; fd: number }
  *    owner the user namespace does not map as that number, so it can be any user of the machine outside (a
  *    directory bound into a rootless container), and nothing here stops them rewriting the file after the hash.
  *    Such a copy counts as unusable. No namespace test is made: one that could not be read would have to guess.
- *  - This does not defend against this same user, as the cache does not. In an SSH gateway session the image's files
- *    show as this user's (the session uid maps onto the image's root); what keeps the session from changing them is
- *    the gateway's read-only /usr and its AppArmor and Landlock rules, not this function.
+ *  - This does not defend against this same user, as the cache does not. Where the image's files show as this user's
+ *    (a user namespace mapping this uid onto the image's root), keeping that user from changing them is the job of
+ *    the system's own protections (such as a read-only /usr), not of this function.
  */
 export function openSystemLibrary(trusted: ReadonlySet<string>, o: { dir?: string; uid?: number; overflow?: number } = {}): SystemLibrary | null {
   if (trusted.size === 0) return null;
@@ -362,7 +362,7 @@ export function dropLibraryOverrides(env: Record<string, string | undefined>): v
 }
 
 /** Before the engine loads: it opens `file` (libraryPathFor of an opened system copy) and nothing the caller's environment named. */
-export function useSystemLibrary(env: Record<string, string | undefined>, file: string): void {
+export function adoptSystemLibrary(env: Record<string, string | undefined>, file: string): void {
   dropLibraryOverrides(env);
   env.OPENTUI_LIB_PATH = file;
 }
@@ -397,7 +397,7 @@ export async function runInHubCache(main: () => Promise<number>, o: { dir?: stri
   if (system !== null) {
     // The image's own copy of this build's library: opened in place, nothing extracted, no cache, no second start.
     // The descriptor stays open for the life of the process: the engine maps it.
-    useSystemLibrary(process.env, libraryPathFor(system));
+    adoptSystemLibrary(process.env, libraryPathFor(system));
     process.exit(await main());
   }
   if (o.system === undefined && systemLibraryDirExists(o.systemDir)) {

@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "Parado. Inicie o computador para ler os arquivos.",
+  "chooser.off.starting": "Ainda iniciando. Os arquivos poderão ser lidos quando o computador estiver em execução.",
+  "chooser.off.attention": "O estado do computador requer revisão em Computadores. Por isso, não é possível ler os arquivos.",
+  "chooser.off.noAddress": "Ainda não é possível acessar os arquivos deste computador.",
+  "chooser.place.home": "Pastas pessoais",
+  "chooser.place.root": "Pasta do administrador",
+  "chooser.place.tmp": "Arquivos temporários",
+  "chooser.lossy": "Este nome tem caracteres que não podem ser repassados sem alteração.",
+  "chooser.findTop": "Abra uma pasta primeiro. Não é possível buscar na raiz do computador de uma vez.",
+  "chooser.preview.empty": "Este arquivo está vazio.",
+  "chooser.preview.off": "A prévia de imagens não está disponível neste computador.",
+  "chooser.preview.big": "Grande demais para exibir a prévia aqui.",
+  "chooser.preview.notImage": "Não é possível exibir esta imagem aqui.",
+  "chooser.preview.notText": "Este arquivo não é de texto, por isso não tem prévia.",
+  "chooser.preview.gone": "Este arquivo não existe mais."
+}

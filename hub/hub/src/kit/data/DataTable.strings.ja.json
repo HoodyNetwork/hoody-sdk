@@ -1,0 +1,20 @@
+{
+  "pager.range": "全{{total}}件中{{start}}〜{{end}}件",
+  "pager.rangeNamed": "全{{count}}件中{{start}}〜{{end}}件",
+  "pager.prev": "前のページ",
+  "pager.next": "次のページ",
+  "pager.label": "ページ",
+  "showing.newest": "全{{total}}件中、最新{{shown}}件を表示",
+  "showing.first": "全{{total}}件中{{shown}}件を表示",
+  "select.start": "行を選択",
+  "select.stop": "選択を終了",
+  "select.clearHint": "選択を解除（Esc）",
+  "sort.label": "{{name}}で並べ替え",
+  "expand.show": "表示",
+  "expand.hide": "非表示",
+  "filters.title": "絞り込み",
+  "filters.done": "完了",
+  "refreshing": "更新中",
+  "more": "もっと見る",
+  "refresh": "更新"
+}

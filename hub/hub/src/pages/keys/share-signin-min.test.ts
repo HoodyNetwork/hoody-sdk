@@ -4,7 +4,7 @@
 // starting point, with or without the catalogue; and a listed share that can't open says so.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { monorepoPath } from "@core/test/monorepo";
+import { siblingPath } from "@core/test/monorepo";
 import { capsOf, minimumHeld } from "@core/token";
 import { SHARE_BASE, SHARE_OFFER, SHARE_STARTS, shareBodyV3, shareRows } from "./share-logic";
 import type { Catalogue, RawToken, Tree } from "./types";
@@ -20,9 +20,9 @@ const FULL: Catalogue = {
 };
 const opens = (perms: Tree | undefined) => minimumHeld(capsOf({ perms: perms ?? {}, eventAccess: false, vaultAccess: false }));
 
-// The API's sign-in page, the one api.hoody.* serves, read from the monorepo (a copy beside this Hub can lag a rename).
-// Outside the monorepo the two tests that read it are skipped; inside it a missing file is a failure.
-const SIGNIN_AT = monorepoPath(process.env.HOODY_TOKEN_LOGIN_JS, "hoody-api", "public", "auth", "token-login.js");
+// The API's sign-in page, the one api.hoody.* serves, read from a local copy when one is available (HOODY_TOKEN_LOGIN_JS names another copy).
+// Without that copy the two tests that read it are skipped; with it a missing file is a failure.
+const SIGNIN_AT = siblingPath(process.env.HOODY_TOKEN_LOGIN_JS, "api-token-login");
 const SIGNIN = SIGNIN_AT ?? "";
 
 describe("every share opens at sign-in", () => {

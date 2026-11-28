@@ -136,7 +136,7 @@ describe('dropped tail keeps the admission', () => {
     kill();
     tearTail();
   }
-  test('with the step-6 adapter: shown as a pending hold, its lock refused HELD', async () => {
+  test('with the change-store adapter: shown as a pending hold, its lock refused HELD', async () => {
     await leftAdmitting();
     const two = open();
     expect(two.droppedTail).toBe(true);

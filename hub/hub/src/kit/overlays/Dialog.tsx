@@ -16,7 +16,7 @@
 // Read by the focus logic below and by tests: `data-dialog-cancel`, `data-dialog-primary`, `data-dialog-close`,
 // `data-dialog-body`, `data-dialog-outcome`, and the native `disabled` attribute of the footer buttons (a primary
 // disabled with a reason has `aria-disabled` instead).
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog as AriaDialog, Heading, Input, Label, Modal, ModalOverlay, TextField as AriaTextField } from 'react-aria-components';
 import { Button, IconButton, cx, type ButtonLook, type ChipVariant } from '../controls/Button';
 import { Icon } from '../icons';
@@ -79,7 +79,7 @@ export interface DialogProps {
   isDismissable?: boolean;
   /** The action is in flight: buttons and dismissal wait. */
   busy?: boolean;
-  /** The last outcome (core). `done` closes the dialog; `pending` locks the primary (C9). */
+  /** The last outcome (core). `done` closes the dialog; `pending` locks the primary. */
   outcome?: OutcomeLike;
   /** Rich text in place of the outcome's `message` (a sentence with marks or links). Pass it only with the outcome
    *  kind it was written for: like `message`, it is shown on that outcome's line. */
@@ -134,9 +134,10 @@ const TEXT_INPUT = `input${NOT_TEXT.map((type) => `:not([type="${type}"])`).join
 const isTextInput = (el: EventTarget): el is HTMLInputElement => el instanceof HTMLInputElement && !NOT_TEXT.includes(el.type);
 /** The field focus opens on (and the rescue's): any field in an ordinary dialog, a text field in a confirm or a danger dialog.
  *  Never a control inside an aria-hidden box in the dialog, out of the Tab order (tabindex="-1") or an <input
- *  type="hidden"> (other ways of hiding, such as CSS, are not checked): React Aria's Select with up to 300 options keeps a
- *  <select tabindex="-1"> in an aria-hidden box for forms and autofill (a larger one keeps hidden inputs), and focus
- *  there would be unseen while arrow keys change the choice. That Select's field is its own button
+ *  type="hidden"> (other ways of hiding, such as CSS, are not checked): a React Aria Select given a `name` or an
+ *  `autoComplete` keeps a <select tabindex="-1"> in an aria-hidden box for forms and autofill (hidden inputs past 300
+ *  options; an unnamed one, every kit Select, keeps none: patches/react-aria@3.53.1.patch), and focus there would be
+ *  unseen while arrow keys change the choice. That Select's field is its own button
  *  (aria-haspopup="listbox"), which comes first in its markup. */
 const fieldIn = (root: HTMLElement, textOnly: boolean) =>
   [...root.querySelectorAll<HTMLElement>(textOnly ? `[data-dialog-body] :is(${TEXT_INPUT}, textarea):not([disabled])` : '[data-dialog-body] :is(input, textarea, select, button[aria-haspopup="listbox"]):not([disabled])')].find(
@@ -190,6 +191,23 @@ export function Dialog({
   const scroller = useRef<HTMLDivElement>(null);
   const scrollReach = useScrollReach(scroller, isOpen);
   const [scrolled, setScrolled] = useState(false);
+  // More of the body is below the fold (a ledger's total, a field): the footer's top line darkens as a scroll cue, the
+  // header's hairline's twin. Measured after every render (content that arrives later, a quote) and on a resize.
+  const [moreBelow, setMoreBelow] = useState(false);
+  const measureBelow = useCallback(() => {
+    const el = scroller.current;
+    setMoreBelow(!!el && el.clientHeight > 0 && el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+  }, []);
+  useLayoutEffect(() => {
+    measureBelow();
+  });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!isOpen || !el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measureBelow);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isOpen, measureBelow]);
   useOverlayStack('dialog', isOpen);
   useFocusReturn(isOpen, returnFocus, closeFocus);
   // A confirm or a danger dialog: focus never opens on, or is rescued onto, a tick box, a choice or the action itself. It
@@ -398,7 +416,10 @@ export function Dialog({
                 ref={scroller}
                 className={s.scroll}
                 data-dialog-scroll=""
-                onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+                onScroll={(e) => {
+                  setScrolled(e.currentTarget.scrollTop > 0);
+                  measureBelow();
+                }}
                 {...(scrollReach ? { tabIndex: 0 } : {})}
               >
                 {body && (
@@ -418,16 +439,28 @@ export function Dialog({
                 )}
                 {outcome && outcome.kind !== 'done' && (
                   <div className={cx(s.extra, s.outcomeSlot)} data-dialog-outcome="" tabIndex={-1}>
-                    <Outcome outcome={outcome} variant="block" {...(outcomeAlert ? { alert: true } : {})} {...(outcomeDetail !== undefined ? { detail: <span id={detailId}>{outcomeDetail}</span> } : {})} {...(check ? { onCheck: check } : {})} checking={checkBusy} />
+                    {/* The page's recovery actions (a warned Stop tracking) sit on the outcome itself, beside Check again. */}
+                    <Outcome
+                      outcome={outcome}
+                      variant="block"
+                      {...(outcomeAlert ? { alert: true } : {})}
+                      {...(outcomeDetail !== undefined ? { detail: <span id={detailId}>{outcomeDetail}</span> } : {})}
+                      {...(check ? { onCheck: check } : {})}
+                      checking={checkBusy}
+                      {...(outcome.kind === 'pending' && outcomeActions
+                        ? {
+                            actions: (
+                              <span className={s.outcomeActions} data-dialog-outcome-actions="">
+                                {typeof outcomeActions === 'function' ? outcomeActions({ detailId: outcomeDetail !== undefined ? detailId : undefined }) : outcomeActions}
+                              </span>
+                            ),
+                          }
+                        : {})}
+                    />
                     {outcome.kind === 'pending' && outcomeActions && (
-                      <>
-                        <div className={s.outcomeActions} data-dialog-outcome-actions="">
-                          {typeof outcomeActions === 'function' ? outcomeActions({ detailId: outcomeDetail !== undefined ? detailId : undefined }) : outcomeActions}
-                        </div>
-                        <p className={s.outcomeNote} aria-live="polite" data-dialog-outcome-note="">
-                          {outcomeNote}
-                        </p>
-                      </>
+                      <p className={s.outcomeNote} aria-live="polite" data-dialog-outcome-note="">
+                        {outcomeNote}
+                      </p>
                     )}
                   </div>
                 )}
@@ -435,7 +468,7 @@ export function Dialog({
               <p className={s.escHint} role="status">
                 {escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : ''}
               </p>
-              <div className={cx(s.buttons, footRow.row)}>
+              <div className={cx(s.buttons, footRow.row)} data-more-below={moreBelow ? '' : undefined}>
                 {!hideCancel && (
                   <Button chip={false} variant="secondary" isDisabled={busy || checkBusy} onPress={() => requestOpen(false)} data-dialog-cancel="">
                     {cancelLabel ?? t('cancel')}
@@ -480,7 +513,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   /** The action is in flight. */
   busy?: boolean;
-  /** The last outcome of the action (from core). `pending` locks the confirm button (C9). */
+  /** The last outcome of the action (from core). `pending` locks the confirm button. */
   outcome?: OutcomeLike;
   /** See DialogProps.outcomeAlert. */
   outcomeAlert?: boolean;

@@ -440,7 +440,7 @@ describe('a stalled heartbeat never lets a late answer undo a confirmed removal'
 
 // A send's own outcome settles the record its admission stored, whoever is shown when it
 // answers (a send a confirmed sign-out kept, a send still out across A→B), and only while that record is still this
-// send's incarnation. Before, the owner guard dropped the write, and the kept record stayed a stuck pending hold.
+// send's incarnation. The owner guard never drops that write, so the kept record never stays a stuck pending hold.
 describe('a kept or switched-away send settles its own record, and only its own incarnation', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
   afterEach(() => { setChangeStoreAdapter(null); });

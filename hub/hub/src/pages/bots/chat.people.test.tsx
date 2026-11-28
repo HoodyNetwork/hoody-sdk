@@ -4,6 +4,13 @@ import { answers, bootFixtureCore, reply, type FixtureRequest } from '@core';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+// Every agent answer channelChangeCall got back, as core resolved it (after the scrub): no code may be left on one.
+const resolved = vi.hoisted(() => ({ answers: [] as unknown[] }));
+vi.mock('@core', async (orig) => {
+  const m = await orig<Record<string, unknown>>();
+  const api = m.api as (...a: unknown[]) => Promise<unknown>;
+  return { ...m, api: async (...a: unknown[]) => { const r = await api(...a); resolved.answers.push(r); return r; } };
+});
 import { LOCK_KEYS, ROUTES, channelChangeCall, registerTargets, type Change, type Channel, type ChannelChange, type ChannelVars, type Right } from './data';
 import { beginIssue, clearCode, heldCode, offerCode, resetCodesForTests, settlePress } from './codes';
 import { personPatch } from './logic';
@@ -99,6 +106,9 @@ describe('the live sends', () => {
     expect(r).toEqual({ issued: true });
     expect(JSON.stringify(r)).not.toContain('ABCD');
     expect(heldCode('u1', 'ch-tg')).toEqual({ code: 'ABCD-1234', expiresAt: Date.parse('2999-01-01T00:00:00Z'), kind: 'invite' });
+    // The answer core resolved (and may keep) holds no copy of the code, under any field.
+    expect(resolved.answers.length).toBeGreaterThan(0);
+    for (const x of resolved.answers) expect(JSON.stringify(x ?? null)).not.toContain('ABCD');
     // Another chat app, or another Bot, has no such code.
     expect(heldCode('u1', 'ch-sl')).toBeNull();
     expect(heldCode('u2', 'ch-tg')).toBeNull();
@@ -235,7 +245,7 @@ describe('the People section', () => {
     expect(go).toHaveAttribute('aria-disabled', 'true');
     expect(go).toHaveAccessibleDescription(strings['chan.person.needUserId']);
     const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
-    // forms-required: the one field Add waits for is marked as needed.
+    // The one field Add waits for is marked as needed.
     expect(dlg.getByRole('textbox', { name: /User ID in Telegram/ })).toBeRequired();
     await userEvent.type(dlg.getByRole('textbox', { name: /User ID in Telegram/ }), '777');
     expect(go).toBeEnabled();
@@ -308,7 +318,7 @@ describe('the People section', () => {
     const rights = within(screen.getByRole('group', { name: strings['chan.person.rights'] }));
     expect(screen.queryByText(strings['chan.invite.needRight'])).toBeNull();
     await userEvent.click(rights.getByRole('checkbox', { name: strings['chan.right.chat'] }));
-    // forms-required: soft-disabled, and it says why (kit Button disabledReason): still never acts.
+    // Soft-disabled, and it says why (kit Button disabledReason): still never acts.
     const off = screen.getByRole('button', { name: strings['chan.invite.go'] });
     expect(off).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getAllByText(strings['chan.invite.needRight']).length).toBeGreaterThan(0);
@@ -403,12 +413,12 @@ describe('adding an owner', () => {
 
 describe('an issued code', () => {
   it('shows when it expires', () => {
-    render(<IssuedCodeField issued={{ code: 'ABCD-1234', expiresAt: Date.now() + 60_000, kind: 'invite' }} label="Code" note="Send it." />);
+    render(<IssuedCodeField issued={{ code: 'ABCD-1234', expiresAt: Date.now() + 60_000, kind: 'invite' }} label="Code" note="Send it." onWipe={() => undefined} />);
     expect(screen.getByText(/Send it\. Expires at /)).toBeInTheDocument();
   });
 
   it('with no expiry given shows no time', () => {
-    render(<IssuedCodeField issued={{ code: 'ABCD-1234', expiresAt: 0, kind: 'invite' }} label="Code" note="Send it." />);
+    render(<IssuedCodeField issued={{ code: 'ABCD-1234', expiresAt: 0, kind: 'invite' }} label="Code" note="Send it." onWipe={() => undefined} />);
     expect(screen.getByText('Send it.')).toBeInTheDocument();
   });
 });
@@ -417,7 +427,7 @@ describe('an issued code', () => {
 // is a Band attached under it (aria-describedby), never loose paragraphs.
 describe('people steps', () => {
   it('an issued code stays a kit SecretField (masked until shown, with Copy): codes are secrets', () => {
-    render(<IssuedCodeField issued={{ code: 'ABCD-1234', expiresAt: 0, kind: 'invite' }} label="Code" note="Send it." />);
+    render(<IssuedCodeField issued={{ code: 'ABCD-1234', expiresAt: 0, kind: 'invite' }} label="Code" note="Send it." onWipe={() => undefined} />);
     expect(screen.queryByText('ABCD-1234')).toBeNull();
     expect(screen.getByRole('button', { name: /Copy/ })).toBeInTheDocument();
   });

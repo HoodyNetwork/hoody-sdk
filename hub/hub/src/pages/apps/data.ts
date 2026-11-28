@@ -344,7 +344,7 @@ export function useFind(q: string, given?: Target | null): { find: Find | null; 
   return { find, retry };
 }
 
-// ── Changes (C9: one request per press, never resent) ────────────────────────────────
+// ── Changes (one request per press, never resent) ────────────────────────────────
 
 export interface OpenArgs {
   /** A starter id, or a search row's candidate id. */

@@ -1,6 +1,6 @@
 // The Storage tab as the user meets it, on real core (fixture transport): the lists, add with secrets that never
 // stay (no prefill; cleared on send, close and failure; never in storage or the query cache; a private key masked),
-// open as folder, close folder, remove (refused while a folder is open), and C9 for every change (one send; an
+// open as folder, close folder, remove (refused while a folder is open), and the unknown-outcome rule for every change (one send; an
 // unknown outcome held until a fresh list proves it or a warned Dismiss of the shown hold; never shown as failed;
 // another sender's hold read-only).
 import { bootFixtureCore, coreSource, heldChanges, queryClient, subjectOf, targetOf, useRunner, type FixtureRequest, type Subject } from '@core';
@@ -552,7 +552,7 @@ describe('storage tab', () => {
     expect(within(fact).getByText(strings['glance.cantTell'])).toBeInTheDocument();
   });
 
-  it('without the right to change the computer: Add, Open, Close and Remove are off (the kit DataTable has no inline reason yet); Test still works', async () => {
+  it('without the right to change the computer: Add, Open, Close and Remove are off; Test still works', async () => {
     boot({ seed: seed(true) });
     mount(C, false);
     await screen.findByText('deploy on SFTP server');
@@ -564,7 +564,7 @@ describe('storage tab', () => {
     expect(await within(row).findByText(strings['test.pill.connected'])).toBeInTheDocument();
   });
 
-  describe('phase B: pasted rclone tokens', () => {
+  describe('pasted rclone tokens', () => {
     const ACCESS = 'ya29.a0AfB_byCexample-ACCESS';
     const REFRESH = '1//0gRfexample-REFRESH';
     const TOKEN = `{"access_token":"${ACCESS}","token_type":"Bearer","refresh_token":"${REFRESH}","expiry":"2026-10-24T10:00:00Z"}`;
@@ -673,7 +673,7 @@ describe('storage tab', () => {
       await waitFor(() => expect(sent).toHaveLength(1));
       expect(sent[0]!.body).toEqual({ token: TOKEN, client_id: 'my-app-id', client_secret: CSECRET });
       // The secret is never shown back, not even in the command line it belongs to; once the send settles nothing
-      // derived from it is kept (while a send is pending, core's mutation state holds it: a known core gap).
+      // derived from it is kept (while a send is pending, core's mutation state holds it).
       expect(screen.queryByText(new RegExp(CSECRET))).toBeNull();
       await waitFor(() => expect(kept()).not.toContain(ACCESS));
       await noTrace();

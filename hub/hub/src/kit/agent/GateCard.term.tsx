@@ -19,7 +19,10 @@ import type * as Web from './GateCard';
 import type { CardProps, GateChoice, DecidedView } from './GateCard';
 import { Box, Text } from '@term/prim';
 import { Pressable, focusInk, type Focusable, type Key } from '@term/kit';
-import { Link, TextButton } from '../controls/Link';
+import { TextButton } from '../controls/Link';
+import { ConfirmDialog } from '../overlays/Dialog';
+import { useStopQuestion } from '../states/stopQuestion';
+import kitStrings from '../strings.en.json';
 import { Checkbox, TextField } from '../forms/fields';
 import { formatNumber } from '../format';
 import { RadioGroup } from '../forms/more';
@@ -133,11 +136,10 @@ function Lost({ question, sent, onCheck, checkUnavailable, onDismiss, t }: { que
   );
 }
 
-function InAgent({ agentUrl, t }: { agentUrl: string; t: T }) {
+function InAgent({ t }: { t: T }) {
   return (
     <Box dir="row" gapX={1} wrap>
       <Text colour="muted">{t('agent.continueInAgent')}</Text>
-      {agentUrl ? <Link href={agentUrl}>{t('agent.openAgent')}</Link> : null}
     </Box>
   );
 }
@@ -165,9 +167,14 @@ const bare = (k: Key, ch: string): boolean => k.name === ch && !k.ctrl && !k.met
 
 export const GateCard: typeof Web.GateCard = (p) => {
   const t = useStrings(strings);
+  const kt = useStrings(kitStrings);
   const blocked = p.gate.blocked === 'policy' || !!p.gate.invalid || p.helper === true;
   const busy = p.pending || p.unknown;
-  const q = p.addressing || p.held ? { ...p, pending: true } : p;
+  // Stop tracking is a warned question, bound to the attempt the card was drawn for (dismissAttempt), as on the web.
+  const stop = useStopQuestion(p.dismissAttempt, !!p.onDismiss);
+  const dismiss = p.onDismiss;
+  const asked = { ...p, onDismiss: dismiss ? () => stop.ask(dismiss) : undefined };
+  const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
   const confirm = p.gate.kind === 'confirm';
   const title = (p.helper ? t('agent.helperGate') : t('agent.needsYou'));
   return (
@@ -184,11 +191,19 @@ export const GateCard: typeof Web.GateCard = (p) => {
       {p.addressing && !blocked ? <Text colour="muted">{t('agent.gateAddressing')}</Text> : null}
       {!p.addressing && p.held === 'full' && !blocked ? <Text colour="muted">{t('agent.gateHeldFull')}</Text> : null}
       {p.unavailable && !p.addressing && !p.held && !busy && !blocked ? <Text colour="muted">{p.unavailable}</Text> : null}
+      <ConfirmDialog
+        isOpen={stop.open}
+        onOpenChange={(o) => !o && stop.close()}
+        title={kt('held.dismissTitle')}
+        body={kt('held.dismissBody')}
+        confirmLabel={kt('held.dismissGo')}
+        onConfirm={stop.confirm}
+      />
     </Box>
   );
 };
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, agentUrl, typing, onDecide, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typing, onDecide, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [pressed, setPressed] = useState<GateChoice | null>(null);
@@ -247,7 +262,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, age
         <AskedBy helper={helper} t={t} />
         {!helper && !blocked && !unknown ? <Text colour="muted">{t(session ? 'agent.coversSession' : 'agent.coversCall')}</Text> : null}
       </Box>
-      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent agentUrl={agentUrl} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <Box dir="column" shrink={0}>
           {marked && !blind ? <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} /> : null}
           <Box dir="row" gapX={2} wrap>
@@ -264,7 +279,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, age
   );
 }
 
-function Question({ gate, pending, unknown, gone, helper, unavailable, agentUrl, onAnswer, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
@@ -307,7 +322,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, agentUrl,
         ))}
         <AskedBy helper={helper} t={t} />
       </Box>
-      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent agentUrl={agentUrl} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <Box dir="row"><CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} onPress={send} /></Box>
       )}
     </Box>

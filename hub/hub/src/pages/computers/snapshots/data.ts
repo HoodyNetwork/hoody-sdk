@@ -1,9 +1,12 @@
 // The snapshots feature's reads and changes, a second core source of the computers page (its own keys, so it never
 // shares a cache entry with data.ts). No change is ever resent: a lost answer is read back through `reads` and
-// held under its lock until a fresh read proves it or the person dismisses it.
-import { containersRoute, coreSource, type SourceTable } from '@core';
-import { listMadeNew, sentServer } from '../data';
-import { snapshotGoneProved, snapshotProved, snapshotRenamedProved, snapshotRestoredProved, snapshotsOf, type SnapshotList } from './logic';
+// held under its lock until a fresh read proves it or the person dismisses it. A restore is proved by the computer's
+// receipt naming the request id it was sent with (restoreProved); a computer made from a snapshot by a new row that
+// names exactly that origin and was handed to the host (copyFromProved). A snapshot's last_used_at proves neither: a
+// copy moves it too.
+import { computerReadRoute, computersPage, containersRoute, coreSource, type SourceTable } from '@core';
+import { sentServer } from '../data';
+import { copyFromProved, restoreProved, snapshotGoneProved, snapshotProved, snapshotRenamedProved, snapshotsOf, type SnapshotList } from './logic';
 import { snapshotRoutes } from './routes';
 
 export const SNAP_LOCK = 'computer.snapshot';
@@ -16,14 +19,25 @@ export const RENAME_LOCK = 'computer.snapshot_rename';
 /** `fresh` (never sent): a fresh, complete list read just before the send lacked the name (snapshotProved). */
 export interface TakeVars { id: string; name: string; expiry?: number; fresh?: true }
 export interface DropVars { id: string; name: string }
-/** `before`: the snapshot's last_used_at as listed when the restore was sent; only a moved one proves it. */
-export interface RestoreVars { id: string; name: string; before: string | null }
+/** `createdAt` (restore, rename, copy): the snapshot's created_at exactly as the list returned it, sent back so the API
+ *  acts only on that snapshot. `requestId`: the restore's own id, made at the press (newRequestId) and kept in the
+ *  hold; the computer's receipt names it once the host confirmed that restore. */
+export interface RestoreVars { id: string; name: string; requestId: string; createdAt: string }
 /** `alias`: the new label; null removes it. */
-export interface RenameVars { id: string; name: string; alias: string | null }
-/** A computer made from a snapshot: the source computer (`id`), the snapshot, the name, the target project and server,
- *  and, never sent, `before` (every id the page's list showed at the press: data.ts pressBefore) and `realm`
- *  (the realm it is sent under, 'all' for the base host), as the page's own copy (data.ts CopyVars). */
-export interface CopyFromVars { id: string; snapshot: string; name: string; project: string; server: string; before?: readonly string[]; realm?: string }
+export interface RenameVars { id: string; name: string; alias: string | null; createdAt: string }
+/** A computer made from a snapshot: the source computer (`id`), the snapshot and its created time, the name, the target
+ *  project and server, and, never sent, `before` (every id the computers list showed at the press: pressBefore) and
+ *  `realm` (the realm it is sent under, 'all' for the base host: pressRealm). */
+export interface CopyFromVars { id: string; snapshot: string; createdAt: string; name: string; project: string; server: string; before?: readonly string[]; realm?: string }
+
+/** A restore's request id: `hub-` and 16 random letters and digits (the API takes 8 to 64 of [A-Za-z0-9_-]). */
+export function newRequestId(random: (n: number) => Uint8Array = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n))): string {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  // 62 letters: bytes from 248 up are dropped, so every letter is equally likely.
+  let out = '';
+  while (out.length < 16) for (const b of random(32)) if (b < 248 && out.length < 16) out += abc[b % 62];
+  return 'hub-' + out;
+}
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const obj = (v: unknown): Record<string, unknown> | undefined => (v && typeof v === 'object' ? (v as Record<string, unknown>) : undefined);
@@ -35,8 +49,15 @@ export const snapshotsTable: SourceTable = {
       input: (p: { id: string }) => ({ params: { id: p.id } }),
       select: (raw, p: { id: string }) => snapshotsOf(raw, p.id),
     },
-    // The computers list under this source's own key: only a fresh one proves a computer made from a snapshot.
+    // The computers list under this source's own key: read again after a lost copy answer (copyFromProved).
     snapRows: { route: containersRoute, input: () => ({ query: { limit: 100 } }), select: (raw) => arr(obj(obj(raw)?.data)?.computers) },
+    // One computer's own row, read after a lost restore answer: its receipt (restoreProved). Only the tab holding a
+    // held restore reads it (useRestoreReceipt).
+    restoreComputer: {
+      route: computerReadRoute,
+      input: (p: { id: string }) => ({ params: { id: p.id } }),
+      select: (raw) => obj(obj(raw)?.data) ?? null,
+    },
   },
   changes: {
     take: {
@@ -61,41 +82,42 @@ export const snapshotsTable: SourceTable = {
     },
     restore: {
       route: snapshotRoutes.restore,
-      input: (v: RestoreVars) => ({ params: { id: v.id, name: v.name }, body: {} }),
-      reads: ['snapshots'],
-      // One restore at a time per computer, in every tab: the lock is the computer; the identity (what the held change shows
-      // and `proves` reads) keeps the snapshot and the timestamp read before the send.
+      input: (v: RestoreVars) => ({ params: { id: v.id, name: v.name }, query: { request_id: v.requestId, expected_created_at: v.createdAt }, body: {} }),
+      reads: ['restoreComputer'],
+      // One restore at a time per computer, in every tab: the lock is the computer; the identity (what the held change
+      // shows) keeps the snapshot, its created time and the request id the receipt is matched on.
       lock: RESTORE_LOCK, lockKey: (v: RestoreVars) => ({ computer: v.id }),
-      identity: (v: RestoreVars) => ({ computer: v.id, name: v.name, before: v.before }),
+      identity: (v: RestoreVars) => ({ computer: v.id, name: v.name, requestId: v.requestId, createdAt: v.createdAt }),
       acrossRealms: true,
-      proves: snapshotRestoredProved,
+      proves: restoreProved,
     },
     rename: {
       route: snapshotRoutes.rename,
-      input: (v: RenameVars) => ({ params: { id: v.id, name: v.name }, body: { alias: v.alias } }),
+      input: (v: RenameVars) => ({ params: { id: v.id, name: v.name }, query: { expected_created_at: v.createdAt }, body: { alias: v.alias } }),
       reads: ['snapshots'],
       // One rename at a time per snapshot, whatever label each tab typed.
       lock: RENAME_LOCK, lockKey: (v: RenameVars) => ({ computer: v.id, name: v.name }),
-      identity: (v: RenameVars) => ({ computer: v.id, name: v.name, alias: v.alias }),
+      identity: (v: RenameVars) => ({ computer: v.id, name: v.name, alias: v.alias, createdAt: v.createdAt }),
       acrossRealms: true,
       proves: snapshotRenamedProved,
     },
     copyFrom: {
       route: snapshotRoutes.copyFrom,
       input: (v: CopyFromVars) => ({
-        params: { id: v.id }, body: { name: v.name, target_project_id: v.project, target_server_id: v.server, source_snapshot: v.snapshot },
+        params: { id: v.id },
+        body: { name: v.name, target_project_id: v.project, target_server_id: v.server, source_snapshot: v.snapshot, source_snapshot_created_at: v.createdAt },
       }),
       reads: ['snapRows'],
+      // A new computer shows in the top bar's picker without a visit to Home, as the page's own copy (data.ts copy).
+      coreReads: [computersPage],
       lock: COPY_FROM_LOCK, lockKey: (v: CopyFromVars) => ({ computer: v.id, snapshot: v.snapshot, name: v.name, project: v.project }),
-      // The identity adds `before` and `realm` (never sent) and `server` (the target server sent). It is the page's own
-      // copy route, so the same proof: only a new computer of that name in that project, in that realm, on that server
-      // (data.ts listMadeNew), never the row a copy to a taken name found there (the API answers that copy 409).
+      // The identity adds the snapshot's created time and the target server sent, and `before` and `realm` (never sent).
       identity: (v: CopyFromVars) => ({
-        computer: v.id, snapshot: v.snapshot, name: v.name, project: v.project,
-        ...(v.before ? { before: [...v.before] } : {}), ...(v.realm ? { realm: v.realm } : {}), ...sentServer(v.server),
+        computer: v.id, snapshot: v.snapshot, createdAt: v.createdAt, name: v.name, project: v.project, ...sentServer(v.server),
+        ...(v.before ? { before: [...v.before] } : {}), ...(v.realm ? { realm: v.realm } : {}),
       }),
       acrossRealms: true,
-      proves: listMadeNew,
+      proves: copyFromProved,
     },
   },
 };
@@ -104,6 +126,10 @@ const source = coreSource('computers', snapshotsTable);
 
 export function useSnapshots(id: string | undefined, enabled: boolean) {
   return source.useQuery<SnapshotList, { id: string }>('snapshots', { id: id ?? '' }, { enabled: enabled && !!id });
+}
+/** The computer's own row while a restore of it is held (`enabled`): Check again reads its receipt. */
+export function useRestoreReceipt(id: string, enabled: boolean) {
+  return source.useQuery<Record<string, unknown> | null, { id: string }>('restoreComputer', { id }, { enabled: enabled && !!id });
 }
 export const useTakeSnapshot = () => source.useMutation<unknown, TakeVars>('take');
 export const useDropSnapshot = () => source.useMutation<unknown, DropVars>('drop');

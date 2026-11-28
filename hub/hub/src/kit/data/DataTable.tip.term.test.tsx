@@ -1,7 +1,7 @@
 // A column's `meta.tip` explains it in every presentation, as on the web (DataTable.tsx `.thTip`, `listLabelNode`):
 // table presentation draws the header words and an InfoTip "ⓘ" after them (named "About <header>"); list and cards
-// draw the field's label as the InfoTip's term. Before, the terminal read `tip` nowhere (Skills Hub
-// "Source" and "Installs" lost their explanation).
+// draw the field's label as the InfoTip's term (Skills Hub
+// "Source" and "Installs" keep their explanation).
 import { expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

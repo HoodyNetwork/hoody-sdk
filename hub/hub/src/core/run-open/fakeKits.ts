@@ -1,4 +1,4 @@
-// Test-only: the SDK's FakeKits (hoody-sdk/tests/unit/helpers/run-open-fake-kits.ts), copied unchanged below this
+// Test-only: the SDK's FakeKits test helper (run-open-fake-kits.ts), copied unchanged below this
 // header, so the Hub drives the same shared machine against the same published kit shapes. Never imported by app code.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Hub change: base64 without node's Buffer (core's tsc has no node types).

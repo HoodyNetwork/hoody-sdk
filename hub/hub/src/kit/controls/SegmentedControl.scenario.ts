@@ -16,6 +16,7 @@ export default scenarios('SegmentedControl', SegmentedControl, {
   ignored: {
     'aria-describedby': 'help is the description prop, drawn under the control',
     iconOnly: 'look only: the terminal draws every segment with its label (an icon alone does not read in mono)',
+    fit: 'look only: the terminal row is always its content width and always falls back to a Select when it does not fit',
   },
   unsupported: {},
   cases: [
@@ -81,6 +82,21 @@ export default scenarios('SegmentedControl', SegmentedControl, {
       control: { value: 'value', onChange: 'onChange' },
       steps: [{ click: radio('Running') }],
       expect: { calls: { onChange: [['run']] }, nodes: [{ target: { role: 'radiogroup', name: 'Views' } }, { target: radio('Running'), states: { checked: true } }, { target: radio('All'), states: { checked: false } }] },
+    },
+    {
+      // variant changes the look only (flush words with a bar, or the billing switch with its offer chips): the group,
+      // its radios and choosing are the same.
+      name: 'variant="underline" and "pricing": the same radiogroup; a click chooses and reports its id',
+      props: (s) => ({ label: 'Plans for', items, value: 'all', variant: 'underline', onChange: s.fn('onChange') }),
+      control: { value: 'value', onChange: 'onChange' },
+      steps: [{ click: radio('Running') }],
+      expect: { calls: { onChange: [['run']] }, nodes: [{ target: { role: 'radiogroup', name: 'Plans for' } }, { target: radio('Running'), states: { checked: true } }] },
+    },
+    {
+      name: 'a disabled option with its reason is inert and stays a disabled radio',
+      props: (s) => ({ label: 'Plans for', items: [{ id: 'buy', label: 'Buy' }, { id: 'up', label: 'Upgrade', isDisabled: true, disabledReason: 'Available once you have a paid server.' }], value: 'buy', variant: 'underline', onChange: s.fn('onChange') }),
+      steps: [{ click: radio('Upgrade'), force: true }],
+      expect: { calls: { onChange: 0 }, nodes: [{ target: radio('Upgrade'), states: { disabled: true, checked: false } }, { target: radio('Buy'), states: { checked: true } }] },
     },
     {
       name: 'a form row shows its label and help',

@@ -99,13 +99,20 @@ function watch(): void {
   });
 }
 
-function listen(storageKey: string, fn: () => void): () => void {
+/** Told of writes to one storage key only (this page's and other contexts'). */
+function listenKey(storageKey: string, fn: () => void): () => void {
   watch();
   let set = listeners.get(storageKey);
   if (!set) { set = new Set(); listeners.set(storageKey, set); }
   set.add(fn);
+  return () => { set.delete(fn); };
+}
+
+/** Told of writes to one storage key and of every core notice (the account, sign-out). */
+function listen(storageKey: string, fn: () => void): () => void {
+  const offKey = listenKey(storageKey, fn);
   const offCore = onCore(fn);
-  return () => { set.delete(fn); offCore(); };
+  return () => { offKey(); offCore(); };
 }
 
 // ---- account preferences ----
@@ -562,16 +569,20 @@ export function localSetting(key: string, o: LocalSettingOptions = {}): LocalSet
     notify(k);
     return ok;
   }
-  // Subscriptions follow the full key of the account shown when the account changes (ctx subscribe re-reads).
+  // Subscriptions follow the full key of the account shown when the account changes (ctx subscribe re-reads). One core
+  // listener per subscription moves the storage listener to the new key, then tells the subscriber once: a change of
+  // key is a change of value, told in that same notice (a listener attached during a core notice misses that notice),
+  // and with no account only the core notices reach it, as at first subscribe.
   function subscribe(fn: () => void): () => void {
+    if (!holds) return listen(key, fn);
     let k = full();
-    let off = k ? listen(k, fn) : onCore(fn);
-    const offAcct = holds ? onCore(() => {
+    let offKey = k ? listenKey(k, fn) : () => {};
+    const offCore = onCore(() => {
       const n = full();
-      if (n === k) return;
-      off(); k = n; off = k ? listen(k, fn) : () => {};
-    }) : () => {};
-    return () => { off(); offAcct(); };
+      if (n !== k) { offKey(); k = n; offKey = k ? listenKey(k, fn) : () => {}; }
+      fn();
+    });
+    return () => { offKey(); offCore(); };
   }
   return Object.freeze({ key, get, set, subscribe });
 }

@@ -9,9 +9,9 @@
 // stale band.
 import { type Handoff, providers } from '@core';
 import { AnatomySection, Band, ComputerMark, ConfirmDialog, Facts, FormFooter, ModelChooser, Outcome, OutcomeBanner, PickerPanel, type PickerItem, SegmentedControl, SettingGroup, SettingRow, Switch, TextButton, TextField, useGo, usePageLink, useStrings, Why } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { routingSetOf, useClaudeSet, useHelperAgents, type BotView, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
+import { heldAttempt, routingSetOf, useClaudeSet, useHelperAgents, type BotView, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
 import { agentsDirty, helpersOf, maskId, parseBotKey, routingBody, routingDirty, routingFormOf, routingProblem, routingRefusal, SETTINGS_SECTIONS, speechPatch, voiceDirty, voiceFormOf, voiceProblem, voiceRefusalKey, workersAfter, workersDirty, workersFormOf, type HelpersBase, workersPatch, workersProblem, workersRefusalKey, type SettingsSection, type VoiceForm, type WorkersForm } from '../logic';
 import { links } from '../links';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
@@ -33,6 +33,18 @@ type LastSave = 'save' | 'rules';
 export interface SettingsLastSave {
   bot: string;
   hook: LastSave;
+  /** The section whose Save it was: its settled outcome shows there again when the drawer is opened anew. */
+  section?: SettingsSection;
+}
+
+/** Every Bot's (key and uid) last-started save, by `SettingsLastSave.bot`: the outcomes live per Bot (data.ts useChange keeps
+ *  a slot per change id), so their owners do too. A save started on another Bot never replaces this Bot's entry. */
+export type SettingsLastSaves = Readonly<Record<string, SettingsLastSave>>;
+export const withLastSave = (all: SettingsLastSaves, last: SettingsLastSave): SettingsLastSaves => ({ ...all, [last.bot]: last });
+/** The holder's state for `lastSave` / `onSaveStart` (the Bot's pane keeps it beside the saves). */
+export function useSettingsLastSaves(): readonly [SettingsLastSaves, (last: SettingsLastSave) => void] {
+  const [all, setAll] = useState<SettingsLastSaves>({});
+  return [all, useCallback((last: SettingsLastSave) => setAll((was) => withLastSave(was, last)), [])];
 }
 
 const active0 = (section: SettingsSection | undefined): SettingsSection => section ?? 'model';
@@ -55,8 +67,9 @@ interface Props {
   computers: readonly Computer[];
   save: Change<SavedSettings, { patch: SettingsPatch; uid?: string; revision?: number }>;
   saveRules: Change<GuardrailsResult, { patch: SettingsPatch; rules: string[]; uid?: string; revision?: number }>;
-  /** Kept by the holder of `save` and `saveRules` (BotPane), so it lives as long as their outcomes; without it the drawer keeps its own. */
-  lastSave?: SettingsLastSave | null;
+  /** Kept by the holder of `save` and `saveRules` (BotPane: useSettingsLastSaves), so it lives as long as their outcomes, one
+   *  entry per Bot; without it the drawer keeps its own. */
+  lastSave?: SettingsLastSaves | null;
   onSaveStart?: (last: SettingsLastSave) => void;
 }
 
@@ -85,18 +98,19 @@ export function SettingsDrawer({ section, onSection, onClose, bot, models, compu
   // this drawer, so a refusal they still hold keeps its owner when the drawer opens again.
   const botId = `${bot.key}:${bot.uid}`;
   const [rev, reloaded] = useReloadCount(botId, section !== undefined);
-  const [ownLast, setOwnLast] = useState<SettingsLastSave | null>(null);
-  const held = onSaveStart ? (lastSave ?? null) : ownLast;
+  const [ownLast, setOwnLast] = useSettingsLastSaves();
+  // This Bot's own entry: a save started on another Bot since never hides what this Bot's saves still hold.
+  const held = (onSaveStart ? (lastSave ?? {}) : ownLast)[botId] ?? null;
   const started = onSaveStart ?? setOwnLast;
   // The form mounts when the drawer opens, so it always starts from what the Bot holds now.
   if (section === undefined) return null;
   return (
     <SettingsForm key={`${botId}:${rev}:${restore?.id ?? ''}`} section={section} onSection={onSection} onClose={onClose} bot={bot} models={models} computers={computers} save={save} saveRules={saveRules} restore={rev === 0 ? restore : null} onReload={() => { save.reset(); saveRules.reset(); reloaded(); }} title={t('settings.title', { name: bot.name })}
-      lastSave={held?.bot === botId ? held.hook : null} onSaveStart={(hook) => started({ bot: botId, hook })} />
+      lastSave={held?.hook ?? null} savedSection={held?.section} onSaveStart={(hook, from) => started({ bot: botId, hook, section: from })} />
   );
 }
 
-function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, onSaveStart }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; onSaveStart: (hook: LastSave) => void }) {
+function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection) => void }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   // A trip back seeds the text fields only for this same Bot (key and uid); its revision becomes the fence below.
@@ -135,7 +149,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const claudeSet = useClaudeSet(bot.key, helperReads && workersForm.acp);
   // The policy this form's edits are compared with: what the Bot held when the form opened, then what this form's own saves left (a second save before the Bot is read again).
   // Which section the last save came from: a refusal belongs to that one, not to whichever section is open when the shared outcome is shown.
-  const [savedFrom, setSavedFrom] = useState<SettingsSection | undefined>();
+  // Kept with the saves (SettingsLastSave.section), so a reopened form still knows which section a held outcome is from.
+  const [savedFrom, setSavedFrom] = useState<SettingsSection | undefined>(savedSection);
   const [workersBase, setWorkersBase] = useState<Workers>(bot.workers);
   // The revision the baseline stands at: the Bot's when the form opened or adopted a policy, or what this form's own last save answered. A read of the Bot at an older revision is never adopted (a delayed refresh).
   const [workersRev, setWorkersRev] = useState(bot.guardrailRevision);
@@ -181,19 +196,19 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const routingStop = routingEdited ? routingProblem(routingForm) : undefined;
   const agentsStop = agentsEdited && !anyAgent && agents.length === 0;
   const rulesList = linesOf(rules.split('\n'));
-  const dirty =
-    name !== bot.name ||
-    role !== bot.role ||
-    instructions !== bot.instructions ||
-    yolo !== bot.yolo ||
-    mcpHintsEdited ||
-    rulesList.join('\n') !== linesOf(bot.guardrails).join('\n') ||
-    check !== bot.guardrailCheck ||
-    anyComputer !== (bot.allowedComputers === null) ||
-    (!anyComputer && allowed.join(',') !== (bot.allowedComputers ?? []).join(',')) ||
-    voiceDirty(voiceForm, bot.speech.config) ||
-    workersDirty(workersForm, workersBase) ||
-    helpersDirty;
+  // Each section's edits: what that section's Save sends (submit). The drawer's close guard counts every section's (`dirty`);
+  // a section's Save is offered only for its own, so an edit elsewhere never makes an untouched section's Save send.
+  const editedIn: Record<'behaviour' | 'guardrails' | 'voice' | 'workers', boolean> = {
+    behaviour: name !== bot.name || role !== bot.role || instructions !== bot.instructions || yolo !== bot.yolo || mcpHintsEdited,
+    guardrails:
+      rulesList.join('\n') !== linesOf(bot.guardrails).join('\n') ||
+      check !== bot.guardrailCheck ||
+      anyComputer !== (bot.allowedComputers === null) ||
+      (!anyComputer && allowed.join(',') !== (bot.allowedComputers ?? []).join(',')),
+    voice: voiceDirty(voiceForm, bot.speech.config),
+    workers: workersDirty(workersForm, workersBase) || helpersDirty,
+  };
+  const dirty = editedIn.behaviour || editedIn.guardrails || editedIn.voice || editedIn.workers;
   // A returned draft (a trip to the AI page and back) stands at the revision it left at, even where its text matches the Bot now: until this form's own save
   // answers, or Reload, the fence keeps that revision and a newer Bot shows Changed elsewhere, so nothing done meanwhile is overwritten unseen.
   const [draftHeld, setDraftHeld] = useState(seed !== null);
@@ -236,6 +251,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     setDraftHeld(false);
   };
   const multi = active === 'behaviour' || active === 'workers' || active === 'guardrails' || active === 'voice';
+  const sectionDirty = multi && editedIn[active];
   const voiceBlocked = active === 'voice' && voiceProblem(voiceForm) !== undefined;
   // Behaviour sends the role and the instructions with every save: what the Bot's agent would refuse in them (too long, a
   // control or invisible character) is said at its field, and Save waits on it.
@@ -265,9 +281,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // Behaviour saves its fields; Guardrails saves the mode and computers, then the rules (two routes). A save whose PATCH went through but whose rules did not leaves the Bot at
   // the revision that PATCH answered, which the fence follows: the retry (the same PATCH again, then the rules) is based on it, so another writer's change since is a refusal.
   const submit = () => {
-    if (gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked) return;
+    if (gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked || !sectionDirty) return;
     setSavedFrom(active);
-    onSaveStart(active === 'guardrails' ? 'rules' : 'save');
+    onSaveStart(active === 'guardrails' ? 'rules' : 'save', active);
     if (active === 'behaviour')
       own(save.run({ patch: { name, role, instructions, yolo, ...(typeof bot.mcpHints === 'boolean' ? { mcp_hints: mcpHints } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
     else if (active === 'workers')
@@ -294,23 +310,27 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       );
   };
   const shown: Pick<Change<unknown, never>, 'outcome' | 'code' | 'readBack'> = active === 'guardrails' && saveRules.outcome !== 'idle' ? saveRules : save;
-  // The footer says the shown save's outcome, except a fence refusal (a band says it) and while a band stands; one that may have gone through always shows, with its check (C9).
+  // The footer says the shown save's outcome, except a fence refusal (a band says it) and while a band stands; one that may have gone through always shows, with its check.
   const shownOutcome = outcomeOf(shown);
   const shownRefused = shown === saveRules ? rulesRefusal !== undefined : saveRefusal !== undefined;
-  const footerOutcome = shownOutcome?.kind === 'pending' || !(stale || gone || shownRefused) ? shownOutcome : undefined;
+  // A settled outcome belongs to the section whose Save made it (savedFrom); one that may have gone through always shows.
+  const shownHere = shown === saveRules || savedFrom === active;
+  const footerOutcome = shownOutcome?.kind === 'pending' || (shownHere && !(stale || gone || shownRefused)) ? shownOutcome : undefined;
   // A Behaviour save the agent refused for its instructions (400 bad_request, details.field: a tag it does not take) names them.
   const behaviourRefusal = active === 'behaviour' && savedFrom === 'behaviour' && save.outcome === 'failed' && !saveRefusal && save.code === 'bad_request' && save.details?.field === 'instructions' ? t('behaviour.refusedInstructions') : undefined;
   // A refused voice save says which setting the agent did not take (from its code and details, never its text).
-  const refusalKey = active === 'voice' && save.outcome === 'failed' && !saveRefusal ? voiceRefusalKey(save.code, save.details) : undefined;
-  const voiceRefusal = active === 'voice' && save.outcome === 'failed' && !saveRefusal ? (refusalKey ? t(refusalKey as 'voice.refused.generic') : t('voice.refused.generic')) : undefined;
+  const refusalKey = active === 'voice' && savedFrom === 'voice' && save.outcome === 'failed' && !saveRefusal ? voiceRefusalKey(save.code, save.details) : undefined;
+  const voiceRefusal = active === 'voice' && savedFrom === 'voice' && save.outcome === 'failed' && !saveRefusal ? (refusalKey ? t(refusalKey as 'voice.refused.generic') : t('voice.refused.generic')) : undefined;
   // A refused Helpers save says which choice the agent did not take (from its code and details, never its text).
   const routingRefused = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal ? routingRefusal(save.code, save.details) : undefined;
   const workersRefusal = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal && !routingRefused ? t((workersRefusalKey(save.code, save.details) ?? 'workers.refused.generic') as 'workers.refused.generic') : undefined;
   const rulesState = active === 'guardrails' && saveRules.outcome === 'done' ? saveRules.data?.rules : undefined;
 
-  const botComputer = parseBotKey(bot.key)?.computerId;
+  const botAt = parseBotKey(bot.key);
+  const botComputer = botAt?.computerId;
   const modelNames = { free: providers.FREE_NAME, any: t('model.anyName') };
-  const mc = useBotChooser(botComputer, computers, models, model, modelNames);
+  // The Claude Code read (per realm) is the Model section's chooser's alone: not asked on the other sections.
+  const mc = useBotChooser(botComputer, computers, models, model, modelNames, active === 'model' ? (botAt?.realm ?? null) : null);
   // The helper and tier lists offer what the Bot's computer can run now (its catalogue and readiness, as the Model section
   // judges), never the unscoped models read: a model that needs a key is not offered; a held one stays.
   const helperHeld = [workersForm.hModel, routingForm.light.model, routingForm.heavy.model];
@@ -342,17 +362,24 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     const v = mc.judge(c, spec);
     if (!v.ok) return setWhy({ why: v.why, spec });
     setWhy(null);
+    const was = { model, choice };
     setChoice(c);
     if (spec === model) return;
     setModel(spec);
     setSavedAs(v.readiness);
     setSavedFrom('model');
-    onSaveStart('save');
+    onSaveStart('save', 'model');
     setModelSaved(false);
     own(
       save.run({ patch: { model: spec }, uid: fence.uid, revision: fence.revision }).then((r) => {
         setModelSaved(r.outcome === 'done');
         follow(r.data?.revision);
+        // A definite refusal, or nothing sent: the chooser shows the model the Bot still holds again, so picking the refused one
+        // sends it again. One that may have gone through (pending) keeps the pick: it is not known to have failed.
+        if (r.outcome === 'failed' || r.outcome === 'not_sent') {
+          setModel((m) => (m === spec ? was.model : m));
+          setChoice((x) => (x === c ? was.choice : x));
+        }
       }),
     );
   };
@@ -363,7 +390,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       onOpenChange={(o) => !o && onClose()}
       title={title}
       subtitle={t('settings.desc')}
-      dirty={multi && dirty}
+      dirty={dirty}
       sections={SETTINGS_SECTIONS.map((x) => ({ id: x, label: t(LABEL[x]) }))}
       groups={[
         { label: t('settings.group.bot'), ids: ['model', 'behaviour', 'voice'] },
@@ -375,7 +402,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       footer={
         multi ? (
           <FormFooter
-            dirty={dirty}
+            dirty={sectionDirty}
             submitDisabled={gone || computersBlocked || voiceBlocked || workersBlocked || behaviourBlocked}
             reason={behaviourBlocked ? t('behaviour.fix') : undefined}
             failedDetail={behaviourRefusal}
@@ -418,6 +445,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
               purpose="bot"
               fallback={mc.fallback}
               offer={{ endpoint: true }}
+              hasClaudePlan={mc.claudePlan}
               leave={leave}
               restore={seed ? (restore ?? null) : null}
               isDisabled={save.running || gone}
@@ -436,8 +464,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
                   variant="block"
                 />
               )}
-              {save.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('settings.maybe')} body={t('settings.maybeBody')} onCheck={() => save.readBack()} onDismiss={() => save.dismiss()} />}
-              {save.outcome === 'failed' && !saveRefusal && <OutcomeBanner kind="failed" title={t('settings.failed')} />}
+              {save.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('settings.maybe')} body={t('settings.maybeBody')} attempt={heldAttempt(save)} onCheck={() => save.readBack()} onDismiss={() => save.dismiss()} />}
+              {save.outcome === 'failed' && !saveRefusal && savedFrom === 'model' && <OutcomeBanner kind="failed" title={t('settings.failed')} />}
             </div>
             <Why question={t('model.whyQ')} faq={{ item: byId.models, label: t('model.more') }}>
               {t('model.whyA')}

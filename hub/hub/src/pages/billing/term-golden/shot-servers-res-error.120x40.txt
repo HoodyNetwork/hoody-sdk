@@ -11,8 +11,8 @@ On atlas ▾             │
  Programs              │  / Search reservations      ‹ Any ›  Pending    Fulfilled    Refunded                ↻ Refresh
  Schedules             │
  Scripts               │
- Logs                  │  ✗ Your reservations: This didn't load
- Tunnels               │  Try again
+ Logs                  │  ✗ Your reservations: The server had a problem. Try again in a moment.
+ Tunnels               │  Try again  ▸ Details
  Notes                 │
  AI                    │
  VMs                   │

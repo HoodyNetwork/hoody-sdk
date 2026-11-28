@@ -1,0 +1,10 @@
+{
+  "planCard.more_zero": "أظهر كل التفاصيل ({{count}})",
+  "planCard.more_one": "أظهر تفصيلا واحدا",
+  "planCard.more_two": "أظهر كلا التفصيلين",
+  "planCard.more_few": "أظهر كل التفاصيل ({{count}})",
+  "planCard.more_many": "أظهر كل التفاصيل ({{count}})",
+  "planCard.more_other": "أظهر كل التفاصيل ({{count}})",
+  "planCard.fullSuffix": "، ممتلئة",
+  "planCard.was": "السعر المعتاد"
+}

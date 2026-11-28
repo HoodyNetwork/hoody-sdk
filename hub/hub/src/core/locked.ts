@@ -1,4 +1,4 @@
-// locked.ts: useLockedChange(run, reads), the C9 lock for a change a page sends through its own call.
+// locked.ts: useLockedChange(run, reads), the unknown-outcome lock for a change a page sends through its own call.
 //
 // Contract, in plain words:
 //   - run(vars, idem, ctx) is the page's own send (normally api(route, {..., idem, ctx})); the hook calls it with
@@ -20,9 +20,9 @@
 //     id holds on another computer). No match (unknown, or freed already) frees nothing and answers false.
 //   - held() lists, read now, the changes dismiss() would free (this id's own and one that records no sender, in the
 //     current scope), each as {identity, hold}: a warning snapshots them when it arms, and its Dismiss frees exactly
-//     those with dismissOne(identity, { hold }), never a hold that came after. It changes nothing. That pairing needs
-//     a lockKey: without one the lock records no identity, each row's identity is undefined and dismissOne frees
-//     nothing for it (answers false), so such a warning frees with dismiss().
+//     those with dismissOne(identity, { hold }), never a hold that came after. It changes nothing. A lock that records
+//     no identity (no lockKey, or a previous build's) is paired by its hold token alone: dismissOne(undefined, { hold })
+//     frees the identity-less lock holding exactly that send; without a hold, no identity never matches.
 //   - `id` names the change: its lock and key live in changes.ts (module level), so they survive this hook's
 //     unmount and remount and a realm switch; only an account change or a sign-out drops them. A change to
 //     realm-owned data passes {realm: true}: its lock is filed under the realm it is sent in (another realm's
@@ -43,7 +43,7 @@ import type { QueryKey } from '@tanstack/react-query';
 import { outcomeOf, type HubError, type Outcome } from './api';
 import { newKey } from './kit';
 import { alive, capture, type Ctx, type Target } from './ctx';
-import { changeContext, changeOwner, discard as discardLock, frozenCopy, guarded, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, release, type HeldFrom } from './changes';
+import { busyOf, changeContext, changeOwner, discard as discardLock, frozenCopy, guarded, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, release, type HeldFrom } from './changes';
 import { answersFor, changeRealm, changeScope, freeByVerdict, isCoreRead, proveByVerdict, LOCKKEY_THREW, readBackHold, readBackProof, readBackStates, refreshFresh, stableJson, subscribeScope, varsDigest, type CoreReadFresh, type FreshRead, type ReadBackProof, type ReadVerdict, type RefreshState } from './query';
 import { routeOf, type Route } from './routes';
 import { traceIdOf } from './trace-id';
@@ -65,6 +65,10 @@ export interface LockedResult<R> {
   readonly retryAfter?: number;
   /** The idempotency key the send used: a pending change's receipt is read with it. */
   readonly idem?: string;
+  /** A pending answer: the token of the hold this very send left (as guarded stamped it), so a page binds what it shows
+   *  to that hold and never to whichever hold has the same key by then. Absent on a refusal (READ_BACK_FIRST...), which
+   *  left no hold of its own. */
+  readonly hold?: string;
   /** A definite refusal's details (the agent's error details, e.g. a gate decided elsewhere: request_id,
    *  decision), as a deep-frozen plain copy; only for outcome 'failed' and only when they are an object. */
   readonly details?: Readonly<Record<string, unknown>>;
@@ -76,6 +80,9 @@ export interface LockedResult<R> {
    *  went out. Only with outcome 'not_sent' and no code, and only for a hook that set `quietCancel`; nothing is held.
    *  Say nothing: the form stays as it was. */
   readonly cancelled?: true;
+  /** On 'pending' only: the read-back core starts right after that answer (readBack()), true when it proved this id's
+   *  held changes. A page that must say something on a proof it did not ask for (a lost one-time secret) waits on it. */
+  readonly proved?: Promise<boolean>;
 }
 
 export interface LockedChange<V, R> {
@@ -106,10 +113,14 @@ export interface LockedChange<V, R> {
    *  {identity, hold}: `identity` is the recorded identity (LockedOptions.identity, else the lockKey value; a deep-frozen
    *  copy; undefined without a lockKey) and `hold` that very send's token. Read when a warning arms, then passed back to
    *  dismissOne(identity, { hold }) so a Dismiss frees what it showed and nothing sent later. Reads only; not a
-   *  subscription (re-read it on a render). The dismissOne pairing needs a lockKey: without one the lock records no
-   *  identity, each row's identity is undefined and dismissOne frees nothing for it, so such a warning frees with
-   *  dismiss(). */
+   *  subscription (re-read it on a render). A row whose identity is undefined (a lock with no recorded identity) is
+   *  freed by its hold token alone: dismissOne(undefined, { hold }). */
   held(): ReadonlyArray<{ readonly identity: unknown; readonly hold: string }>;
+  /** The sends of this lock that are out now in the current scope (here, or live in another tab), each by its recorded
+   *  identity (a deep-frozen copy; undefined when the send records none: a hook without a lockKey, or a record whose
+   *  identity is not known). Read now, nothing changed, not a subscription. For a page that shows parts of one change id
+   *  apart by identity: `state` says running for any of them. */
+  sending(): ReadonlyArray<{ readonly identity: unknown }>;
   /** The page proved its own change was NOT applied (e.g. its receipt says so): drops this id's changes in the
    *  current scope, lock and key (the next run is a new request with a new key). Never another page's. */
   discard(): void;
@@ -302,16 +313,24 @@ export function useLockedChange<V, R>(
     return Object.freeze(out);
   }, [scope, base, sender]);
 
+  const sending = useCallback((): ReadonlyArray<{ readonly identity: unknown }> => {
+    const sc = scope();
+    return Object.freeze(busyOf(base).filter((c) => c.scope === sc).map((c) => Object.freeze({ identity: c.identity })));
+  }, [scope, base]);
+
   const dismissOne = useCallback(async (identity: unknown, only?: { readonly hold?: string; readonly transition?: { own: boolean } }): Promise<boolean> => {
     const sc = scope();
     // Compared as stable JSON (key order free). No identity (no text) never matches, on either side.
     const want = stableJson(identity);
-    if (!want) return false;
+    // A lock that records no identity is found by the token of the send that was shown, and only so.
+    const byHold = identity === undefined && only?.hold !== undefined;
+    if (!want && !byHold) return false;
     for (const c of pendingOf(base)) {
       if (c.scope !== sc || !(c.by === sender || c.by === undefined)) continue;
-      if (stableJson(identityOfLock(sc, c.digest)) !== want) continue;
+      if (byHold ? identityOfLock(sc, c.digest) !== undefined : stableJson(identityOfLock(sc, c.digest)) !== want) continue;
       // Read in the same synchronous step that asks for its free (judged again in its store-lock turn).
       const now = holdOfLock(sc, c.digest);
+      if (byHold && now !== only?.hold) continue;
       if (now === undefined || (only?.hold !== undefined && now !== only.hold)) return false;
       return release(sc, c.digest, now, { warned: true, by: sender, nobodys: true, ...(only?.transition ? { transition: only.transition } : {}) });
     }
@@ -403,14 +422,18 @@ export function useLockedChange<V, R>(
       // lock is free; the page is told nothing was sent and that the person cancelled.
       out = { outcome: 'not_sent', cancelled: true };
     } else {
-      if (res.outcome === 'pending') void readBack();
+      // The read-back of exactly this send (its hold): true only when that read proved it applied. A dismissal of the
+      // hold while the read is out, a not_applied verdict, or no hold recorded (another account shown by now) is false,
+      // never "nothing pending here". The lock's other held sends are read back by the next read-back.
+      const proved = res.outcome === 'pending' ? (hold !== undefined ? readBack({ hold }) : Promise.resolve(false)) : undefined;
       const { code, status, details, heldFrom, traceId, route, retryAfter } = res as { code?: string; status?: number; details?: Readonly<Record<string, unknown>>; heldFrom?: HeldFrom | null; traceId?: string; route?: string; retryAfter?: number };
-      out = { outcome: res.outcome, ...(code ? { code } : {}), ...(status !== undefined ? { status } : {}), ...(res.outcome === 'failed' && retryAfter !== undefined ? { retryAfter } : {}), ...(res.outcome === 'pending' && idem ? { idem } : {}), ...(res.outcome === 'failed' && details ? { details } : {}), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}) };
+      out = { outcome: res.outcome, ...(code ? { code } : {}), ...(status !== undefined ? { status } : {}), ...(res.outcome === 'failed' && retryAfter !== undefined ? { retryAfter } : {}), ...(res.outcome === 'pending' && idem ? { idem } : {}), ...(hold !== undefined ? { hold } : {}), ...(res.outcome === 'failed' && details ? { details } : {}), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}), ...(proved ? { proved } : {}) };
     }
-    setLast(secretRef.current ? withoutData(out) : out);
+    const { proved: _proved, ...kept } = out;
+    setLast(secretRef.current ? withoutData(kept) : kept);
     return out;
   }, [readBack, scope, base, realm, route, sentIn, sender, page]);
 
   const state: LockState = running ? 'running' : pending ? 'pending' : 'free';
-  return { run: go, readBack, dismiss, dismissOne, held, discard, state, heldBy, last };
+  return { run: go, readBack, dismiss, dismissOne, held, sending, discard, state, heldBy, last };
 }

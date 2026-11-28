@@ -5,7 +5,7 @@
  ┏━━━━━━━━┌──────────────────────────────────────────────────────────┐━━━━━━━┓█
  ┃ Invite │ Join the referral program?                         Esc × │       ┃█
  ┃ Invite │ ──────────────────────────────────────────────────────── │ervers ┃█
- ┃ by card│ You earn a share of what the people you invite pay for   │       ┃█
+ ┃ by card│ You earn a share of what the people you invite pay for   │       ┃▀
  ┃ ✓ You e│ servers, as Referral credit.                             │       ┃
  ┃ ✓ 10% a│                                                          │       ┃
  ┃ ✓ Credi│ See how credit works                                     │       ┃

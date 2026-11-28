@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "Tümünü kopyala",
+  "copy.value": "Kopyala: {{label}}",
+  "code.copyLine": "Kopyala: {{caption}}",
+  "code.copyLinePlain": "Bu satırı kopyala",
+  "code.placeholderReason": "Önce eksik kısmı doldurun",
+  "code.placeholder": "Eksik: {{name}}",
+  "code.region": "Kod",
+  "tag.remove": "Kaldır: {{label}}"
+}

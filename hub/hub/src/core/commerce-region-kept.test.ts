@@ -1,4 +1,4 @@
-// Vitest: a chosen location against the money rules, with the two cases a reader found a gap in turned into the rule:
+// Vitest: a chosen location against the money rules, with two rules:
 // a kept request answered "no room" on its resend is released (the API looks for a host only after its replay check
 // found nothing under the key), and an attempt that adopted a kept request reads its price for the KEPT location.
 // Plus the top-up continuation's location.
@@ -26,14 +26,14 @@ function buyShop(onPost: (c: Call, n: number) => Reply | Promise<Reply>) {
   let n = 0;
   return shop({ fetch: (c) => {
     const p = path(c);
-    if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ charge_cents: 900, price_cents_per_month: 900, available: true, region: null }) };
+    if (p.startsWith('/subserver-subscriptions/quote')) return { status: 200, body: envelope({ action: 'purchase', charge_cents: 900, price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, savings_cents: 0, effective_cents_per_month: 900, available: true, region: null }) };
     if (p === '/users/auth/me') return { status: 200, body: envelope({ id: uidOf(c) }) };
     if (c.method === 'POST') return onPost(c, ++n);
     return { status: 404, body: {} };
   } });
 }
 
-describe('rd: blank and odd codes are never sent', () => {
+describe('blank and odd codes are never sent', () => {
   it('whitespace-only, tab, NBSP, newline-padded: Automatic', async () => {
     for (const bad of [' ', '   ', '\t', ' ', 'de-fra\n', '\nde-fra', 'De-fra', null, undefined, {} as unknown as string, ['de-fra'] as unknown as string]) {
       resetCommerce(); calls.length = 0;

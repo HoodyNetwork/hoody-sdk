@@ -10,7 +10,9 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode, createContext, useContext } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStrings } from '@kit';
+import { commerce } from '@core';
 import { queryClient } from '@core/query';
+import { heldLocks } from '@core/test/commerce-env';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import { useFunds } from './parts/Funds';
 import strings from './strings.en.json';
@@ -83,6 +85,43 @@ describe('Add funds on a live page', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url).toContain('/wallet/payments/card/checkout');
     expect(post?.body).toMatchObject({ amount: '20.00' });
+  });
+
+  it('the payment lock not granted before its deadline: no payment request leaves, the form says nothing was sent', async () => {
+    boot();
+    queryClient.clear();
+    onFetch((c) =>
+      c.method === 'GET'
+        ? { status: 200, body: { data: { card: { enabled: true, min_usd: 5, max_usd: 1000 }, crypto: { enabled: true, min_usd: 5, max_usd: 1000 } } } }
+        : { status: 201, body: { data: { intent: {}, checkout_url: 'https://checkout.stripe.com/c/pay/cs_test_lock' } } },
+    );
+    // Another drawer or tab holds the pending lock past the admission's deadline (bounds.read).
+    const locks = heldLocks();
+    locks.hold();
+    const was = commerce.bounds.read;
+    commerce.bounds.read = 50;
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <Form />
+        </QueryClientProvider>,
+      );
+      await act(flush);
+      const go = await screen.findByRole('button', { name: strings['top.go'] });
+      await waitFor(() => expect(go).toBeEnabled());
+      await userEvent.click(go);
+      await screen.findByText(strings.notSent, {}, { timeout: 5000 });
+      expect(document.body.textContent).not.toContain(strings['top.unknownTitle']);
+      expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+      expect(leave).not.toHaveBeenCalled();
+      // Released later, the lock lets nothing out by itself: the attempt that gave up stays given up.
+      locks.release();
+      await act(flush);
+      expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+    } finally {
+      commerce.bounds.read = was;
+      locks.release();
+    }
   });
 
   it('a refusal for good shows the failed banner with Details: the status, never the response body or an unlisted code', async () => {

@@ -1,4 +1,4 @@
-// Vitest on the Test tab: an answer that came with an unknown outcome (a 5xx held pending) is labelled as unknown, never "Failed" (C9);
+// Vitest on the Test tab: an answer that came with an unknown outcome (a 5xx held pending) is labelled as unknown, never "Failed";
 // a definite 4xx answer is still "Failed", and a good one "Passed".
 import { CoreQueryProvider, queryClient } from '@core';
 import { act, fireEvent, render, screen } from '@testing-library/react';

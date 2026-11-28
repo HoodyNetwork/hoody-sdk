@@ -152,8 +152,10 @@ export default defineFixtures({
     'check-slow': { ...base, check: { outcome: 'done' as const, delayMs: 600000 } },
     // The details' Board row: htop has a place on the Board; JupyterLab's terminal is one the Board can't show.
     board: { ...base, board: { data: { b2c3d4: { to: '/board?add=terminal&session=15004' }, a1b2c3: { refused: { kind: 'terminal' as const, session: 15003 } } } } },
-    // A JupyterLab copy whose Open is not read back: a second Open shows the held note and starts nothing.
-    held: { ...base, opened: { data: opened.map((o) => (o.key === 'a1b2c3' ? { ...o, state: 'unknown' as const, code: 'start_unconfirmed' } : o)) } },
+    // A JupyterLab copy whose Open is not read back: a second Open shows the held note and starts nothing. Not named
+    // 'held': a fixture boot puts every page's state of the asked name first (app/fixtures.ts loadCoreRules), and
+    // Home's 'held' (the free server on hold) answers an empty computer list, so the page had no computer to open.
+    'open-held': { ...base, opened: { data: opened.map((o) => (o.key === 'a1b2c3' ? { ...o, state: 'unknown' as const, code: 'start_unconfirmed' } : o)) } },
     // A source-warming launch and one a newer Open replaced ("Replaced", never "Cancelled").
     warming: {
       ...base,

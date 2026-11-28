@@ -1,6 +1,6 @@
 // The Checkout drawer's state machine, pure. One drawer serves five purchases: buy a plan, pay an unpaid server,
 // upgrade in place, rent a stock server, reserve an offer. The IO (quotes, the send, the read-back) is hub-core's
-// commerce module; this reducer only decides what the drawer shows, so C9 holds in one place:
+// commerce module; this reducer only decides what the drawer shows, so unknown-outcome holds in one place:
 //
 //   - `posting` and `reconciling` lock the drawer (x, Esc and the scrim do nothing): the only drawer that locks.
 //   - A send that came back unknown is `unknown`: "it may already have gone through". Check again (`checkAgain`)
@@ -23,6 +23,10 @@ export interface QuoteLine {
   vars?: Vars;
   cents: number | null;
   strong?: boolean;
+  /** `ok`: an amount taken off (a saving): drawn with a minus sign in the positive colour. */
+  tone?: 'ok';
+  /** A short line under the row (the offer a saving comes from: "2 months free"). */
+  note?: Word;
 }
 
 export interface CheckoutQuote {
@@ -68,9 +72,22 @@ export interface CheckoutFailure {
   ref: string | null;
   /** The rejection's allow-listed facts, when the answer carried them: the failed outcome's Details. */
   info?: ErrorInfo;
+  /** An upgrade refusal's one way on (upgradeWords): 'pay' the ended period first (Pay now, never Try again);
+   *  'reread' when only a fresh read of the subscription can say what is true (the page reads it again, no Try again). */
+  action?: 'pay' | 'reread';
 }
 
-/** A failed checkout whose rejection facts say the purchase may have gone through (C9: the kit shows the banner pending
+/** The failed view's one way on: 'again' (a fresh review) only after a definite failure that a retry can change; 'pay'
+ *  when the refusal of an upgrade names its ended period and Pay now can open (`canPay`); none beside a banner that says it
+ *  may have gone through (a new purchase could charge twice) or when only a fresh read can say what is true. */
+export function failedNext(state: Pick<CheckoutState, 'phase' | 'failure'>, canPay: boolean): 'again' | 'pay' | null {
+  if (state.phase !== 'failed' || failedMayHaveGone(state)) return null;
+  if (state.failure?.action === 'pay') return canPay ? 'pay' : null;
+  if (state.failure?.action === 'reread') return null;
+  return 'again';
+}
+
+/** A failed checkout whose rejection facts say the purchase may have gone through (the kit shows the banner pending
  *  on the same test). Nothing that starts a fresh purchase is offered beside it. */
 export function failedMayHaveGone(state: Pick<CheckoutState, 'phase' | 'failure'>): boolean {
   return state.phase === 'failed' && state.failure?.info?.outcome === 'pending';
@@ -138,7 +155,7 @@ export type CheckoutEvent =
       fresh?: Partial<Pick<CheckoutQuote, 'balanceCents'>>;
     }
   | { type: 'notSent'; word: Word }
-  | { type: 'failed'; word: Word; ref: string | null; info?: ErrorInfo }
+  | { type: 'failed'; word: Word; ref: string | null; info?: ErrorInfo; action?: CheckoutFailure['action'] }
   | { type: 'checkStarted' }
   | { type: 'checkFound'; kind: 'done' | 'already'; result: CheckoutResult }
   | { type: 'reconciling' }
@@ -358,7 +375,7 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
       return {
         ...s,
         phase: 'failed',
-        failure: { word: e.word, ref: e.ref, ...(e.info ? { info: e.info } : {}) },
+        failure: { word: e.word, ref: e.ref, ...(e.info ? { info: e.info } : {}), ...(e.action ? { action: e.action } : {}) },
         keyKept: false,
       };
     case 'checkStarted':

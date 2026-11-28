@@ -1,0 +1,8 @@
+{
+  "chipTitle": "Modo de aprobación",
+  "chipDesc": "El indicador del cuadro de redacción muestra el modo que devuelve la consulta de aprobaciones, con un indicador por estado. Su menú ofrece los tres estados del agente. Son datos de ejemplo. No se envía nada a ningún sitio.",
+  "liveTitle": "Ejemplo interactivo del modo de aprobación",
+  "liveDesc": "Elige un estado del menú: el ejemplo responde de inmediato con una consulta que muestra el cambio. Permitir todo abre primero una confirmación de riesgo que indica la computadora y el alcance del cambio. El chat que la abrió controla esa confirmación.",
+  "openConfirm": "Mostrar confirmación",
+  "computer": "atlas"
+}

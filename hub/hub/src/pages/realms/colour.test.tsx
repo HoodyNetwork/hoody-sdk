@@ -17,7 +17,8 @@ describe('New realm: the computer colour', () => {
   beforeEach(() => resetRealmsWorld());
 
   it('rowsOf keeps a string colour as given, and none when it is missing or not a string', () => {
-    const rows = rowsOf([{ id: id(1), name: 'atlas', color: '#3b82f6' }, { id: id(2), name: 'cedar', color: 'red;x:url()' }, { id: id(3), name: 'dune' }, { id: id(4), name: 'ember', color: 7 }]);
+    // Each row carries its (empty) realm list: a row without one is left out (logic realmSetOf).
+    const rows = rowsOf([{ id: id(1), name: 'atlas', color: '#3b82f6' }, { id: id(2), name: 'cedar', color: 'red;x:url()' }, { id: id(3), name: 'dune' }, { id: id(4), name: 'ember', color: 7 }].map((r) => ({ ...r, realm_ids: [] })));
     const of = (n: string) => rows.find((r) => r.name === n);
     expect(of('atlas')?.color).toBe('#3b82f6');
     expect(of('cedar')?.color).toBe('red;x:url()');

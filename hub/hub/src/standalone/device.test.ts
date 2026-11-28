@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { startDeviceSignIn, type DeviceDeps, type DeviceState } from './device';
 
-const ORIGIN = 'https://hoody.test';
+const ORIGIN = 'https://cloud.test';
 const CODE = 'c'.repeat(64);
 type Reply = { status: number; body?: unknown } | 'network';
 
@@ -80,6 +80,36 @@ describe('startDeviceSignIn', () => {
     await h.run.done;
     expect(h.states.some((s) => s.kind === 'failed')).toBe(false);
     expect(h.stored).toEqual([]);
+  });
+
+  it('a 200 that arrives after stop() stores nothing and reports nothing', async () => {
+    // The person cancels (or another way replaces this run) while the poll that brings the pair is out: the late pair
+    // is never written, so it cannot install a session the person left.
+    const stored: Array<Record<string, unknown>> = [];
+    const states: DeviceState[] = [];
+    let clock = 1_000_000;
+    const replies = [started, tokens];
+    let stopNow: (() => void) | null = null;
+    const deps: DeviceDeps = {
+      fetch: (async (url: string) => {
+        const r = replies.shift() ?? tokens;
+        if (url.endsWith('/device/token')) stopNow?.();
+        return new Response(JSON.stringify(r.body ?? {}), { status: r.status });
+      }) as typeof fetch,
+      now: () => clock,
+      sleep: async (ms) => { clock += ms; },
+      random: (n) => new Uint8Array(n).fill(7),
+      sha256: async () => new Uint8Array(32).fill(9).buffer,
+      store: (d) => { stored.push(d); return true; },
+      origin: () => ORIGIN,
+      framed: () => false,
+      dropOwn: () => {},
+    };
+    const run = startDeviceSignIn((st) => states.push(st), deps);
+    stopNow = () => { run.stop(); };
+    await run.done;
+    expect(stored).toEqual([]);
+    expect(states.some((st) => st.kind === 'signed-in')).toBe(false);
   });
 
   it('a 200 is stored only while this page still talks to the Hoody the flow started on', async () => {

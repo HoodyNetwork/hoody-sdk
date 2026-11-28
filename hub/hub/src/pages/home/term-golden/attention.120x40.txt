@@ -2,7 +2,7 @@
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
  Computers             │  ■ Personal · ✓ atlas (Running) · SG n12
  Files                 │
- Bots                1 │  ember needs a look. 1 Bot is waiting for you                                                █
+ Bots                1 │  ember needs a look. 1 Bot is waiting for you.                                               █
  Board                 │                                                                                              █
  Demo                  │                                                                                              █
  Vault                 │    ! Needs you    ember needs a look in Personal                                     [Open]  █
@@ -20,15 +20,14 @@ On atlas ▾             │                                                    
 Account                │  │ Your computer                                                                 View all › │█
  Plans & Billing       │  │ atlas ● Running SG n12                                                                   │█
  Referrals             │  │                                                                                          │█
- Keys and tokens       │  │ Agent ⇗     ⧉ copy [QR] [Put Agent on Board]                                             │█
- API                   │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                          │
- Notifications      26 │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                           │
- Account               │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                             │
-                       │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                           │
- + Rent servers        │  │                                                                                          │
- Guide                 │  │ Programs: 0 running ! 1 needs a look                                       All computers │
- Support               │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
+ Keys and tokens       │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                          │█
+ API                   │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                           │
+ Notifications      26 │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                             │
+ Account               │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                           │
+                       │  │                                                                                          │
+ + Rent servers        │  │ Programs: 0 running ! 2 need a look                                        All computers │
+ Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Support               │
                        │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
                        │  │ Start something                            │ │ Bots                           View all › │
                        │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
@@ -37,4 +36,5 @@ Account                │  │ Your computer                                   
                        │  │ on your computers     and displays side by │ │ ! Ledger · cinder                ! Paused │
                        │  │                       side                 │ │ · Scout · cinder                   · Idle │
                        │  │                                            │ │                                           │
+                       │  │ New script            New schedule         │ │                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

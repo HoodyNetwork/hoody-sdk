@@ -5,36 +5,36 @@
  Bots                  │  ▸ Plans    Bare metal    Wallet & usage
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  Plans                                                                                       █
-                       │  Each plan is a server of your own. Its computers share its cores, memory and disk. You can  █
-On this computer       │  take the same plan more than once.                                                          █
- Programs              │                                                                                              █
- Schedules             │  ┌───────────────────────────────────────────┐  Loading…                                     █
- Scripts               │  │ Free                          ✓ Your plan │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 █
- Logs                  │  │ $0 / month                                │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                    █
- Tunnels               │  │ Computers                               3 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                      █
- Notes                 │  │ Hardware                  Shared hardware │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- AI                    │  │ AI allowance                      Free 1× │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Vault                 │  ▸ Buy a new server    Upgrade a server                                                      █
+                       │                                                                                              █
+On this computer       │  ┌───────────────────────────────────────────┐  Loading…                                     █
+ Programs              │  │ Free                          ✓ Your plan │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 █
+ Schedules             │  │ $0 / month                                │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                    █
+ Scripts               │  │ Included with your account                │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                      █
+ Logs                  │  │ Free server details                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁              █
+ Tunnels               │  │ Computers                               3 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁             █
+ Notes                 │  │ Hardware                  Shared hardware │
+ AI                    │  │ Free AI                           Free 1× │
  VMs                   │  │                                   █       │
                        │  │ Locations                                 │
 Account                │  │ No choice of location                     │
-▌Plans & Billing       │  │ Your free server stays as it is when you  │
- Referrals             │  │ buy a plan.                               │
- Keys and tokens       │  │ Free server details                       │
- API                   │  └───────────────────────────────────────────┘
- Notifications       2 │
- Account               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                       │  ┃ Bare metal                                                                               ┃
- + Rent servers        │  ┃ A whole machine for you alone                                                            ┃
- Guide                 │  ┃ From $30 a month                                                                         ┃
- Support               │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
-                       │  ┃ Cores                                  4–32   Memory                        32 GB–512 GB ┃
-                       │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
-                       │  ┃                                                                                          ┃
-                       │  ┃  Browse machines →                                                                       ┃
+▌Plans & Billing       │  └───────────────────────────────────────────┘
+ Referrals             │
+ Keys and tokens       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ API                   │  ┃ Bare metal                                                                               ┃
+ Notifications       2 │  ┃ A whole machine for you alone                                                            ┃
+ Account               │  ┃ From $30 a month                                                                         ┃
+                       │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
+ + Rent servers        │  ┃ Cores                                  4–32   Memory                        32 GB–512 GB ┃
+ Guide                 │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
+ Support               │  ┃                                                                                          ┃
+                       │  ┃ [Browse machines →]                                                                      ┃
                        │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                        │
                        │
                        │  Compare plans
                        │
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

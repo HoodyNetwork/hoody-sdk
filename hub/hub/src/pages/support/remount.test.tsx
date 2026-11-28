@@ -4,7 +4,7 @@
 // before the answer or after it. A created ticket opens from a drawer that was open while the send was out, never from
 // one opened after it. Another account's or realm's answer is never shown.
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
-import { heldAttempts, holdAttempt, resetAttempts } from '@core/attempts';
+import { attemptFor, heldAttempts, holdAttempt, resetAttempts } from '@core/attempts';
 import { resetChanges } from '@core/changes';
 import { ATTEMPT_PREFIX, readChanges, readChangesState, setChangeStoreAdapter, writeChanges } from '@core/change-store';
 import { bump } from '@core/ctx';
@@ -258,7 +258,7 @@ describe('a new ticket created after its drawer was left', () => {
     await new Promise((res) => setTimeout(res, 7000)); // reason: past the fixture's 6 s lost answer, which no page shows
     const [h] = heldAttempts(CREATE_LOCK);
     expect(h).toBeDefined();
-    act(() => void expect(stopTracking(h!)).toBe(true));
+    await act(async () => void expect(await stopTracking(h!)).toBe(true));
     expect(heldAttempts(CREATE_LOCK)).toHaveLength(0);
     await go(r, '/support?new=1');
     const subject = await screen.findByRole('textbox', { name: strings['new.subject'] }, SLOW);
@@ -274,7 +274,10 @@ describe('a new ticket created after its drawer was left', () => {
     const r = await createThenLeave('sendSlow');
     const [h] = heldAttempts(CREATE_LOCK);
     expect(h).toBeDefined();
-    act(() => void expect(stopTracking(h!)).toBe(true));
+    // The page's Stop tracking refuses while this send is out (core frees no hold with a request of it out): the hold
+    // is dropped under it the way core's forced removal does (a storage reset, another tab's older build).
+    expect(await stopTracking(h!)).toBe(false);
+    act(() => void expect(attemptFor(h!.id, BY_CREATE)!.dismiss(true)).toBe(true));
     putPrefill({ category: 'billing', subject: 'Second', body: BODY });
     await go(r, '/support?new=1');
     await screen.findByRole('textbox', { name: strings['new.subject'] }, SLOW);

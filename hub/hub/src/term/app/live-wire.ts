@@ -68,8 +68,9 @@ export const termTokensRoute = defineRoute<unknown>({ method: 'GET', path: '/aut
 export const termTokenRevokeRoute = defineRoute<unknown>({ method: 'DELETE', path: '/auth/tokens/:id', scope: 'base', baseOnly: true });
 /** The alias map read back by the recovery of an alias write (live-direct.ts): this one key, global, and its answer is
  *  emptied before anyone holds it (the read only proves that the API answered). A route of its own, so the policy can
- *  let it through without the secret screen (row 7) while every other vault read still needs that screen. */
-export const termAliasReadBackRoute = defineRoute<unknown>({ method: 'GET', path: '/vault/keys/hoody.realm-aliases', scope: 'base', secret: true });
+ *  let it through without the secret screen (row 7) while every other vault read still needs that screen. It asks
+ *  with if_missing=empty, as the Hub's own read of the map does: no map stored is then a 200 answer, not a 404. */
+export const termAliasReadBackRoute = defineRoute<unknown>({ method: 'GET', path: '/vault/keys/hoody.realm-aliases', scope: 'base', query: ['if_missing'], secret: true });
 
 /** How many list pages the boot-token cleanup reads (100 rows each); past it the list is partial: rejected. */
 /** How long after a read that got no answer the recovery tries again. */
@@ -411,8 +412,9 @@ export function liveWire(client: HoodyClient, session: TermSession, fence: Fence
         return v;
       } catch (e) {
         // Refused before anything went out: nothing to read back. Once an attempt reached the wire only an answered
-        // refusal is definite; a later policy refusal, a lost answer or a 5xx is unknown.
-        const answered = isObj(e) && typeof e.status === 'number' && e.status >= 400 && e.status < 500 && e.notSent !== true;
+        // refusal is definite; a later policy refusal, a lost answer or a 5xx is unknown. A refusal that says it was
+        // not applied (notApplied: a 401 whose renewal got no answer, cli-http.ts renewalUnavailable) is answered too.
+        const answered = isObj(e) && ((typeof e.status === 'number' && e.status >= 400 && e.status < 500 && e.notSent !== true) || e.notApplied === true);
         settleDirectChange(held.hold, b.wired && !(answered && outcomeOf(e, true) !== 'pending') ? 'unknown' : 'definite', timers.now());
         throw e;
       } finally { binds.delete(key); }
@@ -466,7 +468,7 @@ export function liveWire(client: HoodyClient, session: TermSession, fence: Fence
     if (!isObj(a) || !Array.isArray(rows) || a.truncated !== undefined && a.truncated !== false) throw new Error('the token list is not whole');
     const out: ListedToken[] = [];
     for (const r of rows) {
-      // The API's alias is always a string (AuthToken.alias allowNull false): a row with anything else cannot be
+      // The API's alias is always a string: a row with anything else cannot be
       // classified, so the list proves nothing and the mint record stays (never read as "no such name").
       if (!isObj(r) || typeof r.id !== 'string' || !r.id || typeof r.alias !== 'string') throw new Error('the token list is not whole');
       out.push({ id: r.id, alias: r.alias });
@@ -474,9 +476,10 @@ export function liveWire(client: HoodyClient, session: TermSession, fence: Fence
     return out;
   };
   const recoveryDeps: DirectRecoveryDeps = {
-    // Only an API answer resolves: the map, or the API's own "no such key" (404). A 5xx or a lost answer proves nothing.
+    // Only an API answer resolves: the map, or the API's own "no such key" (the empty answer; a 404 from an API
+    // without the parameter). A 5xx or a lost answer proves nothing.
     // (live-direct.ts frees on it only when the read started after the PUT could no longer land.)
-    readAliases: () => api(termAliasReadBackRoute, { scrub: (a) => { if (isObj(a)) for (const k of Object.keys(a)) delete a[k]; } }).then(() => null, (e: unknown) => { if (answeredGone(e)) return null; throw e; }),
+    readAliases: () => api(termAliasReadBackRoute, { query: { if_missing: 'empty' }, scrub: (a) => { if (isObj(a)) for (const k of Object.keys(a)) delete a[k]; } }).then(() => null, (e: unknown) => { if (answeredGone(e)) return null; throw e; }),
     // Only a status that shows the agent signed in (to this account, or to another one) settles a held sign-in.
     // Signed out, no identity yet, or a body agentLoginOf cannot read may be that sign-in still under way: kept.
     agentStatus: async (project, computer) => {

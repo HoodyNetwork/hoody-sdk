@@ -16,8 +16,15 @@ vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), s
 const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
 /** What the computer answers for each op id. */
 const answers: Record<string, { state: string; code?: string }> = {};
+/** A body the computer answers as is for an op (a truncated or wrong one). */
+const raw = new Map<string, unknown>();
 const reply = (c: { url: string; method: string; body: { opId?: string } | null }): Reply => {
-  if (c.url.includes('/ops/settle')) return { status: 200, body: { opId: c.body?.opId, ...(answers[c.body?.opId ?? ''] ?? { state: 'forgotten' }) } };
+  if (c.url.includes('/ops/settle')) {
+    // hoody-exec's answer: the op asked, its state and, for a state that frees, the time (committed: its revision too).
+    if (raw.has(c.body?.opId ?? '')) return { status: 200, body: raw.get(c.body?.opId ?? '') };
+    const a = answers[c.body?.opId ?? ''] ?? { state: 'forgotten' };
+    return { status: 200, body: { opId: c.body?.opId, ...(a.state === 'forgotten' ? {} : { at: '2026-11-23T00:00:00.000Z' }), ...(a.state === 'committed' ? { revision: null } : {}), ...a } };
+  }
   return { status: 200, body: {} };
 };
 
@@ -43,6 +50,7 @@ describe('the code a Check names', () => {
     calls.length = 0;
     toasts.length = 0;
     for (const k of Object.keys(answers)) delete answers[k];
+    raw.clear();
     onFetch(reply);
     setTarget(TARGET);
   });
@@ -72,6 +80,26 @@ describe('the code a Check names', () => {
     const failed = toasts.filter((x) => x.title === strings['check.failed']);
     expect(failed.map((x) => x.body)).toEqual([failedBody('CODE_B'), failedBody('CODE_A')]);
     expect(failed.every((x) => x.tone === 'error')).toBe(true);
+  });
+
+  it.each([
+    ['a bare committed', { state: 'committed' }],
+    ['committed for another op', { opId: 'opOther', state: 'committed', revision: null, at: '2026-11-23T00:00:00.000Z' }],
+    ['committed without its time', { opId: 'opT', state: 'committed', revision: null }],
+    ['committed without its revision', { opId: 'opT', state: 'committed', at: '2026-11-23T00:00:00.000Z' }],
+    ['fenced without its time', { opId: 'opT', state: 'fenced' }],
+    ['state and outcome that disagree', { opId: 'opT', state: 'committed', outcome: 'fenced', revision: null, at: '2026-11-23T00:00:00.000Z' }],
+  ] as const)('%s proves nothing: the one settle parser frees no hold', async (_label, body) => {
+    raw.set('opT', body);
+    const hook = renderHook(() => useOpCheck(), { wrapper: CoreQueryProvider });
+    const r = sendRec('opT', 'hT');
+    r.release();
+    hook.result.current.remember(r.rec, 'place');
+    let v: string | undefined;
+    await act(async () => { v = await hook.result.current.check('place'); await flush(); });
+    expect(v).toBe('unknown');
+    expect(r.m.complete).not.toHaveBeenCalled();
+    expect(r.m.discard).not.toHaveBeenCalled();
   });
 
   it('an answer that proves nothing: no code shown, nothing claims a refusal, the read-back runs', async () => {
@@ -123,6 +151,29 @@ describe('the code a Check names', () => {
     await act(async () => { again = await hook.result.current.check('place'); await flush(); });
     expect(again).toBe('unknown');
   });
+
+  it.each([
+    ['committed', 'complete'],
+    ['refused', 'discard'],
+    ['fenced', 'discard'],
+  ] as const)('a %s proof whose %s core refuses ends nothing: unknown, the send still remembered, the read-back runs', async (state, freed) => {
+    answers.opA = { state, code: 'CODE_A' };
+    const hook = renderHook(() => useOpCheck(), { wrapper: CoreQueryProvider });
+    const a = sendRec('opA', 'hA');
+    a.m[freed].mockImplementation(async () => false);
+    const end = vi.fn();
+    const readBack = vi.fn(async () => {});
+    hook.result.current.remember(a.rec, 'place');
+    await act(async () => { await hook.result.current.checkWith('place', end, readBack); await flush(); });
+    expect(a.m[freed]).toHaveBeenCalledTimes(1);
+    expect(end).not.toHaveBeenCalled();
+    expect(readBack).toHaveBeenCalledTimes(1);
+    expect(toasts).toEqual([]);
+    // Still the send to check: once core frees it, the same Check proves it.
+    a.m[freed].mockImplementation(async () => true);
+    await act(async () => { await hook.result.current.checkWith('place', end, readBack); await flush(); });
+    expect(end).toHaveBeenCalledTimes(1);
+  });
 });
 
 // Against a real hoody-exec, a settle is itself a guarded send. One whose own answer was lost (the computer did
@@ -138,6 +189,7 @@ describe('a Check after a settle whose own answer was lost', () => {
     toasts.length = 0;
     down = false;
     for (const k of Object.keys(answers)) delete answers[k];
+    raw.clear();
     onFetch((c) => (down && (c.url.includes('/ops/settle') || c.url.includes('/exec/health')) ? { status: 502, body: '' } : reply(c as never)));
     setTarget(TARGET);
   });

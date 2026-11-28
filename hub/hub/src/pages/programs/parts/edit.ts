@@ -1,5 +1,5 @@
 // Edit a program the person added: its name and its command (the daemon's openapi editProgram: POST
-// /programs/edit/{id}; a field left out keeps its stored value), under C9.
+// /programs/edit/{id}; a field left out keeps its stored value), under the unknown-outcome rule.
 //
 // Who may be edited: only a row of scope 'yours' (the overview's hoody_kit is not true). A system program is never
 // offered and never sent; a temporary program has no such route.
@@ -17,16 +17,19 @@
 //     above, so it is unknown: Check again reads the program.
 //   - any other 4xx (an unknown id, a name another program has, a command the daemon refuses): refused, nothing saved.
 //   - 5xx (the daemon's own "PERSIST: …" included), timeout, network: may have gone through. Core holds the change;
-//     only a fresh read of the program whose name and command are the ones this send asked for proves it (core
-//     complete), or the person's warned Dismiss frees it. A read that shows other values proves nothing (another
-//     sender may have changed them since). Nothing is ever sent a second time.
+//     only a fresh read of the program that shows the fields this send carried with the values it asked for proves it
+//     (core complete), or the person's warned Dismiss frees it. A field the send left out is never compared: another
+//     client may change it meanwhile, and the daemon keeps that change. A read that shows other values for a sent
+//     field proves nothing (another sender may have changed them since). Nothing is ever sent a second time.
 //
 // The attempt lives in module state, keyed by account, realm, computer and program (ops.ts opKey): a redraw, a closed
 // drawer or a remount shows the same state, and Check again reads the computer the send went to.
-import { api, defineMutation, heldChanges, onAuthPurge, type HeldChange, type HubError, type Target } from '@core';
-import { useSyncExternalStore } from 'react';
-import { persistedThenFailed } from '../sandbox/data';
+import { api, defineMutation, heldChanges, type HeldChange, type HubError, type Target } from '@core';
+import { cyrb53 } from '../sandbox/block';
+import { noText, persistedThenFailed, rawText } from '../sandbox/data';
+import { programRecordOf } from '../sandbox/form';
 import { sandboxRoutes } from '../sandbox/routes';
+import { makeAttemptStore, useAttempts } from './attemptStore';
 
 const IDX = 1;
 const PAGE = 'programs';
@@ -45,9 +48,10 @@ export interface Editable {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** The daemon's program answer ({success, program} or the program itself) as an Editable; null when it is not one. */
-export function editableOf(w: unknown): Editable | null {
-  const p = isObj(w) && isObj(w.program) ? w.program : isObj(w) && 'id' in w ? w : null;
+/** The daemon's answer for program `id` ({success, program} or the program itself) as an Editable; null when it is
+ *  not one, or names another program (sandbox/form.ts programRecordOf). */
+export function editableOf(w: unknown, id: string): Editable | null {
+  const p = programRecordOf(w, id);
   if (!p || typeof p.name !== 'string' || typeof p.command !== 'string') return null;
   return {
     name: p.name,
@@ -62,7 +66,7 @@ export function editableOf(w: unknown): Editable | null {
 export async function readEditable(id: string, target: Target): Promise<Editable | null> {
   let got: Editable | null = null;
   const scrub = (a: unknown) => {
-    got = editableOf(a);
+    got = editableOf(a, id);
     const o = isObj(a) ? a : null;
     const prog = o && isObj(o.program) ? o.program : o;
     if (prog) for (const k of Object.keys(prog)) delete prog[k];
@@ -75,20 +79,19 @@ export async function readEditable(id: string, target: Target): Promise<Editable
   return got;
 }
 
-/** A short mark of a name and a command (cyrb53, as sandbox/block.ts fingerprint): tells in a hold's identity what a
- *  send asked for without carrying the command. Not a security property. */
-export function mark(name: string, command: string): string {
-  const s = `${name}\n${command}`;
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+/** The fields a send carried (only the changed ones go). */
+export type EditFields = 'name' | 'command' | 'both';
+
+/** The fields of a body. An empty body (never sent: Save sends nothing then) names both. */
+export function fieldsOf(body: { name?: string; command?: string }): EditFields {
+  return 'name' in body && !('command' in body) ? 'name' : 'command' in body && !('name' in body) ? 'command' : 'both';
+}
+
+/** A short mark of the sent fields' values (sandbox/block.ts cyrb53): tells in a hold's identity what a send asked
+ *  for without carrying the command. Only the fields the send carried count: a read-back compares the same fields.
+ *  Not a security property. */
+export function mark(fields: EditFields, name: string, command: string): string {
+  return cyrb53(fields === 'name' ? `name\n${name}` : fields === 'command' ? `command\n${command}` : `${name}\n${command}`);
 }
 
 // ── The change ───────────────────────────────────────────────────────────────────────
@@ -109,7 +112,7 @@ const editM = defineMutation<EditVars>(sandboxRoutes.edit, {
   input: (v) => ({ index: IDX, recovers: true, target: v.target, params: { id: v.id }, body: v.body }),
   lock: EDIT_LOCK,
   lockKey: (v) => ({ id: v.id }),
-  identity: (v) => ({ id: v.id, name: v.name, mark: mark(v.name, v.command) }),
+  identity: (v) => ({ id: v.id, name: v.name, fields: fieldsOf(v.body), mark: mark(fieldsOf(v.body), v.name, v.command) }),
   page: PAGE,
 });
 
@@ -124,16 +127,10 @@ export type EditVerdict =
   | { kind: 'notSent'; code: string | null }
   | { kind: 'stale' };
 
-/** The daemon's raw refusal text, or null when the answer carried none. */
-function rawText(e: HubError | undefined): string | null {
-  const d = e?.data as { error?: unknown } | undefined;
-  return typeof d?.error === 'string' ? d.error : null;
-}
-
 /** A 4xx refusal of an edit of program `id`, by the daemon's fixed sentences (anchored at the start, on this id). */
 export function refusalOf(status: number | undefined, raw: string | null, id: string): 'notApplied' | 'unclear' | 'refused' {
   if (status !== 400) return 'refused';
-  if (raw === null || raw.trim() === '') return 'unclear';
+  if (raw === null || noText(raw)) return 'unclear';
   return persistedThenFailed(raw, id) ? 'notApplied' : 'refused';
 }
 
@@ -155,6 +152,7 @@ const sameTarget = (h: HeldChange, t: Target) => h.target?.container.id === t.co
 export interface EditHold {
   id: string;
   name: string;
+  fields: EditFields;
   mark: string;
   hold: string | undefined;
   own: boolean;
@@ -166,9 +164,12 @@ export function editHolds(target: Target | null): EditHold[] {
   const out: EditHold[] = [];
   for (const h of heldChanges(EDIT_LOCK)) {
     if (!sameTarget(h, target)) continue;
-    const i = (h.identity ?? {}) as { id?: unknown; name?: unknown; mark?: unknown };
+    const i = (h.identity ?? {}) as { id?: unknown; name?: unknown; mark?: unknown; fields?: unknown };
     if ((typeof i.id !== 'string' && typeof i.id !== 'number') || typeof i.mark !== 'string') continue;
-    out.push({ id: String(i.id), name: typeof i.name === 'string' ? i.name : '', mark: i.mark, hold: h.hold, own: editM.heldBy(h) === 'self' });
+    // A hold whose identity names no fields carries the both-fields mark.
+    const fields = i.fields === undefined ? 'both' : i.fields === 'name' || i.fields === 'command' || i.fields === 'both' ? i.fields : null;
+    if (!fields) continue;
+    out.push({ id: String(i.id), name: typeof i.name === 'string' ? i.name : '', fields, mark: i.mark, hold: h.hold, own: editM.heldBy(h) === 'self' });
   }
   return out;
 }
@@ -184,7 +185,9 @@ export interface EditAttempt {
   id: string;
   /** The name the send asked for (the program's name once it is stored). */
   name: string;
-  /** mark() of the name and command the send asked for: what a read-back must show. */
+  /** The fields the send carried: a read-back compares only these. */
+  fields: EditFields;
+  /** mark() of the sent fields' values: what a read-back must show. */
   mark: string;
   /** The computer the edit went to; a read-back reads this one, never the current one. */
   target: Target;
@@ -202,57 +205,13 @@ export interface EditAttempt {
   stuck?: boolean;
 }
 
-let attempts: ReadonlyMap<string, EditAttempt> = new Map();
-const listeners = new Set<() => void>();
-function commit(next: Map<string, EditAttempt>): void {
-  attempts = next;
-  for (const l of listeners) l();
-}
-
-// The store ends with the session, as parts/ops.ts's and parts/remove.ts's do: an attempt of the last session must not
-// show, be checked or be said "saved" in the next one. A send or read-back still out then finds its attempt gone (the
-// identity checks in runEdit and checkEdit) and says nothing. Hooked at the first attempt kept.
-let purgeHooked = false;
-function hookPurge(): void {
-  if (purgeHooked) return;
-  purgeHooked = true;
-  try {
-    onAuthPurge(() => { commit(new Map()); });
-  } catch {
-    /* a unit test's partial @core mock has no purge; the app's core always does */
-  }
-}
-
-export const editStore = {
-  get: (key: string): EditAttempt | undefined => attempts.get(key),
-  set(key: string, a: EditAttempt): void {
-    hookPurge();
-    commit(new Map(attempts).set(key, a));
-  },
-  patch(key: string, p: Partial<EditAttempt>): void {
-    const cur = attempts.get(key);
-    if (cur) commit(new Map(attempts).set(key, { ...cur, ...p }));
-  },
-  clear(key: string): void {
-    if (!attempts.has(key)) return;
-    const next = new Map(attempts);
-    next.delete(key);
-    commit(next);
-  },
-  /** Drops everything (tests). */
-  reset(): void {
-    commit(new Map());
-  },
-  subscribe(l: () => void): () => void {
-    listeners.add(l);
-    return () => listeners.delete(l);
-  },
-  snapshot: (): ReadonlyMap<string, EditAttempt> => attempts,
-};
+// The store ends with the session (attemptStore.ts): a send or read-back still out then finds its attempt gone (the
+// identity checks in runEdit and checkEdit) and says nothing.
+export const editStore = makeAttemptStore<EditAttempt>();
 
 /** All edit attempts; re-renders on any change. */
 export function useEditAttempts(): ReadonlyMap<string, EditAttempt> {
-  return useSyncExternalStore(editStore.subscribe, editStore.snapshot, editStore.snapshot);
+  return useAttempts(editStore);
 }
 
 /** An edit that blocks every other action of its program: being sent, or not yet known. */
@@ -269,7 +228,8 @@ export type EditEnd = 'saved' | 'notApplied';
  */
 export async function runEdit(key: string, v: EditVars): Promise<EditEnd | undefined> {
   if (editBusy(editStore.get(key))) return undefined;
-  const base = { id: v.id, name: v.name, mark: mark(v.name, v.command), target: v.target };
+  const fields = fieldsOf(v.body);
+  const base = { id: v.id, name: v.name, fields, mark: mark(fields, v.name, v.command), target: v.target };
   editStore.set(key, { ...base, status: 'working' });
   const mine = editStore.get(key);
   const res = await sendEdit(v);
@@ -291,7 +251,7 @@ export async function runEdit(key: string, v: EditVars): Promise<EditEnd | undef
     // An earlier edit of this program may have gone through (core kept its hold): shown held, with what THAT send
     // asked for, never "not sent".
     const held = editHolds(v.target).find((h) => h.id === v.id);
-    if (held && (res.code === 'READ_BACK_FIRST' || res.code === 'HELD_BY_OTHER')) editStore.set(key, { id: v.id, name: held.name, mark: held.mark, target: v.target, status: 'unknown', ...(held.hold ? { hold: held.hold } : {}) });
+    if (held && (res.code === 'READ_BACK_FIRST' || res.code === 'HELD_BY_OTHER')) editStore.set(key, { id: v.id, name: held.name, fields: held.fields, mark: held.mark, target: v.target, status: 'unknown', ...(held.hold ? { hold: held.hold } : {}) });
     else editStore.set(key, { ...base, status: 'notSent', ...(res.code ? { code: res.code } : {}) });
     return undefined;
   }
@@ -302,7 +262,7 @@ export async function runEdit(key: string, v: EditVars): Promise<EditEnd | undef
 
 /**
  * Check again: one fresh read of the program on the attempt's own computer, never a send. True when the read shows
- * the name and command the send asked for and (for a held send) core freed exactly that hold: the attempt is then
+ * the fields the send carried with the values it asked for (a field it left out is not compared) and (for a held send) core freed exactly that hold: the attempt is then
  * cleared. Anything else keeps it.
  */
 export async function checkEdit(key: string, shown: EditAttempt | undefined): Promise<boolean> {
@@ -313,7 +273,7 @@ export async function checkEdit(key: string, shown: EditAttempt | undefined): Pr
   const current = () => editStore.get(key) === mine;
   const seen = await readEditable(a.id, a.target);
   if (!current()) return false;
-  if (!seen || mark(seen.name, seen.command) !== a.mark) {
+  if (!seen || mark(a.fields, seen.name, seen.command) !== a.mark) {
     editStore.patch(key, { checking: false, stuck: true });
     return false;
   }

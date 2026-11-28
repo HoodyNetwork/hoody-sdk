@@ -1,4 +1,4 @@
-// Vitest: the two live reads the Home widget shows, through the real core and the page's own selectors. C9: a balance
+// Vitest: the two live reads the Home widget shows, through the real core and the page's own selectors. a balance
 // the answer did not carry is unknown (a dash), never 0; a server list that lost a row the page rejects is incomplete,
 // never empty.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the hooks, not page code

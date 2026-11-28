@@ -9,7 +9,7 @@
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
  Programs              │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Schedules             │  ▸ Listings    Reservations 2
+ Schedules             │  ▸ Listings    Reservations
  Scripts               │
  Logs                  │  *Usually ready in 5 seconds to 60 minutes. If it takes longer than 60 minutes, you get a
  Tunnels               │  voucher.

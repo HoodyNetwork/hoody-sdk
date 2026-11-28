@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TERM_THEMES } from './options/themes';
 import { act, configure, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { computerLifecycle, FIXTURE_BOOT_TOKEN, FIXTURE_REALM, fixtureWorld, heldChanges, lifecycleLock, localSetting, rememberedComputerId } from '@core';
+import { computerLifecycle, FIXTURE_REALM, fixtureWorld, heldChanges, lifecycleLock, localSetting, rememberedComputerId } from '@core';
 import { cryptIdleForTests, storedForTests, vaultForTests, writeSealedForTests } from '@core/cryptStore';
 import { newBaseKey, newKeyId } from '@core/crypt/envelope';
 import { setRealm } from '@core/ctx';
@@ -17,7 +17,6 @@ import { toStored } from './model/persist';
 import page from './page';
 import { NOTES_ROADMAP, NOTES_TEAM, NOTES_USER, holdList, resetFixtureSessions, setListDown, setRentalEnded } from './fixtures';
 import { ADD_WAIT_MS } from './parts/BoardView';
-import { CATALOG, startView } from './embed/catalog';
 import boardStrings from './strings.en.json';
 import { findTile, kindNames, toKind } from './parts/browse.testkit';
 // A tile's accessible name (its card's text: name, then its line).
@@ -92,7 +91,7 @@ async function open(s: RealmBoards | null, opts: Parameters<typeof renderPage>[1
 async function storedBoards(realm = FIXTURE_REALM): Promise<RealmBoards | undefined> {
   return ((await storedForTests(BOARDS_KEY, realm)) as RealmBoards | null) ?? undefined;
 }
-/** A stored tile as the assertions here compare it: it must carry its tile id (S-id), which is then left out. */
+/** A stored tile as the assertions here compare it: it must carry its tile id, which is then left out. */
 function plain<T>(t: T): T {
   if (!t || typeof t !== 'object') return t;
   const { tid, ...rest } = t as { tid?: unknown };
@@ -488,7 +487,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
     const user = userEvent.setup();
     await renderPage(page);
     await add(user);
-    // Item 48: Web address and Connect over SSH are on the chosen computer's step.
+    // Web address and Connect over SSH are on the chosen computer's step.
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/^Web address/));
     const address = await screen.findByRole('textbox', { name: 'Address' });
@@ -705,9 +704,6 @@ describe('Board: the picker beyond the six programs (web address, named session,
     await waitFor(() => expect(screen.getByRole('row', { name: /^New session/ }).textContent).toBe('New sessionOpens as terminal-10'));
     await user.click(screen.getByRole('row', { name: /^Open by number/ }));
     expect(((await screen.findByRole('textbox', { name: 'Terminal number' })) as HTMLInputElement).value).toBe('10');
-    await user.click(screen.getByRole('button', { name: 'Back to atlas · Terminal' }));
-    await user.click(await findTile(/Agent/));
-    expect((await screen.findByRole('row', { name: /^New session/ })).textContent).toBe('New sessionOpens as agent-2');
     expect(screen.queryByText(/window open/)).toBeNull();
   });
 
@@ -737,7 +733,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
     const user = userEvent.setup();
     await renderPage(page);
     await add(user);
-    // Item 48: Web address and Connect over SSH are on the chosen computer's step.
+    // Web address and Connect over SSH are on the chosen computer's step.
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/^Connect over SSH/));
     expect(screen.getByText(/The host's key is not checked yet/)).toBeInTheDocument();
@@ -779,6 +775,27 @@ describe('Board: the picker beyond the six programs (web address, named session,
     expect(await screen.findByTitle('ops@db.example.com:2222 on atlas')).toBeInTheDocument();
   });
 
+  it('a Connect over SSH link on a full Board opens no picker, and a picker opened later is not filled with it', async () => {
+    const user = userEvent.setup();
+    const r = await renderPage(page);
+    await screen.findByRole('group', { name: 'Board tiles' });
+    await act(() => seed(FIXTURE_REALM, withTiles(tileOf(atlas, 'files'), tileOf(atlas, 'terminal', 1), tileOf(atlas, 'terminal', 2), tileOf(atlas, 'display', 1), tileOf(atlas, 'display', 2), tileOf(atlas, 'display', 3), tileOf(atlas, 'terminal', 5), tileOf(atlas, 'terminal', 6))));
+    await screen.findByTitle(/files-1 on atlas/);
+    const handle = atlas.name + '.' + atlas.id.slice(-4);
+    await act(() => r.router.navigate({ href: `/board?connect=ssh&computer=${handle}&host=db.example.com&user=ops&port=2222` } as never));
+    await waitFor(() => expect(r.router.state.location.search).toEqual({}));
+    expect(screen.queryByRole('textbox', { name: 'Host' })).toBeNull();
+    // Later, with room on the Board: Add a program starts at the computers, with no SSH details from that link.
+    const menus = screen.getAllByRole('button', { name: /Tile menu/ });
+    await user.click(menus[menus.length - 1]!);
+    await user.click(await screen.findByRole('menuitem', { name: new RegExp(boardStrings['tile.close']) }));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /Tile menu/ }).length).toBeLessThan(menus.length));
+    // The bar's Add a program (key N); the emptied slot has its own.
+    await user.click(screen.getAllByRole('button', { name: 'Add a program' }).find((b) => b.getAttribute('aria-keyshortcuts') === 'N')!);
+    expect(await screen.findByRole('row', { name: /atlas/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Host' })).toBeNull();
+  });
+
   // An Add link (links.ts boardAddPath; Apps' Put on Board).
   const addLink = (rest: string) => `/board?${rest}`;
   const LIST_FAILED = "Your computers didn't load, so the tile from the Board link isn't on the Board yet. While you stay on the Board, it's tried again when they load.";
@@ -804,11 +821,11 @@ describe('Board: the picker beyond the six programs (web address, named session,
     expect(toasts).toEqual([]);
   });
 
-  it('an Add link for an agent session puts that agent tile on the Board, with the view the picker would give it', async () => {
+  it('an Add link for an agent session (the agent is no Board program) adds nothing and says the link cannot be used', async () => {
     const r = await renderPage(page, { path: addLink(`add=agent-2&cid=${atlas.id}`) });
     await waitFor(() => expect(r.router.state.location.search).toEqual({}));
-    await waitFor(async () => expect(await tilesNow()).toEqual([{ project: atlas.project_id, computer: atlas.id, program: 'agent', session: 2, view: startView(CATALOG, 'agent') }]));
-    expect(toasts).toEqual([]);
+    await waitFor(() => expect(toasts.map((x) => x.title)).toEqual([boardStrings['add.bad']]));
+    expect(await tilesNow()).toEqual([]);
   });
 
   it('two Add links taken while the list fails both wait, each with its notice; after Try again both tiles are added', async () => {
@@ -935,7 +952,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
   it('on a full Board each Add link says it was not added, the second one too', async () => {
     const r = await renderPage(page);
     await screen.findByRole('group', { name: 'Board tiles' });
-    await act(() => seed(FIXTURE_REALM, withTiles(tileOf(atlas, 'files'), tileOf(atlas, 'terminal', 1), tileOf(atlas, 'terminal', 2), tileOf(atlas, 'display', 1), tileOf(atlas, 'display', 2), tileOf(atlas, 'agent', 1), tileOf(atlas, 'terminal', 5), tileOf(atlas, 'terminal', 6))));
+    await act(() => seed(FIXTURE_REALM, withTiles(tileOf(atlas, 'files'), tileOf(atlas, 'terminal', 1), tileOf(atlas, 'terminal', 2), tileOf(atlas, 'display', 1), tileOf(atlas, 'display', 2), tileOf(atlas, 'display', 3), tileOf(atlas, 'terminal', 5), tileOf(atlas, 'terminal', 6))));
     await screen.findByTitle(/files-1 on atlas/);
     await act(() => r.router.navigate({ href: addLink(`add=terminal-3&cid=${atlas.id}`) } as never));
     await waitFor(() => expect(toasts.map((x) => x.title)).toEqual([ADD_FULL]));
@@ -1032,7 +1049,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
     const user = userEvent.setup();
     await renderPage(page);
     await add(user);
-    // Item 48: Web address and Connect over SSH are on the chosen computer's step.
+    // Web address and Connect over SSH are on the chosen computer's step.
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/^Connect over SSH/));
     await user.click(screen.getByRole('button', { name: 'Connect' }));
@@ -1077,6 +1094,8 @@ describe('Board: the picker beyond the six programs (web address, named session,
 });
 
 describe('Board: tiles', () => {
+  const tilesNow = async (i = 0) => Object.values((await storedBoards())?.boards[i]?.tiles ?? {}).filter((x): x is NonNullable<typeof x> => x !== null).map(plain);
+
   it('Duplicate tile of terminal 8000 gives the lowest free number, never 8000 again', async () => {
     const user = userEvent.setup();
     await open(withTiles(tileOf(atlas, 'terminal', 8000)));
@@ -1126,14 +1145,29 @@ describe('Board: tiles', () => {
     expect(document.activeElement).toBe(screen.getByRole('separator'));
   });
 
-  it('an agent tile signs in with core\'s boot token in its frame only: never in ↗, storage or text', async () => {
-    await open(withTiles(tileOf(atlas, 'agent')));
-    const f = await screen.findByTitle('agent-1 on atlas');
-    expect(f.getAttribute('src')).toContain('hdy_token=' + FIXTURE_BOOT_TOKEN);
-    const share = screen.getByRole('link', { name: 'Open in new tab' });
-    expect(share.getAttribute('href')).not.toMatch(/hdy_token|fixture-boot/);
-    expect(raw().get() ?? '').not.toMatch(/hdy_token|fixture-boot/);
-    expect(document.body.textContent).not.toMatch(/fixture-boot/);
+  it('an Agent app tile kept from before is a card, never a frame: Start a conversation turns it into a new conversation tile', async () => {
+    const user = userEvent.setup();
+    const retired = { project: atlas.project_id, computer: atlas.id, retired: 'agent', session: 1 } as unknown as TileRef;
+    await open(withTiles(retired, tileOf(atlas, 'files')));
+    await screen.findByTitle('files-1 on atlas');
+    expect(await screen.findByText(boardStrings['tile.retiredTitle'])).toBeInTheDocument();
+    expect(frames().map((f) => f.getAttribute('title'))).toEqual(['files-1 on atlas']);
+    expect(frames().some((f) => /agent/.test(f.getAttribute('src') ?? ''))).toBe(false);
+    // Kept as stored: nothing vanishes silently.
+    await waitFor(async () => expect(await tilesNow()).toContainEqual({ project: atlas.project_id, program: 'agent', session: 1, computer: atlas.id }));
+    await user.click(screen.getByRole('button', { name: boardStrings['tile.retiredStart'] }));
+    await waitFor(async () => expect((await tilesNow()).map((x) => (x as { url?: string }).url ?? '')).toContainEqual(expect.stringMatching(/#\/ai\/new\?computer=atlas\.[^&]+&realm=/)));
+    expect(screen.queryByText(boardStrings['tile.retiredTitle'])).toBeNull();
+    expect(await screen.findByPlaceholderText(boardStrings['newConv.placeholder'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
+    expect(frames().some((f) => /agent/.test(f.getAttribute('src') ?? ''))).toBe(false);
+  });
+
+  it('an Agent app tile kept from before can be removed from its card', async () => {
+    const user = userEvent.setup();
+    const retired = { project: atlas.project_id, computer: atlas.id, retired: 'agent', session: 2 } as unknown as TileRef;
+    await open(withTiles(retired));
+    await user.click(await screen.findByRole('button', { name: boardStrings['tile.retiredRemove'] }));
+    await waitFor(async () => expect(await tilesNow()).toEqual([]));
   });
 
   it('a narrow window shows one tile at a time with chips; the layout is not changed', async () => {
@@ -1162,7 +1196,7 @@ describe('Board: options', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(async () => expect((await firstTile())?.params).toEqual({ cursorStyle: 'bar', fontSize: 18 }));
-    // Reloaded once: a new frame (an agent's asks for a fresh token), on the new address.
+    // Reloaded once: a new frame, on the new address.
     expect(screen.getByTitle('terminal-1 on atlas')).not.toBe(before);
     expect(screen.getByTitle('terminal-1 on atlas').getAttribute('src')).toContain('fontSize=18');
     expect(toasts.at(-1)?.title).toBe(said('options.reloaded', { name: 'terminal-1' }));

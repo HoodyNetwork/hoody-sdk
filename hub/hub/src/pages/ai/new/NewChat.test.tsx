@@ -29,6 +29,7 @@ import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
 import { isOff } from '@app/testing';
 import type * as AiData from '../data';
+import type * as CoreModule from '@core';
 // eslint-disable-next-line no-restricted-imports -- the shell's own route-change focus, run as the shell runs it
 import { focusShownTitle } from '@shell/pageHost';
 
@@ -49,6 +50,16 @@ vi.mock('../data', async (orig) => {
   };
   return { ...m, useComputer };
 });
+// The saved choices' status as a test forces it (undefined: core's own): 'locked' is a saved value this browser cannot open.
+const prefForced = vi.hoisted(() => ({ status: undefined as string | undefined }));
+vi.mock('@core', async (orig) => {
+  const m = await orig<typeof CoreModule>();
+  const usePrefUpdate: typeof m.usePrefUpdate = (...a) => {
+    const r = m.usePrefUpdate(...a);
+    return prefForced.status === undefined ? r : ({ ...r, status: prefForced.status } as typeof r);
+  };
+  return { ...m, usePrefUpdate };
+});
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 let sent: FixtureRequest[] = [];
 /** Every request the page made, whatever its route (recorded at the transport, rule or no rule). An agent call keeps the realm
@@ -59,7 +70,9 @@ const reads = (suffix: string) => sent.filter((r) => r.method === 'GET' && r.pat
 /** The realms the agent reads of exactly `path` sent, in order. */
 const realmsOf = (path: string) => every.filter((r) => r.method === 'GET' && r.path === path).map((r) => r.realm);
 
-const shellOf = (running = true): ShellData => ({ realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running }] as ShellData['computers'] });
+/** More computers the shell lists (a test that switches computers names its other one here before open). */
+let shellMore: ShellData['computers'] = [];
+const shellOf = (running = true): ShellData => ({ realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running }, ...shellMore] as ShellData['computers'] });
 
 type OpenOpts = NewChatOpts & { realm?: string; running?: boolean; remount?: boolean; first?: FixtureRule[]; target?: null };
 let shellRunning: (running: boolean) => void = () => {};
@@ -129,6 +142,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   realmsRead.ids = undefined;
+  prefForced.status = undefined;
+  shellMore = [];
   provideActiveConversations(null);
   queryClient.clear();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
@@ -595,6 +610,17 @@ describe('reads, drawers and what is remembered', () => {
     expect(document.querySelector('input[type="password"]')).toBeNull();
     expect(writes()).toEqual([]);
     expect(every.length).toBeGreaterThan(0);
+  });
+
+  it('with Hoody\'s agent, Anthropic\'s models need a key even where the computer has Claude Code: the words never name the Claude plan', async () => {
+    // Claude Code is there and signed in; this chat runs with Hoody's agent (the default), whose Anthropic models a plan cannot pay for.
+    await open('/ai/new', { first: catalogueRules(), claude: {} });
+    await heading();
+    await userEvent.click(screen.getByRole('button', { name: /^Model: / }));
+    const drawer = await screen.findByRole('dialog', { name: strings['model.title'] });
+    await userEvent.click(await within(drawer).findByRole('button', { name: 'Anthropic' }));
+    expect(await within(drawer).findByText('Needs setup · API key')).toBeInTheDocument();
+    expect(within(drawer).queryByText(/Claude plan or API key/)).toBeNull();
   });
 
   it('no write is reachable from anything on the screen', async () => {
@@ -1368,8 +1394,9 @@ describe('starting a chat (through the starter)', () => {
     f.phase({ k: 'unknown' });
     const untrack = screen.getByRole('button', { name: strings['start.untrack'] });
     // The store moves to a new unknown phase object without a render in between (a reopened screen's start, another mount).
-    f.silent({ k: 'unknown' });
-    await userEvent.click(untrack);
+    // The swap and the press run in one synchronous step: no timer or pointer event between them can render the new phase
+    // first (userEvent's pointer sequence left that window open, and a loaded host sometimes rendered in it).
+    act(() => { f.silent({ k: 'unknown' }); fireEvent.click(untrack); });
     expect(f.log.settles).toBe(0);
     expect(f.log.stale).toBe(1);
     expect(screen.queryByText(strings['start.untracked'])).toBeNull();
@@ -1381,7 +1408,7 @@ describe('starting a chat (through the starter)', () => {
     await heading();
     await typeAndSend('maybe');
     f.phase({ k: 'unknown' });
-    // The warning is on the line that offers Stop tracking (a warned dismiss, C9), not only after it.
+    // The warning is on the line that offers Stop tracking (a warned dismiss), not only after it.
     expect(screen.getByRole('button', { name: strings['start.untrack'] })).toBeInTheDocument();
     expect(screen.getByText(/may start a second chat/)).toBeInTheDocument();
   });
@@ -1643,5 +1670,72 @@ describe('the composer takes focus on arrival', () => {
     } finally {
       window.matchMedia = mm;
     }
+  });
+});
+
+describe('the saved approvals and the computer a chat starts on', () => {
+  it('a saved choice that does not open on this browser starts nothing on the first-run default: Send waits for an approvals pick', async () => {
+    prefForced.status = 'locked';
+    const f = fakeStarter();
+    await open('/ai/new');
+    await heading();
+    await userEvent.type(screen.getByRole('textbox'), 'hello');
+    await waitFor(() => sendOff(strings['send.prefsLocked']));
+    await userEvent.click(sendButton());
+    expect(f.log.starts).toEqual([]);
+    const panel = await openOptions();
+    await userEvent.click(within(panel).getByRole('radio', { name: strings['approvals.strict'] }));
+    await closeOptions();
+    await waitFor(() => expect(sendButton()).not.toHaveAccessibleDescription(strings['send.prefsLocked']));
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(f.log.starts).toHaveLength(1));
+    expect(f.log.starts[0]!.opts.strict).toBe(true);
+  });
+
+  it('a saved choice that does not open: no approvals segment shows chosen, and pressing Default is the pick that lets Send start', async () => {
+    prefForced.status = 'locked';
+    const f = fakeStarter();
+    await open('/ai/new');
+    await heading();
+    await userEvent.type(screen.getByRole('textbox'), 'hello');
+    await waitFor(() => sendOff(strings['send.prefsLocked']));
+    const panel = await openOptions();
+    const def = within(panel).getByRole('radio', { name: strings['approvals.default'] });
+    expect(def, 'Default is not shown chosen while nothing is in force').not.toBeChecked();
+    expect(within(panel).getByRole('radio', { name: strings['approvals.strict'] })).not.toBeChecked();
+    await userEvent.click(def);
+    expect(def).toBeChecked();
+    await closeOptions();
+    await waitFor(() => expect(sendButton()).not.toHaveAccessibleDescription(strings['send.prefsLocked']));
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(f.log.starts).toHaveLength(1));
+    expect(f.log.starts[0]!.opts.strict).toBe(false);
+  });
+
+  it('a folder typed on one computer, with Options still open, never becomes the next computer\'s folder', async () => {
+    const f = fakeStarter();
+    const other = fixtureWorld.computers.find((x) => x.id !== atlas.id && x.realm_ids.includes(PERSONAL))!;
+    shellMore = [{ id: other.id, name: other.name, running: true }] as ShellData['computers'];
+    await open('/ai/new');
+    await heading();
+    const panel = await openOptions();
+    await userEvent.click(within(panel).getByRole('button', { name: new RegExp(strings['folder.legend']) }));
+    await userEvent.click(await screen.findByRole('option', { name: strings['folder.another'] }));
+    await userEvent.type(await within(panel).findByRole('combobox', { name: strings['folder.path'] }), '/srv/shop{Escape}');
+    await act(async () => { chooseComputer(other); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    // The old computer's panel goes (its exit may still be drawn a moment).
+    await waitFor(() => expect(screen.queryAllByRole('dialog', { name: strings['options.title'] }).length).toBeLessThanOrEqual(1));
+    const now = screen.queryByRole('dialog', { name: strings['options.title'] });
+    if (now) {
+      expect(within(now).queryByRole('combobox', { name: strings['folder.path'] })).toBeNull();
+      await closeOptions();
+    }
+    expect(optionsChip()).toHaveAccessibleName(new RegExp(`^${strings['options.chip']}$`));
+    await userEvent.type(screen.getByRole('textbox'), 'hello');
+    await waitFor(() => expect(sendButton()).toHaveAccessibleDescription(''), { timeout: 3000 });
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(f.log.starts).toHaveLength(1));
+    expect(f.log.starts[0]!.opts.cwd).toBeUndefined();
   });
 });

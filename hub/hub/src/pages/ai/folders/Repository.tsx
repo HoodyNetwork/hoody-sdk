@@ -4,7 +4,7 @@
 // show only once both diffs answered: half a list never reads as the whole change. Read again reads the status and the
 // view shown. Pull requests and Issues are PRs.tsx; the commit box (Commit.tsx) heads Changes when the
 // page passes its writes; the Branches view and its changes are Branches.tsx, as is the Worktrees view.
-import { Band, Button, CodeBlock, DataTable, EmptyState, ErrorState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
+import { formatTime, Band, Button, CodeBlock, DataTable, EmptyState, ErrorState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
 import { errorInfo, useRealms } from '@core';
 import { useMemo, useState } from 'react';
 import { Branches, Worktrees } from './Branches';
@@ -34,7 +34,7 @@ export const connectionsHref = (at: FolderAt): string =>
 /** Where a Global folder's button goes: Connections on All realms (?open_realm=all), where Global shows. */
 export const GLOBAL_CONNECTIONS_TO = `${CONNECTIONS_HREF}?${new URLSearchParams({ open_realm: 'all' }).toString()}`;
 
-const timeOf = (ms: number) => new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+const timeOf = (ms: number) => formatTime(ms);
 const accountOf = (err: unknown): AccountKind | null => (err ? accountFailureOf(errorInfo(err).code) : null);
 
 /** Names for the words: the folder's computer (always: the recovery asks for it in the top bar) and realm as the person

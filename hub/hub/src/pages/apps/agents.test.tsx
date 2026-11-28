@@ -1,7 +1,7 @@
 // Vitest: Coding agents in the launcher (the Board's AppLauncher; Programs' Launch an app drawer shows the same
 // FindPane). Open first asks the computer's system source for the agent's program and opens only that exact program
 // (never a longer name such as claude-helper, never another source's row) through the launcher's one send (useApps),
-// so the C9 hold, the result panel and the Apps list are the ones every launch has. A launch of the same program
+// so the unknown-outcome hold, the result panel and the Apps list are the ones every launch has. A launch of the same program
 // from Search and one from an agent card hold each other. The agent words (not installed, its install line) follow
 // only a launch stamped at Open from an agent card, never a name. While Coding agents is shown, the ready-to-open
 // search is not mounted (nothing asked, no warming retry) and the typed words are kept for the way back. The hold
@@ -486,7 +486,7 @@ describe('Coding agents in the launcher', () => {
   });
 });
 
-describe('one program, one hold: a launch from Search and one from an agent card hold each other (C9)', () => {
+describe('one program, one hold: a launch from Search and one from an agent card hold each other', () => {
   const codex = cand('codex', { setId: 'set-of-codex' });
   // Search for "code" lists Codex too: the same program in a different answer set, under other words.
   const fromSearch = () => searchItem({ ...codex, setId: 'set-of-code' }, 'code');
@@ -520,7 +520,7 @@ describe('one program, one hold: a launch from Search and one from an agent card
   }
 });
 
-describe('the same hold across tabs and reloads: the candidate identity is kept in the recent list (C9)', () => {
+describe('the same hold across tabs and reloads: the candidate identity is kept in the recent list', () => {
   const codex = cand('codex', { setId: 'set-of-codex' });
   const fromSearch = () => searchItem({ ...codex, setId: 'set-of-code' }, 'code');
   // The launch is admitted (its handle announced), then left starting or answered unknown.

@@ -4,7 +4,7 @@ export const links = {
   computer: (id: string) => `/notes?computer=${encodeURIComponent(id)}`,
 } as const;
 
-// The Board's Add a program › Notes › New page creates a page with the Notes page's own New note (the C9 create and its
+// The Board's Add a program › Notes › New page creates a page with the Notes page's own New note (the unknown-outcome create and its
 // read-back, flows.ts) and holds it in the same store (holds.ts), so a create whose answer is unknown is one hold for both.
 export { checkNote, createNote, type CreateResult } from './flows';
 export { checkTitle, newId } from './logic';

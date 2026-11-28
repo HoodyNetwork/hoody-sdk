@@ -1,8 +1,8 @@
-// Remove a program the person added (the daemon's openapi removeProgram: POST /programs/remove/{id}, no body), under C9.
+// Remove a program the person added (the daemon's openapi removeProgram: POST /programs/remove/{id}, no body), under core's unknown-outcome lock.
 //
-// Who may be removed: only a row of scope 'yours' (the overview's hoody_kit is not true). The daemon itself guards
-// nothing here (its removal deletes any row it is asked for), so a system program is never
-// offered and never sent; a temporary program has no such route (it is stopped, and leaves by itself).
+// Who may be removed: only a row of scope 'yours' (the overview's hoody_kit is not true). A system program is never offered and never sent;
+// a temporary program has no such route
+// (it is stopped, and leaves by itself).
 // A running program needs no stop first: the removal's own reload stops it, and the confirm says so.
 //
 // Settlement (the daemon's own answers to a removal). No answer carries a machine code, so
@@ -22,9 +22,10 @@
 //
 // The attempt lives in module state, keyed by account, realm, computer and program (ops.ts opKey): a redraw, a closed
 // dialog or a remount shows the same state, and Check again reads the computer the send went to.
-import { defineMutation, defineRoute, heldChanges, onAuthPurge, programModel, type HeldChange, type HubError, type Target } from '@core';
-import { useSyncExternalStore } from 'react';
+import { defineMutation, defineRoute, heldChanges, programModel, type HeldChange, type HubError, type Target } from '@core';
 import { readOverview } from '../data';
+import { noText, rawText } from '../sandbox/data';
+import { makeAttemptStore, useAttempts } from './attemptStore';
 
 const IDX = 1;
 const PAGE = 'programs';
@@ -65,16 +66,10 @@ export type RemoveVerdict =
   | { kind: 'notSent'; code: string | null }
   | { kind: 'stale' };
 
-/** The daemon's raw refusal text, or null when the answer carried none. */
-function rawText(e: HubError | undefined): string | null {
-  const d = e?.data as { error?: unknown } | undefined;
-  return typeof d?.error === 'string' ? d.error : null;
-}
-
 /** A 4xx refusal of a removal of program `id`, by the daemon's fixed sentences (anchored at the start, on this id). */
 export function refusalOf(status: number | undefined, raw: string | null, id: string): 'already' | 'leftover' | 'unclear' | 'refused' {
   if (status !== 400) return 'refused';
-  if (raw === null || raw.trim() === '') return 'unclear';
+  if (raw === null || noText(raw)) return 'unclear';
   if (raw === `Program with ID ${id} not found`) return 'already';
   if (raw.startsWith(`program ${id} was removed but its configuration was NOT removed`)) return 'leftover';
   // Any other answer that opens by saying the row was removed (its checks after the removal failed): not a refusal.
@@ -104,8 +99,12 @@ export async function readGone(id: string, target: Target): Promise<'gone' | 'li
     return 'unread';
   }
   const m = programModel(raw);
-  // Absence proves the removal only in an answer that carries the program list at all.
-  if (!m || !Array.isArray((raw as { programs?: unknown } | null)?.programs)) return 'unread';
+  const list = (raw as { programs?: unknown } | null)?.programs;
+  // Absence proves the removal only in an answer that carries the program list at all, and only when every row in
+  // it names a program the model could read: the model skips a row whose id is not an integer (`"id": "7"`), and such
+  // a row may be this program, so its absence from the model proves nothing.
+  if (!m || !Array.isArray(list)) return 'unread';
+  if (!list.every((p) => typeof p === 'object' && p !== null && Number.isInteger((p as { id?: unknown }).id))) return 'unread';
   return m.rows.some((r) => r.key === `prog:${id}`) ? 'listed' : 'gone';
 }
 
@@ -166,57 +165,13 @@ export interface RemoveAttempt {
   stuck?: boolean;
 }
 
-let attempts: ReadonlyMap<string, RemoveAttempt> = new Map();
-const listeners = new Set<() => void>();
-function commit(next: Map<string, RemoveAttempt>): void {
-  attempts = next;
-  for (const l of listeners) l();
-}
-
-// The store ends with the session, as parts/ops.ts's does: an attempt of the last session must not show, be checked or
-// be said "removed" in the next one. A send or read-back still out then finds its attempt gone (`current()` in
-// runRemove and checkRemove) and says nothing. Hooked at the first attempt kept.
-let purgeHooked = false;
-function hookPurge(): void {
-  if (purgeHooked) return;
-  purgeHooked = true;
-  try {
-    onAuthPurge(() => { commit(new Map()); });
-  } catch {
-    /* a unit test's partial @core mock has no purge; the app's core always does */
-  }
-}
-
-export const removeStore = {
-  get: (key: string): RemoveAttempt | undefined => attempts.get(key),
-  set(key: string, a: RemoveAttempt): void {
-    hookPurge();
-    commit(new Map(attempts).set(key, a));
-  },
-  patch(key: string, p: Partial<RemoveAttempt>): void {
-    const cur = attempts.get(key);
-    if (cur) commit(new Map(attempts).set(key, { ...cur, ...p }));
-  },
-  clear(key: string): void {
-    if (!attempts.has(key)) return;
-    const next = new Map(attempts);
-    next.delete(key);
-    commit(next);
-  },
-  /** Drops everything (tests). */
-  reset(): void {
-    commit(new Map());
-  },
-  subscribe(l: () => void): () => void {
-    listeners.add(l);
-    return () => listeners.delete(l);
-  },
-  snapshot: (): ReadonlyMap<string, RemoveAttempt> => attempts,
-};
+// The store ends with the session (attemptStore.ts): `current()` in runRemove and checkRemove then finds the attempt
+// gone and says nothing.
+export const removeStore = makeAttemptStore<RemoveAttempt>();
 
 /** All removal attempts; re-renders on any change. */
 export function useRemoveAttempts(): ReadonlyMap<string, RemoveAttempt> {
-  return useSyncExternalStore(removeStore.subscribe, removeStore.snapshot, removeStore.snapshot);
+  return useAttempts(removeStore);
 }
 
 /** A removal that blocks every other action of its program: being sent, or not yet known. */

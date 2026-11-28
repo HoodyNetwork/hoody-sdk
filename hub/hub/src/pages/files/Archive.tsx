@@ -4,9 +4,9 @@
 // inside is listed and marked, never extracted. Entry names are shown through entryLabel: a direction override or an
 // invisible character in a name is written out, never applied. An archive too big to list (past the listing bound, or the program's own 500 MB / 1 M entries cap) says
 // so and keeps Download and Extract.
-import { Button, Drawer, EmptyState, ErrorState, Icon, Skeleton, TextButton, formatBytes, useStrings } from '@kit';
+import { Button, Drawer, EmptyState, ErrorState, Icon, Skeleton, TextButton, formatBytes, hubLocale, useStrings } from '@kit';
 import { useState } from 'react';
-import { entryLabel, type ArchiveEntry } from './archive';
+import { entryLabel, pathsTwice, type ArchiveEntry } from './archive';
 import { useArchiveList, useExtractAllowed, type FilesComputer } from './data';
 import { displayName, parentOf } from './logic';
 import { fileLink, openLink } from './ro';
@@ -24,7 +24,7 @@ export function entryLink(c: FilesComputer, path: string, entry: string): string
 }
 
 /** Folders first, then by path. */
-const ordered = (es: readonly ArchiveEntry[]) => [...es].sort((a, b) => (a.dir === b.dir ? a.path.localeCompare(b.path) : a.dir ? -1 : 1));
+const ordered = (es: readonly ArchiveEntry[]) => [...es].sort((a, b) => (a.dir === b.dir ? a.path.localeCompare(b.path, hubLocale()) : a.dir ? -1 : 1));
 
 export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
   c: FilesComputer;
@@ -53,15 +53,23 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
   if (q.isPending && !q.isError) body = <Skeleton variant="text" rows={6} />;
   else if (tooBig) body = <EmptyState size="sm" icon="warn" title={t('look.tooBig')} body={t('look.tooBigBody')} />;
   else if (q.isError || !q.data) body = <ErrorState size="sm" title={t('look.failed')} error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />;
-  else if (q.data.entries.length === 0) body = <EmptyState size="sm" icon="notes" title={t('look.empty')} />;
+  // Empty only when the program left nothing out: entries it could not name make the list incomplete, never empty.
+  else if (q.data.entries.length === 0) {
+    const unlisted = q.data.unlisted > 0;
+    body = <EmptyState size="sm" icon={unlisted ? 'warn' : 'notes'} title={t(unlisted ? 'look.noneListed' : 'look.empty')} body={unlisted ? t('look.unlisted', { count: q.data.unlisted }) : undefined} />;
+  }
   else {
     const items = ordered(q.data.entries);
+    const twice = pathsTwice(items);
     body = (
       <>
-        <p className={s.note}>{t('look.summary', { count: items.filter((e) => !e.dir && !e.link && !e.special).length, size: formatBytes(q.data.totalSize) })}</p>
+        {/* Two whole sentences: the summary, then what the program left out (when it did). */}
+        <p className={s.note}>{t('look.summary', { count: items.filter((e) => !e.dir && !e.link && !e.special).length, size: formatBytes(q.data.totalSize) })}{q.data.unlisted > 0 ? ` ${t('look.unlisted', { count: q.data.unlisted })}` : null}</p>
         <ul className={s.found} aria-label={t('look.list', { name: shownName })}>
           {items.slice(0, shown).map((e, i) => {
-            const opens = !e.dir && !e.link && !e.special;
+            // A path the archive holds twice is addressed by its path alone, so no occurrence is offered Open.
+            const dup = twice.has(e.path);
+            const opens = !e.dir && !e.link && !e.special && !dup;
             const link = opens ? entryLink(c, path, e.path) : '';
             // By place: an archive may hold one path twice (the program extracts the first).
             return (
@@ -69,7 +77,7 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
                 <Icon name={e.dir ? 'files' : 'notes'} size="sm" />
                 <div className={s.foundName}>
                   <span className={s.nameText}>{entryLabel(e.path)}</span>
-                  <span className={s.note}>{e.link ? t('look.link') : e.special ? t('look.special') : e.dir ? t('look.folder') : formatBytes(e.size)}</span>
+                  <span className={s.note}>{e.link ? t('look.link') : e.special ? t('look.special') : e.dir ? t('look.folder') : dup ? t('look.twice', { size: formatBytes(e.size) }) : formatBytes(e.size)}</span>
                 </div>
                 {!opens ? null : (
                   <div className={s.foundActions}>

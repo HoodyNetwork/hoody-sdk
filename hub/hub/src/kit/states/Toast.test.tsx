@@ -21,7 +21,7 @@ const press = async (name: string) => {
   });
 };
 
-describe('Toast: a sticky Check again (C9)', () => {
+describe('Toast: a sticky Check again', () => {
   it('stays open while the read-back runs and closes once it answers', async () => {
     let answer: (v: boolean) => void = () => undefined;
     render(<Toaster />);

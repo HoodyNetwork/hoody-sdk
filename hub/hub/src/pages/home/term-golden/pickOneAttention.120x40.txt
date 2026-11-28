@@ -2,7 +2,7 @@
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
  Computers             │  ■ Personal · · atlas (Stopped) · SG n12
  Files                 │
- Bots                  │  orion needs a look                                                                          █
+ Bots                  │  orion needs a look.                                                                         █
  Board                 │                                                                                              █
  Demo                  │                                                                                              █
  Vault                 │    ! Needs you    orion needs a look in Personal                                     [Open]  █
@@ -19,16 +19,15 @@ On atlas ▾             │                                                    
                        │  │ Your computer                                                                 View all › │█
 Account                │  │ atlas ● Stopped SG n12 [▷ Start]                                                         │█
  Plans & Billing       │  │                                                                                          │█
- Referrals             │  │ Agent ⇗                                                                                  │█
- Keys and tokens       │  │ Terminal ⇗                                                                               │█
- API                   │  │ Desktop ⇗                                                                                │
- Notifications      26 │  │ Files ⇗                                                                                  │
- Account               │  │ Browser ⇗                                                                                │
-                       │  │                                                                                          │
- + Rent servers        │  │ Start atlas to open its programs.                                          All computers │
- Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Support               │
-                       │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
+ Referrals             │  │ Terminal ⇗                                                                               │█
+ Keys and tokens       │  │ Desktop ⇗                                                                                │█
+ API                   │  │ Files ⇗                                                                                  │▀
+ Notifications      26 │  │ Browser ⇗                                                                                │
+ Account               │  │                                                                                          │
+                       │  │ Start atlas to open its programs.                                          All computers │
+ + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Guide                 │
+ Support               │  ┌────────────────────────────────────────────┐ ┌───────────────────────────────────────────┐
                        │  │ Start something                            │ │ Bots                           View all › │
                        │  │                                            │ │ ◆ Chief · atl… ◆ Waiting for you [Review] │
                        │  │ New Bot               Open the Board       │ │ i Support · atlas               i Working │
@@ -37,4 +36,5 @@ Account                │  │ atlas ● Stopped SG n12 [▷ Start]            
                        │  │                       side                 │ │ · Scout · cinder                   · Idle │
                        │  │                                            │ │                                           │
                        │  │ New script            New schedule         │ │                                           │
+                       │  │ Saved commands you    Run something every  │ │                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

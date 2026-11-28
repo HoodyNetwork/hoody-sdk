@@ -61,10 +61,19 @@ export function powerPlan(kind: RowKind, stalled: boolean): PowerPlan {
   }
 }
 
+/** The kinds whose VM has a live run: the program names that run, and a change that acts on it is bound to it. */
+const LIVE_KINDS: readonly RowKind[] = ['running', 'paused', 'starting', 'stopping'];
+/** Reset and Power off of a live VM act on its run, so they are bound to a run the read names: a live VM whose read
+ *  names none offers neither (shownOf), and both show why (blockOf 'noRun'). */
+export const runBound = (op: VmOp, kind: RowKind, stalled: boolean): boolean =>
+  (op === 'reset' || op === 'forceStop') && (stalled || LIVE_KINDS.includes(kind));
+
 /** The kinds a delete is sent for: the VM does not run (or never existed). */
 const DELETABLE: readonly RowKind[] = ['stopped', 'runFailed', 'createFailed'];
+/** A delete can be sent for a VM of this kind (it does not run): the menu shows Delete for a running VM too, blocked. */
+export const deletable = (kind: RowKind): boolean => DELETABLE.includes(kind);
 
-export type Block = 'framed' | 'sending' | 'held' | 'noId' | 'unread' | 'kvmOff' | 'kvmNotInside' | 'memory' | 'vmBudget' | 'cpuBudget' | 'running';
+export type Block = 'framed' | 'sending' | 'held' | 'noId' | 'unread' | 'noRun' | 'kvmOff' | 'kvmNotInside' | 'memory' | 'vmBudget' | 'cpuBudget' | 'running';
 
 export interface BlockFacts {
   /** The Hub is shown inside another page: core refuses every change unsent. */
@@ -85,6 +94,9 @@ export interface BlockFacts {
   /** The reads on screen do not agree on which VM holds this name (or the VM's own read failed and an older answer
    *  is shown): a change is sent by name, so none is sent until they agree. */
   readonly unsure?: boolean;
+  /** The run the VM's own read names (null: none) and whether its monitor stalled; left out when no read is shown. */
+  readonly run?: string | null;
+  readonly stalled?: boolean;
 }
 
 /** Why `op` cannot be sent for this VM now, or null when it can. */
@@ -94,7 +106,8 @@ export function blockOf(op: VmOp, f: BlockFacts): Block | null {
   if (f.unsure) return 'unread';
   if (f.sending) return 'sending';
   if (f.held) return 'held';
-  if (op === 'delete') return DELETABLE.includes(f.kind) ? null : 'running';
+  if (f.run === null && runBound(op, f.kind, f.stalled === true)) return 'noRun';
+  if (op === 'delete') return deletable(f.kind) ? null : 'running';
   if (op !== 'start') return null;
   if (!f.read) return 'unread';
   const kvm = startBlock(f.host);

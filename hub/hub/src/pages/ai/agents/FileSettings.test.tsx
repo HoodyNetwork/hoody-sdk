@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { installLanguage } from '@kit/lang';
 import { AgentFileSettings, type AgentFileSettingsProps } from './FileSettings';
 import type { Refusal, Settled, SourceApi } from './sourceApi';
 import strings from './FileSettings.strings.en.json';
@@ -62,6 +63,28 @@ describe('what the rows show', () => {
     f = fake();
     await show({ content: '---\nname: helper\nmax_steps_per_turn: 2000\n---\n' });
     expect(within(row(STEPS)).getByText('2,000 steps')).toBeTruthy();
+  });
+  // Numbers follow the Hub's language, never a fixed English format (AGENTS.md "Languages").
+  it('a step count and a bound are written in the Hub language', async () => {
+    installLanguage('de', {}, ['de']);
+    try {
+      await show({ content: '---\nname: helper\nmax_steps_per_turn: 2000\n---\n' });
+      expect(within(row(STEPS)).getByText('2.000 steps')).toBeTruthy();
+      await edit(STEPS);
+      await type(words('max_steps_per_turn.field'), '2000000');
+      expect(screen.getByText(words('bad.tooHigh', { max: '1.000.000' }))).toBeTruthy();
+    } finally {
+      installLanguage('en', null, []);
+    }
+  });
+  it('a fractional temperature is written in the Hub language, as its neighbours are', async () => {
+    installLanguage('de', {}, ['de']);
+    try {
+      await show();
+      expect(within(row(TEMP)).getByText('0,4')).toBeTruthy();
+    } finally {
+      installLanguage('en', null, []);
+    }
   });
   it('a value the agent ignores is marked Check and says the default applies', async () => {
     await show({ content: '---\nname: helper\ntemperature: hot\n---\n' });

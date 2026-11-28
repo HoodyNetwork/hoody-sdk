@@ -4,7 +4,7 @@
 // that may have gone through is offered Check again here and on the Notes page alike (a read only), and is never sent
 // a second time. The store is the one source of what is held: this step never shows a create the store does not hold. The place is where Notes' New note puts
 // a page (its recent list's create place). One kit Form: the field says where the page goes (or why it cannot), and
-// the footer's primary is Create and add, Check again while a create is held (C9), or Try again when Notes gave no place.
+// the footer's primary is Create and add, Check again while a create is held, or Try again when Notes gave no place.
 import { Button, ConfirmDialog, Form, FormFooter, TextField, useHiddenNow, type OutcomeLike } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkNote, checkTitle, createNote, newId, useInFlight, useNotesApi, useNotesKept, type CreateResult, type NotesComputer, type NotesLoaded, type SentNote } from '../../notes/links';
@@ -16,7 +16,8 @@ type Phase =
   | { k: 'idle' }
   | { k: 'sending' }
   | { k: 'checking'; id: string }
-  | { k: 'unsure'; id: string }
+  // `blind`: Check again could not read (a held create kept without the notebook it went to).
+  | { k: 'unsure'; id: string; blind?: boolean }
   | { k: 'notClaimed' }
   | { k: 'result'; r: Exclude<CreateResult, { kind: 'created' } | { kind: 'unknown' }> };
 
@@ -115,7 +116,11 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
     const first: SentNote = { id: newId(Date.now(), crypto.getRandomValues(new Uint8Array(5))), parentId: ok.place.parentId, name: v.value };
     const mine = ++creates.current;
     const newest = () => mine === creates.current;
-    if (!(await claim(computer.id, first)) || gone()) {
+    // The hold carries the notebook the page goes to: Check again reads there, whatever Notes reports later.
+    const nb = ok.me.notebookId;
+    // And the person's id there: a recovered note opens with it, whatever notebook the computer reports later.
+    const uid = ok.me.userId;
+    if (!(await claim(computer.id, { ...first, nb, uid })) || gone()) {
       // Not won (another tab holds one, the prefs are not open, or the store did not keep it), or the step is gone:
       // nothing is sent. Only this note's claim is let go, never a hold another tab put there.
       settle(computer.id, first.id);
@@ -128,7 +133,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
     // only once the store holds it in place of the first, else not at all.
     const holdBeforeSend = async (sent: SentNote) => {
       if (sent.id === cur) return true;
-      if (!(await move(computer.id, cur, sent))) {
+      if (!(await move(computer.id, cur, { ...sent, nb, uid }))) {
         // Refused, or its write was kept but not confirmed in time: the new id is let go too, only while it is ours.
         settle(computer.id, sent.id);
         return !(moveRefused = true);
@@ -136,14 +141,14 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
       cur = sent.id;
       return true;
     };
-    const r = await createNote(api, c, { nb: ok.me.notebookId, parentId: ok.place.parentId }, v.value, env, { hold: holdBeforeSend });
+    const r = await createNote(api, c, { nb, parentId: ok.place.parentId }, v.value, env, { hold: holdBeforeSend });
     // Settled through the store only, and only for the note this step sent: an answer after the step is gone still
     // lets go of a create that is there (Notes lists it) or that never applied; an unknown one stays held for Check
     // again, no longer marked sending.
     if (r.kind === 'unknown') answered(computer.id, cur);
     else settle(computer.id, cur);
     settled(() => {
-      if (r.kind === 'created') return onAdd(ok.me.userId, r.sent.id, r.sent.name);
+      if (r.kind === 'created') return onAdd(uid, r.sent.id, r.sent.name);
       setPhase(r.kind === 'unknown' ? { k: 'idle' } : moveRefused ? { k: 'notClaimed' } : { k: 'result', r });
     }, newest, () => holdsOnly(cur));
   };
@@ -151,8 +156,16 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
     if (!ok || !held || locked || checking) return;
     const sent = held;
     const n = ++checks.current;
+    // The notebook the held create went to and the person's id there; a hold kept without them has no known
+    // destination or address: nothing is read, and the note is never opened by a guess. A hold kept with its notebook
+    // only (written before holds kept the id) takes the id Notes gives for that same notebook now, never another's.
+    const nb = sent.nb, uid = sent.uid ?? (nb !== undefined && nb === ok.me.notebookId ? ok.me.userId : undefined);
+    if (!nb || !uid) {
+      setPhase({ k: 'unsure', id: sent.id, blind: true });
+      return;
+    }
     setPhase({ k: 'checking', id: sent.id });
-    const found = await checkNote(api, c, ok.me.notebookId, sent);
+    const found = await checkNote(api, c, nb, sent);
     // A newer check started, or the store no longer holds this note (stopped or replaced elsewhere): drop the answer.
     if (n !== checks.current) return;
     if (storeRef.current.holds[computer.id]?.id !== sent.id) {
@@ -161,7 +174,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
     }
     if (found === 'matching') release(computer.id, sent.id);
     settled(() => {
-      if (found === 'matching') return onAdd(ok.me.userId, sent.id, sent.name);
+      if (found === 'matching') return onAdd(uid, sent.id, sent.name);
       setPhase({ k: 'unsure', id: sent.id });
     }, () => n === checks.current, () => holdsOnly(sent.id));
   };
@@ -187,7 +200,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
 
   let outcome: OutcomeLike | null = null;
   // While the send is out there is no outcome yet (pending would offer Check again before the send has answered).
-  if (held && !sending) outcome = { kind: 'pending', message: t(out ? 'picker.notesNew.sendingElsewhere' : phase.k === 'unsure' && phase.id === held.id ? 'picker.notesNew.unsure' : 'picker.notesNew.pending') };
+  if (held && !sending) outcome = { kind: 'pending', message: t(out ? 'picker.notesNew.sendingElsewhere' : phase.k === 'unsure' && phase.id === held.id ? (phase.blind ? 'picker.notesNew.cantCheck' : 'picker.notesNew.unsure') : 'picker.notesNew.pending') };
   else if (held || sending) outcome = null;
   else if (phase.k === 'notClaimed') outcome = { kind: 'not_sent', message: t('picker.notesNew.notClaimed') };
   else if (phase.k === 'result' && phase.r.kind === 'notSent') outcome = { kind: 'not_sent', message: t('picker.notesNew.notSent') };

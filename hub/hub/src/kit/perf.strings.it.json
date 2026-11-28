@@ -1,0 +1,8 @@
+{
+  "perf.label": "Modalità prestazioni",
+  "perf.help": "Disattiva ombre, animazioni e transizioni in questo browser. Le pagine si visualizzano più in fretta e nulla si muove da solo.",
+  "perf.on": "Modalità prestazioni attiva",
+  "perf.off": "Modalità prestazioni disattivata",
+  "perf.undo": "Annulla",
+  "perf.notKept": "Questo browser non può salvare l'impostazione, che resta attiva finché non ricarichi la scheda."
+}

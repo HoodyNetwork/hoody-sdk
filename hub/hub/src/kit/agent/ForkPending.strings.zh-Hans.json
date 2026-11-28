@@ -1,0 +1,14 @@
+{
+  "fp.title": "从回复 {{n}} 创建的分支",
+  "fp.titleWhole": "此聊天的分支",
+  "fp.titleBad": "分支（无法读取详情）",
+  "fp.making": "正在创建分支……",
+  "fp.unconfirmed": "尚未确认。",
+  "fp.checking": "正在检查……",
+  "fp.result": "{{title}}：已检查",
+  "fp.check": "重新检查",
+  "fp.hide": "隐藏",
+  "fp.hidden": "已隐藏",
+  "fp.more": "关于未确认的分支",
+  "fp.elsewhere": "{{computer}} · {{realm}}：{{n}} 个未确认"
+}

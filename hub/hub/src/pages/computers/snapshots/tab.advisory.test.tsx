@@ -1,5 +1,5 @@
-// The Backups tab: the check before a delete names the delete; Check again on a proved take or copy closes its drawer
-// (as rename's does); a list read still in flight when the tab shows another computer sends nothing and leaves no
+// The Backups tab: the check before a delete names the delete; Check again on a proved take closes its drawer (as
+// rename's does), while a held copy stays held whatever the list shows (no read proves it); a list read still in flight when the tab shows another computer sends nothing and leaves no
 // busy band behind.
 import { answers, bootFixtureCore, containersRoute, FIXTURE_REALM, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the tab, not page code
@@ -102,7 +102,7 @@ describe('snapshots tab: Check again on a proved hold closes its drawer', () => 
     expect(w.sends).toEqual(['take']);
   });
 
-  it('copy: the drawer closes once the made computer is read', async () => {
+  it('copy: an ordinary copy of this computer to the same name proves nothing; the dispatched copy of that snapshot closes the drawer', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { copy: 'pending' }) });
     render(tree(C));
@@ -112,7 +112,14 @@ describe('snapshots tab: Check again on a proved hold closes its drawer', () => 
     const d = await screen.findByRole('dialog');
     await user().click(await within(d).findByRole('button', { name: strings['from.go'] }));
     await within(d).findByText(/A computer named atlas-before-upgrade may already have been made/);
-    w.rows = [...w.rows, { id: 'e'.repeat(24), name: 'atlas-before-upgrade', project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1 }];
+    // A live copy of this computer to the same name (source_snapshot null) is not this request's evidence.
+    const row = { id: 'e'.repeat(24), name: 'atlas-before-upgrade', source_computer_id: C.id, project_id: P, realm_ids: [FIXTURE_REALM], server_id: S1, status: 'copying', copy_dispatched_at: '2026-10-25T08:00:00.000Z' };
+    w.rows = [...w.rows, { ...row, source_snapshot: null, source_snapshot_created_at: null }];
+    await user().click(within(d).getByRole('button', { name: strings['held.check'] }));
+    await pause();
+    expect(screen.getByRole('dialog')).toHaveTextContent(/A computer named atlas-before-upgrade may already have been made/);
+    // The copy of exactly that snapshot, handed to the host: Check again proves it and the drawer closes.
+    w.rows = [w.rows[0]!, { ...row, source_snapshot: 'before-upgrade', source_snapshot_created_at: snapshotRows[0]!.created_at }];
     await user().click(within(d).getByRole('button', { name: strings['held.check'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(w.sends).toEqual(['copy']);

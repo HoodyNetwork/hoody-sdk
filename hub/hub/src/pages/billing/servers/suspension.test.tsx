@@ -53,14 +53,14 @@ describe('every source of a suspension suspends the Bare metal view', () => {
     commerce.RES.maxAuto = maxAuto;
   });
 
-  it("Billing's identity says banned while the view's own account read still says not", async () => {
+  it('the one identity read (Billing and Bare metal share it) says banned after the view showed', async () => {
     const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
     expect(await screen.findByRole('button', { name: strings['buy.rent'] })).toBeInTheDocument();
     await act(async () => {
       const qs = queryClient
         .getQueryCache()
         .getAll()
-        .filter((q) => JSON.stringify(q.queryKey).includes('identity'));
+        .filter((q) => JSON.stringify(q.queryKey).includes('servers.account'));
       expect(qs.length).toBeGreaterThan(0);
       for (const q of qs) q.setState({ data: { banned: true }, status: 'success', fetchStatus: 'idle' });
     });
@@ -291,7 +291,7 @@ describe('a suspension found behind an open checkout keeps its unknown outcome',
   // A rent or reserve opened from Bare metal keeps view=servers, so the view stays mounted behind the drawer and its
   // own reads go on. The purchase was sent and its answer never came; then one of those reads is refused 403
   // ACCOUNT_BANNED and suspends the page. The drawer still says the purchase may have gone through and offers the
-  // read-only Check again, with the suspended line, and nothing that could send. Before, the banned body replaced it.
+  // read-only Check again, with the suspended line, and nothing that could send; the banned body never replaces it.
   const sendUnknown = async (path: string, state: string) => {
     resetUnknownCheckouts();
     const { queryClient } = await renderPage(page, { path, state });

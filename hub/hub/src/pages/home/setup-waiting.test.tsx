@@ -1,0 +1,156 @@
+// Vitest: Home's setup panel for an account on the list for a free server (setup kind 'waiting': the free-tier status
+// says pool_empty with free_server_waiting true). One explanation: a free server comes by itself and an email says so.
+// The state shows as a live status in words, and one sentence says how long it can take; nothing measures the wait.
+// Its only actions spend the wait (Explore the guide; View paid plans where this session may buy). Nothing claims,
+// retries or checks again, and the panel goes on the first read that shows the free server owned.
+// A test harness drives the window focus the setup read listens to.
+import { focusManager } from '@tanstack/react-query';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderPage, screen, waitFor, within } from '@app/testing';
+import { answers, freeTierRoute, redeemRoute, reply, retrySetupRoute, type FixtureRule } from '@core';
+import page from './page';
+import strings from './strings.en.json';
+import './testWaits';
+
+const gate = vi.hoisted(() => ({ purchase: true, framed: false }));
+vi.mock('@core', async (orig) => {
+  const core = await orig<Record<string, unknown>>();
+  const can = core.useCan as (cap: string) => boolean;
+  return {
+    ...core,
+    useCan: (cap: string) => (cap === 'financial.subscriptions.purchase' ? gate.purchase : can(cap)),
+    isFramed: () => gate.framed,
+  };
+});
+
+// Every claim-like send the panel could make, counted (the waiting panel sends none).
+const posts = { retry: 0, redeem: 0 };
+const counting: FixtureRule[] = [
+  reply(retrySetupRoute, () => { posts.retry += 1; return answers.ok({ data: {} }); }),
+  reply(redeemRoute, () => { posts.redeem += 1; return answers.ok({ data: {} }); }),
+];
+afterEach(() => {
+  gate.purchase = true;
+  gate.framed = false;
+  posts.retry = 0;
+  posts.redeem = 0;
+});
+
+const link = (name: string) => screen.queryByRole('link', { name });
+const button = (name: string) => screen.queryByRole('button', { name });
+
+describe('home: on the list for a free server', () => {
+  it('says it once: title, body, the email line; the Guide leads, paid plans beside it', async () => {
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    expect(await screen.findByText(strings['setup.waiting.title'])).toBeInTheDocument();
+    expect(screen.getByText(strings['setup.waiting.body'])).toBeInTheDocument();
+    expect(screen.getByText(strings['setup.waiting.email'])).toBeInTheDocument();
+    expect(screen.getAllByText(strings['setup.waiting.title'])).toHaveLength(1);
+    const guide = link(strings['setup.waiting.guide']);
+    const plans = link(strings['setup.waiting.plans']);
+    expect(guide).not.toBeNull();
+    expect(guide!.getAttribute('href')).toContain('/guide');
+    expect(guide!.getAttribute('data-variant')).toBe('primary');
+    expect(plans).not.toBeNull();
+    expect(plans!.getAttribute('href')).toContain('view=plans');
+    expect(plans!.getAttribute('data-variant')).not.toBe('primary');
+    // One accent on the screen, and one way to the Guide (the fits-together card's link stays out).
+    expect(document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]')).toHaveLength(1);
+    expect(screen.queryByText(strings['intro.guide'])).toBeNull();
+  });
+
+  it('shows the state as a live status in words, and how long it can take in one sentence above the email line', async () => {
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    const panel = document.querySelector('[data-setup="waiting"]') as HTMLElement;
+    // The status: real text (its dot is hidden decoration), once.
+    expect(strings['setup.waiting.status']).toBe('On the list');
+    const status = within(panel).getByText(strings['setup.waiting.status']);
+    expect(status.querySelector('[aria-hidden="true"]')?.className).toMatch(/dotLive/);
+    expect(status.textContent).toBe(strings['setup.waiting.status']);
+    // The sentence, word for word, in a band of its own (the accent one: the line that stands out), once; the email
+    // line keeps its plain band under it. Neither is a warning.
+    expect(strings['setup.waiting.when']).toBe('It can be a few minutes from now or a few days from now.');
+    const when = within(panel).getByText(strings['setup.waiting.when']);
+    const email = within(panel).getByText(strings['setup.waiting.email']);
+    const whenBand = when.closest('[role="status"]') as HTMLElement;
+    const emailBand = email.closest('[role="status"]') as HTMLElement;
+    expect(whenBand).not.toBeNull();
+    expect(emailBand).not.toBeNull();
+    expect(whenBand).not.toBe(emailBand);
+    expect(whenBand.className).toMatch(/accent/);
+    expect(emailBand.className).not.toMatch(/accent/);
+    expect(panel.querySelector('[role="alert"]')).toBeNull();
+    expect(screen.getAllByText(strings['setup.waiting.when'])).toHaveLength(1);
+    // Reading order: status, what happens, how long, the email, then the ways to spend the wait.
+    const order = [status, screen.getByText(strings['setup.waiting.body']), when, email, link(strings['setup.waiting.guide'])!];
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('measures nothing: no steps, no bar, no place in line, no number; the picture is the moving one and says nothing', async () => {
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    const card = (document.querySelector('[data-setup="waiting"]') as HTMLElement).closest('section') as HTMLElement;
+    expect(card.querySelector('ol, [role="progressbar"], [role="meter"], progress, meter, [aria-valuenow], [aria-busy="true"], time')).toBeNull();
+    expect(card.textContent).not.toMatch(/\d/);
+    const art = card.querySelector('[data-world-art]') as HTMLElement;
+    expect(art.getAttribute('data-world-art')).toBe('waiting');
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    expect(art.textContent).toBe('');
+    expect(art.querySelector('a, button, [tabindex], [style]')).toBeNull();
+    // The panel is the page's one card here: it shows all of itself, nothing scrolls inside it.
+    expect(card.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
+  });
+
+  it('offers no claim, retry, redeem or check-again, and sends none', async () => {
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    expect(button(strings['setup.capacity.again'])).toBeNull();
+    expect(button(strings['setup.retry'])).toBeNull();
+    expect(button(strings['setup.invite.redeem'])).toBeNull();
+    expect(screen.queryByText(strings['setup.capacity.title'])).toBeNull();
+    expect(posts).toEqual({ retry: 0, redeem: 0 });
+  });
+
+  it('a session that may not buy sees no paid plans; the Guide stays', async () => {
+    gate.purchase = false;
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    expect(link(strings['setup.waiting.guide'])).not.toBeNull();
+    expect(link(strings['setup.waiting.plans'])).toBeNull();
+  });
+
+  it('a framed page sees no paid plans', async () => {
+    gate.framed = true;
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    expect(link(strings['setup.waiting.plans'])).toBeNull();
+  });
+
+  it('a return to the page reads again; once the free server is owned the panel goes (no polling meanwhile)', async () => {
+    let owned = false;
+    let reads = 0;
+    const status: FixtureRule = reply(freeTierRoute, () => {
+      reads += 1;
+      return answers.ok({ data: owned ? { claim_blocked_reason: 'already_claimed', free_server_waiting: false } : { gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: true } });
+    });
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: [status, ...counting] });
+    await screen.findByText(strings['setup.waiting.title']);
+    const before = reads;
+    owned = true;
+    act(() => { focusManager.setFocused(false); });
+    act(() => { focusManager.setFocused(true); });
+    await waitFor(() => expect(screen.queryByText(strings['setup.waiting.title'])).toBeNull());
+    expect(reads).toBeGreaterThan(before);
+    expect(posts).toEqual({ retry: 0, redeem: 0 });
+    act(() => { focusManager.setFocused(undefined); });
+  });
+
+  it('not on the list (pool empty, flag false): the neutral capacity panel keeps its Check again', async () => {
+    await renderPage(page, { state: 'capacity', realm: 'all' });
+    expect(await screen.findByText(strings['setup.capacity.title'])).toBeInTheDocument();
+    expect(button(strings['setup.capacity.again'])).not.toBeNull();
+    expect(screen.queryByText(strings['setup.waiting.title'])).toBeNull();
+    expect(within(document.body).queryByText(strings['setup.waiting.email'])).toBeNull();
+  });
+});

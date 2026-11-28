@@ -193,12 +193,24 @@ export const SHOWN_RING = 50;
  * ring). Oldest first, so alerts come in the order things happened.
  */
 export function freshNotices<N extends AlertNotice>(rows: readonly N[], seen: Seen, shown: readonly string[]): N[] {
-  const floor = seen.at ? Date.parse(seen.at) : Number.NaN;
-  const older = (n: N) => {
-    const t = n.at ? Date.parse(n.at) : Number.NaN;
-    return n.id === seen.id || (Number.isFinite(floor) && Number.isFinite(t) && t <= floor);
-  };
+  const older = olderThanSeen(seen);
   return rows.filter((n) => !n.read && !older(n) && !shown.includes(n.id)).reverse();
+}
+
+/**
+ * Whether a notice is not newer than the baseline: the baseline itself, an earlier time, or the same time and an id
+ * that does not sort after the baseline's. The API lists notices in one total order, (created_at, id) newest first,
+ * so two notices of the same millisecond are told apart by their ids, never both read as old. The alert engine's
+ * paged read stops at the first row this calls older; every row after it is older too.
+ */
+export function olderThanSeen(seen: Seen): (n: Pick<AlertNotice, 'id' | 'at'>) => boolean {
+  const floor = seen.at ? Date.parse(seen.at) : Number.NaN;
+  return (n) => {
+    if (n.id === seen.id) return true;
+    const t = n.at ? Date.parse(n.at) : Number.NaN;
+    if (!Number.isFinite(floor) || !Number.isFinite(t)) return false;
+    return t < floor || (t === floor && seen.id !== '' && n.id < seen.id);
+  };
 }
 
 export type AlertPlan<N extends AlertNotice = NotificationRow> = { kind: 'single'; notice: N }[] | { kind: 'many'; n: number; more: boolean; tagId: string };

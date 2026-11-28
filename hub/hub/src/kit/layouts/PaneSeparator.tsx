@@ -1,22 +1,18 @@
 // The one handle between two panes measured in pixels (the list beside a detail, an inspector, the AI rail), and the
 // remembered width behind it. kit Splitter (percentages, the board's panes) is a different tool.
-import { type KeyboardEvent, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { cx } from '../controls/Button';
-import { readPaneWidth, writePaneWidth, type PaneRange } from './paneWidth';
+import { useStoredPaneWidth, type PaneRange } from './paneWidth';
 import s from './PaneSeparator.module.css';
 
 export type { PaneRange } from './paneWidth';
 
 const STEP = 16;
 
-const readWidth = readPaneWidth;
-const writeWidth = writePaneWidth;
-
-/** A pane's width, remembered on this device under `hub.v3.pane.<key>.<kind>`; a stored value outside the range reads as the default. */
+/** A pane's width, remembered on this device under `hub.v3.pane.<key>.<kind>`; a stored value outside the range reads as
+ *  the default, and another key or kind reads its own width (paneWidth.ts, shared with the terminal). */
 export function usePaneWidth(key: string | undefined, kind: string, range: PaneRange): [number, (w: number) => void] {
-  const [w, setW] = useState(() => readWidth(key, kind, range));
-  useEffect(() => writeWidth(key, kind, w), [key, kind, w]);
-  return [w, setW];
+  return useStoredPaneWidth(key, kind, range);
 }
 
 /** An element's content width while `on` (undefined before it is measured or without ResizeObserver). */
@@ -54,6 +50,8 @@ export function PaneSeparator({ value, range, onChange, dir, label, className }:
   const clamp = (w: number) => Math.min(range.max, Math.max(range.min, w));
   const rtl = () => (document.documentElement.dir === 'rtl' ? -1 : 1);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    // Only the primary button drags (a right press opens the menu, a middle press scrolls).
+    if (e.button !== 0) return;
     drag.current = { x: e.clientX, w: value };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -63,7 +61,7 @@ export function PaneSeparator({ value, range, onChange, dir, label, className }:
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     drag.current = null;
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
   // A cancelled or lost pointer ends the drag too, or the next move with no button down would still resize.
   const stop = () => {

@@ -1,10 +1,10 @@
 // The schedule checks of New script's Where step (split out of StepWhere.tsx so the terminal build shares them;
 // StepWhere.tsx re-exports both).
-import { presetOf } from '../logic';
+import { normSchedule, presetOf, scheduleOk } from '../logic';
 
-/** Five cron fields of the usual characters. Exec decides the rest when the code is checked. */
-const CRON = /^[0-9*/,-]+( [0-9*/,-]+){4}$/;
-export const cronOk = (c: string): boolean => CRON.test(c.trim().replace(/\s+/g, ' '));
+/** Five cron fields of the usual characters, as typed (spaces are normalised: the flow sends normSchedule's form), by the
+ *  same rule the prompt and the header use. Exec decides the rest when the code is checked. */
+export const cronOk = (c: string): boolean => scheduleOk(normSchedule(c));
 
 /** The local time of a preset's UTC hour, "10:00", or null for one that has no single time (hourly, custom). */
 export function localOf(cron: string, at: Date = new Date()): string | null {

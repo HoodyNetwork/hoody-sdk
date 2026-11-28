@@ -52,7 +52,7 @@ export function launchablePath(p: string): PathReason | null {
 /** A folder's staged value: `<dir>/.`, which no command text contains (so it never collides). */
 export const dirValue = (dir: string): string => (dir === '/' ? '/.' : `${dir}/.`);
 
-// The core's rule (run-open-core.js containsSecret, SHELL_QUOTING): a caller value of 8 or more characters found in
+// The core's rule: a caller value of 8 or more characters found in
 // the command text, as is or with ' " \ folded out, is refused (staging_unavailable). Mirrored exactly, so the Hub
 // refuses first with its own reason.
 const SHELL_QUOTING = /['"\\]/g;

@@ -1,6 +1,6 @@
 // Vitest (New script, deploy.ts): Make it live sends exactly the
 // checked bytes once, the draft reserved first; a refusal before anything was sent says what fixes it and leaves Make it live
-// pressable; no answer of a send frees the reservation (C9): a send known not sent offers Try again under the same op, anything
+// pressable; no answer of a send frees the reservation: a send known not sent offers Try again under the same op, anything
 // else holds the draft ("Not known if it's live") until Check finds the script on the bound computer, or a warned Discard.
 // A Check that hoody-exec answers "Script not found" for says no script was found and offers Deploy again: the same op, once
 // with a warned Discard; while core still holds a send of the address it says so and moves nothing; one
@@ -643,7 +643,9 @@ describe('New script flow: Make it live', () => {
     await user.click(btn('flow.live.go'));
     expect(await screen.findByText(strings['flow.live.linkUnknown'], undefined, SLOW)).toBeTruthy();
     expect(screen.getByText(strings['flow.live.done'])).toBeTruthy();
-    expect(io.aliases[0]?.target).toBe(pathFor('/notes'));
+    // The link lands on the script's address, never on its file path.
+    expect(io.aliases[0]?.target).toBe('/notes');
+    expect(io.aliases[0]?.target).not.toBe(pathFor('/notes'));
   });
 
   it('the link is sent once, after the script is live, with the name as it was typed; nothing re-sends it', async () => {
@@ -657,7 +659,9 @@ describe('New script flow: Make it live', () => {
     expect(document.body.textContent).toContain(LINK);
     expect(io.writes).toHaveLength(1);
     expect(io.aliases).toHaveLength(1);
-    expect(io.aliases[0]?.target).toBe(pathFor('/notes'));
+    // The link lands on the script's address, never on its file path.
+    expect(io.aliases[0]?.target).toBe('/notes');
+    expect(io.aliases[0]?.target).not.toBe(pathFor('/notes'));
     expect(typeof io.aliases[0]?.alias).toBe('string');
     expect(io.aliases[0]?.alias).toMatch(/\S/);
     await new Promise((res) => setTimeout(res, 300));

@@ -1,0 +1,12 @@
+{
+  "pp.search": "Cari",
+  "pp.actions": "Tindakan saat memilih",
+  "pp.selected_other": "{{count}} dipilih",
+  "pp.shown": "{{shown}} dari {{total}} ditampilkan",
+  "pp.noMatch": "Tidak ada yang cocok dengan “{{q}}”.",
+  "pp.clear": "Tampilkan semua",
+  "pp.groupCount": "{{title}} ({{n}})",
+  "pp.empty": "Tidak ada pilihan.",
+  "pp.error": "Gagal memuat pilihan.",
+  "pp.minPicked_other": "Pertahankan setidaknya {{count}} pilihan."
+}

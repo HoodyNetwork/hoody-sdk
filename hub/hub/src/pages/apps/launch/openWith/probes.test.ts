@@ -229,7 +229,7 @@ describe('the run kit\'s real search answer', () => {
     expect(launcherOf({ set_id: 's', candidates: [kitBash('/bin/bash', { run_plan: { command: '/usr/bin/bash' } })], warnings: [] })).toEqual({ launcher: { candidateId: 'system:/bin/bash', setId: 's', path: '/bin/bash' } });
     expect(launcherOf({ set_id: 's', candidates: [kitBash('/bin/bash', { run_plan: { command: '/bin/false;/bin/bash' } })], warnings: [] })).toEqual({ launcher: { candidateId: 'system:/bin/bash', setId: 's', path: '/bin/bash' } });
     expect(launcherOf({ set_id: 's', candidates: [kitBash('/usr/bin/rbash'), kitBash('/usr/bin/xbash')], warnings: [] })).toEqual(none);
-    // A space inside argv[0] is part of one word (argv is never read by a shell): see o9-3 below.
+    // A space inside argv[0] is part of one word (argv is never read by a shell).
   });
 
   it('a search the kit says timed out, failed, is warming or backing off, with no bash row, is "couldn\'t check", never "no bash"', () => {
@@ -396,6 +396,21 @@ describe('useProbes', () => {
     expect(result.current.launcher).toBe('failed');
     expect(other.result.current.launcher).not.toBe('failed');
     other.unmount();
+  });
+
+  it('launcher_drop_ends_with_context: a context bump forgets a dropped launcher, and a late drop from the old context adds nothing', async () => {
+    boot({ files: BASIC });
+    const old = capture().gen;
+    dropLauncherOn(T);
+    expect((await pass('text')).launcher).toBe('failed');
+    expect(launcherAsks).toBe(0);
+    boot({ files: BASIC }); // bootFixtureCore bumps the context: the next session asks again
+    expect(capture().gen).not.toBe(old);
+    expect((await pass('text')).launcher).toMatchObject({ candidateId: 'system:/usr/bin/bash' });
+    // A launch's end watched from the old context settles late: the new context's launcher stays.
+    queryClient.clear();
+    dropLauncherOn(T, old);
+    expect((await pass('text')).launcher).toMatchObject({ candidateId: 'system:/usr/bin/bash' });
   });
 });
 

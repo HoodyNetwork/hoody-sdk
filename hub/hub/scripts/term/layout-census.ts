@@ -12,6 +12,16 @@
 import './netns-first'; // the OS boundary before anything else (netns.term.test.ts 'every entry')
 import fs from 'node:fs';
 import path from 'node:path';
+import type * as LayoutCensusRulesMod from './layout-census.rules';
+import type * as ChildGroupMod from './child-group';
+import type * as SafeMod from '../../src/term/prim/safe';
+import type * as SemanticsMod from '../../src/term/prim/semantics';
+import type * as LayoutcheckMod from '../../src/term/prim/layoutcheck';
+import type * as CrashShownMod from './crash-shown';
+import type * as ShotReplayMod from './shot-replay';
+import type * as RenderMod from './render';
+import type * as GoldensMod from './goldens';
+import type * as ClockMod from './clock';
 
 const TERM_DIR = fs.existsSync(path.join(import.meta.dir, 'render.ts')) ? import.meta.dir : (process.env.CENSUS_TERM_DIR ?? import.meta.dir);
 const HUB = path.resolve(TERM_DIR, '../..');
@@ -78,19 +88,19 @@ async function runPage(page: string, out: string, sizes: [number, number][], ren
   fs.mkdirSync(path.join(out, 'frames', page), { recursive: true });
   const done = new Set(readRows(rowsFile).map(keyOf));
   const put = (r: CensusRow): void => { fs.appendFileSync(rowsFile, JSON.stringify(r) + '\n'); done.add(keyOf(r)); };
-  const { freezeClock, seedRandom } = await import(path.join(TERM_DIR, 'clock.ts')) as typeof import('./clock');
+  const { freezeClock, seedRandom } = await import(path.join(TERM_DIR, 'clock.ts')) as typeof ClockMod;
   freezeClock();
   seedRandom();
-  const g = await import(path.join(TERM_DIR, 'goldens.ts')) as typeof import('./goldens');
-  const { renderPage, ACT_WARNING } = await import(path.join(TERM_DIR, 'render.ts')) as typeof import('./render');
-  const { replay, rendererHitAt, rendererOwns } = await import(path.join(TERM_DIR, 'shot-replay.ts')) as typeof import('./shot-replay');
-  const { crashShown } = await import(path.join(TERM_DIR, 'crash-shown.ts')) as typeof import('./crash-shown');
+  const g = await import(path.join(TERM_DIR, 'goldens.ts')) as typeof GoldensMod;
+  const { renderPage, ACT_WARNING } = await import(path.join(TERM_DIR, 'render.ts')) as typeof RenderMod;
+  const { replay, rendererHitAt, rendererOwns } = await import(path.join(TERM_DIR, 'shot-replay.ts')) as typeof ShotReplayMod;
+  const { crashShown } = await import(path.join(TERM_DIR, 'crash-shown.ts')) as typeof CrashShownMod;
   const skipped: Record<string, string> = {};
   let cases = await g.casesOf(page, skipped);
   if (statesOnly) cases = cases.filter((c) => !c.name.startsWith('shot-'));
-  const lc = (await import(path.join(SRC, 'term/prim/layoutcheck.ts'))) as typeof import('../../src/term/prim/layoutcheck');
-  const semMod = (await import(path.join(SRC, 'term/prim/semantics.ts'))) as typeof import('../../src/term/prim/semantics');
-  const { safeDiagnostic: sd } = (await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof import('../../src/term/prim/safe');
+  const lc = (await import(path.join(SRC, 'term/prim/layoutcheck.ts'))) as typeof LayoutcheckMod;
+  const semMod = (await import(path.join(SRC, 'term/prim/semantics.ts'))) as typeof SemanticsMod;
+  const { safeDiagnostic: sd } = (await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof SafeMod;
   if (!only) for (const [name, why] of Object.entries(skipped)) if (!done.has(`${name}|0x0`)) put({ page, case: name, fx: null, cols: 0, rows: 0, status: 'skipped', why });
   for (const c of cases) {
     for (const [cols, rows] of sizes) {
@@ -136,7 +146,7 @@ async function runPage(page: string, out: string, sizes: [number, number][], ren
 
 // ── Parent: every page, one child at a time ────────────────────────────────────────────────────────────────────────
 async function runAll(out: string): Promise<void> {
-  const { spawnGroup, stopGroup, installGroupReaper } = await import(path.join(TERM_DIR, 'child-group.ts')) as typeof import('./child-group');
+  const { spawnGroup, stopGroup, installGroupReaper } = await import(path.join(TERM_DIR, 'child-group.ts')) as typeof ChildGroupMod;
   installGroupReaper();
   const all = fs.readdirSync(path.join(SRC, 'pages')).filter((d) => fs.existsSync(path.join(SRC, 'pages', d, 'page.ts')) || fs.existsSync(path.join(SRC, 'pages', d, 'page.tsx'))).sort();
   let ids = arg('pages')?.split(',').filter((x) => all.includes(x)) ?? all;
@@ -229,7 +239,7 @@ async function report(out: string): Promise<void> {
     rows = base.map((r) => newer.get(`${r.page}|${keyOf(r)}`) ?? r);
   }
   const rulesFile = arg('rules');
-  const rules: CensusRule[] = rulesFile ? (JSON.parse(fs.readFileSync(rulesFile, 'utf8')) as { rules: CensusRule[] }).rules : ((await import(path.join(TERM_DIR, 'layout-census.rules.ts'))) as typeof import('./layout-census.rules')).CENSUS_RULES;
+  const rules: CensusRule[] = rulesFile ? (JSON.parse(fs.readFileSync(rulesFile, 'utf8')) as { rules: CensusRule[] }).rules : ((await import(path.join(TERM_DIR, 'layout-census.rules.ts'))) as typeof LayoutCensusRulesMod).CENSUS_RULES;
   interface Cl { key: string; kind: string; title?: string; area?: string; status?: string; kinds: Map<string, number>; count: number; pages: Set<string>; sizes: Map<string, number>; cases: Set<string>; ex: { page: string; case: string; size: string; path: string; detail: string }[] }
   const cl = new Map<string, Cl>();
   for (const r of rows) for (const f of r.faults ?? []) {

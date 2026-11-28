@@ -25,8 +25,231 @@
   pointer-events: none;
 }
 
+.edge.ticketEdge {
+  color: inherit; /* a ticket's line is its kind's (.ticket, .blank, .owned below), never the panel line */
+}
+
 .edge path {
   fill: none;
   stroke: currentcolor;
   stroke-width: 1px;
+}
+
+/* ── Tickets (CutFrame `ticket`): one ticket language. The outline, its notches and the perforation are the SVG's
+   (never a CSS border); the inner box is clipped to the same outline, notches included, so a notch shows the ground
+   behind the ticket. Yours: an accent edge inside the frame. Blank (a slot not filled yet): the quiet line, no fill.
+   The Hub draws no dashed frame, so a blank ticket is told from a filled one by its quiet line and empty body. */
+.ticket {
+  container: ticket / inline-size;
+  color: var(--hx-ticket-line);
+}
+
+.ticket > .inner {
+  position: relative;
+  color: var(--hx-ink);
+}
+
+.wallet > .inner,
+.plate > .inner {
+  --ring-gap: var(--hx-ticket-face);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+
+  background: var(--hx-ticket-face);
+}
+
+.blank,
+.quiet,
+.plate {
+  color: var(--hx-ticket-quiet-line);
+}
+
+.owned {
+  color: var(--hx-ticket-line);
+}
+
+.owned > .inner::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-raised);
+  inline-size: var(--ticket-owner-edge);
+  background: var(--hx-acc);
+  content: "";
+  pointer-events: none;
+}
+
+.ticketEdge .outline {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1px;
+}
+
+.ticketEdge .perforation {
+  stroke: var(--hx-ticket-quiet-line);
+  stroke-width: 1px;
+  stroke-dasharray: 3 4;
+}
+
+/* A split ticket: the body, then the stub behind the tear line (a 200 px column; a band under the body in a narrow
+   ticket). The stub's element carries the seam the SVG draws its notches on. */
+.split > .inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.splitBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+}
+
+.splitStub {
+  --ticket-seam: block-start;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: calc(var(--sp-10) + var(--sp-2));
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.wallet .splitStub {
+  --ring-gap: var(--hx-ticket-stub);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+
+  min-block-size: calc(var(--sp-10) + var(--sp-7));
+  background: var(--hx-ticket-stub);
+}
+
+@container ticket (width >= 520px) {
+  .split > .inner {
+    grid-template-columns: minmax(0, 1fr) calc(4 * var(--sp-9) + var(--sp-2));
+  }
+
+  .splitStub {
+    --ticket-seam: inline-start;
+
+    min-block-size: 0;
+    padding: var(--sp-6);
+  }
+
+  .splitBody {
+    padding: var(--sp-7) var(--sp-7) var(--sp-6);
+  }
+
+  .blank .splitBody {
+    padding-block: var(--sp-5);
+    padding-inline: var(--sp-7) var(--sp-5);
+  }
+
+  .wallet .splitBody {
+    min-block-size: calc(3 * var(--sp-10) + var(--sp-1));
+  }
+}
+
+/* A wallet's body: its tag (MAIN) in a thin outline of mono capitals, the code large in the mono face, scaled to the
+   body's width, then the link as fine print. */
+.wallet .splitBody {
+  container: walletbody / inline-size;
+}
+
+.wallet .splitBody > code {
+  max-inline-size: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font-family: var(--font-mono);
+  font-size: clamp(36px, 15cqi, 68px);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-ticket-code);
+  overflow-wrap: anywhere;
+}
+
+.wallet .splitBody > [data-hx-tag] {
+  align-self: flex-start;
+  block-size: auto;
+  min-block-size: var(--tag-h);
+  max-inline-size: 100%;
+  border-color: var(--hx-ticket-line);
+  background: transparent;
+  color: var(--hx-ink);
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-ticket);
+  text-transform: var(--case-caps);
+  white-space: normal;
+}
+
+/* A wallet: the tickets behind the front one, one per slot, offset up and toward the end by --ticket-stack-step. */
+.stack {
+  margin-block-start: calc(var(--sp-3) + var(--sp-half));
+}
+
+.stackPad {
+  position: relative;
+  padding-block-start: var(--stack-depth);
+  padding-inline-end: var(--stack-depth);
+}
+
+.backs {
+  position: absolute;
+  inset-block-start: var(--stack-depth);
+  inset-inline-start: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.back {
+  fill: none;
+  stroke-width: 1px;
+}
+
+.back1 {
+  stroke: var(--hx-ticket-back-1);
+}
+
+.back2 {
+  stroke: var(--hx-ticket-back-2);
+}
+
+.back3 {
+  stroke: var(--hx-ticket-back-3);
+}
+
+/* A slot with a code in it: filled, its line still its depth's (nearest strongest), as a free slot's. The fill tells
+   an occupied slot from a free one. */
+.back.occupied {
+  fill: var(--hx-ticket-stub);
+}
+
+/* Under 600 px of content (a phone): a 6 px step and the smaller corner. The same condition as the page's own
+   alignment with the stack (Referrals' New code ends where the wallet's front ticket ends). */
+@container content (width < 600px) {
+  .stackPad {
+    --ticket-stack-step: calc(var(--sp-1) + var(--sp-half));
+  }
+
+  .wallet {
+    --ticket-cut: var(--ticket-cut-compact);
+  }
+}
+
+@media (forced-colors: active) {
+  .back {
+    stroke: GrayText;
+  }
+
+  .back.occupied {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .ticketEdge .perforation {
+    stroke: GrayText;
+  }
 }

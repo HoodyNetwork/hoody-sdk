@@ -209,7 +209,7 @@ describe('the New key drawer, once the key is made', () => {
     return (
       <>
         <button onClick={() => setData({ key, secret: SECRET, curl: '' })}>remint</button>
-        <KeyDrawer open onClose={() => undefined} editing={null} mint={mint} edit={none} url={url} />
+        <KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} mint={mint} edit={none} url={url} />
       </>
     );
   }
@@ -325,7 +325,7 @@ describe('on the page', () => {
     if (!(link as HTMLInputElement).checked) await userEvent.click(link);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
     expect(await within(dialog).findByText(strings['newBot.done'])).toBeInTheDocument();
-    // Item 71: a link just made can take about a minute to start working (the kit's confirmation line, shown always).
+    // A link just made can take about a minute to start working (the kit's confirmation line, shown always).
     expect(within(dialog).getByText(CREATED_NOTE)).toBeInTheDocument();
     expect(within(dialog).getByRole('img', { name: strings['keyShare.qrHiddenLabel'] })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: strings['keyShare.copyAddress'] })).toBeInTheDocument();

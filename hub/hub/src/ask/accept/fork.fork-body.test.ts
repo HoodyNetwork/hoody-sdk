@@ -71,7 +71,7 @@ function holdNext(method: string) {
   return { release: () => release(), get calls() { return calls; } };
 }
 
-describe('T1 the fork body', () => {
+describe('the fork body', () => {
   it('sends exactly the fork fields, an explicit 0 as 0, and nothing the fork inherits', async () => {
     const { p, sid, bounds } = await parentChat(2);
     const out = await p.fork(spec(bounds, 0));
@@ -107,7 +107,7 @@ describe('T1 the fork body', () => {
   });
 });
 
-describe('T2 the record is kept before the request leaves', () => {
+describe('the record is kept before the request leaves', () => {
   it('the journal holds the fork record (k1, fk, no session) when the create call is made', async () => {
     const { p, sid, bounds } = await parentChat(2);
     let seen: any[] = [];
@@ -138,7 +138,7 @@ describe('T2 the record is kept before the request leaves', () => {
   });
 });
 
-describe('T3 the reply must be this fork', () => {
+describe('the reply must be this fork', () => {
   const want = { realm: REALM, container: 'c', owner: 'o', parent: 'sess-1', idx: 2 as number | null };
   const started = (s: Record<string, unknown>) => ({ session_id: 'sess-9', started: { realm_selector: REALM, computer_id: 'c', owner_fingerprint: 'o', ...s } });
   it('checkForked: parent, index (an absent echo is 0), binding and a session', () => {
@@ -175,7 +175,7 @@ describe('T3 the reply must be this fork', () => {
   });
 });
 
-describe('T4 definite refusals', () => {
+describe('definite refusals', () => {
   const cases: Array<[number, string, string]> = [
     [400, 'bad_request', 'ask.forkChanged'],
     [409, 'approval_policy_unsatisfiable', 'ask.forkApproval'],
@@ -200,7 +200,7 @@ describe('T4 definite refusals', () => {
   }
 });
 
-describe('T4b a 404 proves nothing (the journal rule P3)', () => {
+describe('a 404 proves nothing (the journal rule P3)', () => {
   it('a refused parent is unknown: the record stays and a new press sends no second create', async () => {
     const { p, bounds } = await parentChat(2);
     agent().o.createRefuse = { status: 404, code: 'not_found' };
@@ -212,7 +212,7 @@ describe('T4b a 404 proves nothing (the journal rule P3)', () => {
   });
 });
 
-describe('T5 the press-time pin', () => {
+describe('the press-time pin', () => {
   it('a trim since the page read the turns sends nothing', async () => {
     const { p, sid, bounds } = await parentChat(3);
     const s = agent().ss.get(sid);
@@ -437,7 +437,7 @@ describe('T5 the press-time pin', () => {
   });
 });
 
-describe('T5b the turns cannot be read', () => {
+describe('the turns cannot be read', () => {
   it('a failed transcript read sends nothing', async () => {
     const { p, bounds } = await parentChat(2);
     agent().transcript = () => Promise.reject({ status: 0, pending: true });
@@ -446,7 +446,7 @@ describe('T5b the turns cannot be read', () => {
   });
 });
 
-describe('T6 navigation only after the create is settled', () => {
+describe('navigation only after the create is settled', () => {
   it('a reply whose record move the journal could not keep is not opened (settled only with the record at the session)', async () => {
     const { p, bounds } = await parentChat(2);
     const hold = holdNext('create');
@@ -484,7 +484,7 @@ describe('T6 navigation only after the create is settled', () => {
   });
 });
 
-describe('T7 a lost answer stays unknown for the life of the page', () => {
+describe('a lost answer stays unknown for the life of the page', () => {
   for (const [name, flag] of [['made, answer lost', 'createLost'], ['never admitted', 'createLostBefore']] as const) {
     it(`${name}: every later press is the same pending fork and sends no second create; the record is kept`, async () => {
       const { p, bounds } = await parentChat(2);
@@ -526,7 +526,7 @@ describe('T7 a lost answer stays unknown for the life of the page', () => {
   });
 });
 
-describe('T9 single flight', () => {
+describe('single flight', () => {
   it('two presses while one is unsettled are one create', async () => {
     const { p, bounds } = await parentChat(2);
     const hold = holdNext('create');
@@ -563,7 +563,7 @@ describe('T9 single flight', () => {
   });
 });
 
-describe('T10 a reload after a lost answer', () => {
+describe('a reload after a lost answer', () => {
   it('shows no phantom first message in any chat, and the target forks again with a fresh create and a new key', async () => {
     const { p, sid, bounds } = await parentChat(2);
     agent().o.createLost = true;
@@ -582,7 +582,7 @@ describe('T10 a reload after a lost answer', () => {
   });
 });
 
-describe('T10b the pending fork is never a chat row', () => {
+describe('the pending fork is never a chat row', () => {
   it('the conversation list and the dock read leave a fork record without a session out', async () => {
     const { p, bounds } = await parentChat(2);
     const hold = holdNext('create');                           // the create is out: its claim is stored
@@ -601,7 +601,7 @@ describe('T10b the pending fork is never a chat row', () => {
   });
 });
 
-describe('T12 Records.put', () => {
+describe('Records.put', () => {
   const base = (over: Record<string, unknown> = {}): any => ({
     p: '6a0000000000000000000001', c: 'c0a7150000000000000000a1', r: REALM, s: null, t: null, k1: 'hx-' + 'a'.repeat(32), k2: 'hx-' + 'b'.repeat(32),
     rc: 'custom', n: null, at: 1, i: null, q: 0, ph: 'completed', l: 'en', fk: { s: 'sess-1', i: 2 }, ...over,
@@ -623,7 +623,7 @@ describe('T12 Records.put', () => {
     expect(await w.j.put(HANDLE, { ...plain, fk: { s: 'sess-1', i: 1 } })).toBe('ok');
     expect((Object.values(recs()).find((r: any) => r.k1 === plain.k1) as any).fk, 'a chat that is not a fork stays one').toBeUndefined();
   });
-  it('a corrupt fk in the stored document is quarantined as an unresolved fork (never stripped into a phantom chat; see fork2.claim-across-tabs U4)', () => {
+  it('a corrupt fk in the stored document is quarantined as an unresolved fork (never stripped into a phantom chat)', () => {
     expect(L.validRec(base({ fk: { s: '', i: 1 } }))?.fk).toEqual({ s: '', i: null, bad: true });
     expect(L.validRec(base({ fk: { s: 'sess-1', i: -1 } }))?.fk).toEqual({ s: '', i: null, bad: true });
     expect(L.validRec(base({ fk: { s: 'sess-1', i: 1.5 } }))?.fk).toEqual({ s: '', i: null, bad: true });
@@ -646,7 +646,7 @@ describe('T12 Records.put', () => {
   void recordsForTests; void JOURNAL_RECS;
 });
 
-describe('T13 words', () => {
+describe('words', () => {
   it('every key the fork can answer exists in the strings, and the kit mapping carries only words', () => {
     for (const k of ['ask.forkMade', 'ask.forkNotOpen', 'ask.forkNoTurn', 'ask.forkReopenFailed', 'ask.forkReopenGates', 'ask.forkReopenUnconfirmed', 'ask.forkStateUnread', 'ask.forkAccountMoved', 'ask.forkChanged', 'ask.forkApproval', 'ask.forkNotRead', 'ask.forkFull', 'ask.notRemembered']) expect(words(k), k).toBeTruthy();
     expect(words('ask.forkNone'), 'a Check can prove that none was made').toBeTruthy();

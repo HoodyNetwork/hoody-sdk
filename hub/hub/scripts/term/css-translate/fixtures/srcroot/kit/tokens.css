@@ -236,8 +236,8 @@
 
   /* ── Status (text-safe on bg and card) ───────────────────── */
 
-  /* Ok is the designer's #006144 (text-safe, 6:1 on sec-bg) on its given tint. The designer's warning and
-     danger were inverted (warning #fe361b was the redder): danger takes #fe361b, warning the designer's orange
+  /* Ok is the designer's #006144 (text-safe, 6:1 on sec-bg) on its given tint. Danger takes #fe361b,
+     warning takes the orange
      #ff7b24, each with a 12% tint and a darker text shade of its own hue. */
   --hx-ok: #006144;
   --hx-ok-t: #00ff7b57;

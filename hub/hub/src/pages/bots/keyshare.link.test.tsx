@@ -34,7 +34,7 @@ describe('the code with the key is the Bot\'s address with #key=', () => {
   });
 
   it('a key of the real shape reaches the page as is: unencoded, read back whole, and accepted by its key rule', () => {
-    // page.js:6 KEY_RE, copied: the public page accepts only this shape.
+    // The public page accepts only this shape (hbk_ followed by 43 characters).
     const KEY_RE = /^hbk_[A-Za-z0-9]{43}$/;
     const real = `hbk_${'aB3'.repeat(14)}x`;
     expect(KEY_RE.test(real)).toBe(true);

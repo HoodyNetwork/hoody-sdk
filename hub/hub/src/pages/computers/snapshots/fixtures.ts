@@ -1,8 +1,9 @@
 // Fake-API rules for the snapshots routes, added to the computers page's fixture states (fixtures.ts spreads them
 // into its reads; the pending state passes `pending`). Every computer of the fixture world starts with two snapshots,
 // except those listed in `none`; a take adds to that computer's list (with the days asked for as its expiry), a delete
-// takes from it, a restore moves the snapshot's last_used_at and a rename changes its alias. A computer made from a snapshot is answered
-// but not added to the page's computers list (the page's own rules serve that list, as for its copy).
+// takes from it, a restore moves the snapshot's last_used_at and records the computer's receipt (snapshotReceipts: the
+// page's own read of the computer shows it), and a rename changes its alias. A computer made from a snapshot is answered
+// with its origin but not added to the page's computers list (the page's own rules serve that list, as for its copy).
 import { answers, fixtureWorld, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { snapshotRoutes } from './routes';
 
@@ -16,14 +17,20 @@ export const snapshotRows = [
 
 /** Tests: every take as it was sent (the body), whatever the answer. */
 export const snapshotTakes: unknown[] = [];
-/** A new session starts: the takes of the last one are forgotten (computers/fixtures.ts resetFixtureServer). */
+/** Each computer's restore receipt, as GET /computers/:id answers it once a restore was confirmed (computers/fixtures.ts
+ *  adds it to that read). */
+export const snapshotReceipts = new Map<string, Record<string, string>>();
+/** A new session starts: the takes and receipts of the last one are forgotten (computers/fixtures.ts resetFixtureServer). */
 export function resetSnapshotTakes(): void {
   snapshotTakes.length = 0;
+  snapshotReceipts.clear();
 }
 
 export interface SnapshotRuleOpts {
   /** Take, Delete, Restore, Rename and New computer answer "may have gone through". */
   pending?: boolean;
+  /** A restore goes through (the receipt is recorded) but its answer is lost. */
+  restoreLost?: boolean;
   /** Computers with no snapshot (default: the world's third computer). */
   none?: readonly string[];
   /** The take refusal to answer instead (an API code), e.g. COMPUTER_SNAPSHOT_LIMIT. */
@@ -71,10 +78,17 @@ export function snapshotRules(o: SnapshotRuleOpts = {}): FixtureRule[] {
     }),
     reply(snapshotRoutes.restore, o.pending ? unknown : (r: FixtureRequest): FixtureAnswer => {
       const name = decodeURIComponent(r.path.split('?')[0]?.split('/').pop() ?? '');
-      const snap = rowsOf(cidOf(r)).find((x) => x.name === name);
+      const id = cidOf(r);
+      const snap = rowsOf(id).find((x) => x.name === name);
       if (!snap) return answers.refused(404, 'NOT_FOUND');
-      snap.last_used_at = new Date().toISOString();
-      return answers.ok({ statusCode: 200, data: { success: true, snapshot: snap } });
+      // The API's identity check: the name must still hold the snapshot whose created time was sent.
+      if (r.query.expected_created_at !== undefined && Date.parse(String(r.query.expected_created_at)) !== Date.parse(String(snap.created_at))) return answers.refused(412, 'SNAPSHOT_REPLACED');
+      const at = new Date().toISOString();
+      snap.last_used_at = at;
+      const receipt = { last_restored_snapshot: name, last_restored_at: at, last_restore_operation_id: `op-${snapshotReceipts.size + 1}`, last_restore_request_id: r.query.request_id ?? '' };
+      snapshotReceipts.set(id, receipt);
+      if (o.restoreLost) return unknown;
+      return answers.ok({ statusCode: 200, data: { success: true, message: 'Snapshot restored.', computer_id: id, snapshot_name: name, operation_id: receipt.last_restore_operation_id, request_id: r.query.request_id ?? null, receipt_recorded: true, last_restored_snapshot: name, last_restored_at: at } });
     }),
     reply(snapshotRoutes.rename, o.pending ? unknown : (r: FixtureRequest): FixtureAnswer => {
       const name = decodeURIComponent(r.path.split('?')[0]?.split('/').slice(-2, -1)[0] ?? '');
@@ -83,6 +97,12 @@ export function snapshotRules(o: SnapshotRuleOpts = {}): FixtureRule[] {
       snap.alias = (r.body as { alias?: string | null } | undefined)?.alias ?? null;
       return answers.ok({ statusCode: 200, data: { computer_id: cidOf(r), snapshot: snap } });
     }),
-    reply(snapshotRoutes.copyFrom, o.pending ? unknown : answers.ok({ statusCode: 201, data: { id: 'f'.repeat(24), status: 'copying' } })),
+    reply(snapshotRoutes.copyFrom, o.pending ? unknown : (r: FixtureRequest): FixtureAnswer => {
+      const b = (r.body ?? {}) as Record<string, unknown>;
+      return answers.ok({ statusCode: 201, data: {
+        id: 'f'.repeat(24), name: b.name, project_id: b.target_project_id, server_id: b.target_server_id, status: 'copying', source_computer_id: cidOf(r),
+        source_snapshot: b.source_snapshot ?? null, source_snapshot_created_at: b.source_snapshot_created_at ?? null, copy_dispatched_at: new Date().toISOString(),
+      } });
+    }),
   ];
 }

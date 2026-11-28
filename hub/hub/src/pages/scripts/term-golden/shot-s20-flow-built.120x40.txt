@@ -6,28 +6,28 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  ▸ Your script so far
  Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Building your script                                                                      │
-On atlas ▾             │  │ The assistant on atlas is writing it. It keeps going if you leave this page.              │
- Programs              │  │ ┌───────────────────────────────────────────────────────────────────────────────────────┐ │
- Schedules             │  │ │ THE BUILD                                                                             │ │
-▌Scripts               │  │ │ Your script is written.                                                               │ │
- Logs                  │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
- Tunnels               │  │ Adds a 404 for unknown cities.                                                            │
- Notes                 │  │ ▸ See the code                                                                            │
- AI                    │  │ [Build again]                                                                             │
- VMs                   │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-Account                │  Questions
- Plans & Billing       │  ▸ What is a script?
- Referrals             │  ▸ Do I need to know how to code?
- Keys and tokens       │  ▸ What can a script do?
- API                   │  ▸ How does the assistant write a script?
- Notifications      26 │  ▸ How do I make a script run on a schedule?
- Account               │  ▸ What is a public link, and how is its name chosen?
-                       │  ▸ How does a script key work?
- + Rent servers        │  ▸ Where do I keep secrets such as passwords or API keys?
- Guide                 │  ▸ What are magic comments, and what do the settings do?
- Support               │  ▸ Can I undo a change or bring back a deleted script?
+                       │  │ Build it                                                                                  │
+On atlas ▾             │  │ ┌───────────────────────────────────────────────────────────────────────────────────────┐ │
+ Programs              │  │ │ THE BUILD                                                                             │ │
+ Schedules             │  │ │ Your script is written.                                                               │ │
+▌Scripts               │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │
+ Logs                  │  │ Adds a 404 for unknown cities.                                                            │
+ Tunnels               │  │ ▸ See the code                                                                            │
+ Notes                 │  │ [Build again]                                                                             │
+ AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ VMs                   │
+                       │  Questions
+Account                │  ▸ What is a script?
+ Plans & Billing       │  ▸ Do I need to know how to code?
+ Referrals             │  ▸ What can a script do?
+ Keys and tokens       │  ▸ How does the assistant write a script?
+ API                   │  ▸ How do I make a script run on a schedule?
+ Notifications      26 │  ▸ What is a public link, and how is its name chosen?
+ Account               │  ▸ How does a script key work?
+                       │  ▸ Where do I keep secrets such as passwords or API keys?
+ + Rent servers        │  ▸ What are magic comments, and what do the settings do?
+ Guide                 │  ▸ Can I undo a change or bring back a deleted script?
+ Support               │
                        │
                        │
                        │

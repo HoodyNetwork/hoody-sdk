@@ -1,9 +1,9 @@
-// C9 and realm views: computer.rename, computer.copy, computer.remove, computer.create and project.remove are filed
-// under the realm they were sent in (the four computer locks and project.remove)
-// (a cross-realm filing needs core fixes
-// first, or an old realm-filed hold turns invisible after an update and a refused repeat can free a
-// remove's hold). project.create and project.update keep a cross-realm filing. The SSH key and alias locks
+// The unknown-outcome rule and realm views: computer.rename, computer.copy, computer.remove, computer.create and project.remove are filed
+// under the realm they were sent in (the four computer locks and project.remove).
+// project.create and project.update keep a cross-realm filing. The SSH key and alias locks
 // are shared with Keys and Scripts and keep those pages' scope.
+//
+//
 import { describe, expect, it } from 'vitest';
 import { computersTable } from './data';
 

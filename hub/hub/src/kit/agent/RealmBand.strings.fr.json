@@ -1,0 +1,20 @@
+{
+  "realm": "Espace {{realm}}",
+  "sep": " · ",
+  "loading": "Recherche de l’emplacement de la mémoire de cet espace…",
+  "leader": "stockée sur {{host}} (hôte de la mémoire de cet espace)",
+  "follower": "stockée sur {{host}} (hôte de la mémoire de cet espace)",
+  "electing": "Sélection de l’hôte de la mémoire de cet espace…",
+  "unavailable": "Hôte de la mémoire indisponible pour le moment",
+  "stuck": "La sélection d’un hôte pour la mémoire est bloquée",
+  "not_realm_member": "{{computer}} ne fait pas partie de l’espace {{realm}}",
+  "fleet_disabled": "La mémoire partagée est désactivée sur {{computer}}. La mémoire est locale",
+  "realm_blocked": "La mémoire de l’espace {{realm}} est bloquée",
+  "cold": "La mémoire de l’espace {{realm}} n’est pas connectée sur {{computer}} pour le moment. Elle se connecte pendant l’utilisation de l’espace sur {{computer}}.",
+  "unreachable": "Accès à la mémoire impossible pour le moment",
+  "on": "mémoire activée",
+  "off": "mémoire désactivée",
+  "retry": "Réessayer",
+  "details": "Détails",
+  "hideDetails": "Masquer les détails"
+}

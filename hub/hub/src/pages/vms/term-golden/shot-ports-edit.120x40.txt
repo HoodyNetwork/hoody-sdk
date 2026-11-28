@@ -3,7 +3,7 @@
  Computers┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
  Files    ┃ │ i Ports on the computer start at 1024. The first connection after the VM starts can fail: try again.
  Bots     ┃
- Board    ┃ │ TCP ▾          │ [−] 8000                 [+] ┃ [−] 8000                 [+] [Remove port 1]
+ Board    ┃ │ TCP ▾          │ [−] 8000                 [+] │ [−] 8000                 [+] [Remove port 1]
  Demo     ┃
  Vault    ┃ [+ Add a port]
           ┃
@@ -37,4 +37,4 @@ Account   ┃
           ┃
           ┃
           ┃ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
- Typing · ┃ ● Unsaved changes                                                                     [Cancel]  Save ports
+ Tab move ┃ ● Unsaved changes                                                                     [Cancel]  Save ports

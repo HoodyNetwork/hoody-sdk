@@ -1,0 +1,23 @@
+{
+  "sj.list": "シェルジョブ",
+  "sj.unnamed": "シェルジョブ",
+  "sj.startedNow": "実行中（開始直後）",
+  "sj.running_other": "実行中（{{count}}分経過）",
+  "sj.maybeRunning": "実行中の可能性あり",
+  "sj.ended": "終了",
+  "sj.notListed": "一覧に表示されなくなりました",
+  "sj.stops": "チャットを停止すると終了",
+  "sj.stop": "停止",
+  "sj.stopJob": "{{name}}を停止",
+  "sj.stopping": "停止中…",
+  "sj.stopped": "停止済み",
+  "sj.notRunning": "現在は実行されていません",
+  "sj.stillRunning": "停止が反映されず、実行が続いています",
+  "sj.unsafe": "エージェントがこのジョブを安全に操作できなかったため、停止していません",
+  "sj.notSent": "リクエストは未送信です。停止した処理はありません",
+  "sj.gone": "このジョブはすでに存在しません",
+  "sj.unknown": "リクエストが届いた可能性があります。",
+  "sj.checking": "確認中…",
+  "sj.checkAgain": "再確認",
+  "sj.checkHint": "処理結果を確認します。リクエストは再送信しません。"
+}

@@ -43,12 +43,13 @@ describe('computer links carry the handle, never the full id', () => {
 });
 
 describe('setup actions', () => {
-  it('Check again alone does not open the hold (a read proves nothing); a warned Dismiss does, and Redeem works again', async () => {
+  it('a held redeem offers no Check again (no read can tell); only its warned Dismiss opens the hold, and Redeem works again', async () => {
     await renderPage(page, { state: 'inviteRedeemRecover', realm: 'all' });
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field']), 'abc123');
     await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
     await waitFor(() => expect(screen.getByRole('button', { name: strings['setup.invite.redeem'] })).toBeDisabled());
-    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText(strings['setup.redeemUnclear'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     await userEvent.type(screen.getByLabelText(strings['setup.invite.field']), 'abc123');
     expect(screen.getByRole('button', { name: strings['setup.invite.redeem'] })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: kitStates['err.stopTracking'] }));
@@ -61,10 +62,12 @@ describe('setup actions', () => {
     expect(await screen.findByText(strings['setup.inviteFailed.title'])).toBeInTheDocument();
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field']), 'abc123');
     await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
-    // The setup panel's own pending banner, never page-wide words: the Needs you line can say "may have gone through"
-    // while the send is still running. Its Check again shows first, then the old title goes (seen under load).
+    // The setup panel's own pending band, never page-wide words: the Needs you line can say "may have gone through"
+    // while the send is still running. Its sentence shows first (no read can tell, so no Check again), then the old
+    // title goes (seen under load).
     const panel = () => within(document.querySelector<HTMLElement>('[data-setup]')!);
-    await waitFor(() => expect(panel().getByRole('button', { name: kit['outcome.pending.check'] })).toBeInTheDocument());
+    await waitFor(() => expect(panel().getByText(strings['setup.redeemUnclear'])).toBeInTheDocument());
+    expect(panel().queryByRole('button', { name: kit['outcome.pending.check'] })).toBeNull();
     await waitFor(() => expect(screen.queryByText(strings['setup.inviteFailed.title'])).toBeNull());
     expect(panel().getByText(/may have gone through/i)).toBeInTheDocument();
   });

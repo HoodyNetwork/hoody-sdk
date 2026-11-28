@@ -3,7 +3,7 @@
 // is read. Global is a store of its own that the top bar cannot choose: the page asks for it (?realm=global) and every
 // request then names 'global'. An edit, a delete and the on/off switch are filed under the store they name
 // (explicitRealm: Global's under Global, whatever the top bar shows) and work in Global too. Changes are sent once and
-// never resent (C9): a lost answer is held under its lock until a fresh read proves it (an edit: the record, or for a
+// never resent: a lost answer is held under its lock until a fresh read proves it (an edit: the record, or for a
 // content or type edit its successor (a new id whose parent is the edited record), read back showing every value sent;
 // on/off: the status read shows it; a delete: the record is gone from a realm the agent still serves) or the person stops
 // waiting. The source id 'ai-memory' is the held change's sender name.

@@ -4,7 +4,7 @@
 // stopping trust has its own confirm too. The confirm reviews a copy of the skill taken when it opened: if the list shows the
 // skill differently by the time of the press, nothing is sent and the confirm shows the new copy to review again. A grant of a
 // skill whose files had not changed carries verify_unchanged, so the agent refuses it if the files changed since install.
-// Sent once; a lost answer is "may have gone through" with Check again until a fresh list shows it (C9), never sent again on
+// Sent once; a lost answer is "may have gone through" with Check again until a fresh list shows it, never sent again on
 // its own. The state is one SettingRow: its pill and sentence, the action at the row's end, the outcome under it.
 import { Button, CodeBlock, ConfirmDialog, Facts, Outcome, SettingGroup, SettingRow, Stack, StatusPill, useStrings, type Tone } from '@kit';
 import { refusal } from '@core';

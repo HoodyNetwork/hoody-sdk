@@ -85,7 +85,7 @@ function build(def: Def[], handle: string): { rows: ScriptRow[]; summary: Record
 }
 
 const alias = (n: number, target: string, over: Partial<Alias> = {}): Alias => ({
-  id: `al${n}`, alias: `atlas-${n}`, url: `https://atlas-${n}.hoody.example.test`, target_path: target, enabled: true, allow_path_override: false, program: 'exec', index: 1, ...over,
+  id: `al${n}`, alias: `atlas-${n}`, url: `https://atlas-${n}.cloud.example.test`, target_path: target, enabled: true, allow_path_override: false, program: 'exec', index: 1, ...over,
 });
 
 const atlasId = 'c0a7150000000000000000a1';
@@ -118,7 +118,7 @@ const deleted: DeletedEntry[] = [
 ];
 
 const atlasComp: CompScripts = {
-  id: atlasId, name: atlas, handle: mh, state: 'on', serverName: 'n12', realmIds: ['f1f1f1f1f1f1f1f1f1f1f1f1'], origin: 'https://atlas-exec-1.hoody.example.test', err: null,
+  id: atlasId, name: atlas, handle: mh, state: 'on', serverName: 'n12', realmIds: ['f1f1f1f1f1f1f1f1f1f1f1f1'], origin: 'https://atlas-exec-1.cloud.example.test', err: null,
   caps: CAPS_ALL, agent: AGENT, rows: b.rows, summary: b.summary, instances, deleted,
   aliases: [alias(1, '/weather'), alias(2, '/orders/42'), alias(3, '/health', { enabled: false })],
 };
@@ -127,7 +127,7 @@ const oldId = 'c0a7150000000000000000b2';
 const oldH = computerHandle({ name: 'borealis', id: oldId });
 const ob = build(DEFS.slice(0, 3).map((d) => ({ ...d, calls: undefined, key: false })), oldH);
 const oldComp: CompScripts = {
-  id: oldId, name: 'borealis', handle: oldH, state: 'on', serverName: 'fra-7', realmIds: ['f2f2f2f2f2f2f2f2f2f2f2f2'], origin: 'https://borealis-exec-1.hoody.example.test', err: null,
+  id: oldId, name: 'borealis', handle: oldH, state: 'on', serverName: 'fra-7', realmIds: ['f2f2f2f2f2f2f2f2f2f2f2f2'], origin: 'https://borealis-exec-1.cloud.example.test', err: null,
   caps: CAPS_OLD, agent: { templates: false, writer: false, guardedDelete: false }, rows: ob.rows, summary: {}, instances: {}, aliases: [], deleted: null,
 };
 const offComp: CompScripts = {

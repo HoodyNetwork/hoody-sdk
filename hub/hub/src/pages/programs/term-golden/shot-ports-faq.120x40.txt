@@ -4,13 +4,13 @@
  Files                 │    Running programs    Apps  ▸ Ports & aliases
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  │  Alias             Goes to     Address          Your domain points to                    │
- Vault                 │  │› shop-front        Port 3000   Open shop-front  shop-front.custom-domain.example.te…    ⋯│
-                       │  │  term-desk         terminal    Open term-desk   term-desk.custom-domain.example.test    ⋯│
-On atlas ▾             │  │  api-two           Port 8001   Open api-two     api-two.custom-domain.example.test …    ⋯│
-▌Programs              │  │  api-four          Port 8003   Open api-four    api-four.custom-domain.example.test     ⋯│
- Schedules             │  │  agent-door        Port 15000  Open agent-door  agent-door.custom-domain.example.te…    ⋯│
- Scripts               │  │▸ How do I use my own domain?                                                             │
+ Demo                  │  │  Alias                 Goes to                 Address                                   │
+ Vault                 │  │› shop-front            Port 3000               shop-front.custom-domain.example.test    ⋯│
+                       │  │  term-desk             Terminal 3000           term-desk.custom-domain.example.test     ⋯│
+On atlas ▾             │  │  api-two               Port 8001               api-two.custom-domain.example.test       ⋯│
+▌Programs              │  │  api-four              Port 8003               api-four.custom-domain.example.test      ⋯│
+ Schedules             │  │  agent-door            Port 15000              agent-door.custom-domain.example.test    ⋯│
+ Scripts               │  │  ▸ How do I use my own domain?                                                           │
  Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Tunnels               │                                                                                              ▄
  Notes                 │  Questions                                                                                   █

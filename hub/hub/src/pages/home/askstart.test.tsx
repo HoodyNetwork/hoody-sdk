@@ -1,6 +1,6 @@
 // Vitest: Home's quick ask hands the dock a START (a new conversation with this text,
 // sent), never a prefill of the conversation open before. One press, one start. The box keeps the text until the
-// agent took it; not sent or maybe sent (C9), it keeps it and says so.
+// agent took it; not sent or maybe sent, it keeps it and says so.
 import { act, render, renderHook, screen, userEvent } from '@app/testing';
 import { setAskForFixtures, useAskDock, type AskStartOutcome } from '@kit/ask';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

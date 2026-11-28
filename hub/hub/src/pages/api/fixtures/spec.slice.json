@@ -215,6 +215,17 @@
     }
    }
   },
+  "/api/v1/hub/config": {
+   "get": {
+    "operationId": "api_getHubConfig",
+    "summary": "Get the Hub Configuration",
+    "tags": [
+     "api:Meta"
+    ],
+    "parameters": [],
+    "security": []
+   }
+  },
   "/api/v1/browser/start": {
    "get": {
     "operationId": "browser_startInstance",

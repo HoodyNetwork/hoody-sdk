@@ -5,7 +5,7 @@
 ▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
  Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
  Demo                  │
- Vault                 │    Activity  ▸ Link and keys    Chat apps 2    Work 2
+ Vault                 │    Activity  ▸ Link and keys    Chat apps 2 waiting    Work 2 open
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
  Programs              │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -31,9 +31,9 @@ Account                │    ┌───────────────�
                        │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │    │ Addresses                                                   [Limits and websites] [⋯] │
                        │    │ Where apps and people reach this Bot. Every call to the Bot needs a key.              │
-                       │    │i This link has no address to show yet.                                                │
+                       │    │i This link has no address yet. It gets one once Bot links are on here; check back     │
+                       │    │  later.                                                                               │
                        │    └───────────────────────────────────────────────────────────────────────────────────────┘
-                       │
                        │
                        │
                        │

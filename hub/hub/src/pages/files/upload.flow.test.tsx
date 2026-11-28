@@ -5,8 +5,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { exists, failListingOnce, putFile, slowListingOnce, resetFiles, sentChanges, setHashOf, sizeOf, uploadFaults } from './fixtures';
-import { fixtureWorld } from '@core';
-import { blockingUploadsOn, refreshFolders, uploadsOn } from './data';
+import { attemptFor, fixtureWorld } from '@core';
+import { blockingUploadsOn, refreshFolders, UPLOAD_BY, uploadsOn } from './data';
 import { resetUploads } from './uploadRun';
 import page from './page';
 import strings from './strings.en.json';
@@ -124,7 +124,7 @@ describe('Upload: the plan', () => {
   });
 });
 
-describe('Upload: files dropped on a folder row (OP-A)', () => {
+describe('Upload: files dropped on a folder row', () => {
   const dt = (fs: File[]) => ({ types: ['Files'], files: fs, items: fs.map((f) => ({ kind: 'file', getAsFile: () => f })) });
   const rowOf = async (name: string) => (await within(await table()).findByText(name)).closest('[data-row-id]') as HTMLElement;
 
@@ -233,7 +233,7 @@ describe('Upload: answers', () => {
   });
 });
 
-describe('Upload: an unknown outcome (C9)', () => {
+describe('Upload: an unknown outcome', () => {
   it('stops at the first unknown: the rest is not sent, the computer is held, other Files changes wait', async () => {
     // Three go at once: a's answer is lost (in 300 ms) while b and c take 1.5 s, so d is still waiting for a worker.
     uploadFaults.push({ match: '/tmp/a.txt', mode: 'lost' }, { match: '/tmp/b.txt', mode: 'slow', ms: 1500 }, { match: '/tmp/c.txt', mode: 'slow', ms: 1500 });
@@ -269,6 +269,8 @@ describe('Upload: an unknown outcome (C9)', () => {
     await press(d, 2);
     expect(await within(d).findByText(us['row.unknown'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === us.close && !el.hasAttribute('data-dialog-close') }));
+    // The whole file is there (the fixture does not see the bytes sent, so the test gives it their size) with its SHA-256.
+    putFile('/tmp/a.txt', 3);
     setHashOf('/tmp/a.txt', await sha('abc'));
     const before = uploads().length;
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
@@ -282,7 +284,7 @@ describe('Upload: an unknown outcome (C9)', () => {
     await waitFor(() => expect(holds()).toEqual([]));
   });
 
-  it('Check again: not there → not uploaded; Continue sends it again (this tab still has it)', async () => {
+  it('Check again: not there proves nothing (an upload whose answer was lost may still land): it stays held and is never sent again; the warned Stop tracking frees it', async () => {
     uploadFaults.push({ match: '/tmp/a.txt', mode: 'none' });
     await renderPage(page, at('/tmp'));
     const d = await pick([txt('a.txt')]);
@@ -290,14 +292,21 @@ describe('Upload: an unknown outcome (C9)', () => {
     expect(await within(d).findByText(us['row.unknown'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === us.close && !el.hasAttribute('data-dialog-close') }));
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
-    expect(await screen.findByText(fill(us['note.absent'], { name: 'a.txt', folder: '/tmp' }))).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: us.continue }));
-    await waitFor(() => expect(exists('/tmp/a.txt')).toBe(true));
-    expect(uploads()).toEqual(['upload:/tmp/a.txt', 'upload:/tmp/a.txt']);
+    expect(await screen.findByText(fill(us.checkAbsent, { folder: '/tmp' }), { exact: false })).toBeInTheDocument();
+    // Still held, every Files change on the computer still waits, and nothing offers to send it again.
+    expect(holds()[0]!.meta!.files).toHaveLength(1);
+    expect(blockingUploadsOn(holds()[0]!.meta!.computer)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: us.continue })).toBeNull();
+    expect(uploads()).toEqual(['upload:/tmp/a.txt']);
+    // The person's way out, asked first.
+    await userEvent.click(await screen.findByRole('button', { name: us.stop }));
+    const sd = await screen.findByRole('dialog', { name: us.stopTitle });
+    await userEvent.click(within(sd).getByRole('button', { name: us.stop }));
     await waitFor(() => expect(holds()).toEqual([]));
+    expect(uploads()).toEqual(['upload:/tmp/a.txt']);
   });
 
-  it('Check again: other bytes under the name → another file has it; nothing is sent again', async () => {
+  it('Check again: other bytes under the name prove nothing (the upload may have landed and been changed since): held, never "not uploaded", nothing is sent again', async () => {
     uploadFaults.push({ match: '/tmp/a.txt', mode: 'none', before: () => putFile('/tmp/a.txt', 9) });
     await renderPage(page, at('/tmp'));
     const d = await pick([txt('a.txt')]);
@@ -305,9 +314,30 @@ describe('Upload: an unknown outcome (C9)', () => {
     expect(await within(d).findByText(us['row.unknown'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === us.close && !el.hasAttribute('data-dialog-close') }));
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
-    expect(await screen.findByText(fill(us['note.other'], { name: 'a.txt', folder: '/tmp' }))).toBeInTheDocument();
+    expect(await screen.findByText(fill(us.checkOther, { folder: '/tmp' }), { exact: false })).toBeInTheDocument();
     expect(sizeOf('/tmp/a.txt')).toBe(9);
-    await waitFor(() => expect(holds()).toEqual([]));
+    expect(holds()[0]!.meta!.files).toHaveLength(1);
+    expect(blockingUploadsOn(holds()[0]!.meta!.computer)).toHaveLength(1);
+    expect(uploads()).toEqual(['upload:/tmp/a.txt']);
+    expect(screen.getByRole('button', { name: us.stop })).toBeInTheDocument();
+  });
+
+  it('Check again: a file under the name smaller than the one sent proves nothing (still arriving, or stopped part way): held, never "another file", never sent again', async () => {
+    uploadFaults.push({ match: '/tmp/a.txt', mode: 'none', before: () => putFile('/tmp/a.txt', 1) });
+    await renderPage(page, at('/tmp'));
+    const d = await pick([txt('a.txt')]);
+    await press(d, 1);
+    expect(await within(d).findByText(us['row.unknown'])).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === us.close && !el.hasAttribute('data-dialog-close') }));
+    await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
+    expect(await screen.findByText(fill(us.checkPartial, { folder: '/tmp' }), { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(fill(us.checkOther, { folder: '/tmp' }), { exact: false })).toBeNull();
+    expect(holds()[0]!.meta!.files).toHaveLength(1);
+    expect(blockingUploadsOn(holds()[0]!.meta!.computer)).toHaveLength(1);
+    expect(uploads()).toEqual(['upload:/tmp/a.txt']);
+    expect(sizeOf('/tmp/a.txt')).toBe(1);
+    // Stop tracking, asked first, stays the way out.
+    expect(screen.getByRole('button', { name: us.stop })).toBeInTheDocument();
   });
 
   it('a failed read decides nothing: the hold stays, the line says it could not check, and nothing is sent again', async () => {
@@ -322,10 +352,12 @@ describe('Upload: an unknown outcome (C9)', () => {
     expect(await screen.findByText(us.checkFailed, { exact: false })).toBeInTheDocument();
     expect(holds()[0]!.meta!.files).toHaveLength(1);
     expect(uploads()).toEqual(['upload:/tmp/a.txt']);
-    // The next Check again reads the folder again: the 500 wrote nothing, so the name is not there.
+    // The next Check again reads the folder: the name is not there now, which proves nothing either. Still held.
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
-    expect(await screen.findByText(fill(us['note.absent'], { name: 'a.txt', folder: '/tmp' }))).toBeInTheDocument();
-    await waitFor(() => expect(blockingUploadsOn(holds()[0]?.meta?.computer ?? 'x')).toEqual([]));
+    expect(await screen.findByText(fill(us.checkAbsent, { folder: '/tmp' }), { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(us.checkFailed, { exact: false })).toBeNull();
+    expect(holds()[0]!.meta!.files).toHaveLength(1);
+    expect(uploads()).toEqual(['upload:/tmp/a.txt']);
   });
 
   it('after a reload: unknown files read as unknown, files never sent read "pick them again"', async () => {
@@ -357,6 +389,27 @@ describe('Upload: an unknown outcome (C9)', () => {
     await userEvent.click(await screen.findByRole('button', { name: us.stop }));
     const sd = await screen.findByRole('dialog', { name: us.stopTitle });
     await userEvent.click(within(sd).getByRole('button', { name: us.stop }));
+    await waitFor(() => expect(holds()).toEqual([]));
+    expect(uploads()).toEqual(['upload:/tmp/a.txt']);
+  });
+
+  it('Stop tracking asked on one state of the hold never frees a newer one: the record moves under the open question (another tab), the question goes and the hold stays', async () => {
+    uploadFaults.push({ match: '/tmp/a.txt', mode: 'lost' });
+    await renderPage(page, at('/tmp'));
+    const d = await pick([txt('a.txt')]);
+    await press(d, 1);
+    expect(await within(d).findByText(us['row.unknown'])).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === us.close && !el.hasAttribute('data-dialog-close') }));
+    await userEvent.click(await screen.findByRole('button', { name: us.stop }));
+    await screen.findByRole('dialog', { name: us.stopTitle });
+    // What another tab's Check again does: the same hold, its record one version on.
+    const u = holds()[0]!;
+    expect(await attemptFor(u.hold.id, UPLOAD_BY)!.update(u.hold.meta, u.hold.metaVersion)).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: us.stopTitle })).toBeNull());
+    expect(holds().map((x) => x.hold.metaVersion)).toEqual([u.hold.metaVersion + 1]);
+    // Asked again on what shows now, it frees it.
+    await userEvent.click(await screen.findByRole('button', { name: us.stop }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: us.stopTitle })).getByRole('button', { name: us.stop }));
     await waitFor(() => expect(holds()).toEqual([]));
     expect(uploads()).toEqual(['upload:/tmp/a.txt']);
   });

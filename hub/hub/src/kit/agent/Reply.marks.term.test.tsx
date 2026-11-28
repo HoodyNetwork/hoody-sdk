@@ -11,7 +11,7 @@ import { setProxyDomain } from '../../core/hosts';
 import { LinkHost, type HostComputer, type HostComputers, type LinkHostValue } from './linkHost';
 import { Prose } from './Reply';
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const OTHER = 'c'.repeat(24);

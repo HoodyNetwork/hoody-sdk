@@ -89,11 +89,21 @@ describe('checkOf (Check again, reads only)', () => {
     expect(checkOf(entry, undefined, undefined)).toEqual({ at: 'reading', hash: false });
     expect(checkOf(entry, whole(file('a.txt')), undefined)).toEqual({ at: 'reading', hash: true });
   });
-  it('absent: not uploaded; same SHA-256: uploaded; other bytes or a folder: another item has the name', () => {
+  it('absent: a fact about the folder (uploadRun settles nothing on it); same SHA-256: uploaded; other bytes or a folder: other (a fact; uploadRun settles nothing on it)', () => {
     expect(checkOf(entry, whole(file('b.txt')), undefined)).toEqual({ at: 'absent' });
     expect(checkOf(entry, whole(file('a.txt')), SHA)).toEqual({ at: 'uploaded' });
     expect(checkOf(entry, whole(file('a.txt')), 'b'.repeat(64))).toEqual({ at: 'other' });
     expect(checkOf(entry, whole(dir('a.txt')), undefined)).toEqual({ at: 'other' });
+  });
+  it('a file there but smaller than the one sent proves nothing (still arriving, or stopped part way): partial, with no SHA-256 asked; other bytes count as another file only at the sent size or more', () => {
+    const sized = (size: number | null) => whole({ name: 'a.txt', dir: false, size, modified: 0 } as never);
+    expect(checkOf(entry, sized(2), undefined)).toEqual({ at: 'partial' });
+    expect(checkOf(entry, sized(0), 'b'.repeat(64))).toEqual({ at: 'partial' });
+    expect(checkOf(entry, sized(3), 'b'.repeat(64))).toEqual({ at: 'other' });
+    expect(checkOf(entry, sized(9), 'b'.repeat(64))).toEqual({ at: 'other' });
+    // no size in the listing: the same SHA-256 still proves it, other bytes prove nothing
+    expect(checkOf(entry, sized(null), SHA)).toEqual({ at: 'uploaded' });
+    expect(checkOf(entry, sized(null), 'b'.repeat(64))).toEqual({ at: 'partial' });
   });
   it('a failed read decides nothing', () => {
     expect(checkOf(entry, 'failed', undefined)).toEqual({ at: 'failed' });

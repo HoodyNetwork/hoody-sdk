@@ -12,10 +12,10 @@ On atlas ▾             │
  Schedules             │  │ This computer                                                                             │
  Scripts               │  │ VMs need a bare-metal server, with KVM on for the computer.                               │
  Logs                  │  │                                                                                           │
- Tunnels               │  │ What this computer can run                                                                │
+ Tunnels               │  │ KVM                                                                                       │
  Notes                 │  │ ┌───────────────────────────────────────────────────────────────────────────────────────┐ │
  AI                    │  │ │                                                                                       │ │
-▌VMs                   │  │ │ Run VMs on this computer (KVM)  [■ on ]                                               │ │
+▌VMs                   │  │ │ Run VMs on this computer        [■ on ]                                               │ │
                        │  │ │ KVM is on for this computer.                                                          │ │
 Account                │  │ │                                                                                       │ │
  Plans & Billing       │  │ └───────────────────────────────────────────────────────────────────────────────────────┘ │

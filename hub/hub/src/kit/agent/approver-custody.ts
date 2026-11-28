@@ -84,6 +84,10 @@ export class Cap {
   patch: Attempt | null = null;
   del: Attempt | null = null;
   dels = 0;
+  /** The release state a keepalive release already covers (the release out then, and how many had settled) and the
+   *  keepalive that covers it (`sent`): a second page-end event of the same hide (pagehide, then freeze) in that same
+   *  state sends no second one. It ends with the hide (show) and when that keepalive fails. */
+  kept: { del: Attempt | null; dels: number; sent: Attempt } | null = null;
   tries = 0;
   removed = false;
   /** The lease generation its answer named (display and decision data, never a proof). */

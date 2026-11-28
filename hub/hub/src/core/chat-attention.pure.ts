@@ -169,21 +169,28 @@ export function useChatNotes(computer?: string): readonly ChatNote[] {
   return list;
 }
 
-// A sign-out forgets every note in memory (session storage is purged by the auth layer); an account change keeps each
-// account's own (they are keyed by it).
+// A sign-out forgets every note in memory (session storage is purged by the auth layer), and so does the end of a
+// terminal session (dispose.ts disposeCoreSession: its reasons), so the next session in the process starts with none;
+// an account change keeps each account's own (they are keyed by it). The session reset (resetChatAttention, a step of
+// dispose.ts resetCoreSteps) forgets them too, whatever ended the account before it: a dispose after an account's
+// own end ('account': another tab, an expiry) finds the account already ended, and its teardown does not run again.
+const SESSION_ENDS: ReadonlySet<string> = new Set(['signout', 'logout', 'term-quit', 'term-abort', 'term-error']);
 try {
   onTeardown((reason) => {
-    if (reason === 'signout' || reason === 'logout') { notes.clear(); hydrated.clear(); setFound(null); emit(); }
+    if (SESSION_ENDS.has(reason)) { notes.clear(); hydrated.clear(); setFound(null); emit(); }
   });
 } catch { /* no realm layer (a test) */ }
 
 /** Tests: the gates the observer found, set directly. */
 export function seedAttentionForTests(g: AttentionGates | null): void { setFound(g); }
 
-/** Tests: forget the gates and every note. */
-export function resetChatAttentionForTests(): void {
+/** The session reset (dispose.ts resetCoreSteps): forget the gates and every note. */
+export function resetChatAttention(): void {
   found = null;
   notes.clear();
   hydrated.clear();
   emit();
 }
+
+/** Tests: forget the gates and every note (resetChatAttention). */
+export function resetChatAttentionForTests(): void { resetChatAttention(); }

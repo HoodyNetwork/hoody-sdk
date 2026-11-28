@@ -29,7 +29,7 @@ export function linkHostShown(words: string, host: string, bare: boolean, osc8: 
   return osc8 !== true;
 }
 
-/** Whether this terminal is known to draw OSC 8 hyperlinks. The renderer's `hyperlinks` option (OpenTUI patch 0003) is not
+/** Whether this terminal is known to draw OSC 8 hyperlinks. The renderer's `hyperlinks` option is not
  *  exposed to callers yet, so this is unknown, and links say their host. */
 export function hyperlinksOn(): boolean | null {
   return null;

@@ -183,7 +183,7 @@ describe('useBoards: accounts', () => {
     await settle();
     expect(result.current.state.boards[0]?.name).toBe('');
     expect(result.current.undoLabel).toBeNull();
-    // Undo after the switch has nothing of Ada's to put back, and writes nothing (C9).
+    // Undo after the switch has nothing of Ada's to put back, and writes nothing.
     act(() => { result.current.undo(); });
     await settle();
     expect(rawDoc()[B]).toBeUndefined();
@@ -227,7 +227,7 @@ describe('useBoards: undo', () => {
   });
 });
 
-describe('useBoards: the tile ids seen this session reach every op (S-id: a new tile never gets one)', () => {
+describe('useBoards: the tile ids seen this session reach every op (a new tile never gets one)', () => {
   it('apply, applyFresh and applyLocked hand op every tile id seen this session, a cleared one included', async () => {
     const { result } = renderHook(() => useBoards());
     await settle();

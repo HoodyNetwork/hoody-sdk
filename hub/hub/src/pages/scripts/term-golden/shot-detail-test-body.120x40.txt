@@ -33,8 +33,8 @@ Account                │  └────────────────�
                        │                                                                                              █
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
                        │  │ Saved tests                                                                              │█
-                       │  │finds an order                                                  [▷ Run test] [Remove test]│█
-                       │  │  GET /orders/42                                                                          │█
-                       │  │unknown order is 404                                            [▷ Run test] [Remove test]│█
-                       │  │  GET /orders/0                                                                           │
+                       │  │ finds an order                                                [▷ Run test] [Remove test] │█
+                       │  │   GET /orders/42                                                                         │█
+                       │  │ unknown order is 404                                          [▷ Run test] [Remove test] │█
+                       │  │   GET /orders/0                                                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

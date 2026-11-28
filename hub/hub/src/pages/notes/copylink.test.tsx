@@ -38,7 +38,8 @@ const detailMenu = async () => {
   return within(detail).getAllByRole('button', { name: /actions|more/i })[0]!;
 };
 // The address the open note's frame shows, without the frame's own sidebar option: the note's page in its computer's Notes.
-const frameNote = (title: string) => screen.getByTitle(strings['note.frame'].replace('{{title}}', title)).getAttribute('src')!.replace('?sidebar=hidden', '');
+// The frame is drawn once its project's owner read answered (parts/NoteDetail.clipboard.test.tsx): found, not got.
+const frameNote = async (title: string) => (await screen.findByTitle(strings['note.frame'].replace('{{title}}', title))).getAttribute('src')!.replace('?sidebar=hidden', '');
 
 describe('Notes: Copy link', () => {
   it('the row menu copies the note\'s own address in its computer\'s Notes (the notes- program address), never the Hub\'s', async () => {
@@ -51,7 +52,7 @@ describe('Notes: Copy link', () => {
     expect(u.search + u.hash).toBe('');
     await userEvent.click(within(row).getByText('Weekly plan'));
     await detailMenu();
-    expect(link).toBe(frameNote('Weekly plan'));
+    expect(link).toBe(await frameNote('Weekly plan'));
   });
 
   it('Copy read-only link copies that address with Notes\' read-only view, and says editing can be turned back on', async () => {
@@ -87,11 +88,11 @@ describe('Notes: Copy link', () => {
     const id = '0f0e0d0c0b0a090807060504';
     await renderPage(page, { path: `/notes?sel=${atlas.id}~${id}` });
     const menu = await detailMenu();
-    const frame = screen.getByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']));
+    const frame = await screen.findByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']));
     expect(frame.getAttribute('src')).toContain(`/${id}?sidebar=hidden`);
     expect(screen.queryByText(/not among the recent notes/)).toBeNull();
     const link = await copyFromMenu(menu, strings['action.copyLink']);
-    expect(link).toBe(frameNote(strings['note.title']));
+    expect(link).toBe(await frameNote(strings['note.title']));
     expect(link.endsWith(`/${id}`)).toBe(true);
   });
 

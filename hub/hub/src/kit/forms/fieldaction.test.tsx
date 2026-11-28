@@ -43,7 +43,7 @@ describe('TextField without an action', () => {
   });
 
   it('keeps the boxed tree with a prefix and a suffix', () => {
-    const { container } = render(<TextField label="Address" prefix="https://" suffix=".hoody.page" />);
+    const { container } = render(<TextField label="Address" prefix="https://" suffix=".example.com" />);
     const field = container.firstElementChild as HTMLElement;
     expect(field.className.split(' ')).toEqual([s.field]);
     const box = field.children[1] as HTMLElement;

@@ -45,6 +45,7 @@ import {
   useStopShare,
   type Elsewhere,
   NOT_SETTLED,
+  useExpiryNow,
 } from "../data";
 import {
   shareColumns,
@@ -61,9 +62,10 @@ import {
   type ShareField,
   type ShareFieldBody,
   type ShareListRow,
+  mergeHeldOps,
 } from "../share-logic";
 import { links } from "../links";
-import { editProven, RID, type Body } from "../logic";
+import { editProven, enabledProven, RID, type Body } from "../logic";
 import type { RawToken } from "../types";
 import strings from "../strings.en.json";
 import { DismissButton } from "./Dismiss";
@@ -80,7 +82,7 @@ import s from "./keys.module.css";
 type Unsure = { hold?: string; away?: Elsewhere };
 
 /** A pause, resume or details edit of a share, from the press until it is answered, or, when it may have gone
- *  through, until a fresh read proves it or the person's warned Dismiss ends it (C9). `want`: the state a pause or
+ *  through, until a fresh read proves it or the person's warned Dismiss ends it. `want`: the state a pause or
  *  resume asked for; `edit`: the body an edit sent (null: a held edit whose body was not recorded). */
 type ShareOp =
   | { kind: "busy"; word: "state.pausing" | "state.resuming" | "state.saving" }
@@ -206,11 +208,13 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   }, [wantShare, realms === undefined]);
   // One array per list read, ledger change or realm choice: a new one every render rebuilds the table's rows.
   // A share that reaches several realms is one row, under the first realm shown that it reaches.
+  // Judged at a time taken again on each read and at the next share's expiry (useExpiryNow).
+  const listNow = useExpiryNow(list.data?.rows);
   const rows = useMemo(() => {
     if (!list.data) return [];
     const seen = new Set<string>();
     return scan.flatMap((r) =>
-      shareRows(list.data?.rows ?? [], r, ledgerFor(ACCOUNT, r), Date.now())
+      shareRows(list.data?.rows ?? [], r, ledgerFor(ACCOUNT, r), listNow)
         .filter((x) => {
           if (seen.has(x.id)) return false;
           seen.add(x.id);
@@ -219,7 +223,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
         .map((x) => ({ ...x, realm: r })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list.data, sel, realms, rev, attempts]);
+  }, [list.data, sel, realms, rev, attempts, listNow]);
   const states = scan.map((r) => status(ledgerFor(ACCOUNT, r)));
   const cantCheck = states.some((x) => x.state === "cantCheck");
   const lostText = states.some((x) => x.state === "lostSecret");
@@ -281,12 +285,18 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   }));
   /** The person's warned Dismiss of the unresolved shares it was shown (taken when the warning opened): Create is
    *  offered again; one may have been made. One that moved meanwhile stays, and the person is told. */
-  const dismissShares = (shown: typeof shownShares) => {
-    // A Check is out: its answer may still settle these shares.
-    if (checkingRef.current) return;
+  const dismissingShares = useRef(false);
+  const dismissShares = async (shown: typeof shownShares) => {
+    // A Check is out: its answer may still settle these shares. One Dismiss at a time: core answers each hold's free.
+    if (checkingRef.current || dismissingShares.current) return;
+    dismissingShares.current = true;
     const moved: string[] = [];
-    for (const x of shown)
-      if (!dismissUnknown(ledgerFor(ACCOUNT, x.realm), x.aliases)) moved.push(realmName(realms, x.realm));
+    try {
+      for (const x of shown)
+        if (!(await dismissUnknown(ledgerFor(ACCOUNT, x.realm), x.aliases))) moved.push(realmName(realms, x.realm));
+    } finally {
+      dismissingShares.current = false;
+    }
     bump((n) => n + 1);
     if (moved.length > 0)
       showToast({ title: t("share.dismissNotSettled", { realm: moved.join(", ") }), tone: "warn" });
@@ -306,7 +316,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
    *  is the row's stop when the warning opened: only its send's hold is freed. */
   const dismissStop = useCallback(
     async (id: string, realm: string, shown: Unsure) => {
-      const away = await settleChange.remove({ id }, shown.hold);
+      const away = await settleChange.dismiss.remove({ id }, shown.hold);
       if (away === NOT_SETTLED) {
         showToast({ title: t("share.notSettled", { realm }), tone: "warn" });
         return;
@@ -383,19 +393,12 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
             const hold = await settleChange.holdOf.edit({ id, body: {} });
             found[id] = { kind: "unknown", edit: heldEditBody(id) ?? null, ...(away ? { away } : {}), ...(hold ? { hold } : {}) };
           }
+      // A sync whose reads a later change made stale never lands: every send, free, proof or Dismiss of a held change
+      // bumps core's change version, and its re-render runs this cleanup before the handler that caused it goes on to
+      // write its row. A row write with no core change (a Check's "not yet", an away) keeps its row through
+      // mergeHeldOps' same-hold rule, so no per-row stamp is needed.
       if (!live) return;
-      setOps((o) => {
-        const next: Record<string, ShareOp> = {};
-        // A send on its way stays as it is; a held one keeps what its last Check said while it is still that send.
-        for (const [id, v] of Object.entries(o)) if (v.kind === "busy") next[id] = v;
-        for (const [id, v] of Object.entries(found)) {
-          const was = o[id];
-          if (next[id]) continue;
-          next[id] = was?.kind === "unknown" && was.hold === v.hold && !was.away === !v.away ? was : v;
-        }
-        const same = Object.keys(next).length === Object.keys(o).length && Object.entries(next).every(([k, v]) => o[k] === v);
-        return same ? o : next;
-      });
+      setOps((o) => mergeHeldOps(o, found));
     })();
     return () => {
       live = false;
@@ -405,11 +408,15 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   const setOp = (id: string, op: ShareOp | null) =>
     setOps((o) => (op ? { ...o, [id]: op } : Object.fromEntries(Object.entries(o).filter(([k]) => k !== id))));
   /** Clears a row only while it still shows the send `op` (a later send of the share keeps its row). */
-  const clearOp = (id: string, op: Unknown) =>
+  const clearOp = (id: string, op: Unknown) => {
+    // Nothing to clear (a later send of the share shows): that row stays.
+    const shown = opsNow.current[id];
+    if (shown?.kind !== "unknown" || shown.hold !== op.hold) return;
     setOps((o) => {
       const v = o[id];
       return v?.kind === "unknown" && v.hold === op.hold ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== id)) : o;
     });
+  };
   /** A Check again that proved nothing says so on its row while the row still shows that send; else a toast. */
   const sayOp = (id: string, op: Unknown, short: string, full: string): false => {
     const cur = opsNow.current[id];
@@ -493,7 +500,8 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
       showToast({ title: t("share.editSaved", { realm: realmName(realms, r.realm) }), tone: "ok" });
       void list.refetch();
     }
-    if (c.outcome === "failed" && c.code === "NOT_FOUND") {
+    // The share went after the fresh read: a 404 under either code the API uses for it (its spec names TOKEN_NOT_FOUND).
+    if (c.outcome === "failed" && (c.code === "NOT_FOUND" || c.code === "TOKEN_NOT_FOUND")) {
       void list.refetch();
       return { ended: true };
     }
@@ -523,14 +531,15 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
       if (!op.edit) return sayOp(r.id, op, t("said.noBody"), t("op.editNoBody", { name }));
       const got = await freshKey(r.id);
       if (got.error) return sayOp(r.id, op, t("said.readFailed"), t("op.readFailed", { name }));
-      if (!editProven(op.edit, got.data)) return sayOp(r.id, op, t("said.notYet"), t("op.editNotYet", { name }));
+      if (!editProven(op.edit, got.data, r.id)) return sayOp(r.id, op, t("said.notYet"), t("op.editNotYet", { name }));
       away = await settleChange.edit({ id: r.id, body: op.edit }, op.hold);
     } else {
       const got = await freshList();
       if (got.error || !got.data) return sayOp(r.id, op, t("said.readFailed"), t("op.readFailed", { name }));
       const row = got.data.rows.find((x) => x.id === r.id);
       if (!row && got.data.truncated) return sayOp(r.id, op, t("said.cut"), t("op.cutList", { name }));
-      if (row && (row.is_enabled === true) !== op.want) return sayOp(r.id, op, t("said.notYet"), t("op.notYet", { name }));
+      // Only an explicit boolean proves the state: a row without is_enabled is unknown, never "paused".
+      if (row && !enabledProven(row, op.want === true)) return sayOp(r.id, op, t("said.notYet"), t("op.notYet", { name }));
       away = await settleChange.setEnabled({ id: r.id, on: op.want === true }, op.hold);
     }
     if (away === NOT_SETTLED) return sayOp(r.id, op, t("said.moved"), t("op.notSettledOf", { name }));
@@ -551,8 +560,8 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
     if (checkingNow.current.has(r.id)) return;
     const away =
       op.edit !== undefined
-        ? await settleChange.edit({ id: r.id, body: op.edit ?? {} }, op.hold)
-        : await settleChange.setEnabled({ id: r.id, on: op.want === true }, op.hold);
+        ? await settleChange.dismiss.edit({ id: r.id, body: op.edit ?? {} }, op.hold)
+        : await settleChange.dismiss.setEnabled({ id: r.id, on: op.want === true }, op.hold);
     if (away === NOT_SETTLED) {
       showToast({ /* noDetails: the hold moved meanwhile, no rejection */ title: t("op.notSettledOf", { name: nameOf(r) }), tone: "warn" });
       return;
@@ -600,10 +609,12 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
       setStopping({ ...stopping, busy: false, outcome: "not_sent", said: outcomeText(t, { outcome: "not_sent", code }, t("share.nameOf", { realm: stopping.realm }), false) });
       return;
     }
-    setStopping({ ...stopping, busy: true });
+    // A new attempt: what an earlier one said or ended in is not this one's.
+    const { said: _said, outcome: _outcome, ...attempt } = stopping;
+    setStopping({ ...attempt, busy: true });
     const r = await stop({ id: stopping.id });
     if (r.cancelled) {
-      setStopping({ ...stopping, busy: false });
+      setStopping({ ...attempt, busy: false });
       return;
     }
     if (r.outcome === "done") {
@@ -629,12 +640,14 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
         setStopping(null);
       } else
         setStopping({
-          ...stopping,
+          ...attempt,
           busy: false,
           outcome: "pending",
           ...(hold ? { hold } : {}),
         });
-    } else setStopping({ ...stopping, busy: false, outcome: r.outcome });
+    } else if (r.outcome === "failed") setStopping({ ...attempt, busy: false, outcome: "failed" });
+    // Not sent, or answered after the page moved on: this attempt's own reason, said in the dialog.
+    else setStopping({ ...attempt, busy: false, outcome: "not_sent", said: outcomeText(t, r, t("share.nameOf", { realm: stopping.realm }), false) });
   };
 
   // True only when a fresh, complete read shows the share stopped. One still showing it live proves nothing (the
@@ -969,6 +982,8 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
         onPress: () => setDrawer(true),
       }}
       counts={{ keys: keysCount, shared: list.data ? rows.length : undefined }}
+      // A loaded empty list offers Share in place (its EmptyState's one accent): the header's steps aside.
+      primaryQuiet={!!list.data && rows.length === 0 && (bound || (realms ?? []).length > 0)}
     >
       {body}
       {editing && (

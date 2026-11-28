@@ -22,7 +22,7 @@ const legacyList = (): S.AskRecord[] => (readStore(ACCOUNT).a[ACCOUNT] ?? []) as
 const entry = (kind: string, k: string, over: Record<string, unknown> = {}) =>
   ({ k, kind, h: HANDLE, r: REALM, s: 'sess-1', c: KEY('1'), ct: slot.computer, at: 1, ...over }) as any;
 
-describe('S1: the dock writer never installs a resolver that calls itself', () => {
+describe('the dock writer never installs a resolver that calls itself', () => {
   it('a migrated record, then a dock write, then a scan: the scan answers', () => {
     w = world();
     const handleOf = (c: string) => (c === 'comp-a-0001' ? HANDLE : null);
@@ -36,7 +36,7 @@ describe('S1: the dock writer never installs a resolver that calls itself', () =
   });
 });
 
-describe('S2: copy-through keeps an unresolved legacy key together with its identity', () => {
+describe('copy-through keeps an unresolved legacy key together with its identity', () => {
   it('the pending turn key k2 of a legacy record is never replaced by the engine\'s new k2 while the migration store is unreadable', () => {
     w = world();
     const A = legacy('comp-a-0001', 1);
@@ -63,7 +63,7 @@ describe('S2: copy-through keeps an unresolved legacy key together with its iden
     const held = new Set(recs.flatMap((r) => [...(r.kw ?? []), ...(r.w ? [r.k2] : [])]));
     expect(ok === false || [...kw, A.k2].every((k) => held.has(k)), 'a pending key was dropped to make room').toBe(true);
   });
-  it('S-H3: a kept key that the incoming record makes its current key survives the parse (real serialize-then-parse round trip)', () => {
+  it('a kept key that the incoming record makes its current key survives the parse (real serialize-then-parse round trip)', () => {
     w = world();
     const Kold = hex(300), Knew = hex(301);
     const A = legacy('comp-a-0001', 1, 'sess-9', { k2: Knew, kw: [Kold], w: undefined });
@@ -105,7 +105,7 @@ describe('no create leaves unless its chat record was durably written first', ()
   });
 });
 
-describe('S3b: a readable chat-record document that holds neither the create nor its destination keeps the entry', () => {
+describe('a readable chat-record document that holds neither the create nor its destination keeps the entry', () => {
   it('another chat is stored, this one is not', async () => {
     w = world();
     const other = legacy(slot.computer, 40, 'sess-other', { w: undefined, t: 'turn-1' });
@@ -122,7 +122,7 @@ describe('S3b: a readable chat-record document that holds neither the create nor
   });
 });
 
-describe('S3c: the handoffs of a settled create are Kept only with a record behind them', () => {
+describe('the handoffs of a settled create are Kept only with a record behind them', () => {
   const create = (n: number) => legacy(slot.computer, n, null, { w: undefined });
   it('moveCreate: neither record stored is no handoff; the destination already stored is; the create record moved is', async () => {
     w = world();
@@ -146,12 +146,12 @@ describe('S3c: the handoffs of a settled create are Kept only with a record behi
   });
 });
 
-describe('A6, S8: a view, a record write and a cached scan belong to their account', () => {
+describe('a view, a record write and a cached scan belong to their account', () => {
   const rec = (sid: string, n = 1) => legacy(slot.computer, n, sid, { w: undefined, t: 'turn-1' });
   it('a record view made for account A neither reads nor writes once B is shown', async () => {
     w = world();
     expect(await S.putRecord(w.j, HANDLE, rec('sess-1'))).toBe('ok');
-    const v = w.j.view(HANDLE, 'sess-1');
+    const v = w.j.view(HANDLE, slot.realm, 'sess-1');
     showAccount(OTHER);
     expect(v.read(ACCOUNT).a[ACCOUNT] ?? [], 'B\'s store was read under A\'s label').toEqual([]);
     expect(v.write(ACCOUNT, { v: 1, a: { [ACCOUNT]: [rec('sess-1', 2)] } } as any)).toBe(false);
@@ -159,7 +159,7 @@ describe('A6, S8: a view, a record write and a cached scan belong to their accou
   });
   it('B holds a chat with the same session id: a view made for A reads none of it', async () => {
     w = world();
-    const v = w.j.view(HANDLE, 'sess-1');
+    const v = w.j.view(HANDLE, slot.realm, 'sess-1');
     showAccount(OTHER);
     expect(await S.putRecord(w.j, HANDLE, rec('sess-1', 5))).toBe('ok');
     const got = v.read(ACCOUNT).a;
@@ -177,7 +177,45 @@ describe('A6, S8: a view, a record write and a cached scan belong to their accou
   });
 });
 
-describe('S7: a frame settles only the entries of its own realm', () => {
+describe('a pinned view is one chat: computer, realm AND session id', () => {
+  const rec = (realm: string, n: number, extra: Record<string, unknown> = {}) => legacy(slot.computer, n, 'sess-1', { w: undefined, t: 'turn-1', r: realm, ...extra });
+  it('two realms hold the same session id: each view reads, updates and drops its own record only', async () => {
+    w = world();
+    expect(await S.putRecord(w.j, HANDLE, rec(REALM, 1))).toBe('ok');
+    expect(await S.putRecord(w.j, HANDLE, rec(REALM2, 11))).toBe('ok');
+    const a = w.j.view(HANDLE, REALM, 'sess-1'), b = w.j.view(HANDLE, REALM2, 'sess-1');
+    expect((a.read(ACCOUNT).a[ACCOUNT] ?? []).map((r) => r.r), 'realm A\'s view read realm B\'s record').toEqual([REALM]);
+    expect((b.read(ACCOUNT).a[ACCOUNT] ?? []).map((r) => r.r)).toEqual([REALM2]);
+    // An update through B's view, from a snapshot that (wrongly) holds both records, writes B's record and never A's.
+    const both = { v: 1, a: { [ACCOUNT]: [rec(REALM, 1, { ph: 'failed' }), rec(REALM2, 11, { ph: 'completed' })] } } as any;
+    expect(await b.write(ACCOUNT, both)).toBe(true);
+    expect(S.findRecord(w.j, HANDLE, REALM2, 'sess-1')?.ph).toBe('completed');
+    expect(S.findRecord(w.j, HANDLE, REALM, 'sess-1')?.ph, 'B\'s update rewrote A\'s record').toBe('sending');
+    // A drop through A's view (A's record left the snapshot, B's stayed) removes A's record: the write that says kept really dropped it.
+    expect(await a.write(ACCOUNT, { v: 1, a: { [ACCOUNT]: [rec(REALM2, 11, { ph: 'completed' })] } } as any)).toBe(true);
+    expect(S.findRecord(w.j, HANDLE, REALM, 'sess-1'), 'A\'s drop was reported kept but left its record').toBeNull();
+    expect(S.findRecord(w.j, HANDLE, REALM2, 'sess-1'), 'A\'s drop removed B\'s record').not.toBeNull();
+    // And B's drop leaves nothing of A's to remove, and keeps nothing of its own.
+    expect(await b.write(ACCOUNT, null)).toBe(true);
+    expect(S.findRecord(w.j, HANDLE, REALM2, 'sess-1')).toBeNull();
+  });
+  it('a drop computed on a read the chat\'s record was replaced since removes only what it read, never the replacement', async () => {
+    w = world();
+    const old = rec(REALM, 1), repl = rec(REALM, 2);
+    expect(old.k1).not.toBe(repl.k1);
+    expect(await S.putRecord(w.j, HANDLE, old)).toBe('ok');
+    const v = w.j.view(HANDLE, REALM, 'sess-1');
+    // The engine's snapshot: it holds the old record; its drop op leaves the snapshot empty.
+    expect((v.read(ACCOUNT).a[ACCOUNT] ?? []).map((r) => r.k1)).toEqual([old.k1]);
+    // Meanwhile another tab replaces the chat's record under another create key.
+    expect(await S.dropRecord(w.jB, HANDLE, REALM, 'sess-1', old.k1)).toBe(true);
+    expect(await S.putRecord(w.jB, HANDLE, repl)).toBe('ok');
+    await v.write(ACCOUNT, { v: 1, a: { [ACCOUNT]: [] } } as any);
+    expect(S.findRecord(w.j, HANDLE, REALM, 'sess-1')?.k1, 'the stale drop removed the replacement record').toBe(repl.k1);
+  });
+});
+
+describe('a frame settles only the entries of its own realm', () => {
   it('two realms with the same computer, session and gate: one closure removes one entry', () => {
     w = world();
     expect(seedEntryForTests(w.j, entry('decision', 'hx-' + 'a'.repeat(24), { g: 'G1', gn: 3, c: KEY('1') }))).toBe('ok');
@@ -188,7 +226,7 @@ describe('S7: a frame settles only the entries of its own realm', () => {
   });
 });
 
-describe('S6: a turn that carries only text files goes (the guard judges the wire images, the entry records the files)', () => {
+describe('a turn that carries only text files goes (the guard judges the wire images, the entry records the files)', () => {
   it('text file alone', async () => {
     w = world();
     const eng = await w.dock();
@@ -202,7 +240,7 @@ describe('S6: a turn that carries only text files goes (the guard judges the wir
   });
 });
 
-describe('S6b: a turn with images is the turn that declared files', () => {
+describe('a turn with images is the turn that declared files', () => {
   it('the guard accepts images on a files turn and refuses them on a turn that declared none', async () => {
     const { matches } = await import('../journal/door');
     const { routes } = await import('../data');

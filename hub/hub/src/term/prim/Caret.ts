@@ -230,3 +230,73 @@ export function shownOf(value: string, mask: boolean): { text: string; map: (off
   const n = b.length - 1;
   return { text: '•'.repeat(value === '' ? 0 : n), map: (o) => Math.max(0, b.indexOf(snap(b, o))) };
 }
+
+/** The engine editors' caret (the input's and the textarea's `cursorOffset`) counts display offsets: the cells of the
+ *  text before it under the editor's own width method, tab width and control notation, plus one per line break (an
+ *  emoji or a wide character is 2, a tab runs to its next stop). Handles and caret callbacks speak UTF-16 units, as a
+ *  string index and the web's selectionStart do. `measure` is the editor's own: `(s) => node.editBuffer.measureText(s)`
+ *  (EditBuffer.measureText, its exact layout rule); the default counts cells per grapheme (no tab stops), for text
+ *  with no tab only.
+ *  unitsOf: an engine offset of `text` as units (the grapheme boundary at or before it);
+ *  engineOffsetOf: units back to an engine offset (whole graphemes). */
+export type MeasureText = (prefix: string) => number;
+const engineCells = (g: string): number => (g === '\n' ? 1 : cellWidth(g));
+const cellMeasure: MeasureText = (s) => { let c = 0; for (const g of graphemes(s)) c += engineCells(g); return c; };
+/** Grapheme boundaries of `text` as UTF-16 indices: 0, the end of each grapheme. */
+const unitBounds = (text: string): number[] => { const b = [0]; let u = 0; for (const g of graphemes(text)) { u += g.length; b.push(u); } return b; };
+export function unitsOf(text: string, at: number, measure: MeasureText = cellMeasure): number {
+  // The last boundary whose prefix measures at most `at` (offsets grow with the prefix): a binary search, so a long
+  // text costs a few measures, not one per grapheme.
+  const b = unitBounds(text);
+  let lo = 0;
+  let hi = b.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (measure(text.slice(0, b[mid])) <= at) lo = mid; else hi = mid - 1;
+  }
+  return b[lo]!;
+}
+export function engineOffsetOf(text: string, units: number, measure: MeasureText = cellMeasure): number {
+  const b = unitBounds(text);
+  let at = 0;
+  for (const x of b) { if (x > units) break; at = x; }
+  return measure(text.slice(0, at));
+}
+
+/** A multiline editor's edit held to `max` UTF-16 units: `prev` was the text before the edit, `next` the engine's text
+ *  after it. Only the inserted part is cut (to whole graphemes, never half a surrogate pair), so the text around the
+ *  edit is kept whole: typing at the start of a full field changes nothing, it never drops the last character.
+ *  `caret`: units, the end of what was kept of the insert. A `prev` already over `max` is cut at its end (whole
+ *  graphemes). */
+export function clampEdit(prev: string, next: string, max: number, caretAfter?: number): { text: string; caret: number } {
+  if (next.length <= max) return { text: next, caret: -1 };
+  let pre = 0;
+  const lim = Math.min(prev.length, next.length);
+  let suf = 0;
+  // The editor's caret after a plain insert is the insert's end: where that agrees with both texts it places the edit
+  // (a paste repeating the text beside it is placed where it went); otherwise the longest common prefix and suffix.
+  const grew = next.length - prev.length;
+  const start = caretAfter !== undefined && Number.isSafeInteger(caretAfter) ? caretAfter - grew : -1;
+  if (grew > 0 && start >= 0 && caretAfter! <= next.length && next.slice(0, start) === prev.slice(0, start) && next.slice(caretAfter) === prev.slice(start)) {
+    pre = start;
+    suf = next.length - caretAfter!;
+  } else {
+    while (pre < lim && prev.charCodeAt(pre) === next.charCodeAt(pre)) pre++;
+    while (suf < lim - pre && prev.charCodeAt(prev.length - 1 - suf) === next.charCodeAt(next.length - 1 - suf)) suf++;
+  }
+  // Never split a surrogate pair at either end of the edit.
+  const hi = (c: number): boolean => c >= 0xd800 && c <= 0xdbff;
+  if (pre > 0 && hi(next.charCodeAt(pre - 1))) pre--;
+  if (suf > 0 && hi(next.charCodeAt(next.length - suf - 1))) suf--;
+  const head = next.slice(0, pre);
+  const tail = next.slice(next.length - suf);
+  const room = max - head.length - tail.length;
+  if (room < 0) {
+    let cut = '';
+    for (const g of graphemes(next)) { if (cut.length + g.length > max) break; cut += g; }
+    return { text: cut, caret: cut.length };
+  }
+  let kept = '';
+  for (const g of graphemes(next.slice(pre, next.length - suf))) { if (kept.length + g.length > room) break; kept += g; }
+  return { text: head + kept + tail, caret: head.length + kept.length };
+}

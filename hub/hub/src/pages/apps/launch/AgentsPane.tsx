@@ -2,7 +2,7 @@
 // command lines. An agent the badge or Open finds not installed links to its maker's install
 // page (AgentGuide, also under "not installed" in the launcher's result). Open asks the
 // computer's system source for the agent's program and opens only the row of exactly that name (agents.ts
-// programOf), through the launcher's one send (useApps launch, that candidate in a terminal), so the C9 hold, the
+// programOf), through the launcher's one send (useApps launch, that candidate in a terminal), so the unknown-outcome hold, the
 // result panel and the Apps list are the ones every launch has. No exact row: "not installed", nothing sent; no
 // answer: "couldn't check", nothing sent. While the list is shown each agent's program is read once for its badge
 // (agentBadge: Installed, Not installed, Checking…, Couldn't check); nothing is sent before Open.

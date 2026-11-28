@@ -1,0 +1,3 @@
+{
+  "term.money.reason": "Zahlungen und Tarifwechsel laufen über den Hub im Browser. Das Terminal sendet dafür keine Anfragen. Es wurde nichts gesendet und nichts berechnet."
+}

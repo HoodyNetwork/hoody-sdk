@@ -18,15 +18,12 @@ import { VM_LOCK, vmLockKey } from './changes';
 import { parseVm, type Vm } from './logic';
 import { routes } from './routes';
 import { parseSnapshots, parseSnapshotTaken, snapGoneProved, snapTakenProved, type SnapshotList, type SnapshotTaken } from './snap-logic';
+import { must } from './wire';
 
 /** The lock of every change to one VM (changes.ts): keyed by the VM's own id. */
 const lockKey = (v: { vm: string }) => vmLockKey(v.vm);
 export { VM_LOCK };
 
-const must = <T,>(v: T | null): T => {
-  if (v === null) throw new Error('BAD_ANSWER');
-  return v;
-};
 
 /** What every snapshot change names: the computer it was pressed on, the VM (its own id and its name) and the label. */
 export interface SnapVars { computer: string; target: Target; vm: string; name: string; label: string }

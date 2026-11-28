@@ -1,0 +1,12 @@
+{
+  "path.browse": "찾아보기",
+  "path.reading": "읽는 중…",
+  "path.failed": "이 폴더를 읽지 못했어요.",
+  "path.typeOnly": "여기에는 폴더 목록이 표시되지 않아요. 경로를 입력하세요.",
+  "path.empty": "이 폴더가 비어 있어요.",
+  "path.noFolders": "여기에 폴더가 없어요.",
+  "path.noMatch": "일치하는 항목이 없어요.",
+  "path.hidden": "마침표를 입력하면 숨김 항목의 이름이 표시돼요.",
+  "path.inside": "경로는 {{root}} 안에 있어요.",
+  "path.outside": "{{root}} 안의 경로만 표시돼요."
+}

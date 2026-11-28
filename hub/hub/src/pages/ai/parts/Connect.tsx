@@ -1,5 +1,5 @@
 // The connect drawer (provider tiles, then the step for that kind), the endpoint edit drawer and the
-// disconnect dialog. Each step keeps its own secrets and C9 state; closing the drawer drops them all.
+// disconnect dialog. Each step keeps its own secrets and unknown-outcome state; closing the drawer drops them all.
 // A model chooser's trip adds a band with Go back and records what happened here; the record
 // itself is core/handoff.ts (never a key or code: only the provider id and how it ended).
 // Model picker: the provider choice is the shared directory with verb connect over the
@@ -9,11 +9,14 @@
 // "Your own endpoint" opens the endpoint form here. Claude Code is Anthropic's second way: where the computer's agent
 // lists Claude Code, Anthropic offers "Use your Claude plan" beside the API key, and that way draws the Claude Code
 // section's own rows here (ClaudePlanStep: the same state, setup step and flows), so the drawer stays open. Only when the
-// catalogue lists no Anthropic does Claude Code stay under Other ways and go to its section.
+// catalogue lists no Anthropic does Claude Code stay under Other ways and go to its section. The plan is offered by
+// model.ts claudePlanOf: also while Claude Code's read has not answered (a drawer opened by a link at Anthropic opens on the
+// plan; if the agent then says it has no Claude Code, that opening falls back to the key step), and never without a realm
+// (nothing is read there: the key step says a realm brings the plan).
 // A provider with a sign-in (OpenAI's ChatGPT device code, OpenRouter's own) offers the way to connect as the kit RadioGroup
 // ProviderSetup draws, above the step it chose; for a sign-in nothing is picked at first, so none starts before the person
 // chooses one (Anthropic opens on the Claude plan, whose step only shows state). Switching ways leaves the step as Back did: a sign-in is cancelled, a key not sent is dropped.
-import type { HandoffResult, providers } from '@core';
+import { hostEnv, type HandoffResult, type providers } from '@core';
 import { Band, Button, ConfirmDialog, Drawer, EmptyState, Link, ProviderDirectory, RadioGroup, Skeleton, SubSection, TextButton, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GONE } from '../api';
@@ -26,7 +29,7 @@ import strings from '../strings.en.json';
 import { ClaudePlanStep } from './Claude';
 import { useAi } from './ctx';
 import { EndpointCreate, EndpointEdit } from './EndpointStep';
-import { evidenceOfAi } from './model';
+import { claudePlanOf, evidenceOfAi } from './model';
 import { sectionEl } from './sectionEl';
 import { GptStep } from './GptStep';
 import { KeyStep, type Saved } from './KeyStep';
@@ -106,16 +109,50 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
     else setStep({ s: 'pick' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
-  // "Use your Claude plan" is Anthropic's second way wherever the catalogue lists Anthropic and the computer's agent does
+  // "Use your Claude plan" is Anthropic's second way wherever the catalogue lists Anthropic and the computer's agent
   // answers for Claude Code there (a read that failed or has not come still offers it: the step shows what the read
   // says). Without a realm nothing is read (no Claude Code state at all): Anthropic is the key alone.
-  const planOffered = !!rowOf(ANTHROPIC) && !!m.claude && m.claude.state !== 'unavailable';
+  const planOffered = !!rowOf(ANTHROPIC) && claudePlanOf(m);
+  // The plan step opened before Claude Code's read answered. If the agent then says it has no Claude Code, that opening
+  // goes to the key step (nothing was typed or sent on the plan step: it only shows state).
+  const unread = !m.claude;
+  const planUnread = useRef(false);
+  const focusKey = useRef(false);
+  const claudeState = m.claude?.state ?? null;
+  useEffect(() => {
+    // Read only on the plan step, once the read has answered: the opening's own effect sets the mark in the same commit
+    // as this one first runs, so another step never clears it.
+    if (target !== null && step.s === 'plan' && planUnread.current && claudeState !== null) {
+      planUnread.current = false;
+      if (claudeState === 'unavailable') {
+        focusKey.current = true;
+        setStep({ s: 'key', id: ANTHROPIC, label: labelOf(ANTHROPIC), endpoint: strict(ANTHROPIC) });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the step and Claude Code's state are the inputs
+  }, [step.s, claudeState, target]);
+  // That fall-back unmounts the step that had the focus (its radios): the key field takes it, so it never drops out of
+  // the open drawer. Only for this switch; a step the person chose keeps the drawer's own focus.
+  useEffect(() => {
+    if (!focusKey.current || step.s !== 'key') return;
+    focusKey.current = false;
+    // Only in a browser page and only while the drawer is up: the terminal edition has no document (even `typeof document`
+    // traps there, term/env/strict-globals.ts) and keeps its own focus.
+    if (target === null || hostEnv().browserPage !== true) return;
+    const drawers = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+    drawers[drawers.length - 1]?.querySelector<HTMLElement>('input[type="password"]')?.focus();
+  }, [step.s, target]);
+  // No realm is the one reason this computer shows no plan way: the computer is in more than one realm and none is chosen.
+  const planNeedsRealm = !!rowOf(ANTHROPIC) && !!m.computer && m.realm === null;
   // OpenRouter's sign-in is offered only when the computer's agent lists it for that provider.
   const hasChoice = (id: string) =>
     (id === 'openai' && device) || (id === 'openrouter' && m.cat?.byId.openrouter?.status?.methods?.includes('signin') === true) || (id === ANTHROPIC && planOffered);
   function start(id: string): Step {
     // Anthropic opens on the Claude plan: that step only shows Claude Code's state, and starts nothing by itself.
-    if (id === ANTHROPIC && planOffered) return { s: 'plan' };
+    if (id === ANTHROPIC && planOffered) {
+      planUnread.current = unread;
+      return { s: 'plan' };
+    }
     if (hasChoice(id)) return { s: 'choice', id, label: labelOf(id) };
     return { s: 'key', id, label: labelOf(id), endpoint: strict(id) };
   }
@@ -154,6 +191,8 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   const here = m.computer?.name || t('connect.planHere');
   const howTitle = ways ? (ways.id === ANTHROPIC ? t('connect.planHow', { computer: here }) : t('connect.how', { provider: ways.label })) : '';
 
+  // Anthropic's key step where no realm is why the plan way is missing: one line saying a realm brings it.
+  const realmLine = step.s === 'key' && step.id === ANTHROPIC && !step.replace && planNeedsRealm ? <Band tone="neutral">{t('connect.planRealm')}</Band> : null;
   // The step itself; on a trip the band goes above it (not on the done step, whose primary is Go back).
   const inner = (
     <>
@@ -167,6 +206,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
             purpose="bot"
             verb="connect"
             offer={{ endpoint: true, claude: !planOffered }}
+            hasClaudePlan={planOffered}
             providerWord={tk('name.provider')}
             onSetup={(id) => setUp(id)}
             // A failed refresh keeps the last answer: the directory says how old it is, Try again reads the page again.
@@ -209,6 +249,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
         </SubSection>
       )}
       {step.s === 'plan' && <ClaudePlanStep />}
+      {realmLine}
       {step.s === 'key' && <KeyStep key={step.id} providerId={step.id} providerLabel={step.label} endpoint={step.endpoint === true} onSaved={(r) => done(step.id, step.label, r.how)} />}
       {step.s === 'gpt' && <GptStep onBack={() => setStep(start('openai'))} onSigned={() => done('openai', labelOf('openai'), 'signin')} />}
       {step.s === 'or' && <OpenRouterStep onBack={() => setStep(start('openrouter'))} onSigned={() => done('openrouter', labelOf('openrouter'), 'signinOr')} />}
@@ -252,7 +293,9 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
     </>
   );
   // The way to connect sits above its step, with the stack's gap between them.
-  const body = ways ? <div className={s.stack}>{inner}</div> : inner;
+  // One wrapper whatever the step: a provider's ways can come and go under a step that stays (Anthropic's plan way goes
+  // when the agent says it has no Claude Code), and the key step must keep what was typed, its focus and its send.
+  const body = <div className={ways ? s.stack : s.flat}>{inner}</div>;
 
   return (
     <Drawer resizeKey="ai-connect"

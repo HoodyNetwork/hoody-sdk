@@ -1,4 +1,4 @@
-// Vitest: the approver lease manager (rows 1-27 of the event x control-state table) against a fake daemon, under the
+// Vitest: the approver lease manager against a fake daemon, under the
 // stand-in for core's ticket steps and fake timers. The capability is only ever seen as a header in the daemon's `sent` log.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKEW, TTL, type Cap, type Custody } from './approver-custody';
@@ -31,7 +31,7 @@ afterEach(() => { m.reset(); vi.useRealTimers(); });
 let cus!: Custody;
 const open = async (strict = true, ref = REF): Promise<ApproverHandle> => { const h = m.open(ref, { strict }); await flush(); return h; };
 
-describe('open and close (rows 1, 2)', () => {
+describe('open and close', () => {
   it('a Strict open acquires (no header) and shows held with the lease generation', async () => {
     await open();
     expect(d.sent).toMatchObject([{ op: 'acquire', header: null }]);
@@ -69,7 +69,7 @@ describe('open and close (rows 1, 2)', () => {
   });
 });
 
-describe('renewal and sure life (rows 13, 18, 19)', () => {
+describe('renewal and sure life', () => {
   it('renews at half the sure life with the held capability, and stays held', async () => {
     await open();
     const cap = d.leaseOf('s1')!.cap;
@@ -92,7 +92,7 @@ describe('renewal and sure life (rows 13, 18, 19)', () => {
   });
 });
 
-describe('another holder (rows 10, 5)', () => {
+describe('another holder', () => {
   it('an acquire met by held shows elsewhere and sends nothing more by itself', async () => {
     d.leases.set('s1', { cap: 'OTHER', holder: 'x', expires: W + TTL, generation: 9 });
     await open();
@@ -112,7 +112,7 @@ describe('another holder (rows 10, 5)', () => {
   });
 });
 
-describe('failure and backoff (rows 12, 20)', () => {
+describe('failure and backoff', () => {
   it('an unknown acquire answer retries after 1 s, then 2 s, with no capability invented', async () => {
     d.net.mode = 'timeout';
     await open();
@@ -133,7 +133,7 @@ describe('failure and backoff (rows 12, 20)', () => {
   });
 });
 
-describe('page hide and show, sleep (rows 3, 4, 23)', () => {
+describe('page hide and show, sleep', () => {
   it('pagehide retires the lease with a keepalive release; pageshow acquires again with the retired proof when it still lives', async () => {
     await open();
     const cap = d.leaseOf('s1')!.cap;
@@ -203,7 +203,7 @@ describe('epoch', () => {
   });
 });
 
-describe('account change and reset (rows 26, 27)', () => {
+describe('account change and reset', () => {
   it('abandons the old account\'s capabilities with no request; old handles are inert', async () => {
     const h = await open();
     const n = d.sent.length;

@@ -1,9 +1,9 @@
 // LinkMark: one marked link in a reply. A kind icon (aria-hidden), one real button
 // named "Open atlas · port 3000" (its tooltip says the same, on hover and focus), and ⋯ with Copy and, where the host allows, Put on
 // Board (a tray on phones, the ActionMenu's own). A bare address is replaced by the label; a labelled link keeps the agent's words
-// and gains the icon button after them. A script opens its Hub page, never its address ("Run it in a new tab" is in ⋯); a kit
-// host opens its Hub page; a Hub link opens by the router; an https port is Copy only. "Another computer" opens in a new tab,
-// never on a Board. A local address reads as the port on the computer the chat runs on, its tooltip naming what was
+// and gains the icon button after them. A script opens its Hub page, never its address ("Run it in a new tab" is in ⋯, on your
+// own computer only); a kit host opens its Hub page; a Hub link opens by the router; an https port is Copy only. "Another
+// computer" opens in a new tab (its script: the Scripts page only), never on a Board. A local address reads as the port on the computer the chat runs on, its tooltip naming what was
 // written; Open shows LocalPort's card, which checks that computer's listeners before it offers the address.
 import type { ReactElement, ReactNode } from 'react';
 import { IconButton, cx } from '../controls/Button';
@@ -32,7 +32,9 @@ export function LinkMark({ mark, children }: { mark: Mark; children?: ReactNode 
   const opens = mark.open;
   const local: LocalOpen | null = opens?.k === 'local' ? opens : null;
   const open = !opens || opens.k === 'local' ? undefined : opens.k === 'tab' ? () => openTab(opens.href) : () => host?.openHub(opens.path);
-  const openName = mark.kind === 'script' ? t('mark.openScript', { label }) : local ? t('mark.openLocal', { label, written: mark.written ?? '' }) : t('mark.open', { label });
+  // Another computer's script opens the Scripts page (linkHost markOf): named as a script, never as its address.
+  const script = mark.kind === 'script' || (mark.kind === 'other' && opens?.k === 'hub');
+  const openName = script ? t('mark.openScript', { label }) : local ? t('mark.openLocal', { label, written: mark.written ?? '' }) : t('mark.open', { label });
   // A local address's Open is a card (LocalPort), its trigger the same button a mark's Open is.
   const checked = (trigger: ReactElement) =>
     local ? (

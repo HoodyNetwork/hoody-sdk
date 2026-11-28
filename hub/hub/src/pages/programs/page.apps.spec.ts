@@ -1,5 +1,5 @@
 // Playwright: the Apps tab of Programs (pages/apps/launch AppsSection), on the apps fixtures.
-// They replace the old pages/apps/page.spec.ts flows; the old /apps links are tested there (pages/apps/page.spec.ts).
+// The /apps links are tested in pages/apps/page.spec.ts.
 // The Apps tab's URL keys carry the "app" prefix (appq, appf, appsort, apppage, appsel); Launch an app is
 // launch=1 (+ launchq).
 import { expect, test, type Page } from '@playwright/test';

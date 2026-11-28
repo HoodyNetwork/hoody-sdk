@@ -19,11 +19,13 @@ import { cardTitles, findTile, kindNames, kindsRail, tile, tileNames, toKind } f
 vi.mock('../../apps/links', async (orig) => ({ ...(await orig<object>()), loadLauncher: () => new Promise<never>(() => {}) }));
 
 const S = strings as Record<string, string>;
+// Ids as long as real ones: a computer's handle (name.last4) is looked up by its full four-character tail.
+const C1 = 'c0a7150000000000000000a1', C2 = 'c0a7150000000000000000b2';
 const pc = (id: string, name: string, status = 'running') => ({ id, name, project_id: 'p1', server_name: 'n12', status }) as BoardComputer;
-const ref = (session: number): TileRef => ({ project: 'p1', computer: 'c1', program: 'terminal', session });
+const ref = (session: number): TileRef => ({ project: 'p1', computer: C1, program: 'terminal', session });
 const picker = (p: Partial<PickerProps>) => (
   <CoreQueryProvider>
-    <Picker computers={[pc('c1', 'atlas'), pc('c2', 'borealis')]} failed={false} onRetry={() => {}} recents={[ref(1)]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} {...p} />
+    <Picker computers={[pc(C1, 'atlas'), pc(C2, 'borealis')]} failed={false} onRetry={() => {}} recents={[ref(1)]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} {...p} />
   </CoreQueryProvider>
 );
 
@@ -81,7 +83,7 @@ describe('Add a program, the chosen computer', () => {
   });
 
   it('a stopped computer offers Web address but no SSH, and its Apps say to start it', async () => {
-    render(picker({ computers: [pc('c1', 'atlas', 'stopped')], recents: [] }));
+    render(picker({ computers: [pc(C1, 'atlas', 'stopped')], recents: [] }));
     await userEvent.setup().click(screen.getByRole('row', { name: /atlas/ }));
     toKind(S['browse.tab.addresses']!);
     expect(tileNames()).toEqual([expect.stringMatching(new RegExp('^' + S['picker.web']))]);
@@ -92,7 +94,7 @@ describe('Add a program, the chosen computer', () => {
 
   it('the one search field keeps the tiles that have the words, from every kind, and says when nothing has them', async () => {
     const user = userEvent.setup();
-    render(picker({ computers: [pc('c1', 'atlas', 'stopped')], recents: [], roomy: true }));
+    render(picker({ computers: [pc(C1, 'atlas', 'stopped')], recents: [], roomy: true }));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     const search = screen.getByRole('searchbox', { name: S['picker.searchProgramsOnly'] });
     await user.type(search, 'web');
@@ -143,7 +145,7 @@ describe('Add a program, the chosen computer', () => {
 
   it('Enter in the search field picks the first tile found', async () => {
     const user = userEvent.setup();
-    render(picker({ computers: [pc('c1', 'atlas', 'stopped')], recents: [] }));
+    render(picker({ computers: [pc(C1, 'atlas', 'stopped')], recents: [] }));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     const search = screen.getByRole('searchbox', { name: S['picker.searchProgramsOnly'] });
     await user.type(search, 'address');
@@ -176,7 +178,7 @@ describe('Add a program, the chosen computer', () => {
 
   it('after a Connect over SSH link, going back and choosing another computer runs SSH from that one, without the link\'s values', async () => {
     const user = userEvent.setup();
-    const atlas = pc('c1', 'atlas');
+    const atlas = pc(C1, 'atlas');
     render(picker({ start: { step: 'ssh', ssh: { computer: handleOf(atlas), host: 'db.example.com', user: 'ops' } } }));
     expect(screen.getByRole('textbox', { name: S['ssh.host'] })).toHaveValue('db.example.com');
     await user.click(screen.getByRole('button', { name: 'Back' }));
@@ -195,7 +197,7 @@ describe('Add a program, the chosen computer', () => {
     const from = await screen.findByRole('button', { name: new RegExp(S['ssh.from']!) });
     expect(from).toHaveTextContent('borealis');
     expect(screen.queryByText(S['ssh.fromGone']!)).toBeNull();
-    rerender(picker({ recents: [], computers: [pc('c1', 'atlas')] }));
+    rerender(picker({ recents: [], computers: [pc(C1, 'atlas')] }));
     await waitFor(() => expect(screen.getByRole('button', { name: new RegExp(S['ssh.from']!) })).not.toHaveTextContent('borealis'));
     expect(screen.getByRole('button', { name: new RegExp(S['ssh.from']!) })).not.toHaveTextContent('atlas');
     expect(screen.getByText(S['ssh.fromGone']!)).toBeTruthy();

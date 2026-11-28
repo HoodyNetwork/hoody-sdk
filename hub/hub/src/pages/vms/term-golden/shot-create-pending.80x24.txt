@@ -1,24 +1,24 @@
- ≡  ▐━┓┃ New VM inside atlas                                              Esc ×
- Virtua┃ ──────────────────────────────────────────────────────────────────────
- Full m┃ ◷ A VM named new-1 may have been        [Check again]  [Stop tracking]
- ▸ VMs ┃   created inside atlas.
- ──────┃
- ┌─────┃
- │ This┃
- │ VMs ┃
- │     ┃
- │ What┃
- │ ┌───┃
- │ │   ┃
- │ │ Ru┃
- │ │ KV┃
- │ │   ┃
- │ └───┃
- │ Serv┃
- │     ┃
- │ Room┃
- │ Memo┃
- │ Larg┃
- │ star┃
- │ Free┃ ──────────────────────────────────────────────────────────────────────
- Tab mo┃ ● Unsaved changes                                 [Cancel]  Create VM
+┃ New VM inside atlas                                                     Esc ×
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ ◷ A VM named new-1 may have been created       [Check again]  [Stop tracking]
+┃   inside atlas.
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ ● Unsaved changes                                        [Cancel]  Create VM

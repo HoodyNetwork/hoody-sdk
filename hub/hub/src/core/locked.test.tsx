@@ -1,4 +1,4 @@
-// locked.test.tsx: useLockedChange, the C9 lock for a page's own change call.
+// locked.test.tsx: useLockedChange, the unknown-outcome lock for a page's own change call.
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -79,7 +79,7 @@ describe('useLockedChange', () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 
-  it('a cancelled prompt on a replay of a kept key stays pending (C9)', async () => {
+  it('a cancelled prompt on a replay of a kept key stays pending', async () => {
     boot();
     queryClient.clear();
     onFetch(() => ({ status: 200, body: { data: [] } }));
@@ -646,15 +646,15 @@ describe('a locked read-back proves only with what it fetched, for the change\'s
 });
 
 describe('a locked change names another page\'s hold and follows the computer shown', () => {
-  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/api/v1/daemon/core2fix2/start', scope: 'kit', kit: 'daemon', index: 1, body: [] });
+  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/api/v1/daemon/core2other/start', scope: 'kit', kit: 'daemon', index: 1, body: [] });
   const C2 = { project: { id: 'p1' }, container: { id: 'c2', server_name: 'sv1' } };
-  it('shared locks (b): a press under another page\'s hold answers HELD_BY_OTHER with that page; its own hold carries its page', async () => {
+  it('shared locks: a press under another page\'s hold answers HELD_BY_OTHER with that page; its own hold carries its page', async () => {
     boot();
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
-    const other = defineMutation<Record<string, never>>(startR, { input: () => ({ body: {} }), lock: 'core2.fix2.locked', lockKey: () => ({}), page: 'computers' });
+    const other = defineMutation<Record<string, never>>(startR, { input: () => ({ body: {} }), lock: 'core2.other.locked', lockKey: () => ({}), page: 'computers' });
     let ch!: LockedChange<{ name: string }, unknown>;
-    function Probe() { ch = useLockedChange((_v, _i, ctx) => api(startR, { body: {}, ctx }), [], 'core2.fix2.locked', { route: startR, lock: 'core2.fix2.locked', lockKey: () => ({}), page: 'home' }); return null; }
+    function Probe() { ch = useLockedChange((_v, _i, ctx) => api(startR, { body: {}, ctx }), [], 'core2.other.locked', { route: startR, lock: 'core2.other.locked', lockKey: () => ({}), page: 'home' }); return null; }
     render(<Probe />, { wrapper: wrap });
     expect((await other.run({})).outcome).toBe('pending');
     let r!: LockedResult<unknown>;
@@ -667,7 +667,7 @@ describe('a locked change names another page\'s hold and follows the computer sh
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
     let ch!: LockedChange<{ name: string }, unknown>;
-    function Probe() { ch = useLockedChange((_v, _i, ctx) => api(startR, { body: {}, ctx }), [], 'core2.fix2.scope', { route: startR }); return null; }
+    function Probe() { ch = useLockedChange((_v, _i, ctx) => api(startR, { body: {}, ctx }), [], 'core2.other.scope', { route: startR }); return null; }
     render(<Probe />, { wrapper: wrap });
     await act(async () => { await ch.run({ name: 'a' }); await flush(); });
     expect(ch.state).toBe('pending');
@@ -678,22 +678,22 @@ describe('a locked change names another page\'s hold and follows the computer sh
 });
 
 describe('a refused discard never looks like a release', () => {
-  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/api/v1/daemon/core2fix2/view', scope: 'kit', kit: 'daemon', index: 1, body: [] });
+  const startR = defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/api/v1/daemon/core2other/view', scope: 'kit', kit: 'daemon', index: 1, body: [] });
   it('page B discards (and completes) A\'s hold by variables: heldChanges, B\'s hook and a locked view on the lock still show it held, as other; A still owns it', async () => {
     boot();
     queryClient.clear();
     onFetch(() => ({ status: 502, body: {} }));
-    const m = defineMutation<Record<string, never>>(startR, { input: () => ({ body: {} }), lock: 'core2.fix2.view', lockKey: () => ({}) });
+    const m = defineMutation<Record<string, never>>(startR, { input: () => ({ body: {} }), lock: 'core2.other.view', lockKey: () => ({}) });
     let a!: ReturnType<typeof m.use>, b!: ReturnType<typeof m.use>, ch!: LockedChange<{ name: string }, unknown>;
     function A() { a = m.use({ page: 'computers' }); return null; }
     function B() { b = m.use({ page: 'home' }); return null; }
-    function L() { ch = useLockedChange((_v, _i, ctx) => api(startR, { body: {}, ctx }), [], 'core2.fix2.view', { route: startR, lock: 'core2.fix2.view', lockKey: () => ({}), page: 'bots' }); return null; }
+    function L() { ch = useLockedChange((_v, _i, ctx) => api(startR, { body: {}, ctx }), [], 'core2.other.view', { route: startR, lock: 'core2.other.view', lockKey: () => ({}), page: 'bots' }); return null; }
     render(<><A /><B /><L /></>, { wrapper: wrap });
     await act(async () => { await a.run({}); await flush(); });
     const home = m.forPage('home');
-    const ah = heldChanges('core2.fix2.view')[0]!.hold!;
+    const ah = heldChanges('core2.other.view')[0]!.hold!;
     await act(async () => { expect([await home.discard({}, ah), await home.complete({}, ah), await home.settle({}, ah)]).toEqual([false, false, false]); await flush(); });
-    const held = heldChanges('core2.fix2.view');
+    const held = heldChanges('core2.other.view');
     expect(held).toHaveLength(1);
     expect(held[0]!.from).toEqual({ page: 'computers', path: '/computers' });
     expect(home.heldBy(held[0]!)).toBe('other');
@@ -706,12 +706,12 @@ describe('a refused discard never looks like a release', () => {
     // A still owns it: its own Dismiss frees it everywhere.
     await act(async () => { a.dismiss(); await microFlush(); });
     await act(async () => { await flush(); });
-    expect(heldChanges('core2.fix2.view')).toHaveLength(0);
+    expect(heldChanges('core2.other.view')).toHaveLength(0);
     expect(ch.state).toBe('free');
   });
 });
 
-describe('sentIn: an agent change that names its own realm is held in that realm (C9)', () => {
+describe('sentIn: an agent change that names its own realm is held in that realm', () => {
   const R1 = 'a'.repeat(24);
   const R2 = 'b'.repeat(24);
   const setR = defineRoute<unknown, { name: string }>({ method: 'POST', path: '/sentin/set', scope: 'agent', realm: 'realm', body: ['name'] });

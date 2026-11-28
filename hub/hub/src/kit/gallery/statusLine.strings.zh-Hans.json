@@ -1,0 +1,8 @@
+{
+  "title": "状态行",
+  "next": "下一步",
+  "s.starting": "正在开始运行……",
+  "s.reading": "正在读取 TODO 列表……",
+  "s.done": "运行已开始。",
+  "again": "重新开始"
+}

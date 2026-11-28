@@ -9,7 +9,7 @@
                        │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
 On atlas ▾             │  │ ✓ │ ! End all other sessions?                          Esc × │                        │█
  Programs              │  │ i │ ──────────────────────────────────────────────────────── │               [Review] │█
- Schedules             │  └───│ Other browsers and devices are signed out.               │────────────────────────┘▀
+ Schedules             │  └───│ Other browsers and devices are signed out.               │────────────────────────┘
  Scripts               │      │                                                          │
  Logs                  │  ┌───│                       [Cancel]  [End all other sessions] │────────────────────────┐
  Tunnels               │  │ Pr└──────────────────────────────────────────────────────────┘                        │

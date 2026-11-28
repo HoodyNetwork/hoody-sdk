@@ -4,7 +4,7 @@
 // inside the same locked change that sends the write (sendGuarded); it is sent once. A lost answer is held as unknown until a
 // fresh read proves it (never resent); a refused or lost MINT sent no write and reads as not sent.
 import {
-  api, coreSource, heldChanges, outcomeOf, refreshFresh, sourceReads, useLockedChange,
+  api, coreSource, outcomeOf, refreshFresh, sourceReads, useLockedChange,
   type Ctx, type HeldChange, type LockedResult, type SourceTable,
 } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -194,7 +194,8 @@ export interface HookChange {
   held: HeldChange | null;
   /** Reads the hooks again, for the person to look at. It frees nothing and says nothing about the change: true is "the read was started". */
   check: () => Promise<boolean>;
-  stopWaiting: () => Promise<boolean>;
+  /** Stop tracking the hold the warning showed (captured when it opened): frees that one send only, never one that came after. */
+  stopWaiting: (shown: HeldChange) => Promise<boolean>;
 }
 
 /**
@@ -206,11 +207,6 @@ export function useHookWrite(at: SettingsAt | null): HookChange {
   const atRef = useRef(at);
   atRef.current = at;
   const pick = useCallback((i: Record<string, unknown>) => !!atRef.current && i.computer === computerOf(atRef.current) && i.realm === atRef.current.realm, []);
-  const heldNow = useCallback((): HeldChange | null => {
-    const a = atRef.current;
-    if (!a) return null;
-    return heldChanges(HOOKS_LOCK, { realm: a.realm }).find((x) => pick((x.identity ?? {}) as Record<string, unknown>)) ?? null;
-  }, [pick]);
   const reads = useCallback((): readonly ((k: readonly unknown[]) => boolean)[] => {
     const a = atRef.current;
     return a ? [sourceReads(HOOKS_SOURCE, ['hooks'], { computer: computerOf(a) })] : [];
@@ -239,10 +235,7 @@ export function useHookWrite(at: SettingsAt | null): HookChange {
     for (const r of reads()) { try { void refreshFresh(r, { own: true }).catch(() => undefined); started = true; } catch { /* a read that cannot start shows nothing */ } }
     return started;
   }, [reads]);
-  const stopWaiting = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    return h ? locked.dismissOne(h.identity) : false;
-  }, [locked, heldNow]);
+  const stopWaiting = useCallback(async (shown: HeldChange): Promise<boolean> => (typeof shown.hold === 'string' && shown.hold !== '' ? locked.dismissOne(shown.identity, { hold: shown.hold }) : false), [locked]);
   return { run, state: locked.state, held, check, stopWaiting };
 }
 

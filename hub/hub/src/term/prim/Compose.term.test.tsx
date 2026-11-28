@@ -88,3 +88,64 @@ test('Home and End pass to the host on an empty editor, and stay the editor\'s o
   expect(seen).toEqual(['end']);
   t.renderer.destroy();
 });
+
+test('the caret is a UTF-16 offset after an astral character: read, reported and placed', async () => {
+  const h = harness();
+  const t = await drawTest(h.el, { width: 40, height: 6 });
+  await t.settle();
+  h.handle().focus();
+  await t.settle();
+  await t.mockInput.pasteBracketedText('😀 @ab');
+  await t.settle();
+  expect(h.value()).toBe('😀 @ab');
+  // '😀' is two units: the caret at the end is the string's length, as value.slice(0, caret) needs.
+  expect(h.handle().caret()).toBe('😀 @ab'.length);
+  h.handle().setCaret('😀 @'.length);
+  await t.settle();
+  expect(h.handle().caret()).toBe('😀 @'.length);
+  h.handle().insert('x');
+  await t.settle();
+  expect(h.value()).toBe('😀 @xab');
+  // A wide character and a second line count the same way.
+  h.handle().setCaret(h.value().length);
+  await t.settle();
+  t.mockInput.pressKey('j', { ctrl: true });
+  await t.mockInput.typeText('中a');
+  await t.settle();
+  expect(h.handle().caret()).toBe(h.value().length);
+  h.handle().setCaret(h.value().length - 1);
+  h.handle().insert('y');
+  await t.settle();
+  expect(h.value()).toBe('😀 @xab\n中ya');
+  t.renderer.destroy();
+});
+
+test('a tab before the caret: caret, placement and the onCaret report agree with the editor', async () => {
+  const carets: number[] = [];
+  let handle: ComposeHandle | null = null;
+  let value = '';
+  function H() {
+    const [v, setV] = useState('');
+    value = v;
+    return <Box width={40} height={6}><Compose value={v} onChange={setV} onSubmit={() => {}} onCaret={(o) => carets.push(o)} handle={(h) => { handle = h; }} /></Box>;
+  }
+  const t = await drawTest(<FocusRoot><H /></FocusRoot>, { width: 40, height: 6 });
+  await t.settle();
+  handle!.focus();
+  await t.settle();
+  await t.mockInput.pasteBracketedText('a\t中@b');
+  await t.settle();
+  expect(handle!.caret()).toBe('a\t中@b'.length);
+  handle!.setCaret('a\t中@'.length);
+  await t.settle();
+  expect(handle!.caret()).toBe('a\t中@'.length);
+  t.mockInput.pressArrow('left');
+  await t.settle();
+  // The report after a cursor move is the same UTF-16 offset the handle reads.
+  expect(carets.at(-1)).toBe('a\t中'.length);
+  expect(handle!.caret()).toBe('a\t中'.length);
+  handle!.insert('x');
+  await t.settle();
+  expect(value).toBe('a\t中x@b');
+  t.renderer.destroy();
+});

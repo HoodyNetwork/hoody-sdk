@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                          ┃ Buy a plan                                                              Esc ×
  Home                  │  Plans & Billin┃ Small · $12.00 / month
  Computers             │  Upgrade a serv┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │                ┃ Location
- Bots                  │  ▸ Plans    Bar┃ │ Automatic (best available) ▾
- Board                 │  ──────────────┃ Hoody picks a location with room when you confirm.
- Demo                  │  │ ✗ fra-7: On ┃
- Vault                 │                ┃ Loading…
-                       │  Plans         ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-On atlas ▾             │  Each plan is a┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Programs              │  take the same ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Schedules             │                ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Scripts               │  ┌─────────────┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Logs                  │  │             ┃
- Tunnels               │  │ Plans for   ┃
- Notes                 │  │ Choose a pla┃
- AI                    │  │ server, or p┃
- VMs                   │  │ to upgrade i┃
+ Files                 │                ┃ Loading…
+ Bots                  │  ▸ Plans    Bar┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Board                 │  ──────────────┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Demo                  │  │ ✗ fra-7: On ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Vault                 │                ┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │  ▸ Buy a new se┃ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+On atlas ▾             │                ┃
+ Programs              │  ┌─────────────┃ Location
+ Schedules             │  │ Free        ┃ │ Automatic (best available) ▾
+ Scripts               │  │ $0 / month  ┃ Hoody picks a location with room when you confirm.
+ Logs                  │  │ Your free se┃
+ Tunnels               │  │ Free server ┃
+ Notes                 │  │ ✓ You keep i┃
+ AI                    │  │ Computers   ┃
+ VMs                   │  │ Hardware    ┃
+                       │  │ Free AI     ┃
+Account                │  │             ┃
+▌Plans & Billing       │  │ Locations   ┃
+ Referrals             │  │ No choice of┃
+ Keys and tokens       │  │ Next: Small.┃
+ API                   │  │ computers.  ┃
+ Notifications      26 │  │             ┃
+ Account               │  │             ┃
                        │  │             ┃
-Account                │  └─────────────┃
-▌Plans & Billing       │                ┃
- Referrals             │  ┌─────────────┃
- Keys and tokens       │  │ Free        ┃
- API                   │  │ $0 / month  ┃
- Notifications      26 │  │ Your free se┃
- Account               │  │ Computers   ┃
-                       │  │ Hardware    ┃
- + Rent servers        │  │ AI allowance┃
- Guide                 │  │             ┃
- Support               │  │ Locations   ┃
-                       │  │ No choice of┃
-                       │  │ Your free se┃
-                       │  │ buy a plan. ┃
-                       │  │ Next: Small.┃
-                       │  │ computers.  ┃
-                       │  │ Free server ┃
-                       │  │             ┃
-                       │  │             ┃
-                       │  │             ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Cancel]   Confirm purchase
+ + Rent servers        │  └─────────────┃
+ Guide                 │                ┃
+ Support               │  ┌─────────────┃
+                       │  │ Medium      ┃
+                       │  │ $29 / month ┃
+                       │  │ Paid monthly┃
+                       │  │ [Choose Medi┃
+                       │  │ Computers   ┃
+                       │  │ CPU cores   ┃
+                       │  │ Memory      ┃
+                       │  │ Disk        ┃
+                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                  [Cancel]   Confirm purchase

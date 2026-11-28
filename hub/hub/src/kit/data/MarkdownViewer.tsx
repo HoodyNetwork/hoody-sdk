@@ -2,6 +2,7 @@
 // Rendered shows it through the reply renderer (parseMd + Prose: safe links, coloured fences); Raw shows the text as written.
 // The caller passes a scrubbed source; scrubSecrets runs again here, before every view, Copy and Download, and on the
 // names and the frontmatter too (a token-shaped file name or fact is shown, read out and saved like the body).
+// A Download name past the save cap is cut from its stem, never its extension (viewerSaveName).
 import { useEffect, useState } from 'react';
 import { save } from '@core';
 import { scrubSecrets } from '../agent/code';
@@ -14,7 +15,7 @@ import { ErrorState, Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import { Facts } from './Display';
 import { CodeBlock, CopyButton } from './Ids';
-import { VIEWER_RENDER_MAX, VIEWER_SAVE_MAX, VIEWER_WITHHELD, viewerBytes, type ViewerView } from './MarkdownViewer.pure';
+import { VIEWER_RENDER_MAX, VIEWER_SAVE_MAX, VIEWER_WITHHELD, viewerBytes, viewerSaveName, type ViewerView } from './MarkdownViewer.pure';
 import strings from './MarkdownViewer.strings.en.json';
 import s from './MarkdownViewer.module.css';
 
@@ -59,7 +60,8 @@ export function MarkdownViewer({ label, source, loading, fileName, height = 'md'
   }, [missing, label]);
   const text = loading || failed ? undefined : scrubSecrets(source ?? '');
   const name = scrubSecrets(label);
-  const file = scrubSecrets(fileName ?? label);
+  // The name the Download button says is the name saved: cut to the save cap with its extension kept.
+  const file = viewerSaveName(scrubSecrets(fileName ?? label));
   // A refusal belongs to the document it was for: any change of document, file name or a reload clears it (state
   // adjusted during render, React's pattern for a value derived from props). Keyed on the props as given: two different
   // secrets both read [hidden] once scrubbed, and are still two documents. The key is compared, never shown.

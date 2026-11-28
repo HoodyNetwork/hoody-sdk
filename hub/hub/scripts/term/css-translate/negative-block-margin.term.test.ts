@@ -47,7 +47,9 @@ describe('the whole tree', () => {
   }, 120_000);
   // The classes that lose a pull today, by name: a new one shows here, to be looked at (does it pull into its parent's
   // gap, as Layouts .settingsWide does on the web, or onto a sibling's row?). Layouts and DataTable have terminal
-  // siblings, so only Flow .lead and launch .fade are drawn from these.
+  // siblings, so only Flow .lead and launch .fade are drawn from these. The board ones belong to web parts (a terminal
+  // draws BoardView.term; FrameBody's fade never shows there, it reads no size), and FirstRun is the web sign-in screen
+  // (standalone/entry.tsx only): touch-target pulls inside a narrow-screen media rule.
   test('exactly these classes carry a clamped negative block margin', () => {
     const clamped = new Set<string>();
     for (const w of ['narrow', 'medium', 'wide'])
@@ -57,7 +59,11 @@ describe('the whole tree', () => {
       'kit/data/DataTable.module.css#cardBottom',
       'kit/layouts/Layouts.module.css#settingsWide',
       'pages/apps/launch/launch.module.css#fade',
+      'pages/board/parts/board.module.css#formFoot',
+      'pages/board/parts/board.module.css#moreBelow',
       'pages/scripts/new/Flow.module.css#lead',
+      'standalone/FirstRun.module.css#labelAction',
+      'standalone/FirstRun.module.css#legal',
     ]);
   }, 120_000);
   test('the Scripts build step: .lead (margin: calc(-1 * var(--sp-3)) 0 0) sits under the line before it, not on it', () => {

@@ -1,24 +1,24 @@
- ≡  ▐━┓┃ ‹ Back                                                           Esc ×
-  Chats┃ Connect an account
- ▌Model┃ ──────────────────────────────────────────────────────────────────────
- atlas ┃ Anthropic API key * (required)
- Models┃ ┃
- atlas ┃ ✗ Anthropic did not accept this key.
- ▌Defau┃
- ──────┃ ✗ Didn't go through
- ┌─────┃ The key was refused. Nothing was saved.      [Cancel]  Check and save
- │ Defa┃
- │ The ┃
- │ ┌───┃
- │ │   ┃
- │ │ AI┃
- │ │ Th┃
- │ │ ev┃
- │ │ co┃
- │ │   ┃
- │ │ Bo┃
- │ │ Bo┃
- │ │   ┃
- │ └───┃
- └─────┃
- Tab mo┃
+┃ ‹ Back                                                                  Esc ×
+┃ Connect an account
+┃ ─────────────────────────────────────────────────────────────────────────────
+┃ Google Gemini API key * (required)
+┃ ┃
+┃ ✗ Google Gemini did not accept this key.
+┃
+┃ ✗ Didn't go through
+┃ The key was refused. Nothing was saved.             [Cancel]  Check and save
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃
+┃

@@ -1,9 +1,10 @@
-// A held create, copy or computer made from a snapshot is proved only by a new computer on the server it was sent to
+// A held create or copy is proved only by a new computer on the server it was sent to
 // (data.ts listMadeNew `server`). The list leaves out computers the API's name check still sees, such as one on a
-// pooled server the person is not admitted to, which a later read shows once they are. That server is one the person
+// server the person cannot use yet, which a later read shows once they can. That server is one the person
 // could not have sent the change to: a same-name row on another server never proves the change. A hold recorded
 // before `server` was kept (no `server` in its identity) is proved by no server, never by "any server": it stays held
-// until the person's warned Dismiss.
+// until the person's warned Dismiss. A computer made from a snapshot is proved on the server it was sent to too
+// (snapshots/logic.ts copyFromProved).
 import { describe, expect, it } from 'vitest';
 import { computersTable, listMadeNew, sentServer } from './data';
 import { snapshotsTable } from './snapshots/data';
@@ -14,16 +15,24 @@ const Y = 'y'.repeat(24);
 const S1 = '1'.repeat(24);
 const S2 = '2'.repeat(24);
 /** A new computer of the sent name in the sent project (not in `before`), on `server` (none when undefined). */
-const made = (server?: string) => ({ id: Y, name: 'web', project_id: P, realm_ids: [], ...(server === undefined ? {} : { server_id: server }) });
+// A live copy's row also names its origin once handed to the host (data.ts copyMadeNew); a create ignores those fields.
+const made = (server?: string) => ({ id: Y, name: 'web', project_id: P, realm_ids: [], source_computer_id: X, source_snapshot: null, copy_dispatched_at: '2026-10-25T08:00:00.000Z', ...(server === undefined ? {} : { server_id: server }) });
 
 const changes = {
   create: { identity: () => computersTable.changes!.create!.identity!({ project: P, body: { name: 'web', server_id: S1 }, before: [], realm: 'all' } as never), proves: computersTable.changes!.create!.proves! },
   copy: { identity: () => computersTable.changes!.copy!.identity!({ id: X, name: 'web', project: P, server: S1, before: [], realm: 'all' } as never), proves: computersTable.changes!.copy!.proves! },
-  copyFrom: {
-    identity: () => snapshotsTable.changes!.copyFrom!.identity!({ id: X, snapshot: 's', name: 'web', project: P, server: S1, before: [], realm: 'all' } as never),
-    proves: snapshotsTable.changes!.copyFrom!.proves!,
-  },
 };
+
+describe('copyFrom: proved only on the server it was sent to', () => {
+  it('its held identity keeps the server sent, and a dispatched row of that origin proves it only there', () => {
+    const ch = snapshotsTable.changes!.copyFrom!;
+    const id = ch.identity!({ id: X, snapshot: 's', createdAt: '2026-01-01T00:00:00Z', name: 'web', project: P, server: S1, before: [], realm: 'all' } as never);
+    expect(id).toMatchObject({ server: S1 });
+    const row = (server: string) => ({ ...made(server), source_snapshot: 's', source_snapshot_created_at: '2026-01-01T00:00:00Z' });
+    expect(ch.proves!(id, [[[row(S1)]]] as never)).toBe('applied');
+    expect(ch.proves!(id, [[[row(S2)]]] as never)).toBeUndefined();
+  });
+});
 
 describe.each(Object.keys(changes) as Array<keyof typeof changes>)('%s: proved only on the server it was sent to', (k) => {
   const { identity, proves } = changes[k];

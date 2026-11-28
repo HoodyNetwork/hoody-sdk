@@ -1,0 +1,23 @@
+{
+  "mp.search": "搜索模型",
+  "mp.shown": "显示 {{count}} 项",
+  "mp.empty": "这台电脑上没有模型。",
+  "mp.noneReady": "暂无可用模型。",
+  "mp.ensembles": "组合模型",
+  "mp.group": "{{provider}} · {{state}}",
+  "mp.state.ready": "就绪",
+  "mp.state.needs_key": "待设置",
+  "mp.state.unknown": "无法判断",
+  "mp.setup": "设置 {{provider}} 后即可使用",
+  "mp.setupNone": "在 AI 页面连接 {{provider}} 后即可使用",
+  "mp.current": "当前",
+  "mp.default": "这台电脑的默认设置",
+  "mp.recommended": "推荐",
+  "mp.error": "无法读取就绪状态。模型可能尚未连接。",
+  "mp.needsSetup": "待设置",
+  "mp.more": "设置服务商后可使用更多模型。",
+  "mp.moreOne": "设置 {{provider}} 后可使用更多模型。",
+  "mp.moreMatches_other": "还有 {{count}} 个匹配项需要先设置。",
+  "mp.moreAction": "设置服务商",
+  "mp.moreActionOne": "设置 {{provider}}"
+}

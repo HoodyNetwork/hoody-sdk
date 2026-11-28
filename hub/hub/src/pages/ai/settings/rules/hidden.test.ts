@@ -1,6 +1,6 @@
 // The Hub's markHidden and findHidden are the agent's own marking and finding of hidden characters,
-// output for output. The vectors are the agent's own, copied from
-// its tests, with one difference the
+// output for output. The vectors follow the agent's own,
+// with one difference the
 // encodings force: the agent marks a byte that is not valid UTF-8 by its value (⟨0x9B⟩), and text reaching the page is UTF-16,
 // where the like is a lone surrogate, marked by its number (⟨U+D800⟩). Every expected string is spelled with escapes, so this
 // file holds no invisible character.

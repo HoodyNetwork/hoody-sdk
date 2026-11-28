@@ -1,4 +1,4 @@
-// The realm list in the key drawers with more than 7 realms (its search box shows), in the page (k-enter-realm-d,
+// The realm list in the key drawers with more than 7 realms (its search box shows), in the page.
 // The search is a filter. Enter there ticks only the one realm it shows (several or
 // none shown: nothing); a full id not listed ticks nothing (only "Add a realm by its id" adds one, and its text left
 // pending blocks Save). On rows the kit's keys stay: Space ticks, Enter never sends. No Enter there ever sends.

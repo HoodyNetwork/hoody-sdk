@@ -5,14 +5,14 @@
  │ computer picked in the top bar: atlas.                                    │
  │ Agent                                                                     │
  │ Your AI next to your files. Watch it, steer it.                           │
- │ Open  [Put Agent on Board]  Docs                                          │
+ │ New conversation  Docs                                                    │
  │                                                                           │
  │ Terminal                                                                  │
  │ A full shell in a tab, shared with your agent.                            │
  │ Open  [Put Terminal on Board]  Docs                                       │
  │                                                                           │
- │ Display                                                                   │
- │ The computer's desktop, live, on any device.                              │ █
+ │ Display                                                                   │ ▄
+ │ The computer's desktop, live, on any device.                              │ ▀
  │ Open  [Put Display on Board]  Docs                                        │
  │                                                                           │
  │ Files                                                                     │

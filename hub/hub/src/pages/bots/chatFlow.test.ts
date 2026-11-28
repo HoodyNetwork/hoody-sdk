@@ -145,7 +145,7 @@ describe('channelOf identity', () => {
 });
 
 // The agent sends no Telegram privacy note both when privacy is off and when it never
-// checked, so a missing note proves nothing (C9); and the group steps follow the app's group access setting.
+// checked, so a missing note proves nothing; and the group steps follow the app's group access setting.
 describe('privacy and group steps', () => {
   it('Telegram without the privacy note: the privacy step is unknown, never ticked done', () => {
     const p = setupSteps(app()).find((x) => x.id === 'privacy');

@@ -56,7 +56,7 @@ describe('the gone conversation\'s and the too-long failure\'s New while a first
     const { eng, agent } = await engine();
     holdCreate(agent);
     eng.send('hi');
-    await mount(<Blocked b={{ key: 'ask.gone', act: 'retry', tone: 'warn', agent: false }} eng={eng} computer="c1" agentUrl="" t={t} />);
+    await mount(<Blocked b={{ key: 'ask.gone', act: 'retry', tone: 'warn', agent: false }} eng={eng} computer="c1" t={t} />);
     const btn = newBtn();
     expect(btn.getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText(strings['ask.newWait'])).toBeTruthy();
@@ -78,7 +78,7 @@ describe('the gone conversation\'s and the too-long failure\'s New while a first
 
   it('with nothing on its way, both are enabled, carry no reason, and start a new conversation', async () => {
     for (const el of [
-      (eng: AskEngine) => <Blocked b={{ key: 'ask.gone', act: 'retry', tone: 'warn', agent: false }} eng={eng} computer="c1" agentUrl="" t={t} />,
+      (eng: AskEngine) => <Blocked b={{ key: 'ask.gone', act: 'retry', tone: 'warn', agent: false }} eng={eng} computer="c1" t={t} />,
       (eng: AskEngine) => <FailureExtras kind="ask.tooLong" ended eng={eng} t={t} />,
     ]) {
       const { eng, flush } = await engine();
@@ -101,7 +101,7 @@ describe('the gone conversation\'s and the too-long failure\'s New while a first
 describe('the header\'s New follows the live snapshot', () => {
   function LiveHeader({ eng }: { eng: AskEngine }) {
     const snap = useSyncExternalStore(eng.subscribe, eng.getSnapshot);
-    return <Header t={t} phone={false} onClose={() => {}} realmName="Realm" computer="" computerHref="" eng={eng} snap={snap} agentUrl="" />;
+    return <Header t={t} phone={false} onClose={() => {}} realmName="Realm" computer="" computerHref="" eng={eng} snap={snap} />;
   }
   it('is disabled while the first message is on its way and enabled again once it is sent, without a remount', async () => {
     const { eng, agent, flush } = await engine();
@@ -125,7 +125,7 @@ describe('New keeps the focus when the first message is sent', () => {
     return el(eng);
   }
   for (const [name, el] of [
-    ['ask.gone', (eng: AskEngine) => <Blocked b={{ key: 'ask.gone', act: 'retry', tone: 'warn', agent: false }} eng={eng} computer="c1" agentUrl="" t={t} />],
+    ['ask.gone', (eng: AskEngine) => <Blocked b={{ key: 'ask.gone', act: 'retry', tone: 'warn', agent: false }} eng={eng} computer="c1" t={t} />],
     ['ask.tooLong', (eng: AskEngine) => <FailureExtras kind="ask.tooLong" ended eng={eng} t={t} />],
   ] as const) {
     it(`${name}: focus on the waiting New moves to the live New once the send settles`, async () => {

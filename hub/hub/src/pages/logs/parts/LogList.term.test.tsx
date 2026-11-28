@@ -1,5 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { renderPage } from '../../../../scripts/term/render';
+import { cursorKeyOf } from './LogList.term';
+import { act, semanticsOf, type SemNode } from '../../../term/prim/semantics';
 
 let close: (() => void) | null = null;
 afterEach(() => { close?.(); close = null; });
@@ -98,3 +102,59 @@ test('Tab leaves the list and comes back to it: its rows are a stop in the focus
   expect(s.failures).toEqual([]);
   expect({ away, back }).toEqual({ away: true, back: true });
 }, 90_000);
+
+test('the cursor falls back to the first row when its row is filtered out, never to nothing', () => {
+  const data = [{ k: 'v1' }, { k: 'v2' }, { k: 'v3' }];
+  expect(cursorKeyOf('v2', data)).toBe('v2');
+  expect(cursorKeyOf('gone', data)).toBe('v1');
+  expect(cursorKeyOf(undefined, data)).toBe('v1');
+  expect(cursorKeyOf('v2', [])).toBeUndefined();
+});
+
+test('Jump to newest takes the cursor to the newest row; the next live row keeps it there (Live does not pause again)', async () => {
+  const s = await renderPage({ page: 'logs', fx: 'live', cols: 120, rows: 30 });
+  close = () => s.close();
+  const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  const nodes = (): SemNode[] => {
+    const out: SemNode[] = [];
+    const walk = (ns: readonly SemNode[]): void => { for (const n of ns) { out.push(n); walk(n.children); } };
+    walk(semanticsOf({ root: (s.renderer as unknown as { root: never }).root, stdin: (s.renderer as unknown as { stdin: never }).stdin }));
+    return out;
+  };
+  let frame = s.frame;
+  for (let i = 0; i < 20 && rowsOf(frame).length === 0; i++) { await wait(250); frame = await s.settle(); }
+  // Live on (the fixture starts with it off); its rows (one every 2.5 s, world.ts liveEveryMs) grow the list.
+  act(nodes().find((n) => n.role === 'switch' && /Live/.test(n.name))!, 'press');
+  await wait(12_000);
+  await s.settle();
+  // Reading: the cursor walks down past the first screen (the view scrolls), so Live rows wait behind the pill.
+  act(nodes().find((n) => n.role === 'row')!, 'focus');
+  for (let i = 0; i < 14; i++) await s.keys.press('down');
+  frame = await s.settle();
+  expect(rowsOf(frame)[0]).not.toMatch(/[▌›] \d\d:\d\d:\d\d/);
+  const pill = /\d+ new · Jump to newest/;
+  for (let i = 0; i < 40 && !pill.test(frame); i++) { await wait(250); frame = await s.settle(); }
+  expect(frame).toMatch(pill);
+  act(nodes().find((n) => n.role === 'button' && pill.test(n.name))!, 'press');
+  frame = await s.settle();
+  // The cursor is on the first (newest) row, and stays there when the next live rows arrive: an old active row (the one
+  // walked to) would pull the view back down, Live would pause again and the pill come back.
+  const onFirst = /^[^\d]*[▌›] \d\d:\d\d:\d\d/;
+  expect(rowsOf(frame)[0]).toMatch(onFirst);
+  // More than two live intervals: new rows arrive (the clock that stamps them may be the fixture's or the real one, so
+  // the rows are not told apart by time), and the cursor stays on the first row with no pill.
+  await wait(6_000);
+  const next = await s.settle();
+  expect(rowsOf(next)[0]).toMatch(onFirst);
+  expect(next).not.toMatch(pill);
+}, 120_000);
+
+test('both newest actions (the list pill above and the notes\' Show newest) run the one handler the test above drives', () => {
+  // view.tsx is the page's, web and terminal: the pill's behaviour is proved above, so the notes' action must be the
+  // same handler, not a copy that could forget the cursor reset.
+  const src = readFileSync(join(import.meta.dir, '..', 'view.tsx'), 'utf8');
+  expect(src).toMatch(/const toNewest = \(\): void => \{ setActive\(undefined\); logs\?\.jumpToNewest\(\); \};/);
+  expect(src.match(/onJump=\{toNewest\}/g)?.length).toBe(1);
+  expect(src.match(/onNewest=\{toNewest\}/g)?.length).toBe(1);
+  expect(src.match(/jumpToNewest\(/g)?.length).toBe(1);
+});

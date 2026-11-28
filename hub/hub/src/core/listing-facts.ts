@@ -3,11 +3,11 @@
 // Pure: no DOM, no network. A value the row left out comes back as NOT_LISTED, never dropped and never shown as 0;
 // only the CPU score (stock rows with a benchmark) and the stock count (offers the rail counts) appear when present.
 // Sizes go through the kit's formatStorage (binary steps: 1024 GB and up read in TB). The labels and value words are
-// listing-facts.en.json; both pages read them from here.
+// listing-facts.strings.en.json; both pages read them from here.
 import { formatNumber, formatStorage } from '../kit/format';
 import { makeT } from '../kit/strings';
 import type { MarketDisk, MarketRow } from './commerce-pure';
-import words from './listing-facts.en.json';
+import words from './listing-facts.strings.en.json';
 
 export { words as listingFactWords };
 

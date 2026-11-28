@@ -1,5 +1,8 @@
 {
   "language.title": "Language",
   "language.named": "Language: {{name}}",
-  "language.note": "The Hub is in English for now. More languages are coming soon."
+  "language.note": "The Hub is in English for now. More languages are coming soon.",
+  "language.fileTitle": "Change the language to {{name}}?",
+  "language.fileBody": "This Hub was opened as a file, so it reloads to change its language and signs you out. You sign in again after.",
+  "language.fileConfirm": "Change and reload"
 }

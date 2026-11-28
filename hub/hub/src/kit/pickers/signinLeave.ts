@@ -1,7 +1,7 @@
 // A sign-in step left while its job ran (the drawer closed, Back, the Key choice): the step sends
 // the job's cancel, and its answer is read here, never dropped. Cancelled, or a job whose end says it saved nothing or
 // signed in, leaves nothing to say: a stored sign-in shows on the next read of the provider. Neither known (the cancel's
-// answer lost and the job's end unreadable, or the job still open after it) leaves the C9 unknown toast, whose Check
+// answer lost and the job's end unreadable, or the job still open after it) leaves the unknown-outcome toast, whose Check
 // again only reads the job's end (never a start or a second cancel) and closes once that end is known. It all belongs
 // to the scope the step ran in (account, realm, computer): once that ends nothing shows, and an open toast closes.
 // Kit-internal (OpenRouterSetup, ChatGptSetup); the AI page's own ChatGPT step keeps its copy in GptStep.

@@ -1,5 +1,5 @@
 // Vitest: what "Stop and leave" says when the viewer link's turn-off did not end done.
-// A definite failure (the link still works) is an error that says how to fix it; an answer that never came is the C9
+// A definite failure (the link still works) is an error that says how to fix it; an answer that never came is the
 // unknown, never an error. Over the Broadcaster test rig, as Broadcast.test.tsx.
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

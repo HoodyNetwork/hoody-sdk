@@ -12,7 +12,8 @@ import { Tooltip } from '../overlays/Popover';
 import { Icon, type IconName } from '../icons';
 import { type RowNeed, useRowFit } from '../media';
 import { useSearchParam } from '../nav';
-import { cx } from './Button';
+import { ReasonTip, cx, useReasonTip } from './Button';
+import { joinDescribedBy } from './Button.pure';
 import { useDisabledPressRef } from './disabledPress';
 import { SR_ONLY } from './SrOnly';
 import s from './SegmentedControl.module.css';
@@ -24,7 +25,15 @@ export interface SegmentItem<K extends string = string> {
   icon?: IconName;
   /** A small count after the label ("Unread 3"). It is the option's description, never part of its name. */
   count?: number;
+  /** A short second line under the label ("2 months free"): what the choice carries. Like `count` it is the option's
+   *  description, never part of its name. Drawn in normal case under the label; a Select in its place shows it as the
+   *  option's description. */
+  badge?: string;
   isDisabled?: boolean;
+  /** Why a disabled option cannot be chosen now ("Available once you have a paid server."): the option stays focusable
+   *  (soft-disabled, aria-disabled) and says it in a tooltip on hover, keyboard focus or a press, and to a screen reader as
+   *  its description, as a Button's `disabledReason` does. Only with `isDisabled`. */
+  disabledReason?: string;
 }
 
 interface CommonProps<K extends string> {
@@ -36,6 +45,10 @@ interface CommonProps<K extends string> {
   /** Stretch over the container, segments share the width in equal cells (phone headers). When equal
    * cells cannot hold every whole label, the same choices show as a Select (one closed field with the current choice). */
   fullWidth?: boolean;
+  /** Without fullWidth: 'content' keeps the track its content's width at the start of its box (never stretched), and
+   *  measures it as fullWidth does: when the whole labels (and badges) do not fit the box, the same choices show as a
+   *  Select. Default 'stretch' (the track as before: inline, no measuring). */
+  fit?: 'stretch' | 'content';
   isDisabled?: boolean;
   className?: string;
   /** A form row's choice: the label shows above the control as a field label ("Run as"). */
@@ -45,9 +58,12 @@ interface CommonProps<K extends string> {
   /** An explanation behind an icon-form InfoTip after the visible label. Shows the label. */
   info?: string;
   /** 'folder' ("Folder tabs"): the choices draw as folder tabs on a line, for a switch between
-   * views of one page (Computers | Servers | Projects, Cards | List). Only the look changes: it stays a radio group with
-   * the same keys, names and Select fallback. Default 'segments'. */
-  variant?: 'segments' | 'folder';
+   * views of one page (Computers | Servers | Projects, Cards | List). 'underline': flush words with a 2 px ink bar under
+   * the chosen one, the full height of the row they sit in, so the bar lies on that row's bottom line (a pricing grid's
+   * Buy | Upgrade switch, PlanGrid `bar`); a count is a small chip after the label. 'pricing': the billing switch of a
+   * pricing grid, the segments' track in sentence case, each badge a small offer chip on its label's line, one row high.
+   * Only the look changes: it stays a radio group with the same keys, names and Select fallback. Default 'segments'. */
+  variant?: 'segments' | 'folder' | 'underline' | 'pricing';
   /** Icons alone, for a switch in a tight place (a header on a phone): each option that has an `icon` draws as a square
    * with its icon; its label stays its accessible name and shows in a tooltip on hover and keyboard focus. An option
    * with no icon keeps its words. Use it only when every icon is told apart at a glance (Cards | List, One | Two panes). */
@@ -76,7 +92,8 @@ export interface SegmentedControlProps<K extends string = string> extends Common
 const trackNeed: RowNeed = (el) => {
   const track = el.firstElementChild as HTMLElement | null;
   if (!track) return el.scrollWidth;
-  const cells = [...track.children].map((c) => c.getBoundingClientRect().width);
+  // A soft-disabled option's reason is a hidden sibling in the track (ReasonTip): not a cell.
+  const cells = [...track.children].filter((c) => !(c as HTMLElement).hidden).map((c) => c.getBoundingClientRect().width);
   const sum = cells.reduce((a, w) => a + w, 0);
   const css = getComputedStyle(track);
   const borders = (parseFloat(css.borderLeftWidth) || 0) + (parseFloat(css.borderRightWidth) || 0);
@@ -84,7 +101,20 @@ const trackNeed: RowNeed = (el) => {
 };
 
 /** Everything that changes how wide the segments are: a change measures them again from the segments. */
-const fitKey = (items: readonly SegmentItem[], look: string): string => [look, ...items.map((x) => `${x.id}\t${x.label}\t${x.count ?? ''}\t${x.icon ?? ''}`)].join('\n');
+const fitKey = (items: readonly SegmentItem[], look: string): string => [look, ...items.map((x) => `${x.id}\t${x.label}\t${x.count ?? ''}\t${x.badge ?? ''}\t${x.icon ?? ''}`)].join('\n');
+
+/** A content-fit track at its whole width: the box's scroll width (the track overflows it while it is too wide). */
+const contentNeed: RowNeed = (el) => {
+  const track = el.firstElementChild as HTMLElement | null;
+  return track ? Math.ceil(track.getBoundingClientRect().width) : el.scrollWidth;
+};
+
+/** The words a Select option says under its name: the count and the badge, as the segment does, and a disabled option's
+ *  reason (the segment's tooltip), so folding to a Select never drops why. */
+const optionDescription = (x: SegmentItem): string | undefined => {
+  const words = [x.count !== undefined ? String(x.count) : null, x.badge ?? null, x.isDisabled && x.disabledReason ? x.disabledReason : null].filter((w): w is string => !!w);
+  return words.length ? words.join(' · ') : undefined;
+};
 
 /**
  * Keyboard focus survives a change of presentation (segments <-> Select): when focus was inside the control and the
@@ -133,7 +163,7 @@ function useFocusAcross(ref: RefObject<HTMLElement | null>, presentation: boolea
   }, [presentation, ref]);
 }
 
-function Segmented<K extends string>({ items, label, 'aria-describedby': describedBy, fullWidth, isDisabled, className, variant, iconOnly, value, onChange }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
+function Segmented<K extends string>({ items, label, 'aria-describedby': describedBy, fullWidth, fit, isDisabled, className, variant, iconOnly, value, onChange }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
   // No value means the first item. A value that names no item shows no choice: shown as the first, that item could
   // not be pressed back (a chosen toggle sends no change). UrlSegmented passes no value for a param it does not know,
   // so junk in the URL reads as the default. A value naming a disabled item shows the first enabled item.
@@ -141,7 +171,11 @@ function Segmented<K extends string>({ items, label, 'aria-describedby': describ
   const firstOn = items.find((x) => !x.isDisabled)?.id;
   const current = named && !named.isDisabled ? value : value === undefined || named ? firstOn : undefined;
   const fitRef = useRef<HTMLDivElement>(null);
-  const asSelect = useRowFit(fitRef, 1, fitKey(items, `${variant ?? ''}${iconOnly ? ' icons' : ''}`), fullWidth === true, trackNeed) === 1;
+  // A content-fit track measures too (its own width against its box); fullWidth wins when both are set.
+  const content = fit === 'content' && fullWidth !== true;
+  const measured = fullWidth === true || content;
+  const badges = items.some((x) => !!x.badge);
+  const asSelect = useRowFit(fitRef, 1, fitKey(items, `${variant ?? ''}${iconOnly ? ' icons' : ''}${content ? ' content' : ''}`), measured, content ? contentNeed : trackNeed) === 1;
   useFocusAcross(fitRef, asSelect);
   const group = (
     <ToggleButtonGroup
@@ -153,25 +187,30 @@ function Segmented<K extends string>({ items, label, 'aria-describedby': describ
       selectedKeys={current !== undefined ? [current] : []}
       onSelectionChange={(keys: Set<Key>) => {
         const next = [...keys][0];
-        if (next !== undefined && next !== current) onChange(String(next) as K);
+        // A soft-disabled segment is an enabled ToggleButton to React Aria (it keeps its focus and its tooltip); its capture
+        // listeners stop a press, and a selection that reaches here anyway (assistive technology, a programmatic press) is dropped.
+        if (next !== undefined && next !== current && !items.find((x) => x.id === String(next))?.isDisabled) onChange(String(next) as K);
       }}
-      className={cx(s.track, variant === 'folder' && s.folder, fullWidth && s.full, className)}
+      className={cx(s.track, variant === 'folder' && s.folder, variant === 'underline' && s.underline, variant === 'pricing' && s.pricing, fullWidth && s.full, content && s.content, className)}
+      data-badges={badges && variant !== 'pricing' ? '' : undefined}
     >
       {items.map((x) => (
-        <Segment key={x.id} x={x} iconOnly={iconOnly === true && x.icon !== undefined} />
+        <Segment key={x.id} x={x} iconOnly={iconOnly === true && x.icon !== undefined} tipAbove={variant === 'underline'} /* an underline switch leads a row: its reason opens above it, over nothing it explains */ />
       ))}
     </ToggleButtonGroup>
   );
-  if (!fullWidth) return group;
+  if (!measured) return group;
   return (
-    <div ref={fitRef} className={s.fit}>
+    <div ref={fitRef} className={cx(s.fit, content && s.fitContent)}>
       {asSelect ? (
         <Select<K>
           aria-label={label}
           aria-describedby={describedBy}
           descriptionSlots
           className={className}
-          options={items.map((x) => ({ value: x.id, label: x.label, description: x.count !== undefined ? String(x.count) : undefined, isDisabled: x.isDisabled }))}
+          // A pricing switch sits in a toolbar-sized row (PlanGrid's bar): its Select takes the toolbar height there too.
+          {...(variant === 'pricing' ? { size: 'toolbar' as const } : {})}
+          options={items.map((x) => ({ value: x.id, label: x.label, description: optionDescription(x), isDisabled: x.isDisabled }))}
           value={current}
           onChange={(v) => {
             if (v !== current) onChange(v);
@@ -190,22 +229,63 @@ function Segmented<K extends string>({ items, label, 'aria-describedby': describ
 // hidden from the name and read through aria-describedby; no aria-labelledby, so a field's
 // getByLabelText never finds a segment that only shares its words.
 // Icon-only: the label is still in the button (its name), hidden from sight, and a tooltip shows the same words.
-function Segment<K extends string>({ x, iconOnly }: { x: SegmentItem<K>; iconOnly: boolean }) {
+function Segment<K extends string>({ x, iconOnly, tipAbove = false }: { x: SegmentItem<K>; iconOnly: boolean; tipAbove?: boolean }) {
   const countId = useId();
+  const badgeId = useId();
   const hasCount = x.count !== undefined;
+  const badge = x.badge && !iconOnly ? x.badge : null;
+  // A disabled option with its reason stays focusable and says why (soft-disabled, as a Button's disabledReason).
+  const soft = !!x.isDisabled && !!x.disabledReason;
+  const reasonId = useId();
+  const describedBy = joinDescribedBy([hasCount ? countId : null, badge ? badgeId : null].filter(Boolean).join(' ') || undefined, soft ? reasonId : undefined);
   // A segment (or the whole group) can be disabled and enabled in place.
   const pressRef = useDisabledPressRef<HTMLButtonElement>();
+  const { ref, el, open, setOpen } = useReasonTip(soft, false, x.isDisabled, pressRef);
   const button = (
-    <ToggleButton ref={pressRef} id={x.id} isDisabled={x.isDisabled} className={cx(s.segment, iconOnly && s.iconSegment)} data-icon-only={iconOnly ? '' : undefined} aria-describedby={hasCount ? countId : undefined}>
-      {x.icon && <Icon name={x.icon} size="sm" />}
-      <span className={iconOnly ? SR_ONLY : s.label}>{x.label}</span>
-      {hasCount && (
-        <span id={countId} className={s.count} aria-hidden="true">
-          {x.count}
+    <ToggleButton
+      ref={ref}
+      id={x.id}
+      isDisabled={x.isDisabled && !soft}
+      className={cx(s.segment, iconOnly && s.iconSegment)}
+      data-icon-only={iconOnly ? '' : undefined}
+      data-badge={badge ? '' : undefined}
+      aria-describedby={describedBy}
+    >
+      {badge ? (
+        <span className={s.labelLine}>
+          {x.icon && <Icon name={x.icon} size="sm" />}
+          <span className={s.label}>{x.label}</span>
+          {hasCount && (
+            <span id={countId} className={s.count} aria-hidden="true">
+              {x.count}
+            </span>
+          )}
+        </span>
+      ) : (
+        <>
+          {x.icon && <Icon name={x.icon} size="sm" />}
+          <span className={iconOnly ? SR_ONLY : s.label}>{x.label}</span>
+          {hasCount && (
+            <span id={countId} className={s.count} aria-hidden="true">
+              {x.count}
+            </span>
+          )}
+        </>
+      )}
+      {badge && (
+        <span id={badgeId} className={s.badge} aria-hidden="true" dir="auto">
+          {badge}
         </span>
       )}
     </ToggleButton>
   );
+  if (soft)
+    return (
+      <>
+        {button}
+        <ReasonTip reason={x.disabledReason} shown={soft} id={reasonId} open={open} setOpen={setOpen} trigger={el} placement={tipAbove ? 'top' : 'bottom'} />
+      </>
+    );
   return iconOnly ? <Tooltip content={x.label}>{button}</Tooltip> : button;
 }
 

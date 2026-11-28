@@ -1,4 +1,4 @@
-// Stub of the API server's auth-static module for the standalone Hub source: only what hub/scripts/build.ts imports.
+// Standalone Hub implementation of auth-static: only what hub/scripts/build.ts imports.
 import path from 'node:path';
 
 // `<name>-<hash>.<ext>` (Vite's 8-character base64url content hash), or one of its compressed siblings.

@@ -15,7 +15,6 @@ export type ComputerAction =
   | 'copy'
   | 'snapshot'
   | 'copyTerminal'
-  | 'copyAgent'
   | 'openTerminal'
   | 'delete'
   | 'logs';
@@ -50,7 +49,7 @@ export function computerMenu(
   current: boolean,
   tt: T,
   onAction: (c: Computer, a: ComputerAction) => void,
-  opts: { terminal: boolean; logs: boolean } = { terminal: true, logs: true },
+  opts: { terminal: boolean; logs: boolean; lifecycleOff?: string } = { terminal: true, logs: true },
 ): MenuEntry[] {
   const item = (id: ComputerAction, label: string, extra: { icon?: 'play' | 'stop' | 'reload' | 'pen' | 'realm' | 'key' | 'copy' | 'trash' | 'terminal' | 'check' | 'logs' | 'clock'; tone?: 'danger'; description?: string } = {}): MenuEntry => ({
     id,
@@ -58,9 +57,12 @@ export function computerMenu(
     onAction: () => onAction(c, id),
     ...extra,
   });
-  const lifecycle: MenuEntry[] = allowedOps(c, caps).map((op) =>
-    item(op, tt(`menu.${op}`), { icon: op === 'stop' ? 'stop' : op === 'restart' ? 'reload' : 'play' }),
-  );
+  // `lifecycleOff`: a start, stop or restart of this computer is out or held (ops.ts), so no new one can go: each
+  // entry stays, off with that reason (a press would send nothing, and Stop or Restart would open a dead confirm).
+  const lifecycle: MenuEntry[] = allowedOps(c, caps).map((op) => {
+    const e = item(op, tt(`menu.${op}`), { icon: op === 'stop' ? 'stop' : op === 'restart' ? 'reload' : 'play' }) as Exclude<MenuEntry, '-'>;
+    return opts.lifecycleOff ? { ...e, isDisabled: true, disabledReason: opts.lifecycleOff } : e;
+  });
   const out: MenuEntry[] = [];
   // The line under the label says what it does, in short (the head button's tooltip has the whole sentence).
   if (!current) out.push(item('makeCurrent', tt('menu.makeCurrent'), { icon: 'check', description: tt('menu.makeCurrent.note') }));
@@ -80,12 +82,10 @@ export function computerMenu(
     out.push(canTakeNow(c.status) ? e : { ...e, isDisabled: true, disabledReason: tt('menu.snapshotState') });
   }
   out.push('-');
-  const link = (kind: 'terminal' | 'agent'): MenuEntry => {
-    const e = (item(kind === 'terminal' ? 'copyTerminal' : 'copyAgent', tt(kind === 'terminal' ? 'menu.copyTerminal' : 'menu.copyAgent'), { icon: 'copy' })) as Exclude<MenuEntry, '-'>;
-    const u = programUrl(c, kind);
-    return u ? { ...e, copy: u } : { ...e, isDisabled: true, disabledReason: tt(kind === 'terminal' ? 'menu.noTerminal' : 'menu.noAgent') };
-  };
-  out.push(link('terminal'), link('agent'));
+  // The terminal's address only: a conversation with the computer's agent is the Hub's own (AI), never a link.
+  const term = item('copyTerminal', tt('menu.copyTerminal'), { icon: 'copy' }) as Exclude<MenuEntry, '-'>;
+  const u = programUrl(c, 'terminal');
+  out.push(u ? { ...term, copy: u } : { ...term, isDisabled: true, disabledReason: tt('menu.noTerminal') });
   if (allows(caps, 'delete')) {
     out.push('-');
     out.push(item('delete', tt('menu.delete'), { icon: 'trash', tone: 'danger' }));

@@ -10,7 +10,7 @@ import type * as Web from './Usage';
 import { Box, Text, cellWidth, useBoxSize } from '@term/prim';
 import { Band, EmptyState, ErrorState, Facts, InlineActions, Skeleton, StatusPill, SubSection, TextButton, useStrings } from '@kit';
 import { byModel, groupTurns, sideOf, speechOf, type UsageRequest } from './usage';
-import { useUsageView } from './useUsage';
+import { useUsageFollow, useUsageView } from './useUsage';
 import { errWord, int, money, usageFacts, type UsageWords } from './Usage.pure';
 import strings from './Usage.strings.en.json';
 
@@ -21,10 +21,11 @@ const NAME_MIN = 16;
 /** Cells between two columns. */
 const GAP = 2;
 
-export const UsageTab: typeof Web.UsageTab = ({ store, turns }) => {
+export const UsageTab: typeof Web.UsageTab = ({ store, turns, rev }) => {
   const t = useStrings(strings);
   const v = useUsageView(store);
   useEffect(() => { void store.load(); }, [store]);
+  useUsageFollow(store, turns, rev);
   const grouped = useMemo(() => groupTurns(v.requests, turns, { partial: v.more }), [v.requests, turns, v.more]);
   const models = useMemo(() => byModel(v.requests), [v.requests]);
   const speech = useMemo(() => speechOf(v.rows), [v.rows]);

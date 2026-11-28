@@ -1,5 +1,5 @@
 // The composer's screenshot item with the REAL core under it, on the fixture transport: what is sent, what is added, and what
-// a realm switch, another chat, a frame or a hostile window title do. From the first code read (reader 1), kept as tests.
+// a realm switch, another chat, a frame or a hostile window title do.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef, type RefObject } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

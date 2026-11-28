@@ -15,12 +15,12 @@ On atlas ▾             │  ┌───────────────�
  Tunnels               │  │                                 ssh-ed25519 …00000000                                    │ █
  Notes                 │  │                                                                                          │ █
  AI                    │  │ Connect                         Connect with                                             │ █
- VMs                   │  │                                 ssh atlas.ssh.hoody.example  ⧉ copy                      │ █
+ VMs                   │  │                                 ssh atlas.ssh.cloud.example  ⧉ copy                      │ █
                        │  │                                                                                          │ █
 Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘ █
  Plans & Billing       │                                                                                               █
  Referrals             │  Public key                                                                                   █
-▌Keys and tokens       │  │                                                                                            █
+▌Keys and tokens       │  ┃                                                                                            █
  API                   │                                                                                               █
  Notifications      26 │                                                                                               █
  Account               │                                                                                               █
@@ -28,7 +28,7 @@ Account                │  └────────────────�
  + Rent servers        │                                                                                               █
  Guide                 │  ▸ How do I get a key?                                                                        █
  Support               │                                                                                               █
-                       │   Replace key  [Cancel]                                                                       █
+                       │  [Cancel]  Replace key                                                                        █
                        │                                                                                               █
                        │                                                                                               █
                        │                                                                                               ▀
@@ -37,4 +37,4 @@ Account                │  └────────────────�
                        │  ▸ What is an API key for?
                        │  ▸ Which realms does a key work in?
                        │  ▸ What can a key do, and what does Full mean?
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

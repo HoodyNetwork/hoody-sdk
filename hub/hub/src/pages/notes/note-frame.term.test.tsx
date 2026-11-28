@@ -48,8 +48,8 @@ test('the hand-off names the note\'s computer, not the shell\'s', async () => {
   expect(frame).toContain('Staging release notes');
   act(all('button', 'Open')[0]!, 'press');
   await s.settle();
-  // borealis (Acme client) is not in the shell's list of this realm (Personal), so no computer travels (placeQuery);
-  // before, the link named the shell's atlas. The kit case (Handoff.term.test.tsx) shows a listed one travelling.
+  // borealis (Acme client) is not in the shell's list of this realm (Personal), so no computer travels (placeQuery)
+  // and the link never names the shell's own computer (atlas). The kit case (Handoff.term.test.tsx) shows a listed one travelling.
   expect(opened).toEqual(['https://hub.example.test/auth/home?realm=f1f1f1f1f1f1f1f1f1f1f1f1#/notes']);
   expect(opened[0]).not.toContain('c0a7150000000000000000a1');
 }, 180_000);

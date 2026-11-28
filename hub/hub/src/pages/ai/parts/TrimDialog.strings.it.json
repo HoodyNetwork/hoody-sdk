@@ -1,0 +1,11 @@
+{
+  "trim.title": "Vuoi rimuovere ciò che segue?",
+  "trim.go": "Rimuovi",
+  "trim.body": "Questa risposta e tutto ciò che la precede restano. Tutto ciò che segue verrà rimosso e non potrà essere recuperato.",
+  "trim.blocked": "Completa prima la modifica del nome, la chiusura o l'eliminazione della chat.",
+  "trim.busy": "C'è una risposta in corso. Riprova quando termina.",
+  "trim.cannot": "Impossibile accorciare questa chat da qui.",
+  "trim.gone": "La chat non è aperta sul suo computer, quindi non è stato rimosso nulla.",
+  "trim.failed": "Non è stato rimosso nulla.",
+  "trim.refused": "L'agente non ha rimosso nulla."
+}

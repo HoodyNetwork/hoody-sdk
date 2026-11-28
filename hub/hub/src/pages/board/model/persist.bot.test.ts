@@ -99,7 +99,7 @@ describe('Bot tiles in storage', () => {
 
   it('a Hub from before Bot tiles drops the Bot tile as a bad tile and keeps the rest of the Board', () => {
     const s = realmWith(program, bot, web);
-    // The frozen parser is the Hub from before Bot tiles and before the rename: it knows only `container`.
+    // The frozen parser is an earlier Hub release, without Bot tiles: it knows only `container`.
     const old = oldParse(v1In(save(s)), rand, NOW);
     expect(old.notice).toEqual({ kind: 'tile' });
     expect(tilesOf(v1Out<RealmBoards>(old.state))).toEqual([program, null, web]);

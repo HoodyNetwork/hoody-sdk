@@ -1,0 +1,4 @@
+{
+  "term.alerts.reason": "Gli avvisi sono una funzione del browser. Compaiono solo mentre l'Hub è aperto in una scheda, quindi il terminale non può mostrarli.",
+  "term.alerts.what": "Impostazioni avvisi"
+}

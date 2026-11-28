@@ -32,7 +32,7 @@ describe('New Bot: the realm it is made in', () => {
     onFetch((c) =>
       c.url.startsWith(AGENT) ? made('global')
       : c.url.endsWith('/bot-urls') ? { status: 201, body: { data: { id: 'l-1', label: 'support', url: 'https://x.example/', status: 'active', keys: [] } } }
-      : { status: 201, body: { data: { key: { id: 'k-1', name: 'default' }, secret: 'sk-secret-1', curl: '' } } });
+      : { status: 201, body: { data: { key: { id: 'bk_000000000000000000000001', name: 'default' }, secret: 'sk-secret-1', curl: '' } } });
     const r = await createBotFlow({ ...vars, withLink: true, label: 'support' });
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([`POST ${AGENT}/bots?realm=global`, 'POST /api/v1/bot-urls', 'POST /api/v1/bot-urls/l-1/keys']);
     expect(calls[1]?.body).toMatchObject({ computer_id: 'c1', bot: { realm: 'global', id: 'support', uid: 'u-1' } });

@@ -1,9 +1,9 @@
-// Vitest: a held copy whose source a fresh, whole listing
-// proves gone (or no longer the kind that was copied) can never be checked, and it holds every change on its computer.
-// Only then does its line offer Stop tracking: asked first (it may have gone through), it frees that one shown send
-// (core dismissOne bound to its hold) and, only when this press freed it, leaves a note that the copy was not checked.
-// It sends nothing and claims nothing. "Fresh" is an answer to a read this line saw start: an answer that arrives
-// later to a read already running is not a proof. Until the source is proved gone, nothing changes.
+// Vitest: every held copy and move offers Stop tracking: asked first (it may have gone through), it frees that one
+// shown send (core dismissOne bound to its hold) and, only when this press freed a copy, leaves a note that the copy was
+// not checked. It sends nothing and claims nothing. A copy whose source a fresh, whole listing proves gone (or no
+// longer the kind that was copied) can never be checked: its line says so. "Fresh" is an answer to a read this line
+// saw start: an answer that arrives later to a read already running is not a proof, and until then the line says
+// nothing about the source.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { act, render, screen, userEvent, within } from '@app/testing';
@@ -71,10 +71,11 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
     h.held = [folderCopy, fileCopy];
     const { rerender } = render(band());
     readFresh(rerender, { entries: [{ name: 'a.txt', dir: false }], whole: true });
-    // only the folder copy (its source is gone); the file copy's source is still there
-    expect(screen.getAllByRole('button', { name: ts['held.stop'] })).toHaveLength(1);
+    // both copies offer it; only the folder copy's line says its source is gone
+    expect(screen.getAllByRole('button', { name: ts['held.stop'] })).toHaveLength(2);
     expect(gone()).toBeInTheDocument();
-    await userEvent.click(stopButton()!);
+    expect(gone('a.txt')).toBeNull();
+    await userEvent.click(screen.getAllByRole('button', { name: ts['held.stop'] })[0]!);
     const dlg = await screen.findByRole('alertdialog', { name: ts['held.stopTitle'] });
     expect(dlg).toHaveTextContent(fill(ts['held.stopBody'], { dest: '/tmp/projects' }));
     expect(h.stopped).toEqual([]);
@@ -85,11 +86,11 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
     expect(h.stopped[0]!.only?.hold).toBe(folderCopy.hold);
     rerender(band());
     expect(await screen.findByText(fill(ts['held.unchecked'], { name: 'projects', dest: '/tmp/projects' }))).toBeInTheDocument();
-    // nothing sent or read again; the file copy stays held, with no Stop tracking
+    // nothing sent or read again; the file copy stays held, with its own Stop tracking
     expect(h.read).toEqual([]);
     expect(screen.queryByText(fill(ts['held.copy'], { name: 'projects', dest: '/tmp/projects' }), { exact: false })).toBeNull();
     expect(screen.getByText(fill(ts['held.copy'], { name: 'a.txt', dest: '/tmp/a.txt' }), { exact: false })).toBeInTheDocument();
-    expect(stopButton()).toBeNull();
+    expect(screen.getAllByRole('button', { name: ts['held.stop'] })).toHaveLength(1);
   });
 
   it('cancelled: nothing is freed and the copy stays held', async () => {
@@ -111,7 +112,7 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
     expect(screen.getByText(fill(ts['held.sourceChanged'], { name: 'projects', folder: '/home/ada' }), { exact: false })).toBeInTheDocument();
   });
 
-  it('nothing proves it gone, so nothing changes: no Stop tracking', () => {
+  it('nothing proves it gone: the line says nothing about the source, and Stop tracking is still offered', () => {
     h.held = [folderCopy];
     const fresh: Record<string, Omit<Read, 'at' | 'fetching'>> = {
       'still there': { entries: [{ name: 'projects', dir: true }], whole: true },
@@ -125,7 +126,7 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
       h.folders = {};
       const { rerender, unmount } = render(band());
       readFresh(rerender, r);
-      expect(stopButton(), why).toBeNull();
+      expect(stopButton(), why).not.toBeNull();
       expect(gone(), why).toBeNull();
       unmount();
     }
@@ -136,23 +137,23 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
     // cached (read before the line showed): absent and whole, but no read seen start
     h.folders = { '/home/ada': { entries: [], whole: true, at: Date.now() + 1_000 } };
     const a = render(band());
-    expect(stopButton()).toBeNull();
+    expect(gone()).toBeNull();
     a.unmount();
     // a read already running when the line showed (it may have started before the send), answering later
     h.folders = { '/home/ada': { entries: [{ name: 'projects', dir: true }], whole: true, at: 0, fetching: true } };
     const b = render(band());
     h.folders = { '/home/ada': { entries: [], whole: true, at: Date.now() + 1_000 } };
     act(() => b.rerender(band()));
-    expect(stopButton()).toBeNull();
+    expect(gone()).toBeNull();
     // a read it sees start that ends with no new answer (cancelled): the older answer is still not a proof
     h.folders = { '/home/ada': { entries: [], whole: true, at: 5, fetching: true } };
     act(() => b.rerender(band()));
     h.folders = { '/home/ada': { entries: [], whole: true, at: 5 } };
     act(() => b.rerender(band()));
-    expect(stopButton()).toBeNull();
+    expect(gone()).toBeNull();
     // the next read it sees start, and its answer: now it proves it
     readFresh(b.rerender, { entries: [], whole: true });
-    expect(stopButton()).not.toBeNull();
+    expect(gone()).toBeInTheDocument();
   });
 
   it('a read that ends with no new answer proves nothing, even when the older answer is from the very millisecond it started', () => {
@@ -166,13 +167,13 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
       act(() => rerender(band()));
       h.folders = { '/home/ada': { entries: [], whole: true, at: now } };
       act(() => rerender(band()));
-      expect(stopButton()).toBeNull();
+      expect(gone()).toBeNull();
       // a new answer (its time moved) to the next read it sees start does
       h.folders = { '/home/ada': { entries: [], whole: true, at: now, fetching: true } };
       act(() => rerender(band()));
       h.folders = { '/home/ada': { entries: [], whole: true, at: now + 1 } };
       act(() => rerender(band()));
-      expect(stopButton()).not.toBeNull();
+      expect(gone()).toBeInTheDocument();
     } finally { clock.mockRestore(); }
   });
 
@@ -185,11 +186,17 @@ describe('a held copy whose source is gone: Stop tracking, asked first', () => {
     expect(stopButton()).toBeNull();
   });
 
-  it('a move is never offered it (its read-back proves it either way)', () => {
-    h.held = [held('move', '/home/ada/b.txt', { dest: '/tmp/b.txt' })];
-    const { rerender } = render(band());
-    readFresh(rerender, { entries: [], whole: true });
-    expect(stopButton()).toBeNull();
+  it('a move offers it too, asked first in a move\'s words: it frees exactly the shown send and leaves no copy note', async () => {
+    const move = held('move', '/home/ada/b.txt', { dest: '/tmp/b.txt' });
+    h.held = [move];
+    render(band());
+    await userEvent.click(stopButton()!);
+    const dlg = await screen.findByRole('alertdialog', { name: ts['held.stopMoveTitle'] });
+    await userEvent.click(within(dlg).getByRole('button', { name: ts['held.stop'] }));
+    await vi.waitFor(() => expect(h.stopped).toHaveLength(1));
+    expect(h.stopped[0]!.identity).toBe(move.identity);
+    expect(h.stopped[0]!.only?.hold).toBe(move.hold);
+    expect(screen.queryByText(fill(ts['held.unchecked'], { name: 'b.txt', dest: '/tmp/b.txt' }))).toBeNull();
   });
 
   for (const [why, free] of [['nothing was freed', 'none'], ['another tab freed it already (true, but not this press)', 'elsewhere']] as const) {

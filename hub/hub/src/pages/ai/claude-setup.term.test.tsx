@@ -7,6 +7,9 @@
 //     page builds no address for the setup terminal there and offers no Open in a new tab (the web's fixture neither).
 //   - The section test: a computer with its routing node, as a real one has, so the address is built: no splitter, and
 //     Open in a new tab hands the share address outside.
+//   - The sign-in link and the code field are the terminal Hub's too: the link is read from the setup terminal's output
+//     and shown here (Open sign-in page hands it outside the Hub, whole), and the code is typed for the person. No frame
+//     is drawn, so the command is typed at once: nothing waits for a screen to attach.
 import { afterEach, expect, test } from 'bun:test';
 import '../../term/env/router-globals';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -68,6 +71,7 @@ const ok = (body: unknown = {}): Settled => ({ ok: true, body });
 const A: Target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } };
 const acpBody = (): Settled =>
   ok({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: 'logged_out', enabled: true, startable: true, setup_user: 'ada', install_hint: COMMANDS.install, login_hint: COMMANDS.login }] } });
+const LINK = 'https://claude.com/cai/oauth/authorize?code=true&client_id=11111111-2222-4333-8444-555555555555&response_type=code&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&state=ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210_-ZyXwV';
 const SHELL: ShellData = { realms: [], realmId: 'global', computers: [{ id: 'c1', name: 'atlas' }], computerId: 'c1' };
 
 function mounted(api: Api): ReactNode {
@@ -82,14 +86,18 @@ function mounted(api: Api): ReactNode {
 }
 
 test('the section on a routable computer: no splitter; Open in a new tab hands the terminal\'s address outside; Check again', async () => {
-  setProxyDomain('computers.hoody.test');
+  setProxyDomain('computers.cloud.test');
   const opened: string[] = [];
+  const typed: Array<[string, boolean | undefined]> = [];
+  let listed = 0;
   host = beginTermSession({ openExternal: (u) => { opened.push(u); } });
   const api = {
     termCaps: async () => ok(),
     termCreate: async (n: number) => ok({ status: 'ok', terminal_id: String(n), incarnation: 'inc-1' }),
     termWait: async () => ok(),
-    termWrite: async () => ok(),
+    termWrite: async (_o: unknown, input: string, enter?: boolean) => { typed.push([input, enter]); return ok(); },
+    termSessions: async () => { listed += 1; return ok([]); },
+    termRaw: async () => ok(`ada@atlas:~$ claude auth login\r\nIf the browser didn't open, visit: \u001b[34m${LINK}\u001b[39m\r\nPaste code here if prompted > `),
     termDelete: async () => ok(),
     acp: async () => acpBody(),
   } as unknown as Api;
@@ -110,7 +118,100 @@ test('the section on a routable computer: no splitter; Open in a new tab hands t
   act(tab[0]!, 'press');
   const after = await t.settle();
   expect(opened, after).toHaveLength(1);
-  expect(opened[0]).toMatch(/^https:\/\/[^/]+\.sv1\.computers\.hoody\.test\//);
+  expect(opened[0]).toMatch(/^https:\/\/[^/]+\.sv1\.computers\.cloud\.test\//);
   // The address holds the computer's ids: never drawn.
-  expect(after).not.toContain('computers.hoody.test');
-}, 60_000);
+  expect(after).not.toContain('computers.cloud.test');
+  // No frame here, so the command went in at once (the terminal list was never asked for an attached screen).
+  expect(typed[0]).toEqual([COMMANDS.login, undefined]);
+  expect(listed).toBe(0);
+  // The sign-in link, read from the terminal's output: shown with its copy, and Open sign-in page hands it outside whole.
+  let g = after;
+  for (let i = 0; i < 40 && nodes('link', strings['claude.linkOpen']).length === 0; i++) { await new Promise((r) => setTimeout(r, 250)); g = await t.settle(); }
+  const openLink = nodes('link', strings['claude.linkOpen']);
+  expect(openLink.length, g).toBe(1);
+  expect(g).toContain(strings['claude.link']);
+  act(openLink[0]!, 'press');
+  await t.settle();
+  expect(opened[1]).toBe(LINK);
+  // The code field and its Send.
+  expect(nodes('textbox', strings['claude.code']).length, g).toBe(1);
+  expect(nodes('button', strings['claude.codeSend']).length, g).toBe(1);
+  // A code typed in the field and Send pressed: the code is written once with no Enter of its own, then Enter as a
+  // key of its own. The terminal's last line is Claude's prompt for the code, so it is typed.
+  const CODE = 'AbCdEfGhIjKlMnOpQrStUvWx0123456789-_#ZyXwVuTsRqPoNmLk';
+  act(nodes('textbox', strings['claude.code'])[0]!, 'type', CODE);
+  await t.settle();
+  act(nodes('button', strings['claude.codeSend'])[0]!, 'press');
+  for (let i = 0; i < 40 && typed.length < 3; i++) { await new Promise((r) => setTimeout(r, 250)); await t.settle(); }
+  expect(typed.slice(1)).toEqual([[CODE, false], ['\r', false]]);
+  g = await t.settle();
+  expect(g).toContain(strings['claude.codeSent'].slice(0, 16));
+  expect(g).not.toContain(CODE);
+}, 120_000);
+
+// The connect drawer in a 120-column terminal Hub is 77 columns wide. Beside the masked code field, Send code was
+// pushed under it after a mouse press (as the shot presses) and past the drawer's visible rows: the action was hidden.
+// The terminal Hub stacks them: Send code has the row right under the field, drawn on screen above the drawer's foot,
+// with the long form of the link (the tallest) shown above it.
+test.each([[120, 40], [120, 60]])('the connect drawer at %ix%i: Send code is drawn right under the code field, on screen', async (cols, rows) => {
+  s = await renderPage({ page: 'ai', path: '/ai/models?connect=anthropic', fx: 'claudeSignedOut', cols, rows, settleMs: 3000 });
+  const nodes = (role: Role, name: string | RegExp) => {
+    const r = s!.renderer as unknown as { root: never; stdin: never };
+    return queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), role, { name });
+  };
+  const until = async (ok: () => boolean, ms = 30_000): Promise<string> => {
+    const end = performance.now() + ms;
+    while (!ok() && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s!.settle(); }
+    return s!.frame;
+  };
+  await until(() => nodes('button', strings['claude.signIn']).length > 0);
+  const press = nodes('button', strings['claude.signIn']);
+  act(press[press.length - 1]!, 'click');
+  const g = await until(() => nodes('textbox', strings['claude.code']).length > 0 && nodes('link', strings['claude.linkOpen']).length > 0);
+  const [field] = nodes('textbox', strings['claude.code']);
+  const [send] = nodes('button', strings['claude.codeSend']);
+  expect(field, g).toBeDefined();
+  expect(send, g).toBeDefined();
+  expect(send!.box[1], g).toBe(field!.box[1] + 1);
+  expect(send!.box[0] + send!.box[2], g).toBeLessThanOrEqual(cols);
+  // On screen: the frame's own rows show the button, above the drawer's foot (Back, Close).
+  const lines = g.split('\n');
+  const at = lines.findIndex((r) => r.includes(`[${strings['claude.codeSend']}]`));
+  const foot = lines.findIndex((r) => r.includes('[Back]'));
+  expect(at, g).toBeGreaterThan(-1);
+  expect(foot, g).toBeGreaterThan(at);
+  expect(lines[at - 1], g).toContain('___');
+  expect(s.failures).toEqual([]);
+}, 180_000);
+
+// A 77-column, 24-row terminal: the sign-in step with the link Claude Code prints now (the short form), the code field
+// and Send code on the row under it, all on one screen.
+test('the sign-in step at 77x24: Send code is on screen, right under the code field', async () => {
+  setProxyDomain('computers.cloud.test');
+  host = beginTermSession({ openExternal: () => undefined });
+  const SHORT = `https://claude.ai/oauth/authorize?z-${'Ab0-Cd1_Ef2Gh3Ij4Kl5Mn6Op7Qr8St9Uv-Wx_Yz0Ab'}`;
+  const api = {
+    termCaps: async () => ok(),
+    termCreate: async (n: number) => ok({ status: 'ok', terminal_id: String(n), incarnation: 'inc-1' }),
+    termWait: async () => ok(),
+    termWrite: async () => ok(),
+    termSessions: async () => ok([]),
+    termRaw: async () => ok(`ada@atlas:~$ claude auth login\r\nIf the browser didn't open, visit:\r\n${SHORT}\r\nPaste code here if prompted > `),
+    termDelete: async () => ok(),
+    acp: async () => acpBody(),
+  } as unknown as Api;
+  t = await drawTest(mounted(api), { width: 77, height: 24 });
+  await t.settle();
+  const nodes = (role: Role, name: string | RegExp) => queryAllByRole(semanticsOf(t!.renderer as unknown as SemRoot), role, { name });
+  act(nodes('button', strings['claude.signIn'])[0]!, 'click');
+  let g = await t.settle();
+  for (let i = 0; i < 40 && nodes('link', strings['claude.linkOpen']).length === 0; i++) { await new Promise((r) => setTimeout(r, 250)); g = await t.settle(); }
+  const lines = g.split('\n');
+  const at = lines.findIndex((r) => r.includes(`[${strings['claude.codeSend']}]`));
+  expect(at, g).toBeGreaterThan(-1);
+  expect(lines[at - 1], g).toContain('___');
+  expect(lines[at - 2], g).toContain(strings['claude.code']);
+  const [send] = nodes('button', strings['claude.codeSend']);
+  expect(send!.box[1], g).toBeLessThan(24);
+  expect(send!.box[0] + send!.box[2], g).toBeLessThanOrEqual(77);
+}, 90_000);

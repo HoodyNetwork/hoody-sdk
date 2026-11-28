@@ -9,7 +9,7 @@
                        │   You Nov 2, 2026, 12:00 PM
 On atlas ▾             │   The invoice for October lists Germany, but my billing address is in Austria.
  Programs              │
- Schedules             │  We'll answer here. You'll get a notice when we reply.
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
@@ -24,8 +24,8 @@ Account                │
  API                   │
  Notifications      26 │
  Account               │
-                       │
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  We'll answer here. You'll get a notice when we reply.
  Guide                 │  │ ✗ This didn't go through
 ▌Support               │  │   Support is taking no new messages until 12:00 AM (midnight UTC).
                        │  │   ▸ Details

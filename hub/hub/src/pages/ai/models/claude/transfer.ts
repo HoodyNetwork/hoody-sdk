@@ -6,7 +6,7 @@
 //   - An apply needs the plan's token, a token that has not expired, and the person's consent for every file the target
 //     already holds (or that could not be checked). Consent is per path: only the ticked paths of the plan go in overwrite.
 //   - An apply's answer: done; a stale plan or a target that changed (nothing written; preview again); a refusal of the
-//     request or the source (nothing written); or pending (C9: the copy may have written part or all of it, so the next step
+//     request or the source (nothing written); or pending (the copy may have written part or all of it, so the next step
 //     is a new preview, which shows the target as it is now; the apply is never sent again). A 200 is done only as a whole
 //     receipt: a login that says it imported, files whose lists agree with their count. Any other 200 proves nothing, so it
 //     is pending too (never a refusal, never an invented zero-file success).
@@ -111,7 +111,7 @@ export function writtenPathsOf(plan: FilesPlan, consent: ReadonlySet<string>): s
   return plan.files.filter((f) => !needsConsent(f.targetState) || consent.has(f.path)).map((f) => f.path);
 }
 
-/** A copy whose outcome is not known yet (C9), with the target paths it may have written. `out`: its answer has not come
+/** A copy whose outcome is not known yet, with the target paths it may have written. `out`: its answer has not come
  *  back; `unknown`: the answer was lost or unreadable; `settled`: a definite answer, or later reads covered every path. */
 export interface UnknownCopy {
   id: number;
@@ -182,7 +182,7 @@ export type ApplyResult<T> =
   | { kind: 'stale'; why: 'expired' | 'unknown' | 'changed' | 'target' }
   /** Nothing was written: the agent refused the request or the source. `reason` is the agent's details.reason. */
   | { kind: 'refused'; code: string; reason: string }
-  /** The copy may have written part or all of it (C9): the answer was lost, or (`unreadable`) a 200 that is not a whole
+  /** The copy may have written part or all of it: the answer was lost, or (`unreadable`) a 200 that is not a whole
    *  receipt. Preview again to see the target. */
   | { kind: 'pending'; unreadable?: true }
   /** The page's context ended while it ran: show nothing. */

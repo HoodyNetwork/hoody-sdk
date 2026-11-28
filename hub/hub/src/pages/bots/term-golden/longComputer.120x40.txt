@@ -27,7 +27,7 @@ Account                │    D Digest                                          
                        │      Only here in the Hub                                                                   ██
  + Rent servers        │    H Helper 1                                                              ● Idle          ⋯██
  Guide                 │      Last active 20 days ago · Short-lived task helper · production-worker-01 · Acme client ██
- Support               │       · Model Hoody Free                                                                    ██
+ Support               │       · Model Hoody Free                                                                    █▀
                        │      Only here in the Hub                                                                   ░
                        │    H Helper 3                                                              ● Idle          ⋯░
                        │      Last active 20 days ago · Short-lived task helper · production-worker-01 · Acme client ░

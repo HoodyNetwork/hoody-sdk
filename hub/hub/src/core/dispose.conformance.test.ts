@@ -95,7 +95,7 @@ describe('the test reset and the production reset do not drift', () => {
     const steps = /export function resetCoreSteps[\s\S]*?\n\}/.exec(dispose)![0];
     const order = [...steps.matchAll(/\b(reset[A-Z]\w*)\b/g)].map((m) => m[1]).filter((n) => n !== 'resetCoreSteps');
     expect(order).toEqual([
-      'resetCore', 'resetRealm', 'resetComputer', 'resetRouting', 'resetChanges', 'resetPrefs', 'resetLifecycle', 'resetLeave', 'resetNotifications', 'resetTabLock',
+      'resetCore', 'resetRealm', 'resetComputer', 'resetRouting', 'resetChanges', 'resetPrefs', 'resetLifecycle', 'resetLeave', 'resetNotifications', 'resetAnnouncements', 'resetChatAttention', 'resetTabLock',
       'resetTickets', 'resetOtp', 'resetToken', 'resetBootToken', 'resetAgentSignIn', 'resetSetup', 'resetCommerce', 'resetAttempts',
       'resetAppLock', 'resetStreamMux', 'resetCryptForTests',
     ]);
@@ -107,8 +107,9 @@ const NOT_A_STEP: Record<string, string> = {
   resetCoreSteps: 'the list itself',
   resetHostEnvForTests: 'the host env outlives a session: it is installed once per process and only tests drop it',
   resetPrefUpdates: 'resetPrefs calls it',
-  resetChatAttentionForTests: 'chat-attention.ts forgets its notes and found gates itself on a sign-out (onTeardown); notes of another account are keyed by it; only tests drop the rest',
+  resetChatAttentionForTests: 'the test name of resetChatAttention, which is the step',
   resetChatListsForTests: 'chat-lists.ts clears its pinned places itself on every teardown (onTeardown); only tests drop it',
+  resetMaintenanceForTests: 'maintenance is the Hoody API\'s state, not a session\'s: a sign-out keeps its panel, and the terminal Hub never starts its read or poll (it wires no maintenance handler); only tests drop it',
 };
 function coreSources(dir = __dirname): string[] {
   return readdirSync(dir).flatMap((f) => {

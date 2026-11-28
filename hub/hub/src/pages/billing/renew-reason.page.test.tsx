@@ -30,6 +30,10 @@ vi.mock('./data', async (orig) => {
         fake.freeHold = () => setPending(false);
       }, []);
       return {
+        rowHeld: () => pending,
+        // A hold that names no row: every row is held, the setting-wide band recovers it.
+        heldIds: [] as string[],
+        heldAll: pending,
         running,
         pending,
         run: async (v: unknown) => {

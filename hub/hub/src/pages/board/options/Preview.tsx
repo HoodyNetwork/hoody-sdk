@@ -1,4 +1,4 @@
-// The terminal and agent live preview: a sample drawn by the Hub from the draft (font,
+// The terminal's live preview: a sample drawn by the Hub from the draft (font,
 // size, line height, spacing, theme, background, cursor, bold in bright colours). No frame, no session, no token:
 // nothing is sent before Save. Colours go through colour-only style properties, so a typed value can only paint.
 import type { CSSProperties } from 'react';

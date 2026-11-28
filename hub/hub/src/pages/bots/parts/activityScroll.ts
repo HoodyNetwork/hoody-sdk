@@ -25,6 +25,10 @@ export function bringTopIntoView(el: HTMLElement | null): boolean {
   return true;
 }
 export const rowTopIn = (col: HTMLElement | null, seq: number) => col?.querySelector<HTMLElement>(`li[data-seq="${seq}"]`)?.getBoundingClientRect().top;
+/** Keeps a row where it is on screen while rows are drawn above it (Load older). Here nothing: the log reads the row's
+ *  place before and after (rowTopIn) and scrolls by the difference, as the browser lays out on demand. Returns the
+ *  release. */
+export const keepRowInPlace = (_col: HTMLElement | null, _seq: number): (() => void) => () => undefined;
 /** The part of the screen the log shows in: its scroller's box, below anything stuck at its top (the page's header and tab
  *  strip, sticky before the log) and above the tab's dock (sticky over the scroll's end). */
 export function visibleOf(col: HTMLElement | null): { top: number; bottom: number } | null {

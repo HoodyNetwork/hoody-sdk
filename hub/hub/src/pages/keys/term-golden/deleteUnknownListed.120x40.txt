@@ -9,11 +9,11 @@
                        │  / Search                   Access ▾  State: Active ×  Ends ▾
 On atlas ▾             │  4 keys · 1 expired  ↻ Refresh  View options
  Programs              │
- Schedules             │    Name ↑                Key            Works in          Ends (UTC)      State
- Scripts               │  ▌ ci-deploy             hdy_9e37…      Personal          Jan 20, 2027    ● Active           ⋯
- Logs                  │    ci-made               hdy_3f9a…      Personal          Feb 9, 2027     ● Active           ⋯
- Tunnels               │    hoody-agent auto 7f3a hdy_77c1…      All realms        No end date     ● Active           ⋯
- Notes                 │    sdk-readonly          hdy_b2e4…      All realms        Nov 20, 2026    ● Active           ⋯
+ Schedules             │    Name ↑                        Works in             Ends (UTC)       State
+ Scripts               │  ▌ ci-deploy                     Personal             Jan 20, 2027     ● Active              ⋯
+ Logs                  │    ci-made                       Personal             Feb 9, 2027      ● Active              ⋯
+ Tunnels               │    hoody-agent auto 7f3a         All realms           No end date      ● Active              ⋯
+ Notes                 │    sdk-readonly                  All realms           Nov 20, 2026     ● Active              ⋯
  AI                    │
  VMs                   │
                        │

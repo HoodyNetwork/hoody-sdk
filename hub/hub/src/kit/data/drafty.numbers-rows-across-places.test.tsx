@@ -247,7 +247,7 @@ describe('Facts layout="spec"', () => {
     expect(c).toMatch(/\.spec \.facts \{\s*row-gap: 0;/);
     expect(c).toMatch(/\.spec \.fact \{\s*grid-template-columns: fit-content\(50%\) minmax\(0, 1fr\);[^}]*border-block-end: var\(--bw\) solid var\(--hx-line\);/);
     expect(c).toMatch(/\.spec \.factValue \{\s*text-align: end;/);
-    // The two columns follow the one phone breakpoint (std: a 560-639 condition is that decision): no spec-only width rule.
+    // The two columns follow the one phone breakpoint: no spec-only width rule.
     expect(c).not.toMatch(/\.spec \.cols2/);
     expect(c).toMatch(/@container \(width < 600px\) \{\s*\.cols2,\s*\.cols3 \{\s*grid-auto-flow: row;\s*grid-template-columns: minmax\(0, 1fr\);/);
   });

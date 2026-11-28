@@ -121,6 +121,7 @@ export function KvmSection({ host }: { host: Host }) {
             text={t(heldKey(held.what, held.want), { name: target.name })}
             readOnly={!held.own}
             onCheck={() => flow.check(target.id)}
+            attempt={held.hold}
             onDismiss={() => flow.dismiss(target.id)}
           />
         )}

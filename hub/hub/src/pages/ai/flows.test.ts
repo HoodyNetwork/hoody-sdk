@@ -1,6 +1,6 @@
 // Vitest: the AI models page's flows (key save, ChatGPT device code, own endpoints, disconnect, default,
 // Claude Code, checker) over a fake Api and a fake Env.
-// The C9 rules under test: a lost answer is read back, never resent blindly; "saved" only from an answer
+// The lost-answer rules under test: a lost answer is read back, never resent blindly; "saved" only from an answer
 // or a read-back that shows the change; every read-only "check again" sends nothing.
 import { describe, expect, it } from 'vitest';
 import type { Api, Env, Stop } from './api';
@@ -22,10 +22,10 @@ import {
   type DeviceCode,
   type Plan,
 } from './flows-oauth';
-import { createEndpoint, deleteEndpoint, editEndpoint, modelsOf, parseEndpoint, planEndpoint, publicHost, readEndpoint, shows, slug, type CreatePlan, type EndpointDef, type Saved } from './flows-endpoint';
+import { createEndpoint, deleteEndpoint, editEndpoint, modelsOf, parseEndpoint, planEndpoint, publicHost, readEndpoint, readProviderRev, shows, slug, type CreatePlan, type EndpointDef, type Saved } from './flows-endpoint';
 import { confirmGone, disconnect } from './flows-disconnect';
 import { confirmModel, setModel } from './flows-default';
-import { closeSetup, confirmBackend, confirmEnabled, setBackend, setEnabled, setupDone, typeSetup } from './flows-claude';
+import { checkSetupCreate, closeSetup, confirmBackend, confirmEnabled, setBackend, setEnabled, setupDone, typeSetup } from './flows-claude';
 import { setChecker } from './flows-checker';
 import { COMMANDS, catalogue, DECIDE, type Account } from './logic';
 import type { ClaudeCode, Outcome, Settled } from './types';
@@ -707,6 +707,19 @@ describe('readEndpoint, modelsOf and deleteEndpoint', () => {
     expect(await readEndpoint(fakeApi({ provider: [lost()] }).api, 'x')).toEqual({ state: 'failed' });
     expect(await readEndpoint(fakeApi({ provider: [stale()] }).api, 'x')).toEqual({ state: 'stale' });
   });
+  it('readProviderRev reads a built-in provider\'s revision with no custom definition; the editor read still refuses it', async () => {
+    const builtin = ok({ provider: { id: 'openai', display_name: 'OpenAI', definition_rev: 'rev-b' } });
+    expect(await readProviderRev(fakeApi({ provider: [builtin] }).api, 'openai')).toEqual({ state: 'ok', rev: 'rev-b' });
+    expect(await readEndpoint(fakeApi({ provider: [builtin] }).api, 'openai')).toEqual({ state: 'failed' });
+    expect(await readProviderRev(fakeApi({ provider: [ok({ provider: { id: 'openai' } })] }).api, 'openai')).toEqual({ state: 'ok', rev: null });
+    expect(await readProviderRev(fakeApi({ provider: [ok({})] }).api, 'openai')).toEqual({ state: 'failed' });
+    // Another provider's answer, no id, or a revision that is not a non-empty string: failed, never "no revision".
+    expect(await readProviderRev(fakeApi({ provider: [ok({ provider: { id: 'anthropic', definition_rev: 'rev-x' } })] }).api, 'openai')).toEqual({ state: 'failed' });
+    expect(await readProviderRev(fakeApi({ provider: [ok({ provider: { definition_rev: 'rev-x' } })] }).api, 'openai')).toEqual({ state: 'failed' });
+    for (const bad of [7, '', {}, true]) expect(await readProviderRev(fakeApi({ provider: [ok({ provider: { id: 'openai', definition_rev: bad } })] }).api, 'openai')).toEqual({ state: 'failed' });
+    expect(await readProviderRev(fakeApi({ provider: [lost()] }).api, 'openai')).toEqual({ state: 'failed' });
+    expect(await readProviderRev(fakeApi({ provider: [stale()] }).api, 'openai')).toEqual({ state: 'stale' });
+  });
   it('modelsOf strips the prefix and ignores other prefixes', () => {
     expect(modelsOf({ models: [{ spec: 'a/x' }, { spec: 'b/y' }, {}, null] }, 'a')).toEqual(['x']);
     expect(modelsOf(null, 'a')).toEqual([]);
@@ -723,6 +736,11 @@ describe('readEndpoint, modelsOf and deleteEndpoint', () => {
     expect(f.count('customDelete')).toBe(1);
     expect(await deleteEndpoint(fakeApi({ customDelete: [lost()], providers: [ok({ items: [{ id: 'p' }] })] }).api, 'p')).toEqual({ state: 'not_confirmed' });
     expect(await deleteEndpoint(fakeApi({ customDelete: [lost()], providers: [lost()] }).api, 'p')).toEqual({ state: 'not_confirmed' });
+  });
+  it('a lost delete whose read-back is answered stale is stale, not "not confirmed"', async () => {
+    const f = fakeApi({ customDelete: [lost()], providers: [stale()] });
+    expect(await deleteEndpoint(f.api, 'p')).toEqual({ state: 'stale' });
+    expect(f.count('customDelete')).toBe(1);
   });
   it('a lost delete is saved only by a list read whole: no list, or a row with no id, proves nothing', async () => {
     for (const body of [{}, { items: 'p' }, { providers: { p: {} } }, { items: [{ id: 'other' }, { display_name: 'P' }] }, { items: [null] }]) {
@@ -818,6 +836,13 @@ describe('setModel and confirmModel', () => {
     expect(await setModel(fakeApi({ agentModel: [ok()], agents: [agents(undefined)] }).api, 'global', 'general', 'openai/gpt-5.5', GUARD)).toEqual({ state: 'not_confirmed' });
     expect(await setModel(fakeApi({ agentModel: [ok()], agents: [lost()] }).api, 'global', 'general', 'openai/gpt-5.5', GUARD)).toEqual({ state: 'not_confirmed' });
   });
+  it('a read-back answered stale is stale, as Check again\'s is', async () => {
+    for (const sent of [ok(), lost()]) {
+      const f = fakeApi({ agentModel: [sent], agents: [stale()] });
+      expect(await setModel(f.api, 'global', 'general', 'openai/gpt-5.5', GUARD)).toEqual({ state: 'stale' });
+      expect(f.count('agentModel')).toBe(1);
+    }
+  });
   it('a lost answer is read back and the pick is sent once', async () => {
     const f = fakeApi({ agentModel: [lost()], agents: [agents('openai/gpt-5.5')] });
     expect(await setModel(f.api, 'global', 'general', 'openai/gpt-5.5', GUARD)).toEqual({ state: 'saved' });
@@ -841,26 +866,35 @@ describe('setModel and confirmModel', () => {
 
 // ── Claude Code ───────────────────────────────────────────────────────────────────────────
 
+// A whole GET /acp/agents answer as the agent sends it (the read-back is parsed: acp.ts parseAcpAgents).
+const acpRow = (enabled: boolean) => ({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, startable: true, logged_in: 'logged_in', enabled }] } });
+
 describe('confirmEnabled and confirmBackend (Check again reads only)', () => {
   it('saved only when the read shows the asked state, and never sends', async () => {
-    const f = fakeApi({ acp: [ok({ report: { agents: [{ name: 'claude', enabled: true }] } })] });
+    const f = fakeApi({ acp: [ok(acpRow(true))] });
     expect(await confirmEnabled(f.api, 'global', true)).toEqual({ state: 'saved' });
     expect(f.count('acpEnabled')).toBe(0);
-    expect(await confirmEnabled(fakeApi({ acp: [ok({ report: { agents: [{ name: 'claude', enabled: false }] } })] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
+    expect(await confirmEnabled(fakeApi({ acp: [ok(acpRow(false))] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
     const g = fakeApi({ acpDefault: [ok({ delegated_agent: 'claude' })] });
     expect(await confirmBackend(g.api, 'global', 'claude')).toEqual({ state: 'saved' });
     expect(g.count('acpDefaultPut')).toBe(0);
     expect(await confirmBackend(fakeApi({ acpDefault: [ok({ delegated_agent: '' })] }).api, 'global', 'claude')).toEqual({ state: 'not_confirmed' });
+    expect(await confirmBackend(fakeApi({ acpDefault: [ok({ delegated_agent: '' })] }).api, 'global', '')).toEqual({ state: 'saved' });
+    for (const body of [{}, { delegated_agent: 'other' }]) expect(await confirmBackend(fakeApi({ acpDefault: [ok(body)] }).api, 'global', '')).toEqual({ state: 'not_confirmed' });
+    // An enable read-back that is not the documented shape (no report list) is not confirmed either.
+    expect(await confirmEnabled(fakeApi({ acp: [ok({ agents: [{ name: 'claude', enabled: true }] })] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
+    // An error envelope carrying a plausible enabled row is no confirmation.
+    for (const status of ['error', undefined]) expect(await confirmEnabled(fakeApi({ acp: [ok({ ...acpRow(true), status })] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
   });
 });
 
 describe('setEnabled and setBackend', () => {
   it('setEnabled is saved only when the read-back shows the state, and sends once', async () => {
-    const f = fakeApi({ acpEnabled: [ok()], acp: [ok({ report: { agents: [{ name: 'claude', enabled: true }] } })] });
+    const f = fakeApi({ acpEnabled: [ok()], acp: [ok(acpRow(true))] });
     expect(await setEnabled(f.api, 'global', true)).toEqual({ state: 'saved' });
     expect(f.argsOf('acpEnabled')).toEqual([['global', true]]);
-    expect(await setEnabled(fakeApi({ acpEnabled: [ok()], acp: [ok({ report: { agents: [{ name: 'claude', enabled: false }] } })] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
-    const g = fakeApi({ acpEnabled: [lost()], acp: [ok({ report: { agents: [{ name: 'claude', enabled: false }] } })] });
+    expect(await setEnabled(fakeApi({ acpEnabled: [ok()], acp: [ok(acpRow(false))] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
+    const g = fakeApi({ acpEnabled: [lost()], acp: [ok(acpRow(false))] });
     expect(await setEnabled(g.api, 'global', false)).toEqual({ state: 'saved' });
     expect(g.count('acpEnabled')).toBe(1);
     expect(await setEnabled(fakeApi({ acpEnabled: [lost()], acp: [lost()] }).api, 'global', true)).toEqual({ state: 'not_confirmed' });
@@ -875,7 +909,9 @@ describe('setEnabled and setBackend', () => {
     const f = fakeApi({ acpDefaultPut: [ok()], acpDefault: [ok({ delegated_agent: 'claude' })] });
     expect(await setBackend(f.api, R1, 'claude')).toEqual({ state: 'saved' });
     expect(f.argsOf('acpDefaultPut')).toEqual([[R1, 'claude']]);
-    for (const body of [{ delegated_agent: '' }, { delegated_agent: null }, {}]) expect(await setBackend(fakeApi({ acpDefaultPut: [ok()], acpDefault: [ok(body)] }).api, R1, '')).toEqual({ state: 'saved' });
+    expect(await setBackend(fakeApi({ acpDefaultPut: [ok()], acpDefault: [ok({ delegated_agent: '' })] }).api, R1, '')).toEqual({ state: 'saved' });
+    // A read-back without the documented value proves nothing: a missing, null or unknown value never confirms Hoody.
+    for (const body of [{ delegated_agent: null }, {}, { delegated_agent: 'codex' }, { delegated_agent: 0 }]) expect(await setBackend(fakeApi({ acpDefaultPut: [ok()], acpDefault: [ok(body)] }).api, R1, '')).toEqual({ state: 'not_confirmed' });
     expect(await setBackend(fakeApi({ acpDefaultPut: [ok()], acpDefault: [ok({ delegated_agent: 'claude' })] }).api, R1, '')).toEqual({ state: 'not_confirmed' });
     expect(await setBackend(fakeApi({ acpDefaultPut: [ok()], acpDefault: [ok({ delegated_agent: '' })] }).api, R1, 'claude')).toEqual({ state: 'not_confirmed' });
     expect(await setBackend(fakeApi({ acpDefaultPut: [ok()], acpDefault: [lost()] }).api, R1, '')).toEqual({ state: 'not_confirmed' });
@@ -903,8 +939,10 @@ describe('typeSetup', () => {
   const OWNED = { n: 15007, inc: 'inc-1' };
   // What the terminal kit answers to a create: {status, terminal_id, incarnation, ...}.
   const created = (n: number, inc = 'inc-1') => ok({ status: 'ok', terminal_id: String(n), pid: 1, incarnation: inc });
-  const fresh = (over: Partial<Record<'termCaps' | 'termCreate' | 'termWait' | 'termWrite', Settled<unknown>>> = {}) =>
-    fakeApi({ termCaps: [over.termCaps ?? ok()], termCreate: [over.termCreate ?? created(OWNED.n)], termWait: [over.termWait ?? ok()], termWrite: [over.termWrite ?? ok()] });
+  /** The kit's receipt for the number asked. */
+  const receipt = (inc = 'inc-1'): Answer => (args) => created(args[0] as number, inc);
+  const fresh = (over: Partial<Record<'termCaps' | 'termCreate' | 'termWait' | 'termWrite', Answer>> = {}) =>
+    fakeApi({ termCaps: [over.termCaps ?? ok()], termCreate: [over.termCreate ?? receipt()], termWait: [over.termWait ?? ok()], termWrite: [over.termWrite ?? ok()] });
 
   it('opens an owned terminal and writes the fixed command once (Enter is the write\'s flag, never in the text)', async () => {
     for (const step of ['install', 'login'] as const) {
@@ -934,11 +972,57 @@ describe('typeSetup', () => {
     expect(f.count('termWrite')).toBe(0);
   });
   it('a terminal that cannot be made or waited for fails, typing nothing', async () => {
-    for (const over of [{ termCreate: lost() }, { termCreate: ok({ status: 'error', code: 'timeout' }) }, { termCreate: ok({ status: 'ok' }) }, { termWait: lost() }]) {
+    for (const over of [{ termCreate: ok({ status: 'error', code: 'timeout' }) }, { termCreate: refused('conflict', 409) }, { termWait: lost() }]) {
       const f = fresh(over);
       expect(await typeSetup(f.api, 'install', 'u', null)).toEqual({ state: 'failed' });
       expect(f.count('termWrite')).toBe(0);
     }
+  });
+  it('a create whose answer is lost or is not the kit\'s receipt for that number is unknown under its number; nothing is written or closed', async () => {
+    // Lost; no status; no incarnation; another terminal's id; not an object.
+    const other = (args: unknown[]) => ok({ status: 'ok', terminal_id: String((args[0] as number) + 1), incarnation: 'inc-1' });
+    for (const over of [{ termCreate: lost() }, { termCreate: ok({ terminal_id: '8001', incarnation: 'inc-1' }) }, { termCreate: ok({ status: 'ok' }) }, { termCreate: other }, { termCreate: ok('x') }]) {
+      const f = fresh(over);
+      const r = await typeSetup(f.api, 'install', 'u', null);
+      const n = (f.argsOf('termCreate')[0] ?? [])[0] as number;
+      expect(r).toEqual({ state: 'unknown', n });
+      expect(f.count('termWait')).toBe(0);
+      expect(f.count('termWrite')).toBe(0);
+      expect(f.count('termDelete')).toBe(0);
+    }
+  });
+  it('a number asked again after a read did not find it: the same number; a refusal of it is still unknown (it may be the first create, arrived late)', async () => {
+    const again = fresh({ termCreate: refused('conflict', 409) });
+    expect(await typeSetup(again.api, 'install', 'u', null, () => false, 8123)).toEqual({ state: 'unknown', n: 8123 });
+    expect(again.argsOf('termCreate')).toEqual([[8123, 'u']]);
+    expect(again.count('termWrite')).toBe(0);
+    const ok2 = fresh();
+    expect(await typeSetup(ok2.api, 'install', 'u', null, () => false, 8123)).toEqual({ state: 'typed', owned: { n: 8123, inc: 'inc-1' } });
+  });
+  it('Check again for a lost create only reads the terminal list: listed, not listed, or unreadable', async () => {
+    const list = (body: unknown) => fakeApi({ termSessions: [ok(body)] });
+    for (const [body, want] of [
+      [[{ id: '8123', terminal_id: '8123', incarnation: 'i' }], 'there'],
+      [{ sessions: [{ terminal_id: 8123 }] }, 'there'],
+      [{ items: [{ id: '8124' }] }, 'absent'],
+      [[], 'absent'],
+      ['x', 'unknown'],
+      [{ nope: true }, 'unknown'],
+      // "Not listed" rests on a readable list only: a row naming no terminal, or a wrapper that is not ok, proves nothing.
+      [[{}], 'unknown'],
+      [[null], 'unknown'],
+      [[{ id: '8124' }, { name: 'x' }], 'unknown'],
+      [[{ id: '08123' }], 'unknown'],
+      [[{ terminal_id: 8123.5 }], 'unknown'],
+      [{ status: 'error', sessions: [] }, 'unknown'],
+      [{ status: 'ok', items: [{ terminal_id: '8124' }] }, 'absent'],
+    ] as const) {
+      const f = list(body);
+      expect(await checkSetupCreate(f.api, 8123)).toBe(want);
+      expect(f.calls.map((c) => c.name)).toEqual(['termSessions']);
+    }
+    expect(await checkSetupCreate(fakeApi({ termSessions: [lost()] }).api, 8123)).toBe('unknown');
+    expect(await checkSetupCreate(fakeApi({ termSessions: [stale()] }).api, 8123)).toBe('stale');
   });
   it('a terminal made and then failed on is closed again', async () => {
     for (const over of [{ termWait: lost() }, { termWrite: refused('internal', 500) }]) {

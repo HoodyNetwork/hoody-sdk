@@ -85,10 +85,10 @@
 // resetCommerce().
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api, bannedError, type HubError } from './api';
-import { buy as B, buyEvidence, heldRequestSig, lang, market as M, payEvidence, subs as S, upgradeSeen, wallet as W, type HoldCheck, type HoldEvidence, type MarketRow, type PendingEntry } from './commerce-pure';
+import { availabilityOf, topUpCents, buy as B, buyEvidence, heldRequestSig, lang, maintenanceRefused, market as M, payEvidence, subs as S, upgradeSeen, wallet as W, type HoldCheck, type HoldEvidence, type MarketRow, type PendingEntry } from './commerce-pure';
 import { alive, capture, onBump, page as pageIdentity, shownId, subscribe as ctxSubscribe, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
-import { hostEnv, localStore, registrationGroup, sessionStore } from './host-env';
+import { hostEnv, localStore, registrationGroup, sessionStore, type HostLocks } from './host-env';
 import { bannedOf, meRoute } from './lifecycle';
 import { onTeardown } from './realm';
 import { defineRoute, type CallInput, type Route } from './routes';
@@ -112,7 +112,7 @@ interface ReserveBody { days: number; max_charge_cents: Cents; idempotency_key: 
 interface RentBody { rental_days: number; max_charge_cents: Cents }
 interface TransferBody { amount: string; idempotency_key: string; expected_fee_bps?: number }
 interface CheckoutBody { amount: string; idempotency_key: string }
-interface MoneyBody { plan_id?: string; idempotency_key: string; max_charge_cents: Cents; region?: string }
+interface MoneyBody { plan_id?: string; idempotency_key: string; max_charge_cents: Cents; region?: string; term_months?: number }
 
 const offersRoute = defineRoute<Env>({ method: 'GET', path: '/offers', scope: 'base' });
 const stockRoute = defineRoute<Env>({ method: 'GET', path: '/servers/available', scope: 'base' });
@@ -133,16 +133,19 @@ const invoiceRoute = defineRoute<Env, CheckoutBody>({ method: 'POST', path: '/wa
 const catalogueRoute = defineRoute<Env>({ method: 'GET', path: '/meta/subserver-plans', scope: 'base', query: ['locale'] });
 const plansRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-plans', scope: 'base', query: ['locale'] });
 // `region`: the location the person chose for a new server; left out for "Automatic". Sent only when chosen.
-const buyQuoteRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions/quote', scope: 'realm', query: ['plan_id', 'region'], codes: ['PAID_REGION_UNKNOWN'] });
-const buyRoute = defineRoute<Env, MoneyBody>({ method: 'POST', path: '/subserver-subscriptions', scope: 'realm', body: ['plan_id', 'idempotency_key', 'max_charge_cents', 'region'], codes: ['PAID_REGION_UNKNOWN', 'NO_PAID_CAPACITY_IN_REGION'] });
+// `term_months`: the billing term chosen, only above 1 month (monthly is the API's default and is never sent).
+const buyQuoteRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions/quote', scope: 'realm', query: ['plan_id', 'region', 'term_months'], codes: ['PAID_REGION_UNKNOWN', 'BILLING_TERM_NOT_AVAILABLE'] });
+const buyRoute = defineRoute<Env, MoneyBody>({ method: 'POST', path: '/subserver-subscriptions', scope: 'realm', body: ['plan_id', 'idempotency_key', 'max_charge_cents', 'region', 'term_months'], codes: ['PAID_REGION_UNKNOWN', 'NO_PAID_CAPACITY_IN_REGION', 'BILLING_TERM_NOT_AVAILABLE'] });
 // Where a server of one plan can be placed, and whether each location has room for it now. A read, on the quote's host.
 const regionsRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions/regions', scope: 'realm', query: ['plan_id'] });
-// One route for a subscription's quote (pay: action=pay; upgrade: action=upgrade + plan_id): fixture rules
-// match by route object, and tell the two apart with `when` on query.action.
-const quoteRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions/:id/quote', scope: 'realm', query: ['action', 'plan_id'] });
+// One route for a subscription's quote (pay: action=pay; upgrade: action=upgrade + plan_id; a billing term switch:
+// action=switch + term_months): fixture rules match by route object, and tell them apart with `when` on query.action.
+const quoteRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions/:id/quote', scope: 'realm', query: ['action', 'plan_id', 'term_months'], codes: ['BILLING_TERM_NOT_AVAILABLE'] });
 const payRoute = defineRoute<Env, MoneyBody>({ method: 'POST', path: '/subserver-subscriptions/:id/pay', scope: 'realm', body: ['idempotency_key', 'max_charge_cents'] });
 const upgradeRoute = defineRoute<Env, MoneyBody>({ method: 'POST', path: '/subserver-subscriptions/:id/upgrade', scope: 'realm', body: ['plan_id', 'idempotency_key', 'max_charge_cents'] });
 const autoRenewRoute = defineRoute<Env, { auto_renew: boolean }>({ method: 'PUT', path: '/subserver-subscriptions/:id/auto-renew', scope: 'realm', body: ['auto_renew'] });
+// The billing term the next renewal bills (nothing is charged by it): one PUT, read back like auto-renew.
+const billingTermRoute = defineRoute<Env, { term_months: number }>({ method: 'PUT', path: '/subserver-subscriptions/:id/billing-term', scope: 'realm', body: ['term_months'], codes: ['BILLING_TERM_NOT_AVAILABLE'] });
 const subsListRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions', scope: 'realm', query: ['limit', 'offset', 'locale'] });
 const subRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions/:id', scope: 'realm' });
 
@@ -151,7 +154,7 @@ export const commerceRoutes = Object.freeze({
   offersRoute, stockRoute, reserveRoute, rentRoute, reservationsRoute, reservationRoute, rentalsRoute, meRoute, balancesRoute,
   availabilityRoute, bonusRoute, cardIntentRoute, cryptoIntentRoute, transferRoute, claimRoute, checkoutRoute, invoiceRoute,
   catalogueRoute, plansRoute, buyQuoteRoute, buyRoute, regionsRoute, quoteRoute, payQuoteRoute: quoteRoute, payRoute, upgradeQuoteRoute: quoteRoute, upgradeRoute, autoRenewRoute,
-  subsListRoute, subRoute,
+  billingTermRoute, switchQuoteRoute: quoteRoute, subsListRoute, subRoute,
 });
 
 // ---- outcome classes ----
@@ -812,8 +815,8 @@ function marketFlightAdd(owner: string, key: string, flight: string): Promise<bo
  *  with this key and this dispatch's flight (marketFlightAdd) on it. A tombstone, a missing entry, a store that cannot
  *  be read, or a flight gone (an abandon deletes them): nothing is sent. Read-only: every write of the pending store
  *  is under its lock, so a gate's read can never put back an entry another tab abandoned or dropped.
- *  Synchronous, so nothing of this tab runs between it and the fetch; another tab's abandon landing in the same few
- *  ms (localStorage reaches other tabs asynchronously) is the window left. */
+ *  Synchronous, so nothing of this tab runs between it and the fetch; another tab's abandon is seen once its
+ *  storage change arrives (localStorage reaches other tabs asynchronously). */
 function marketSendGate(owner: string, key: string, flight: string): () => boolean {
   return (): boolean => {
     const e = (readMk() || []).find((x) => x.key === key);
@@ -1411,7 +1414,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
       if (op !== pm.op || pm.state !== 'posting') { lateSettlement(resp); return; }
       if (ownerGone()) { ownerLeft(); return; }
       // A 2xx out of the route's shape, or about another server, offer or term, proves nothing: the outcome is unknown,
-      // the key and the hold stay (C9). A rent settles unknown at once: its /rentals reads could end it not-found
+      // the key and the hold stay. A rent settles unknown at once: its /rentals reads could end it not-found
       // ("Rent again") after the server already answered 2xx.
       if (!M.validMarketReceipt(pm.rail, resp && resp.data, { id, days: parseInt(pm.days, 10) })) {
         apply('transport_ambiguous'); if (isRent) apply('reconcile_budget_expired'); settled(); return;
@@ -1505,7 +1508,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
     }
     readOnce();
   }
-  // Reserve: one advisory page-0 read, then the attempt stays unknown (C9: no read settles it and nothing is sent
+  // Reserve: one advisory page-0 read, then the attempt stays unknown (no read settles it and nothing is sent
   // again without a person). The kept key is resent only through the confirmed "Send the same request again".
   function reserveRecovery(): void {
     let op = pm.op;
@@ -1655,16 +1658,11 @@ function heldMethod(key: 'card' | 'crypto'): TopUpMethod {
 /** The enabled top-up methods with their bounds, and the AI transfer fee (null = unknown). */
 export function availability(ctx: Ctx): Promise<{ methods: TopUpMethod[]; feeBps: number | null }> {
   return api(availabilityRoute, { ctx }).then((r) => {
-    const av = asRec(r && r.data);
-    const methods: TopUpMethod[] = [];
-    const bnd = (b: Rec) => ({ min: typeof b.min_usd === 'number' ? b.min_usd : 5, max: typeof b.max_usd === 'number' ? b.max_usd : 10000 });
-    const card = asRec(av.card), now = asRec(av.crypto);
-    // An answer that does not say, for both providers, whether each is enabled is not an answer (a gateway page, an empty object,
-    // one provider missing): the read failed, never "no method is enabled" (C9). The API always sends both.
-    if (typeof card.enabled !== 'boolean' || typeof now.enabled !== 'boolean') throw { status: 0, code: 'BAD_LIST' };
-    if (card.enabled) methods.push({ key: 'card', path: '/wallet/payments/card/checkout', urlField: 'checkout_url', ...bnd(card) });
-    if (now.enabled) methods.push({ key: 'crypto', path: '/wallet/payments/crypto/invoice', urlField: 'invoice_url', ...bnd(now) });
-    return { methods, feeBps: typeof av.ai_credit_fee_bps === 'number' ? av.ai_credit_fee_bps : null };
+    // One parser with Billing's read (commerce-pure availabilityOf): not an answer is a failed read. The API always sends both.
+    const av = availabilityOf(r && r.data);
+    if (!av) throw { status: 0, code: 'BAD_LIST' };
+    const methods: TopUpMethod[] = av.methods.map((m) => ({ ...heldMethod(m.key), min: m.min, max: m.max }));
+    return { methods, feeBps: av.feeBps };
   });
 }
 // A change of the wallet: the dialog's owner, its context, the 2FA path of api().
@@ -1697,8 +1695,9 @@ export function topup(own: ShownOwner | null, _ctx: Ctx, method: TopUpMethod | n
   o: { signal?: AbortSignal; still?: () => boolean } = {}): Promise<{ url: string }> {
   const amt = W.normalizeAmount(amountRaw);
   if (!method || !amt) return Promise.reject(refusal('BAD_AMOUNT'));
-  const n = parseFloat(amt);
-  if (!(n >= method.min && n <= method.max)) return Promise.reject(refusal('OUT_OF_RANGE', { min: method.min, max: method.max }));
+  // The same whole-cent interval as the form's gate and help text (topUpCents).
+  const c = Math.round(parseFloat(amt) * 100), range = topUpCents(method);
+  if (!(c >= range.min && c <= range.max)) return Promise.reject(refusal('OUT_OF_RANGE', { min: method.min, max: method.max }));
   // The method names its route; a path that is not that route's is outside the table.
   const route = method.key === 'card' ? checkoutRoute : method.key === 'crypto' ? invoiceRoute : null;
   if (!route || method.path !== route.path) return Promise.reject(refusal('ROUTE_UNKNOWN'));
@@ -1869,11 +1868,15 @@ function storeResume(m: Rec): boolean { try { sessionStore().setItem(B.RESUME_KE
  * bound to the owner the panel was opened for, and only while it still holds; the marker names that user, so
  * readBuyResume shows it to no one else. -> written or not.
  */
-export function writeBuyResume(own: ShownOwner | null, familyId: unknown, title?: string, region?: string | null): boolean {
+export function writeBuyResume(own: ShownOwner | null, familyId: unknown, title?: string, region?: string | null, termMonths?: number | null): boolean {
   if (!own || !own.live() || typeof familyId !== 'string' || !familyId) return false;
   // The location chosen in the panel goes with it, as a whole code only; the panel that continues offers it again
-  // only if the plan's fresh list still has room there.
-  return storeResume({ kind: 'subserver', user: own.owner, plan: familyId, title: title || '', ...(B.regionCode(region) ? { region } : {}), at: Date.now() });
+  // only if the plan's fresh list still has room there. So does a billing term above 1 month: offered again only while
+  // the plan still sells it.
+  return storeResume({
+    kind: 'subserver', user: own.owner, plan: familyId, title: title || '', ...(B.regionCode(region) ? { region } : {}),
+    ...(B.termMonths(termMonths) && termMonths > 1 ? { term_months: termMonths } : {}), at: Date.now(),
+  });
 }
 export function writePayResume(own: ShownOwner | null, sub: { id?: unknown; paid_through?: unknown } | null | undefined, info?: { title?: string; name?: string; holdDays?: number | null }): boolean {
   if (!own || !own.live() || !sub || typeof sub.id !== 'string') return false;
@@ -1881,12 +1884,15 @@ export function writePayResume(own: ShownOwner | null, sub: { id?: unknown; paid
   return storeResume({ kind: 'subserver-pay', user: own.owner, sub: sub.id, paid_through: sub.paid_through, title: i.title, name: i.name, hold_days: i.holdDays, at: Date.now() });
 }
 /** The continuation's location was offered again (or found gone): it is asked once, the rest of the marker stays. */
-export function forgetBuyResumeRegion(): void {
+export function forgetBuyResumeRegion(): void { forgetBuyResumeField('region'); }
+/** The continuation's billing term was offered again (or found no longer sold): asked once, like the location. */
+export function forgetBuyResumeTerm(): void { forgetBuyResumeField('term_months'); }
+function forgetBuyResumeField(field: 'region' | 'term_months'): void {
   try {
     const raw = sessionStore().getItem(B.RESUME_KEY);
     const m = raw ? (JSON.parse(raw) as Rec | null) : null;
-    if (!m || typeof m !== 'object' || !('region' in m)) return;
-    delete m.region;
+    if (!m || typeof m !== 'object' || !(field in m)) return;
+    delete m[field];
     sessionStore().setItem(B.RESUME_KEY, JSON.stringify(m));
   } catch { /* nothing to lose */ }
 }
@@ -1997,13 +2003,10 @@ function cleanup(entry: Entry | null, onDropped?: (drop: Promise<void>) => void)
 // leaves `sending` with no holder, read `held`. An entry without a phase (an older Hub version) reads `held`.
 export type SendPhase = 'sending' | 'held';
 const SEND_LOCK = 'hub_money_send:';
-interface LockMgr {
-  request: ((name: string, cb: () => unknown) => Promise<unknown>) & ((name: string, opts: { mode?: 'shared' | 'exclusive' }, cb: () => unknown) => Promise<unknown>);
-  query?: () => Promise<{ held?: Array<{ name?: string; mode?: string }> }>;
-}
-function lockMgr(): LockMgr | null {
+/** The host's lock manager (hostEnv().locks), never `navigator` itself: the terminal traps that global. */
+function lockMgr(): HostLocks | null {
   try {
-    const l = (globalThis.navigator as { locks?: LockMgr } | undefined)?.locks;
+    const l = hostEnv().locks;
     return l && typeof l.request === 'function' ? l : null;
   } catch { return null; }
 }
@@ -2018,7 +2021,7 @@ function sendLock(key: string): { granted: Promise<void>; release: () => void } 
   // A request that throws or rejects is no lock: granted at once, as without Web Locks (the claim then decides, and
   // refuses a new money key 'noLocks').
   const granted = new Promise<void>((g) => {
-    try { Promise.resolve(lm.request(SEND_LOCK + key, () => { g(); return done; })).then(null, () => g()); } catch { g(); }
+    try { Promise.resolve(lm.request(SEND_LOCK + key, {}, () => { g(); return done; })).then(null, () => g()); } catch { g(); }
   });
   return { granted, release };
 }
@@ -2149,7 +2152,9 @@ ctxSubscribe(() => { const id = shownId(); if (id !== holdOwner) { holdOwner = i
 // not one (see MONEY_DEFINITIVE): the earlier operation under the key may have charged, so it stays held.
 // No room (anywhere, or in the location asked for) is one too: the purchase and the upgrade look for a host only after
 // their replay check found nothing under the key, in the same transaction and before any debit.
-const KEY_SETTLING = ['CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE', 'CHARGE_CONFIRMATION_REQUIRED', 'NO_PAID_CAPACITY', 'NO_PAID_CAPACITY_IN_REGION'];
+// A billing term no longer sold is one too: the purchase checks the term after its replay check, in that transaction,
+// before any debit (the refusal is recorded under the key and replayed on every resend).
+const KEY_SETTLING = ['CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE', 'CHARGE_CONFIRMATION_REQUIRED', 'NO_PAID_CAPACITY', 'NO_PAID_CAPACITY_IN_REGION', 'BILLING_TERM_NOT_AVAILABLE'];
 const UPGRADE_DEFINITIVE = ['PLAN_NOT_AVAILABLE', 'PLAN_CHANGE_NOT_UPGRADE', 'SUBSERVER_DORMANT', 'SUBSCRIPTION_PERIOD_ENDED',
   'HOST_UNAVAILABLE', 'NO_PAID_CAPACITY', 'CHARGE_CONFIRMATION_REQUIRED', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE'];
 function upgradeDefinitive(err: unknown): boolean {
@@ -2167,6 +2172,9 @@ export interface AttemptTarget {
   /** buy: the location chosen for the new server (a region code); null or absent is "Automatic". Fixed for the
    *  attempt's life: another choice is another attempt (its own quote, its own key), never this key with another body. */
   region?: string | null;
+  /** buy: the billing term in months (1..60); absent or 1 is monthly, the API's default, and is never sent. Fixed for the
+   *  attempt's life like the location: another term is another attempt (its own quote, its own key). */
+  termMonths?: number | null;
 }
 export interface AttemptOptions { /** Opened from the top-up continuation: cleared once the amount was read again. */ resumed?: boolean; onChange?: (s: AttemptSnapshot) => void }
 export interface AttemptResultData { operation: unknown; subscription: unknown; replayed: boolean; failed: boolean }
@@ -2175,6 +2183,8 @@ export interface AttemptSnapshot {
   key: string | null; pending: boolean; result: AttemptResultData | null; error: { kind: string; code: unknown; info?: ErrorInfo } | null;
   /** buy: the location the next send carries: a kept request's own (it is resent as it was), else the attempt's. null: Automatic. */
   region: string | null;
+  /** buy: the billing term the next send carries, in months: a kept request's own (1 when it carries none), else the attempt's. */
+  termMonths: number;
 }
 export interface AttemptQuote { charge_cents: number; price_cents_per_month?: number; [k: string]: unknown }
 export type AttemptConfirm =
@@ -2223,17 +2233,29 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
   // The plan version a buy's quote is read for: likewise the kept request's own (adoption matches the family only, and
   // the resend carries the stored plan_id), else this attempt's.
   const quotePlan = (): string => (kind === 'buy' && st.pending && (st.pending as PendingEntry).plan_id) || planId;
+  // A buy's billing term, only as a whole term length; anything else is monthly. Monthly is never sent (the API's default).
+  const term = kind === 'buy' && B.termMonths(target.termMonths) ? target.termMonths : 1;
+  // The term a quote is read for: a kept request's own while one is held, else this attempt's.
+  const quoteTerm = (): number => (st.pending ? ((st.pending as { term_months?: number }).term_months ?? 1) : term);
+  const buyQuery = (): Record<string, string | number> => ({
+    plan_id: quotePlan(),
+    ...(quoteRegion() ? { region: quoteRegion() as string } : {}),
+    ...(quoteTerm() > 1 ? { term_months: quoteTerm() } : {}),
+  });
   function quote(): Promise<AttemptQuote> {
     if (!own) return Promise.reject(refusal('ACCOUNT_CHANGED'));
     const q: Promise<Env> = boundedRead(() => kind === 'upgrade'
       ? viaOwner(own, quoteRoute, { params: { id: subId }, query: { action: 'upgrade', plan_id: planId }, timeoutMs: bounds.read })
       : kind === 'buy'
-        ? viaOwner(own, buyQuoteRoute, { query: quoteRegion() ? { plan_id: quotePlan(), region: quoteRegion() as string } : { plan_id: quotePlan() }, timeoutMs: bounds.read })
+        ? viaOwner(own, buyQuoteRoute, { query: buyQuery(), timeoutMs: bounds.read })
         : viaOwner(own, quoteRoute, { params: { id: subId }, query: { action: 'pay' }, timeoutMs: bounds.read }));
     return q.then((r) => {
       const d = r && r.data;
       const qd = asRec(d);
       if (!d || !isCount(qd.charge_cents) || (kind === 'buy' && !isCount(qd.price_cents_per_month))) throw { code: 'BAD_QUOTE' };
+      // A buy's quote prices one billing term: every term field read is checked (B.parseBuyQuote); one missing or
+      // contradicting another is no price this Hub can show or confirm.
+      if (kind === 'buy' && !B.parseBuyQuote(qd)) throw { code: 'BAD_QUOTE' };
       if (o.resumed) clearBuyResume();
       // A new charge is a new intent (new ceiling, new key), except while a retained attempt is being resent:
       // that one goes out exactly as it was first sent.
@@ -2247,7 +2269,10 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
     const ceiling = st.ceiling as number;
     const title = String(target.title || '').slice(0, 80);
     if (kind === 'buy') {
-      return { kind: 'buy', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), family_id: target.plan?.family_id as string, plan_id: planId, title, ...(region ? { region } : {}) };
+      return {
+        kind: 'buy', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), family_id: target.plan?.family_id as string, plan_id: planId, title,
+        ...(region ? { region } : {}), ...(term > 1 ? { term_months: term } : {}),
+      };
     }
     if (kind === 'upgrade') return { kind: 'upgrade', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), sub_id: subId, plan_id: planId, title };
     return { kind: 'pay', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), sub_id: subId };
@@ -2259,8 +2284,8 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
       if (id !== own1.owner) throw { preflight: 'account' };
     }, (e: unknown) => {
       // The token refresh reached no verdict: the session is kept and the account did not change, so it is a check
-      // that could not run, not an account change.
-      if (e && (e as Err).code === 'REFRESH_UNAVAILABLE') throw { preflight: 'check', status: (e as Err).status };
+      // that could not run, not an account change. The same for a refresh the API refused for maintenance (unsent).
+      if (e && ((e as Err).code === 'REFRESH_UNAVAILABLE' || (e as Err).code === 'API_MAINTENANCE')) throw { preflight: 'check', status: (e as Err).status };
       if (isSuperseded(e) || notSent(e)) throw { preflight: 'account' };
       const s = e && (e as Err).status;
       throw { preflight: s === 401 ? 'auth' : 'check', status: s };
@@ -2365,7 +2390,10 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
       // replays the operation instead if one ran under the key, so it proves nothing was charged (else the
       // kept key is stranded, every resend replaying the same refusal). The definitive lists below refuse a pending one.
       if (sent && kept && e?.status === 409 && e.code !== 'IDEMPOTENCY_INTENT_MISMATCH' && KEY_SETTLING.indexOf(e.code || '') === -1) return unknown();
-      if (sent && (kind === 'upgrade' ? upgradeDefinitive(err) : B.definitive(kind, err))) {
+      // A first send refused for maintenance (the gate answers before any handler: nothing ran, nothing is under the key)
+      // is a definite refusal: back to the review, the key cleared. A resend of a kept key stays unknown (its first
+      // send's outcome is still not known).
+      if (sent && ((!kept && maintenanceRefused(err)) || (kind === 'upgrade' ? upgradeDefinitive(err) : B.definitive(kind, err)))) {
         const done = st.entry;
         st.pending = null; st.key = null; st.phase = 'review'; st.error = { kind: B.classifyError(err), code: e?.code, info: errorInfo(err) };
         const k = st.error.kind;
@@ -2383,8 +2411,11 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
     });
   }
   function snapshot(): AttemptSnapshot {
-    const kept = st.pending as { region?: string } | null;
-    return { phase: st.phase, notice: st.notice, owner: own ? own.owner : null, ceiling: st.ceiling, key: st.key || null, pending: !!st.pending, result: st.result, error: st.error, region: kept ? (kept.region ?? null) : region };
+    const kept = st.pending as { region?: string; term_months?: number } | null;
+    return {
+      phase: st.phase, notice: st.notice, owner: own ? own.owner : null, ceiling: st.ceiling, key: st.key || null, pending: !!st.pending, result: st.result, error: st.error,
+      region: kept ? (kept.region ?? null) : region, termMonths: kept ? (kept.term_months ?? 1) : term,
+    };
   }
   // A retained attempt for this user + target is shown and resent unchanged. An upgrade's target is the subscription
   // AND the plan: a retained upgrade to another plan is never adopted here.
@@ -2752,7 +2783,7 @@ export function createTopUp(o: { onChange?: (s: TopUpSnapshot) => void } = {}): 
   const s: TopUpSnapshot = { phase: own ? 'loading' : 'account', methods: [], method: null, key: null, error: null, url: null, pending: null };
   let sent: string | null = null, disposed = false;
   // The last availability read's failure (null once a read answered): a held top-up shows through a failed read, and when it is
-  // forgotten the drawer goes back to "could not read the options", never to "no method is enabled" (C9).
+  // forgotten the drawer goes back to "could not read the options", never to "no method is enabled".
   let availFailure: unknown = null;
   const snapshot = (): TopUpSnapshot => ({ ...s, methods: s.methods.slice() });
   function changed(): void {

@@ -21,7 +21,7 @@ import { useMounted } from './AccessPeople.pure';
 export { useStepHold, useMounted } from './AccessPeople.pure';
 import { type ReactNode, useEffect, useState } from 'react';
 import { refreshAccess, useAccessSteps } from '../data';
-import { maskUrl, PROGRAMS, type ProgramLink, SLUG } from '../logic';
+import { ACCESS_PROGRAMS, type AccessProgram, hasPage, maskUrl, PROGRAMS, type ProgramLink, SLUG } from '../logic';
 import type { Computer } from '../types';
 import { programUrl } from '../urls';
 import { type AccessMode, type AccessRules, shownRange } from './access.logic';
@@ -39,7 +39,7 @@ const SALT_LENGTH = 16;
 interface Draft {
   kind: EntryKind;
   name: string;
-  picked: ProgramLink[];
+  picked: AccessProgram[];
   /** Every program, ones added later too ('*'): allowed or not, never ports or numbers. Logs stay their own tick. */
   all: boolean;
   logs: boolean;
@@ -51,6 +51,7 @@ interface Made {
   group: string;
   secret: string;
   salt: string;
+  /** The programs a key link is given for: only those with a page (an Agent rule gives no link). */
   links: ProgramLink[];
 }
 
@@ -123,7 +124,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
       group,
       secret: makeSecret(d.kind === 'person' ? PASSWORD_LENGTH : KEY_LENGTH),
       salt: makeSecret(SALT_LENGTH),
-      links: d.all ? [...PROGRAMS] : d.picked,
+      links: d.all ? [...PROGRAMS] : d.picked.filter(hasPage),
     };
     const steps = addSteps(group, d.kind, [...(d.all ? ['*'] : d.picked.map((p) => SLUG[p])), ...(d.logs ? ['logs'] : [])], rules);
     setDraft(null);
@@ -339,7 +340,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
 const ALL = '*';
 const LOGS = 'logs';
 
-const LINK_OF: Record<string, ProgramLink> = Object.fromEntries(PROGRAMS.map((p) => [SLUG[p], p]));
+const LINK_OF: Record<string, AccessProgram> = Object.fromEntries(ACCESS_PROGRAMS.map((p) => [SLUG[p], p]));
 
 function programsText(programs: readonly string[], t: T): string {
   return programs
@@ -355,19 +356,22 @@ function DraftForm({ draft, linkable, taken, onChange, onCancel, onContinue, off
   const nameError = draft.name.trim() === '' ? undefined : !group ? t('acc.p.nameBad') : taken(group) ? t('acc.p.nameTaken') : undefined;
   // A key link opens a program's address: a key needs at least one program (logs alone would leave no link to give).
   const none = draft.picked.length === 0 && !draft.all && (draft.kind === 'key' || !draft.logs);
-  // A key is only worth making with a link to give: at least one of its programs has an address now.
-  const noAddress = draft.kind === 'key' && !none && !(draft.all ? PROGRAMS : draft.picked).some(linkable);
-  const ready = !!group && !nameError && !none && !noAddress;
+  // A key is only worth making with a link to give: at least one of its programs has a page (the Agent has none) and
+  // an address now.
+  const pages = draft.all ? [...PROGRAMS] : draft.picked.filter(hasPage);
+  const noPage = draft.kind === 'key' && !none && pages.length === 0;
+  const noAddress = draft.kind === 'key' && !none && !noPage && !pages.some(linkable);
+  const ready = !!group && !nameError && !none && !noPage && !noAddress;
   // Why Continue is off, said on the button itself.
-  const offReason = none ? t(draft.kind === 'key' ? 'acc.p.pickOneKey' : 'acc.p.pickOne') : noAddress ? t('acc.p.noAddress') : t('acc.p.continueOff');
+  const offReason = none ? t(draft.kind === 'key' ? 'acc.p.pickOneKey' : 'acc.p.pickOne') : noPage ? t('acc.p.noPage') : noAddress ? t('acc.p.noAddress') : t('acc.p.continueOff');
   // The group's ticks: All programs, each program (all of them while All programs is ticked) and Logs.
-  const ticked = [...(draft.all ? [ALL, ...PROGRAMS] : draft.picked), ...(draft.logs ? [LOGS] : [])];
+  const ticked = [...(draft.all ? [ALL, ...ACCESS_PROGRAMS] : draft.picked), ...(draft.logs ? [LOGS] : [])];
   // The picked programs stay as they were while All programs is ticked, or as it is unticked (the singles shown ticked
   // under it were never picked), so unticking it brings back the person's own picks. A new pick goes last: the order
   // ticked is the order sent.
   const pick = (next: string[]) => {
     const all = next.includes(ALL);
-    const picked = all || draft.all ? draft.picked : [...draft.picked.filter((p) => next.includes(p)), ...PROGRAMS.filter((p) => next.includes(p) && !draft.picked.includes(p))];
+    const picked = all || draft.all ? draft.picked : [...draft.picked.filter((p) => next.includes(p)), ...ACCESS_PROGRAMS.filter((p) => next.includes(p) && !draft.picked.includes(p))];
     onChange({ ...draft, all, logs: next.includes(LOGS), picked });
   };
   return (
@@ -383,7 +387,7 @@ function DraftForm({ draft, linkable, taken, onChange, onCancel, onContinue, off
       <CheckboxGroup label={t('acc.p.programs')} value={ticked} onChange={pick}>
         <Checkbox value={ALL} label={t('acc.p.all')} description={t('acc.p.allHelp')} />
         {/* With All programs ticked the single programs are covered (and not sent): shown ticked and locked. */}
-        {PROGRAMS.map((p) => (
+        {ACCESS_PROGRAMS.map((p) => (
           <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} isDisabled={draft.all} />
         ))}
         <Checkbox value={LOGS} label={t('acc.p.logs')} />

@@ -1,0 +1,20 @@
+{
+  "run.title": "Im Terminal ausführen",
+  "run.lede": "Rufe dieses Skript mit der Hoody CLI oder curl auf.",
+  "run.code": "Befehle zum Aufrufen dieses Skripts",
+  "run.key": "Dieses Skript hat einen Schlüssel. Ersetze <your key> durch deinen Schlüssel, bevor du den Befehl ausführst. Der Hub zeigt deinen Schlüssel nie an.",
+  "run.note.folder": "Die Hoody CLI kann nur Skripte in Ordner 1 aufrufen. Für dieses Skript gibt es daher den curl-Befehl.",
+  "run.note.typed": "Dieses Skript hat eigene Optionen. Führe hoody exec --help aus, um den CLI-Befehl dafür zu sehen.",
+  "run.note.typedKeyed": "Die Hoody CLI kann noch keinen Schlüssel an Skripte mit eigenen Optionen senden. Verwende den curl-Befehl.",
+  "run.note.unknownKeyed": "Der Hub kann nicht feststellen, ob die Hoody CLI den Schlüssel dieses Skripts senden kann. Verwende den curl-Befehl.",
+  "run.note.noName": "Die Hoody CLI hat keinen Befehl für diese Adresse. Verwende den curl-Befehl.",
+  "run.note.clash": "Die Adresse eines anderen Skripts ergibt denselben Befehl für die Hoody CLI. Der Befehl könnte daher das andere Skript aufrufen. Verwende den curl-Befehl.",
+  "run.cliCheck": "Der Hub kann manche Skripte nicht anzeigen, die sich mit der Hoody CLI aufrufen lassen. Prüfe mit hoody exec --help, ob der Befehlsname zu diesem Skript gehört, bevor du dich darauf verlässt.",
+  "run.fill": "In dieser Adresse fehlen Werte. Ersetze jedes <name> durch einen Wert, bevor du den Befehl ausführst.",
+  "run.test": "Im Terminal testen",
+  "run.testOpens": "Öffnet ein neues Terminal auf {{computer}}. Kopiere oben einen Befehl, füge ihn dort ein und drücke Enter.",
+  "run.off": "{{computer}} läuft nicht.",
+  "run.noTerminal": "Die Terminaladresse von {{computer}} ist hier unbekannt.",
+  "run.note.unroutable": "Der Dateiname dieses Skripts enthält Zeichen, die in einer Adresse nicht zulässig sind. Das Skript lässt sich daher nicht über seine Adresse aufrufen.",
+  "run.note.unserved": "Diese Datei hat keine eigene Adresse, daher kann sie niemand über eine Adresse aufrufen."
+}

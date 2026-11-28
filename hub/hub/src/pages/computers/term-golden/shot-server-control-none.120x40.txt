@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ fra-7                                                                   Esc ×
+ Home                  │  Computers     ┃ ─────────────────────────────────────────────────────────────────────────────
+▌Computers             │  Your servers a┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ Files                 │    Computers  ▸┃ │ THIS SERVER                                                              │█
+ Bots                  │  ──────────────┃ │ A paid server.                                                           │█
+ Board                 │                ┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Demo                  │  ┌─────────────┃                                                                             █
+ Vault                 │  │ Subscription┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+                       │  │  Plan       ┃ │ About this server                                                        │█
+On atlas ▾             │  │› Large      ┃ │ Plan      · Paid                                                         │█
+ Programs              │  │  Medium     ┃ │ Place     DE Frankfurt                                                   │█
+ Schedules             │  └─────────────┃ │ Status    Active                                                         │█
+ Scripts               │                ┃ │ Kind      A slice of a shared host                                       │█
+ Logs                  │  / Search serve┃ │ Hardware  8 cores · 32 GB RAM · 500 GB disk                              │█
+ Tunnels               │                ┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Notes                 │  ▾ Free · 1    ┃                                                                             █
+ AI                    │  ›   ash-3     ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ VMs                   │      US Ashburn┃ │ Usage                                                                    │█
+                       │      AI USE    ┃ │ CPU and memory are shared with the other computers on fra-7; none is     │█
+Account                │      Chat      ┃ │ reserved for this one. Disk space comes from the same server, and a      │█
+ Plans & Billing       │      Quick deci┃ │ computer can have its own disk limit.                                    │█
+ Referrals             │      Web search┃ │ ████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ CPU 37% │█
+ Keys and tokens       │      Speech    ┃ │                                                                          │█
+ API                   │      Transcript┃ │ ██████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░ Memory 61% │█
+ Notifications      26 │      Get more r┃ │                                                                          │█
+ Account               │                ┃ │ ███████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ Disk 48% │█
+                       │  ▾ Subservers ·┃ └──────────────────────────────────────────────────────────────────────────┘█
+ + Rent servers        │      fra-7     ┃                                                                             █
+ Guide                 │      DE Frankfu┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+ Support               │      AI USE    ┃ │ Computers on this server                                                 │█
+                       │      Chat      ┃ │ borealis ›                                                               │█
+                       │      Quick deci┃ │ ember ›                                                                  │█
+                       │      Web search┃ └──────────────────────────────────────────────────────────────────────────┘█
+                       │      Speech    ┃                                                                             █
+                       │      Transcript┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+                       │      [ Full: Ge┃ │ Renewal and billing                                                      │▀
+                       │                ┃ │ Time left     3 days left                                                │
+                       │  ▾ Bare metal ·┃ │ Subscription  ● Payment overdue                                          │
+                       │      n12       ┃ │ Unpaid since  Oct 20, 2026                                               │
+ Tab move · Enter open · Ctrl+K commands┃ │                                                                          │

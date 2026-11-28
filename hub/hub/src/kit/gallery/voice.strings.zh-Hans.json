@@ -1,0 +1,18 @@
+{
+  "tab": "语音",
+  "sec.mic": "说话按钮",
+  "sec.micDesc": "在 Bot 聊天中启动语音。如果此处无法启动语音，按钮仍可获得焦点，并会说明原因。",
+  "sec.live": "语音栏实时演示",
+  "sec.liveDesc": "支持按住说话、切换模式、查看音量、静音、停止和选择设备。按住按钮，或在按钮获得焦点时按住 Space 或 Enter，松开发送。",
+  "sec.phases": "语音栏的其他各个阶段",
+  "sec.phasesDesc": "每个阶段各占一条状态栏，并显示继续操作的方式。",
+  "sec.captions": "字幕",
+  "sec.captionsDesc": "听到的内容会立即显示，只有识别完成的字幕才会播报。",
+  "sample.device": "桌面麦克风",
+  "sample.speaker": "耳机",
+  "sample.stage": "语音服务商",
+  "sample.bot": "Juno",
+  "sample.you": "预订周五的航班",
+  "sample.kitButton": "Kit 按钮",
+  "sample.reply": "我会为此启动一项任务"
+}

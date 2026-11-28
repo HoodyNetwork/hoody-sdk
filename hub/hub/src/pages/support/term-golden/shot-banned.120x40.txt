@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                              ┃ New ticket                                          Esc ×
  Home                  │  Support                           ┃ ─────────────────────────────────────────────────────────
- Computers             │  Ask us about anything in Hoody. We┃ You have 1 of 1 tickets open. ⓘ
+ Computers             │  Ask us about anything in Hoody. We┃ Open tickets: 1 of 1. ⓘ
  Files                 │                                    ┃ Category * (required)
- Bots                  │  / Search                   ‹ All ›┃ │ Account ▾
+ Bots                  │  / Search subjects          ‹ All ›┃ │ Account ▾
  Board                 │  7 tickets  ↻ Refresh  View options┃ Subject * (required)
  Demo                  │                                    ┃ │ Appeal
  Vault                 │    Subject                         ┃

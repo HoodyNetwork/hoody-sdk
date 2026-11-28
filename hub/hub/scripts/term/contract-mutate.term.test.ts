@@ -4,6 +4,8 @@
 import { expect, test } from 'bun:test';
 import ts from 'typescript';
 import { checkContracts, mutateSource, UNREAD_SIBLING } from './contract';
+import path from 'node:path';
+import fs from 'node:fs';
 
 const SRC = `
 import { useImperativeHandle, useState } from 'react';
@@ -89,8 +91,6 @@ for (const mode of ['drop', 'flip'] as const) {
 // Every mutant the gate can make parses: for each scenario file's components in their terminal sibling, every prop the
 // component binds or reads off its props object, dropped and flipped (a superset of what scenarios.ts --mutants mutates).
 test('every generated mutant of every scenario component parses', () => {
-  const fs = require('node:fs') as typeof import('node:fs');
-  const path = require('node:path') as typeof import('node:path');
   const src = path.join(import.meta.dir, '..', '..', 'src');
   const scen: string[] = [];
   const walk = (d: string): void => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.name.endsWith('.scenario.ts')) scen.push(f); } };

@@ -159,7 +159,7 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     expect(within(d).queryByText(where('/tmp/notes-1.txt'))).toBeNull();
   }, LIMIT);
 
-  it('a lost copy whose destination now holds other bytes is settled as not this copy, never as done', async () => {
+  it('a lost copy whose destination now holds other bytes stays held (the copy may have landed and been changed since): never "wasn\'t copied", never done, never sent again', async () => {
     await renderPage(page, two('/home/ada', '/tmp', 'atlas.00a1', 'transferLost'));
     await rowAction(/report\.pdf/, ts['action.copy']);
     const d = await dialog();
@@ -167,26 +167,27 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
     rewriteFile('/tmp/report.pdf');
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
-    // Proved not this copy: the dialog stays and says another item has the name, never replaced, never done.
-    expect(await within(d).findByText(fill(ts['verdict.copyOther'], { name: 'report.pdf', folder: '/tmp' }))).toBeInTheDocument();
-    expect(within(d).queryByText(/may have gone through/i)).toBeNull();
-    expect(within(d).queryByRole('button', { name: ts['copy.primary'] })).toBeNull();
+    // No proof either way: still "may have gone through", no "It wasn't copied", nothing offered to send again.
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    expect(within(d).getByText(/may have gone through/i)).toBeInTheDocument();
+    expect(within(d).queryByText(/wasn.t copied/i)).toBeNull();
     expect(sentChanges).toEqual(['copy:/home/ada/report.pdf>/tmp/report.pdf']);
   }, LIMIT);
 
-  it('a lost copy that was not made: the read-back finds nothing there and says so; nothing is sent again', async () => {
+  it('a lost copy whose read-back finds nothing at its name stays held: the files program names a copy only once complete, so it may still land', async () => {
     await renderPage(page, two('/home/ada', '/tmp', 'atlas.00a1', 'transferNone'));
     await rowAction(/notes\.txt/, ts['action.copy']);
     const d = await dialog();
     await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
-    expect(await within(d).findByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toBeInTheDocument();
-    expect(within(d).queryByRole('button', { name: ts['copy.primary'] })).toBeNull();
-    await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === ts.close && !el.hasAttribute('data-dialog-close') }));
-    expect(screen.queryAllByText(/may have gone through/i)).toHaveLength(0);
+    expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
+    expect(within(d).queryByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toBeNull();
+    await userEvent.click(within(d).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
+    // Held: the band names it, and nothing is sent again.
+    expect(await screen.findAllByText(fill(ts['held.copy'], { name: 'notes.txt', dest: '/tmp/notes.txt' }))).not.toHaveLength(0);
     expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
   }, LIMIT);
 
-  it('a held change\'s band line names the whole destination; Check again that proves it was not made leaves a note', async () => {
+  it('a held change\'s band line names the whole destination; Check again that finds nothing there yet keeps it held, with no not-made note', async () => {
     await renderPage(page, two('/home/ada', '/tmp', 'atlas.00a1', 'transferNoneFlaky'));
     await rowAction(/notes\.txt/, ts['action.copy']);
     const d = await dialog();
@@ -196,8 +197,9 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     const line = fill(ts['held.copy'], { name: 'notes.txt', dest: '/tmp/notes.txt' });
     expect(await screen.findAllByText(line)).not.toHaveLength(0);
     await userEvent.click(screen.getAllByRole('button', { name: /check again/i })[0]!);
-    expect(await screen.findAllByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).not.toHaveLength(0);
-    await waitFor(() => expect(screen.queryAllByText(line)).toHaveLength(0));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /check again/i })[0]).toBeEnabled());
+    expect(screen.queryAllByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toHaveLength(0);
+    expect(screen.getAllByText(line)).not.toHaveLength(0);
     expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
   }, LIMIT);
 });
@@ -294,14 +296,15 @@ describe('move to the other side', { timeout: LIMIT }, () => {
     expect(go).toBeEnabled();
   });
 
-  it('a lost move that was not made: the read-back finds it still here and says so', async () => {
+  it('a lost move whose source the read-back still finds here stays held: the move may still be waiting on the computer, never "wasn\'t moved", never sent again', async () => {
     await renderPage(page, two('/home/ada', '/tmp', 'atlas.00a1', 'transferNone'));
     await rowAction(/report\.pdf/, ts['action.move']);
     const d = await dialog();
     const go = within(d).getByRole('button', { name: ts['move.primary'] });
     await waitFor(() => expect(go).toBeEnabled());
     await userEvent.click(go);
-    expect(await within(d).findByText(fill(ts['verdict.moveNone'], { name: 'report.pdf', folder: '/home/ada' }))).toBeInTheDocument();
+    expect((await within(d).findAllByText(/may have gone through/i)).length).toBeGreaterThan(0);
+    expect(within(d).queryByText(fill(ts['verdict.moveNone'], { name: 'report.pdf', folder: '/home/ada' }))).toBeNull();
     expect(sentChanges).toEqual(['move:/home/ada/report.pdf>/tmp/report.pdf']);
     expect(await row(/report\.pdf/)).toBeInTheDocument();
   }, LIMIT);
@@ -503,12 +506,13 @@ describe('copy a folder', { timeout: LIMIT }, () => {
     expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
   }, LIMIT);
 
-  it('a lost folder copy that was not made: nothing at the name, said so', async () => {
+  it('a lost folder copy with nothing at the name yet stays held: the copy may still be running', async () => {
     const d = await copyProjects('transferNone');
     const go = within(d).getByRole('button', { name: ts['copy.primary'] });
     await waitFor(() => expect(go).toBeEnabled());
     await userEvent.click(go);
-    expect(await within(d).findByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toBeInTheDocument();
+    expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
+    expect(within(d).queryByText(fill(ts['verdict.copyNone'], { folder: '/tmp' }))).toBeNull();
     expect(sentChanges).toEqual(['copy:/home/ada/projects>/tmp/projects']);
   }, LIMIT);
 });

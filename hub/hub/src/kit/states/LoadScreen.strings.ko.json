@@ -1,0 +1,22 @@
+{
+  "progress": "{{total}}단계 중 {{now}}단계",
+  "partial": "{{total}}개 중 {{done}}개 완료",
+  "ready": "준비 완료",
+  "stuck": "확인 필요",
+  "count": "{{done}}/{{total}}",
+  "state.done": "완료",
+  "state.now": "진행 중",
+  "state.next": "시작하지 않음",
+  "state.stuck": "확인 필요",
+  "cards.role": "캐러셀",
+  "cards.slide": "카드",
+  "cards.place": "{{total}}개 중 {{n}}번째",
+  "cards.controls": "카드 조작",
+  "cards.prev": "이전 카드",
+  "cards.next": "다음 카드",
+  "cards.pause": "카드 일시정지",
+  "cards.play": "카드 재생",
+  "cards.atStart": "첫 번째 카드예요.",
+  "cards.atEnd": "마지막 단계예요.",
+  "cards.stopped": "마지막 단계에서 카드가 멈춰요."
+}

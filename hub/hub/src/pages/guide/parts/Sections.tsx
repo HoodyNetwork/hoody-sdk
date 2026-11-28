@@ -20,6 +20,7 @@ import {
   type SectionActions,
 } from '@kit';
 import type { ReactNode } from 'react';
+import { links as ai } from '../../ai/links';
 import { BoardAddButton, links as board } from '../../board/links';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
@@ -162,16 +163,19 @@ interface Tool {
   icon: IconName;
   href: string;
   docs?: string;
+  /** The open link's words, when not "Open". */
+  action?: 'tool.agentAction';
 }
 
-// The program cards (agent, terminal, screen, files, browser) also offer Put on Board for this computer:
-// BoardAddButton shows only where the Board can take it (a Board this load serves, a computer whose addresses build).
-const BOARD_PROGRAMS: ReadonlySet<string> = new Set(['agent', 'terminal', 'screen', 'files', 'browser']);
+// The program cards (terminal, screen, files, browser) also offer Put on Board for this computer: BoardAddButton shows
+// only where the Board can take it (a Board this load serves, a computer whose addresses build). The Agent card is a
+// conversation in the Hub's own AI page, never a program address.
+const BOARD_PROGRAMS: ReadonlySet<string> = new Set(['terminal', 'screen', 'files', 'browser']);
 // The More programs card names two more programs a Board tile shows (code, sqlite): each gets a text Put on Board that
 // names it ("Put Code on Board"), so the two are told apart; BoardAddButton shows it only where the Board can take it.
 const MORE_ON_BOARD = ['code', 'sqlite'] as const;
 const TOOLS: readonly Tool[] = [
-  { id: 'agent', icon: 'agent', href: computers.list, docs: '/kit/agent/' },
+  { id: 'agent', icon: 'agent', href: ai.newChat, docs: '/kit/agent/', action: 'tool.agentAction' },
   { id: 'terminal', icon: 'terminal', href: computers.list, docs: '/kit/terminals/' },
   { id: 'screen', icon: 'display', href: computers.list, docs: '/kit/displays/' },
   { id: 'files', icon: 'files', href: computers.list, docs: '/kit/files/' },
@@ -203,7 +207,7 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
               body: t(`tool.${tool.id as 'agent'}`),
               actions: (
                 <>
-                  <PageLinkTo href={tool.href}>{t('action.open')}</PageLinkTo>
+                  <PageLinkTo href={tool.href}>{t(tool.action ?? 'action.open')}</PageLinkTo>
                   {BOARD_PROGRAMS.has(tool.id) && <BoardAddButton computer={on} program={tool.id} what={title} size="md" />}
                   {docs && (
                     <Link href={docs} variant="nav">{t('action.docs')}</Link>

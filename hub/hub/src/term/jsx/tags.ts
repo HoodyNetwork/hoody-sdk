@@ -73,8 +73,8 @@ export const tagRule = (tag: string): TagRule | undefined => TAGS[tag];
 
 /**
  * Borders, decided per element (the CSS still says which sides; this says whether the terminal draws them):
- * - a four-sided frame is drawn only on tags with `frame` (table, fieldset, dialog) or role dialog / alertdialog / group
- *   with a label; card and panel outlines vanish (their padding and the gaps between them still separate them);
+ * - a four-sided frame is drawn only on tags with `frame` (table, fieldset, dialog) or role dialog / alertdialog (a
+ *   labelled group gets none: its legend or label reads as the group's heading); card and panel outlines vanish (their padding and the gaps between them still separate them);
  *   a PRESSABLE card keeps its outline (`pressCard`: a button, a pressable role, onClick or tabIndex >= 0, laid out as
  *   a column): the frame is what tells a picker tile from the text around it (Connect tiles);
  * - a one-sided top / bottom rule is drawn only on tags with `divider` (header, thead, th) or role separator; on

@@ -1,7 +1,7 @@
 // ApprovalSection + useApproval: the exact Default/Strict/locked words; the mode disabled with
 // the reason while the chat is busy or another change is held; a 409 session_busy said and never resent; Auto-approve
 // hidden under Strict and behind a red confirm naming the computer; its 409s mapped to the one sentence; a raced
-// revision read again; and C9 (Saved only when the read-back shows it; a lost answer offers Check again, which sends
+// revision read again; and the unknown-outcome rule (Saved only when the read-back shows it; a lost answer offers Check again, which sends
 // nothing).
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -264,7 +264,7 @@ describe('ApprovalSection', () => {
     await waitFor(() => expect(screen.getByText(S['ap.unsatisfiable']!)).toBeInTheDocument());
   });
 
-  it('C9: a lost answer is "may have gone through", the controls wait, and Check again reads without sending', async () => {
+  it('a lost answer is "may have gone through", the controls wait, and Check again reads without sending', async () => {
     const user = userEvent.setup();
     W.answer = { kind: 'lost', code: '', status: 0 };
     W.lands = false;
@@ -508,7 +508,7 @@ describe('ApprovalSection: recovery, realm and refresh', () => {
 });
 
 
-// :2199 (b): an ordinary read is fenced by its conversation's change count, as useLiveSession's: one that began before a
+// An ordinary read is fenced by its conversation's change count, as useLiveSession's: one that began before a
 // change of that conversation (here the ask dock's switch, through takeApprovalAttempt) is read again, never shown.
 describe('useApproval: a read that predates a change is not shown', () => {
   it('the ask dock changes Auto-approve while the first read is out: that read is dropped and the approvals are read again', async () => {

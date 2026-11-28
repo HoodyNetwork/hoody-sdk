@@ -1,6 +1,7 @@
 // commerce-pure.ts: the money rules: the Market's pure functions, their behaviour cases and the pure cases of the
 // buy panel and the subscription list.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installLanguage } from '../kit/lang';
 import {
   advisoryMatch, applyFilters, buy, canonicalDayKey, cardView, classifyError, claimPending, claimShown, defaultFilters,
   definitive, denyRowTiers, dropPending, errData, failedOutcome, findPlan, hostLabel, infoFor, isAccountBannedError,
@@ -830,6 +831,27 @@ describe('market and buy: newIdemKey', () => {
     vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(() => { throw new Error('no'); });
     expect(buy.newIdemKey()).toMatch(/^sb-[0-9a-f]{32}$/);
   });
+  it('market and buy take the same fallback: getRandomValues when randomUUID is missing, never Math.random first', () => {
+    vi.spyOn(globalThis.crypto, 'randomUUID').mockImplementation(() => { throw new Error('no'); });
+    const grv = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(a: T): T => {
+      new Uint8Array((a as unknown as Uint8Array).buffer).fill(0xab);
+      return a;
+    });
+    const rnd = vi.spyOn(Math, 'random');
+    expect(market.newIdemKey()).toBe('mk-' + 'ab'.repeat(16));
+    expect(buy.newIdemKey()).toBe('sb-' + 'ab'.repeat(16));
+    expect(grv).toHaveBeenCalledTimes(2);
+    expect(rnd).not.toHaveBeenCalled();
+  });
+  it('market and buy parse and format money by one rule (the same functions)', () => {
+    expect(market.centsFromUsdString).toBe(buy.centsFromUsdString);
+    expect(market.fmtCents).toBe(buy.fmtCents);
+    for (const v of ['0.05', '12.30', '9999999999999.99', '10000000000000.00', '01.00', '1.5', '', 7, null]) {
+      expect(market.centsFromUsdString(v)).toBe(buy.centsFromUsdString(v));
+    }
+    expect(market.centsFromUsdString('9999999999999.99')).toBe(999999999999999);
+    expect(market.centsFromUsdString('10000000000000.00')).toBeNull();
+  });
   it('keys are within the route 1..128 bound and unique', () => {
     const keys = new Set<string>();
     for (let i = 0; i < 200; i++) {
@@ -997,17 +1019,26 @@ describe('buy: fmtUtcDate and language', () => {
     setLang('ru');
     expect(fmtUtcDate(iso)).toBe(medium('ru'));
   });
-  it('lang(): override, then the page initial language, then en', () => {
+  it('lang(): override, then the language the Hub is drawn in, then en; never the sign-in pages\u2019 `?lang=`', () => {
     expect(lang()).toBe('en');
+    // A stored Japanese choice drew the page in Japanese while the address asked for German (`?lang=de`).
     (globalThis as { _hoodyInitialLang?: unknown })._hoodyInitialLang = 'de';
-    expect(lang()).toBe('de');
-    setLang('fr');
-    expect(lang()).toBe('fr');
-    setLang(null);
-    expect(lang()).toBe('de');
-    (globalThis as { _hoodyInitialLang?: unknown })._hoodyInitialLang = '';
-    expect(lang()).toBe('en');
-    (globalThis as { _hoodyInitialLang?: unknown })._hoodyInitialLang = 5;
+    installLanguage('ja', {}, ['ja', 'de', 'pt-BR']);
+    try {
+      expect(lang()).toBe('ja');
+      expect(fmtUtcDate(iso)).toBe(medium('ja'));
+      setLang('fr');
+      expect(lang()).toBe('fr');
+      setLang(null);
+      expect(lang()).toBe('ja');
+      installLanguage('pt-BR', {}, ['pt-BR']);
+      expect(lang()).toBe('pt-BR');
+      // A language whose translation did not load is drawn in English, and asks in English.
+      installLanguage('de', null, ['de']);
+      expect(lang()).toBe('en');
+    } finally {
+      installLanguage('en', null, []);
+    }
     expect(lang()).toBe('en');
   });
   it('an unsupported language tag falls back to the ISO date', () => {
@@ -1180,7 +1211,7 @@ describe('buy: the pending-key store (hub_money_pending)', () => {
     }
   });
 
-  // The route's own answer to a buy of plan p1 (subserver-subscription.routes.ts accepted()).
+  // The route's own answer to a buy of plan p1 (the subscription route's documented 2xx).
   const BUY = { kind: 'buy', planId: 'p1' } as const;
   const okBuy = { operation: { id: 'o1', subscription_id: 's1', kind: 'purchase', target_plan_id: 'p1', result: null }, subscription: { id: 's1', state: 'provisioning' }, replayed: false };
 

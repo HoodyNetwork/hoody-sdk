@@ -56,7 +56,7 @@ describe('program view: a computer list that is not known', () => {
 
 describe('tile state: a computer list that is not known', () => {
   const pc = (id: string, name: string, status: string) => ({ id, name, status, project_id: 'p1', server_name: 'n12', realm_ids: [] }) as unknown as BoardComputer;
-  const ctx: InfoCtx = { computers: [], failed: false, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: 'https://hub.example', scheme: 'light', t };
+  const ctx: InfoCtx = { computers: [], failed: false, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: 'https://hub.example', scheme: 'light', t };
   const one: RealmCtx = { selected: '0123456789abcdef01234567', rows: null };
   const tile = { project: 'p1', computer: 'c9', program: 'terminal' as const, session: 1 };
   it('the empty list an earlier read left, with the last read failed: unknown, not gone', () => {

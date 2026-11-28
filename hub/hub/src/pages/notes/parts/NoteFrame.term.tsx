@@ -6,28 +6,17 @@
 // computer may be another one, and a link naming it would land on a list without this note. The computer is the one
 // the note's own address is on (buildPortUrl: `https://<project id>-<computer id>-…`); an address that names none
 // sends none (the web's "All computers" lists the note). Handoff still sends it only when the shell's list holds it.
+import { computerOfPortUrl } from '@core';
 import { Handoff, useStrings } from '@kit';
 import { Box } from '@term/prim';
 import type * as Web from './NoteFrame';
 import strings from './notesTerm.strings.en.json';
 
-const HOST_IDS = /^[0-9a-f]{24}-([0-9a-f]{24})-/;
-
-/** The id of the computer a program address of a computer is on, or null. */
-function computerOfAddress(url: string): string | null {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' ? HOST_IDS.exec(u.hostname)?.[1] ?? null : null;
-  } catch {
-    return null;
-  }
-}
-
 export const NoteFrame: typeof Web.NoteFrame = ({ tabUrl }) => {
   const t = useStrings(strings);
   return (
     <Box dir="column" shrink={0} padX={1}>
-      <Handoff reason={t('term.note.reason')} what={t('term.note.what')} computer={computerOfAddress(tabUrl)} />
+      <Handoff reason={t('term.note.reason')} what={t('term.note.what')} computer={computerOfPortUrl(tabUrl)} />
     </Box>
   );
 };

@@ -1,0 +1,22 @@
+{
+  "title": "Schede di selezione",
+  "grid": "Programmi di esempio",
+  "gridNote": "Indicatori lg e xl, neutri e colorati. La griglia è una sola tappa del focus con Tab. Usa le frecce per spostarti o una lettera per passare a un nome. Enter seleziona e contrassegna la scheda da cui provieni. Una scheda da sola è un pulsante.",
+  "here": "Hai aperto questo",
+  "web": "Pagina web",
+  "api": "API",
+  "terminal": "Terminale",
+  "kuma.line": "Monitoraggio della disponibilità con pagina di stato",
+  "kuma.why": "Ricevi avvisi quando un sito non è raggiungibile e condividi una pagina di stato.",
+  "gitea.line": "Hosting del codice con issue e revisioni",
+  "gitea.why": "Un servizio di hosting leggero e tutto tuo per repo privati.",
+  "ollama.line": "Esegue modelli AI sul computer",
+  "ollama.why": "Il server dei modelli a cui si collegano app di chat come Open WebUI.",
+  "lazygit.line": "Git nel terminale, con pannelli",
+  "memos.line": "Note rapide in ordine cronologico",
+  "memos.why": "Prendi brevi note da qualsiasi dispositivo. Restano in un piccolo database di tua proprietà.",
+  "own": "licenza propria",
+  "unknown": "Non in libreria",
+  "pasted": "owner/repo",
+  "pastedMeta": "github.com/owner/repo"
+}

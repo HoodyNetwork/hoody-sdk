@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           ▸ Use with your agent   + Connect a laptop
+ Home                  │  Tunnels                                                                 ▸ Use with your agent
  Computers             │  Put a laptop app online through atlas, or let atlas reach a service on your laptop. 0
  Files                 │  sessions connected to atlas · tunnel program running since 06:00 AM
  Bots                  │
@@ -9,7 +9,7 @@
                        │  │                                                                                           │
 On atlas ▾             │  │ The tunnel program is running and waiting for a laptop to connect.                        │
  Programs              │  │                                                                                           │
- Schedules             │  │ [↻ Refresh]  How tunnels work                                                             │
+ Schedules             │  │  + Connect a laptop   [↻ Refresh]  How tunnels work                                       │
  Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Logs                  │
 ▌Tunnels               │

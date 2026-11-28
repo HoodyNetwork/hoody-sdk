@@ -194,7 +194,7 @@ describe("keys: Edit", () => {
     expect(sent.edit).toBe(1);
   }, 40000);
 
-  it("KE-INSP: the inspector opens on a verdict, keeps Edit as its one primary in the header, and Delete in the danger group", async () => {
+  it("the inspector opens on a verdict, keeps Edit as its one primary in the header, and Delete in the danger group", async () => {
     await renderPage(page);
     await openRow(/ci-deploy/);
     const insp = await screen.findByRole("region", { name: "Details" });

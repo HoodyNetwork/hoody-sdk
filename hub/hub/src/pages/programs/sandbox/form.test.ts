@@ -3,7 +3,7 @@ import { canonical } from './block';
 import { EMPTY_FORM, applyPreset, check, envReason, factsOf, fromBlock, literal, presetBlocked, toBlock, type Form } from './form';
 import { programSamples, statusSamples } from './samples';
 
-const codes = (f: Form, facts = factsOf(programSamples.plain)) => check(f, facts).map((p) => `${p.field}:${p.code}`);
+const codes = (f: Form, facts = factsOf(programSamples.plain, '7')) => check(f, facts).map((p) => `${p.field}:${p.code}`);
 const form = (o: Partial<Form>): Form => ({ ...EMPTY_FORM, ...o });
 
 describe('fromBlock / toBlock', () => {
@@ -32,8 +32,8 @@ describe('fromBlock / toBlock', () => {
 });
 
 describe('presets', () => {
-  const facts = factsOf(programSamples.plain);
-  const noPorts = factsOf(programSamples.noPorts);
+  const facts = factsOf(programSamples.plain, '7');
+  const noPorts = factsOf(programSamples.noPorts, '7');
   it('No network is blocked for a program with ports', () => {
     expect(presetBlocked('noNetwork', facts)).toBe('hasPorts');
     expect(presetBlocked('noNetwork', noPorts)).toBeNull();
@@ -77,12 +77,12 @@ describe('check', () => {
   it('mirrors presence rules', () => {
     expect(codes(form({ writable: '/x' }))).toContain('writable:writableNeedsRo');
     expect(codes(form({ connectPorts: '443' }))).toContain('connectPorts:connectNeedsRestricted');
-    expect(codes(form({ mode: 'none', bindMode: 'list', bindPorts: '' }), factsOf(programSamples.noPorts))).toContain('bindPorts:noneBind');
+    expect(codes(form({ mode: 'none', bindMode: 'list', bindPorts: '' }), factsOf(programSamples.noPorts, '7'))).toContain('bindPorts:noneBind');
     expect(codes(form({ mode: 'none' }))).toContain('mode:noneHasPorts');
-    expect(codes(form({ mode: 'none' }), factsOf(programSamples.noPorts))).toEqual([]);
+    expect(codes(form({ mode: 'none' }), factsOf(programSamples.noPorts, '7'))).toEqual([]);
     expect(codes(form({ bindMode: 'list', bindPorts: '9000' }))).toContain('bindPorts:bindCovers');
     expect(codes(form({ bindMode: 'list', bindPorts: '7000-9000' }))).toEqual([]);
-    expect(codes(form({ ingressFrom: '203.0.113.0/24' }), factsOf(programSamples.noPorts))).toContain('ingressFrom:inboundNeedsPorts');
+    expect(codes(form({ ingressFrom: '203.0.113.0/24' }), factsOf(programSamples.noPorts, '7'))).toContain('ingressFrom:inboundNeedsPorts');
     expect(codes(form({ ingressFrom: '203.0.113.0/024' }))).toContain('ingressFrom:cidr');
     expect(codes(form({ ingressFrom: Array.from({ length: 65 }, (_, i) => `10.0.${i}.0/24`).join(' ') }))).toContain('ingressFrom:cidrMany');
     expect(codes(form({ bindMode: 'list', bindPorts: '9-8' }))).toContain('bindPorts:port');
@@ -98,19 +98,19 @@ describe('check', () => {
     expect(codes(form({ hidden: '/hoody/storage/apps/other' }))).toContain('hidden:hiddenForbidden');
     expect(codes(form({ hidden: '/usr/local' }))).toContain('hidden:hiddenForbidden');
     expect(codes(form({ hidden: '/root' }))).toEqual([]);
-    expect(codes(form({ hidden: '/srv' }), { ...factsOf(programSamples.plain)!, directory: '/srv/app' })).toContain('hidden:hiddenDirectory');
+    expect(codes(form({ hidden: '/srv' }), { ...factsOf(programSamples.plain, '7')!, directory: '/srv/app' })).toContain('hidden:hiddenDirectory');
     expect(codes(form({ readOnlyRoot: true, writable: '/srv/data', hidden: '/srv' }))).toContain('hidden:hiddenWritable');
     expect(codes(form({ readOnlyRoot: true, writable: '/var/tmp/x', privateTmp: true }))).toContain('writable:privateTmpWritable');
-    expect(codes(form({ privateTmp: true }), { ...factsOf(programSamples.plain)!, directory: '/tmp/app' })).toContain('program:privateTmpDirectory');
+    expect(codes(form({ privateTmp: true }), { ...factsOf(programSamples.plain, '7')!, directory: '/tmp/app' })).toContain('program:privateTmpDirectory');
   });
   it('names program-level refusals without ever holding a value', () => {
-    const facts = factsOf(programSamples.badEnv)!;
+    const facts = factsOf(programSamples.badEnv, '7')!;
     expect(facts.env.map((e) => `${e.name}:${e.reason}`).sort()).toEqual(['API_TOKEN:value', 'HOODY_SANDBOX_TEST:reserved', 'LD_PRELOAD:loader', 'bad-name:name']);
     expect(JSON.stringify(facts)).not.toContain('FAKE');
     expect(JSON.stringify(facts)).not.toContain('/x.so');
     expect(codes(form({ maxPids: '8' }), facts)).toContain('program:env.value');
-    expect(codes(form({ maxPids: '8' }), factsOf(programSamples.root))).toContain('program:root');
-    expect(codes(form({ maxPids: '8' }), { ...factsOf(programSamples.plain)!, directory: '/run/user/1000/app' })).toContain('program:runUser');
+    expect(codes(form({ maxPids: '8' }), factsOf(programSamples.root, '7'))).toContain('program:root');
+    expect(codes(form({ maxPids: '8' }), { ...factsOf(programSamples.plain, '7')!, directory: '/run/user/1000/app' })).toContain('program:runUser');
   });
   it('env rules match the daemon', () => {
     expect(literal(':0')).toBe(true);

@@ -227,7 +227,7 @@ describe('Make it live once', () => {
     expect(await finishDeploy(rec())).toEqual({ state: 'consumed' });
   });
 
-  it('a not_sent because core holds an earlier send of the change keeps the draft deploying with its metadata (C9)', async () => {
+  it('a not_sent because core holds an earlier send of the change keeps the draft deploying with its metadata', async () => {
     for (const code of ['READ_BACK_FIRST', 'BUSY', 'HELD_BY_OTHER']) {
       const tab = sends(async () => ({ outcome: 'not_sent', code }));
       expect(await deployWrite({ sends: tab }, { draftId: ID, snapshot: snap, verdict: verdictFor(snap, READY), path: 'default/1/a.ts' })).toEqual({ outcome: 'pending', code });

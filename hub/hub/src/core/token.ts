@@ -31,7 +31,7 @@
 //     the end (once, re-read when due), a recheck when the page becomes visible after 5 minutes; nothing while
 //     hidden, after teardown, or once storage no longer holds the page.
 import { useSyncExternalStore } from 'react';
-import type { HubError } from './api';
+import { noteHoodyRefusal, type HubError } from './api';
 import { hostEnv } from './host-env';
 import { onTeardown } from './realm';
 import { LACKS_SENTENCES, routeLeaves, lackOf } from './routePerms';
@@ -93,6 +93,8 @@ export function parseTokenIntrospection(body: unknown): TokenIntro | null {
     exp = typeof tk.expires_at === 'string' ? Date.parse(tk.expires_at) : NaN;
     if (!isFinite(exp)) return null;
   }
+  // is_enabled, when present, is a boolean: "false", 0 or null says nothing either way (malformed, as token-auth.js).
+  if (tk.is_enabled !== undefined && typeof tk.is_enabled !== 'boolean') return null;
   return Object.freeze({
     id: tk.id, alias: tk.alias, perms: trueLeaves(tk.permissions, 0), expiresAt: exp, realmIds: Object.freeze(realms),
     allowNoRealm: tk.allow_no_realm, vaultAccess: tk.vault_access === true, eventAccess: tk.event_access === true,
@@ -206,6 +208,9 @@ function checkToken(): Promise<TokenAnswer> {
     if (!holds(page)) return { r: 'superseded' };
     const x = parseTokenIntrospection(b);
     if (!x) return { r: 'unknown' };
+    // A key the answer says is turned off is not a key this session may keep, whatever its realm and permissions
+    // (standalone/token.ts refuses it the same way before a session is made).
+    if (!x.isEnabled) return { r: 'invalid' };
     // The server's own rule: a pinned realm needs no list or a listed realm; 'all' needs no list and allow_no_realm.
     const none = !x.realmIds.length;
     if (!(s.realm === 'all' ? none && x.allowNoRealm : none || x.realmIds.includes(s.realm))) return { r: 'realm' };
@@ -215,6 +220,9 @@ function checkToken(): Promise<TokenAnswer> {
     const e = err as HubError | null;
     const st = e && e.status, code = st === 403 && e ? e.code : null;
     if (!holds(page) || shared().isSupersededAuthError(e)) return { r: 'superseded' };
+    // A Hoody 503 (maintenance) reaches the status read through the web Hub's handler (none in the terminal Hub); the
+    // key's check stays unknown (kept).
+    noteHoodyRefusal(e);
     if (st === 429) nextAt = now() + Math.min(Math.max(typeof e?.retryAfter === 'number' ? e.retryAfter : 30, 1), 300) * 1000;
     if (st === 401) return { r: 'ended' };
     if (code === 'IP_NOT_ALLOWED') return { r: 'network' };

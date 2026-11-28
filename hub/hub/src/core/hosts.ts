@@ -1,17 +1,17 @@
 // hosts.ts: the addresses of a computer's ports (buildPortUrl, agentBaseFor).
 //
 // Contract:
-//   - Every port on a computer: https://<project>-<container>-<protocol>-<port>.<server>.<proxy domain>.
+//   - Every port on a computer: https://<project>-<computer>-<protocol>-<port>.<server>.<proxy domain>.
 //     Empty without a server or a proxy domain. The proxy domain comes from the host env (hostEnv().proxyDomain;
 //     web: the page's data-proxy-domain attribute; terminal: none), an unrendered {{placeholder}} counting as none.
 //     The standalone Hub has no rendered page, so there it is the domain its chosen Hoody named (origin.ts), and ''
 //     until one is chosen. hosts.ts reads no browser global itself (the terminal allows none).
 //   - A host label holds 63 characters (RFC 1035). A terminal label that would not fit is named `t-<N>`, the
-//     containers proxy's short alias for the terminal kit (the SDK's terminalHostLabel rule).
-//   - The computer's agent is its named URL <project>-<container>-agent-1, the only one that starts an idle
+//     proxy's short alias for the terminal kit (the SDK's terminalHostLabel rule).
+//   - The computer's agent is its named URL <project>-<computer>-agent-1, the only one that starts an idle
 //     agent. Every Hub call to the agent uses it.
 //   - portAddress is the address a page shows for a port (http unless named). In fixture mode with no proxy
-//     domain (a page test that boots no fixture core) it is the same address under hoody.example, so the page
+//     domain (a page test that boots no fixture core) it is the same address under cloud.example, so the page
 //     still has one to show.
 //   - routingNode is the one server name an address takes: the flat server_name, never the subserver's display name
 //     server.name (a host the proxy does not serve); a row without it has no address.
@@ -73,17 +73,36 @@ function portUrlOn(d: string, project: Target['project'] | null | undefined, con
   return 'https://' + pid + '-' + cid + '-' + hostSegment(pid, cid, proto, n) + '-' + n + '.' + e(container.server_name) + '.' + d;
 }
 
+/** The computer id of a program address buildPortUrl (or portAddress) makes, read back only from the whole shape:
+ *  `https://<project id>-<computer id>-<protocol>-<port>.<server>.<proxy domain>` with no port of its own, the proxy
+ *  domain this Hub uses (fixture builds: also portAddress's cloud.example stand-in). Null for anything else: another
+ *  scheme, a host that only begins like one, another domain, no URL at all. The one reader of that host format. */
+export function computerOfPortUrl(url: string): string | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== 'https:' || u.port !== '' || u.username !== '' || u.password !== '') return null;
+  const m = /^[0-9a-f]{24}-([0-9a-f]{24})-([a-z][a-z0-9]*)-(\d{1,5})\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(.+)$/.exec(u.hostname);
+  if (!m) return null;
+  const port = Number(m[3]);
+  // Port 0 is only a terminal's: `terminal-0` (or its short `t-0` label) is a new temporary terminal
+  // (pages/computers/urls.ts temporaryTerminalUrl).
+  const terminal = m[2] === 'terminal' || m[2] === 't';
+  if (port < (terminal ? 0 : 1) || port > 65535 || String(port) !== m[3]) return null;
+  const domains = [proxyDomain(), ...(__HUB_FIXTURES__ ? ['cloud.example'] : [])].filter((d) => d !== '').map((d) => d.toLowerCase());
+  return domains.includes(m[4]!) ? m[1]! : null;
+}
+
 export function agentBaseFor(project: Target['project'] | null | undefined, container: Target['container'] | null | undefined): string {
   return buildPortUrl(project, container, 'agent', 1);
 }
 
 /**
  * The address a page shows for a port of a computer, or '' while the server or proxy domain is unknown. Fixture builds
- * (__HUB_FIXTURES__) instead fall back to a hoody.example stand-in, so a fixture computer always has an address.
+ * (__HUB_FIXTURES__) instead fall back to a cloud.example stand-in, so a fixture computer always has an address.
  */
 export function portAddress(project: Target['project'] | null | undefined, container: Target['container'] | null | undefined, port: number | string, protocol = 'http'): string {
   const real = buildPortUrl(project, container, protocol, port);
-  return real || !__HUB_FIXTURES__ ? real : portUrlOn('hoody.example', project, container, protocol, port);
+  return real || !__HUB_FIXTURES__ ? real : portUrlOn('cloud.example', project, container, protocol, port);
 }
 
 /** An address as it shows on screen: every 24-hex run (any case) as its first and last four characters. */

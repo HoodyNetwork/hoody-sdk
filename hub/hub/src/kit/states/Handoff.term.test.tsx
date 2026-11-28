@@ -140,7 +140,7 @@ test('`computer` names the computer the hand-off is about, in place of the shell
 });
 
 test('a computer id that is not 24 lower-hex never reaches the address', async () => {
-  for (const bad of ['hdy_reviewcanary', 'C0A7150000000000000000A1', 'c0a7150000000000000000a1x', 'pc_9']) {
+  for (const bad of ['hdy_pastedcanary', 'C0A7150000000000000000A1', 'c0a7150000000000000000a1x', 'pc_9']) {
     withOrigin();
     const { element } = paged(() => <ShellDataProvider value={{ ...SHELL, computerId: bad }}><Handoff reason="Needs a browser." to="/files" /></ShellDataProvider>);
     t = await drawTest(element, { width: 120, height: 8 });

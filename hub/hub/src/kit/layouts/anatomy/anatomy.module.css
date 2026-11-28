@@ -402,3 +402,38 @@
   gap: var(--sp-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* headingStyle="feature": a feature page's section head (Referrals): the title a step larger (22 px Oxanium semibold),
+   the band a little taller (14 px above and below), a long description a step quieter (13/20, muted) at reading width. */
+header.featureHead {
+  padding-block: calc(var(--sp-3) + var(--sp-half));
+}
+
+.featureHead .titleLine > [data-hub-heading] {
+  font: var(--fw-semibold) var(--fs-2xl) / var(--lh-tight) var(--font-head);
+}
+
+p.featureDesc {
+  max-inline-size: 84ch;
+  font: var(--t-body);
+}
+
+/* SubSection headingStyle="eyebrow": the group's title as quiet mono capitals over a ticket (Referrals). */
+.sub .eyebrowHead .titleLine > [data-hub-heading] {
+  font: var(--fw-medium) var(--fs-xs) / var(--lh-tight) var(--font-mono);
+  letter-spacing: var(--tracking-ticket);
+  text-transform: var(--case-caps);
+}
+
+/* SubSection descriptionStyle="tag": the description as a thin outlined tag of mono capitals (a count), its own width,
+   wrapping rather than cut. */
+.sub > p.tagDesc {
+  align-self: flex-start;
+  max-inline-size: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--bw) solid var(--hx-ticket-quiet-line);
+  font: var(--fw-regular) var(--fs-tag) / var(--lh-snug) var(--font-mono);
+  letter-spacing: var(--tracking-ticket);
+  text-transform: var(--case-caps);
+  overflow-wrap: anywhere;
+}

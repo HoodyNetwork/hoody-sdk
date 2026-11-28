@@ -24,13 +24,14 @@ import {
   SR_ONLY,
   useStrings,
 } from '@kit';
-import { hostEnv, useRealms } from '@core';
+import { hostEnv, useClaimCheck, useCore, useRealms } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { links as computers } from '../computers/links';
 import { links as guide } from '../guide/links';
 import { links as tour } from '../onboarding/links';
 import { links as homeLinks } from './links';
 import { useHideChecklist, useOverview, useUnresolved, type HomeComputer, type Overview } from './data';
+import { pageFaq } from './faq';
 import {
   arrange,
   contextState,
@@ -51,7 +52,10 @@ import {
   stepsFrom,
   titleOf,
   trySteps,
+  startShownFor,
+  welcomeOpenAction,
   welcomeVisible,
+  widgetKey,
   type Facts,
   type HomeMode,
 } from './logic';
@@ -65,6 +69,7 @@ import { FitsTogether } from './parts/FitsTogether';
 import { NeedsYou } from './parts/NeedsYou';
 import { QuickActions } from './parts/QuickActions';
 import { RealmsCard } from './parts/RealmsCard';
+import { HeldSetup } from './parts/HeldSetup';
 import { SetupPanel } from './parts/SetupPanel';
 import { ShortcutsCard } from './parts/ShortcutsCard';
 import { useWidgetPrefs } from './parts/useWidgetPrefs';
@@ -82,7 +87,8 @@ export const tourOpened = { now: false };
 
 export default function HomePage() {
   const t = useStrings(strings);
-  const overview = useOverview();
+  const [setupParam] = useSearchParam('setup');
+  const overview = useOverview({ setupAsked: setupParam === '1' });
   const ov = overview.data;
   const { setFlag } = useWidgetPrefs();
   const hour = ov?.hour ?? new Date().getHours();
@@ -93,6 +99,9 @@ export default function HomePage() {
   const customizing = customizeParam === '1';
   const mode: HomeMode | undefined = ov ? homeMode(ov) : undefined;
   const account = !!ov && !ov.shared;
+  // The free-server check's phone step (read, or asked by a running check's poll): its question is the page's one FAQ.
+  const check = useClaimCheck();
+  const phoneStep = !!ov && (ov.setup === 'checkPhone' || ((ov.setup === 'checkRequired' || ov.setup === 'checkAhead') && check.phone === true));
 
   // Onboarding is what Home saw (the account's initial setup): stored once, so it outlives the visit that saw it,
   // until the person hides the Welcome.
@@ -155,7 +164,9 @@ export default function HomePage() {
   const title = t(head.key, { greeting, ...head.params });
   const reread = () => overview.refetch();
   const toggleCustomize = () => setCustomize(customizing ? undefined : '1', { replace: true });
-  const reopen = account && mode !== 'setup' && mode !== 'shared-empty' && !welcome;
+  // Setup draws the Welcome only once its body shows (the setup panel): never over the skeleton or the read error.
+  const setupBody = mode !== 'setup' || (!overview.error && !overview.isPending && !!ov?.setup);
+  const reopen = account && setupBody && mode !== 'shared-empty' && !welcome;
   // A session without the Welcome (an access key) still gets a way back to the tour: the header links it.
   const tourEntry = !account && !!tourTarget && !!mode && mode !== 'setup' && mode !== 'shared-empty';
 
@@ -166,6 +177,9 @@ export default function HomePage() {
     <DashboardPage
       // The person orders the cards (Customize): what they see is that order, and so is Tab.
       flow="ordered"
+      faq={phoneStep ? { items: pageFaq(t).items } : undefined}
+      // On a wide screen Home's column is 1440 px, centred.
+      centered
       header={{
         title,
         context: ov ? (
@@ -221,6 +235,9 @@ export default function HomePage() {
         <Loading />
       ) : overview.error || !ov || !mode ? (
         <section className={s.canvas}>
+          {/* A setup send that may have gone through is the account's hold, not the list's: its band and warned Stop
+              tracking stay while no read answers (HeldSetup reads the setup locks only; nothing here sends again). */}
+          <HeldSetup />
           {/* With the list read (ov), the read that failed is the account's setup state: the words say that, never "your computers". */}
           <ErrorState title={t(ov ? 'setupFailed.title' : 'failed.title')} body={t(ov ? 'setupFailed.body' : 'failed.body')} onRetry={() => void reread()} retrying={overview.isFetching} />
         </section>
@@ -240,7 +257,7 @@ function HomeContext({ ov, computer }: { ov: Overview; computer?: HomeComputer }
   // A page this load serves links inside the Hub; no link (a hidden page) hides the part. (The non-hub branch is a
   // classic link no load gives.)
   const to = (hubHref: string) => (!link ? undefined : link.kind === 'hub' ? hubHref : link.href);
-  const state = computer && contextState(computer.state);
+  const state = computer && contextState(computer.displayState);
   return (
     <ContextLine
       realm={{ name: ov.realm.all ? t('context.allRealms') : ov.realm.name, color, href: to(computers.list) }}
@@ -280,7 +297,8 @@ interface BodyProps {
 /** Needs you, from reads already made: account sessions only. */
 function Needs({ ov, mode }: { ov: Overview; mode: HomeMode }) {
   const waiting = useShellData().botsWaiting;
-  const { held, sending } = useUnresolved(mode === 'setup', ov.realm, ov.computers);
+  // The setup sends are left out in every view: Home's own band (HeldSetup) shows them, with their Stop tracking.
+  const { held, sending } = useUnresolved(true, ov.realm, ov.computers);
   const items = useMemo(
     () => needsItems({ botsWaiting: mode === 'setup' ? undefined : waiting, computers: ov.computers, held, sending }),
     [waiting, ov.computers, held, sending, mode],
@@ -290,19 +308,27 @@ function Needs({ ov, mode }: { ov: Overview; mode: HomeMode }) {
 
 function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread }: BodyProps) {
   const acct = useShellData().account;
+  // The dashboard's own state (a hidden checklist, latched milestones) is the shown account's: keyed by its id, not by a
+  // display name two accounts may share.
+  const shownAccount = useCore().account ?? '';
   const accountKey = `${acct?.name ?? ''}|${acct?.detail ?? ''}`;
   const account = !ov.shared;
   if (mode === 'shared-empty') return <EmptyShared ov={ov} />;
   const needs = account ? <Needs ov={ov} mode={mode} /> : null;
+  // A setup send that may have gone through outlives the setup panel (a retry that ran makes a computer): outside
+  // setup its band stands here, so its Stop tracking stays reachable. The setup panel holds it in setup. A shared
+  // session draws none (HeldSetup: no account state and no setup action there).
+  const heldSetup = <HeldSetup />;
   // The state's own control comes first (SetupPanel, the chooser), Needs you right after it.
   if (mode === 'setup')
-    return <Setup key={accountKey} ov={ov} onReread={onReread} needs={needs} />;
+    return <Setup key={accountKey} ov={ov} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} />;
   return (
     <>
       {mode === 'pick-one' && <PickOne ov={ov} />}
+      {heldSetup}
       {needs}
       {mode === 'empty-realm' && <EmptyRealm realm={ov.realm} />}
-      <Dashboard key={`${ov.userName ?? ''}|${ov.realm.id}`} ov={ov} mode={mode} welcome={welcome} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
+      <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} welcome={welcome} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
     </>
   );
 }
@@ -316,9 +342,10 @@ function EmptyShared({ ov }: { ov: Overview }) {
   );
 }
 
-/** The all-realms account with no computer: provisioning polls until the first computer shows up; how Hoody fits
- *  together sits right under the setup panel (whose own control stays first). */
-function Setup({ ov, onReread, needs }: { ov: Overview; onReread: () => Promise<boolean>; needs: ReactNode }) {
+/** The all-realms account with no computer: provisioning polls until the first computer shows up; the Welcome (map
+ *  only: no computer to place or open) and how Hoody fits together sit right under the setup panel (whose
+ *  own control stays first). */
+function Setup({ ov, onReread, needs, welcome, onHideWelcome }: { ov: Overview; onReread: () => Promise<boolean>; needs: ReactNode; welcome: boolean; onHideWelcome: () => void }) {
   const t = useStrings(strings);
   const [polls, setPolls] = useState(0);
   // No read setup state is never "being prepared": the page shows the skeleton or the read error before this, and
@@ -337,17 +364,21 @@ function Setup({ ov, onReread, needs }: { ov: Overview; onReread: () => Promise<
     return (
       <section className={s.canvas}>
         <ErrorState /* noDetails: no setup state was read, not a rejection; no error to show */ title={t('setupFailed.title')} body={t('setupFailed.body')} onRetry={() => void onReread()} />
+        {/* No panel to hold it: a setup send that may have gone through keeps its band and its Stop tracking. */}
+        <HeldSetup />
       </section>
     );
   const shown = effectiveSetup(kind, polls);
   return (
     <>
-      <SetupPanel kind={shown} room={ov.setupRoom ?? null} ageSec={ov.setupAgeSec ?? 0} polls={polls} onReread={onReread} onRestart={() => setPolls(0)} />
+      <SetupPanel kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} unknown={ov.setupUnknown === true} unknownError={ov.setupError} ageSec={ov.setupAgeSec ?? 0} polls={polls} onReread={onReread} onRestart={() => setPolls(0)} />
       {needs}
+      {welcome && <Welcome openAction="none" onHide={onHideWelcome} />}
       <Widget size="l" className={h.fitsCard}>
         <div className={h.fitsBody}>
           <FitsTogether titleKey={fitsTitleKey(shown)} headingId="home-fits-setup" />
-          {guideLink && (
+          {/* Waiting's panel already leads with the Guide: one link to it per screen. */}
+          {guideLink && shown !== 'waiting' && (
             <div>
               <Link variant="nav" className={h.touchLink} href={guideLink.href} iconEnd="arrow-right">
                 {t('intro.guide')}
@@ -403,7 +434,10 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
   const setRealm = useShellData().setRealm;
   const { prefs, hide: hideWidget, show, move, moveTo, reset } = useWidgetPrefs();
   const web = useUrlWidgets();
-  const [hiddenChecklist, setHiddenChecklist] = useState(ov.checklistHidden);
+  // Hidden here at once on Hide, and whenever the stored preference says so: it may load after the first render, or
+  // another tab may hide the list while this one is open.
+  const [hidHere, setHiddenChecklist] = useState(false);
+  const hiddenChecklist = hidHere || ov.checklistHidden;
   const latched = useRef<Facts>(ov.facts);
   latched.current = latchFacts(latched.current, ov.facts);
   const steps = stepsFrom(latched.current, ov.factsFailed);
@@ -434,6 +468,11 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
     [widgets, web.cards, account, mode, welcome, hiddenChecklist, steps.map((x) => `${x.id}${x.done}${x.unknown}`).join(), setRealm, realms.rows?.length, t],
   );
   const { all, shown } = arrange(cards, prefs);
+  // One primary per screen: Open leads unless another control holds it. A stopped or paused computer gets its Start or
+  // Resume as the primary on the Your computer card (when that card is shown), and with every card hidden Customize is
+  // the way back.
+  const startShown = startShownFor({ widgetShown: shown.some((item) => item.key === widgetKey('computers', 'your-computer')), computer });
+  const openAction = welcomeOpenAction({ mode, computer, emptyDashboard: shown.length === 0 && !customizing, startShown });
   const hiddenKeys = new Set(prefs.hidden);
   const gridRef = useRef<HTMLDivElement>(null);
 
@@ -486,7 +525,7 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
     <div className={s.keys} ref={gridRef} onKeyDown={onKeyDown} role="presentation">
       {welcome && (
         <Welcome
-          primary={mode === 'ready' && computer ? 'open' : 'none'}
+          openAction={openAction}
           computer={mode === 'ready' ? computer : undefined}
           onHide={onHideWelcome}
         />

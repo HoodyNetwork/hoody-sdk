@@ -35,7 +35,7 @@ describe('computers: Overview layout', () => {
     expect(valueOf(status, strings['ov.cpu'])).toHaveTextContent('4 cores');
     // The disk limit is the server's specs.disk_gb (n12: 200 GB), shown as stored, never a guess.
     expect(valueOf(status, strings['ov.disk'])).toHaveTextContent('200 GB');
-    expect(valueOf(status, strings['ov.sshAddress'])).toHaveTextContent('atlas.ssh.hoody.example');
+    expect(valueOf(status, strings['ov.sshAddress'])).toHaveTextContent('atlas.ssh.cloud.example');
     const access = sectionOf(strings['fact.access']);
     expect(within(access).getByText(strings['ov.who'], { selector: 'dt' })).toBeInTheDocument();
     expect(within(access).getByText(strings['ssh.fact.key'], { selector: 'dt' })).toBeInTheDocument();

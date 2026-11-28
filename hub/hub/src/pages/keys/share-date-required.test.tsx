@@ -1,5 +1,5 @@
-// Share a realm, Ends "Pick a date and time" with nothing picked yet: Review is off and the reason names the date (it used
-// to say only "Fix the limits above first." while the date field, empty, showed no error). Picking a date clears it.
+// Share a realm, Ends "Pick a date and time" with nothing picked yet: Review is off and the reason names the date, not
+// only "Fix the limits above first.", while the date field, empty, shows no error. Picking a date clears it.
 import { beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";

@@ -3,7 +3,7 @@
  Put a laptop app online through atlas, or let atlas reach a service on your
  laptop. 2 sessions connected to atlas · tunnel program running since 06:00 AM
  ‹ Tunnels  Esc
- Web address :8080  ● Reconnecting                           [Put on Board] [⋯]
+ Web address :8080  ● Reconnecting or closing                [Put on Board] [⋯]
 
  i This address is waiting for its session: a laptop       What does this mean?
    reconnecting, or a session closing. First seen at 09:00

@@ -74,8 +74,8 @@ export function needsLook(n: Pick<Notice, 'severity'>): boolean {
 export const SEVERITIES: readonly Severity[] = ['INFO', 'SUCCESS', 'WARNING', 'ERROR'];
 
 // ── message text: the notice rule (https links and **bold**) ─────────────
-// Mirror of the server's notice-text rule, which renders the same text into email: change both
-// together and keep logic.test.ts's CASES equal to the server's own test cases.
+// The notice-text rule is shared with the server: change both
+// together and keep logic.test.ts's CASES in step with this rule.
 // - A bare `https://` URL is a link. Nothing else is (`http:`, `mailto:`, `javascript:` stay text).
 //   Trailing sentence punctuation and `*` stay out of the link; a closing bracket stays in only when it
 //   closes one opened inside the URL.
@@ -241,43 +241,45 @@ export function noticePlainText(text: string): string {
 }
 
 // ── read-back: what a fresh list proves about a mark-read ──────────────────
-// core frees a change whose outcome is unknown only by these verdicts (defineMutation proves). A list answer
-// does not name its box: an unread page holds unread rows, the archive read ones. An empty page is the unread
-// box when every page is empty or another page reads as the archive; otherwise it proves nothing.
+// core frees a change whose outcome is unknown only by these verdicts (defineMutation proves). Each box is its own
+// read, and its pages carry the box they were read as (data.ts boxRead): answers[0] are the unread box's, answers[1]
+// the archive's. Absence proves something only in a whole unread box; an answer that could not be read (core hands a
+// throwing select back as undefined) makes that box unknown, never an empty one.
 
-const isPage = (x: unknown): x is NoticePage => !!x && typeof x === 'object' && Array.isArray((x as NoticePage).rows);
+const isPageOf = (box: 'unread' | 'archive') => (x: unknown): x is NoticePage =>
+  !!x && typeof x === 'object' && (x as NoticePage).box === box && Array.isArray((x as NoticePage).rows) && typeof (x as NoticePage).total === 'number';
 
-function unreadPages(answers: readonly (readonly unknown[])[]): {
-  pages: NoticePage[];
-  unread: NoticePage[];
-} {
-  const pages = (answers[0] ?? []).filter(isPage);
-  const archiveShown = pages.some((p) => p.rows.length > 0 && p.rows.every((r) => r.read));
-  const allEmpty = pages.every((p) => p.rows.length === 0);
-  const unread = pages.filter((p) => (p.rows.length > 0 ? p.rows.every((r) => !r.read) : archiveShown || allEmpty));
-  return { pages, unread };
+/** The pages of one box's answers; null when any of them is not a page of that box (unreadable, or another box). */
+function boxPages(answers: readonly (readonly unknown[])[], i: number, box: 'unread' | 'archive'): NoticePage[] | null {
+  const a = answers[i] ?? [];
+  return a.every(isPageOf(box)) ? (a as NoticePage[]) : null;
 }
+/** A whole unread page: every notice the box holds is in it. */
+const whole = (p: NoticePage): boolean => p.rows.length === p.total;
 
-/** A mark-read of `identity.id` applied: the notice reads read, or a whole unread box lacks it. */
+/** A mark-read of `identity.id` applied: the notice reads read (the archive, or a row of either box), or a whole unread
+ *  box lacks it. */
 export function markReadProves(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
   const id = (identity as { id?: unknown } | undefined)?.id;
   if (typeof id !== 'string') return undefined;
-  const { pages, unread } = unreadPages(answers);
-  if (pages.some((p) => p.rows.some((r) => r.id === id && r.read))) return 'applied';
-  return unread.some((p) => p.rows.length >= p.total && !p.rows.some((r) => r.id === id)) ? 'applied' : undefined;
+  const unread = boxPages(answers, 0, 'unread');
+  const archive = boxPages(answers, 1, 'archive');
+  if ([...(unread ?? []), ...(archive ?? [])].some((p) => p.rows.some((r) => r.id === id && r.read))) return 'applied';
+  return unread?.some((p) => whole(p) && !p.rows.some((r) => r.id === id)) ? 'applied' : undefined;
 }
 
 /** Mark all read applied. `identity.ids` are the unread notices the page held at the press: none of them still
  * reads unread in a whole unread box (one that came after does not hold it). Without that list (no read yet, a
- * box cut short or empty at the press), only an empty unread box proves it. A box cut short proves nothing: it stays held until a
- * read proves it or the person forgets it. */
+ * box cut short or empty at the press), only an empty unread box proves it. A box cut short proves nothing: it stays
+ * held until a read proves it or the person forgets it. */
 export function markAllProves(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
   const ids = (identity as { ids?: unknown } | undefined)?.ids;
-  const { unread } = unreadPages(answers);
+  const unread = boxPages(answers, 0, 'unread');
+  if (!unread) return undefined;
   // An empty list names nothing, so it proves nothing a non-empty box could hold against it.
   if (!Array.isArray(ids) || ids.length === 0) return unread.some((p) => p.total === 0 && p.rows.length === 0) ? 'applied' : undefined;
   const pressed = new Set(ids);
-  return unread.some((p) => p.rows.length >= p.total && !p.rows.some((r) => pressed.has(r.id))) ? 'applied' : undefined;
+  return unread.some((p) => whole(p) && !p.rows.some((r) => pressed.has(r.id))) ? 'applied' : undefined;
 }
 
 /** What a Mark all read answer shows: BUSY (the earlier press is still out) changes nothing, READ_BACK_FIRST

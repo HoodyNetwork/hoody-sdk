@@ -33,7 +33,7 @@ async function open(page: Page, theme: 'light' | 'dark') {
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`server cards (${theme})`, () => {
-    test(`@d33 at 1440 each card fills the panel on a 300 px dashed rail, AI use three-up (${theme})`, async ({ page }) => {
+    test(`at 1440 each card fills the panel on a 300 px dashed rail, AI use three-up (${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 1000 });
       const { servers, cards } = await open(page, theme);
       const body = await box(servers.locator('tbody'));
@@ -132,7 +132,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.screenshot({ path: test.info().outputPath(`d33-servers-1440-${theme}.png`), fullPage: true });
     });
 
-    test(`@d33 below the rail's width the stacked cards keep their own track: two a row (${theme})`, async ({ page }) => {
+    test(`below the rail's width the stacked cards keep their own track: two a row (${theme})`, async ({ page }) => {
       // "Narrow container: falls back to the stacked card": below a 940 px table (the rail's 900 px of cards) the
       // stacked cards' auto-fill track is the base one, which fits two from 616 px.
       let checked = false;
@@ -153,7 +153,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(checked, 'some viewport gives a table between 680 and 940 px').toBe(true);
     });
 
-    test(`@d33 at 390 the card is stacked: no rail, one lane a line (${theme})`, async ({ page }) => {
+    test(`at 390 the card is stacked: no rail, one lane a line (${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       const { cards } = await open(page, theme);
       for (const c of await cards.all()) {

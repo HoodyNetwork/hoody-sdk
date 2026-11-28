@@ -33,6 +33,7 @@ import { SectionMenuItem, SectionMenuList } from './SectionMenu';
 import { type PageViews, ViewStrip } from './views';
 import type { WizardStep } from './wizardStep';
 import s from './Layouts.module.css';
+import { clearHere, HERE_MS as HERE_PULSE_MS, markHere } from './hereMark';
 import './here.css';
 
 // ── Panel: a titled level-1 card (only where the content is a distinct object) ────────
@@ -340,31 +341,12 @@ export interface SettingsPageProps<K extends string = string> {
   className?: string;
 }
 
-/** How long a section says "here": the length of --dur-4, which reduced motion zeroes. */
-export const HERE_MS = 1200;
-/** The one section marked "here" now: a later jump (marked or not) ends it first. */
-let here: { el: HTMLElement; timer: number } | null = null;
+/** How long a section says "here": the length of --dur-4, which reduced motion zeroes (one mark for sections and FAQ
+ *  questions: hereMark.ts). */
+export const HERE_MS = HERE_PULSE_MS;
 
 /** Ends the "here" mark, or only one inside `within` (a page that unmounts its sections). */
-export function clearSectionHere(within?: Element | null): void {
-  if (!here || (within !== undefined && !within?.contains(here.el))) return;
-  // A test file's environment may be gone by the time a stray mark is cleared: there is then no timer left to stop.
-  if (typeof window !== 'undefined') window.clearTimeout(here.timer);
-  here.el.removeAttribute('data-hub-here');
-  here = null;
-}
-
-/** Marks a section "here" for HERE_MS (data-hub-here, styled in here.css); a new mark restarts it. */
-function markHere(el: HTMLElement): void {
-  clearSectionHere();
-  // Off for one style pass (cleared above) so the fade starts over.
-  void el.offsetWidth;
-  el.setAttribute('data-hub-here', '');
-  const timer = window.setTimeout(() => {
-    if (here?.el === el) clearSectionHere();
-  }, HERE_MS);
-  here = { el, timer };
-}
+export const clearSectionHere = (within?: Element | null): void => clearHere(within);
 
 /** The section a smooth jump is scrolling to, and until when (a smooth scroll ends well within it). */
 let gliding: { el: HTMLElement; until: number } | null = null;
@@ -491,7 +473,10 @@ export function SettingsPage<K extends string = string>({ header, views, notice,
     () => (faq ? [...sections, { id: FAQ_SECTION, title: t('faq.title') }] : sections),
     [sections, faq, t],
   );
-  const active = spy ?? (entries.some((x) => x.id === current) ? current : entries[0]?.id);
+  // The current item is always one of the entries: a link or spy naming no section (an unknown ?section=, one not drawn
+  // yet) leaves the first one current, so the rail keeps exactly one Tab stop.
+  const isEntry = (id: string | undefined): id is string => id !== undefined && entries.some((x) => x.id === id);
+  const active = isEntry(spy) ? spy : isEntry(current) ? current : entries[0]?.id;
   // The phone strip fades the side that has more and keeps the current item in view.
   const strip = useStripEdges<HTMLDivElement>(active, '[aria-current]');
   const nav = useRef<HTMLElement>(null);
@@ -680,6 +665,12 @@ export interface DashboardPageProps {
    * (and Tab) order, for a page whose order the person chooses; the row fill below still closes each row's gap.
    */
   flow?: 'dense' | 'ordered';
+  /**
+   * The page's column is at most --content-max-centered (1440 px) wide inside the page padding and centred in the
+   * content area (on an ultrawide screen the space is shared on both sides); narrower screens are unchanged. Without
+   * it the column caps at --content-max and stays at the start edge. The terminal draws its own measure.
+   */
+  centered?: boolean;
 }
 
 /** The last row fills: the last widget of every incomplete row widens to the
@@ -730,11 +721,11 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
   }, [ref]);
 }
 
-export function DashboardPage({ header, notice, children, faq, className, flow = 'dense' }: DashboardPageProps) {
+export function DashboardPage({ header, notice, children, faq, className, flow = 'dense', centered = false }: DashboardPageProps) {
   const grid = useRef<HTMLDivElement>(null);
   useFillRows(grid);
   return (
-    <div className={cx(s.page, s.capped, className)}>
+    <div className={cx(s.page, s.capped, centered && s.centered, className)}>
       <PageHeader size="lg" {...header} />
       {notice && <div className={s.noticeStack}>{notice}</div>}
       <div className={cx(s.dashGrid, flow === 'ordered' && s.dashOrdered)} data-flow={flow} ref={grid}>
@@ -755,11 +746,14 @@ export interface WidgetProps extends PanelProps {
   menu?: readonly MenuEntry[];
   /** The body is as high as its content (a one-line card), without the usual minimum height. */
   fit?: boolean;
+  /** The body is as high as its content however much that is: no cap, so nothing scrolls inside the card. For the one
+   * card a page is about (a setup panel), never for a card in a row of cards. */
+  tall?: boolean;
   /** Cards that end level beside each other: the same head and body height, the body ending level with no line of its own. 'rows' scrolls whole rows (--card-level-row) and snaps to them; 'fill' gives its content the body. On a phone the body takes its content's height. */
   level?: 'rows' | 'fill';
 }
 
-export function Widget({ size = 'm', className, viewAll, menu, actions, title, description, flush, tone, notice, fit, level, children }: WidgetProps) {
+export function Widget({ size = 'm', className, viewAll, menu, actions, title, description, flush, tone, notice, fit, tall, level, children }: WidgetProps) {
   const t = useStrings(kitStrings);
   const cut = useCardCut();
   const hasHead = title !== undefined || actions !== undefined || viewAll !== undefined || (menu !== undefined && menu.length > 0);
@@ -789,7 +783,7 @@ export function Widget({ size = 'm', className, viewAll, menu, actions, title, d
           {viewAll?.end && link}
         </header>
       )}
-      <div className={cx(s.panelBody, s.widgetBody, flush && s.flush, fit && s.widgetFit, level === 'rows' && s.levelRows, level === 'fill' && s.levelFill)}>{children}</div>
+      <div className={cx(s.panelBody, s.widgetBody, flush && s.flush, fit && s.widgetFit, tall && s.widgetTall, level === 'rows' && s.levelRows, level === 'fill' && s.levelFill)}>{children}</div>
       {notice && <div className={cx(s.panelNotice, flush && s.panelNoticeFlush)}>{notice}</div>}
       </CardScope>
     </section>

@@ -28,8 +28,9 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     await until(() => focused() === 'Name');
     expect(focused()).toBe('Name');
     // The drawer's Back sits before Name in its head: Shift-Tab reaches it inside the drawer (a modal layer).
-    for (let i = 0; i < 12 && focused() !== 'New schedule'; i++) await s.keys.press('tab', { shift: true });
-    expect(focused()).toBe('New schedule');
+    // Its name says where it leads ("Back to New schedule"; drawn "‹ Back to New schedule").
+    for (let i = 0; i < 12 && focused() !== 'Back to New schedule'; i++) await s.keys.press('tab', { shift: true });
+    expect(focused()).toBe('Back to New schedule');
     await s.keys.press('return');
     await s.settle();
     await until((f) => f.includes('What should run?'));

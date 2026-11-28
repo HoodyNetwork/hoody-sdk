@@ -7,7 +7,7 @@
 // A visit to the tab is one "opening": the part mounts with the tab (a tab that is not shown is not mounted) and once
 // per computer (the tab keys it by the computer), and only answers that arrived since then count.
 //
-// Saving (C9): the whole document is PUT with If-Match, the version this opening read, so it applies at
+// Saving: the whole document is PUT with If-Match, the version this opening read, so it applies at
 // most once. 412 means the rules changed elsewhere since: nothing changed here, and the part reads them again.
 // A lost answer is held by core (lock 'computer.access'): Check again runs the write's read-back and frees it only on
 // a fresh proof (access.logic.ts writeVerdict); it never sends again. Every save asks first, saying what it means
@@ -31,13 +31,13 @@
 // rules again (any failure: no confirm; a project document that changed since shown: shown again, a second press
 // needed), asks, then DELETEs the computer's document with If-Match. Only a fresh read of the state as 'missing' says
 // it follows the project alone; a lost answer is held like a save (clearVerdict, order-free).
-import { capture, computerState, hostEnv, pickComputer, useCan, useCore } from '@core';
+import { capture, computerState, hostEnv, onAuthPurge, pickComputer, useCan, useCore } from '@core';
 import { type ActionSpec, type AgentReadPart, AnatomySection, askStartRoom, type AskAgent, AskAgentDrawer, resetAskAgentForTests, type AskStartOutcome, Band, Button, ConfirmDialog, ErrorState, Facts, FormFooter, IpAllowlistField, IpInfo, Link, RadioGroup, readIpFrom, type SectionState, Skeleton, startAgentConversation, useAskAgent, useAskDock, useStrings, Verdict, Why, withAskAgent, Drawer, useGo, type IpDetails } from '@kit';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { EXPLAIN_ALL_MAX, refreshAccess, useAccessMany, useAccessOwn, useComputers, useAccessRules, useAccessScope, useClearAccess, useMyIp, useProjectRules, useProjects, useSetAccess } from '../data';
 import { pageFaq } from '../faq';
 import { links } from '../links';
-import { access as accessOf, bucket, handleOf, maskUrl, PROGRAMS, type ProgramLink, SLUG } from '../logic';
+import { access as accessOf, ACCESS_PROGRAMS, type AccessProgram, bucket, handleOf, maskUrl, SLUG } from '../logic';
 import pageStrings from '../strings.en.json';
 import type { Computer, Project } from '../types';
 import { type AccessMode, type AccessRules, type AdvancedWhy, type AccessWrite, type AgentQuestion, askNote, bodyFor, CHANGE_MAX, changeProblem, changeStart, type ClearWrite, clearHeldLine, coversIp, heldRanges, IPS_MAX, ipsText, parseIps, readsAs, sameRanges, shownRange, V4, type OwnState, EXPLAIN_ALL_QUESTION, EXPLAIN_QUESTION, explainAllStart, explainProjectStart, explainStart, maskSeenIds, realmSnapshotParts, snapshotParts, type RealmItem, type Grant, modeOf, type ProjectSnapshotComputer, projectRulesOf, type ProjectRules, summaryOf, type Want } from './access.logic';
@@ -714,9 +714,37 @@ const asks = new Map<string, AskState>();
 // Change requests that may have reached the Agent, by computer (useChangeWatch below).
 const watches = new Map<string, { from: number; until: number }>();
 const askWatchers = new Set<() => void>();
+// Session-owned: the account's end (core's auth purge) forgets every start and every watch, and a start still out
+// then (its epoch) writes nothing back, so the next session inherits neither.
+let askEpoch = 0;
+let askPurgeHooked = false;
+function hookAskPurge(): void {
+  if (askPurgeHooked) return;
+  askPurgeHooked = true;
+  try {
+    onAuthPurge(() => {
+      askEpoch++;
+      asks.clear();
+      watches.clear();
+      for (const w of askWatchers) w();
+    });
+  } catch {
+    /* a unit test's partial @core mock has no purge; the app's core always does */
+  }
+}
 function setAsk(key: string, v: AskState) {
+  hookAskPurge();
   asks.set(key, v);
   for (const w of askWatchers) w();
+}
+/** A writer of one start's record, bound to the session it began in: after the account's end it writes nothing. */
+function askWriter(): (key: string, v: AskState) => boolean {
+  const epoch = askEpoch;
+  return (key, v) => {
+    if (epoch !== askEpoch) return false;
+    setAsk(key, v);
+    return true;
+  };
 }
 const watchAsks = (w: () => void) => {
   askWatchers.add(w);
@@ -729,9 +757,16 @@ export function resetAccessAsks(): void {
   resetAskAgentForTests();
   for (const w of askWatchers) w();
 }
+/** Tests only: the session-owned records as a start, its late answer and a change request write them. */
+export const accessAskTesting = {
+  start: (key: string) => { setAsk(key, { busy: true, outcome: null }); return askWriter(); },
+  ask: (key: string): AskState | undefined => asks.get(key),
+  watch: (id: string, until: number) => setWatch(id, { from: 1, until }),
+  watched: (id: string) => watches.get(id),
+};
 
 
-/** One Agent start per question through the kit's startAgentConversation (a NEW conversation), with its C9 line. A start that may
+/** One Agent start per question through the kit's startAgentConversation (a NEW conversation), with its unknown-outcome line. A start that may
  *  have reached the Agent says so, never "not sent"; pressing again then opens the Agent panel instead of asking twice. */
 function useAskStart(key: string, source: string) {
   const dock = useAskDock();
@@ -751,13 +786,14 @@ function useAskStart(key: string, source: string) {
   const start = (q: AgentQuestion, o: { computer?: Computer; onOut?: () => void } = {}) => {
     if (!ready()) return;
     setAsk(key, { busy: true, outcome: null });
+    const write = askWriter();
     // 'unknown' may later become 'sent' (the kit tells each change); it is never sent again either way.
     startAgentConversation({
       ...q,
       ...(o.computer ? { computer: o.computer } : {}),
       source,
       onStart: (out) => {
-        setAsk(key, { busy: out === 'unknown', outcome: out === 'sent' ? null : out });
+        if (!write(key, { busy: out === 'unknown', outcome: out === 'sent' ? null : out })) return;
         if (out !== 'notSent') o.onOut?.();
       },
     });
@@ -795,7 +831,7 @@ export function useExplainProject(project: Project | null, rules: AccessRules | 
   return {
     // Offered once the project's rules are read: the Agent is started with them, never with a guess.
     ...(project && rules ? { action: { id: 'explain', label: t('pp.ov.explain'), icon: 'sparkle', onPress: () => { const names = { title: ta('acc.agent.projectTitle', { name: maskSeenIds(project.name) }), contextLabel: ta('acc.agent.projectContext', { count: computers.length }) }; ask.start({ ...explainProjectStart(project.name, rules, computers, askStartRoom(names)), ...names }); } } } : {}),
-    // How the Agent start went (C9), only once there is something to say.
+    // How the Agent start went, only once there is something to say.
     notice: note ? <Band tone={note === 'unknown' ? 'warn' : 'neutral'} size="table" /* noDetails: how a start went, not a rejection */>{ta(`acc.explain.${note}`)}</Band> : null,
   };
 }
@@ -807,6 +843,7 @@ export function useExplainProject(project: Project | null, rules: AccessRules | 
 const WATCH_EVERY_MS = 4000;
 const WATCH_FOR_MS = 15 * 60_000;
 function setWatch(id: string, v: { from: number; until: number }) {
+  hookAskPurge();
   watches.set(id, v);
   for (const w of askWatchers) w();
 }
@@ -1147,7 +1184,7 @@ export function RulesSummaryText({ rules, project, subject = 'computer' }: { rul
 }
 
 // A program's slug in a rule ("display") as the program's word ("Desktop"); any other name as written.
-const LINK_OF: Partial<Record<string, ProgramLink>> = Object.fromEntries(PROGRAMS.map((p) => [SLUG[p], p]));
+const LINK_OF: Partial<Record<string, AccessProgram>> = Object.fromEntries(ACCESS_PROGRAMS.map((p) => [SLUG[p], p]));
 
 /** A document's groups, what each may open and what happens to everyone else (no credential: AccessRules keeps none). */
 export function RulesFacts({ rules, label }: { rules: AccessRules; label?: string }) {

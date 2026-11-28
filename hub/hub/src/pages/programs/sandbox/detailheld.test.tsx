@@ -16,7 +16,7 @@ import page from '../page';
 import { Detail } from '../parts/Detail';
 import { SANDBOX_LOCK } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
-import { putNote, resetSandboxNotesForTests } from './notes';
+import { noteSession, putNote, resetSandboxNotesForTests } from './notes';
 import strings from './strings.en.json';
 import type * as Nav from '@kit/nav';
 
@@ -126,10 +126,10 @@ describe("the inspector's Start, Stop and Restart wait for a held sandbox save o
   it("an unclear save in this tab holds them; another program's does not", async () => {
     detail({ status: {}, sent: [] });
     await screen.findByRole('button', { name: t('sb.add') });
-    putNote(at('prog:8'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(at('prog:8'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await new Promise((r) => setTimeout(r, 20));
     expectOn();
-    putNote(at('prog:7'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(at('prog:7'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await waitFor(() => expectOff());
   });
 
@@ -139,7 +139,7 @@ describe("the inspector's Start, Stop and Restart wait for a held sandbox save o
     const port = () => within(ports()).getAllByRole('button', { name: /^(Start|Restart|Stop) port \d+ of api$/ });
     await waitFor(() => expect(port().length).toBeGreaterThan(0));
     expect(port().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
-    putNote(at('prog:2'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(at('prog:2'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     // The kit's inline row action is soft-disabled with its reason (aria-disabled, described by the reason), not native
     // disabled: it stays focusable so the reason can be read.
     await waitFor(() => {
@@ -176,7 +176,7 @@ describe("the inspector's Start, Stop and Restart wait for a held sandbox save o
     await userEvent.type(field(), '8002');
     expect(boot()).toBeEnabled();
     expect(go()).toBeEnabled();
-    putNote(at('prog:7'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(at('prog:7'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await waitFor(() => expect(boot()).toBeDisabled());
     expect(boot()).toHaveAccessibleDescription(t('sb.actionsWait'));
     expect(go()).toBeDisabled();
@@ -215,7 +215,7 @@ describe('the reason is written once per place, and every waiting control is des
     detail({ status: {}, sent: [] }, rowOf({ can: { ...can, boot: true } }));
     const boot = () => screen.getByRole('switch', { name: 'Start with the computer' });
     await screen.findByRole('button', { name: t('sb.add') });
-    putNote(at('prog:7'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(at('prog:7'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await waitFor(() => expect(boot()).toBeDisabled());
     expect(screen.getAllByText(t('sb.actionsWait'))).toHaveLength(1);
     expect(boot()).toHaveAccessibleDescription(t('sb.actionsWait'));
@@ -228,7 +228,7 @@ describe('the reason is written once per place, and every waiting control is des
     const ports = () => screen.getByRole('table', { name: 'Ports of api' });
     const portButtons = () => within(ports()).getAllByRole('button', { name: /^(Start|Restart) port \d+ of api$/ });
     await waitFor(() => expect(portButtons().length).toBeGreaterThan(0));
-    putNote(at('prog:2'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(at('prog:2'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await waitFor(() => expect(header()).toBeDisabled());
     // The header's line + the Ports section's line.
     // The kit ReasonButton's screen-reader description of the soft-disabled Start a port is not a visible line.

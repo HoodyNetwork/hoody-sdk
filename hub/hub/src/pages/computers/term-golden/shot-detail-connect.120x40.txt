@@ -14,22 +14,21 @@ On atlas ▾             │
  Logs                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Tunnels               │  │ Program links                                                                            │█
  Notes                 │  │ Each program has its own address. Copy it or open it.                                    │█
- AI                    │  │ Agent  https://••••                     ⧉ copy  [QR]  [Open Agent]  [Put Agent on Board] │█
- VMs                   │  │ Terminal  https://••••            ⧉ copy  [QR]  [Open Terminal]  [Put Terminal on Board] │█
-                       │  │ Desktop  https://••••               ⧉ copy  [QR]  [Open Desktop]  [Put Desktop on Board] │█
-Account                │  │ Files  https://••••                                                                      │█
- Plans & Billing       │  │ ⧉ copy  [QR]  [Mount on your device]  [Open Files]  [Put Files on Board]                 │█
- Referrals             │  │ Browser  https://••••               ⧉ copy  [QR]  [Open Browser]  [Put Browser on Board] │█
- Keys and tokens       │  │ Code  https://••••                        ⧉ copy  [QR]  [Open Code]  [Put Code on Board] │█
- API                   │  │ Notes  https://••••                     ⧉ copy  [QR]  [Open Notes]  [Put Notes on Board] │█
- Notifications      26 │  │ SQLite  https://••••                  ⧉ copy  [QR]  [Open SQLite]  [Put SQLite on Board] │█
- Account               │  │ Pipe  https://••••                                             ⧉ copy  [QR]  [Open Pipe] │█
-                       │  │ Cron  https://••••                                             ⧉ copy  [QR]  [Open Cron] │█
- + Rent servers        │  │ Notifications  https://••••                           ⧉ copy  [QR]  [Open Notifications] │█
- Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Support               │                                                                                              █
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Use from code                                                                            │
+ AI                    │  │ Terminal  https://••••            ⧉ copy  [QR]  [Open Terminal]  [Put Terminal on Board] │█
+ VMs                   │  │ Desktop  https://••••               ⧉ copy  [QR]  [Open Desktop]  [Put Desktop on Board] │█
+                       │  │ Files  https://••••                                                                      │█
+Account                │  │ ⧉ copy  [QR]  [Mount on your device]  [Open Files]  [Put Files on Board]                 │█
+ Plans & Billing       │  │ Browser  https://••••               ⧉ copy  [QR]  [Open Browser]  [Put Browser on Board] │█
+ Referrals             │  │ Code  https://••••                        ⧉ copy  [QR]  [Open Code]  [Put Code on Board] │█
+ Keys and tokens       │  │ Notes  https://••••                     ⧉ copy  [QR]  [Open Notes]  [Put Notes on Board] │█
+ API                   │  │ SQLite  https://••••                  ⧉ copy  [QR]  [Open SQLite]  [Put SQLite on Board] │█
+ Notifications      26 │  │ Pipe  https://••••                                             ⧉ copy  [QR]  [Open Pipe] │█
+ Account               │  │ Cron  https://••••                                             ⧉ copy  [QR]  [Open Cron] │█
+                       │  │ Notifications  https://••••                           ⧉ copy  [QR]  [Open Notifications] │█
+ + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Guide                 │                                                                                              █
+ Support               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+                       │  │ Use from code                                                                            │▀
                        │  │ These programs have no page to open: your scripts and apps call their addresses. Copy an │
                        │  │ address or show it as a QR code.                                                         │
                        │  │ Exec  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid                ⧉ copy  [QR] │
@@ -37,4 +36,5 @@ Account                │  │ Files  https://••••                     
                        │  │ Watch  https://6a00…0001-c0a7…00a1-watch-1.n12.fixture.invalid              ⧉ copy  [QR] │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

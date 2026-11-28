@@ -2,7 +2,7 @@
  Home                  │  Notes                                                     ▸ Use with your agent   + New note
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer shares the same notes.
  Files                 │
- Bots                  │  i Showing 8 of 9 computers. Open the others from Computers.
+ Bots                  │  i Showing the first 8 computers. Open the others from Computers.
  Board                 │
  Demo                  │  / Search                   Computer ▾                       10 notes  ↻ Refresh  View options
  Vault                 │

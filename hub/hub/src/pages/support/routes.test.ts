@@ -1,6 +1,6 @@
 // Vitest: member routes only. The Support page declares exactly the six member
-// operations of the API's support routes, every one under /support/ and on the account's own base host, none a /staff or
-// /admin route; create and reply carry the attempt's client_key, close sends no body, and each route declares exactly
+// operations of the API's support routes, every one under /support/ and on the account's own base host and
+// nowhere else; create and reply carry the attempt's client_key, close sends no body, and each route declares exactly
 // the codes its schema publishes (the table below is written out here so a route edit cannot move both).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,7 +46,7 @@ describe('the Support page calls member routes only', () => {
     expect(routes.close.method).toBe('POST');
   });
 
-  it('no file of the page names a staff or admin support path', () => {
+  it('no file of the page names a support path outside /support/', () => {
     const dir = __dirname;
     const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
     const hits = files(dir)

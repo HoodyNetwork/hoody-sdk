@@ -96,6 +96,7 @@
   "close.title": "Close this ticket?",
   "close.body": "Support stops waiting on it. You can open it again by replying within 30 days.",
   "close.confirm": "Close ticket",
+  "close.notClosed": "The ticket was not closed.",
   "close.unknown": "It may have closed; we couldn't confirm it.",
   "close.checkLine": "Check again only reads the ticket.",
   "close.stillOpen": "Still open when checked at {{time}}: the close may still land, or a reply opened it again.",

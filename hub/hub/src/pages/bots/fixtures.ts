@@ -2,7 +2,7 @@
 // The list states (many, empty, none running, partial, error, pending) and the Bot states
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
-import { answers, lifecycleFixtures, providers, reply, worldColours, type FixtureRequest, type FixtureRule, type agent } from '@core';
+import { answers, lifecycleFixtures, providers, reply, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
 import { defineFixtures } from '@app/fixtures';
 import type {
   AudioModel,
@@ -64,12 +64,12 @@ const models: ModelRow[] = [
  * What the model picker reads from the computer's agent for readiness: the providers with their status, the models, the ready
  * models (?ready=true) and the version. Without them the picker reads readiness as failed and offers only Try again.
  */
-const providerRulesFor = (list: readonly ModelRow[], delayMs?: number): FixtureRule[] => {
+const providerRulesFor = (list: readonly ModelRow[], delayMs?: number, methods = false): FixtureRule[] => {
   const ids = [...new Set(list.map((m) => m.provider))];
   const provs = ids.map((id) => {
     const rows = list.filter((m) => m.provider === id);
     const state = rows.some((m) => m.ready === 'ready') ? 'ready' : rows.some((m) => m.ready === 'needs_key') ? 'needs_key' : 'unknown';
-    return { id, prefix: `${id}/`, display_name: rows[0]?.providerLabel ?? id, status: { state, via: id === 'hoody-ai' ? 'included' : 'stored_key' } };
+    return { id, prefix: `${id}/`, display_name: rows[0]?.providerLabel ?? id, status: { state, via: id === 'hoody-ai' ? 'included' : 'stored_key', ...(methods ? { methods: id === 'hoody-ai' ? [] : ['api_key'] } : {}) } };
   });
   // An ensemble is ready through its members, so the fixture ensembles name the ready models of their computer.
   const members = list.filter((m) => m.source === 'provider' && m.ready === 'ready').map((m) => m.spec);
@@ -82,6 +82,17 @@ const providerRulesFor = (list: readonly ModelRow[], delayMs?: number): FixtureR
   ];
 };
 const providerRules = providerRulesFor(models);
+
+/** A computer whose agent lists Claude Code and an Anthropic that needs a key: the chooser's Anthropic setup offers the
+ *  Claude plan beside the API key (the agent names each provider's methods, as a current agent does). */
+const planModels: ModelRow[] = [
+  ...models,
+  { spec: 'anthropic/claude-sonnet', label: 'Claude Sonnet', provider: 'anthropic', providerLabel: 'Anthropic', source: 'provider', ready: 'needs_key', computerDefault: false },
+];
+const claudePlanRules: FixtureRule[] = [
+  ...providerRulesFor(planModels, undefined, true),
+  reply(agent.agentRoutes.acp, answers.ok({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: 'logged_out', enabled: false, startable: false, login_verified: false }] } })),
+];
 
 /** A computer listing thousands of models, few of them ready (the model list opens short). */
 const manyModels: ModelRow[] = [
@@ -358,7 +369,8 @@ const offer: LinkOffer = { door: 'ready', suggestedLabel: 'quiet-amber-heron-bot
 
 const minted: MintResult = {
   key: keyOf('knew00112233', 'new key'),
-  secret: 'hk_live_EXAMPLE_NOT_A_REAL_KEY',
+  // The shape the API mints and the chat page takes (hbk_ and 43 letters or digits), so its Save as HTML is offered; not a real key.
+  secret: 'hbk_EXAMPLEnotArealKey0000000000000000000000000',
   curl: 'curl https://chief-shop-bot.hoody.bot/v1/models -H "Authorization: Bearer $HOODY_BOT_KEY"',
 };
 
@@ -676,6 +688,7 @@ export default defineFixtures({
     // The suggestion carries no zone: it is read from the address of a link that exists, or unknown before the first link.
     noModels: { ...base, rules: providerRulesFor([]), models: { data: [] as ModelRow[] } },
     manyModels: { ...base, rules: providerRulesFor(manyModels), models: { data: manyModels } },
+    claudePlan: { ...base, rules: claudePlanRules, models: { data: planModels } },
     // The computer's agent is slow to answer: the chooser waits, then shows the real list.
     modelsSlow: { ...base, rules: providerRulesFor(models, 20000) },
     modelsSoon: { ...base, rules: providerRulesFor(models, 3000) },
@@ -749,6 +762,8 @@ export default defineFixtures({
     newBotNoLink: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, link: null, secret: null } } },
     newBotKeyLost: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, state: 'keylost' as const, secret: null } } },
     channelChangeFailed: { ...base, channelChange: { outcome: 'failed' as const, code: 'channel_failed' } },
+    // A key change the agent refuses (a key's Pause, Resume or Revoke).
+    keyChangeFailed: { ...base, keyChange: { outcome: 'failed' as const, code: 'key_failed' } },
     noFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: [] } }, delegatesClosedCount: { data: { [first.key]: 0 } } },
     // The open list holds only open tasks (it may be cut); the count and the pages of finished ones come from their own reads.
     manyFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: manyClosed.slice(15, 25) } }, delegatesClosedCount: { data: { [first.key]: 25 } } },

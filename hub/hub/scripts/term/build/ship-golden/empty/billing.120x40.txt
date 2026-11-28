@@ -13,29 +13,29 @@ On this computer       │  Each plan is a server of your own. Its computers sha
  Logs                  │  │ Free                                      │                                               █
  Tunnels               │  │ $0 / month                                │                                               █
  Notes                 │  │ Hardware                  Shared hardware │                                               █
- AI                    │  │ AI                      Free AI allowance │
- VMs                   │  │ Locations                                 │
-                       │  │ No choice of location                     │
-Account                │  │ Next: Bare metal, a whole machine of your │
-▌Plans & Billing       │  │ own, below.                               │
- Referrals             │  │ Free server details                       │
- Keys and tokens       │  └───────────────────────────────────────────┘
- API                   │
- Notifications         │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Account               │  ┃ Bare metal                                                                               ┃
-                       │  ┃ A whole machine for you alone                                                            ┃
- + Rent servers        │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
- Guide                 │  ┃                                                                                          ┃
- Support               │  ┃  Browse machines →                                                                       ┃
+ AI                    │  │ Free AI                           Free 1× │
+ VMs                   │  │                                   █       │
+                       │  │ Locations                                 │
+Account                │  │ No choice of location                     │
+▌Plans & Billing       │  │ Next: Bare metal, a whole machine of your │
+ Referrals             │  │ own, below.                               │
+ Keys and tokens       │  │ Free server details                       │
+ API                   │  └───────────────────────────────────────────┘
+ Notifications         │
+ Account               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                       │  ┃ Bare metal                                                                               ┃
+ + Rent servers        │  ┃ A whole machine for you alone                                                            ┃
+ Guide                 │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
+ Support               │  ┃                                                                                          ┃
+                       │  ┃  Browse machines →                                                                       ┃
                        │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                        │
                        │
                        │  Compare plans
                        │
-                       │    What you get                   Free                     Bare metal
-                       │  › Price                          $0 a month               Not listed
-                       │    Hardware                       Shared                   Dedicated
-                       │    Locations                      No choice of location    Pick a listing and its location
-                       │    AI                             Free AI allowance        Bare-metal AI allowance
+                       │    What you get                                     Bare metal
+                       │  › Price                                            −
+                       │    Hardware                                         Dedicated
+                       │    Locations                                        Pick a listing and its location
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit
 

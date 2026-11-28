@@ -313,7 +313,7 @@ describe('hold to talk', () => {
   it('a click with no physical down is one tap (switch access, VoiceOver without precursors, a program)', () => {
     const p = props();
     render(<TalkBar {...p} />);
-    // A program or switch click as the engines send it (ev/probe-click): a PointerEvent with pointerId -1, detail 0.
+    // A program or switch click as the engines send it: a PointerEvent with pointerId -1, detail 0.
     fireEvent(hold(), clickOf({ pointerId: -1, detail: 0 }));
     expect(calls(p)).toEqual([1, 1]);
     hold().click();

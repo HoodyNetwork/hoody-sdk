@@ -89,3 +89,8 @@
 .sideTabsPanel {
   padding: var(--plate-pad-top) var(--sp-4) var(--plate-pad-bottom);
 }
+
+.worldArtDemo {
+  inline-size: 320px;
+  block-size: 140px;
+}

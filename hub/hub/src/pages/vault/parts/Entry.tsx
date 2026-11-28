@@ -42,7 +42,7 @@ import { useEffect, useRef, useState } from 'react';
 import { decrypt, VaultCryptoError } from '../crypto';
 import { pageFaq } from '../faq';
 import { deleteEntry, readValue, type Change, type Problem, type VaultHold } from '../data';
-import { ALIAS_KEY, isHoodyKey, looksEncrypted, metadataValueText, userMetadata, type Partition, type VaultRow } from '../logic';
+import { ALIAS_KEY, isHoodyKey, looksEncrypted, metadataValueText, userMetadata, type Partition, type SeenEncrypted, type VaultRow } from '../logic';
 import strings from '../strings.en.json';
 import { Holds } from './Holds';
 import { changeText, problemText, rateUntil, useCountdown } from './words';
@@ -54,11 +54,12 @@ export interface EntryProps {
   row: VaultRow;
   partition: Partition;
   partitionName: string;
-  seen: ReadonlySet<string>;
+  seen: SeenEncrypted;
   /** Held changes about this entry (shown here, not above the list). */
   holds: readonly VaultHold[];
   nameOf: (partition: string) => string;
-  onSeenEncrypted: (key: string) => void;
+  /** A value was read: the entry, the read answer's own version and whether the value is an envelope. */
+  onValueRead: (key: string, version: string, encrypted: boolean) => void;
   onReplace: () => void;
   /** Replace value, opened with "Encrypt with a password" already ticked (nothing is sent by opening it). */
   onEncrypt: () => void;
@@ -69,7 +70,7 @@ export interface EntryProps {
 const META_SHOWN = 500;
 const cut = (s: string | null, deep: string): string => (s === null ? deep : s.length > META_SHOWN ? `${s.slice(0, META_SHOWN)}…` : s);
 
-export function Entry({ row, partition, partitionName, seen, holds, nameOf, onSeenEncrypted, onReplace, onEncrypt, onDeleted }: EntryProps) {
+export function Entry({ row, partition, partitionName, seen, holds, nameOf, onValueRead, onReplace, onEncrypt, onDeleted }: EntryProps) {
   const t = useStrings(strings);
   const hoody = isHoodyKey(row.key);
   const encrypted = looksEncrypted(row, seen);
@@ -155,7 +156,7 @@ export function Entry({ row, partition, partitionName, seen, holds, nameOf, onSe
           </AnatomySection>
         )}
         <AnatomySection id="vault-entry-value" title={t('value.title')} state={{ kind: 'ready' }}>
-          <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onSeenEncrypted={onSeenEncrypted} />
+          <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
         </AnatomySection>
       </Stack>
       <DeleteConfirms row={row} partitionName={partitionName} del={del} />
@@ -167,7 +168,7 @@ export function Entry({ row, partition, partitionName, seen, holds, nameOf, onSe
  *  password row offers "Open and copy" (the plaintext then goes only to the clipboard). */
 type Shown = { env: HeldSecret; encrypted: boolean; ctx: Ctx; plain: HeldSecret | null; copy: boolean };
 
-function ValuePanel({ partition, entryKey, onSeenEncrypted }: { partition: Partition; entryKey: string; onSeenEncrypted: (key: string) => void }) {
+function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition; entryKey: string; onValueRead: (key: string, version: string, encrypted: boolean) => void }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const [reading, setReading] = useState(false);
@@ -262,8 +263,9 @@ function ValuePanel({ partition, entryKey, onSeenEncrypted }: { partition: Parti
         return null;
       }
       keep(r.held);
+      // The observation follows this read's own answer (its version), never the list row's.
+      onValueRead(entryKey, r.version, r.encrypted);
       if (r.encrypted) {
-        onSeenEncrypted(entryKey);
         r.held.onDrop(() => {
           fence.current();
           // The fence moved the generation, so the attempt it cut never clears its own busy state: clear it here, or

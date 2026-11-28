@@ -147,15 +147,14 @@ export interface LoopsApi {
  *  is set, and every item is an object with a unique non-empty id, this chat's session_id and a string state. A
  *  malformed row makes the whole listing unreadable: dropping it would read a listed loop as gone. */
 export function parseLoops(body: unknown, sid: string): Rec[] | null {
-  const b = rec(body);
-  const meta = rec(b?.meta);
-  if (!b || !Array.isArray(b.items) || !meta || meta.total !== b.items.length || 'page' in meta || 'limit' in meta) return null;
+  // The envelope through core's one loop-listing reader (agent.loopListOf): whole, which includes its total.
+  const listing = agent.loopListOf(body);
+  if (!listing || !listing.whole) return null;
   const ids = new Set<string>();
   const out: Rec[] = [];
-  for (const x of b.items) {
-    const l = rec(x);
-    const id = str(l?.id);
-    if (!l || !id || ids.has(id) || l.session_id !== sid || typeof l.state !== 'string') return null;
+  for (const l of listing.rows) {
+    const id = str(l.id);
+    if (ids.has(id) || l.session_id !== sid || typeof l.state !== 'string') return null;
     ids.add(id);
     out.push(l);
   }
@@ -209,8 +208,8 @@ export function actionsFor(state: string): Action[] {
 
 // ---- evidence ----
 
-/** Skew allowed between this browser's clock and the agent's. */
-export const SKEW_MS = 120_000;
+/** Skew allowed between this browser's clock and the agent's (core's one value). */
+export const SKEW_MS = agent.CLOCK_SKEW_MS;
 
 /** What a read of the chat's loops proves about one change: 'done' only when the loop reads in the state the change
  *  asked for; a state the loop reaches on its own (expiring, ending, a limit or a breaker also set paused) proves
@@ -294,7 +293,9 @@ export interface Draft {
   every: string;
   unit: Unit;
   maxRuns: string;
-  ends: End;
+  /** null: the loop this draft came from (Replace) has an end time, which no choice here can write again; the person picks
+   *  one before the confirm, so the new loop never silently runs on with none. */
+  ends: End | null;
   fireNow: boolean;
   /** The spending limit in US dollars ('': none). */
   maxCost: string;
@@ -304,7 +305,7 @@ export interface Draft {
 }
 export const EMPTY_DRAFT: Draft = { prompt: '', every: '30', unit: 'min', maxRuns: '50', ends: 'never', fireNow: false, maxCost: '', maxWall: '', wallUnit: 'h' };
 
-export type DraftProblem = 'prompt' | 'every' | 'maxRuns' | 'endsShort' | 'maxCost' | 'maxWall' | 'maxCostBig' | 'maxWallBig';
+export type DraftProblem = 'prompt' | 'every' | 'maxRuns' | 'endsPick' | 'endsShort' | 'maxCost' | 'maxWall' | 'maxCostBig' | 'maxWallBig';
 
 /** Dollars and cents: what a spending limit may be written as. */
 const USD = /^\d{1,15}(?:\.\d{1,2})?$/;
@@ -321,6 +322,7 @@ export function bodyOf(d: Draft): { body: NewLoopBody; intervalMs: number } | { 
   const intervalMs = n * UNIT_MS[d.unit];
   const runs = Number(d.maxRuns.trim());
   if (!d.maxRuns.trim() || !Number.isInteger(runs) || runs < 1) return { problem: 'maxRuns' };
+  if (d.ends === null) return { problem: 'endsPick' };
   const endMs = ENDS[d.ends];
   if (endMs > 0 && !d.fireNow && endMs < intervalMs) return { problem: 'endsShort' };
   const cost = d.maxCost.trim();
@@ -356,8 +358,10 @@ function centsUp(usd: number): string {
   return Number.isSafeInteger(c + 1) && up >= usd ? String(up) : String(usd);
 }
 
-/** A draft from a listed loop (Replace starts from it), its limits kept: the new loop must not lose the old one's caps. */
-export function draftOf(l: { promptFull: string; intervalMs: number; runs: { max: number }; maxCostUsd?: number; maxWallMs?: number }): Draft {
+/** A draft from a listed loop (Replace starts from it), its limits kept: the new loop must not lose the old one's caps. An old
+ *  end time (`expiresAt`) cannot be written again (the choices are lengths from now), so its draft has no end chosen; so
+ *  has one listed with an end time that does not read as a time. Only a loop listed with none starts at "never". */
+export function draftOf(l: { promptFull: string; intervalMs: number; runs: { max: number }; maxCostUsd?: number; maxWallMs?: number; expiresAt?: string }): Draft {
   const ms = l.intervalMs;
   const unit: Unit = ms > 0 && ms % UNIT_MS.d === 0 ? 'd' : ms > 0 && ms % UNIT_MS.h === 0 ? 'h' : 'min';
   const wall = (l.maxWallMs ?? 0) > 0 ? unitOf(l.maxWallMs as number) : null;
@@ -368,6 +372,7 @@ export function draftOf(l: { promptFull: string; intervalMs: number; runs: { max
     unit,
     maxRuns: String(l.runs.max > 0 ? l.runs.max : 50),
     maxCost: (l.maxCostUsd ?? 0) > 0 ? centsUp(l.maxCostUsd as number) : '',
+    ends: (l.expiresAt ?? '') === '' ? 'never' : null,
     ...(wall ? { maxWall: String(wall.n), wallUnit: wall.unit } : {}),
   };
 }

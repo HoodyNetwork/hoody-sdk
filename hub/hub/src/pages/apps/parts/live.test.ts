@@ -1,12 +1,13 @@
-// Vitest: live Apps over a scripted run-open machine. What a result means for the row (C9: unknown is never
+// Vitest: live Apps over a scripted run-open machine. What a result means for the row (unknown is never
 // "didn't start"), what the recent list keeps (handles and names, never a code), and that a Restart starts
 // nothing while the old copy may still run.
 import type { RunHandle, RunOpen, RunResult, Target } from '@core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Item, OpenApp } from '../logic';
-import { closePatch, itemFor, liveCheck, liveForget, liveOpen, liveRestart, openPatch, openRequest, statusPatch, type LiveCtx } from './live';
-import { ops } from './ops';
-import { addRecent, fromHandle, loadRecent, readRecent, recentKey, saveRecent, toHandle } from './recent';
+import { unresolved, type Item, type OpenApp } from '../logic';
+import { closePatch, itemFor, liveCheck, liveForget, liveOpen, liveRestart, liveStop, openPatch, openRequest, relistStored, statusPatch, switchScopeForTests, type LiveCtx } from './live';
+import { admitLaunch, releaseLaunch, resetAdmitForTests, RESERVE_TTL_MS } from './admit';
+import { merge, ops } from './ops';
+import { addRecent, fromHandle, loadRecent, openRoomLeft, readRecent, recentKey, saveRecent, settleRecent, toHandle } from './recent';
 
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
@@ -45,7 +46,19 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   ops.reset();
   saveRecent(readRecent(null));
+  resetAdmitForTests();
 });
+/** Waits until the Open is out (it is admitted first, under the cross-tab lock). */
+async function sentOpen(out: () => boolean) {
+  for (let i = 0; i < 50 && !out(); i++) await tick();
+  expect(out()).toBe(true);
+}
+/** The live reservations of every tab, read without writing one (a room of 0 admits nothing). */
+async function reservedNow(): Promise<readonly string[]> {
+  let seen: readonly string[] = [];
+  await admitLaunch('probe|p', (o) => ((seen = o), 0));
+  return seen;
+}
 
 describe('what a result means for the row', () => {
   it('an Open without a state that may have been sent is unknown (start unconfirmed), never "didn\'t start"', () => {
@@ -106,16 +119,28 @@ describe('live Open, Stop, Check, Restart', () => {
   });
 
   it('an account switch while an Open runs: its answer writes nothing (no row, no recent entry)', async () => {
-    let release: (r: RunResult) => void = () => {};
+    let release: ((r: RunResult) => void) | null = null;
     const m = { open: () => new Promise<RunResult>((r) => (release = r)) } as unknown as RunOpen;
     ops.addLaunch(row('k3'));
     const p = liveOpen({ m, target: TARGET }, 'k3', starter, {});
+    await sentOpen(() => release !== null);
     ops.reset();
-    release(ok({ state: 'starting', handle: HANDLE, access: { name: 'JUPYTER_TOKEN', value: 'gone' } }));
+    release!(ok({ state: 'starting', handle: HANDLE, access: { name: 'JUPYTER_TOKEN', value: 'gone' } }));
     await p;
     expect(ops.get().launches).toHaveLength(0);
     expect(ops.get().patches.size).toBe(0);
     expect(loadRecent().rows).toHaveLength(0);
+  });
+
+  it('an account switch while the Open waits for its place sends nothing', async () => {
+    const { m, calls } = machine({});
+    ops.addLaunch(row('k3b'));
+    const p = liveOpen({ m, target: TARGET }, 'k3b', starter, {});
+    ops.reset();
+    expect(await p).toBeNull();
+    expect(calls).toEqual([]);
+    expect(loadRecent().rows).toHaveLength(0);
+    expect(await reservedNow()).toEqual([]);
   });
 
   it('a Restart whose stop is unconfirmed starts nothing', async () => {
@@ -196,6 +221,254 @@ describe('the recent list', () => {
     expect(readRecent({ v: 1, rows: [good] }).rows).toHaveLength(0);
     expect(toHandle(d.rows[0]!)).toMatchObject({ terminal_id: 15002, opens_in: 'terminal', computer: { project: P, computer_id: C } });
   });
+
+  const hOf = (i: number): RunHandle => ({ ...HANDLE, terminal_id: 15002 + i, display: 15002 + i, command_id: 100 + i, launch_tag: i.toString(16).padStart(16, '0') });
+  const nth = (i: number) => fromHandle(hOf(i), { name: `app${i}`, app: `app${i}` }, 10 + i)!;
+
+  it('a launch no read settled outlives 20 newer settled launches; after a reload it is listed and still holds an Open', async () => {
+    const unsure = fromHandle(HANDLE, { name: 'JupyterLab', catalogId: 'jupyterlab', app: 'jupyterlab' }, 1)!;
+    let d = addRecent(readRecent(null), unsure);
+    for (let i = 1; i <= 20; i++) {
+      const r = nth(i);
+      d = settleRecent(addRecent(d, r), recentKey(r), r.launch_tag, true);
+    }
+    saveRecent(d);
+    expect(loadRecent().rows.map(recentKey)).toContain(recentKey(unsure));
+    // A reload: the list is read back into rows; the unsettled launch lists unread and holds a second Open.
+    ops.reset();
+    const { m } = machine({ status: () => ok({ ok: false, state: 'unknown', code: 'unreachable', transient: true }) });
+    relistStored({ m, target: TARGET });
+    const rows = merge(undefined, ops.get());
+    const mine = rows.find((r) => r.terminal === 15001);
+    expect(mine).toBeTruthy();
+    expect(unresolved(rows, { catalogId: 'jupyterlab', app: 'jupyterlab' }).map((r) => r.key)).toEqual([mine!.key]);
+  });
+
+  it('a settled launch is capped as history; unsettled ones count apart, up to their own bound', () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 25; i++) {
+      const r = nth(i);
+      d = settleRecent(addRecent(d, r), recentKey(r), r.launch_tag, true);
+    }
+    expect(d.rows).toHaveLength(20);
+    for (let i = 26; i <= 57; i++) d = addRecent(d, nth(i));
+    expect(d.rows.filter((r) => r.settled)).toHaveLength(20);
+    expect(d.rows.filter((r) => !r.settled)).toHaveLength(32);
+    // Over their own bound, unsettled launches take the oldest settled rows' room, never each other's.
+    for (let i = 58; i <= 70; i++) d = addRecent(d, nth(i));
+    expect(d.rows.filter((r) => !r.settled)).toHaveLength(45);
+    expect(d.rows.filter((r) => r.settled).map(recentKey)).toEqual([25, 24, 23, 22, 21, 20, 19].map((i) => recentKey(nth(i))));
+    // A value that is not true is not settled (fails closed: kept as a launch that may hold an Open).
+    expect(readRecent({ v: 2, rows: [{ ...nth(1), settled: 'yes' }], ack: [] }).rows[0]).not.toHaveProperty('settled');
+  });
+
+  it('with 32 launches not settled, a new Open is refused unsent and every one of them is still listed after a reload', async () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 32; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    const before = loadRecent().rows.map(recentKey);
+    expect(before).toHaveLength(32);
+    const { m, calls } = machine({});
+    ops.addLaunch(row('k9'));
+    expect(await liveOpen({ m, target: TARGET }, 'k9', starter, {})).toBeNull();
+    expect(calls).toEqual([]);
+    expect(patched('k9')).toMatchObject({ state: 'not_started', code: 'open_full' });
+    // A reload: all 32 are read back, each still holding its app's Open.
+    ops.reset();
+    relistStored({ m: machine({ status: () => ok({ ok: false, state: 'unknown', code: 'unreachable', transient: true }) }).m, target: TARGET });
+    expect(loadRecent().rows.map(recentKey)).toEqual(before);
+    const rows = merge(undefined, ops.get());
+    for (const i of [1, 32]) expect(unresolved(rows, { catalogId: `app${i}`, app: `app${i}` }).length).toBeGreaterThan(0);
+  });
+
+  it('one place short of the bound, an Open is sent and stored beside the 31', async () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 31; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    const { m, calls } = machine({});
+    ops.addLaunch(row('k10'));
+    await liveOpen({ m, target: TARGET }, 'k10', starter, {});
+    expect(calls[0]).toBe('open');
+    // Stored beside the 31, every one of which is kept.
+    const keys = loadRecent().rows.map(recentKey);
+    expect(keys).toHaveLength(32);
+    for (let i = 1; i <= 31; i++) expect(keys).toContain(recentKey(nth(i)));
+  });
+
+  it('a launch stored over the bound (another tab admitted it at 31) keeps every older unsettled launch across a reload', () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 32; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    saveRecent(addRecent(loadRecent(), nth(33)));
+    const keys = loadRecent().rows.map(recentKey);
+    for (let i = 1; i <= 33; i++) expect(keys).toContain(recentKey(nth(i)));
+  });
+
+  it('a lost Stop that puts a settled launch back among 32 unsettled ones drops none of them across a reload', () => {
+    let d = readRecent(null);
+    const was = nth(40);
+    d = settleRecent(addRecent(d, was), recentKey(was), was.launch_tag, true);
+    for (let i = 1; i <= 32; i++) d = addRecent(d, nth(i));
+    saveRecent(settleRecent(d, recentKey(was), was.launch_tag, false));
+    const rows = loadRecent().rows;
+    expect(rows.filter((r) => !r.settled)).toHaveLength(33);
+    for (const i of [1, 32, 40]) expect(rows.map(recentKey)).toContain(recentKey(nth(i)));
+  });
+
+  it('an Open whose progress stored its row but whose answer is out counts once: the last place is still given', async () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 30; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    let answer!: () => void;
+    const held = new Promise<void>((r) => (answer = r));
+    const base = machine({}).m;
+    const slow = { ...base, open: async (_req: unknown, o: { onProgress?: (e: unknown) => void }) => {
+      o.onProgress?.({ handle: hOf(31), state: 'starting' });
+      await held;
+      return ok({ state: 'running', handle: hOf(31) });
+    } } as unknown as RunOpen;
+    ops.addLaunch(row('k31'));
+    const first = liveOpen({ m: slow, target: TARGET }, 'k31', starter, {});
+    await tick();
+    expect(loadRecent().rows.map(recentKey)).toContain(recentKey(nth(31)));
+    const { m, calls } = machine({ open: () => ok({ state: 'starting', handle: hOf(32) }) });
+    ops.addLaunch(row('k32'));
+    await liveOpen({ m, target: TARGET }, 'k32', { ...starter, id: 'other', app: 'other', name: 'Other' }, {});
+    expect(calls[0]).toBe('open');
+    expect(patched('k32').code).not.toBe('open_full');
+    answer();
+    await first;
+    const keys = loadRecent().rows.map(recentKey);
+    for (const i of [1, 30, 31, 32]) expect(keys).toContain(recentKey(nth(i)));
+  });
+
+  it('an Open another tab has out (reserved, no row stored yet) takes the last place: this tab sends nothing until it ends', async () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 31; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    expect(await admitLaunch('tab2|k1', (o) => openRoomLeft(loadRecent(), o.length))).toBe('admitted');
+    const { m, calls } = machine({});
+    ops.addLaunch(row('k11'));
+    expect(await liveOpen({ m, target: TARGET }, 'k11', starter, {})).toBeNull();
+    expect(calls).toEqual([]);
+    expect(patched('k11')).toMatchObject({ state: 'not_started', code: 'open_full' });
+    // The other tab's Open ended: its place is free again.
+    await releaseLaunch('tab2|k1');
+    ops.addLaunch(row('k12'));
+    await liveOpen({ m, target: TARGET }, 'k12', starter, {});
+    expect(calls[0]).toBe('open');
+  });
+
+  it('two Opens of this tab waiting for the last place: the one pressed first gets it', async () => {
+    // A lock manager like the browser's: one holder at a time, the next request granted in a later task.
+    let tail: Promise<unknown> = Promise.resolve();
+    const locks = { request: (_n: string, _o: unknown, fn: () => unknown) => {
+      const run = tail.then(() => new Promise((r) => setTimeout(r, 0))).then(fn);
+      tail = run.then(() => undefined, () => undefined);
+      return run;
+    } };
+    vi.stubGlobal('navigator', { ...globalThis.navigator, locks });
+    try {
+      let d = readRecent(null);
+      for (let i = 1; i <= 31; i++) d = addRecent(d, nth(i));
+      saveRecent(d);
+      let answer!: () => void;
+      const out = new Promise<void>((r) => (answer = r));
+      const first = machine({});
+      const slow = { ...first.m, open: async () => { first.calls.push('open'); await out; return ok({ state: 'starting', handle: hOf(32) }); } } as unknown as RunOpen;
+      const second = machine({ open: () => ok({ state: 'starting', handle: hOf(33) }) });
+      ops.addLaunch(row('k1'));
+      ops.addLaunch(row('k2'));
+      // Both pressed before either has its place: the later one waiting does not take the earlier one's.
+      const p1 = liveOpen({ m: slow, target: TARGET }, 'k1', starter, {});
+      const p2 = liveOpen({ m: second.m, target: TARGET }, 'k2', { ...starter, id: 'other', app: 'other', name: 'Other' }, {});
+      expect(await p2).toBeNull();
+      expect(first.calls).toContain('open');
+      expect(patched('k1').code).not.toBe('open_full');
+      expect(second.calls).toEqual([]);
+      expect(patched('k2')).toMatchObject({ state: 'not_started', code: 'open_full' });
+      answer();
+      await p1;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("an Open of another account still out takes none of this account's places", async () => {
+    switchScopeForTests('acctA|r');
+    try {
+      let d = readRecent(null);
+      for (let i = 1; i <= 31; i++) d = addRecent(d, nth(i));
+      let answer!: () => void;
+      const out = new Promise<void>((r) => (answer = r));
+      const a = machine({});
+      const slowA = { ...a.m, open: async () => { a.calls.push('open'); await out; return ok({ state: 'starting', handle: hOf(40) }); } } as unknown as RunOpen;
+      ops.addLaunch(row('kA'));
+      const pA = liveOpen({ m: slowA, target: TARGET }, 'kA', starter, {});
+      await sentOpen(() => a.calls.includes('open'));
+      // The person switches to account B, whose list holds 31 launches: one place is left for B.
+      switchScopeForTests('acctB|r');
+      saveRecent(d);
+      const b = machine({ open: () => ok({ state: 'starting', handle: hOf(41) }) });
+      ops.addLaunch(row('kB'));
+      await liveOpen({ m: b.m, target: TARGET }, 'kB', { ...starter, id: 'other', app: 'other', name: 'Other' }, {});
+      expect(b.calls[0]).toBe('open');
+      expect(patched('kB').code).not.toBe('open_full');
+      answer();
+      await pA;
+    } finally {
+      switchScopeForTests('');
+    }
+  });
+
+  it('two tabs at the last place at once: exactly one Open is admitted', async () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 31; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    const room = (o: readonly string[]) => openRoomLeft(loadRecent(), o.length);
+    const got = await Promise.all([admitLaunch('tabA|k1', room), admitLaunch('tabB|k1', room)]);
+    expect([...got].sort()).toEqual(['admitted', 'full']);
+    expect(await reservedNow()).toHaveLength(1);
+  });
+
+  it('a reservation of a tab that went away expires and frees its place', async () => {
+    let d = readRecent(null);
+    for (let i = 1; i <= 31; i++) d = addRecent(d, nth(i));
+    saveRecent(d);
+    await admitLaunch('gone|k1', () => 1);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + RESERVE_TTL_MS + 1);
+    try {
+      const { m, calls } = machine({});
+      ops.addLaunch(row('k13'));
+      await liveOpen({ m, target: TARGET }, 'k13', starter, {});
+      expect(calls[0]).toBe('open');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('an Open that ended leaves no reservation behind', async () => {
+    const { m } = machine({});
+    ops.addLaunch(row('k14'));
+    await liveOpen({ m, target: TARGET }, 'k14', starter, {});
+    await tick();
+    expect(await reservedNow()).toEqual([]);
+  });
+
+  it('a read that settles a launch marks its stored row in place; one that leaves it unknown again unmarks it', async () => {
+    const stored = fromHandle(HANDLE, { name: 'JupyterLab' }, 1)!;
+    const newer = nth(1);
+    saveRecent(addRecent(addRecent(loadRecent(), stored), newer));
+    ops.addLaunch(row('k8'));
+    ops.bind('k8', stored);
+    const ctx = (r: RunResult) => ({ m: machine({ status: () => r, close: () => r }).m, target: TARGET });
+    await liveCheck(ctx(ok({ state: 'running' })), 'k8');
+    expect(loadRecent().rows.map((r) => [recentKey(r), !!r.settled])).toEqual([[recentKey(newer), false], [recentKey(stored), true]]);
+    await liveStop(ctx(ok({ ok: false, code: 'unreachable' })), 'k8');
+    expect(patched('k8')).toMatchObject({ state: 'unknown', code: 'stop_unconfirmed' });
+    expect(loadRecent().rows.find((r) => recentKey(r) === recentKey(stored))?.settled).toBeUndefined();
+  });
 });
 
 describe('double presses and dropped options', () => {
@@ -252,7 +525,7 @@ describe('run-open edge cases: second presses and late answers', () => {
 
   it('a launch forgotten while starting keeps its handle; Undo brings back a row that is read back, not stuck at starting', async () => {
     let release: (r: RunResult) => void = () => {};
-    let progress: (e: unknown) => void = () => {};
+    let progress: ((e: unknown) => void) | null = null;
     const { m, calls } = machine({ status: () => ok({ state: 'running' }) });
     (m as unknown as { open: unknown }).open = (_req: unknown, o: { onProgress: (e: unknown) => void }) => {
       progress = o.onProgress;
@@ -261,8 +534,9 @@ describe('run-open edge cases: second presses and late answers', () => {
     const c: LiveCtx = { m, target: TARGET };
     ops.addLaunch(row('f1'));
     const p = liveOpen(c, 'f1', starter, {});
+    await sentOpen(() => progress !== null);
     const undo = liveForget('f1', c);
-    progress({ state: 'starting', handle: HANDLE });
+    progress!({ state: 'starting', handle: HANDLE });
     release(ok({ state: 'running', handle: HANDLE }));
     await p;
     expect(ops.get().runs.has('f1')).toBe(true);

@@ -5,13 +5,14 @@ import {
   AgentHint, Band, Button, ComputerMark, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, Toolbar,
   ActionMenu, ConfirmDialog, createColumnHelper, showToast, useContainerNarrow, useDataView, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
 } from '@kit';
-import { agentBaseFor, computerHandle, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
+import { computerHandle, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prefStore, useComputer, useLogs, useLogsApi, useSnapshot } from './data';
-import type { Computer, Logs } from './controller';
+import { errorAlone, type Computer, type Logs } from './controller';
 import { createExplainFlow, type ExplainFlow } from './explain-flow';
+import { claudeRealmOf } from './explain';
 import {
-  DEFAULT_VIEW, MAIN, MORE, SEVERITIES, WINDOW_KEYS, filtersOff, hrefFor, shareLink, isData, isKit, searchFromView, sentence, shareSearch, sevFor, searchKind, sourceItems, viewFromSearch,
+  DEFAULT_VIEW, MAIN, MORE, SEVERITIES, WINDOW_KEYS, filtersOff, groupItem, hrefFor, shareLink, isData, isKit, searchFromView, sentence, shareSearch, sevFor, searchKind, sourceItems, viewFromSearch,
   type DataItem, type ViewState,
 } from './logic';
 import { programOptions, savePick, sortedViews } from './pickers';
@@ -84,6 +85,9 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   // Remove saved views asks first (it removes every one; nothing brings them back).
   const [clearAsk, setClearAsk] = useState(false);
   const [active, setActive] = useState<string | undefined>(undefined);
+  // Both newest actions (the list's Jump pill and the notes' Show newest) take the cursor with the jump: an old active
+  // row would pull the view back to it.
+  const toNewest = (): void => { setActive(undefined); logs?.jumpToNewest(); };
   const [aroundMs, setAroundMs] = useState<number | null>(() => Date.now());
   const [aroundOpen, setAroundOpen] = useState(false);
   const [stripOpenHere, setStripOpenHere] = useState(false);
@@ -178,9 +182,11 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   }) : ''), [snap, v, tx]);
   // The model chooser reads and sets up on the page's computer; the shell's selected computer is that one (Loaded's key).
   const explainTarget = target && target.container.id === computer.id ? target : null;
-  // "Open the Agent app" on a private or blocked computer (StateBox): the shown computer's own Agent address, as
-  // app/AgentSignIn.tsx builds it. None while the shell's computer is another one, or where no address is known (a terminal).
-  const agentUrl = (explainTarget && agentBaseFor(explainTarget.project, explainTarget.container)) || null;
+  // The realm of the drawer's Claude Code read: under All realms the computer's own, from the shell's computer list (read
+  // only then, and only while the drawer is up; one cache entry with the shell's).
+  const allRealms = core.realm === 'all' && !!flow && !!explainTarget;
+  const computerList = computersPage.use(undefined, { enabled: allRealms });
+  const claudeRealm = claudeRealmOf(core.realm ?? null, computer.id, allRealms && !computerList.isError ? computerList.data?.rows : undefined);
   const explainComputer = useMemo(() => (explainTarget
     ? { id: computer.id, name: computer.name, row: { id: computer.id, project_id: computer.projectId, ...(explainTarget.container.server_name !== undefined ? { server_name: explainTarget.container.server_name } : {}) } }
     : null), [explainTarget, computer.id, computer.name, computer.projectId]);
@@ -190,7 +196,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     const all = snap.items.filter(isData);
     explain({ entries: logs.explainEntries(all.slice(0, 200)), loaded: all.length, name: computer.name, subject: subjectOf() });
   }, [logs, snap, explain, computer.name, subjectOf]);
-  const explainGroup = useCallback((g: ProblemGroup) => { if (logs) explain({ entries: logs.explainEntries([]).concat([g.newest as never]), name: computer.name, subject: subjectOf() }); }, [logs, explain, computer.name, subjectOf]);
+  const explainGroup = useCallback((g: ProblemGroup) => { if (logs) explain({ entries: logs.explainEntries([groupItem(g)]), name: computer.name, subject: subjectOf() }); }, [logs, explain, computer.name, subjectOf]);
 
   // ── Keys: declared with the shell (it skips typing and open overlays) ───────────────
   const dataKeys = useMemo(() => (snap ? snap.items.filter(isData).map((x) => x.k) : []), [snap]);
@@ -224,7 +230,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     : undefined;
   // A read that failed with no rows shows its error alone: no "Nothing to show right now." above it. With rows kept
   // (from before, or another source's) the header says only part could be read (sum.errSome): the list draws no error.
-  const subtitle = snap?.err && !snap.items.length ? undefined : snap ? sentence({
+  const subtitle = snap && errorAlone(snap) ? undefined : snap ? sentence({
     v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
     narrowed: view.chips.some((x) => (x.id === 'computer' || x.id === 'program' || x.id === 'script') && x.value !== undefined),
   }) : t('st.loading');
@@ -349,11 +355,12 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   if (!logs || !snap) body = <Skeleton variant="table" rows={10} columns={5} immediate />;
   else if (v.source === 'programs') {
     body = snap.err && !snap.programs
-      ? <StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onAgentUrl={agentUrl} onScripts={onScripts} />
+      ? <StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} />
       : (
         <ProgramOutput
           t={t}
           state={snap.programs}
+          failed={!!snap.err}
           channel={v.chan}
           port={v.port}
           find={view.q}
@@ -365,7 +372,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         />
       );
   } else if (snap.err && !snap.items.length) {
-    body = <div className={s.stateBox}><StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onAgentUrl={agentUrl} onScripts={onScripts} /></div>;
+    body = <div className={s.stateBox}><StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} /></div>;
   } else if (!snap.loading && !snap.items.length) {
     const filtered = v.severity !== 'all' || v.search !== '' || chips.length > 0;
     body = (
@@ -391,7 +398,8 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         onSelect={(it) => select(it)}
         onOlder={() => logs.older()}
         onNewer={() => logs.newer()}
-        onJump={() => logs.jumpToNewest()}
+        // The newest end, cursor included: an old active row would pull the view back to it (and pause Live again).
+        onJump={toNewest}
         onReading={(r) => logs.setReading(r)}
       />
     );
@@ -435,7 +443,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       )}
       {logs && snap && <SpikeBand t={t} snap={snap} onAround={(ms) => apply({ ...v, window: { around: ms } })} />}
       {strip}
-      {logs && snap && <Notes t={t} snap={snap} onRetry={() => logs.refresh()} onResume={() => logs.startLive()} onNewest={() => logs.jumpToNewest()} onVisits={() => apply({ ...v, source: 'visits' })} onAgentUrl={agentUrl} />}
+      {logs && snap && <Notes t={t} snap={snap} onRetry={() => logs.refresh()} onResume={() => logs.startLive()} onNewest={toNewest} onVisits={() => apply({ ...v, source: 'visits' })} />}
       {body}
     </Stack>
   );
@@ -461,7 +469,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
           />
         ) : null}
       />
-      <ExplainDrawer t={t} flow={flow} onClose={() => { flow?.close(); setFlow(null); }} target={explainTarget} computer={explainComputer} />
+      <ExplainDrawer t={t} flow={flow} onClose={() => { flow?.close(); setFlow(null); }} target={explainTarget} computer={explainComputer} realm={explainTarget ? claudeRealm : null} />
       {logs && snap && <ExportDialog t={t} snap={snap} logs={logs} isOpen={exporting} onClose={() => setExporting(false)} />}
       <ConfirmDialog overlayId="logs-views-clear"
         isOpen={clearAsk}

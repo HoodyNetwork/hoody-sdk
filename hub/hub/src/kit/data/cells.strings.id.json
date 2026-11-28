@@ -1,0 +1,10 @@
+{
+  "progress.of": "{{pct}}% · {{done}} dari {{total}}",
+  "progress.some": "Sejauh ini {{done}}",
+  "progress.start": "Memulai",
+  "progress.meter": "{{name}}: {{words}}",
+  "unknown": "Hasil tidak diketahui",
+  "check.again": "Periksa lagi",
+  "check.busy": "Memeriksa...",
+  "check.busyWhy": "Membaca ulang jawaban tanpa mengirim ulang apa pun."
+}

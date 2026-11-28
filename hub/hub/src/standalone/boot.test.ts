@@ -1,15 +1,15 @@
 // boot.ts: which screen the standalone Hub shows, from what storage holds and what the link chose.
 import { describe, expect, it } from 'vitest';
 import type { StandaloneApi, StandaloneApiSet, StandaloneChoice } from '@core/origin';
-import { decideStart, defaultChoiceUrl, hostOf, siteOf, storedApi, type BootDeps, type StoredAuth } from './boot';
+import { decideStart, defaultChoiceUrl, hostOf, siteOf, storedApi, type BlockedWhy, type BootDeps, type StoredAuth } from './boot';
 import type { FileMemory } from './fileMemory';
 
-const API: StandaloneApi = { origin: 'https://hoody.test', realmApiDomain: 'api.hoody.test', proxyDomain: 'c.hoody.test' };
+const API: StandaloneApi = { origin: 'https://cloud.test', realmApiDomain: 'api.cloud.test', proxyDomain: 'c.cloud.test' };
 const RECORD = JSON.stringify({ v: 1, origin: API.origin, realm: API.realmApiDomain, proxy: API.proxyDomain });
 const DEFAULT: StandaloneChoice = { origin: API.origin, asked: 'default' };
-const ALT: StandaloneChoice = { origin: 'https://other.hoody.test', asked: 'alt' };
+const ALT: StandaloneChoice = { origin: 'https://other.cloud.test', asked: 'alt' };
 
-function deps(o: { record?: string | null; auth?: StoredAuth; set?: StandaloneApiSet; choice?: StandaloneChoice | null; throws?: boolean; memory?: FileMemory }): BootDeps & { sets: StandaloneApi[]; reads: number } {
+function deps(o: { record?: string | null; auth?: StoredAuth; set?: StandaloneApiSet; choice?: StandaloneChoice | null; throws?: boolean; memory?: FileMemory; framed?: boolean | 'throws' }): BootDeps & { sets: StandaloneApi[]; reads: number } {
   const sets: StandaloneApi[] = [];
   let held: StandaloneApi | null = null;
   let reads = 0;
@@ -22,9 +22,10 @@ function deps(o: { record?: string | null; auth?: StoredAuth; set?: StandaloneAp
     current: () => held,
     choice: () => (o.choice === undefined ? DEFAULT : o.choice),
     memory: () => o.memory ?? 'off',
+    framed: () => { if (o.framed === 'throws') throw new Error('no shared.js'); return o.framed ?? false; },
   };
 }
-const blocked = (why: 'signed_in' | 'storage' | 'memory' | 'invalid', choice: StandaloneChoice | null = DEFAULT) => ({ kind: 'first-run', step: 'blocked', why, choice });
+const blocked = (why: BlockedWhy, choice: StandaloneChoice | null = DEFAULT) => ({ kind: 'first-run', step: 'blocked', why, choice });
 
 describe('decideStart', () => {
   it('a stored session opens the Hub on its own Hoody', () => {
@@ -83,6 +84,21 @@ describe('decideStart', () => {
     expect(decideStart(deps({ auth: 'unreadable' }))).toEqual(blocked('storage'));
     expect(decideStart(deps({ throws: true }))).toEqual({ kind: 'first-run', step: 'sign-in', choice: DEFAULT });
     expect(decideStart(deps({ throws: true, auth: 'account' }))).toEqual(blocked('signed_in'));
+  });
+
+  it('inside another page the Hub never loads, signed in or not, and nothing is read or named (a throw counts as framed)', () => {
+    for (const framed of [true, 'throws'] as const) {
+      for (const auth of ['account', 'token', 'none', 'unreadable'] as const) {
+        const d = deps({ record: RECORD, auth, framed });
+        expect(decideStart(d), `${String(framed)} ${auth}`).toEqual(blocked('framed'));
+        expect(d.sets).toEqual([]);
+        expect(d.reads).toBe(0);
+      }
+      expect(decideStart(deps({ framed, memory: 'failed' }))).toEqual(blocked('framed'));
+      expect(decideStart(deps({ framed, choice: null }))).toEqual(blocked('framed', null));
+    }
+    // Not framed: the same stored session opens the Hub.
+    expect(decideStart(deps({ record: RECORD, auth: 'account', framed: false }))).toEqual({ kind: 'app', api: API });
   });
 
   it('no Hoody this file lists (a page that did not load completely): no sign-in', () => {

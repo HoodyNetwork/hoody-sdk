@@ -14,13 +14,14 @@
 import { createContext, type ReactElement, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay, Popover as AriaPopover } from 'react-aria-components';
 import { Button, IconButton, cx } from '../controls/Button';
-import { ExtLink } from '../controls/Link';
+import { ExtLink, webAddress } from '../controls/Link';
 import { useCopy } from '../data/Ids';
 import { Icon } from '../icons';
 import { useWipeOn } from '../forms/wipe';
 import { InfoTip } from '../overlays/InfoTip';
 import { useIsPhone } from '../overlays/shared';
 import { useStrings } from '../strings';
+import { HUB_MARK_VIEW_BOX } from '../hubMark.pure';
 import { BOT_LOGO_PATH, KEY_PATH, LOGO_PATH, matrixPath, qrMatrix, standInMatrix, type QrMatrix, type QrReachKind } from './qr';
 // The marks' paths live in qr.ts (pure) so the terminal sibling shares them.
 export { BOT_LOGO_PATH, KEY_PATH, LOGO_PATH } from './qr';
@@ -79,8 +80,9 @@ export function QrCode({ matrix, label, className, logo: kind = 'hoody', secret 
           y={logo.at + QUIET + LOGO_RING}
           width={logo.side - LOGO_RING * 2}
           height={logo.side - LOGO_RING * 2}
-          viewBox={kind === 'bot' ? '0 0 24 24' : '1 1 22 22'}
+          viewBox={kind === 'bot' ? '0 0 24 24' : HUB_MARK_VIEW_BOX}
           aria-hidden="true"
+          focusable="false"
         >
           {kind === 'bot' ? (
             <>
@@ -171,6 +173,7 @@ export function QrSecret({ children, note, reach, boxClassName, badge = true, cl
 let closeActive: (() => void) | null = null;
 
 export interface QrPanelProps {
+  /** The address. Open takes it only when it is an absolute http(s) URL (webAddress); otherwise Open is disabled. */
   url: string;
   /** What the address opens ("Terminal"); the title reads "QR code: Terminal". */
   name: string;
@@ -199,8 +202,10 @@ export function QrPanel({ url, name, secret = true, keyed = secret, reach, revea
   const visible = !secret || revealed;
   const matrix = useMemo(() => (visible ? qrMatrix(url) : null), [visible, url]);
   const standIn = useMemo(() => standInMatrix(), []);
+  // Open takes only an absolute http(s) address (webAddress), as the kit Link does; anything else leaves it disabled.
+  const web = webAddress(url);
   const open = () => {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (web) window.open(web, '_blank', 'noopener,noreferrer');
   };
   // A secret code always says what the address reaches (one program on the computer when the caller names nothing). A
   // code shown at once that still grants access (a broadcast's viewer link) says it when its page does.
@@ -286,7 +291,7 @@ export function QrPanel({ url, name, secret = true, keyed = secret, reach, revea
         <Button size={buttonSize} variant={visible ? 'primary' : 'secondary'} icon={copyState === 'copied' ? 'check' : 'copy'} onPress={() => copy(url)}>
           {copyState === 'copied' ? t('qr.copied') : copyState === 'failed' ? t('qr.copyFailed') : t('qr.copy')}
         </Button>
-        <Button size={buttonSize} icon="external" onPress={open}>
+        <Button size={buttonSize} icon="external" onPress={open} isDisabled={!web}>
           {t('qr.open')}
         </Button>
       </div>

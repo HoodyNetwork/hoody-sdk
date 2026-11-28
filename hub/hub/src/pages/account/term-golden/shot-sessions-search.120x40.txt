@@ -14,13 +14,13 @@ On atlas ▾             │  │                                               
  Logs                  │  │   Device              Signed in with    Last seen ↓ IP / country        Keys made     │
  Tunnels               │  │ › Firefox on Linux    Password and code 19 days ago 198.51.100.7 · DE           0   ⋯ │
  Notes                 │  │   Firefox on Linux    Password and code 19 days ago 198.51.100.7 · DE           0   ⋯ │
- AI                    │  └───────────────────────────────────────────────────────────────────────────────────────┘▄
+ AI                    │  └───────────────────────────────────────────────────────────────────────────────────────┘█
  VMs                   │                                                                                           █
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
 Account                │  │ Agent sign-in                                                                         │█
  Plans & Billing       │  │                                                                                       │█
- Referrals             │  │ Days signed in                  │ 90                                                  │█
- Keys and tokens       │  │ How long an agent stays signed  A whole number from 1 to 365. It applies the next     │▀
+ Referrals             │  │ Days signed in                  │ 90                                                  │▀
+ Keys and tokens       │  │ How long an agent stays signed  A whole number from 1 to 365. It applies the next     │
  API                   │  │ in from this device.            time the agent's sign-in is renewed.                  │
  Notifications      26 │  └───────────────────────────────────────────────────────────────────────────────────────┘
 ▌Account               │

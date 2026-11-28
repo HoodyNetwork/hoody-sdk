@@ -37,11 +37,14 @@
 //     pages" reads the next ones); "Paste a page address" takes a page's address from Notes. A page is a Notes tile
 //     on the view 'node' with {userId, nodeId} and the notebook sidebar hidden (links.ts openTile),
 //     named after the page. With programsOnly, Notes finishes at once as before.
-//   - "Conversation" sits in "More" of a running computer's step 2 while a conversation provider can list chats
-//     (kit useConversationList; ask/ registers it): the step lists that computer's chats in the Board's realm, newest first
-//     (in All realms those in Global, and it says so); a pick adds the chat's web tile (links.ts convTile: its canonical
-//     link, named after its title), which the Board draws as the live chat. Reading shows the loading rows, a failed read
-//     one Try again, never "no chats"; a computer or realm change never shows the old one's rows.
+//   - "Agent" is the first row of a computer's step 2 while a conversation provider can list chats (kit
+//     useConversationList; ask/ registers it). Its step starts with "New conversation" (links.ts newConvTile: a tile that
+//     starts a chat with the agent when the person sends its first message, parts/NewConvTile.tsx), then, on a running
+//     computer, lists that computer's chats in the Board's realm, newest first (in All realms those in Global, and it
+//     says so); a pick adds the chat's web tile (links.ts convTile: its canonical link, named after its title), which the
+//     Board draws as the live chat. Reading shows the loading rows, a failed read one Try again, never "no chats"; a
+//     computer or realm change never shows the old one's rows. The agent is never a program tile: no pick here frames the
+//     agent's own page.
 //   - Keys: ↑/↓ move (through the list of step 2; its Apps are reached with Tab), Enter picks, Backspace in an empty
 //     search goes back one step,
 //     Esc closes (the host's). In a form, Enter adds and the keys are the field's; the Apps' own fields and buttons
@@ -80,7 +83,7 @@ import { useConversationList } from '@kit';
 import { BOARD_BROWSER_IDS, computerState, errorInfo, useComputerBots, useRealms } from '@core';
 import { lazy, Suspense, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { githubKey, loadLauncher, type FindOutcome, type Placement } from '../../apps/links';
-import { convTile, hubOrigin, openTile } from '../links';
+import { convTile, hubOrigin, newConvTile, openTile } from '../links';
 import { CATALOG, oneSession, startView, TILE_PROGRAMS, type TileProgram } from '../embed/catalog';
 import { handleOf, type BoardComputer } from '../computers';
 import { useComputerExtras } from '../extras';
@@ -110,6 +113,8 @@ export interface PickerProps {
   failed: boolean;
   /** The rows are the whole list (useBoardComputers().complete). Left out: they are. False: a computer missing from them, or none, is not "no match". */
   complete?: boolean;
+  /** The computer list's last rejection while `failed` (useBoardComputers().error): the failed state's Details. */
+  error?: unknown;
   onRetry: () => void;
   recents: readonly TileRef[];
   /** Every tile on any Board of this realm (known sessions). */
@@ -123,7 +128,8 @@ export interface PickerProps {
   realmName: string | null;
   /** Goes to the Computers page; null when this load cannot get there. */
   onComputers: (() => void) | null;
-  onPick: (t: Tile) => void;
+  /** `how`: what the picker knows of the pick beyond the tile (a session's start view it filled in itself). */
+  onPick: (t: Tile, how?: PickHow) => void;
   /** Program tiles only (a page that opens one program): no web address, ports, scripts or named session. */
   programsOnly?: boolean;
   /** The Board's Start / Resume of a computer (lifecycle.ts useBoardPower), for the Apps of one not running. */
@@ -137,11 +143,16 @@ export interface PickerProps {
   onRecent?: { drop: (t: TileRef) => void; clear: () => void };
 }
 
+/** A pick's view the person did not choose: `startView`, the program's start view, which the picker gives every pick of
+ *  a program or session by number (a Change session then keeps the tile's own view). Left out: the view was chosen
+ *  (a Notes page, the whole Notes app, an extension, a Recent pick as kept). */
+export interface PickHow { startView?: true }
+
 /** The programs a tile can open, each with the view a new tile starts on: one with none is not offered. */
 const OFFERED = TILE_PROGRAMS.flatMap((p) => { const view = startView(CATALOG, p); return view === undefined ? [] : [{ program: p, view }]; });
 const viewOf = (p: TileProgram): string | undefined => OFFERED.find((o) => o.program === p)?.view;
 
-const PROGRAM_ICON: Record<TileProgram, IconName> = { agent: 'agent', terminal: 'terminal', display: 'display', files: 'files', browser: 'browser', code: 'scripts', sqlite: 'database', notes: 'hoody-notes' };
+const PROGRAM_ICON: Record<TileProgram, IconName> = { terminal: 'terminal', display: 'display', files: 'files', browser: 'browser', code: 'scripts', sqlite: 'database', notes: 'hoody-notes' };
 
 /** `color`: a computer row's colour as the API keeps it, drawn only through ComputerMark (which normalises it), after the icon. */
 interface Row { id: string; name: string; meta?: string; tone?: 'ok'; desc?: string; icon?: IconName; color?: string; act: () => void; remove?: () => void; kit?: boolean }
@@ -149,7 +160,7 @@ interface Row { id: string; name: string; meta?: string; tone?: 'ok'; desc?: str
 type BrowseTab = 'all' | 'programs' | 'ports' | 'bots' | 'addresses' | 'apps' | 'recent' | 'github';
 interface Group { title?: string; rows: Row[]; cat?: BrowseTab; key?: string }
 
-export function Picker({ computers, failed, complete = true, onRetry, recents, known, onBoard, onBoardChats, start, realmName, onComputers, onPick, programsOnly = false, power, heldFrom, onRecent, roomy }: PickerProps) {
+export function Picker({ computers, failed, complete = true, error, onRetry, recents, known, onBoard, onBoardChats, start, realmName, onComputers, onPick, programsOnly = false, power, heldFrom, onRecent, roomy }: PickerProps) {
   const t = useT();
   const listId = useId();
   const [step, setStep] = useState<PickerStep>(start?.step ?? 'computer');
@@ -217,10 +228,11 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
   // An ssh session picked by number keeps its destination (host, user and port as the computer lists them), so the
   // tile is gated like one made by Connect over SSH. An ssh session the computer lists without a user cannot be
   // checked that way; it stays a plain terminal tile named by its number.
-  const pickTile = (c: { id: string; project_id: string }, p: TileProgram, session: number, name?: string, to?: SshTo | null) => {
+  // `chosen`: the person picked this program's whole start view itself (the whole Notes app), not a session of it.
+  const pickTile = (c: { id: string; project_id: string }, p: TileProgram, session: number, name?: string, to?: SshTo | null, chosen = false) => {
     const view = viewOf(p);
     const ssh = p === 'terminal' ? sshOfSession(to) : null;
-    onPick({ project: c.project_id, computer: c.id, program: p, session, ...(view !== undefined ? { view } : {}), ...(ssh ? { ssh } : {}), ...(name ? { name } : {}) });
+    onPick({ project: c.project_id, computer: c.id, program: p, session, ...(view !== undefined ? { view } : {}), ...(ssh ? { ssh } : {}), ...(name ? { name } : {}) }, view !== undefined && !chosen ? { startView: true } : undefined);
   };
   // One Notes page: the view 'node' with its ids and the notebook sidebar hidden (openTile: the
   // Board's default for one page, as a page put on the Board from Notes gets), named after the page (cut to the name
@@ -256,6 +268,13 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
     return host && outsidePc && !framedHere(raw!) ? { host, pc: outsidePc } : null;
   };
   const [outsideBusy, setOutsideBusy] = useState(false);
+  // This picker is still open: an answer that comes after it closed (or its Board changed, which closes it) places no
+  // tile; the slot may hold another by then. Its toast still says what happened in the computer's browser.
+  const stillOpen = useRef(true);
+  useLayoutEffect(() => {
+    stillOpen.current = true;
+    return () => { stillOpen.current = false; };
+  }, []);
   const openWeb = (raw: string, name?: string) => {
     const to = outsideTo(raw);
     if (!to) { onPick({ url: raw, ...(name ? { name } : {}) }); return; }
@@ -265,7 +284,8 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
     void openOutside(pc, raw).then((r) => {
       setOutsideBusy(false);
       const tile: TileRef = { project: pc.project_id, computer: pc.id, program: 'browser', session: OUTSIDE_BROWSER, view: 'display', ...(name ? { name } : {}) };
-      if (r === 'opened') { onPick(tile); return; }
+      const place = (x: Tile) => { if (stillOpen.current) onPick(x); };
+      if (r === 'opened') { place(tile); return; }
       const v = { host, computer: pc.name };
       if ('pending' in r) {
         // The browser tile shows the computer's browser, where the page shows if it opened; Check reads the browser back.
@@ -274,7 +294,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
           tone: 'unknown' /* noDetails: the answer was lost on its way back; there is no rejection to show */,
           action: { label: t('outside.check'), onAction: () => browserUp(pc, OUTSIDE_BROWSER).then((u) => u === 'up') },
         });
-        onPick(tile);
+        place(tile);
         return;
       }
       // Nothing opened: the web tile's card is placed, and the toast opens the address in a new tab of this browser.
@@ -291,7 +311,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
           tone: 'error' /* noDetails: a failed browser read keeps no cause to show (browserUp answers null) */,
           action: newTab,
         });
-      onPick({ url: raw, ...(name ? { name } : {}) });
+      place({ url: raw, ...(name ? { name } : {}) });
     });
   };
   // A launch, once answered: its terminal or display as a program tile, its web page as an http port tile.
@@ -319,14 +339,23 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
     }
     if (step === 'link' || step === 'name' || step === 'ssh' || step === 'notesLink' || step === 'app' || step === 'browser' || step === 'extensionId' || step === 'vm') return [{ rows: [] }];
     if (step === 'conv') {
-      if (!computer || !running) return [{ rows: [] }];
-      if (convs.failed) return [{ rows: [{ id: 'v:retry', name: t('picker.convFailed'), desc: t('picker.botsRetry'), icon: 'reload' as IconName, act: convs.retry }] }];
+      if (!computer) return [{ rows: [] }];
       const origin = hubOrigin();
-      return [{ rows: (convs.rows ?? []).flatMap((r): Row[] => {
+      // New conversation first, running or not (a stopped computer's tile offers Start); then the chats of a running one.
+      const fresh = newConvTile(origin, { computer: handleOf(computer), realm: chatRealm }, t('picker.newConv'));
+      const start: Row[] = fresh ? [{ id: 'v:new', name: t('picker.newConv'), desc: t('picker.newConvDesc'), icon: 'plus' as IconName, act: () => onPick(fresh) }] : [];
+      if (!running) return [{ rows: start }];
+      if (convs.failed) return [{ rows: [...start, { id: 'v:retry', name: t('picker.convFailed'), desc: t('picker.botsRetry'), icon: 'reload' as IconName, act: convs.retry }] }];
+      return [{ rows: [...start, ...(convs.rows ?? []).flatMap((r): Row[] => {
         const name = r.title ?? t('picker.convUntitled');
         const tile = convTile(origin, r.ref, name);
         return tile ? [{ id: 'v:' + r.ref.sid, name, ...(r.at !== null ? { desc: formatRelative(r.at) } : {}), ...(onBoardChats?.includes(tile.url) ? { meta: t('picker.onBoard') } : {}), icon: 'hoody-ai' as IconName, act: () => onPick(tile) }] : [];
-      }) }];
+      }),
+      // Chats past the part read so far (a long list is read a part at a time): this row reads the next part; its rows join
+      // the list. A part whose read failed: the chats already read stay, and this row says so and reads that part again.
+      ...(convs.rows && convs.more ? [convs.moreFailed
+        ? { id: 'v:more', name: t('picker.convMoreFailed'), desc: t('picker.botsRetry'), icon: 'reload' as IconName, act: convs.loadMore }
+        : { id: 'v:more', name: t('picker.moreChats'), icon: 'chevron-down' as IconName, act: convs.loadMore }] : [])] }];
     }
     if (step === 'extension') {
       if (!computer) return [{ rows: [] }];
@@ -343,7 +372,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
       if (!computer) return [{ rows: [] }];
       return [{
         rows: [
-          { id: 'n:whole', name: t('picker.notes.whole'), desc: t('picker.notes.wholeDesc'), icon: 'hoody-notes' as IconName, act: () => pickTile(computer, 'notes', 1) },
+          { id: 'n:whole', name: t('picker.notes.whole'), desc: t('picker.notes.wholeDesc'), icon: 'hoody-notes' as IconName, act: () => pickTile(computer, 'notes', 1, undefined, null, true) },
           ...(running ? [{ id: 'n:page', name: t('picker.notes.page'), desc: t('picker.notes.pageDesc'), icon: 'notes' as IconName, act: () => go('notebook') }] : []),
           { id: 'n:link', name: t('picker.notes.link'), desc: t('picker.notes.linkDesc'), icon: 'link' as IconName, act: () => go('notesLink') },
           // A new page created in this computer's Notes, then added as its page tile (NotesNew).
@@ -361,17 +390,23 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
       return [{
         rows: [
           ...list.map((p) => ({ id: 'g:' + p.id, name: p.name || t('picker.untitled'), act: () => pickPage(computer, notebook.userId, p.id, p.name || t('picker.untitled')) })),
-          ...(notesPages.hasMore ? [{ id: 'g:more', name: t('picker.morePages'), icon: 'chevron-down' as IconName, act: () => notesPages.more() }] : []),
+          // A later page whose read failed: the pages already read stay, and this row says so and reads that page again.
+          // A failed first read has no row here: the step's ErrorState says it and has Try again.
+          ...(notesPages.hasMore && (!notesPages.failed || notesPages.pages.length > 0) ? [notesPages.failed && notesPages.pages.length
+            ? { id: 'g:more', name: t('picker.pagesFailed'), desc: t('picker.botsRetry'), icon: 'reload' as IconName, act: () => notesPages.more() }
+            : { id: 'g:more', name: t('picker.morePages'), icon: 'chevron-down' as IconName, act: () => notesPages.more() }] : []),
         ],
       }];
     }
     if (step === 'program') {
       // A program with one instance per computer (files, sqlite) has no sessions: picking it finishes (<program>-1).
-      const progs = { rows: OFFERED.map(({ program: p }) => ({ id: 'p:' + p, name: t('program.' + p), desc: t('program.' + p + '.desc'), icon: PROGRAM_ICON[p], act: () => {
+      // Agent: the computer's conversations (step 'conv'), never a program tile; only while a provider can list chats.
+      const agentRow: Row[] = !programsOnly && computer && convs.available ? [{ id: 'p:agent', name: t('program.agent'), desc: t('program.agent.desc'), icon: 'agent', act: () => { setProgram(undefined); go('conv'); } }] : [];
+      const progs = { rows: [...agentRow, ...OFFERED.map(({ program: p }) => ({ id: 'p:' + p, name: t('program.' + p), desc: t('program.' + p + '.desc'), icon: PROGRAM_ICON[p], act: () => {
         if (p === 'notes' && computer && !programsOnly) { setProgram(p); go('notes'); }
         else if (oneSession(CATALOG, p) && computer) pickTile(computer, p, 1);
         else { setProgram(p); go('session'); }
-      } })) };
+      } }))] };
       if (!computer) return [progs];
       const at = { project: computer.project_id, computer: computer.id };
       // This computer's Bots once read (none while reading; a failed read is one Try again row, never "no Bots").
@@ -382,12 +417,10 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
       const scripts = extras.scripts ?? [];
       const isRunning = computerState(computer.status) === 'running';
       // More: one of the editor's extensions on its own (a running computer); Virtual machine: what this
-      // computer's server allows, running or not, nothing launches from it yet; Conversation: a running computer's
-      // chats, while a provider can list them.
+      // computer's server allows, running or not, nothing launches from it yet. (The chats are under Agent.)
       const more: Row[] = programsOnly ? [] : [
         ...(isRunning ? [{ id: 'a:extension', name: t('picker.extension'), desc: t('picker.extensionDesc'), icon: 'scripts' as IconName, act: () => { setProgram(undefined); go('extension'); } }] : []),
         { id: 'a:vm', name: t('picker.vm'), desc: vmRowDesc(computer.vm, t), icon: 'server' as IconName, act: () => { setProgram(undefined); go('vm'); } },
-        ...(isRunning && convs.available ? [{ id: 'o:conv', name: t('picker.conv'), desc: t('picker.convDesc'), icon: 'hoody-ai' as IconName, act: () => { setProgram(undefined); go('conv'); } }] : []),
       ];
       const external: Row[] = programsOnly ? [] : [
         { id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'globe' as IconName, act: () => { setExtFrom(handleOf(computer)); go('link'); } },
@@ -427,7 +460,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
       ],
     }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, computers, q, recents, known, onBoard, onBoardChats, computer, program, t, extras.ports, extras.scripts, botsOf, bots.bots, bots.failed, bots.retry, programsOnly, live, notebooks.rows, notebook, notesPages.pages, notesPages.hasMore, running, codeExt.rows, convs.available, convs.rows, convs.failed, convs.retry, appsLive]);
+  }, [step, computers, q, recents, known, onBoard, onBoardChats, computer, program, t, extras.ports, extras.scripts, botsOf, bots.bots, bots.failed, bots.retry, programsOnly, live, notebooks.rows, notebook, notesPages.pages, notesPages.hasMore, notesPages.failed, running, codeExt.rows, convs.available, convs.rows, convs.failed, convs.retry, convs.more, convs.moreFailed, convs.loadMore, appsLive, chatRealm]);
 
   // The next free session number, for "New session" and the named form: after every number the Boards, the recents
   // and the computer's live sessions hold (termSessions nextFree); null when none is left.
@@ -481,12 +514,14 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
 
   const rows = groups.flatMap((g) => g.rows);
   const rowsCount = rows.length;
+  // The Agent step's chats (its New conversation row is not one).
+  const chatCount = rows.filter((r) => r.id !== 'v:new').length;
   // The note under the list of the extension and Chats steps: the extension step's empty or no-match sentence; the Chats
   // step's All-realms note (only Global's chats are listed) or its empty sentence (one sentence saying both, in All realms).
   const listNote = step === 'extension'
     ? (running && Array.isArray(codeExt.rows) && rowsCount === 1 && (q || !codeExt.incomplete) ? (q ? t('picker.noExtensionMatch', { q }) : t('picker.noExtensions')) : null)
     : step === 'conv' && running && computer
-      ? (convs.rows !== null && !rowsCount
+      ? (convs.rows !== null && !chatCount
         ? (selectedRealm === 'all' ? t('picker.convNoneGlobal', { computer: computer.name }) : t('picker.convNone', { computer: computer.name, realm: realmName ?? t('realm.global') }))
         : selectedRealm === 'all' ? t('picker.convGlobal') : null)
       : null;
@@ -610,7 +645,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
     extension: t('picker.extensionStep'),
     extensionId: t('picker.extensionIdLabel'),
     vm: t('picker.vm'),
-    conv: t('picker.conv'),
+    conv: t('program.agent'),
   };
   // The way here only: the steps a pick may still ask for are not named ahead (an app, a Bot or a page has no session).
   const crumbs = order.slice(0, order.indexOf(step) + 1).map((k): [PickerStep, string] => [k, crumbLabel[k]]);
@@ -634,8 +669,6 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
     || (step === 'notebook' && !Array.isArray(notebooks.rows))
     || (step === 'page' && !notesPages.pages.length && (notesPages.loading || notesPages.failed))
     || (step === 'extension' && running && !Array.isArray(codeExt.rows))
-    // The chats read (again: its Try again went with its press), or a computer that stopped under them.
-    || (step === 'conv' && !!computer && (!running || (convs.rows === null && !convs.failed)))
     // A step of one computer while that computer is not in the list (still reading, or gone): what it draws may have
     // nothing to take the focus (a crumb pressed to it, or its form gone with a loading read), so the title holds it.
     || (!!computerId && !computer && step !== 'computer' && step !== 'link' && step !== 'ssh');
@@ -677,8 +710,9 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
     (target ?? head.current)?.focus();
   });
 
-  // The Hoody Kit programs by name, as a computer row of step 1 lists them (the names step 2 gives its Kit rows).
-  const kitLine = OFFERED.map(({ program }) => t('program.' + program)).join(' · ');
+  // The Hoody Kit programs by name, as a computer row of step 1 lists them (the names step 2 gives its Kit rows, Agent first
+  // where the computer's step shows it).
+  const kitLine = [...(!programsOnly && convs.available ? [t('program.agent')] : []), ...OFFERED.map(({ program }) => t('program.' + program))].join(' · ');
   // A group's title: of a list's group (which names itself with it, aria-label), and of a computer's Apps.
   const groupTitle = (text: string) => <div className={s.groupTitle} role="presentation">{text}</div>;
   // The step's list of options (one per step; a computer's step puts its Apps under it).
@@ -835,9 +869,9 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
   );
   // What the first step says in place of its computers (still reading, not read, none, no match).
   const computersNote = step !== 'computer' ? null : computers === null && !failed ? <Skeleton rows={3} /> : unread ? (
-    <div ref={noticeEl}><ErrorState title={t('picker.failed')} onRetry={onRetry} size="sm" /></div>
+    <div ref={noticeEl}><ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /></div>
   ) : computers !== null && !computerRows ? (q ? (
-    failed ? <ErrorState /* noDetails: the rows are the last answer; the read's own error is held by the Board, not this list */ title={t('picker.failed')} onRetry={onRetry} size="sm" /> : (
+    failed ? <ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /> : (
       // As a computer's own empty search (browse.none): the count stays said when nothing matches (its group, with no
       // rows, is not drawn); the way back to the whole list is the search field's own clear button, which the body names.
       <EmptyState size="sm" icon="search" title={t('picker.noMatchTitle', { q: q.trim() })} body={!complete ? t('picker.noMatchPartialBody') : t('picker.noMatchOfBody', { count: computers.length })} />
@@ -978,7 +1012,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
       )}
       {listNote && <Notice>{listNote}</Notice>}
       {step === 'computer' && !framed1 && computers === null && !failed && <Skeleton rows={3} />}
-      {step === 'computer' && !framed1 && unread && <div ref={noticeEl}><ErrorState title={t('picker.failed')} onRetry={onRetry} size="sm" /></div>}
+      {step === 'computer' && !framed1 && unread && <div ref={noticeEl}><ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /></div>}
       {step === 'browser' && computer ? (
         running ? (
           <BrowserForm computer={computer} taken={[1, ...browsersOn(computer.id)]} max={BOARD_BROWSER_IDS[1]} onPick={onPick} onBack={back} mayFocus={opening} />
@@ -986,13 +1020,13 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
           <TileCard hostRef={noticeEl} icon="computer" title={t('browser.stoppedTitle')} body={t('browser.stopped', { computer: computer.name })} actions={<Button variant="ghost" onPress={back}>{t('picker.backStep')}</Button>} />
         )
       ) : step === 'ssh' ? (
-        <SshForm computers={computers} failed={failed} complete={complete} onRetry={onRetry} prefill={extFrom !== null ? { computer: extFrom } : start?.step === 'ssh' ? start.ssh : undefined} taken={terminalsOn} onPick={onPick} onBack={back} mayFocus={opening} />
+        <SshForm computers={computers} failed={failed} complete={complete} onRetry={onRetry} prefill={extFrom === null && start?.step === 'ssh' ? start.ssh : undefined} {...(extFrom !== null && computerId !== undefined ? { fromId: computerId } : {})} taken={terminalsOn} onPick={onPick} onBack={back} mayFocus={opening} />
       ) : step === 'vm' && computer ? (
         <VmCard vm={computer.vm ?? 'unknown'} computer={computer} t={t} onBack={back} />
       ) : step === 'vm' && computers !== null ? (
         // The computer left the list while its VM card was open: as for an app, say so (only a whole list that answered
         // knows it is gone) and offer the choice again. Focus: the step's title, only if the card held it (see head).
-        <GoneCard failed={failed} complete={complete} onRetry={onRetry} text={complete ? t('picker.vmGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
+        <GoneCard failed={failed} error={error} complete={complete} onRetry={onRetry} text={complete ? t('picker.vmGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
       ) : step === 'app' && computer ? (
         // The launcher alone in the computer's frame (the same element as at its step, so a launch it follows survives),
         // or the Start card of a computer that is not running.
@@ -1001,11 +1035,11 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
         // The computer left the list (removed, or moved to another realm): say so, and offer the choice again. Only a whole list
         // that answered says so; after a failed read, or on a first page of a longer list, it is not known.
         // Choose again: the computer step takes no focus itself, so its title does.
-        <GoneCard hostRef={noticeEl} failed={failed} complete={complete} onRetry={onRetry} text={complete ? t('picker.appGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
+        <GoneCard hostRef={noticeEl} failed={failed} error={error} complete={complete} onRetry={onRetry} text={complete ? t('picker.appGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
       ) : (step === 'extension' || step === 'browser') && !computer && computers !== null ? (
         // The computer left the list while its extensions or a new browser's form were open: as for an app, say so
         // (only a whole list that answered knows it is gone) and offer the choice again.
-        <GoneCard hostRef={noticeEl} failed={failed} complete={complete} onRetry={onRetry} text={complete ? t(step === 'browser' ? 'picker.browserGone' : 'picker.extensionGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
+        <GoneCard hostRef={noticeEl} failed={failed} error={error} complete={complete} onRetry={onRetry} text={complete ? t(step === 'browser' ? 'picker.browserGone' : 'picker.extensionGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
       ) : step === 'notesNew' && computer ? (
         <NotesNew key={computer.id} computer={computer} onAdd={(userId, nodeId, title) => pickPage(computer, userId, nodeId, title)} onBack={back} formRef={focusForm} />
       ) : form ? (
@@ -1074,7 +1108,7 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
       ) : (
         <>
           {step === 'computer' && computers !== null && !unread && !computerRows && (q ? (
-            failed ? <ErrorState /* noDetails: the rows are the last answer; the read's own error is held by the Board, not this list */ title={t('picker.failed')} onRetry={onRetry} size="sm" /> : (
+            failed ? <ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /> : (
               // The count stays said when nothing matches (its group, with no rows, is not drawn); the way back to
               // the whole list is the search field's own clear button, which the sentence names (an action of the page's
               // own here would be a hand-built action row).
@@ -1130,9 +1164,9 @@ export function Picker({ computers, failed, complete = true, onRetry, recents, k
 
 /** A step whose computer left the list (removed, or moved to another realm): the sentence that says so, or the failed
  *  read's own state when the list is not known, and Choose again. */
-function GoneCard({ failed, complete, onRetry, text, t, onAgain, hostRef }: { failed: boolean; complete: boolean; onRetry: () => void; text: string; t: T; onAgain: () => void; hostRef?: Ref<HTMLDivElement> }) {
+function GoneCard({ failed, error, complete, onRetry, text, t, onAgain, hostRef }: { failed: boolean; error: unknown; complete: boolean; onRetry: () => void; text: string; t: T; onAgain: () => void; hostRef?: Ref<HTMLDivElement> }) {
   const again = <Button variant="secondary" onPress={onAgain}>{t('picker.appChooseAgain')}</Button>;
-  if (failed) return <TileCard hostRef={hostRef} note={<ErrorState /* noDetails: the rows are the last answer; the read's own error is held by the Board, not this list */ title={t('picker.failed')} onRetry={onRetry} size="sm" />} actions={again} />;
+  if (failed) return <TileCard hostRef={hostRef} note={<ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" />} actions={again} />;
   return <TileCard hostRef={hostRef} icon="computer" title={t(complete ? 'picker.goneTitle' : 'picker.uncheckedTitle')} body={text} actions={again} />;
 }
 

@@ -1,0 +1,11 @@
+{
+  "stillReading": "아직 읽는 중",
+  "notRead": "먼저 목록 읽기",
+  "noMatch": "일치 항목 없음",
+  "partial": "일부 항목을 읽지 못했어요.",
+  "stale": "마지막으로 읽은 내용을 표시하고 있어요. 최신 내용을 읽지 못했어요.",
+  "glance.title": "한눈에 보기",
+  "glance.reading": "읽는 중…",
+  "glance.cantTell": "확인 불가",
+  "glance.atLeast": "{{value}} 이상"
+}

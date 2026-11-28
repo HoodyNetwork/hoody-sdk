@@ -8,7 +8,7 @@
  │ At a glance                                                               │█
  │ Kind      Your program                                                    │█
  │ State     Running                                                         │█
- │ Restarts  Starts again after a crash                                      │█
+ │ Restarts  Starts again after a failure                                    │█
  │ Startup   [□ off] Start with the computer                                 │█
  └───────────────────────────────────────────────────────────────────────────┘█
                                                                               █
@@ -19,6 +19,6 @@
  │› ▸ 8000             ● Running     Open port 8000               [Restart] ⋯│
  │  ▸ 8001             ● Running     Open port 8001  api-two      [Restart] ⋯│
  │  ▸ 8002             ● Stopped     Open port 8002…                [Start] ⋯│
- │  ▸ 8003             · not started Open port 8003… api-four       [Start] ⋯│
+ │  ▸ 8003             · Not started Open port 8003… api-four       [Start] ⋯│
  └───────────────────────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

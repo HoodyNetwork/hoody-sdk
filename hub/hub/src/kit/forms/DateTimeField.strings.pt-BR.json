@@ -1,0 +1,9 @@
+{
+  "dt.date": "Data",
+  "dt.time": "Hora",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "Use uma data como 2026-10-23.",
+  "dt.timeInvalid": "Use o formato de 24 horas, como 09:30.",
+  "dt.timeSkipped": "Este horário não existe nesse dia: o relógio pula essa hora. Escolha outro horário."
+}

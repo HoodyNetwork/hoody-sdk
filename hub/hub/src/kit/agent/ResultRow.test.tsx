@@ -12,7 +12,7 @@ import { ResultRow } from './ResultRow';
 import { SessionView } from './SessionView';
 import type { ConvBlock, ConvSnapshot, ConversationSource, EditView } from './source';
 
-const PROXY = 'computers.hoody.test';
+const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };

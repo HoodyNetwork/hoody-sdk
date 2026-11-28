@@ -17,8 +17,10 @@ import {
   type SetupRoom,
   computerHandle,
   computerState,
+  computerDisplayState,
   pickComputer,
   type ComputerState,
+  type ComputerDisplayState,
   useCan,
   useCurrentComputer,
   useRealms,
@@ -28,17 +30,25 @@ import {
   containersRoute as coreContainersRoute,
   changesOverview,
   heldAttempts,
-  heldChanges,
   useAttemptsVersion,
   useChangesVersion,
+  realmSetOf,
 } from '@core';
 import { countryFlag, useShellData } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
 import { links as scripts } from '../scripts/links';
-import { beingMade, homeState, redeemProves, unresolvedLines, retryProves, type Facts, type HeldLine, type UnresolvedInput } from './logic';
+import { beingMade, homeState, keyCountOf, redeemProves, unresolvedLines, retryProves, type Facts, type HeldLine, type UnresolvedInput } from './logic';
 import { useWidgetPrefs } from './parts/useWidgetPrefs';
 
-export type SetupKind = 'provisioning' | 'stalled' | 'invite' | 'inviteFailed' | 'capacity' | 'mailbox' | 'expired' | 'reinstalled';
+// review / reviewDenied: the free server is given after a review (pending / declined). held / heldClaim: it is on hold
+// for a while after sign-up (waiting / heldEnded: its time has passed and the server adds it by itself / heldClaim:
+// claim it). emailChange: it waits on a recent email change.
+// checkWaiting … checkRefused: the free-server check (core CheckKind); checkAhead is checkRequired for an invitation
+// that came ahead of stock (its own line).
+export type SetupKind = 'provisioning' | 'stalled' | 'invite' | 'inviteFailed' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldEnded' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled'
+  | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
+/** The free-server check states, in every view (as a hold: the panel shows whatever realm is shown when asked). */
+export const CHECK_KINDS: readonly SetupKind[] = ['checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];
 
 export interface HomeComputer {
   id: string;
@@ -50,8 +60,12 @@ export interface HomeComputer {
   handle: string;
   /** Regional indicator flag emoji of its server. */
   flag?: string;
+  /** The state its card shows (paused and failed keep their own word, as on the Computers page). */
+  displayState: ComputerDisplayState;
   /** Its server's country, an upper-case ISO 3166 alpha-2 code as the list gave it. */
   country?: string;
+  /** Its server's city as the list gave it (the Welcome map pins it there). */
+  city?: string;
   /** Server name, e.g. "n12". */
   server?: string;
 }
@@ -74,6 +88,16 @@ export interface Overview {
   setupRead?: SetupKind;
   /** 'reinstalled' only: core's read of the server list (core reinstalledOffers says what it offers). */
   setupRoom?: SetupRoom | null;
+  /** 'held' only: when the hold ends (ISO time), when the server said. */
+  setupReleaseAt?: string;
+  /** The latest setup read failed (or answered something unknown) and `setup` is an earlier answer: the panel is read-only. */
+  setupUnknown?: boolean;
+  /** That read's rejection, for the panel's details. */
+  setupError?: unknown;
+  /** 'reviewDenied' only: why, in the Hoody team's words (plain text), when the server said. */
+  setupDeniedReason?: string;
+  /** 'checkRefused' only: the message written for the person (plain text), when one was written. */
+  setupRefusedMessage?: string;
   /** The list answer is the realm's whole list (one page). False: rows beyond it may exist, so no row missing from it
    *  proves absence. */
   listWhole: boolean;
@@ -108,7 +132,7 @@ interface RawComputer {
   server_name?: unknown;
   created_at?: unknown;
   realm_ids?: unknown;
-  server?: { country?: unknown } | null;
+  server?: { country?: unknown; city?: unknown } | null;
 }
 
 // The one containers route of core: the shell's own list read and this page's share it, so fixture states and the cache see one read.
@@ -133,7 +157,7 @@ interface Row extends HomeComputer {
   realmIds: string[];
 }
 
-function rowOf(r: RawComputer | null): Row | null {
+export function rowOf(r: RawComputer | null): Row | null {
   if (!r || typeof r.id !== 'string' || !r.id) return null;
   const country = typeof r.server?.country === 'string' ? r.server.country.toUpperCase() : '';
   const name = typeof r.name === 'string' && r.name ? r.name : r.id.slice(0, 8);
@@ -142,13 +166,16 @@ function rowOf(r: RawComputer | null): Row | null {
     name,
     running: computerState(r.status) === 'running',
     state: homeState(r.status),
+    displayState: computerDisplayState(r.status),
     handle: computerHandle({ id: r.id, name }),
     flag: flagOf(country),
     country: /^[A-Z]{2}$/.test(country) ? country : undefined,
+    city: typeof r.server?.city === 'string' && r.server.city.trim() ? r.server.city.trim() : undefined,
     server: typeof r.server_name === 'string' ? r.server_name : undefined,
     projectId: typeof r.project_id === 'string' ? r.project_id : '',
     status: r.status,
-    realmIds: Array.isArray(r.realm_ids) ? r.realm_ids.filter((x): x is string => typeof x === 'string') : [],
+    // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
+    realmIds: realmSetOf(r.realm_ids) ?? [],
   };
 }
 
@@ -164,7 +191,14 @@ export function provenAnswers(answers: readonly (readonly unknown[])[]): Array<r
   const page = (a: unknown): unknown => (a && typeof a === 'object' && Array.isArray((a as { rows?: unknown }).rows) ? { ...a, rows: toRows((a as { rows: unknown[] }).rows) } : a);
   return [(answers[0] ?? []).map(page), ...answers.slice(1)];
 }
-const keysQ = defineQuery<{ data?: unknown[] }, number>(tokensRoute, { select: (r) => (Array.isArray(r && r.data) ? (r.data as unknown[]).length : 0) });
+// An answer that is not a list of keys is a read error ("Could not check"), never "no key yet" nor "a key made".
+const keysQ = defineQuery<unknown, number>(tokensRoute, {
+  select: (r) => {
+    const n = keyCountOf(r);
+    if (n === null) throw new Error('NOT_A_KEY_LIST');
+    return n;
+  },
+});
 
 export interface OverviewResult {
   data: Overview | undefined;
@@ -187,7 +221,9 @@ export function inRealm<T extends { id: string; status: unknown; projectId: stri
   });
 }
 
-export function useOverview(): OverviewResult {
+/** setupAsked: the page was opened for the free-server panel (links.setup, ?setup=1): a held account's panel shows
+ *  whatever realm is shown. */
+export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
   const realms = useRealms();
   const shell = useShellData();
   const current = useCurrentComputer();
@@ -203,6 +239,7 @@ export function useOverview(): OverviewResult {
   const empty = !!rows && rows.length === 0 && whole;
   const keys = keysQ.use(undefined, { enabled: account && !!rows });
   const setup = useSetupState({ enabled: account && empty });
+  const setupAsked = o.setupAsked === true;
 
   const data = useMemo<Overview | undefined>(() => {
     if (!rows) return undefined;
@@ -216,21 +253,33 @@ export function useOverview(): OverviewResult {
     const state = setup.data;
     // Zero computers in the account (not only in this realm): the realm list counts them and the all-realms
     // view is the whole account. A realm with none while another holds computers is only an empty realm.
-    const accountEmpty = empty && (all || total === 0);
+    const holdState = state?.kind === 'review' || state?.kind === 'held' || state?.kind === 'emailChange' || (!!state && CHECK_KINDS.includes(state.kind as SetupKind));
+    const accountEmpty = empty && (all || total === 0 || (setupAsked && holdState));
     // The one computer is the shown one only when the list is whole (another may sit on a later page).
     const pickedId = rows.find((c) => c.id === current?.container.id)?.id ?? (rows.length === 1 && whole ? rows[0]?.id : undefined);
     // No setup state read yet (or none readable) is no state: never "being prepared" (unread waits on the skeleton, failed is the read error).
-    const sk: SetupKind | undefined = !accountEmpty || !state || state.kind === 'empty' ? undefined : state.kind === 'invite' && state.signupCodeFailed ? 'inviteFailed' : state.kind;
+    const sk: SetupKind | undefined = !accountEmpty || !state || state.kind === 'empty' ? undefined
+      : state.kind === 'invite' && state.signupCodeFailed ? 'inviteFailed'
+      : state.kind === 'review' && state.denied ? 'reviewDenied'
+      : state.kind === 'held' && state.claim ? 'heldClaim'
+      : state.kind === 'held' && state.ended ? 'heldEnded'
+      : state.kind === 'checkRequired' && state.ahead ? 'checkAhead'
+      : state.kind;
     return {
       userName: account ? firstName(shell.account?.name) : undefined,
       shared: !account,
       realm: { id: realms.selected, name, all },
-      computers: rows.map(({ id, name: n, running, state: st, handle, flag, country, server }) => ({ id, name: n, running, state: st, handle, flag, country, server })),
+      computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server })),
       pickedId,
       accountEmpty: accountEmpty && state?.kind !== 'empty', // 'empty' is the empty realm view; facts.computer keeps the proven absence
       setup: sk,
       setupRead: accountEmpty && state ? sk : undefined,
       ...(sk === 'reinstalled' ? { setupRoom: state?.room ?? null } : {}),
+      // An earlier answer under a failed latest read: shown read-only (no new send from a state that may be gone).
+      ...(sk && setup.isError ? { setupUnknown: true, setupError: setup.error } : {}),
+      ...(sk === 'held' && state?.releaseAt ? { setupReleaseAt: state.releaseAt } : {}),
+      ...(sk === 'reviewDenied' && state?.deniedReason ? { setupDeniedReason: state.deniedReason } : {}),
+      ...(sk === 'checkRefused' && state?.refusedMessage ? { setupRefusedMessage: state.refusedMessage } : {}),
       listWhole: whole,
       setupAgeSec: 0,
       // A computer in another realm counts: the account has one even when this realm has none.
@@ -249,7 +298,7 @@ export function useOverview(): OverviewResult {
         lastDataAt: list.isError && list.dataUpdatedAt ? new Date(list.dataUpdatedAt).toISOString() : undefined,
       },
     };
-  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, keys.data, keys.isError, setup.data, empty, whole, list.isError, list.error, list.dataUpdatedAt]);
+  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, keys.data, keys.isError, setup.data, setup.isError, setup.error, setupAsked, empty, whole, list.isError, list.error, list.dataUpdatedAt]);
 
   const refetch = useCallback(async () => {
     const rs = await Promise.all([list.refetch(), empty ? setup.refetch() : undefined]);
@@ -261,7 +310,7 @@ export function useOverview(): OverviewResult {
     error: rows ? (empty && account && setup.isError && !setup.data ? setup.error : null) : list.error, refetch };
 }
 
-/** One change's controls for the setup panel (core's C9 lock under the hood). */
+/** One change's controls for the setup panel (core's unknown-outcome lock under the hood). */
 interface Run<V> {
   mutate: (vars: V) => void;
   isPending: boolean;
@@ -270,8 +319,11 @@ interface Run<V> {
   /** Reads again; the lock opens only when every read answered. */
   recheck: () => Promise<void>;
   /** The send of this change held now (core's hold token), followed as holds move here or in another tab: a warned
-   *  Dismiss question takes it when it opens. Undefined while none is held. */
+   *  Dismiss question takes it when it opens. Undefined while none or more than one is held. */
   hold: string | undefined;
+  /** Every held send this page may free (its own, and any with no recorded sender), by hold token: a band lists each
+   *  with its own Stop tracking. Empty while none is held. */
+  holds: readonly string[];
   /** The person's warned Dismiss of the send `hold` names: frees it only while it is still that send, key kept. A
    *  later send of the same change (the shown one settled in another tab, then sent again) stays held. True once
    *  freed. */
@@ -289,11 +341,11 @@ const isSetupState = (k: readonly unknown[]) => k.includes('setup-state');
 const unsent = (code: string) => ({ kind: 'not_sent', notSent: true, code });
 
 /**
- * Runs a setup change once through core's C9 lock (useLockedChange): a pending answer locks the action for
+ * Runs a setup change once through core's unknown-outcome lock (useLockedChange): a pending answer locks the action for
  * the account, across remounts and realm switches, until a read-back proves the state; a press while locked
  * only reads again and never sends. A done answer re-reads at once and starts the polling again.
  */
-function useSetup<V, R>(id: string, send: (vars: V, ctx: Ctx) => Promise<R>, afterDone: () => void, opts: { lock: string; lockKey?: (vars: V) => unknown },
+function useSetup<V, R>(id: string, send: (vars: V, ctx: Ctx) => Promise<R>, afterDone: () => void, afterRefused: (() => void) | undefined, opts: { lock: string; lockKey?: (vars: V) => unknown },
   blockedOf: (answer: R | undefined) => 'support' | 'code' | undefined,
   proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => 'applied' | undefined,
 ): Run<V> {
@@ -306,31 +358,36 @@ function useSetup<V, R>(id: string, send: (vars: V, ctx: Ctx) => Promise<R>, aft
       void locked.run(vars).then((r) => {
         // A press that sent nothing (cooldown, read-back first) leaves the last answer's alert alone.
         if (r.outcome !== 'not_sent') setBlocked(undefined);
+        // A definite refusal can have changed the state it refused from (a claim that turned into a review): read again.
+        if (r.outcome === 'failed') afterRefused?.();
         if (r.outcome !== 'done') return;
         const b = blockedOf(r.data);
         if (b) setBlocked(b);
         else afterDone();
       });
     },
-    [locked, afterDone, blockedOf],
+    [locked, afterDone, afterRefused, blockedOf],
   );
   const recheck = useCallback(async () => {
     await locked.readBack();
   }, [locked]);
-  // A setup lock holds one change per account, so its one held send is this change's (heldBy says whose it is). Read
-  // again on every move of core's changes, so a send settled or replaced in another tab is not the one shown.
+  // The held sends this page may free (its own, and any that records no sender: core's held()), each by its hold
+  // token. A setup lock holds one change per account, so there is one in practice; a band lists each, never none
+  // with its Stop tracking. Read again on every move of core's changes, so a send settled or replaced in another tab
+  // is not the one shown.
   const changes = useChangesVersion();
-  const hold = useMemo(() => {
-    const held = heldChanges(opts.lock);
-    return held.length === 1 ? held[0]?.hold : undefined;
-    // changes: core's version, read so the hold follows every move of the registry.
+  const holds = useMemo(
+    () => locked.held().map((h) => h.hold),
+    // changes: core's version, read so the holds follow every move of the registry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [changes, opts.lock, locked.heldBy]);
+    [changes, locked, locked.heldBy],
+  );
+  const hold = holds.length === 1 ? holds[0] : undefined;
   const dismiss = useCallback(async (shown: string): Promise<boolean> => {
-    const h = heldChanges(opts.lock).find((x) => x.hold === shown);
+    const h = locked.held().find((x) => x.hold === shown);
     return h ? locked.dismissOne(h.identity, { hold: shown }) : false;
-  }, [locked, opts.lock]);
-  return { mutate, recheck, hold, dismiss, heldBy: locked.heldBy, isPending: locked.state === 'running', locked: locked.state === 'pending', data: locked.last, blocked };
+  }, [locked]);
+  return { mutate, recheck, hold, holds, dismiss, heldBy: locked.heldBy, isPending: locked.state === 'running', locked: locked.state === 'pending', data: locked.last, blocked };
 }
 
 /**
@@ -343,9 +400,10 @@ const retryBlocked = (a: { data?: { blocked_reason?: unknown } } | undefined) =>
   return b === 'support_required' || b === 'admin_recovery_required' ? ('support' as const) : undefined;
 };
 
-// One send a minute per account (the server's rule): core's claim, the same minute core's retrySetup takes.
+// One send a minute per account (the server's rule): core's claim (claimRetryMinute), the same minute the computers
+// page's retry takes.
 // A request that provably never went out frees its own claim only.
-export function useRetrySetup(afterDone: () => void) {
+export function useRetrySetup(afterDone: () => void, afterRefused?: () => void) {
   return useSetup<void, { data?: { blocked_reason?: unknown } }>(
     'setup.retry',
     async (_v, ctx) => {
@@ -359,6 +417,7 @@ export function useRetrySetup(afterDone: () => void) {
       }
     },
     afterDone,
+    afterRefused,
     // What the retry acts on is the account's setup: any press while one is unknown is the same change.
     setupLocks.retry,
     retryBlocked,
@@ -366,10 +425,11 @@ export function useRetrySetup(afterDone: () => void) {
   );
 }
 
-// A 200 without a computer and with a reason other than the two the setup state already shows.
+// A 200 without a computer and with a reason other than the ones the setup state already shows: the two below, and
+// the free-server check's (check_*: the code was taken and the account goes on to the check; the next read shows it).
 const redeemBlocked = (a: { data?: { server?: unknown; claim_blocked_reason?: unknown } } | undefined) => {
   const r = a?.data?.claim_blocked_reason;
-  return a?.data && !a.data.server && typeof r === 'string' && r !== 'pool_empty' && r !== 'mailbox_already_used' ? ('code' as const) : undefined;
+  return a?.data && !a.data.server && typeof r === 'string' && r !== 'pool_empty' && r !== 'mailbox_already_used' && !r.startsWith('check_') ? ('code' as const) : undefined;
 };
 
 export function useRedeemInvite(afterDone: () => void) {
@@ -380,6 +440,7 @@ export function useRedeemInvite(afterDone: () => void) {
       return code ? api(redeemRoute, { body: { code }, ctx }) : Promise.reject(unsent('EMPTY_CODE'));
     },
     afterDone,
+    undefined,
     // One redeem per account while one is unknown, whatever the code; the code is never part of the identity.
     setupLocks.redeem,
     redeemBlocked,

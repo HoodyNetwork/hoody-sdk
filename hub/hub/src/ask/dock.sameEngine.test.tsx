@@ -65,7 +65,7 @@ const dir = { resolve: (h: string) => (h === HANDLE ? AT : null), handleOf: (id:
 const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const sidOf = (e: AskEngine): string => e.record?.s ?? '';
 const Dock = ({ eng }: { eng: AskEngine }) => (
-  <ConvBody eng={eng} conv={dockConvRef(eng, target)} host={{ computer: 'atlas', realm: 'This realm' }} agentUrl="https://agent.example/" typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} column={<p>THE COLUMN</p>} />
+  <ConvBody eng={eng} conv={dockConvRef(eng, 'atlas')} host={{ computer: 'atlas', realm: 'This realm' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} column={<p>THE COLUMN</p>} />
 );
 const opts = (o: object): void => { (globalThis as { __fakeOpts?: object }).__fakeOpts = o; };
 const rowStates = (e: AskEngine): string[] => Object.values(e.getSnapshot().conv.users).map((u) => u.state);

@@ -1,6 +1,6 @@
 // A filter bar that changes form on its first layout (a table below the fold measures its width once drawn) never takes
-// the focus: only a bar that HELD the focus hands it to its new form (FilterChips.refold.term.test.tsx). Before, the
-// Account page opened scrolled down to the Sign-in sessions toolbar, its Filters button focused.
+// the focus: only a bar that HELD the focus hands it to its new form (FilterChips.refold.term.test.tsx). So the
+// Account page never opens scrolled down to the Sign-in sessions toolbar with its Filters button focused.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, semanticsOf } from '../../term/prim/semantics';

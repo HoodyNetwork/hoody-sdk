@@ -401,6 +401,8 @@ const follows = (name: string) => {
  */
 const SAME_IN_BOTH: Record<string, string> = {
   '--hx-acc': 'the highlight accent stays in both themes, always with dark text on it',
+  '--hx-brand-yellow': 'the plate behind the ink Hoody mark (ink on yellow), the brand colour in both themes',
+  '--hx-tour-run-alt': 'the second colour of the running stripes on a step under way, a step darker than the brand yellow in both themes',
   '--hx-acc-edge': 'the line around a highlight accent fill, which is the same fill in both themes',
   '--hx-acc-ink': 'dark text on the highlight accent fill',
   '--hx-acc-text-on': 'dark text on the highlight accent fill (the selected nav row and accent chips)',

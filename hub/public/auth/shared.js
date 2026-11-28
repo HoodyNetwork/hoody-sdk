@@ -14,7 +14,7 @@ const API_BASE = '/api/v1';
 //     and, only while STANDALONE_ALT_ORIGIN differs from it, that origin too and this machine over
 //     http (localhost or 127.0.0.1). The alternative exists only when it differs.
 //   - The link may choose among them with one query parameter, read once when this file loads, from
-//     the raw query (nothing is decoded): hoody=dev (STANDALONE_ALT_ORIGIN), hoody=localhost:<port> or
+//     the raw query (nothing is decoded): hoody=<alternative's short name> (STANDALONE_ALT_ORIGIN), hoody=localhost:<port> or
 //     hoody=127.0.0.1:<port>. Any other value, the key twice, or any value while no alternative exists
 //     is refused and STANDALONE_ORIGIN used; the screen says so and never shows the value. Never a
 //     fragment, a message event or a cookie.
@@ -211,7 +211,7 @@ const COUPON_PREFILL_SS_KEY = 'hoody_hub_invite_prefill';
  * so an errored attempt leaves the coupon in the signup slot for the retry.
  *
  * Why RETIRE rather than delete: for a NEW or claimed account the hash is already committed
- * server-side inside findOrLinkOAuthUser's transaction, so the browser copy is spent. But a
+ * server-side during the OAuth callback, so the browser copy is spent. But a
  * RETURNING account (branches 1/2) is deliberately never auto-memorized, so for those users this
  * copy is the only one that exists — deleting it here would silently strip a code they had just
  * deliberately supplied. The prefill slot keeps it available to the hub's invite card, and
@@ -461,7 +461,7 @@ var refreshInFlightOwner = null;
 // required: the `id` claim of the session the caller works for (apiCall's operation user, the
 // Hub identity for hub-buy, the user a poller was started for). REFRESH_OWNER_ADOPT is the one
 // exception, for apiCall's operation that started with no stored token: it takes the user of the
-// stored refresh token. Every call site is listed in the API server's auth-refresh-owner test.
+// stored refresh token. Every call site passes an owner.
 var REFRESH_OWNER_ADOPT = Object.freeze({ adopt: true });
 
 // A refresh called without an owner: a programming error, refused before anything is read or sent.
@@ -636,7 +636,7 @@ async function sendRefresh() {
     if (out.refused) throw out.refused;
     var delay = REFRESH_RETRY_DELAYS_MS[attempt];
     if (!out.retry || delay === undefined || msSince(firstSentAt, firstSentMono) + delay >= REFRESH_RETRY_WINDOW_MS) {
-      throw refreshUnavailableError(out.status);
+      throw refreshUnavailableError(out.status, out.code);
     }
     // When the timer fires nothing is sent unless `rt` and the armed revision still match and the
     // window has not passed.
@@ -713,6 +713,11 @@ async function sendRefreshOnce(rt) {
     if (refreshRefusedSession(res.status, data)) {
       return { refused: { status: res.status, terminal: true, message: (data && data.message) || 'Refresh failed' } };
     }
+    // The API under maintenance refused it before the handler ran (503 API_MAINTENANCE): the token was not spent, and
+    // it refuses every request until the work is done, so it is not retried; the caller is told why (its code).
+    if (res.status === 503 && data && typeof data === 'object' && data.error === 'API_MAINTENANCE') {
+      return { status: 503, retry: false, code: 'API_MAINTENANCE' };
+    }
     return { status: res.status, retry: res.status !== 429 };
   }
   var pair = refreshedPair(rt, data);
@@ -768,8 +773,11 @@ function refreshRefusedSession(status, data) {
 }
 // The error a refresh that did not reach a verdict surfaces: never status 401 (every page reads a
 // 401 as signed out), nothing cleared. See REFRESH_RETRY_WINDOW_MS for what a later refresh risks.
-function refreshUnavailableError(status) {
-  return { status: status && status !== 401 ? status : 0, code: 'REFRESH_UNAVAILABLE', transient: true, message: t('auth.error.generic') };
+// `code` 'API_MAINTENANCE' (the API under maintenance refused the refresh, 503) is kept as the code, with its 503;
+// any other value reads REFRESH_UNAVAILABLE. Both are transient and clear nothing.
+function refreshUnavailableError(status, code) {
+  var maintenance = code === 'API_MAINTENANCE' && status === 503;
+  return { status: status && status !== 401 ? status : 0, code: maintenance ? 'API_MAINTENANCE' : 'REFRESH_UNAVAILABLE', transient: true, message: t('auth.error.generic') };
 }
 function isTerminalRefreshFailure(e) {
   return !!(e && e.terminal === true);
@@ -801,12 +809,12 @@ function isSupersededAuthError(e) {
 function clearAfterFailedRefresh(spentRt, e) {
   var now;
   // Unreadable storage: nothing is known about the session, so nothing is cleared or called signed out.
-  try { now = localStorage.getItem('refresh_token'); } catch (e2) { throw refreshUnavailableError(e && e.status); }
+  try { now = localStorage.getItem('refresh_token'); } catch (e2) { throw refreshUnavailableError(e && e.status, e && e.code); }
   if (now !== spentRt) {
     authSuperseded = true;
     throw supersededAuthError();
   }
-  if (!isTerminalRefreshFailure(e)) throw refreshUnavailableError(e && e.status);
+  if (!isTerminalRefreshFailure(e)) throw refreshUnavailableError(e && e.status, e && e.code);
   clearAuthTokens({ reason: 'refresh' });
 }
 
@@ -878,9 +886,9 @@ function carriesTypedPassword(method, path, body) {
 // second 401 can't re-enter the refresh loop. Never pass it from callers.
 // The source channel this UI reports to the API for signup/login analytics.
 //
-// A literal, deliberately: public/auth/*.js is served VERBATIM by fastifyStatic with no bundler,
+// A literal, deliberately: public/auth/*.js is served as written, with no bundler,
 // no build step, and no process.env / import.meta.env — there is nothing here to inject through.
-// (serveAuthPage's templating is HTML-only and fixed-key.)
+// (Server-side page templating is HTML-only and fixed-key.)
 //
 // The browser terminal on ssh.<domain> is NOT this UI: it runs the `hoody` CLI inside the SSH
 // gateway sandbox and reports `webssh` from there.
@@ -906,6 +914,9 @@ function withClientChannel(body) {
 //   the network leg — the token-refresh waits above carry no signal, which is
 //   exactly why purchase flows ALSO race the whole operation in withDeadline
 //   (hub-market.js); the signal here is best-effort hygiene, not the guarantee.
+//   { signal } — optional AbortSignal of the caller: aborting it aborts THIS fetch the same way the
+//   timeout does (the TIMEOUT sentinel: no verdict arrived). Used by the sign-up check's Cancel
+//   (signup-challenge.js, core-V11) so a given-up retry does not stay on the wire.
 //   { alive } — optional () => boolean from the caller's view (dialog still open,
 //   page not left). Checked right before EVERY fetch, so after each token wait
 //   and on each retry; false rejects with the local {status:0, code:'CANCELLED',
@@ -934,7 +945,7 @@ function apiCallCancelledError() {
   return { status: 0, code: 'CANCELLED', cancelled: true, message: t('auth.error.generic') };
 }
 var REALM_API_HOST_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
-// This page's realm API domain (meta hx-api-realm-domain, rendered by serveAuthPage from the value
+// This page's realm API domain (meta hx-api-realm-domain, rendered by the server from the value
 // the CSP's realm connect source uses), or '' when the page names none or the value is malformed.
 function realmApiDomain() {
   // The standalone Hub has no server-rendered meta: its realm API domain came with its API origin.
@@ -993,14 +1004,15 @@ var FRAMED_SENSITIVE_ROUTES = [
   // standalone Hub hands those to the served Hub (standaloneHandoffRoute).
   { methods: '*', path: /^\/wallet\/(?:payments|payment-methods)(?:\/|$)/, pay: true },
   { methods: ['POST', 'PUT', 'PATCH', 'DELETE'], path: /^\/wallet\/transfers(?:\/|$)/, pay: true },
-  // Buying: rent, reserve, extend, subscribe, pay, upgrade, cancel, auto-renew. Auto-renew on/off
-  // and cancel charge nothing: `setting: true` gives them the settings words on the standalone Hub
+  // Buying: rent, reserve, extend, subscribe, pay, upgrade, cancel, auto-renew, billing term. Auto-renew
+  // on/off, the billing-term switch and cancel charge nothing: `setting: true` gives them the settings words on the standalone Hub
   // (standaloneHandoffError); they stay `pay` entries, so exactly the same routes are handed off.
   // They come before the subscription row because the first matching entry decides.
   { methods: ['POST'], path: /^\/servers\/[^/]+\/rent$/, pay: true },
   { methods: ['POST'], path: /^\/offers\/[^/]+\/reserve$/, pay: true },
   { methods: ['POST'], path: /^\/rentals\/[^/]+\/extend$/, pay: true },
   { methods: ['PUT', 'PATCH'], path: /^\/subserver-subscriptions\/[^/]+\/auto-renew$/, pay: true, setting: true },
+  { methods: ['PUT', 'PATCH'], path: /^\/subserver-subscriptions\/[^/]+\/billing-term$/, pay: true, setting: true },
   { methods: ['POST'], path: /^\/subserver-subscriptions\/[^/]+\/cancel$/, pay: true, setting: true },
   { methods: ['POST', 'PUT', 'PATCH', 'DELETE'], path: /^\/subserver-subscriptions(?:\/|$)/, pay: true },
   // Bot URL keys (create, list, edit, rotate, revoke, revoke all) and panic.
@@ -1130,6 +1142,52 @@ function framedHubChange(method) {
   return m !== 'GET' && m !== 'HEAD' && framedHubPage();
 }
 
+// ── Page-load id ─────────────────────────────────
+// A marked auth page (a script tag carrying data-observe-page) holds a random id for this page load,
+// in memory only, made here on first use. Same-origin POSTs to the sign-in paths below carry it as the
+// X-Hoody-Observation-Doc header. Only on a served page (never the standalone Hub), only to this
+// page's own origin under API_BASE (never a realm host). The id names no account; none = nothing sent.
+// The forgot-password and resend-verification submits carry it too: the server records them as address
+// attempts (nothing proved), joined to this page load's landing by the id only when that landing is the
+// form's own page (forgot / resend). A resend sent from the sign-up page carries the sign-up page's id
+// and is deliberately joined to nothing.
+var OBSERVATION_DOC_PATHS = ['/auth/signup', '/users/auth/login', '/users/auth/2fa/verify', '/auth/verify-email',
+  '/auth/reset-password', '/auth/email-change/confirm', '/auth/email-change/revert', '/auth/two-factor/undo',
+  '/auth/device/login', '/auth/forgot-password', '/auth/resend-verification'];
+// This page load's id on a marked, served auth page, else ''. The sign-in pages also put it on their
+// OAuth start links (`od`).
+var observationDocValue = '';
+function observedDocId() {
+  try {
+    if (STANDALONE_PAGE) return '';
+    var loc = window.location;
+    if ((loc.protocol !== 'https:' && loc.protocol !== 'http:') || !/^\/auth\//.test(loc.pathname)) return '';
+    if (!document.querySelector('script[data-observe-page]')) return '';
+    if (!observationDocValue) {
+      // 16 random bytes as 32 lowercase hex; no random source = no id (nothing is sent).
+      var b = new Uint8Array(16);
+      window.crypto.getRandomValues(b);
+      var hex = '';
+      for (var i = 0; i < b.length; i++) hex += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+      if (/^[0-9a-f]{32}$/.test(hex)) observationDocValue = hex;
+    }
+    return observationDocValue;
+  } catch (e) { return ''; }
+}
+// The header value for a request (method, final URL), or '' when it gets none. Shared by apiCall and
+// the device page's own fetches.
+function observationDocHeader(method, url) {
+  try {
+    if (String(method || '').toUpperCase() !== 'POST') return '';
+    var id = observedDocId();
+    if (!id) return '';
+    var loc = window.location;
+    var u = new URL(String(url), loc.href);
+    if (u.origin !== loc.origin || u.pathname.indexOf(API_BASE + '/') !== 0) return '';
+    return OBSERVATION_DOC_PATHS.indexOf(u.pathname.slice(API_BASE.length)) !== -1 ? id : '';
+  } catch (e) { return ''; }
+}
+
 var TRACE_ID_SHAPE = /^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{16,64})$/;
 // The rejection with its trace id, only when the answer carried one: without one its fields are unchanged.
 function withTraceId(e, traceId) { if (traceId) e.traceId = traceId; return e; }
@@ -1140,6 +1198,8 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
   const base = apiCallBase(opts);
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
+  var observationDoc = observationDocHeader(method, base + path);
+  if (observationDoc) headers['X-Hoody-Observation-Doc'] = observationDoc;
   // { ifMatch } — the If-Match header (a document version the server compares, e.g. file:v3). Every retry
   // below re-enters with the same opts, so a refreshed or 2FA retry sends the same precondition.
   if (opts && typeof opts.ifMatch === 'string') headers['If-Match'] = opts.ifMatch;
@@ -1208,9 +1268,15 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
   // propagates UNWRAPPED, deliberately: "no numeric status" is how callers
   // recognize that the server's verdict never arrived.
   var timeoutCtl = null, timeoutTimer = null;
-  if (opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs > 0 && typeof AbortController === 'function') {
+  var hasTimeout = !!(opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs > 0);
+  var callerSignal = opts && opts.signal && typeof opts.signal.addEventListener === 'function' ? opts.signal : null;
+  if ((hasTimeout || callerSignal) && typeof AbortController === 'function') {
     timeoutCtl = new AbortController();
-    timeoutTimer = setTimeout(function () { timeoutCtl.abort(); }, opts.timeoutMs);
+    if (hasTimeout) timeoutTimer = setTimeout(function () { timeoutCtl.abort(); }, opts.timeoutMs);
+    if (callerSignal) {
+      if (callerSignal.aborted) timeoutCtl.abort();
+      else callerSignal.addEventListener('abort', function () { timeoutCtl.abort(); }, { once: true });
+    }
   }
   // Last check before the wire: every await above (token refresh) and every retry below
   // (each re-enters here) passes through this line.
@@ -1354,8 +1420,8 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
       // The retry reads storage once more and checks that token too, against the same opUid.
       return apiCall(method, path, body, bearerToken, true, opts, opUid);
     }
-    // Retry-After surfacing (every non-OK response): the write limiter really
-    // sends the header (request-rate-limit.ts sets ceil(window/1000), and CORS
+    // Retry-After surfacing (every non-OK response): the server really
+    // sends the header (in whole seconds, and CORS
     // exposes it), and apiCall keeps the headers — a client that drops them could
     // never render an honest "try again in Ns". Integer form only; the HTTP-date
     // form is not parsed (nothing in this API emits it, and a mis-parsed date
@@ -1372,7 +1438,7 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
       // Keep the localized generic message (callers like login.js render
       // err.message, so replacing it with raw server English would regress i18n)
       // but ALSO surface the server code + body, so a caller can distinguish a
-      // payment velocity cap (PAYMENT_VELOCITY_LIMIT_EXCEEDED) from a plain
+      // specific rate-limit code from a plain
       // request rate-limiter. Additive: existing callers read only .status/.message.
       throw withTraceId({ status: 429, message: t('auth.error.tooManyAttempts'), code: (data && data.error) || null, data: data, retryAfter: retryAfter }, traceId);
     }
@@ -1422,7 +1488,7 @@ function hubStateQuery(search) {
     var q = new URLSearchParams(search === undefined ? window.location.search : search);
     var parts = [];
     var hubs = q.getAll('hub'), view = q.get('view');
-    // Only one known value selects a Hub, as on the server (hubTemplateFor) and in hub-boot-gate.js:
+    // Only one known value selects a Hub, as on the server and in hub-boot-gate.js:
     // none, an unknown or a repeated value gets the default, Hub v3, and travels as no value at all.
     var hub = hubs.length === 1 && HUB_TEMPLATES.indexOf(hubs[0]) !== -1 ? hubs[0] : '';
     // The v3 preview flag rides along (same order as hub-boot-gate.js), so a preview page survives sign-in;
@@ -1717,6 +1783,12 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'auth_self_pkce_verifier', purge: false },
   // This tab's self-PKCE flow id (stampSelfPkceFlow): kept; it only names the records this tab's flow wrote.
   { area: 'session', key: AUTH_FLOW_KEY, purge: false },
+  // This tab's own copy of its pending 2FA step (written next to two_factor_token by the page that got
+  // the step, read first by /auth/2fa in the same tab, so another tab's step never replaces it).
+  { area: 'session', key: 'auth_2fa_step', purge: true },
+  // The email address typed on Sign in, carried to Sign up in this tab (login.js writes it on the way, signup.js reads
+  // and removes it at once; a minute at most). Purged on sign-out like any trace of an account.
+  { area: 'session', key: 'auth_signup_email', purge: true },
   // The Hub boot token: an explicit credential-store exception (hub-boot-token.js), purged on
   // sign-out; its epoch family is advanced instead, to fence mints still in flight elsewhere.
   { area: 'local', prefix: 'hub_boot_token:', purge: true },
@@ -1765,6 +1837,11 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', prefix: 'hub_lock_now:', purge: false, forget: true },
   { area: 'local', key: 'hub_theme_v1', purge: false },
   { area: 'local', key: 'hub_hl_v1', purge: false },
+  // The Hub's language (hub/src/kit/lang.ts): a tag such as 'fr', chosen in the Hub's language menu. A device
+  // preference like the theme: it names no account, so sign-out keeps it.
+  { area: 'local', key: 'hub.v3.lang', purge: false },
+  // The language a link asked for (?lang=, read and stored by fouc.js): used until a choice is made in the menu.
+  { area: 'local', key: 'hub.v3.lang_link', purge: false },
   { area: 'local', key: 'hub_perf_v1', purge: false },
   { area: 'local', key: 'hub_realm_colors', purge: false },
   // Program options per computer (hub-prog-opts.js): per-account choices, purged.
@@ -1786,6 +1863,8 @@ var AUTH_STORAGE_REGISTRY = [
   // account, at most 20 and 24 h; this tab only, gone at sign-out.
   { area: 'session', key: 'hub_ai_attn_v1', purge: true },
   { area: 'local', key: 'hub_apps_recent_v2', purge: true },
+  // Apps launch places reserved across tabs (pages/apps/parts/admit.ts): {id, exp} only, per account, gone at sign-out.
+  { area: 'local', key: 'hub_apps_opening_v1', purge: true },
   { area: 'local', key: 'hub_apps_recent_v1', purge: true },
   { area: 'local', key: 'hub_notes_v1', purge: true },
   // Hub v3 AI page: UI state and the endpoint plan hold, per account; purged at sign-out.
@@ -1841,6 +1920,12 @@ var AUTH_STORAGE_REGISTRY = [
   // Hub v3 model chooser's trip to the AI page and back (core/handoff.ts): a non-secret record per account and
   // computer (the form's own text, never a key or code), 30 minutes; it names the account that is leaving.
   { area: 'session', key: 'hub_model_handoff_v1', purge: true },
+  // Hub v3 announcement bars shown in this tab session (core/announcements.ts): announcement ids and revisions of the
+  // account that is leaving, so a reload counts no second view; no text.
+  { area: 'session', key: 'hub_bar_session_v1', purge: true },
+  // Hub v3 soft-launch welcome band: shown once in this browser ("1" only, no account data, no expiry); purged at
+  // sign-out, so the next sign-in here sees it once too.
+  { area: 'local', key: 'hub.v3.softlaunch_seen', purge: true },
   // Kept on purpose: device preferences, per-user records filtered by user id on read, and
   // pre-sign-in intents (a buy link or an invite code must survive the sign-in it starts).
   { area: 'local', key: 'hub_boot_mode', purge: false },
@@ -1850,11 +1935,11 @@ var AUTH_STORAGE_REGISTRY = [
   // The realm agent dock: open or hidden, its width and the dismissed tip. A device preference like the
   // theme, kept at sign-out; no account data.
   { area: 'local', key: 'hub_dock_v1', purge: false },
-  // Billing's unresolved upgrades (P3BILL): each entry names its user and is read only for that user; a sign-out
+  // Billing's unresolved upgrades: each entry names its user and is read only for that user; a sign-out
   // must not lose the key of an upgrade whose charge is unknown (as hub_money_pending).
   { area: 'local', key: 'hub_money_upgrade', purge: false },
   { area: 'local', key: 'hub_money_pending', purge: false },
-  // The Market's unresolved reservations (P3MKT): each entry names its user and is read only for that user; a
+  // The Market's unresolved reservations: each entry names its user and is read only for that user; a
   // sign-out must not lose the key of a reservation whose charge is unknown.
   { area: 'local', key: 'hub_market_pending', purge: false },
   // Hub v3 unresolved wallet top-ups (core commerce): each entry names its user and is read only for that user; a
@@ -2045,6 +2130,11 @@ function bumpAuthRevQuiet() {
 function anyAccountCredential() {
   for (var i = 0; i < ACCOUNT_CREDENTIAL_KEYS.length; i++) if (localStorage.getItem(ACCOUNT_CREDENTIAL_KEYS[i]) !== null) return true;
   return false;
+}
+// Sign-out's read-back of this tab's copy of a pending 2FA step (registry purge: true): still stored = not signed
+// out. A session store that cannot be read holds nothing usable (the 2FA page then has no step), so it is not a leftover.
+function tabStepLeft() {
+  try { return sessionStorage.getItem('auth_2fa_step') !== null; } catch (e) { return false; }
 }
 // The login and signup pages' entry purge (a failed password or an expired 2FA step no longer purges
 // anything; they drop only their own flow tokens): it reclassifies and
@@ -2264,37 +2354,51 @@ function endOutgoingSession(s, ms) {
   }).then(null, function () {});
   return Promise.race([work, limit]);
 }
-// What an earlier purge of account session `s` (a page identity) left behind: no access token, and the refresh
+// What an earlier purge of session `s` (a page identity) left behind: no access token, and for an account the refresh
 // token still of the same user and sid. It is still that session's, so a purge Try again removes it.
 function holdsRemnantOf(s) {
-  if (!isSessionIdentity(s) || s.kind !== 'account') return false;
+  if (!isSessionIdentity(s)) return false;
   try {
-    if (localStorage.getItem('access_token') !== null) return false;
+    // An empty access token is no token (classifyStoredAuth reads it as none): a leftover beside the remnant, not a
+    // session another tab stored.
+    var at = localStorage.getItem('access_token');
+    if (at !== null && at !== '') return false;
+    // A token session leaves only this tab's 2FA step copy behind (a purge whose removal of it was refused),
+    // while no token record is stored again.
+    if (s.kind === 'token') return localStorage.getItem(TOKEN_SESSION_KEY) === null && tabStepLeft();
     var rt = localStorage.getItem('refresh_token');
     if (rt) return sessionTokenUid(rt) === s.uid && sessionTokenSid(rt) === s.sid;
-    // Neither token left, only `s`'s boot token (a purge whose boot-token removal was refused): still a leftover of
-    // this sign-out. A sign-in in another tab, the same user's included, stores an access token, so it never matches.
-    return localStorage.getItem('hub_boot_token:' + s.uid) !== null;
+    // Neither token left, only `s`'s boot token or this tab's 2FA step copy (a purge whose removal of it was refused):
+    // still a leftover of this sign-out. A sign-in in another tab, the same user's included, stores an access token,
+    // so it never matches.
+    return localStorage.getItem('hub_boot_token:' + s.uid) !== null || tabStepLeft();
   } catch (e) { return false; }
 }
-// Removes only the leftovers of `s` (holdsRemnantOf): its refresh token, that token's expiry and `s`'s boot token,
+// Removes only the leftovers of `s` (holdsRemnantOf): its refresh token, that token's expiry, `s`'s boot token and
+// this tab's copy of a pending 2FA step,
 // re-checked right before: anything else stored now (another tab's sign-in step or session) is not this page's and
 // stays. The credential goes first and every removal is tried alone, so a refused expiry never keeps the token.
 // Not atomic: another tab writing between the re-check and a removal is the general check-then-purge limit of Web
-// Storage (no compare-and-delete). 'purged', or 'failed' while the refresh token or the boot token is still there.
+// Storage (no compare-and-delete). 'purged', or 'failed' while the refresh token, the boot token or the tab's 2FA step
+// copy is still there.
 function purgeRemnant(s) {
   bumpAuthRevQuiet();
   var mine = false;
   try { mine = holdsRemnantOf(s); } catch (e0) { mine = false; }
-  if (mine) {
+  if (mine && s.kind === 'account') {
     try { localStorage.removeItem('refresh_token'); } catch (e1) {}
+    try { if (localStorage.getItem('access_token') === '') localStorage.removeItem('access_token'); } catch (e5) {}
     try { localStorage.removeItem('refresh_token_expires_at'); } catch (e2) {}
     try { localStorage.removeItem('hub_boot_token:' + s.uid); } catch (e3) {}
+  }
+  if (mine) {
+    try { sessionStorage.removeItem('auth_2fa_step'); } catch (e4) {}
   }
   try {
     var rt = localStorage.getItem('refresh_token');
     if (rt && sessionTokenUid(rt) === s.uid && sessionTokenSid(rt) === s.sid) return 'failed';
-    if (mine && localStorage.getItem('hub_boot_token:' + s.uid) !== null) return 'failed';
+    if (mine && (localStorage.getItem('hub_boot_token:' + s.uid) !== null || tabStepLeft())) return 'failed';
+    if (mine && s.kind === 'account' && localStorage.getItem('access_token') === '') return 'failed';
     return 'purged';
   } catch (e) { return 'failed'; }
 }
@@ -2315,7 +2419,7 @@ function purgeOutgoingSession(s, opts) {
   try { clearReturnContext(); } catch (e) {}
   clearAuthTokens({ reason: (opts && opts.reason) || 'expiry' });
   try {
-    if (anyAccountCredential() || localStorage.getItem(TOKEN_SESSION_KEY) !== null) return 'failed';
+    if (anyAccountCredential() || localStorage.getItem(TOKEN_SESSION_KEY) !== null || tabStepLeft()) return 'failed';
     // The outgoing account's boot token is a credential too (purge: true): still stored = not signed out.
     if (s && s.kind === 'account' && localStorage.getItem('hub_boot_token:' + s.uid) !== null) return 'failed';
   } catch (e) { return 'failed'; }
@@ -2329,7 +2433,7 @@ function forgetBrowserStorage() {
   try { clearReturnContext(); } catch (e) {}
   clearAuthTokens({ reason: 'forget' });
   try {
-    if (anyAccountCredential() || localStorage.getItem(TOKEN_SESSION_KEY) !== null) return 'failed';
+    if (anyAccountCredential() || localStorage.getItem(TOKEN_SESSION_KEY) !== null || tabStepLeft()) return 'failed';
     for (var i = 0; i < AUTH_STORAGE_REGISTRY.length; i++) {
       var e = AUTH_STORAGE_REGISTRY[i];
       if (!e.forget || e.key === undefined) continue;
@@ -2398,7 +2502,7 @@ function forgetBrowser() {
 // still there, or storage cannot be read.
 function forgetLeftover() {
   try {
-    if (anyAccountCredential() || localStorage.getItem(TOKEN_SESSION_KEY) !== null) return true;
+    if (anyAccountCredential() || localStorage.getItem(TOKEN_SESSION_KEY) !== null || tabStepLeft()) return true;
     for (var r = 0; r < AUTH_STORAGE_REGISTRY.length; r++) {
       var e = AUTH_STORAGE_REGISTRY[r];
       if (!e.forget) continue;
@@ -2468,8 +2572,19 @@ function applyQueryToLinks() {
 }
 
 // ── Auth completion (PKCE) ─────────────────────────────────
-async function completeAuth() {
-  const ctx = getReturnContext();
+// The return context, the intent token and the context's ownership read together, for a caller that
+// yields (waits) between storing its intent and completing: completeAuth(captured) then uses exactly
+// these and never reads shared storage again, so another tab's sign-in during the wait stays its own.
+// A caller may set captured.beforeNavigate (returns a promise): completeAuth awaits it after a
+// successful /authorize and its cleanup, right before the hand-off; an error never waits for it.
+function captureAuthCompletion() {
+  var intent = null;
+  try { intent = localStorage.getItem('auth_intent_token'); } catch (e) { intent = null; }
+  return { ctx: getReturnContext(), intent: intent, own: returnContextOwn(intent) };
+}
+
+async function completeAuth(captured) {
+  const ctx = captured ? captured.ctx : getReturnContext();
   // completeAuth() handles the EXTERNAL hosted-UI flow only — its job is to
   // redirect to ctx.redirect_uri with `?code=…`. Self-PKCE has its own
   // finalizer (completeSelfPkce, called from /auth/callback). Treat any
@@ -2478,7 +2593,7 @@ async function completeAuth() {
   // reuse or refresh the self-PKCE pair.
   if (!ctx || !ctx.redirect_uri || !ctx.code_challenge || ctx.self_finalize) {
     // No PKCE context — show authenticated state or let caller show the form
-    var intentToken = localStorage.getItem('auth_intent_token');
+    var intentToken = captured ? captured.intent : localStorage.getItem('auth_intent_token');
     if (!intentToken) {
       throw { status: 401, message: 'Not authenticated' };
     }
@@ -2491,11 +2606,11 @@ async function completeAuth() {
   // yet) OR a half-completed flow (lost the intent_token tab). Throwing lets the caller render the form
   // — login.js's catch hides the loading state and shows the inputs. Redirecting to /auth/login here
   // would loop forever since the same redirect_uri+code_challenge live in the URL on every reload.
-  var intentToken = localStorage.getItem('auth_intent_token');
+  var intentToken = captured ? captured.intent : localStorage.getItem('auth_intent_token');
   if (!intentToken) {
     throw { status: 401, message: 'Not authenticated' };
   }
-  var ownCtx = returnContextOwn(intentToken);
+  var ownCtx = captured ? captured.own : returnContextOwn(intentToken);
 
   try {
     const res = await apiCall('POST', '/auth/authorize', {
@@ -2514,7 +2629,12 @@ async function completeAuth() {
     }
     url.searchParams.set('code', res.data.code);
     if (ctx.state) url.searchParams.set('state', ctx.state);
-    window.location.href = url.toString();
+    var target = url.toString();
+    // A caller's wait (captured.beforeNavigate) runs only here, right before the hand-off.
+    if (captured && typeof captured.beforeNavigate === 'function') {
+      try { await captured.beforeNavigate(); } catch (eWait) { /* the hand-off goes on */ }
+    }
+    window.location.href = target;
     return true; // the hand-off: callers that track the stored referral clear it now
   } catch (e) {
     // 401 from /authorize means the intent token was invalid (replayed/expired/wrong-challenge). Clear
@@ -2633,13 +2753,15 @@ function hideError(container) {
 // For the split-button (with .auth-btn__main) we only mutate the inner label
 // so the yellow pixel accent structure is preserved. Otherwise falls back to
 // whole-button text replacement.
-function setLoading(btn, loading) {
+// busyText (optional): the words the button shows while its request is out ("Signing in…"), which are then also its
+// accessible name; without it the button shows the generic loading word and keeps its own name.
+function setLoading(btn, loading, busyText) {
   var main = btn.querySelector('.auth-btn__main > span') || btn.querySelector('.auth-btn__main') || btn;
   if (loading) {
     btn.dataset.originalText = main.textContent;
     btn.setAttribute('aria-busy', 'true');
-    btn.setAttribute('aria-label', main.textContent);
-    main.textContent = t('auth.loading') || '...';
+    btn.setAttribute('aria-label', busyText || main.textContent);
+    main.textContent = busyText || t('auth.loading') || '...';
     btn.classList.add('auth-btn--loading');
     btn.disabled = true;
   } else {
@@ -2713,14 +2835,15 @@ function hide(el) { if (el) el.classList.add('hidden'); }
   if (window.parent === window) return; // not embedded
 
   // The platform's own origins: a subset of what the server's frame-ancestors
-  // policy (AUTH_FRAME_ANCESTORS) may allow. A parent the server allows but
+  // policy may allow. A parent the server allows but
   // this list lacks simply gets no resize message. postMessage targetOrigin
   // must be a specific origin, so we resolve the parent origin from
   // document.referrer and only post if it matches one of these.
   var ALLOW_EXACT = ['https://hoody.com', 'https://www.hoody.com', 'https://docs.hoody.com'];
   var ALLOW_SUFFIX = ['.hoody.com'];
-  // A computer's own program hosts are never a parent to post to (the server refuses them as embedders too).
-  var PROGRAM_FAMILIES = ['computers', 'containers'];
+  // A computer's own program hosts and Bot pages are never a parent to post to (the server refuses them as
+  // embedders too).
+  var PROGRAM_FAMILIES = ['computers', 'containers', 'bots'];
   function isProgramHost(host, suffix) {
     for (var j = 0; j < PROGRAM_FAMILIES.length; j++) {
       var fam = PROGRAM_FAMILIES[j] + suffix;

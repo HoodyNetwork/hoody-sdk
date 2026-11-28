@@ -68,6 +68,6 @@ describe('keys pageFaq', () => {
   it('the SSH answer names the key starts the field accepts, and a private key is refused (ssh-logic checkSshKey)', () => {
     expect(byId.sshKey.a).toContain('ssh-ed25519, ssh-rsa or ecdsa-sha2-');
     expect(checkSshKey('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG9 me')).toMatchObject({ ok: true });
-    expect(checkSshKey(['-----BEGIN', 'OPENSSH PRIVATE KEY-----'].join(' '))).toMatchObject({ ok: false, code: 'private' });
+    expect(checkSshKey(['-----BEGIN', 'OPENSSH PRIVATE KEY-----'].join(' '))).toMatchObject({ ok: false, why: 'private' });
   });
 });

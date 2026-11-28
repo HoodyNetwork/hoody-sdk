@@ -13,7 +13,7 @@ const fx = vi.hoisted(() => ({ standalone: false, regionsFor: [] as Array<string
 
 vi.mock('@core', async (orig) => {
   const a: Record<string, unknown> = await orig();
-  return { ...a, isStandalone: () => fx.standalone, servedHubUrl: (route = '') => 'https://hoody.example/auth/home' + (route ? '#' + route : '') };
+  return { ...a, isStandalone: () => fx.standalone, servedHubUrl: (route = '') => 'https://cloud.example/auth/home' + (route ? '#' + route : '') };
 });
 vi.mock('./data', async (orig) => {
   const a: Record<string, any> = await orig();

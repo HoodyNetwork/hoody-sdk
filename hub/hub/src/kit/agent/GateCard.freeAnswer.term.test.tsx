@@ -15,7 +15,7 @@ test('the agent\'s "Something else (I\'ll describe it)" is the only free answer,
   const got: unknown[] = [];
   const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', "Something else (I'll describe it)"] };
   const t = await drawTest(
-    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} agentUrl="" typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
+    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
     { width: 62, height: 24 },
   );
   let f = await t.settle();

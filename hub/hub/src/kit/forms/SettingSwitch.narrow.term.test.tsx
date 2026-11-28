@@ -1,6 +1,6 @@
 // A narrow switch row is the web's narrow switch row: the switch at the end of the label's line (its first line,
-// however the help wraps), the actions under the help at the start. Before, the switch stood on a line of its own
-// under the label and help, at the start.
+// however the help wraps), the actions under the help at the start. The switch never stands on a line of its own
+// under the label and help.
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';

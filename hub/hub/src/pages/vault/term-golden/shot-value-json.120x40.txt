@@ -15,26 +15,26 @@ On atlas ▾             │  │ Encryption     Not marked as encrypted        
  Tunnels               │  │ │ Protect with a password         [Encrypt…]                                           │ │█
  Notes                 │  │ │ No encryption is recorded for                                                        │ │█
  AI                    │  │ │ this entry. To protect this                                                          │ │█
- VMs                   │  │ │ value with a password, use                                                           │ │█
-                       │  │ │ Replace value and tick Encrypt                                                       │ │█
-Account                │  │ │ with a password.                                                                     │ │█
- Plans & Billing       │  │ │                                                                                      │ │█
- Referrals             │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
- Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- API                   │                                                                                              █
- Notifications      26 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Account               │  │ Value                                                                                    │█
-                       │  │ Value  ‹ Formatted ›  Raw                                                                │█
- + Rent servers        │  │ │ {                                                                                      │█
- Guide                 │  │     "retries": 3,                                                                        │█
- Support               │  │     "hosts": [                                                                           │█
-                       │  │       "a.example",                                                                       │█
+ VMs                   │  │ │ value with a password, press                                                         │ │█
+                       │  │ │ Encrypt.                                                                             │ │█
+Account                │  │ │                                                                                      │ │█
+ Plans & Billing       │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
+ Referrals             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Keys and tokens       │                                                                                              █
+ API                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Notifications      26 │  │ Value                                                                                    │█
+ Account               │  │ Value  ‹ Formatted ›  Raw                                                                │█
+                       │  │ │ {                                                                                      │█
+ + Rent servers        │  │     "retries": 3,                                                                        │█
+ Guide                 │  │     "hosts": [                                                                           │█
+ Support               │  │       "a.example",                                                                       │█
                        │  │       "b.example"                                                                        │█
                        │  │     ],                                                                                   │█
                        │  │     "tls": {                                                                             │█
                        │  │       "verify": true                                                                     │█
                        │  │     }                                                                                    │█
-                       │  │   }                                                                                      │
-                       │  │   [Hide value] [Copy value]                                                              │
+                       │  │   }                                                                                      │█
+                       │  │   [Hide value] [Copy value]                                                              │█
                        │  │ ⚿ Read only on Show value or Copy; hiding it removes it from this page.                  │
+                       │  │                                                                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

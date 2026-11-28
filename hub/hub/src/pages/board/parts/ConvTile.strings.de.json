@@ -1,0 +1,15 @@
+{
+  "conv.needs": "Braucht dich",
+  "conv.running": "Läuft",
+  "conv.opening": "Unterhaltung wird geöffnet",
+  "conv.placeholder": "Agent anschreiben",
+  "conv.send.notSent": "Nicht gesendet. Nichts ausgeführt.",
+  "conv.send.again": "Jetzt senden",
+  "conv.send.unknown": "Diese Nachricht wurde möglicherweise bereits gesendet. Prüfe den Chat, bevor du sie erneut sendest.",
+  "conv.send.dismiss": "Nicht weiterverfolgen",
+  "conv.send.dismissed": "Falls die Nachricht gesendet wurde, erscheint sie im Chat.",
+  "conv.send.held": "Prüfe zuerst den Chat. Deine letzte Nachricht wurde möglicherweise bereits gesendet",
+  "conv.send.unresolved": "Bei einer früheren Nachricht an diesen Chat ist der Versandstatus noch unklar. Prüfe sie zuerst.",
+  "conv.stop.unknown": "Der Vorgang wurde möglicherweise gestoppt. Im Chat siehst du, wann dieser Durchlauf endet.",
+  "conv.stop.refused": "Der Durchlauf wurde nicht gestoppt."
+}

@@ -44,7 +44,7 @@ describe('Compare plans as cards, three plans on sale', () => {
       }
     }
     const price = cards.find((c) => c.startsWith(strings['col.price'])) ?? '';
-    expect(price).toContain('$61 a month');
+    expect(price).toContain('$61.00 / month');
     expect(cards.find((c) => c.startsWith(strings['plans.hardware']))).toContain(strings['plans.cmp.dedicated']);
     expect(cards.find((c) => c.startsWith(strings['plans.cmp.vms']))).toContain(strings['plans.cmp.vmsBare']);
   });

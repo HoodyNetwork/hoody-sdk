@@ -4,7 +4,7 @@
    Plans  ▸ Bare metal    Wallet & usage
  ──────────────────────────────────────────────────────────────────────────────
  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- ▸ Listings    Reservations 2
+ ▸ Listings    Reservations
  / Search servers       Filters                                       ↻ Refresh
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

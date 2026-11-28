@@ -1,11 +1,12 @@
-// The pure rules behind restore, rename and keep-for: what a label and a number of days may be, what proves
-// a restore or a rename after a lost answer, and what the list read keeps of a snapshot.
+// The pure rules behind restore, rename and keep-for: what a label and a number of days may be, what proves a restore
+// (the computer's receipt) and a rename after a lost answer, and what the list read keeps of a snapshot.
 import { describe, expect, it } from 'vitest';
-import { snapshotsTable } from './data';
-import { cleanExpiry, cleanLabel, snapshotRenamedProved, snapshotRestoredProved, snapshotsOf, type SnapshotList } from './logic';
+import { newRequestId, snapshotsTable } from './data';
+import { cleanExpiry, cleanLabel, restoreProved, snapshotRenamedProved, snapshotsOf, type SnapshotList } from './logic';
 import { snapshotRoutes } from './routes';
 
 const X = 'x'.repeat(24);
+const AT = '2026-10-20T09:12:00.000Z';
 const list = (items: Array<{ name: string; alias?: string | null; lastUsedAt?: string | null }>, o: Partial<SnapshotList> = {}): SnapshotList => ({
   id: X, count: items.length, max: 10, listed: true, complete: true,
   items: items.map((i) => ({ name: i.name, alias: i.alias ?? null, createdAt: '', lastUsedAt: i.lastUsedAt ?? null, expiresAt: null, stateful: false, size: null })),
@@ -50,19 +51,28 @@ describe('the list read keeps what a snapshot row shows', () => {
 });
 
 describe('what proves a restore', () => {
-  const id = { computer: X, name: 'a', before: null as string | null };
-  it('a last_used_at that is set and different from the one sent against', () => {
-    expect(snapshotRestoredProved(id, [[list([{ name: 'a', lastUsedAt: '2026-10-25T08:00:00Z' }])]])).toBe('applied');
-    expect(snapshotRestoredProved({ ...id, before: '2026-10-21T10:00:00Z' }, [[list([{ name: 'a', lastUsedAt: '2026-10-25T08:00:00Z' }])]])).toBe('applied');
+  const id = { computer: X, name: 'a', requestId: 'hub-abcdefgh12345678', createdAt: AT };
+  it('the restore is proved by the computer\'s own row (its detail read) whose receipt names the request id sent', () => {
+    expect(snapshotsTable.changes!.restore!.proves).toBe(restoreProved);
+    expect(snapshotsTable.changes!.restore!.reads).toEqual(['restoreComputer']);
+    expect(restoreProved(id, [[{ id: X, last_restore_request_id: 'hub-abcdefgh12345678', last_restored_snapshot: 'a' }]])).toBe('applied');
   });
-  it('an unmoved or missing last_used_at, another snapshot, another computer or a missing identity prove nothing', () => {
-    expect(snapshotRestoredProved(id, [[list([{ name: 'a' }])]])).toBeUndefined();
-    expect(snapshotRestoredProved({ ...id, before: '2026-10-21T10:00:00Z' }, [[list([{ name: 'a', lastUsedAt: '2026-10-21T10:00:00Z' }])]])).toBeUndefined();
-    expect(snapshotRestoredProved(id, [[list([{ name: 'b', lastUsedAt: '2026-10-25T08:00:00Z' }])]])).toBeUndefined();
-    expect(snapshotRestoredProved(id, [[list([{ name: 'a', lastUsedAt: '2026-10-25T08:00:00Z' }], { id: 'y'.repeat(24) })]])).toBeUndefined();
-    expect(snapshotRestoredProved(id, [[]])).toBeUndefined();
-    expect(snapshotRestoredProved({ computer: X }, [[list([{ name: 'a', lastUsedAt: '2026-10-25T08:00:00Z' }])]])).toBeUndefined();
-    expect(snapshotRestoredProved(undefined, [[list([])]])).toBeUndefined();
+  it('another request id, no receipt, another computer\'s row, a moved last_used_at or a hold without a request id prove nothing', () => {
+    expect(restoreProved(id, [[{ id: X, last_restore_request_id: 'hub-another000000000' }]])).toBeUndefined();
+    expect(restoreProved(id, [[{ id: X, last_restore_request_id: null }]])).toBeUndefined();
+    expect(restoreProved(id, [[{ id: X }]])).toBeUndefined();
+    expect(restoreProved(id, [[{ id: 'y'.repeat(24), last_restore_request_id: id.requestId }]])).toBeUndefined();
+    expect(restoreProved(id, [[list([{ name: 'a', lastUsedAt: '2026-10-25T08:00:00.000Z' }])]])).toBeUndefined();
+    expect(restoreProved({ computer: X, name: 'a' }, [[{ id: X, last_restore_request_id: '' }]])).toBeUndefined();
+    expect(restoreProved({ ...id, requestId: '' }, [[{ id: X, last_restore_request_id: '' }]])).toBeUndefined();
+    expect(restoreProved(id, [[null, 'x']])).toBeUndefined();
+  });
+  it('a request id is hub- and 16 letters or digits, the API\'s shape, and each one is new', () => {
+    const ids = new Set(Array.from({ length: 50 }, () => newRequestId()));
+    expect(ids.size).toBe(50);
+    for (const v of ids) expect(v).toMatch(/^hub-[A-Za-z0-9]{16}$/);
+    // Bytes from 248 up are dropped (62 letters): every letter is equally likely.
+    expect(newRequestId(() => new Uint8Array(32).fill(250).map((x, i) => (i % 2 ? x : 61)))).toBe('hub-' + '9'.repeat(16));
   });
 });
 
@@ -86,40 +96,26 @@ describe('what each change sends', () => {
   const body = (k: string, v: unknown) => (c[k]!.input as (v: unknown) => { body?: unknown; params?: unknown })(v);
   it('restore is one bodyless-object PATCH of the named snapshot; rename sends the alias; take adds expiry only when given', () => {
     expect(c.restore!.route).toBe(snapshotRoutes.restore);
-    expect(body('restore', { id: X, name: 'a', before: null })).toEqual({ params: { id: X, name: 'a' }, body: {} });
+    expect(body('restore', { id: X, name: 'a', requestId: 'hub-abcdefgh12345678', createdAt: AT })).toEqual({ params: { id: X, name: 'a' }, query: { request_id: 'hub-abcdefgh12345678', expected_created_at: AT }, body: {} });
     expect(c.rename!.route).toBe(snapshotRoutes.rename);
-    expect(body('rename', { id: X, name: 'a', alias: null })).toEqual({ params: { id: X, name: 'a' }, body: { alias: null } });
+    expect(body('rename', { id: X, name: 'a', alias: null, createdAt: AT })).toEqual({ params: { id: X, name: 'a' }, query: { expected_created_at: AT }, body: { alias: null } });
     expect(body('take', { id: X, name: 'n' })).toStrictEqual({ params: { id: X }, body: { alias: 'n' } });
     expect(body('take', { id: X, name: 'n', expiry: 7 })).toEqual({ params: { id: X }, body: { alias: 'n', expiry: 7 } });
   });
-  it('a restore is held under its own lock with the last_used_at it was sent against', () => {
+  it('a restore is held under its own lock with the snapshot, its created time and the request id it was sent with', () => {
     expect(c.restore!.lock).toBe('computer.snapshot_restore');
-    expect((c.restore!.identity as (v: unknown) => unknown)({ id: X, name: 'a', before: 'T' })).toEqual({ computer: X, name: 'a', before: 'T' });
+    expect((c.restore!.identity as (v: unknown) => unknown)({ id: X, name: 'a', requestId: 'hub-abcdefgh12345678', createdAt: AT })).toEqual({ computer: X, name: 'a', requestId: 'hub-abcdefgh12345678', createdAt: AT });
     expect(c.rename!.lock).toBe('computer.snapshot_rename');
-  });
-});
-
-describe('a restore is proved only by a complete list of that computer', () => {
-  const id = { computer: X, name: 'a', before: null as string | null };
-  const moved = [{ name: 'a', lastUsedAt: '2026-10-25T08:00:00.000Z' }];
-  it('a moved timestamp in a complete list proves it', () => {
-    expect(snapshotRestoredProved(id, [[list(moved)]])).toBe('applied');
-  });
-  it('an incomplete list (an unreadable row), another computer\'s list, or an unmoved timestamp proves nothing', () => {
-    expect(snapshotRestoredProved(id, [[list(moved, { complete: false })]])).toBeUndefined();
-    expect(snapshotRestoredProved(id, [[list(moved, { id: 'y'.repeat(24) })]])).toBeUndefined();
-    expect(snapshotRestoredProved({ ...id, before: '2026-10-25T08:00:00.000Z' }, [[list(moved)]])).toBeUndefined();
-    expect(snapshotRestoredProved(id, [[list([{ name: 'a' }])]])).toBeUndefined();
   });
 });
 
 describe('the locks that keep a change from being sent twice', () => {
   const t = snapshotsTable.changes!;
-  it('one restore per computer: another snapshot or another baseline is the same lock, and the identity keeps the proof data', () => {
+  it('one restore per computer: another snapshot is the same lock, and the identity keeps the snapshot', () => {
     const a = t.restore!;
-    expect(a.lockKey!({ id: X, name: 'a', before: null })).toEqual(a.lockKey!({ id: X, name: 'b', before: '2026-10-25T08:00:00.000Z' }));
-    expect(a.lockKey!({ id: X, name: 'a', before: null })).not.toEqual(a.lockKey!({ id: 'y'.repeat(24), name: 'a', before: null }));
-    expect(a.identity!({ id: X, name: 'a', before: 'T' })).toEqual({ computer: X, name: 'a', before: 'T' });
+    expect(a.lockKey!({ id: X, name: 'a' })).toEqual(a.lockKey!({ id: X, name: 'b' }));
+    expect(a.lockKey!({ id: X, name: 'a' })).not.toEqual(a.lockKey!({ id: 'y'.repeat(24), name: 'a' }));
+    expect(a.identity!({ id: X, name: 'a', requestId: 'hub-abcdefgh12345678', createdAt: AT })).toEqual({ computer: X, name: 'a', requestId: 'hub-abcdefgh12345678', createdAt: AT });
   });
   it('one rename per snapshot, whatever label each tab typed', () => {
     const a = t.rename!;

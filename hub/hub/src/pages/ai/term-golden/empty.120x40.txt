@@ -4,14 +4,14 @@
  Files                 │  What should we do?
  Bots                  │
  Board                 │
- Demo                  │                  ┌────────────────────────────────────────────────────────────┐
- Vault                 │                  │ Pick a computer                                            │
-                       │                  │                                                            │
-On this computer       │                  │ AI runs on one of your computers. Pick one in the top bar. │
- Programs              │                  └────────────────────────────────────────────────────────────┘
- Schedules             │
- Scripts               │
- Logs                  │
+ Demo                  │              ┌───────────────────────────────────────────────────────────────────┐
+ Vault                 │              │ No computers in this realm                                        │
+                       │              │                                                                   │
+On this computer       │              │ Show all realms to see every computer on this account, or to get  │
+ Programs              │              │ one.                                                              │
+ Schedules             │              │                                                                   │
+ Scripts               │              │  Show all realms                                                  │
+ Logs                  │              └───────────────────────────────────────────────────────────────────┘
  Tunnels               │
  Notes                 │
 ▌AI                    │

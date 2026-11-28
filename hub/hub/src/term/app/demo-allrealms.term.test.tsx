@@ -1,7 +1,7 @@
 // The demo on "All realms", drawn (boot.demo.ts, scripts/term/build/demo-client.ts): the sample account was recorded
 // inside one realm, and a person who switches to All realms must still see its Bots, its chats and the chat that
-// waits for them. Before the fix a computer's read with realm=all had no recorded answer: the chat list drew "didn't
-// load" and Home lost "Needs you".
+// waits for them. A computer's read with realm=all has a recorded answer: without one the chat list draws "didn't
+// load" and Home loses "Needs you".
 // Each page is judged on the screen as it stands (the cells as drawn), once the page shows it is on All realms: the
 // text sent after the switch holds only the cells that changed, so under load a word whose letters already sat in the
 // same cells reached it in pieces ("Revi", "w") and the chat page failed. Each test mounts the demo once, with no reads

@@ -1,22 +1,23 @@
 // New workflow with AI: the drawer's first side. It starts an ordinary chat on the shipped workflow-editor agent, in
 // the realm and computer the drawer opened on, with the person's words in its first message, then opens that chat. Nothing here saves
 // anything: the agent saves through its own tool, on a card in the chat, and the chat owns everything after the press.
-// The start is C9, as New chat's (NewChat.tsx): it is sent once, a lost answer is unknown and never failed, Check again only reads, and
+// The start follows the unknown-outcome rule, as New chat's (NewChat.tsx): it is sent once, a lost answer is unknown and never failed, Check again only reads, and
 // only `opened` leaves this page. The start survives closing the drawer. While a start is unresolved the source form can't be opened (the
 // drawer's switch holds it): the chat's opening closes the drawer, which would drop what was typed there. Only a New workflow drawer goes
 // to a chat one started (New chat goes to its own, unless this drawer showed it unresolved). A chat an earlier start made that opens while
 // this drawer holds words, on the form or in the ask box, waits behind Open it, which leaves through the drawer's guard, so it asks first;
 // a start pressed here goes at once (the press set the form aside) until it ends without a chat.
 import {
-  Band, Button, Link, ReasonButton, Row, RowNote, Stack, TextButton, TextField, useGo, useStarter, useStrings, type StartAt, type StartPhase, type Starter,
+  Band, Button, Link, ReasonButton, Row, RowNote, Stack, TextField, useGo, useStarter, useStrings, type StartAt, type StartPhase, type Starter,
 } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { hostEnv } from '@core';
 import { chatLink, links } from '../../links';
 import { firstMessage, roomFor, WORKFLOW_AGENT } from './newAsk';
+import { StarterBand, type StarterNote } from '../../settings/rules/StarterBand';
 import strings from './New.strings.en.json';
 
-type Note = 'none' | 'untracked' | 'unlinked' | 'refused';
+type Note = StarterNote;
 export interface NewAsk {
   text: string;
   setText(v: string): void;
@@ -124,43 +125,24 @@ export function AskBody({ ask, computer, moved }: { ask: NewAsk; computer: strin
   );
 }
 
-/** What this start's phase says, in New chat's meanings. */
+/** What this start's phase says, in New chat's meanings (the AI tab's one starter band). */
 function StartBand({ ask, computer }: { ask: NewAsk; computer: string }) {
   const t = useStrings(strings);
-  const { phase, starter, note } = ask;
-  if (phase.k === 'waiting') return <Band tone="neutral" size="table" /* noDetails: nothing has left yet */>{t('new.start.waiting', { computer })}</Band>;
-  if (phase.k === 'starting') return <Band tone="neutral" size="table" /* noDetails: on its way, nothing came back */>{t('new.start.starting', { computer })}</Band>;
-  if (phase.k === 'notSent') {
-    return (
-      <Band tone="warn" size="table" /* noDetails: the agent's words are the sentence */ actions={<TextButton isDisabled={ask.why !== ''} onPress={ask.press}>{t('new.start.again')}</TextButton>}>
-        {phase.why ? t('new.start.notSentWhy', { why: phase.why }) : t('new.start.notSent')}
-      </Band>
-    );
-  }
-  if (phase.k === 'unknown') {
-    return (
-      <Band
-        tone="warn"
-        size="table"
-        // noDetails: the answer was lost, so nothing came back to show; Check again reads, it never sends
-        actions={<>
-          <TextButton onPress={() => starter?.check()}>{t('new.check')}</TextButton>
-          <TextButton onPress={ask.stop}>{t('new.stop')}</TextButton>
-        </>}
-      >
-        {phase.taken ? `${t('new.start.unknown', { computer })} ${t('new.start.unknownNoText')}` : t('new.start.unknown', { computer })}
-      </Band>
-    );
-  }
-  if (ask.ready) {
-    return (
-      <Band tone="neutral" size="table" /* noDetails: the chat was made; Open it goes there, asking first */ actions={<TextButton onPress={ask.open}>{t('new.open')}</TextButton>}>
-        {t('new.start.ready', { computer })}
-      </Band>
-    );
-  }
-  if (note === 'refused') return <Band tone="warn" size="table" /* noDetails: the starter refused before anything left */>{t('new.start.notSent')}</Band>;
-  if (note === 'untracked') return <Band tone="neutral" size="table" /* noDetails: the person stopped tracking; nothing came back */>{t('new.start.untracked')}</Band>;
-  if (note === 'unlinked') return <Band tone="neutral" size="table" /* noDetails: the chat exists; it has no address this page can open */>{t('new.start.unlinked')}</Band>;
-  return null;
+  return (
+    <StarterBand
+      phase={ask.phase}
+      note={ask.note}
+      why={ask.why}
+      onPress={ask.press}
+      onCheck={() => ask.starter?.check()}
+      onStop={ask.stop}
+      ready={ask.ready ? { text: t('new.start.ready', { computer }), open: t('new.open'), onOpen: ask.open } : null}
+      words={{
+        waiting: t('new.start.waiting', { computer }), starting: t('new.start.starting', { computer }),
+        notSent: t('new.start.notSent'), notSentWhy: (why) => t('new.start.notSentWhy', { why }), again: t('new.start.again'),
+        unknown: t('new.start.unknown', { computer }), unknownNoText: t('new.start.unknownNoText'),
+        untracked: t('new.start.untracked'), unlinked: t('new.start.unlinked'), check: t('new.check'), stop: t('new.stop'),
+      }}
+    />
+  );
 }

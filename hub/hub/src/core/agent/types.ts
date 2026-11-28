@@ -1,5 +1,5 @@
 // Types of an agent conversation's settings (model, effort, reply length, auto-approve), shared by Ask, the AI page,
-// the Bots page and the kit's AgentSettings. The value sets below are the ones the agent's session routes accept;
+// the Bots page and the kit's SessionTab. The value sets below are the ones the agent's session routes accept;
 // the Claude Code models and efforts are never listed here: they come from the computer's agent (claude.ts).
 import type { Outcome } from '../providers/types';
 

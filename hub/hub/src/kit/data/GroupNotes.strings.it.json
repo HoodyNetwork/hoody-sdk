@@ -1,0 +1,4 @@
+{
+  "groupNotes.actionOn": "{{action}} su {{name}}",
+  "groupNotes.named": "{{name}}: {{note}}"
+}

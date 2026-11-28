@@ -11,7 +11,7 @@
 import { refusal, type useRunner } from '@core';
 import { Band, Button, ComputerPicker, Drawer, HeldBand, Outcome, PathField, ReasonButton, SegmentedControl, SettingGroup, SettingRow, useComputerChoice, useStrings, type ComputerChoice } from '@kit';
 import { useEffect, useRef, useState } from 'react';
-import type { FilesComputer } from '../data';
+import { useKnownMounts, type FilesComputer } from '../data';
 import { beforeOf, refusalOf, type CreateVars } from './changes';
 import { useFolderReads } from './folderReads';
 import { sharePathOf, sharePathProblem } from './pathProblem';
@@ -77,8 +77,14 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
   const to = others.find((c) => c.id === target);
   const typed = path.trim();
   const clean = sharePathOf(typed);
-  const problem = typed === '' ? 'empty' : sharePathProblem(clean);
-  const exists = !problem && !!to && given.some((r) => r.sourcePath === clean && r.targetComputerId === to.id);
+  // A folder on the source's connected storage (at any mount path it reports) is another disk: refused early.
+  const mounts = useKnownMounts(source, isOpen);
+  // The mounts as they are now, for the check after the read (a mount reported while it was out refuses the send too).
+  const mountsNow = useRef(mounts);
+  mountsNow.current = mounts;
+  const problem = typed === '' ? 'empty' : sharePathProblem(clean, mounts);
+  // The same folder of THIS computer to that computer: `given` may hold every computer's shares (the All view).
+  const exists = !problem && !!to && given.some((r) => r.sourceComputerId === source.id && r.sourcePath === clean && r.targetComputerId === to.id);
   const held = create.held;
   const working = create.busy || reading;
   // Another sharing change out or held stops this one (the dialog's own send is its busy state, its hold the band).
@@ -98,6 +104,8 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
     // Unread: nothing is sent. Already shared: the fresh list now says so (`exists`), nothing is sent.
     if (before === null) { setUnread({ error: fresh.error }); return; }
     if (before.length > 0 || gateNow.current !== null) return;
+    // The captured folder against the mounts known now: one reported during the read is another disk, never sent.
+    if (sharePathProblem(v.path, mountsNow.current) !== null) return;
     const r = await create.run({ ...v, before });
     if (r.outcome !== 'done') return;
     onShared();
@@ -147,6 +155,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
           text={t('held.create', { path: String(held.path ?? ''), to: computers.find((c) => c.id === held.target)?.name ?? t('computer.unknown') })}
           readOnly={!own}
           onCheck={check}
+          attempt={create.hold}
           onDismiss={create.dismiss}
         />
       ) : (

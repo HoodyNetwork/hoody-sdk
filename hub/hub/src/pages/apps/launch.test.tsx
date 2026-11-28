@@ -1,7 +1,7 @@
 // Vitest: the launcher as other pages mount it (the Board's AppLauncher and LaunchHold), in live mode with the
 // core's run-open machine scripted per test, plus the pure placement rules and the old /apps link mapping.
 //
-// One test per C9 rule the mount adds (the page's own rules are covered in live-mode.test.ts):
+// One test per unknown-outcome rule the mount adds (the page's own rules are covered in live-mode.test.ts):
 //   - never send twice: a Board Open held by an earlier launch of the same app sends nothing and places nothing;
 //   - unknown is never shown as failed: an unknown outcome is placed as "may still be starting", never as failed;
 //   - a hold frees only on proof or a warned Dismiss: Check is one read and no resend; Dismiss asks first;
@@ -212,14 +212,35 @@ describe('AppLauncher (Board > Add a program)', () => {
     expect(screen.queryByText(strings['launcher.failed'].replace('{{name}}', 'htop'))).toBeNull();
   });
 
-  it('an unknown outcome without a handle places nothing and offers Check, not Try again', async () => {
+  it('an unknown outcome without a handle places nothing, says nothing can be checked and offers Stop tracking, never a Check that reads nothing or Try again', async () => {
     View = () => <Launcher />;
     await renderPage(page, { path: '/apps' });
     await openInLauncher('htop');
     expect(await screen.findByText(strings['launcher.unknown'].replace('{{name}}', 'htop'))).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: strings['act.check'] }).length).toBeGreaterThan(0);
+    expect(screen.getByText(strings['outcome.unread.body'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['act.check'] })).toBeNull();
     expect(screen.queryByRole('button', { name: strings['act.retry'] })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['act.dismiss'] })).toBeInTheDocument();
     expect(placed).toEqual([]);
+    // The row still holds a second Open of the app, and Stop tracking asks first.
+    await userEvent.click(screen.getByRole('button', { name: strings['act.dismiss'] }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('Open again on an app whose earlier launch came with no handle: the held panel sends nothing and offers Stop tracking, which asks first', async () => {
+    View = () => <Launcher />;
+    await renderPage(page, { path: '/apps' });
+    await openInLauncher('htop');
+    expect(await screen.findByText(strings['outcome.unread.body'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['launcher.back'] }));
+    const sent = S.reqs.length;
+    await openInLauncher('htop');
+    expect(await screen.findByText(strings['launcher.held'].replace('{{name}}', 'htop'))).toBeInTheDocument();
+    expect(S.reqs).toHaveLength(sent);
+    expect(screen.queryByRole('button', { name: strings['act.check'] })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['act.dismiss'] }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(S.reqs).toHaveLength(sent);
   });
 
   it('a launch that definitely did not start places nothing and says why, with Try again', async () => {
@@ -783,7 +804,7 @@ describe('LaunchHold: the launch card', () => {
     expect(await screen.findByText('the program', {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
-  it('an unknown outcome keeps the C9 hold (Check, never a step or a time)', async () => {
+  it('an unknown outcome keeps the unknown-outcome hold (Check, never a step or a time)', async () => {
     listedApp('w8', 'unknown', 'screen', { code: 'start_unconfirmed' });
     arriving('w8');
     await show();

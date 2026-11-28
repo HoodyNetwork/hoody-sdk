@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            ▸ Use with your agent   + Connect a laptop
+ Tunnels                                                  ▸ Use with your agent
  Put a laptop app online through atlas, or let atlas reach a service on your
  laptop. 0 sessions connected to atlas · tunnel program running since 06:00 AM
 
@@ -8,7 +8,7 @@
  │                                                                            │
  │ The tunnel program is running and waiting for a laptop to connect.         │
  │                                                                            │
- │ [↻ Refresh]  How tunnels work                                              │
+ │  + Connect a laptop   [↻ Refresh]  How tunnels work                        │
  └────────────────────────────────────────────────────────────────────────────┘
 
 

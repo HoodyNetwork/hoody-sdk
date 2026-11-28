@@ -1,7 +1,7 @@
 // Why the Overview's public-link actions are off: one answer for the Make a link button, its dialog, and each link's switch and
 // remove, so a disabled action always has its reason on the page. A change held by another
 // view (HeldElsewhere) and this view's own outcomes (ChangeBanner) explain themselves; they are not reasons here.
-import { routeOf } from '../logic';
+import { routeOf, servedAt } from '../logic';
 import { ownerHeld } from './readOnly';
 import type { CompScripts, ScriptItem } from '../types';
 
@@ -23,7 +23,8 @@ const HELD_KIND = { signedOut: 'signedOut', rejected: 'rejected', noHost: 'noHos
 /** Why making a link is off, or null when it is not. `locked`: a link change of this script is still open (useChange). The
  *  existing links' switch and remove do not need the script's own address: `forLinks` skips the address reasons. */
 export function shareWhy(item: Pick<ScriptItem, 'path' | 'route' | 'managed' | 'ownershipUnknown'>, comp: Pick<CompScripts, 'ownerRead'> & { agent?: Pick<CompScripts['agent'], 'writer' | 'writerWhy' | 'signIn'> }, locked: boolean, forLinks = false): ShareWhy | null {
-  if (!forLinks && !routeOf(item.path)) return { k: 'noAddress' };
+  // An unserved file (middleware) has a route-shaped name but no address: a link to it would open nothing of its own.
+  if (!forLinks && (!routeOf(item.path) || !servedAt(item.path))) return { k: 'noAddress' };
   if (!forLinks && item.route.includes('[')) return { k: 'dynamic' };
   if (item.managed) return { k: 'managed', template: item.managed.template };
   if (item.ownershipUnknown) {

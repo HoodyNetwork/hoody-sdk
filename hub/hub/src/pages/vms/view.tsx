@@ -99,7 +99,8 @@ function ListScreen() {
     >
       {view === 'vms' && <KvmSection host={host} />}
       {view === 'vms' && !gate && <VmTable host={host} list={list} onNew={canCreate ? () => openNew('1') : undefined} />}
-      {view === 'images' && !gate && <Images host={host} />}
+      {/* Keyed by the computer: an image change still out for one computer never updates another's section. */}
+      {view === 'images' && !gate && <Images key={`${host.target?.project.id ?? '-'}/${host.target?.container.id ?? '-'}`} host={host} />}
       {view !== 'kvm' && gate && <Blocked gate={gate} what={view} name={host.name} kvmOff={kvmOff} />}
       {view === 'kvm' && <KvmTab />}
     </DetailPage>

@@ -1,0 +1,9 @@
+{
+  "placeholder": "Bilgisayar seç",
+  "loading": "Bilgisayarlar yükleniyor…",
+  "search": "Bilgisayar bul",
+  "empty": "Burada henüz bilgisayar yok.",
+  "failed": "Bilgisayar listesi okunamadı",
+  "notRunning": "Çalışmıyor",
+  "noRealm": "Grup yok"
+}

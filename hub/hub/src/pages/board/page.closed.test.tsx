@@ -1,4 +1,4 @@
-// Vitest, S-hist-ui: Close Board replaces Delete Board. Closing (the Board menu, a tab's
+// Vitest: Close Board replaces Delete Board. Closing (the Board menu, a tab's
 // menu or a middle-click on the tab) keeps the Board in Closed Boards and its toast's Undo opens it again; an empty Board
 // is closed with no entry and no Undo. The Closed Boards dialog lists the realm's entries: Restore opens one (focusable
 // with the reason at nine Boards), Remove takes one out with an Undo that puts it back under a fresh cid, and Clear all

@@ -33,7 +33,7 @@ These are enforced by ESLint (`hub/eslint.config.js`), Stylelint (`hub/stylelint
 
 ## Rules every page follows
 
-- **C9, unknown outcome.** Code comments and test titles call this rule C9. When a change was sent and no answer proves what happened, show "This may have gone through", one sentence, and **Check again**. Check again only reads. Never resend on its own, and never show an unknown outcome as failed.
+- **Unknown outcome.** Code comments and test titles call this the unknown-outcome rule. When a change was sent and no answer proves what happened, show "This may have gone through", one sentence, and **Check again**. Check again only reads. Never resend on its own, and never show an unknown outcome as failed.
 - **Attempts bind to their target.** Capture the target's id when the change is sent, and keep the attempt outside the dialog and the render. A confirm dialog closes when its target or selection changes.
 - **Parse at the boundary.** Every answer the Hub classifies goes through one parser per wire shape, which checks every field it reads and returns a typed value or unknown.
 - **Secrets and ids.** A secret shows only in `SecretField`. A full 24-character id never shows: use `IdChip` or `maskId`.

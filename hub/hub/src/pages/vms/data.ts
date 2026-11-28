@@ -12,17 +12,19 @@ import {
   type Caps, type CapsRead, type FactsRead, type HostState, type Vm, type VmRow,
 } from './logic';
 import { routes } from './routes';
+import { isBadAnswer, must } from './wire';
 
-/** An answer the page cannot read: the read fails with this, so nothing downstream takes it for "none". */
-const BAD_ANSWER = 'BAD_ANSWER';
-const unreadable = (): never => { throw { kind: 'unavailable', status: 0, code: BAD_ANSWER }; };
-/** The read failed because the VM program's answer could not be read (it did answer). */
-const isBadAnswer = (e: unknown): boolean => e !== null && typeof e === 'object' && (e as { code?: unknown }).code === BAD_ANSWER;
-const must = <T,>(v: T | null): T => (v === null ? unreadable() : v);
 
 const capsQ = defineQuery<unknown, Caps>(routes.caps, { select: (w) => must(parseCaps(w)) });
-export const vmsQ = defineQuery<unknown, VmRow[]>(routes.vms, { select: (w) => must(parseVmList(w)) });
-export const vmQ = defineQuery<unknown, Vm, string>(routes.vm, { input: (name) => ({ params: { name } }), select: (w) => must(parseVm(w)) });
+/** The VM list; `target` (optional): the computer a held change was sent to, so a check reads that computer and never
+ *  the one shown later (the same key and cache entry as the shown computer's read when they agree). */
+export const vmsQ = defineQuery<unknown, VmRow[], Target | void>(routes.vms, { input: (t) => (t !== undefined ? { target: t as Target } : {}), select: (w) => must(parseVmList(w)) });
+/** One VM by name; or `{ name, target }`: that name on the computer a held change was sent to (see vmsQ). */
+export type VmKey = string | { readonly name: string; readonly target: Target };
+export const vmQ = defineQuery<unknown, Vm, VmKey>(routes.vm, {
+  input: (k) => (typeof k === 'string' ? { params: { name: k } } : { params: { name: k.name }, target: k.target }),
+  select: (w) => must(parseVm(w)),
+});
 
 // ── the computer the VMs live in ─────────────────────────────────────────────────────
 

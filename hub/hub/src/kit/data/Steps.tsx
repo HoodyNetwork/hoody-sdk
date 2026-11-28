@@ -31,7 +31,7 @@ export function systemOfAgent(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints
 export type StepCode = {
   label: string;
   /** A command or a call in a named language. Not plain: a block that is not code (a link to open or share) gives
-   *  `plain`, the reason it shows uncoloured, instead (std-codelang). */
+   *  `plain`, the reason it shows uncoloured, instead. */
   lang: ColouredLang;
   /** Shown uncoloured, for this reason (a link to open, not code to run); `lang` is then ignored. */
   plain?: string;

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ ‹ Back                                                                  Esc ×
+ Home                  │   Chats   Agent┃ Connect Anthropic
+ Computers             │  ▌Models & keys┃ ─────────────────────────────────────────────────────────────────────────────
+ Files                 │  atlas › Models┃                                                                             █
+ Bots                  │  Models & keys ┃ How do you want to use Claude on atlas?                                     █
+ Board                 │  atlas uses Hoo┃ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ █
+ Demo                  │                ┃ │ (•) Use your Claude plan          │ │ ( ) Use an API key                │ █
+ Vault                 │  ▌Default model┃ │     Runs Claude Code, Anthropic's │ │     Pay as you go on your own key │ █
+                       │  ──────────────┃ │     own app, on atlas. You sign   │ │                                   │ █
+On atlas ▾             │  ┌─────────────┃ │     in on Anthropic's page with   │ │                                   │ █
+ Programs              │  │ Default mode┃ │     your own account.             │ │                                   │ █
+ Schedules             │  │ The model yo┃ └───────────────────────────────────┘ └───────────────────────────────────┘ █
+ Scripts               │  │ ┌───────────┃ Anthropic's terms for Claude Code                                           █
+ Logs                  │  │ │           ┃                                                                             █
+ Tunnels               │  │ │ AI helper ┃ Claude Code on atlas                                                        █
+ Notes                 │  │ │ The model ┃ ┌──────────────────────────────────────────────────────────────────────────┐█
+▌AI                    │  │ │ everyday w┃ │                                                                          │█
+ VMs                   │  │ │ computer. ┃ │ Not signed in to Claude Code                                             │█
+                       │  │ │           ┃ │                                                                          │█
+Account                │  │ │ Bots      ┃ └──────────────────────────────────────────────────────────────────────────┘█
+ Plans & Billing       │  │ │ Bots follo┃                                                                             █
+ Referrals             │  │ │           ┃ Setting up Claude Code                                                      █
+ Keys and tokens       │  │ └───────────┃ The sign-in command is running in a terminal on the computer. Open the sign-█
+ API                   │  └─────────────┃ in page, sign in, then paste the code Claude gives you; Open outside the Hub█
+ Notifications      26 │                ┃ shows the terminal. This page sees when you are signed in.                  █
+ Account               │  ┌─────────────┃                                                                             █
+                       │  │ Accounts    ┃ Sign-in link                                                                █
+ + Rent servers        │  │ The AI provi┃ https://claude.com/cai/oauth/authorize?                               ⧉ copy█
+ Guide                 │  │ / Search    ┃ code=true&client_id=00000000-0000-4000-8000-000000000000&response_ty        █
+ Support               │  │             ┃ pe=code&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcod        █
+                       │  │   Provider  ┃ e%2Fcallback&scope=user%3Aprofile+user%3Ainference&code_challenge=Fi        █
+                       │  │ › H Hoody AI┃ xtureChallengeGhIjKlMnOpQrStUvWxYz012345_-                                  █
+                       │  │   O OpenAI  ┃ &code_challenge_method=S256&state=FixtureStateZyXwVuTsRqPoNmLkJiHgFe        █
+                       │  └─────────────┃ DcBa9876_- ⇗                                                                █
+                       │                ┃ [Open sign-in page]                                                         █
+                       │  ┌─────────────┃ Paste the code                                                              █
+                       │  │ Claude Code ┃ │ __________________________________________________________________________█
+                       │  │ Use your own┃ [Send code]
+                       │  │ ┌───────────┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                               [Back]  [Close]

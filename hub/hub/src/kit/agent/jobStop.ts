@@ -42,7 +42,7 @@ export interface JobTarget { jobId: string }
 /** A stop's settled reply, as the host's transport reports it: `ok` is the boolean discriminator; a success carries its HTTP
  *  status (core's readsStatus route, core/agent/bashJobs.ts) and its body and no refusal metadata, a refusal is `ok: false`
  *  with its status, code and details. Only a 200 proves what the body says: any other success status, or none, is unknown.
- *  (The agent answers success with 200 alone; jobStop.wire.test.ts keeps that as a contract fixture from its Go source.) */
+ *  (The agent answers success with 200 alone; jobStop.wire.test.ts keeps that as a contract fixture.) */
 export type JobStopReply = { ok: true; status: number; body: unknown } | { ok: false; status?: number; code?: string; details?: unknown };
 
 export type StopReason = 'still_running' | 'unsafe_record' | 'unconfirmed' | 'end_not_seen';

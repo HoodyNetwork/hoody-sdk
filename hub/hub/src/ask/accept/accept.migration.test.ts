@@ -1,4 +1,4 @@
-// Acceptance, group MIGRATION: an earlier release's evidence (hub_ask_v1) is copied once into
+// Acceptance, group MIGRATION: evidence in the older format (hub_ask_v1) is copied once into
 // hub_ai_mig_v1 compactly, never comes back once dismissed, never exceeds the stores' budgets, and stays visible while it waits.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,7 +15,7 @@ afterEach(() => { w?.dispose(); w = null; });
 const hex = (n: number) => 'hx-' + n.toString(16).padStart(32, '0');
 const rid = (n: number) => 'hx-' + n.toString(16).padStart(24, '0');
 const rec = (n: number, o: Partial<S.AskRecord> = {}): S.AskRecord => ({ p: slot.project, c: slot.computer, r: REALM, s: 'sess-' + n, t: null, k1: hex(n), k2: hex(n + 1), rc: 'custom', n: null, at: 5 + n, i: null, q: 0, ph: 'sending', l: 'en', w: true, ...o } as S.AskRecord);
-/** A record carrying an earlier release's maximum of evidence: k1 (no session), k2, 16 kw, 8 k3, 16 da = 42 keys. */
+/** A record carrying the older format's maximum of evidence: k1 (no session), k2, 16 kw, 8 k3, 16 da = 42 keys. */
 const fat = (n: number): S.AskRecord => rec(n, { s: null, kw: Array.from({ length: 16 }, (_, i) => hex(n + 10 + i)), k3: Array.from({ length: 8 }, (_, i) => hex(n + 30 + i)), da: Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['G' + i, rid(n * 100 + i)])) } as any);
 const handleOf = () => HANDLE;
 const legacyKeys = (r: S.AskRecord): string[] => [...(r.s === null ? [r.k1] : []), ...(r.w ? [r.k2] : []), ...(r.kw ?? []), ...(r.k3 ?? []), ...Object.values(r.da ?? {})];
@@ -57,7 +57,7 @@ describe('what was dismissed stays gone; what the old tab writes later is import
   });
   it('dockApply never introduces a record whose session is null into the source, and a migration between the save and the admit cannot block a create', () => {
     w = world();
-    S.migrate(w.j, [], handleOf);                                   // registers the computer directory (D1 needs it)
+    S.migrate(w.j, [], handleOf);                                   // registers the computer directory (the dock's migrate-first step needs it)
     const draft = rec(7, { s: null, w: undefined });
     expect(w.j.dockApply(ACCOUNT, { k: 'put', rec: draft } as any)).toBe(true);
     const src = S.J.legacyRead();
@@ -98,7 +98,7 @@ describe('budgets', () => {
     expect(legacyKeys(R).filter((k) => !seen.has(k)), 'a waiting key is invisible').toEqual([]);
     const k = w.j.mint('create')!;
     expect('kind' in (w.j.admit({ acct: ACCOUNT, container: slot.computer, h: HANDLE, r: REALM, route: 'create', key: k } as any, S.newToken()) as object)).toBe(false);
-    // D3/D4: a dock write that no longer holds the record keeps its evidence in the source
+    // A dock write that no longer holds the record keeps its evidence in the source
     // The engine drops R: a reference that still carries evidence nothing covers is refused (false), and its evidence stays in the source.
     expect(w.j.dockApply(ACCOUNT, { k: 'drop', p: R.p, c: R.c, r: R.r, k1: R.k1 })).toBe(false);
     const src = S.J.legacyRead();

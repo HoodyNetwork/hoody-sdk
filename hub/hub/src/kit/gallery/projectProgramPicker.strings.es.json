@@ -1,0 +1,17 @@
+{
+  "title": "Selectores de proyectos y programas",
+  "project": "Proyecto de ejemplo",
+  "program": "Programa de ejemplo",
+  "field": "Proyecto en un formulario",
+  "fieldHelp": "Dónde se crea la computadora nueva.",
+  "fieldError": "Primero elige un proyecto",
+  "newProject": "Nuevo proyecto",
+  "computers_one": "{{count}} computadora",
+  "computers_many": "{{count}} computadoras",
+  "computers_other": "{{count}} computadoras",
+  "notInRealm": "Fuera de este reino",
+  "groupYours": "Tuyo",
+  "groupSystem": "Sistema",
+  "running": "En ejecución",
+  "stopped": "Detenida"
+}

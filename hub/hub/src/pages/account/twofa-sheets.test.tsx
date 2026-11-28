@@ -12,7 +12,7 @@ import { boot, calls, onFetch, settle, signIn } from '@core/test/env';
 import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router for a part rendered without its page (a link in it reads the location), not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
@@ -212,6 +212,23 @@ describe('the email drawer', () => {
     expect(screen.queryByText(strings['sheet.failedTitle'])).toBeNull();
     expect(screen.queryByText(strings['err.generic'])).toBeNull();
     expect(screen.getByLabelText(strings['e.new'])).toHaveValue('new@example.com');
+  });
+
+  it('PASSWORD_NOT_SET replaces the email form with a failed banner and the mail action', async () => {
+    fresh();
+    next.email = { outcome: 'failed', code: 'PASSWORD_NOT_SET', status: 400 };
+    render(<EmailSheet open onClose={() => undefined} onSent={() => undefined} />, { wrapper: wrap });
+    await act(flush);
+    type(strings['e.new'], 'new@example.com');
+    type(strings['e.password'], 'my-password-here');
+    await press(strings['e.send']);
+    const banner = screen.getByRole('alert');
+    expect(banner).toHaveAttribute('data-outcome', 'failed');
+    expect(banner).toHaveTextContent(strings['e.noPassword']);
+    expect(within(banner).getByRole('button', { name: strings['pw.set'] })).toBeEnabled();
+    expect(screen.queryByLabelText(strings['e.new'])).toBeNull();
+    expect(screen.queryByLabelText(strings['e.password'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['e.send'] })).toBeNull();
   });
 
   it('a real refusal still shows its banner', async () => {

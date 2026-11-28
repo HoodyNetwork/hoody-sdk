@@ -1,0 +1,11 @@
+{
+  "sent.you": "Anda",
+  "sent.agent": "Agen",
+  "sent.atSent": "Dikirim {{when}}",
+  "sent.atAnswered": "Dijawab {{when}}",
+  "sent.agentOn": "{{agent}} di {{computer}}",
+  "sent.context": "Konteks dikirim: {{what}}",
+  "sent.contextPlain": "Konteks dikirim",
+  "sent.exact": "Isi yang dikirim ke Agent, persis seperti saat dikirim",
+  "sent.contextExact": "Konteks yang dikirim bersama pesan ini"
+}

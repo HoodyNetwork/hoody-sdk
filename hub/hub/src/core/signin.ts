@@ -24,6 +24,7 @@
 //     classifyStoredAuth() reads 'account'.
 import { lockoutSeconds } from './lockout';
 import { apiOrigin } from './origin';
+import { maintenanceError, maintenanceTrigger } from './maintenance';
 import { dropOwnPair, type OwnPair } from './ownPair';
 import { shared } from './session';
 
@@ -231,7 +232,12 @@ function refusalOf(e: unknown, twoFactor: boolean): SignInResult {
     const after = typeof r?.retryAfter === 'number' && r.retryAfter > 0 ? r.retryAfter : lockoutSeconds(r);
     return refused('retry', after);
   }
-  if (status >= 500) return refused('unavailable');
+  if (status >= 500) {
+    // The Hoody API under maintenance: the status read shows the maintenance card (standalone/FirstRun.tsx).
+    // The trigger reads once and skips while the card shows (its own poll reads then).
+    if (maintenanceError(r)) maintenanceTrigger('maintenance');
+    return refused('unavailable');
+  }
   if (code === 'ACCOUNT_BANNED') return refused('banned');
   // Any other 401 or 400 ends the step; whether it ran out of time is the step's to say (TwoFactorStep.verify).
   if (twoFactor) return refused(code === 'INVALID_OTP_CODE' ? 'otp' : status === 401 || status === 400 ? 'ended' : 'unavailable');
@@ -263,6 +269,10 @@ export type SignupState =
   | { readonly kind: 'sending' }
   | { readonly kind: 'challenge'; readonly url: string; readonly matchCode: string }
   | { readonly kind: 'sent' }
+  // The request may have reached Hoody and its answer was lost (the network, a timeout, a 5xx that names no refusal):
+  // the account may exist now. Never "try again" (a second sign-up of the address is refused): check the email for the
+  // link, send it again, or sign in.
+  | { readonly kind: 'unknown' }
   | { readonly kind: 'refused'; readonly why: SignupRefusal; readonly retryAfter?: number };
 
 export interface SignupRun {
@@ -270,11 +280,20 @@ export interface SignupRun {
   readonly done: Promise<SignupState>;
 }
 
+/** The server rule's four character classes (src/utils/password.ts): upper, lower, digit and its own punctuation set.
+ *  A space or any other character counts for none of them. Shared by the rule and the sign-up strength meter. */
+export const PASSWORD_CLASSES: readonly RegExp[] = [/[A-Z]/, /[a-z]/, /[0-9]/, /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/];
+
+/** A password's length as the rule counts it: code points (an emoji or any other astral character is one). The one
+ *  count the rule and the sign-up strength meter (standalone/passwordStrength.ts) share. */
+export const passwordLength = (pw: string): number => [...pw].length;
+
 /** The server's password rule: 12+ characters, at most 72 UTF-8 bytes,
- *  3 of 4 classes. A password that fails it is refused here, before anything is sent. */
+ *  3 of 4 classes. A password that fails it is refused here, before anything is sent. Characters are counted as code
+ *  points, as the API's body schema counts them (minLength; its own check counts UTF-16 units, which is never stricter). */
 export function passwordFitsRule(pw: string): boolean {
-  if (pw.length < 12 || new TextEncoder().encode(pw).length > 72) return false;
-  const classes = [/[A-Z]/, /[a-z]/, /[0-9]/, /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/].filter((re) => re.test(pw)).length;
+  if (passwordLength(pw) < 12 || new TextEncoder().encode(pw).length > 72) return false;
+  const classes = PASSWORD_CLASSES.filter((re) => re.test(pw)).length;
   return classes >= 3;
 }
 
@@ -312,6 +331,9 @@ function signupRefusal(e: unknown): Extract<SignupState, { kind: 'refused' }> | 
   const r = objectOf(e);
   const status = typeof r?.status === 'number' ? r.status : null;
   const code = typeof r?.code === 'string' ? r.code : '';
+  // The Hoody API under maintenance: the status read shows the maintenance card (standalone/FirstRun.tsx).
+  // The trigger reads once and skips while the card shows (its own poll reads then).
+  if (maintenanceError(r)) maintenanceTrigger('maintenance');
   if (code === 'FRAMED_ACTION_REFUSED') return { kind: 'refused', why: 'framed' };
   if (code === 'BAD_API_BASE') return { kind: 'refused', why: 'no-api' };
   if (code === 'CHALLENGE_INVALID') return { kind: 'refused', why: 'challenge-expired' };
@@ -323,7 +345,7 @@ function signupRefusal(e: unknown): Extract<SignupState, { kind: 'refused' }> | 
   return { kind: 'refused', why: 'unavailable' };
 }
 
-/** Starts one sign-up. `onState` gets each state; the last is 'sent' or 'refused'. */
+/** Starts one sign-up. `onState` gets each state; the last is 'sent', 'unknown' (the answer was lost: it may have gone through) or 'refused'. */
 export function startSignup(input: SignupInput, onState: (s: SignupState) => void, deps: SignInDeps = liveDeps()): SignupRun {
   let stopped = false;
   let wake: (() => void) | null = null;
@@ -364,7 +386,11 @@ export function startSignup(input: SignupInput, onState: (s: SignupState) => voi
           const after = typeof r?.retryAfter === 'number' && r.retryAfter > 0 ? r.retryAfter : undefined;
           if (!challenge) {
             if (r?.status === 429) return report(after !== undefined ? { kind: 'refused', why: 'retry', retryAfter: after } : { kind: 'refused', why: 'retry' });
-            return report({ kind: 'refused', why: typeof r?.status === 'number' && r.status >= 500 ? 'unavailable' : 'network' });
+            // Provably never sent (shared.js notSent): nothing happened. A refusal Hoody names before creating anything
+            // (SIGNUP_STATE_UNAVAILABLE, maintenance) is unavailable. Any other lost answer may have created the account.
+            if (r?.notSent === true) return report({ kind: 'refused', why: 'network' });
+            if (r?.code === 'SIGNUP_STATE_UNAVAILABLE' || maintenanceError(r)) return report({ kind: 'refused', why: 'unavailable' });
+            return report({ kind: 'unknown' });
           }
           // A busy or rate-limited Hoody named its wait: the next round waits at least that long.
           if (after !== undefined) waitMs = after * 1000;
@@ -389,15 +415,19 @@ export type SignInProvider = 'github' | 'google';
 
 /** Which sign-up the chosen Hoody offers (GET /auth/config), and which sign-in providers: a provider counts only when
  *  its flag is exactly true, GitHub first, as on Hoody's own pages. Null when it cannot be read: the screen offers
- *  sign-up and lets the request's own answer say no, and offers no provider. */
-export async function readSignupConfig(deps: SignInDeps = liveDeps()): Promise<{ open: boolean; invite: boolean; providers: readonly SignInProvider[] } | null> {
+ *  sign-up and lets the request's own answer say no, and offers no provider.
+ *  `unknown`: `signupEnabled` is not a boolean (absent, null, "false", 0): no confirmed setting. `open` then reads as
+ *  the first default (true: the request's own answer says no), and a caller that already holds a confirmed setting
+ *  keeps it (FirstRun beginConfigRead). Only an explicit boolean confirms open or closed. */
+export async function readSignupConfig(deps: SignInDeps = liveDeps()): Promise<{ open: boolean; unknown: boolean; invite: boolean; providers: readonly SignInProvider[] } | null> {
   try {
     const data = objectOf(objectOf(await deps.call('/auth/config'))?.data);
     if (!data) return null;
     const providers: SignInProvider[] = [];
     if (data.githubEnabled === true) providers.push('github');
     if (data.googleEnabled === true) providers.push('google');
-    return { open: data.signupEnabled !== false, invite: data.inviteRequired === true, providers };
+    const unknown = typeof data.signupEnabled !== 'boolean';
+    return { open: data.signupEnabled !== false, unknown, invite: data.inviteRequired === true, providers };
   } catch {
     return null;
   }

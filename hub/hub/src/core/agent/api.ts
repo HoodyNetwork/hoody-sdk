@@ -1,5 +1,5 @@
 // A conversation's settings over the computer's agent: one read (the conversation plus its approval policy) and one
-// change per setting, each decided only by reading the conversation back (C9): the agent's answer to a live change
+// change per setting, each decided only by reading the conversation back: the agent's answer to a live change
 // says only that it was passed on, so "saved" needs the read-back to show the value. A change is sent once; a lost
 // answer is "may have gone through" with Check again, never a resend.
 import type { Target } from '../ctx';
@@ -23,9 +23,10 @@ export interface AgentApi {
   acp(): Promise<Settled<unknown>>;
 }
 
-/** `target`: the computer every call goes to (default: the context's at each call). */
-export function agentApi(target?: Target): AgentApi {
-  const on = (input: CallInput): CallInput => (target ? { ...input, target } : input);
+/** `target`: the computer every call goes to (default: the context's at each call). `realm`: the conversation's realm
+ *  ('global' or its id) every call carries (default: the context's, which is refused while it is All realms). */
+export function agentApi(target?: Target, realm?: string): AgentApi {
+  const on = (input: CallInput): CallInput => ({ ...input, ...(target ? { target } : {}), ...(realm ? { realm } : {}) });
   const read = (route: Route, input: CallInput = {}) => call(route, on(input), false);
   const write = (route: Route, input: CallInput = {}) => call(route, on(input), true);
   return {

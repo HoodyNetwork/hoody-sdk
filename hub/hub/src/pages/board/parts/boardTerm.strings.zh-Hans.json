@@ -1,0 +1,8 @@
+{
+  "term.reason": "看板会在浏览器框架中并排显示正在运行的程序和网页，终端无法呈现这些框架。",
+  "term.what": "看板",
+  "term.local": "看板保存在创建它们的各个浏览器中，因此此终端没有可显示的看板。",
+  "term.view.reason": "此程序在网页版看板的浏览器框架中运行，终端无法呈现该框架。",
+  "term.view.what": "程序",
+  "term.view.title": "{{computer}} 上的 {{name}}"
+}

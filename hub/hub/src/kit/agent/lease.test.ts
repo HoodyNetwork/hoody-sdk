@@ -1,5 +1,5 @@
 // lease.ts: a chat the tab is not streaming but that is running or waiting holds a keep-alive lease; idle
-// chats take none. Red-first.
+// chats take none.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { agent } from '@core';
 import { createStreamBudget, type Grant, type StreamBudget } from '@core';
@@ -756,7 +756,7 @@ describe('the computer is the ref\'s own', () => {
   });
 });
 
-describe('the freeze tests named more than they proved', () => {
+describe('the freeze: retry wait, kept lease and renew backoff', () => {
   it('the retry wait stays at 10 s: acquire attempts at 1, 3, 8, 18, 28, 38 s', async () => {
     fa.script.acquire.push(bad(503), bad(503), bad(503), bad(503), bad(503), bad(503));
     const T0 = Date.now();

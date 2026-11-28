@@ -71,8 +71,8 @@ export function infoOf(error: unknown): ErrorInfo {
 
 /**
  * The facts under the outcome the surface shows. A surface that knows its outcome (a pending banner, a failed line)
- * is the page's C9 decision: its Details and words follow it, never a kind core worked out again without knowing
- * the call was a change. C9 one way only: facts that say pending stay pending under any kind.
+ * is the page's unknown-outcome decision: its Details and words follow it, never a kind core worked out again without knowing
+ * the call was a change. The unknown-outcome rule goes one way only: facts that say pending stay pending under any kind.
  */
 export function withOutcome(info: ErrorInfo, outcome: ErrorOutcome | undefined): ErrorInfo {
   if (!outcome || outcome === info.outcome || info.outcome === 'pending') return info;
@@ -90,13 +90,13 @@ export const KIND_OUTCOME: Readonly<Record<OutcomeKind, ErrorOutcome | undefined
   stale: 'stale',
 };
 
-/** Facts that say the call may have gone through (C9): the one test every surface uses. */
+/** Facts that say the call may have gone through: the one test every surface uses. */
 export function pendingFacts(info: ErrorInfo | null | undefined): boolean {
   return info?.outcome === 'pending';
 }
 
 /**
- * The kind a surface shows: its own, except that facts saying pending make any kind but `done` pending (C9). The whole
+ * The kind a surface shows: its own, except that facts saying pending make any kind but `done` pending. The whole
  * surface follows it (title, icon, actions, close, send lock), not only its sentence.
  */
 export function shownKind(kind: OutcomeKind, info: ErrorInfo | null | undefined): OutcomeKind {

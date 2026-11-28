@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  Programs                                                 ▸ Use with your agent
- Pick a computer to see its programs.
-             ┌─────────────────────────────────────────────────────┐
-             │ No computer selected                                │
-             │                                                     │
-             │ Pick a computer in the top bar to see its programs. │
-             └─────────────────────────────────────────────────────┘
-
-
-
+ The programs that run on your computers.
+      ┌───────────────────────────────────────────────────────────────────┐
+      │ No computers in this realm                                        │
+      │                                                                   │
+      │ Show all realms to see every computer on this account, or to get  │
+      │ one.                                                              │
+      │                                                                   │
+      │  Show all realms                                                  │
+      └───────────────────────────────────────────────────────────────────┘
 
 
 

@@ -1,6 +1,7 @@
 // SegmentedControl in the terminal: the choices in one row, ‹ Label › around the chosen one (also filled), plain
 // "  Label  " around the others, so the choice reads in mono. As React Aria's toggle group (a toolbar of radios): one Tab
-// stop, Left/Right move the focus between enabled segments without wrapping, Enter / Space or a click choose. A count follows its label in muted text. With
+// stop, Left/Right move the focus between enabled segments without wrapping, Enter / Space or a click choose (a disabled
+// segment with a reason stays reachable and shows the reason instead, as the web's soft-disabled segment). A count follows its label in muted text. With
 // `param` the choice lives in the URL as on the web (the first item is the default and leaves it clean). The folder
 // variant is the kit Tabs strip's look on the web (SegmentedControl.module.css .folder), so here it draws Tabs.term's
 // tab: "▸ Label" bold for the chosen view, "  Label" for the others, no fill and never ‹ › (a terminal tab strip's
@@ -14,6 +15,7 @@ import { Box, Pressable, Text, useBoxSize, type Focusable } from '../../term/pri
 import { focusInk } from '../../term/prim/FocusInk';
 import { cellWidth } from '../../term/prim/Caret';
 import { Select } from '../forms/more';
+import { SoftPress } from './termPress';
 import { FieldFrame } from '../forms/termField';
 import { useSearchParam } from '../nav';
 
@@ -21,8 +23,13 @@ export type { SegmentItem, SegmentedControlProps } from './SegmentedControl';
 
 type Item = Web.SegmentItem;
 
-/** One segment as text: the label, then its count. */
-const segText = (x: Item): string => (x.count !== undefined ? `${x.label} ${x.count}` : x.label);
+/** A badge as the terminal draws it after the label: "(2 months free)". */
+const badgeText = (x: Item): string => (x.badge ? ` (${x.badge})` : '');
+/** One segment as text: the label, then its count, then its badge. */
+const segText = (x: Item): string => `${x.count !== undefined ? `${x.label} ${x.count}` : x.label}${badgeText(x)}`;
+/** What a choice says under its name (a segment's description, a Select option's): its count and its badge. */
+const describe = (x: Item): string | undefined =>
+  [x.count !== undefined ? String(x.count) : null, x.badge ?? null, x.isDisabled && x.disabledReason ? x.disabledReason : null].filter((w): w is string => !!w).join(' · ') || undefined;
 /** Cells the row needs: each segment plus its two marks and a space each side. */
 const rowNeed = (items: readonly Item[]): number => items.reduce((n, x) => n + cellWidth(segText(x)) + 4, 0);
 
@@ -45,7 +52,10 @@ function Segmented({ items, label, fullWidth, isDisabled, value, onChange, folde
   // click choose; Tab enters at the segment last focused (else the first enabled) and leaves the group.
   const handles = useRef(new Map<string, Focusable | null>());
   const [last, setLast] = useState<string | undefined>();
-  const usable = items.filter((x) => !x.isDisabled && !isDisabled);
+  // A disabled segment that says why (disabledReason) is soft: it stays in the tab order and the arrows' reach, a press
+  // shows its reason under it and never chooses it (the web's soft-disabled ToggleButton; SoftPress).
+  const softOf = (x: Item): boolean => !isDisabled && !!x.isDisabled && !!x.disabledReason;
+  const usable = items.filter((x) => (!x.isDisabled || softOf(x)) && !isDisabled);
   const entry = usable.some((x) => x.id === last) ? last : usable[0]?.id;
   const move = (from: string, dir: 1 | -1): boolean => {
     const at = usable.findIndex((x) => x.id === from);
@@ -73,7 +83,7 @@ function Segmented({ items, label, fullWidth, isDisabled, value, onChange, folde
         {fullWidth ? <Box width={need} height={0} shrink={0} /> : null}
         <Select
           aria-label={label}
-          options={items.map((x) => ({ value: x.id, label: x.label, description: x.count !== undefined ? String(x.count) : undefined, isDisabled: x.isDisabled }))}
+          options={items.map((x) => ({ value: x.id, label: x.label, description: describe(x), isDisabled: x.isDisabled }))}
           value={current}
           onChange={(v) => pick(v)}
           isDisabled={isDisabled}
@@ -87,6 +97,33 @@ function Segmented({ items, label, fullWidth, isDisabled, value, onChange, folde
         {items.map((x) => {
           const on = x.id === current;
           const off = isDisabled === true || x.isDisabled === true;
+          const face = ({ focused }: { focused: boolean }) => (
+            <Text colour={off ? 'faint' : on ? 'ink' : 'muted'} bg={on && !off && !folder ? 'selected' : undefined} bold={on} dim={off && !on} {...focusInk(focused)}>
+              {on ? (folder ? '▸ ' : '‹ ') : '  '}
+              {x.label}
+              {x.count !== undefined ? <Text colour="muted">{` ${x.count}`}</Text> : null}
+              {x.badge ? <Text colour={off ? 'faint' : 'ok'}>{badgeText(x)}</Text> : null}
+              {on && !folder ? ' ›' : '  '}
+            </Text>
+          );
+          const handle = { get current() { return handles.current.get(x.id) ?? null; }, set current(h) { handles.current.set(x.id, h); } };
+          const onKey = (k: { name: string }) => (k.name === 'right' ? move(x.id, 1) : k.name === 'left' ? move(x.id, -1) : false);
+          if (softOf(x))
+            return (
+              <SoftPress
+                key={x.id}
+                off={false}
+                soft
+                reason={x.disabledReason}
+                tabStop={x.id === entry}
+                handle={handle}
+                onFocus={(f) => { if (f) setLast(x.id); }}
+                onKey={onKey}
+                sem={{ role: 'radio', name: x.label, checked: on, ...(describe({ ...x, isDisabled: false }) !== undefined ? { description: describe({ ...x, isDisabled: false }) } : {}) }}
+              >
+                {face}
+              </SoftPress>
+            );
           return (
             <Pressable
               key={x.id}
@@ -94,20 +131,13 @@ function Segmented({ items, label, fullWidth, isDisabled, value, onChange, folde
               shrink={0}
               disabled={off}
               tabStop={x.id === entry}
-              handle={{ get current() { return handles.current.get(x.id) ?? null; }, set current(h) { handles.current.set(x.id, h); } }}
+              handle={handle}
               onFocusChange={(f) => { if (f) setLast(x.id); }}
               onPress={() => pick(x.id)}
-              onKey={(k) => (k.name === 'right' ? move(x.id, 1) : k.name === 'left' ? move(x.id, -1) : false)}
-              sem={{ role: 'radio', name: x.label, checked: on, ...(x.count !== undefined ? { description: String(x.count) } : {}) }}
+              onKey={onKey}
+              sem={{ role: 'radio', name: x.label, checked: on, ...(describe(x) !== undefined ? { description: describe(x) } : {}) }}
             >
-              {({ focused }) => (
-                <Text colour={off ? 'faint' : on ? 'ink' : 'muted'} bg={on && !off && !folder ? 'selected' : undefined} bold={on} dim={off && !on} {...focusInk(focused)}>
-                  {on ? (folder ? '▸ ' : '‹ ') : '  '}
-                  {x.label}
-                  {x.count !== undefined ? <Text colour="muted">{` ${x.count}`}</Text> : null}
-                  {on && !folder ? ' ›' : '  '}
-                </Text>
-              )}
+              {face}
             </Pressable>
           );
         })}
@@ -133,7 +163,8 @@ function UrlSegmented({ param, push, onChange, ...rest }: { items: readonly Item
 
 export function SegmentedControl<K extends string = string>({ param, push, value, onChange, showLabel, description, info, items, label, fullWidth, isDisabled, variant }: Web.SegmentedControlProps<K>) {
   const change = onChange as ((v: string) => void) | undefined;
-  const folder = variant === 'folder';
+  // The underline switch is a tab row on the web too: drawn as the folder row's tabs ("▸ Label").
+  const folder = variant === 'folder' || variant === 'underline';
   const control = param
     ? <UrlSegmented items={items} label={label} fullWidth={fullWidth} isDisabled={isDisabled} param={param} push={push} onChange={change} folder={folder} />
     : <Segmented items={items} label={label} fullWidth={fullWidth} isDisabled={isDisabled} value={value} onChange={(v) => change?.(v)} folder={folder} />;

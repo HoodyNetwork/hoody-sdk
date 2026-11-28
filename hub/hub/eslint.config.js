@@ -10,6 +10,8 @@ const hubRules = require('./scripts/lint/eslint-hub.cjs');
 const exceptions = require('./scripts/lint/exceptions.cjs');
 
 const PAGES = path.join(__dirname, 'src', 'pages');
+// What a page never calls (AGENTS.md "Boundaries"), bare or as a property of window, globalThis or self: one list.
+const PAGE_IO_GLOBALS = ['fetch', 'localStorage', 'sessionStorage', 'indexedDB', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'BroadcastChannel'];
 // The terminal: what a .term file (and a .term test) may import from the terminal is ONE list,
 // scripts/lint/term-imports.cjs, shared with the kit boundary tests.
 // Refusals recorded in scripts/lint/term-imports.debt.cjs pass (termImportJudged); the debt only shrinks.
@@ -231,9 +233,9 @@ module.exports = [
     },
   },
   // ── Pages: boundaries and no raw I/O ──
-  // Old names kept as aliases: a warning in app code only (src), where the kit buttons are; scripts and
-  // the configs render none. app/conformance.retiredalias.test.ts holds their count down and asks ESLint that its scan
-  // and this scope are one set. Tests and specs turn it off below.
+  // Alias spellings of tone="danger": a warning in app code only (src), where the kit buttons are; scripts and
+  // the configs render none. app/conformance.retiredalias.test.ts checks that its scan and this scope are one set.
+  // Tests and specs turn it off below.
   { files: ['src/**/*.{ts,tsx,mts}'], rules: { 'hub/retired-alias': 'warn' } },
   {
     files: ['src/pages/**/*.{ts,tsx}'],
@@ -244,15 +246,16 @@ module.exports = [
       'no-restricted-imports': pageImports([]),
       'no-restricted-globals': [
         'error',
-        ...['fetch', 'localStorage', 'sessionStorage', 'indexedDB', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'BroadcastChannel'].map((name) => ({
+        ...PAGE_IO_GLOBALS.map((name) => ({
           name,
           message: 'Pages reach the network and storage only through @core.',
         })),
       ],
       'no-restricted-properties': [
         'error',
+        // The same names, reached as a property of the global object (`new window.EventSource(...)`).
         ...['window', 'globalThis', 'self'].flatMap((object) =>
-          ['fetch', 'localStorage', 'sessionStorage', 'indexedDB', 'XMLHttpRequest', 'WebSocket'].map((property) => ({
+          PAGE_IO_GLOBALS.map((property) => ({
             object,
             property,
             message: 'Pages reach the network and storage only through @core.',

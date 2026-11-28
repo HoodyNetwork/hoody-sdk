@@ -22,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Data from './data';
 import { useScreenState, useTileBot } from './tileState';
 
-// Read through the namespace so the file loads on code without the mark (the red run of the first test).
+// Read through the namespace so the file loads on code without the mark.
 const D = Data as unknown as { HEALTH_WAIT_MS?: number; resetRecoveriesForTests?: () => void };
 const WAIT = D.HEALTH_WAIT_MS ?? 3000;
 

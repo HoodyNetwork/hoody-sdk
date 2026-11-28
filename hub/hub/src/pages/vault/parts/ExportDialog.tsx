@@ -74,7 +74,13 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
 
   const save = (r: FileRun) => {
     const file = exportFileName(partitionName, now());
-    saveExport(r.text, file);
+    // A refused hand-over (no page to save from, too large): the built file stays held, complete or not, and the next
+    // press hands over these same bytes (no second read of the vault, no password asked again).
+    if (!saveExport(r.text, file)) {
+      held.current = r;
+      setHeldInfo({ failed: r.failed, gone: r.gone });
+      return setProblem(t('export.saveRefused'));
+    }
     held.current = null;
     onOpenChange(false);
     onSaved(file, r.count);
@@ -200,7 +206,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
             </>
           )}
           {status && <Band tone="neutral">{status}</Band>}
-          {heldInfo && (
+          {heldInfo && (heldInfo.failed.length > 0 || heldInfo.gone > 0) && (
             <Band tone="warn" /* noDetails: the names and counts of entries left out, no rejection to show */>
               {[
                 heldInfo.failed.length ? t('export.left', { count: heldInfo.failed.length }) : '',

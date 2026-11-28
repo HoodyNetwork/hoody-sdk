@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    ▸ Use with your agent
- Computers             │  No events in the last hour.
+ Computers             │  No matching events in the last hour.
  Files                 │
  Bots                  │  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
  Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                                 ×

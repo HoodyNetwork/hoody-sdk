@@ -13,7 +13,7 @@
 //     another one, nothing is sent or read, so a start, its outcome and its look-alikes always concern one computer.
 //   - The body is {inputs, prompt?}: declared params only (an empty optional one is left out so the agent uses its
 //     default), the prompt only when it holds more than spaces. No headless, model or session fields.
-import { api, defineRoute, type CallInput, type Ctx, type Route } from '@core';
+import { agent, api, defineRoute, type CallInput, type Ctx, type Route } from '@core';
 import type { Param } from './logic';
 import { refusalOf, type Refusal } from './sourceApi';
 import { parseRuns, type Run } from './runs';
@@ -27,7 +27,7 @@ export const runStartRoutes = {
 } as const;
 
 /** How far before the send a listed run may have started and still be offered (ms): clocks of the Hub and the agent differ. */
-export const RUN_SKEW_MS = 120_000;
+export const RUN_SKEW_MS = agent.CLOCK_SKEW_MS;
 
 export interface RunBody {
   inputs: Record<string, string>;

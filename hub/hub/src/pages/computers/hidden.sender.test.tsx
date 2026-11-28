@@ -1,4 +1,4 @@
-// C9: a held change another page sent links to that page only while this load serves it. A
+// A held change another page sent links to that page only while this load serves it. A
 // hidden sender page gets no link at all (there is no other Hub to send it to):
 // the Held band offers Check again instead (nothing on a Dismiss-only band), and the Programs tab drops its
 // "Check on Programs" actions. Served, the link stays.

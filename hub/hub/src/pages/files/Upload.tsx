@@ -46,7 +46,9 @@ function firstOf<X>(xs: readonly X[], look: (x: X) => boolean): readonly X[] {
 }
 
 const ROW_KEY = { queued: 'row.queued', hashing: 'row.hashing', sending: 'row.sending', done: 'row.done', taken: 'row.taken', refused: 'row.refused', unknown: 'row.unknown', notSent: 'row.notSent' } as const;
-const itemWords = (t: T, x: Item) => (x.state === 'notSent' && x.code === 'NOT_THERE' ? t('row.notThere') : t(ROW_KEY[x.state]));
+const itemWords = (t: T, x: Item) => t(ROW_KEY[x.state]);
+/** What a Check again that settled nothing says it found (uploadRun check): none of it is a proof. */
+const CHECK_KEY = { absent: 'checkAbsent', partial: 'checkPartial', other: 'checkOther' } as const;
 const badWords = (t: T, r: PlanRow) => (r.bad === 'tooBig' ? t('bad.tooBig') : r.bad === 'noKeepName' ? t('bad.noKeepName') : r.bad === 'deep' ? t('bad.deep') : t('bad.name'));
 const OVERLAP = new Set(['HELD_OVERLAP', 'HELD', 'READ_BACK_FIRST', 'HELD_BY_OTHER', 'BUSY']);
 
@@ -199,7 +201,7 @@ export function HeldUploads({ c }: { c: FilesComputer }) {
   for (const n of notes) {
     const name = displayName(partsOf(n.path).at(-1) ?? n.path);
     const folder = displayName('/' + partsOf(n.path).slice(0, -1).join('/'));
-    lines.push(<Band key={n.key} tone={n.found === 'uploaded' ? 'neutral' : 'warn'} size="table" onDismiss={() => forgetNote(n.key)} /* noDetails: a read settled it; there is no rejection */>{t(`note.${n.found}`, { name, folder })}</Band>);
+    lines.push(<Band key={n.key} tone="neutral" size="table" onDismiss={() => forgetNote(n.key)} /* noDetails: a read settled it; there is no rejection */>{t(`note.${n.found}`, { name, folder })}</Band>);
   }
   return lines.length ? <>{lines}</> : null;
 }
@@ -209,12 +211,20 @@ function HeldUploadLine({ c, held }: { c: FilesComputer; held: HeldUpload }) {
   const up = useUpload();
   const mine = useBatches(c.id);
   const canChange = useCanChange();
-  const [stopping, setStopping] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // The Stop tracking question belongs to the hold it was opened on (this send, this version of its record): when
+  // another tab's Check again or Continue moves the record under the open question, the question is dropped, never
+  // answered for the newer state (AGENTS.md "Attempts bind to their target"). The person asks again on what shows now.
+  const [asked, setAsked] = useState<HeldUpload | null>(null);
+  const stopping = asked !== null && asked.hold.incarnation === held.hold.incarnation && asked.hold.metaVersion === held.hold.metaVersion;
+  if (asked !== null && !stopping) setAsked(null);
+  const setStopping = (on: boolean) => setAsked(on ? held : null);
+  // The last Check again decided nothing: a read failed ('read'), the folder holds none of the names now ('absent': no
+  // proof, an upload still arriving may yet land), a file there is shorter than the one sent ('partial'), or a name holds other bytes ('other').
+  const [failed, setFailed] = useState<false | 'read' | 'absent' | 'partial' | 'other'>(false);
   const m = held.meta;
   if (m && held.hold.inFlight === 'here') return null; // this tab's running batch has its own line
   if (m && held.hold.inFlight === 'elsewhere') return <Band tone="neutral" size="table">{t('held.elsewhere', { folder: folderName(c, m.folder) })}</Band>;
-  const stop = stopping ? <StopUploads c={c} held={held} onClose={() => setStopping(false)} /> : null;
+  const stop = stopping && asked ? <StopUploads c={c} held={asked} onClose={() => setStopping(false)} /> : null;
   if (!m) {
     return (
       <>
@@ -237,8 +247,8 @@ function HeldUploadLine({ c, held }: { c: FilesComputer; held: HeldUpload }) {
           /* noDetails: an unknown outcome carries no rejection, only the files that may have gone through */
           variant="line"
           wrap
-          detail={failed ? `${t('checkFailed')} ${unknownWords}` : unknownWords}
-          onCheck={async () => { const ok = await up.check(c, held); setFailed(!ok); }}
+          detail={failed && failed !== 'read' ? `${t(CHECK_KEY[failed], { folder: where })} ${unknownWords}` : failed ? `${t('checkFailed')} ${unknownWords}` : unknownWords}
+          onCheck={async () => { const ok = await up.check(c, held); setFailed(ok === true ? false : ok === false ? 'read' : ok); }}
         />
       ) : null}
       <Band

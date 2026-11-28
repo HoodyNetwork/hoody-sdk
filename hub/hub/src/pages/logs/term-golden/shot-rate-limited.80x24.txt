@@ -4,8 +4,8 @@
  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! Problems jumped around Nov 11, 08:46 AM (41 in a few    [Around this moment]
-   minutes).
+ ! Problems jumped around Nov 11, 08:46 AM (41 in a short  [Around this moment]
+   span).
    Time     Result   From    What happened
  ▌ 08:35:00          Changes Computer started
    06:25:00          Changes Computer renamed

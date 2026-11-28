@@ -12,7 +12,7 @@ type SlashCommand = NonNullable<ComposerProps['slash']>['items'][number];
 export const HOST_GATED = new Set(['compact']);
 
 export const slashRoutes = {
-  /** One chat's "/" list as the agent has it (hoody-agent listSessionSlashCommands): {items: [{name, description, kind,
+  /** One chat's "/" list as the hoody-agent has it: {items: [{name, description, kind,
    *  category, args, tui_only}], meta}; 404 when the chat is not live. */
   commands: defineRoute({ method: 'GET', path: '/sessions/:id/slash-commands', scope: 'agent', timeoutMs: 20000 }),
 } as const;

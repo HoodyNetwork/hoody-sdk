@@ -1,0 +1,11 @@
+{
+  "title": "Seletor de computador",
+  "picked": "Computador de exemplo",
+  "none": "Computador de exemplo, sem seleção",
+  "loading": "Computador de exemplo, carregando lista",
+  "long": "Computador de exemplo com nome longo de realm",
+  "running": "Ligado",
+  "stopped": "Parado",
+  "paused": "Pausado",
+  "startFirst": "Inicie o computador para escolhê-lo aqui"
+}

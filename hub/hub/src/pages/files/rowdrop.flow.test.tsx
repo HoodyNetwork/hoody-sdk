@@ -631,7 +631,7 @@ describe('rowdrag.ts', () => {
     expect(draggingRows()).toBeNull();
   });
 
-  it('a pointer move never ends the drag: Firefox and WebKit send one right after dragstart (files-drag)', () => {
+  it('a pointer move never ends the drag: Firefox and WebKit send one right after dragstart', () => {
     // Forgetting the drag there left every target refusing it in both browsers: no outline, no words, no drop.
     const p = startRowDrag(rows, true, held);
     window.dispatchEvent(new Event('pointermove'));

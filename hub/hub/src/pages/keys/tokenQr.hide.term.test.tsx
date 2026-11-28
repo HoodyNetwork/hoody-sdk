@@ -1,6 +1,6 @@
 // A made share's code with the token in the terminal: once shown, it hides again by the rule for a shown secret
 // (term/app/secret-screen.ts rule 3, through the kit useRevealGuard): when the terminal loses focus and
-// after the idle time with no key press, and the button reads Show again. It used to stay drawn until Hide was pressed.
+// after the idle time with no key press, and the button reads Show again.
 //
 // | # | Behaviour | Test |
 // |---|---|---|

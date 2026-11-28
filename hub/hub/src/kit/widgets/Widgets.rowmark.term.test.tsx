@@ -1,8 +1,7 @@
 // A widget row too long for its card gives way in one order: the label first, down to its floor (its own width up to
 // 12 cells), then the meta, cut with "…", and the label below its floor only when no meta is left. The tone mark (the
-// row's level without colour), the pill and the action never give way. Before, every part shrank in proportion: a
-// Notifications row on Home began with a blank where "✓" belongs and cut its time ("19 days a…"), and a Billing row
-// kept "fra…" of its server's name.
+// row's level without colour), the pill and the action never give way, and no part shrinks in proportion (a
+// Notifications row on Home keeps its "✓", a Billing row its server's name up to the label's floor).
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box } from '@term/prim';

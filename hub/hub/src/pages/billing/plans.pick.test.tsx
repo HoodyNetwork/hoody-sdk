@@ -1,7 +1,8 @@
-// What the columns offer when ?sub= does not name a server that can
-// upgrade now, the catalogue's own prices in the upgrade note, and Free beside every state of the catalogue.
-// A ?sub= link is an upgrade hand-off: until it resolves, or after its server stops qualifying, no column buys anything
-// (a Get there would buy a second server); the person picks a server or "A new server".
+// What the cards offer when ?sub= does not name a server that can upgrade now, the upgrade note (never a difference of
+// prices), and Free beside every state of the catalogue.
+// A ?sub= link is an upgrade hand-off: until it resolves, or after its server stops qualifying, no card buys anything
+// (a Choose there would buy a second server); the band under the switch row says why, and the person picks a server or
+// Buy a new server.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
@@ -10,55 +11,68 @@ import strings from './strings.en.json';
 const column = (name: string) => screen.getByRole('group', { name });
 const free = () => screen.findByRole('group', { name: strings['plans.free'] }, { timeout: 15_000 }); // the file's first test loads the lazy page
 const ready = () => screen.findByRole('group', { name: 'Small' }, { timeout: 15_000 });
-const picker = () => screen.getByRole('radiogroup', { name: strings['plans.for'] });
-const noBuy = () => expect(screen.queryByRole('button', { name: /^(Get|Upgrade) / })).toBeNull();
+const modes = () => screen.getByRole('radiogroup', { name: strings['plans.intentLabel'] });
+const buyCard = () => within(modes()).getByRole('radio', { name: strings['plans.intentBuy'] });
+const upgradeCard = () => within(modes()).getByRole('radio', { name: strings['plans.intentUpgrade'] });
+// The band under the switch row: why the link's server cannot be upgraded here.
+const band = () => document.querySelector<HTMLElement>('[data-plan-part="notice"]');
+const serverSelect = () => screen.queryByRole('button', { name: new RegExp(strings['plans.pickServer']) });
+const noBuy = () => expect(screen.queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
 
 describe('a ?sub= that names no server able to upgrade now', () => {
-  it('subscriptions still loading: no Get, no Upgrade, the line says it is looking the server up', async () => {
+  it('subscriptions still loading: no Choose, no Upgrade, the line says it is looking the server up', async () => {
     await renderPage(page, { state: 'plans-subs-pending', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     noBuy();
-    expect(picker()).toHaveAccessibleDescription(strings['plans.forPending']);
-    expect(within(picker()).getByRole('radio', { name: strings['plans.forNew'] })).not.toBeChecked();
+    expect(band()).toHaveTextContent(strings['plans.forPending']);
+    expect(buyCard()).not.toBeChecked();
+    // Upgrade stays the choice shown (the link asks for it) while the band says the server is being looked up.
+    expect(upgradeCard()).toBeChecked();
   });
-  it('subscriptions unreadable: no Get, no Upgrade, the line says so', async () => {
+  it('subscriptions unreadable: no Choose, no Upgrade, the line says so', async () => {
     await renderPage(page, { state: 'plans-subs-error', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     noBuy();
-    expect(picker()).toHaveAccessibleDescription(strings['plans.forErr']);
+    expect(band()).toHaveTextContent(strings['plans.forErrAt']);
+    expect(upgradeCard()).toBeChecked();
   });
-  it('the server is held now: no Get, no Upgrade, the line names it; A new server brings Get back', async () => {
+  it('the server is held now: no Choose, no Upgrade, the line names it; Buy a new server brings Choose back', async () => {
     const { router } = await renderPage(page, { state: 'plans-sub-held', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     noBuy();
-    expect(picker()).toHaveAccessibleDescription("n12 can't upgrade now. Pick one of your servers, or A new server to buy one.");
-    // n12 is not a choice any more; nothing is chosen until the person picks.
-    expect(within(picker()).queryByRole('radio', { name: /^n12/ })).toBeNull();
-    for (const r of within(picker()).getAllByRole('radio')) expect(r).not.toBeChecked();
-    await userEvent.click(within(picker()).getByRole('radio', { name: strings['plans.forNew'] }));
+    expect(band()).toHaveTextContent("n12 can't be upgraded right now. Choose Buy a new server above, or another of your servers.");
+    // n12 is not a choice any more; the server choice shows the servers that can, none picked until the person picks.
+    const select = serverSelect();
+    expect(select).not.toBeNull();
+    expect(select).not.toHaveTextContent(/n12/);
+    await userEvent.click(select!);
+    expect(screen.queryByRole('option', { name: /^n12/ })).toBeNull();
+    expect(screen.getByRole('option', { name: /^Singapore M/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(buyCard());
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('sub'));
     expect(await within(column('Medium')).findByRole('button', { name: 'Choose Medium' })).toBeEnabled();
   });
-  it('no server has that id: no Get, no Upgrade, the line says the link\'s server cannot upgrade', async () => {
+  it('no server has that id: no Choose, no Upgrade, the line says the link\'s server cannot upgrade', async () => {
     await renderPage(page, { path: '/billing?sub=ffffffff' });
     await ready();
     noBuy();
-    expect(picker()).toHaveAccessibleDescription(strings['plans.forGone']);
+    expect(band()).toHaveTextContent(strings['plans.forGoneAt']);
   });
   // Only a whole id names a server. n12's 8-character ending names it alone in this
   // list, yet the link picks nothing: the ending may name another server once the list changes.
-  it('an old short link ending like a server that can upgrade: no Upgrade, no Get, the line names no server', async () => {
+  it('an old short link ending like a server that can upgrade: no Upgrade, no Choose, the line names no server', async () => {
     await renderPage(page, { path: '/billing?sub=293a4b01' });
     await ready();
     noBuy();
-    expect(picker()).toHaveAccessibleDescription(strings['plans.forGone']);
-    for (const r of within(picker()).getAllByRole('radio')) expect(r).not.toBeChecked();
+    expect(band()).toHaveTextContent(strings['plans.forGoneAt']);
+    expect(buyCard()).not.toBeChecked();
   });
   it('the same short ending on a held server: the line never says that server cannot upgrade', async () => {
     await renderPage(page, { state: 'plans-sub-held', path: '/billing?sub=293a4b01' });
     await ready();
     noBuy();
-    expect(picker()).toHaveAccessibleDescription(strings['plans.forGone']);
+    expect(band()).toHaveTextContent(strings['plans.forGoneAt']);
     expect(screen.queryByText(/^n12 can't upgrade now/)).toBeNull();
   });
   it('the Free column says Your plan only while no paid server is picked or asked for', async () => {
@@ -68,28 +82,29 @@ describe('a ?sub= that names no server able to upgrade now', () => {
   });
 });
 
-describe('Plans for picks by the whole id', () => {
+describe('the server to upgrade is picked by the whole id', () => {
   it('a choice puts the subscription\'s whole id in the address, which picks it', async () => {
-    const { router } = await renderPage(page, { path: '/billing' });
+    const { router } = await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    await userEvent.click(within(picker()).getByRole('radio', { name: 'Singapore M · Medium' }));
+    await userEvent.click(serverSelect()!);
+    await userEvent.click(await screen.findByRole('option', { name: /^Singapore M · Medium/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'plans', sub: 'a1b2c3d4e5f60718293a4b03' }));
     expect(await within(column('Large')).findByRole('button', { name: 'Upgrade to Large: Singapore M' })).toBeEnabled();
-    expect(within(picker()).getByRole('radio', { name: 'Singapore M · Medium' })).toBeChecked();
+    expect(serverSelect()).toHaveTextContent('Singapore M · Medium');
   });
 });
 
-describe('the upgrade note: catalogue prices only', () => {
-  it('the server\'s own record says $10, its catalogue version $12: +$17.00 over Small, as the checkout quotes', async () => {
+describe('the upgrade note: what an upgrade does, never a difference of prices', () => {
+  it('the server\'s own record says $10, its catalogue version $12: the note says it upgrades in place; the amount is the checkout\'s', async () => {
     await renderPage(page, { state: 'plans-own-terms', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Medium')).getByText(/\+\$17\.00 a month over Small\./)).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/\+\$19\.00/);
+    expect(within(column('Medium')).getByText(/^Upgrades n12 in place$/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/a month over|\+\$\d/);
   });
   it('its version is no longer on sale: the note says what Upgrade does, no monthly difference', async () => {
     await renderPage(page, { state: 'plans-own-gone', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Medium')).getByText(/^Upgrades n12 in place\.$/)).toBeInTheDocument();
+    expect(within(column('Medium')).getByText(/^Upgrades n12 in place$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/a month over/);
   });
   it('its version is no longer on sale: the one plan of its family on sale never says the server is on it', async () => {
@@ -101,7 +116,7 @@ describe('the upgrade note: catalogue prices only', () => {
   it('an entry no column shows has n12\'s version id as its family: no column says n12 is on it, no monthly difference', async () => {
     await renderPage(page, { state: 'plans-own-hidden-family', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Medium')).getByText(/^Upgrades n12 in place\.$/)).toBeInTheDocument();
+    expect(within(column('Medium')).getByText(/^Upgrades n12 in place$/)).toBeInTheDocument();
     expect(within(column('Small')).queryByText(/is on this plan/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/a month over|n12 is on this plan/);
   });
@@ -157,8 +172,8 @@ describe('Upgrade opens the checkout for the server picked by its whole id', () 
   });
 });
 
-// With two versions of one family on sale, each column's Get opens its own version.
-describe('Get opens the version its column shows', () => {
+// With two versions of one family on sale, each column's Choose opens its own version.
+describe('Choose opens the version its column shows', () => {
   for (const [name, plan] of [['Medium', 'plan-pro-v2'], ['Medium Plus', 'plan-pro-v3'], ['Large', 'plan-max-v1']] as const) {
     it(`${name}: the buy checkout for ${plan}, which the checkout opens as ${name}`, { timeout: 40_000 }, async () => {
       const { router } = await renderPage(page, { state: 'plans-two-versions', path: '/billing' });
@@ -184,7 +199,7 @@ describe('a failed subscriptions refresh after a good read', () => {
       q!.setState({ ...q!.state, status: 'error', error: new Error('refresh failed'), fetchStatus: 'idle' });
     });
     await waitFor(() => noBuy());
-    expect(picker()).toHaveAccessibleDescription(strings['plans.forErr']);
+    expect(band()).toHaveTextContent(strings['plans.forErrAt']);
   });
 });
 
@@ -201,7 +216,7 @@ describe('two versions of one family on sale, a server on the first', () => {
 // A version id that another entry names as its family opens no checkout from its column,
 // and a link naming that version opens it, whatever entry the catalogue lists first.
 describe('a version id that is also another entry\'s family', () => {
-  it('Large has no Get; the other columns keep theirs', { timeout: 40_000 }, async () => {
+  it('Large has no Choose; the other columns keep theirs', { timeout: 40_000 }, async () => {
     await renderPage(page, { state: 'plans-handle-collision', path: '/billing' });
     await ready();
     expect(within(column('Small')).getByRole('button', { name: 'Choose Small' })).toBeEnabled();

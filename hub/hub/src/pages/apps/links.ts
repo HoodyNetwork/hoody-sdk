@@ -9,7 +9,7 @@ import { templateById } from './launch/openWith/templates';
 export { GH_PARAM, LAUNCH_PARAM, LAUNCH_Q, launchSearch, links, loadLauncher, OW_PROGRAM_MAX, OW_LABEL_UNITS } from './links.pure';
 export type { OwLast } from './links.pure';
 import type { OwLast } from './links.pure';
-import { parseRepo } from './github';
+import { parseRepo } from './github-repo';
 import { repoPath } from './github/ready';
 
 // ── Open with, for Files ─────────────────────────────────────────────────────────────────────────────────────

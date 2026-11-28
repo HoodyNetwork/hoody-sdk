@@ -1,0 +1,20 @@
+{
+  "realm": "Area {{realm}}",
+  "sep": " ·  ",
+  "loading": "Ricerca del computer che conserva la memoria dell'area…",
+  "leader": "salvata su {{host}} (host della memoria dell'area)",
+  "follower": "salvata su {{host}} (host della memoria dell'area)",
+  "electing": "Selezione dell'host della memoria dell'area…",
+  "unavailable": "Host della memoria al momento non disponibile",
+  "stuck": "La selezione dell'host della memoria si è bloccata",
+  "not_realm_member": "{{computer}} non fa parte dell'area {{realm}}",
+  "fleet_disabled": "Memoria condivisa disattivata su {{computer}}. La memoria è locale",
+  "realm_blocked": "La memoria dell'area {{realm}} è bloccata",
+  "cold": "La memoria dell'area {{realm}} al momento non è collegata su {{computer}}. Si collega quando l'area è in uso su {{computer}}.",
+  "unreachable": "Memoria al momento irraggiungibile",
+  "on": "memoria attiva",
+  "off": "memoria disattivata",
+  "retry": "Riprova",
+  "details": "Dettagli",
+  "hideDetails": "Nascondi dettagli"
+}

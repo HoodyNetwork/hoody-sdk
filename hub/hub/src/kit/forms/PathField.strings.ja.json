@@ -1,0 +1,12 @@
+{
+  "path.browse": "参照",
+  "path.reading": "読み取り中…",
+  "path.failed": "このフォルダーを読み取れませんでした。",
+  "path.typeOnly": "ここにはフォルダーの一覧が表示されません。パスを入力してください。",
+  "path.empty": "このフォルダーは空です。",
+  "path.noFolders": "フォルダーはありません。",
+  "path.noMatch": "一致する項目はありません。",
+  "path.hidden": "隠し項目の名前を表示するには「.」を入力してください。",
+  "path.inside": "パスは{{root}}内にあります。",
+  "path.outside": "{{root}}内のパスのみ表示されます。"
+}

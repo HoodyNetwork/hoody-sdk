@@ -36,7 +36,7 @@ export interface StartOpts {
 }
 /** Where a start goes: the computer the page shows, and one realm (never All realms). */
 export interface StartAt { computer: ShownComputer; realm: string }
-/** A start's phase (C9). `opened` is the only phase a page may navigate on: it exists once the agent proved the session (the
+/** A start's phase. `opened` is the only phase a page may navigate on: it exists once the agent proved the session (the
  *  create's answer, or a read by its key). `waiting`: an earlier send of this computer's conversation is still on its way, so
  *  nothing has left. `starting`: the create may be on its way. `unknown`: a chat may have been made; never shown as made or as not
  *  sent. `notSent`: the agent definitely made nothing (`why` in the host's words). `unknown` with `taken`: an unproven create of the
@@ -59,7 +59,7 @@ export type StartDoor = { ok: true } | { ok: false; why: string };
 export type StartAuto = 'on' | 'off' | 'none' | 'unknown';
 /** `auto` absent (a provider that does not say): unknown. */
 export interface StartState { door: StartDoor; phase: StartPhase; auto?: StartAuto }
-/** The starts of new chats in one place: one account, one computer, one realm. The contract a provider keeps (C9: an
+/** The starts of new chats in one place: one account, one computer, one realm. The contract a provider keeps (an
  *  unknown start is never shown as started or failed, and a start still in flight is never claimed):
  *  - Sharing: every holder of the same account + computer + realm gets a view of the SAME start; a second mount, or a page that
  *    comes back, shows the phase of the start already there. An unproven create of the place that no start here runs (a reload
@@ -85,7 +85,7 @@ export interface StartState { door: StartDoor; phase: StartPhase; auto?: StartAu
  *    `unknown` verdict leave the phase `unknown` with the key kept, so an unknown never reads as not sent.
  *  - `opened`: the session is proven (the create's answer, or a read by its key naming the session). A proven session identity
  *    beats every first-message outcome: when the engine reports the first message `notSent` or `unknown` after the session
- *    exists, the phase is still `opened` (the chat page shows that message in its own C9 states). It is never `notSent`.
+ *    exists, the phase is still `opened` (the chat page shows that message in its own unknown-outcome states). It is never `notSent`.
  *  - `settle(shown)`: identity-checked; it frees only the phase object passed, if that is still the current one. Settling an
  *    `unknown` (Stop tracking) ends the start here: the door opens and `check()` has nothing to read, while the journal keeps the
  *    key untouched (no read, no retire; whoever else shows it can still check it). The provider never takes that key up again on

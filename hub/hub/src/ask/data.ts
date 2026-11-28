@@ -3,13 +3,13 @@
 //
 //   agent routes   the computer's agent at its named URL (core adds the host and ?realm=); mutations carry their
 //                  Idempotency-Key through core's idem option, and recovers:true because Ask reads every unknown
-//                  outcome back itself (C9);
+//                  outcome back itself;
 //   Hoody API      the computer's own row (its status) and its start, in the captured realm.
 //
 // The agent sign-in is core's (signInAgent): the same key, refusals and proof as every other place that signs an
 // agent in; Ask never sends the bootstrap or holds the key itself. Its own status reads are noted in core
 // (noteAgentStatus), so they end core's hold on an unknown sign-in as every place's Check again does.
-import { agent, alive, api, capture, defineRoute, noteAgentStatus, partitioned, signInAgent, type Ctx, type Rank, type SignInResult, type Target, type Ticket, sessionStream } from '@core';
+import { agent, agentComputerOwner, alive, api, capture, defineRoute, noteAgentStatus, partitioned, replaceAgentLogin, signInAgent, signInOffered, signInShared, signInUnsure, type Ctx, type Rank, type SignInResult, type Target, type Ticket, sessionStream } from '@core';
 import type { WireImage } from './attach';
 import * as L from './logic';
 import { publishPauseFrame } from './pauseBus';
@@ -34,8 +34,9 @@ export const routes = {
   health: defineRoute({ method: 'GET', path: '/health', scope: 'agent', realm: 'none' }),
   version: defineRoute({ method: 'GET', path: '/version', scope: 'agent', realm: 'none', maxBytes: 262144 }),
   authStatus: defineRoute({ method: 'GET', path: '/hoody/auth/status', scope: 'agent', realm: 'none' }),
+  // The computer's project, for its owner (the dock says whose computer it is when the agent names another account).
   probe: defineRoute({ method: 'GET', path: '/computers', scope: 'agent', query: ['limit'] }),
-  sessions: defineRoute({ method: 'GET', path: '/sessions', scope: 'agent', query: ['limit', 'page'] }),
+  sessions: defineRoute({ method: 'GET', path: '/sessions', scope: 'agent', query: ['limit', 'page', 'order'] }),
   create: defineRoute<unknown, L.CreateBody | L.ForkBody>({
     method: 'POST', path: '/sessions', scope: 'agent', idem: true, tickets: { journal: 'required', lease: (b) => approvalModeOf(b) !== 'default' },
     body: CREATE_FIELDS,
@@ -116,7 +117,16 @@ export interface AgentIO {
   probe(realm: string): Promise<unknown>;
   /** Core's sign-in of this computer's agent, then its proof; it resolves, never rejects. */
   signIn(): Promise<SignInResult>;
-  sessions(realm: string): Promise<unknown>;
+  /** Core's replaceAgentLogin: the same sign-in, asking the agent to replace another account's sign-in that Hoody no longer
+   *  accepts. Only for an agent that lists replace_dead_login. It resolves, never rejects. */
+  replaceLogin(): Promise<SignInResult>;
+  /** What core says of a sign-in here now: `offered` (a live account session), `shared` (a shared-access session), `unsure`
+   *  (a sign-in sent from this Hub may have landed and no status read ended its hold). */
+  signInState(): { offered: boolean; shared: boolean; unsure: boolean };
+  /** Whose computer this is, by the platform (core agentComputerOwner). */
+  owner(): Promise<'mine' | 'other' | 'unread' | 'stale'>;
+  /** One page of the realm's chat list (GET /sessions), most recently active first; `page` from 1 (default 1). */
+  sessions(realm: string, page?: number): Promise<unknown>;
   /** The journaled sends (create, turn, command, interrupt, stop, confirm, answer) take the core tickets of their one call as the last
    *  argument; they are never called outside a journal `go` (ask/journal/door.ts). */
   create(body: L.CreateBody | L.ForkBody, key: string, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
@@ -137,7 +147,7 @@ export interface AgentIO {
   commandGet(sid: string, commandId: string, realm: string): Promise<unknown>;
   /** Takes back one queued follow-up by its command id (Edit and Remove on a queued row). */
   withdraw(sid: string, commandId: string, realm: string): Promise<unknown>;
-  /** The realm's default backend: `{delegated_agent: 'claude' | ''}` (GET /acp/default). Read only; the dock's create asks it. */
+  /** The realm's default backend: `{delegated_agent: <backend name> | ''}` (GET /acp/default). Read only; the dock's create asks it. */
   acpDefault(realm: string): Promise<unknown>;
   /** Read back by the idempotency key (ask/journal/recover.ts is the only caller). A read admits, reserves and waits for nothing; a miss proves nothing. */
   createKeyGet(key: string, realm: string): Promise<unknown>;
@@ -245,7 +255,10 @@ export function liveIO(target: Target): AgentIO {
     authStatus: () => { const note = noteAgentStatus(ctx, target); return api(routes.authStatus, base).then((b) => { note(b); return b; }); },
     probe: (realm) => api(routes.probe, { ...base, ...realmOf(realm), query: { limit: 1 } }),
     signIn: () => signInAgent(ctx, target),
-    sessions: (realm) => api(routes.sessions, { ...base, ...realmOf(realm), query: { limit: 50, page: 1 } }),
+    replaceLogin: () => replaceAgentLogin(ctx, target),
+    signInState: () => ({ offered: signInOffered(ctx), shared: signInShared(), unsure: signInUnsure(ctx, target) }),
+    owner: () => agentComputerOwner(ctx, target),
+    sessions: (realm, page) => api(routes.sessions, { ...base, ...realmOf(realm), query: { limit: 50, page: page ?? 1, order: 'last_active' } }),
     create: (body, key, realm, t) => gatedCreate(() => api(routes.version, base), () => api(routes.create, { ...base, ...realmOf(realm), body, idem: key, ...tix(t) })),
     attach: (body, realm, t) => api(routes.attach, { ...base, ...realmOf(realm), body, ...tix(t) }),
     turn: (id, text, key, realm, attachments, policy, t) => api(routes.turn, { ...base, ...realmOf(realm), params: sid(id), body: attachments && attachments.length ? { text, attachments } : { text }, ...(policy ? { query: { policy } } : {}), idem: key, ...tix(t) }),

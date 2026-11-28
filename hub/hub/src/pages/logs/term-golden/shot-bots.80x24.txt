@@ -5,9 +5,9 @@
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
  [Clear all]
- What keeps going wrong ▾                     Problem once Bots [More actions]
-                                               Failed once Bots [More actions]
-   Time     Result    From What happened                               Took
+ What keeps going wrong ▾
+  Problem once Bots [More actions]   Failed once Bots [More actions]
+   Time     Result    From What happened                                  Took
  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                     1,171 ms
    08:34:00 ● OK      Bots Bot call: support-desk                      1,118 ms
    08:30:00 ● OK      Bots Bot call: release-notes                     1,065 ms

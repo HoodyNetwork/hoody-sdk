@@ -25,9 +25,9 @@ const ago = (min: number): number => base - min * MIN;
 const nid = (n: number): string => ('0a1b2c3d4e5f6a7b8c9d0e1f' + n.toString(16)).slice(-24);
 
 const stateOfStatus = (s: string): Computer['state'] => (s === 'running' ? 'running' : s === 'stopped' || s === 'paused' ? 'stopped' : s === 'creating' ? 'starting' : 'attention');
-const computers: Computer[] = W.map((c) => ({ id: c.id, projectId: c.project_id, name: c.name, serverName: c.server_name, state: stateOfStatus(c.status), realms: c.realm_ids }));
+const computers: Computer[] = W.map((c) => ({ id: c.id, projectId: c.project_id, name: c.name, serverName: c.server_name, state: stateOfStatus(c.status) }));
 // The ninth computer (state nine): a world-made name, running, after the eight.
-const ninth: Computer = (([c]) => ({ id: c!.id, projectId: c!.project_id, name: c!.name, serverName: c!.server_name, state: stateOfStatus(c!.status), realms: c!.realm_ids }))(manyComputers(1, 9));
+const ninth: Computer = (([c]) => ({ id: c!.id, projectId: c!.project_id, name: c!.name, serverName: c!.server_name, state: stateOfStatus(c!.status) }))(manyComputers(1, 9));
 const idOf = (name: string): string => (W.find((c) => c.name === name) as { id: string }).id;
 
 let seq = 1;

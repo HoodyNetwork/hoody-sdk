@@ -8,6 +8,7 @@ import type { BoxRenderable } from '../../term/prim/otui';
 import { useSem } from '@term/kit';
 import { cellWidth, cleanText, padCells } from '../../term/prim/TableCells';
 import { Link } from '../controls/Link';
+import { Meter } from '../widgets/Widgets';
 import { pieces } from '../layouts/termParts';
 import { useStrings } from '../strings';
 import { factControls, type Fact } from './Display.pure';
@@ -222,6 +223,25 @@ function MixedValue({ value, room }: { value: ReactNode; room: number }): ReactE
   );
 }
 
+// A fact's meter beside its words: at most the kit's ten blocks, never fewer than half of them.
+const FACT_METER_MAX = 10;
+const FACT_METER_MIN = 5;
+
+/** A fact's `meter` and its words on the fact's one line (the web draws the meter under the value; a terminal fact
+ *  keeps its row). The words are whole first; the meter takes what is left of the value column after them and a gap, up
+ *  to ten blocks, and below five it is left out: the words already say the amount. `room` 0 (not laid out yet): the
+ *  words alone. */
+function FactMeter({ meter, words, room }: { meter: NonNullable<Fact['meter']>; words: string; room: number }): ReactElement {
+  const cells = room > 0 ? Math.min(FACT_METER_MAX, room - cellWidth(words) - 1) : 0;
+  if (cells < FACT_METER_MIN) return <Text colour="ink">{words}</Text>;
+  return (
+    <Box dir="row" gap={1} shrink={0}>
+      <Box dir="row" width={cells} shrink={0}><Meter size="fill" value={meter.value} label={meter.label} /></Box>
+      <Text colour="ink">{words}</Text>
+    </Box>
+  );
+}
+
 function FactValue({ f, room = 0 }: { f: Fact; room?: number }): ReactElement {
   const t = useStrings(idStrings);
   let shown: ReactNode;
@@ -231,6 +251,11 @@ function FactValue({ f, room = 0 }: { f: Fact; room?: number }): ReactElement {
     // An address is never cut: it wraps whole. A secret one shows only its scheme (as the web's masked button).
     const secret = f.secretUrl === true || /[0-9a-f]{24}/i.test(f.url);
     shown = <Text colour="blueText" underline>{secret ? `${/^https/i.test(f.url) ? 'https' : 'http'}://••••••••` : cleanText(f.url)}</Text>;
+  } else if (f.meter) {
+    const words = plain(f.value);
+    shown = words !== null
+      ? <FactMeter meter={f.meter} words={words} room={room} />
+      : <MixedValue value={<><Meter size="sm" value={f.meter.value} label={f.meter.label} /> {f.value}</>} room={room} />;
   } else {
     const p = plain(f.value);
     shown = p !== null ? <Text colour="ink">{p}</Text> : mixedValue(f.value) ? <MixedValue value={f.value} room={room} /> : f.value;

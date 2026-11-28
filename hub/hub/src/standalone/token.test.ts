@@ -1,4 +1,4 @@
-// token.ts: the access-key sign-in rules (the login page's token-login.js rules on the chosen Hoody).
+// token.ts: the access-key sign-in rules (the access-key sign-in rules on the chosen Hoody).
 import { describe, expect, it } from 'vitest';
 import { checkToken, errorFor, openToken, parseShareText, resolveRealm, type Intro, type TokenGlobals } from './token';
 
@@ -24,7 +24,7 @@ function globals(o: { intro?: Intro | null; me?: unknown; fail?: unknown; auth?:
     installTokenSession: (rec, rev0) => { installs.push({ rec, rev0 }); return o.install ?? { ok: true }; },
     readAuthRev: () => { if (revs.length) rev = revs.shift() ?? null; return rev; },
     classifyStoredAuth: () => o.auth ?? 'none',
-    realmApiDomain: () => o.domain ?? 'api.hoody.test',
+    realmApiDomain: () => o.domain ?? 'api.cloud.test',
     standaloneApiHeld: () => o.held ?? true,
     isFramedPage: () => (typeof o.framed === 'function' ? o.framed() : o.framed ?? false),
   };
@@ -60,7 +60,7 @@ describe('checkToken and openToken', () => {
     const h = globals();
     const r = await checkToken(h.g, { text: TOKEN });
     expect(r).toMatchObject({ ok: true, checked: { token: TOKEN, rev0: 'r0', pin: R1, owner: { id: UID, username: 'owner' } } });
-    expect(h.calls).toEqual([{ path: '/auth/tokens/me', bearer: TOKEN }, { path: '/users/auth/me', bearer: TOKEN, base: `https://${R1}.api.hoody.test/api/v1` }]);
+    expect(h.calls).toEqual([{ path: '/auth/tokens/me', bearer: TOKEN }, { path: '/users/auth/me', bearer: TOKEN, base: `https://${R1}.api.cloud.test/api/v1` }]);
     expect(h.installs).toEqual([]);
     if (!r.ok) throw new Error('not ok');
     expect(openToken(h.g, r.checked)).toBe('ok');

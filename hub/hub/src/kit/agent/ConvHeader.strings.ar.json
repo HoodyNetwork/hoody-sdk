@@ -1,0 +1,18 @@
+{
+  "head.untitled": "دردشة جديدة",
+  "head.back": "الرجوع إلى الدردشات",
+  "head.details": "التفاصيل",
+  "head.detailsClose": "أغلق التفاصيل",
+  "head.status.loading": "جار التحميل",
+  "head.status.idle": "خامل",
+  "head.status.running": "قيد التشغيل",
+  "head.status.needs": "يحتاج إلى تدخلك",
+  "head.status.paused": "متوقف مؤقتًا",
+  "head.status.closed": "مغلق",
+  "head.status.unreachable": "تعذر الاتصال",
+  "head.runsOn": "يعمل على",
+  "head.change": "غيّر",
+  "head.model": "النموذج: {{name}}. غيّر النموذج أو جهد الاستدلال",
+  "head.model.unnamed": "Hoody AI",
+  "head.meta": "مكان تشغيل هذه المحادثة"
+}

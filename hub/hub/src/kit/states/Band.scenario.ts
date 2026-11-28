@@ -38,6 +38,18 @@ export default scenarios('Band', loose(Band), {
       expect: { nodes: [{ target: { role: 'button', name: 'Close' }, absent: true }], neverShown: ['Save failed.'] },
     },
     {
+      name: 'live off: no live role, the words still there',
+      props: { tone: 'danger', live: 'off', children: 'Some computers cannot start.' },
+      steps: [],
+      expect: { nodes: [{ target: { role: 'alert' }, absent: true }, { target: { role: 'status' }, absent: true }, { target: { text: 'Some computers cannot start.' } }] },
+    },
+    {
+      name: 'a lead stands in the mark\'s place, the end before the close, and closeLabel names the close',
+      props: (s) => ({ tone: 'ok', lead: 'Good news', end: 'Two more', children: 'Faster computers.', closeLabel: 'Close announcement', onDismiss: s.fn('onDismiss') }),
+      steps: [{ press: { role: 'button', name: 'Close announcement' } }],
+      expect: { nodes: [{ target: { text: 'Good news' } }, { target: { text: 'Two more' } }, { target: { role: 'status' } }], calls: { onDismiss: 1 } },
+    },
+    {
       name: 'a held band carries the pending mark',
       props: { tone: 'warn', held: true, children: 'A change to the exit address may have gone through.' },
       only: { platform: 'term', why: 'the web carries it as data-outcome="pending" for its shell, which no scenario target reads' },

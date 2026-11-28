@@ -6,35 +6,35 @@
  Board                 │  ──────────────┃  Rental                                                               $39.00
  Demo                  │  │ ✗ fra-7: On ┃  Total first payment                                                  $39.00
  Vault                 │                ┃  Wallet balance                                                       $42.50
-                       │  Plans         ┃
-On atlas ▾             │  Each plan is a┃ This charges at most $39.00. If the price goes up, you are asked again.
- Programs              │  take the same ┃ Purchases are prepaid and not eligible for customer-requested refunds.
- Schedules             │                ┃
- Scripts               │  ┌─────────────┃ This adds a new server. Your free server ash-3 stays as it is.
- Logs                  │  │             ┃
- Tunnels               │  │ Plans for   ┃ [ ] I understand this purchase is not eligible for a customer-requested
- Notes                 │  │ Choose a pla┃     refund, and I agree to the Terms of Service and Privacy Policy.
- AI                    │  │ server, or p┃
- VMs                   │  │ to upgrade i┃
+                       │  ▸ Buy a new se┃
+On atlas ▾             │                ┃ This charges at most $39.00. If the price goes up, you are asked again.
+ Programs              │  ┌─────────────┃ Purchases are prepaid and not eligible for customer-requested refunds.
+ Schedules             │  │ Free        ┃
+ Scripts               │  │ $0 / month  ┃ This adds a new server. Your free server ash-3 stays as it is.
+ Logs                  │  │ Your free se┃
+ Tunnels               │  │ Free server ┃ [ ] I understand this purchase is not eligible for a customer-requested
+ Notes                 │  │ ✓ You keep i┃     refund, and I agree to the Terms of Service and Privacy Policy.
+ AI                    │  │ Computers   ┃
+ VMs                   │  │ Hardware    ┃
+                       │  │ Free AI     ┃
+Account                │  │             ┃
+▌Plans & Billing       │  │ Locations   ┃
+ Referrals             │  │ No choice of┃
+ Keys and tokens       │  │ Next: Small.┃
+ API                   │  │ computers.  ┃
+ Notifications      26 │  │             ┃
+ Account               │  │             ┃
                        │  │             ┃
-Account                │  └─────────────┃
-▌Plans & Billing       │                ┃
- Referrals             │  ┌─────────────┃
- Keys and tokens       │  │ Free        ┃
- API                   │  │ $0 / month  ┃
- Notifications      26 │  │ Your free se┃
- Account               │  │ Computers   ┃
-                       │  │ Hardware    ┃
- + Rent servers        │  │ AI allowance┃
- Guide                 │  │             ┃
- Support               │  │ Locations   ┃
-                       │  │ No choice of┃
-                       │  │ Your free se┃
-                       │  │ buy a plan. ┃
-                       │  │ Next: Small.┃
-                       │  │ computers.  ┃
-                       │  │ Free server ┃
-                       │  │             ┃
-                       │  │             ┃
-                       │  │             ┃ ─────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands┃ [Cancel]   Confirm and pay
+ + Rent servers        │  └─────────────┃
+ Guide                 │                ┃
+ Support               │  ┌─────────────┃
+                       │  │ Medium      ┃
+                       │  │ $29 / month ┃
+                       │  │ Paid monthly┃
+                       │  │ [Choose Medi┃
+                       │  │ Computers   ┃
+                       │  │ CPU cores   ┃
+                       │  │ Memory      ┃
+                       │  │ Disk        ┃
+                       │  │ Hardware    ┃ ─────────────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands┃                                                   [Cancel]   Confirm and pay

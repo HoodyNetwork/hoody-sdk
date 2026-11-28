@@ -1,4 +1,4 @@
-// The mounted broadcast: the strip button and Live chip, the panel's gates before Start, the link's C9 states, the
+// The mounted broadcast: the strip button and Live chip, the panel's gates before Start, the link's unknown-outcome states, the
 // leftover links and the leave ask. Over the Broadcaster test rig (fake capture, recorder, pipe, alias service).
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -74,7 +74,7 @@ describe('Broadcast panel: before Start', () => {
     expect(start).toHaveAccessibleDescription('Tick the box above to start.');
     await user.click(start);
     expect(r.b.state.phase).toBe('idle');
-    // While only the tick is missing the panel says so (the button used to be off with nothing said).
+    // While only the tick is missing the panel says so (the button is never off with nothing said).
     expect(within(panel).getAllByText('Tick the box above to start.').length).toBeGreaterThan(0);
     await user.click(within(panel).getByRole('checkbox', { name: 'I understand that viewers see the whole Board' }));
     expect(start).toBeEnabled();
@@ -254,7 +254,7 @@ describe('Broadcast: leftover links', () => {
     const removeBack = vi.fn(async () => false);
     const box2: { data: { outcome: 'not_sent'; code: string } | undefined } = { data: undefined };
     const useRemove: UseRemove = () => ({ mutate, readBack: removeBack, data: box2.data, isPending: false, held: () => [] });
-    const held = { rows: [{ hold: 'h2', at: 1, identity: { alias: 'old1', computer: 'c1', until: 'x' }, target: null, account: 'a' }] };
+    const held = { rows: [{ hold: 'h2', at: 1, identity: { alias: 'old1', computer: 'c1', until: 'x' }, target: null, account: 'a', by: 'self' as const }] };
     const renewBack = vi.fn(async () => { held.rows = []; return true; });
     const useRenew: UseRenew = () => ({ readBack: renewBack, held: () => held.rows });
     const old = alias('bc-' + 'q'.repeat(32), { id: 'old1' });
@@ -277,7 +277,7 @@ describe('Broadcast: leaving while a broadcast runs', () => {
     const user = userEvent.setup();
     const r = rig();
     const old = alias('bc-' + 'q'.repeat(32), { id: 'old1' });
-    const useRemove: UseRemove = () => ({ mutate: vi.fn(), readBack: vi.fn(async () => false), data: undefined, isPending: false, held: () => [{ hold: 'h1', at: 1, identity: { alias: 'old1', computer: 'c1' }, target: null, account: 'a' }] });
+    const useRemove: UseRemove = () => ({ mutate: vi.fn(), readBack: vi.fn(async () => false), data: undefined, isPending: false, held: () => [{ hold: 'h1', at: 1, identity: { alias: 'old1', computer: 'c1' }, target: null, account: 'a', by: 'self' }] });
     render(<Harness b={r.b} aliases={okAliases([old])} useRemove={useRemove} />);
     const panel = await openPanel(user);
     expect(within(panel).getByText('Turning off not confirmed')).toBeInTheDocument();

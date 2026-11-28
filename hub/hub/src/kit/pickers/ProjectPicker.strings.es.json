@@ -1,0 +1,7 @@
+{
+  "placeholder": "Elegir proyecto",
+  "loading": "Cargando proyectos…",
+  "search": "Buscar proyecto",
+  "empty": "Aquí aún no hay proyectos.",
+  "failed": "No se pudo leer la lista de proyectos"
+}

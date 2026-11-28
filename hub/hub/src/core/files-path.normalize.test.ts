@@ -1,5 +1,5 @@
 // normalizeDirPath: the one canonical folder path. Every documented case, idempotence,
-// agreement with pathPartsProblem, and the AI E4 case (the page's value and DirPicker's commit compare equal).
+// agreement with pathPartsProblem, and the case where the page's value and DirPicker's commit compare equal).
 import { describe, expect, it } from 'vitest';
 import { MAX_PATH_BYTES, normalizeDirPath, partsOfPath, pathPartsProblem } from './files-path';
 
@@ -62,7 +62,7 @@ describe('normalizeDirPath: properties', () => {
     expect(normalizeDirPath(at + 'a')).toBeNull();
   });
 
-  it('the AI E4 case: every spelling of /srv gives /srv', () => {
+  it('every spelling of /srv gives /srv', () => {
     for (const s of ['/srv', '/srv/', '//srv', '/srv/.', '/./srv//']) expect(normalizeDirPath(s)).toBe('/srv');
   });
 

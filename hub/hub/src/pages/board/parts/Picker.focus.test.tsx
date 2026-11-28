@@ -315,7 +315,7 @@ describe('a control removed by its own press or by a read never leaves the focus
   });
 });
 
-describe('a step whose computer is not there (still reading, or gone) keeps a lost focus in the panel (picker-focus-lows 1b)', () => {
+describe('a step whose computer is not there (still reading, or gone) keeps a lost focus in the panel', () => {
   it("the browser form has the focus and the computers read again: the title holds it, and the form takes it back (its first control)", async () => {
     const p: Partial<PickerProps> = { start: { step: 'browser', computer: 'c1' } };
     const { rerender } = render(picker(p));
@@ -359,7 +359,7 @@ describe('a step whose computer is not there (still reading, or gone) keeps a lo
 
 });
 
-describe('a form that comes back in its step takes the focus only when the Picker would (picker-form-inline-focus-refs 1c)', () => {
+describe('a form that comes back in its step takes the focus only when the Picker would', () => {
   const inForm = () => document.activeElement?.closest('form') ?? null;
   const allBrowsers = Array.from({ length: BOARD_BROWSER_IDS[1] }, (_, i) => ({ project: 'p1', computer: 'c1', program: 'browser' as const, session: i + 1 }));
   // Each way back: [what, the props that hide the form, the props that bring it back].

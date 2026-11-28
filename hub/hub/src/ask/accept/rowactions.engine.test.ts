@@ -1,5 +1,5 @@
 // Send again through the activated source on a REAL engine (real journal over the production-faithful storage, the FakeAgent).
-// The proof that matters (C9, X5): a message the agent refused is sent again under a NEW key, the refused key is never asked again,
+// The proof that matters (X5): a message the agent refused is sent again under a NEW key, the refused key is never asked again,
 // the agent runs it once, and the outcome is read from the row the engine moved to that new key.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,7 +98,7 @@ describe('Send again on a real engine', () => {
     const out = await p;
     const state = rows(dock).at(-1)!.state;
     expect(out.k, 'a refused resend is never done').not.toBe('done');
-    // C9: the engine decides what became of the request (the journal door proves a refusal or leaves it unknown); the door only reports it.
+    // The engine decides what became of the request (the journal door proves a refusal or leaves it unknown); the door only reports it.
     expect(['notSent', 'unknown'], state).toContain(state);
     expect(out).toEqual(state === 'notSent' ? { k: 'refused', code: 'not_sent' } : { k: 'unknown' });
     src.release();

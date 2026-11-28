@@ -72,6 +72,12 @@ const footer = scenarios('ReplyFooter', ReplyFooter, {
     props: { text: 'Done.', cost: 0.01, at: Date.UTC(2026, 10, 11, 9, 30) },
     steps: [],
     expect: { nodes: [{ target: { role: 'button', name: new RegExp(strings['agent.copy']) } }] },
+  }, {
+    // Below a hundredth of a cent: Usage's money() writes "<$0.0001", where the old footer wrote "$0.0000".
+    name: 'writes a cost as Usage writes it',
+    props: { text: 'Done.', cost: 0.00001, at: null },
+    steps: [],
+    expect: { nodes: [{ target: { text: '<$0.0001' } }] },
   }],
 });
 

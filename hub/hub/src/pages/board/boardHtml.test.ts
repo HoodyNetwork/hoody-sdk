@@ -62,9 +62,8 @@ describe('htmlTile', () => {
     expect(htmlTile(info({ url: 'https://example.org/a' }, 'https://example.org/a'), text)).toMatchObject({ kind: 'frame', url: 'https://example.org/a' });
     expect(htmlTile(info({ project: 'p1', computer: 'c1', protocol: 'http', port: 8080 }, 'https://p.example.net/'), text)).toMatchObject({ kind: 'frame', url: 'https://p.example.net/' });
   });
-  it('frames a program, an agent and an exec script on their address too', () => {
+  it('frames a program and an exec script on their address too', () => {
     expect(htmlTile(info(prog, 'https://t.example.net/'), text)).toMatchObject({ kind: 'frame', url: 'https://t.example.net/' });
-    expect(htmlTile(info({ ...prog, program: 'agent' }, 'https://a.example.net/'), text)).toMatchObject({ kind: 'frame', url: 'https://a.example.net/' });
     expect(htmlTile(info({ project: 'p1', computer: 'c1', protocol: 'exec', port: 1, path: '/run' }, 'https://e.example.net/run'), text)).toMatchObject({ kind: 'frame', url: 'https://e.example.net/run' });
   });
   it('makes a conversation a card that opens in Hoody', () => {

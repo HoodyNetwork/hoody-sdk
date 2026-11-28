@@ -1,6 +1,6 @@
 // "Rename realms…" in the realm menu and the
 // phone sheet opens one Dialog listing every realm (name, short id, a pen). The pen opens the row's form: the name goes
-// through core's alias write once (C9), the colour is this browser's. A lost answer holds every rename until a fresh
+// through core's alias write once, the colour is this browser's. A lost answer holds every rename until a fresh
 // read of the alias map settles it. A token session pinned to one realm cannot rename: no entry, and the hook is null.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -291,7 +291,7 @@ describe('Rename realms: a 412 is a definite refusal, never resent by itself', (
   });
 });
 
-describe('Rename realms: a lost answer is held, never failed (C9)', () => {
+describe('Rename realms: a lost answer is held, never failed', () => {
   const lose = async () => {
     core.setAlias = vi.fn(() => Promise.reject({ kind: 'pending', pending: true }));
     mount(<RealmSwitcher />);

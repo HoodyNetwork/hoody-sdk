@@ -4,8 +4,8 @@
 //
 // Contract, in plain words:
 //   - Every Hub read of a list that sends a literal limit, page, offset or count must stay within the `maximum` the
-//     published openapi.json gives that path and parameter: the Hoody API's own (its openapi.json in the
-//     monorepo, or HUB_API_OPENAPI) and the kits' (HUB_LIMITS_KITS, default: the kits in the monorepo; the agent's generated spec
+//     published openapi.json gives that path and parameter: the Hoody API's own (its openapi.json when this Hub sits in a
+//     checkout that holds the API server's source, or HUB_API_OPENAPI) and the kits' (HUB_LIMITS_KITS, default: the kits in that checkout; the agent's generated spec
 //     included). The agent publishes no `maximum` (it clamps in code and says so in prose), so its reads are not
 //     judged here; the kits that do publish one (notes, exec, cron, files, ...) are.
 //   - What is scanned: every non-test source under src/ (a TypeScript AST scan, not text matching):
@@ -29,7 +29,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from './test/monorepo';
+import { siblingPath, siblingRel } from './test/monorepo';
 
 const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.spec.ts', '!../**/fixtures.ts', '!../**/fixtures.*.ts', '!../**/fake-kit.ts'], {
   query: '?raw',
@@ -178,7 +178,9 @@ function topImports(sf: ts.SourceFile, file: string, env: Env): void {
 }
 
 /** The one declaration `key` names from `file`: its own, the file it imports the first segment from, or a name no other file declares. */
-function pickIn<T>(m: Map<string, T[]>, env: Env, file: string, key: string): T | undefined {
+/** `anywhere` (default true): with no binding in the file or its imports, a name declared once in any file still answers (a
+ *  route reached through a barrel). False for a name the file binds itself (localNames): that binding is what the use means. */
+function pickIn<T>(m: Map<string, T[]>, env: Env, file: string, key: string, anywhere = true): T | undefined {
   const local = m.get(file + '#' + key);
   const first = key.split('.')[0] as string;
   const from = env.imports.get(file)?.get(first);
@@ -190,6 +192,7 @@ function pickIn<T>(m: Map<string, T[]>, env: Env, file: string, key: string): T 
   const inTarget = was === '' ? key.slice(first.length + 1) : was + key.slice(first.length);
   const imported = from ? m.get(from + '#' + inTarget) : undefined;
   if (imported && imported.length === 1) return imported[0];
+  if (!anywhere) return undefined;
   const all = m.get(key);
   return all && all.length === 1 ? all[0] : undefined;
 }
@@ -304,9 +307,25 @@ function dotted(x: ts.Expression): string | null {
   return null;
 }
 
+/** The names a file binds itself (variables, parameters, destructured names, functions, classes), imports left out: a local
+ *  `const entries = …` is that value, never a route that only shares the name with a property elsewhere (schedules' `entries`). */
+const boundIn = new WeakMap<ts.SourceFile, Set<string>>();
+function localNames(sf: ts.SourceFile): Set<string> {
+  const had = boundIn.get(sf);
+  if (had) return had;
+  const out = new Set<string>();
+  const visit = (n: ts.Node): void => {
+    if ((ts.isVariableDeclaration(n) || ts.isParameter(n) || ts.isBindingElement(n) || ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n)) && n.name && ts.isIdentifier(n.name)) out.add(n.name.text);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  boundIn.set(sf, out);
+  return out;
+}
+
 function routeOf(e: ts.Expression, file: string, env: Env): RouteInfo | undefined {
   const x = unwrap(e);
-  if (ts.isIdentifier(x)) return pickIn(env.routes, env, file, x.text);
+  if (ts.isIdentifier(x)) return pickIn(env.routes, env, file, x.text, !localNames(x.getSourceFile()).has(x.text));
   if (ts.isPropertyAccessExpression(x)) {
     // R.routes.l through `import * as R`: the whole chain names the route in the imported file
     const chain = dotted(x);
@@ -453,9 +472,9 @@ function scan(files: Record<string, string>, specs: readonly Spec[]): Scan {
   return { sites, problems, judged, unrouted };
 }
 
-// The Hoody API's published spec is read from the monorepo this Hub sits in (HUB_API_OPENAPI names another file).
-// Outside the monorepo there is no spec and the tests that need it are skipped; inside it a missing file fails.
-const SPEC_AT = monorepoPath(process.env.HUB_API_OPENAPI, 'hoody-api', 'openapi.json');
+// The Hoody API's published spec is read when this Hub sits in a checkout that also holds the API server's source (HUB_API_OPENAPI names another file).
+// Without that checkout there is no spec and the tests that need it are skipped; with it a missing file fails.
+const SPEC_AT = siblingPath(process.env.HUB_API_OPENAPI, 'api-spec');
 const spec = (SPEC_AT === null ? { paths: {} } : JSON.parse(readFileSync(SPEC_AT, 'utf8'))) as Spec;
 
 /** The kits' own specs (the agent's generated one, the others' top-level file). Override the folder with HUB_LIMITS_KITS. */
@@ -474,12 +493,13 @@ function unroutedByFile(list: readonly string[]): Record<string, string[]> {
   for (const v of Object.values(out)) v.sort();
   return out;
 }
-const KIT_ROOT = monorepoPath(process.env.HUB_LIMITS_KITS, 'hoody-kit') ?? '';
+const KIT_ROOT = siblingPath(process.env.HUB_LIMITS_KITS, 'kits') ?? '';
+const KIT_SPEC_FILES = [siblingRel('kit', 'generated-spec'), 'openapi.json'].filter((f): f is string => f !== null);
 function kitSpecs(): { name: string; spec: Spec }[] {
   if (!existsSync(KIT_ROOT)) return [];
   const out: { name: string; spec: Spec }[] = [];
   for (const d of readdirSync(KIT_ROOT).filter((x) => x.startsWith('hoody-')).sort()) {
-    const file = ['internal/httpapi/openapi.json', 'openapi.json'].map((f) => join(KIT_ROOT, d, f)).find((f) => existsSync(f));
+    const file = KIT_SPEC_FILES.map((f) => join(KIT_ROOT, d, f)).find((f) => existsSync(f));
     if (file) out.push({ name: d, spec: JSON.parse(readFileSync(file, 'utf8')) as Spec });
   }
   return out;
@@ -518,6 +538,8 @@ const UNROUTED: Record<string, string[]> = {
   'src/pages/support/logic.ts limit': ['?'],
   // an i18n value (the store's size limit in MB), not a request
   'src/pages/vault/view.tsx limit': ['?'],
+  // listCallOf: the page size a list call the terminal observed carried (parsed from its URL), recorded beside its page; not a request
+  'src/term/app/live-membership.ts limit': ['?'],
 };
 
 describe.skipIf(SPEC_AT === null)('Hub list reads stay within the API maximums (openapi.json)', () => {

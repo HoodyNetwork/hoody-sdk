@@ -90,7 +90,7 @@ export function world(o: WorldOptions = {}): World {
     },
     pinned(sid, tab = 'A') {
       const jj = tab === 'A' ? j : jB;
-      return new AskEngine(slot, agent, jj.view(HANDLE, sid), clock, { sid, journal: { j: jj, handle: HANDLE } });
+      return new AskEngine(slot, agent, jj.view(HANDLE, slot.realm, sid), clock, { sid, journal: { j: jj, handle: HANDLE } });
     },
     asB: (fn) => fs.asTab('B', fn),
     listen(...engines) {
@@ -122,7 +122,7 @@ export function showAccount(id: string): void { setIdentity({ id, banned: false 
 export const users = (snap: any, C: any) => C.blocks(snap.conv, 0).filter((b: any) => b.k === 'user').map((b: any) => b.msg);
 export const posts = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m);
 /** Stored request entries read straight from the fake bytes (not through the code under test). */
-export function storedEntries(fs: FakeLocalStorage, account = ACCOUNT): Array<{ k: string; kind: string; h: string; r: string; s: string | null; c: string; g?: string }> {
+export function storedEntries(fs: FakeLocalStorage, account = ACCOUNT): Array<{ k: string; kind: string; h: string; r: string; s: string | null; c: string; g?: string; at: number }> {
   const raw = fs.peek(REQ);
   if (!raw) return [];
   try {

@@ -1,0 +1,16 @@
+{
+  "pp.search": "Rechercher",
+  "pp.actions": "Actions du sélecteur",
+  "pp.selected_one": "{{count}} sélectionné",
+  "pp.selected_many": "{{count}} d’éléments sélectionnés",
+  "pp.selected_other": "{{count}} sélectionnés",
+  "pp.shown": "{{shown}} sur {{total}} affichés",
+  "pp.noMatch": "Aucun résultat pour « {{q}} ».",
+  "pp.clear": "Tout afficher",
+  "pp.groupCount": "{{title}} ({{n}})",
+  "pp.empty": "Aucun choix disponible.",
+  "pp.error": "Impossible de charger les options.",
+  "pp.minPicked_one": "Gardez au moins {{count}} élément sélectionné.",
+  "pp.minPicked_many": "Gardez au moins {{count}} d’éléments sélectionnés.",
+  "pp.minPicked_other": "Gardez au moins {{count}} éléments sélectionnés."
+}

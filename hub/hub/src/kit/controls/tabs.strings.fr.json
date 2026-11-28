@@ -1,0 +1,8 @@
+{
+  "tabs.actions": "Actions de l’onglet : {{name}}",
+  "tabs.rename": "Renommer",
+  "tabs.renameLabel": "Renommer {{name}}",
+  "tabs.moveLeft": "Déplacer à gauche",
+  "tabs.moveRight": "Déplacer à droite",
+  "tabs.moved": "{{name}} a été déplacé en position {{n}} sur {{total}}"
+}

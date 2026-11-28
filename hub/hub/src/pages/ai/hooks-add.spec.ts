@@ -29,7 +29,7 @@ for (const theme of ['light', 'dark'] as const) {
       const add = hooks.getByRole('button', { name: editStrings['toolbar.add'], exact: true });
       if (await add.count()) await add.first().click();
       else {
-        await hooks.getByRole('button', { name: kitStrings['action.more'] }).first().click();
+        await hooks.getByRole('button', { name: kitStrings['action.more'], exact: true }).click();
         await page.getByRole('menuitem', { name: editStrings['toolbar.add'] }).click();
       }
       const how = page.getByRole('dialog', { name: strings['how.title'] });

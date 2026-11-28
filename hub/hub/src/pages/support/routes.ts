@@ -1,5 +1,5 @@
 // The Support page's routes: the member ops of the API's
-// support routes only, never a /staff or /admin route. Every path is the account's own: base host in
+// support routes only, each under /support/. Every path is the account's own: base host in
 // every realm view, refused unsent in a token session (core/api.ts BASE_ONLY). Each route lists every code its schema
 // publishes; a 429 is read by its status. Create and reply carry the attempt's
 // `client_key` in the body (one key per attempt, never reused as a check). Close sends no body.

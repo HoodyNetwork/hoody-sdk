@@ -14,20 +14,18 @@
 //   - Focus: the pane asks for the heading (a card was picked) or Start (Enter on an address) when Ready opens; Escape is
 //     the Library button.
 //   - Narrow (the pane's own width under 600 px): the program, then the install box, Start last and full width.
-import { agentBaseFor, type Target } from '@core';
-import { AnatomySection, Band, Button, ComputerMark, ComputerRequired, Facts, LinkButton, Row, Stack, StepList, Tag, TextButton, focusSection, followPageLink, useGo, usePageLink, useStrings, type Fact, type RealmColor } from '@kit';
+import { AnatomySection, Band, Button, ComputerMark, ComputerRequired, Facts, Row, Stack, StepList, Tag, focusSection, useStrings, type RealmColor } from '@kit';
 import { useEffect, useRef } from 'react';
 import type { Repo } from '../github';
 import strings from '../strings.en.json';
 import type { LibraryProgram } from './library';
-import { repoPath } from './ready';
 import { ProgramMark } from './marks';
-import { BoardAddButton } from '../../board/links';
 import type { Block } from './run';
-import { links as computerLinks } from '../../computers/links';
 import g from './github.module.css';
+// The block's way out and the facts, shared with Ready.term.tsx (one copy, no stylesheet).
+import { BlockActions, readyFacts } from './readyParts';
 
-type T = ReturnType<typeof useStrings<typeof strings>>;
+export { BlockActions } from './readyParts';
 
 /** Why Start can't run now: the sentence, whether it may add that nothing was sent (a check refused after Start),
  *  and its way out. */
@@ -36,45 +34,6 @@ export interface ReadyBlock {
   notSent?: boolean;
   /** What the block offers (BlockActions). */
   act: Block;
-  /** The computer whose Agent clears an `agent` block. */
-  on?: Target | null;
-}
-
-/** The way out of a block only the Agent can clear (an update, its sign-in, another account): open the Agent in a new
- *  tab, or put it on the Board. Nothing without a computer or an address for its Agent. */
-export function AgentWayOut({ on }: { on: Target | null | undefined }) {
-  const t = useStrings(strings);
-  const agent = on ? agentBaseFor(on.project, on.container) : '';
-  if (!on || !agent) return null;
-  return (
-    <>
-      <LinkButton size="sm" variant="secondary" href={agent} iconEnd="external">
-        {t('gh.openAgent')}
-      </LinkButton>
-      <BoardAddButton computer={on} program="agent" what={t('gh.agent')} />
-    </>
-  );
-}
-
-/** A block's way out, as the run card's BlockView offers it: Open Programs (start its agent), Open Computers (start
- *  the computer, or see what is wrong with it), New computer when the agent doesn't answer, the Agent when only it
- *  can clear the block; nothing for the rest (Start is the Try again). */
-export function BlockActions({ b, on }: { b: Block; on?: Target | null }) {
-  const t = useStrings(strings);
-  const go = useGo();
-  const programs = usePageLink('programs');
-  const computers = usePageLink('computers');
-  return (
-    <>
-      {b.act === 'agent' ? <AgentWayOut on={on} /> : null}
-      {b.act === 'programs' && programs ? <TextButton onPress={() => followPageLink(programs, go)}>{t('gh.openPrograms')}</TextButton> : null}
-      {b.act === 'computers' && computers ? <TextButton onPress={() => followPageLink(computers, go)}>{t('gh.openComputers')}</TextButton> : null}
-      {/* The create form is a place in the Hub's Computers page; no button when this load hides Computers. */}
-      {b.key === 'unreachable' && computers ? (
-        <TextButton onPress={() => (computers.kind === 'hub' ? go(computerLinks.create) : followPageLink(computers, go))}>{t('gh.newComputer')}</TextButton>
-      ) : null}
-    </>
-  );
 }
 
 export interface ReadyProps {
@@ -106,9 +65,6 @@ export interface ReadyProps {
 const WHAT = 'gh-ready-what';
 const HOW = 'gh-ready-how';
 
-const opensAs = (t: T, p: LibraryProgram): string =>
-  p.kind === 'terminal' ? t('gh.ready.opens.terminal') : p.port !== null ? t(`gh.ready.opens.${p.kind}Port`, { port: p.port }) : t(`gh.ready.opens.${p.kind}`);
-
 export function Ready({ repo, program, tint, computer, computerColor, canStart, checking, block, noComputer, onStart, onBack, narrow, focus }: ReadyProps) {
   const t = useStrings(strings);
   const root = useRef<HTMLDivElement>(null);
@@ -136,19 +92,8 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
     return () => el.removeEventListener('keydown', onKey);
   }, []);
 
-  const address = `https://github.com/${repoPath(repo)}`;
-  const shownRepo = `${repo.owner}/${repo.name}`;
-  const facts: Fact[] = program
-    ? [
-        { label: t('gh.ready.why'), value: program.why, wide: true },
-        { label: t('gh.ready.repository'), url: address },
-        { label: t('gh.ready.opensAs'), value: opensAs(t, program) },
-        { label: t('gh.ready.runWith'), value: program.stack },
-        { label: t('gh.ready.licence'), value: program.license === 'custom' ? t('gh.ready.licenceOwn') : t('gh.ready.licenceAs', { licence: program.license }) },
-        ...(program.homepage ? [{ label: t('gh.ready.site'), url: program.homepage }] : []),
-        ...(program.tags.length ? [{ label: t('gh.ready.tags'), value: <Row gap={1} wrap>{program.tags.map((x) => <Tag key={x}>{x}</Tag>)}</Row> }] : []),
-      ]
-    : [{ label: t('gh.ready.repository'), url: address }];
+  // The site is only a plain https address (readyParts.tsx, through library.ts homepageOf).
+  const { shownRepo, facts } = readyFacts(t, repo, program);
 
   const left = (
     <div className={narrow ? undefined : g.readyWhat}>
@@ -173,7 +118,7 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
         ) : (
           <>
             {block ? (
-              <Band tone="warn" actions={<BlockActions b={block.act} on={block.on} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
+              <Band tone="warn" actions={<BlockActions b={block.act} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
                 {block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}
               </Band>
             ) : (

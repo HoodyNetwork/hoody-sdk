@@ -75,7 +75,7 @@ export async function readActivity(io: AgentIO, recs: readonly AskRecord[]): Pro
 
 /** A Recent row's state with the agent's word on it. Running or waiting: as the agent says. Idle or gone: never
  *  running or waiting (the stored phase may lag behind); 'Ended' when the stored phase still says so, as idle alone
- *  does not prove how the turn ended. A send whose outcome is unknown stays unknown (C9). */
+ *  does not prove how the turn ended. A send whose outcome is unknown stays unknown. */
 export type RecentState = C.RowState | 'Ended';
 export function recentState(ph: string, live: ConvActivity | undefined): RecentState {
   const stored = C.rowState(ph);
@@ -97,7 +97,7 @@ export function phasesOf(recs: readonly AskRecord[]): Record<string, string> {
 
 /** The phase a Recent row shows: the latest round's store read (fresher than the one made when Recent opened), else
  *  the opened one. Unknown when either says so: one of the two may be the older read, and an unknown send is never
- *  shown settled without proof (C9); reopening Recent reads the store again. */
+ *  shown settled without proof; reopening Recent reads the store again. */
 export function shownPhase(opened: string, fresh: string | undefined): string {
   if (opened === 'unknown' || fresh === 'unknown') return 'unknown';
   return fresh ?? opened;

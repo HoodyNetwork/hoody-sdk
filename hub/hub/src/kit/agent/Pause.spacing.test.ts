@@ -26,7 +26,8 @@ describe('the pause notice spacing', () => {
     expect(decls('.railWarn')).toEqual({ 'margin-inline': 'var(--sp-2) var(--sp-1)' });
     expect(Object.keys(decls('.warn')).filter((p) => p.startsWith('margin'))).toEqual([]);
     const src = readFileSync(join(import.meta.dirname, 'Pause.tsx'), 'utf8');
-    expect(src.match(/\$\{rail \? ` \$\{s\.railWarn\}` : ''\}/g)).toHaveLength(3);
+    // The four rail notices: may be paused, state unknown, paused, and a refused change in the quiet foot.
+    expect(src.match(/\$\{rail \? ` \$\{s\.railWarn\}` : ''\}/g)).toHaveLength(4);
   });
 
   it('centres the words and the button on one line', () => {

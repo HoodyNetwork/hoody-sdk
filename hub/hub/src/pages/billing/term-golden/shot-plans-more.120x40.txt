@@ -6,26 +6,26 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
  Vault                 │
-                       │    Free Not listed · Small 6 · Medium 16 · Large 32 · Bare metal Not listed                 █
-On atlas ▾             │                                                                                             █
- Programs              │    AI allowance                                                                             █
- Schedules             │    Free Free 1×    · Small Plus 4×    · Medium Pro 10×    · Large Pro 20×                   █
- Scripts               │         █░░░░░░░░░         ██░░░░░░░░          █████░░░░░         ██████████                █
- Logs                  │     · Bare metal Bare-metal                                                                 █
- Tunnels               │                                                                                             █
- Notes                 │    Virtual machines                                                                         █
- AI                    │    Free Not included · Small Not included · Medium Not included · Large Not included        ░
+                       │    Small Plus 4×    · Medium Pro 10×    · Large Pro 20×    · Bare metal Bare-metal          █
+On atlas ▾             │          ██░░░░░░░░          █████░░░░░         ██████████                                  █
+ Programs              │                                                                                             █
+ Schedules             │    Realms per account                                                                       █
+ Scripts               │    Small 50 · Medium 50 · Large 50 · Bare metal 1000                                        █
+ Logs                  │                                                                                             █
+ Tunnels               │    Virtual machines                                                                         █
+ Notes                 │    Small − · Medium − · Large − · Bare metal Inside your computers                          █
+ AI                    │                                                                                             █
  VMs                   │
                        │
 Account                │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
 ▌Plans & Billing       │  │ All plans                                                                                │
- Referrals             │  │ Every plan includes Hoody AI (free), the Hoody Kit, Bots and agents, the API, SDK and    │
- Keys and tokens       │  │ CLI, link permissions, disk encryption and full SSH access.                              │▄
+ Referrals             │  │ Every plan includes Hoody AI (free), the Hoody Kit, Bots and agents, the API, SDK and    │▄
+ Keys and tokens       │  │ CLI, link permissions, disk encryption and full SSH access.                              │█
  API                   │  │ Plans             Free · Small · Medium · Large · Bare metal                             │█
  Notifications      26 │  │ Your own tools    Docker, Podman, Kubernetes and nearly any tool like them, on every     │█
  Account               │  │                   plan.                                                                  │█
-                       │  │ Virtual machines  With their own kernel and OS, on bare metal only.                      │█
- + Rent servers        │  │ Sites             As many sites as your computers can run. Connect your own domains,     │▀
+                       │  │ Virtual machines  With their own kernel and OS, on bare metal only.                      │▀
+ + Rent servers        │  │ Sites             As many sites as your computers can run. Connect your own domains,     │
  Guide                 │  │                   HTTPS included.                                                        │
  Support               │  │                                                                                          │
                        │  │ ▸ Bot URLs                                                                               │

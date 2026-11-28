@@ -6,7 +6,7 @@
 //   confirm  the record and its computer read back, but the prompt is not the Hub's shape (or there is none): the binding and
 //            the attempt come back, the description only when Length proves the cut, and the settings wait for the person.
 //            Whether that attempt was a fix is not known, so it settles as one (its answer reads map_lost, never applied).
-//   unknown  can't tell yet (C9): hold, Check again; never cleared into a restore or DraftGone without a definite read.
+//   unknown  can't tell yet: hold, Check again; never cleared into a restore or DraftGone without a definite read.
 //   no       definitely not here: DraftGone (never a fresh draft under that id).
 import { type DraftRecord } from '@core';
 import { bindingOfDraft } from './record';

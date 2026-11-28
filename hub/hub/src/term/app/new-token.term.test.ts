@@ -72,7 +72,7 @@ function fakeApi(o: { otp?: boolean; widen?: (t: Tok) => Tok; drop?: number; fai
       return { status: 200, body: { statusCode: 200, message: 'deleted' } };
     }
     const b = body as Record<string, unknown>;
-    // createTokenSchema (auth-token.schemas.ts) `alias`: the server refuses any other name before anything else.
+    // The API's token schema for `alias`: the server refuses any other name before anything else.
     if (typeof b.alias !== 'string' || b.alias.length < 1 || b.alias.length > 254 || !/^[a-zA-Z0-9 _-]*$/.test(b.alias)) return apiErr(400, 'Bad Request');
     if (o.otp && b.otp_code !== '123456') return apiErr(400, 'OTP_REQUIRED');
     let t: Tok = { id: (++n).toString(16).padStart(24, '0'), alias: b.alias as string, token: `hdy_${'k'.repeat(40)}${n}`, realm_ids: b.realm_ids as string[], permissions: b.permissions, expires_at: b.expires_at as string };

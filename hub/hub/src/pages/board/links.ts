@@ -8,11 +8,11 @@ import { hostEnv, hubSiteOrigin, type Target } from '@core';
 import { computersDomain } from './computers';
 import { CATALOG, type TileProgram } from './embed/catalog';
 import { tileUrl } from './embed/options';
-import { parseConvTileUrl } from './links.pure';
-import { isUrlTile, type ConvRef, type Tile } from './model/boards';
+import { parseConvTileUrl, parseNewConvTileUrl } from './links.pure';
+import { isUrlTile, type ConvRef, type NewConvRef, type Tile } from './model/boards';
 import { useHubScheme } from './parts/scheme';
 import { boardDefaults } from './parts/tileInfo.pure';
-export { links, boardConnectSshLink, parseConnectSsh, convTileUrl, parseConvTileUrl, convTile, programViewPath, ROUTE_MAX, routeOk, portViewPath, parseView, parseProgramView, tileHostFits, isNewTerminal, openTile, openFits, boardAddPath, parseBoardAdd, linkBoardAddPath } from './links.pure';
+export { links, boardConnectSshLink, parseConnectSsh, convTileUrl, parseConvTileUrl, convTile, newConvTileUrl, parseNewConvTileUrl, newConvTile, programViewPath, ROUTE_MAX, routeOk, portViewPath, parseView, parseProgramView, tileHostFits, isNewTerminal, openTile, openFits, boardAddPath, parseBoardAdd, linkBoardAddPath } from './links.pure';
 export type { ConnectSshRef, ProgramViewRef, PortViewRef, ViewRef, BoardOpen, BoardKey, BoardAddAt, BoardAddRef, NewTerminalRef } from './links.pure';
 
 /** The origin whose /auth/ pages are this Hub (core hubSiteOrigin: this page's when served, the chosen Hoody's in the
@@ -25,6 +25,12 @@ export const hubOrigin = (): string => hubSiteOrigin();
  *  time, so a tile the picker made from a pasted link and one convTile made are the same tile. */
 export function tileConv(t: Tile | null | undefined, origin: string = hubOrigin()): ConvRef | null {
   return isUrlTile(t) ? parseConvTileUrl(t.url, origin) : null;
+}
+
+/** The computer and realm a new conversation tile starts its chat on: a web tile whose address is exactly a new
+ *  conversation's link on this Hub's `origin` (parseNewConvTileUrl), else null. */
+export function tileNewConv(t: Tile | null | undefined, origin: string = hubOrigin()): NewConvRef | null {
+  return isUrlTile(t) ? parseNewConvTileUrl(t.url, origin) : null;
 }
 
 /**

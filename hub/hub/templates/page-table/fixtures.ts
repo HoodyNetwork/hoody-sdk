@@ -17,15 +17,31 @@ const many: Item[] = Array.from({ length: 120 }, (_, i) => ({
   sizeBytes: (i + 1) * 734_003_200,
 }));
 
+// item-02 as a lost rename to 'renamed' leaves it: what a read-back shows once that rename landed.
+const renamed: Item[] = many.map((r) => (r.id === 'item-02' ? { ...r, name: 'renamed' } : r));
+
 export default defineFixtures({
   default: 'many',
   states: {
-    many: { items: { data: many } },
-    empty: { items: { data: [] } },
+    // The default states answer the page's main action too (done), so a preview can press it.
+    many: { items: { data: many }, save: { outcome: 'done' } },
+    empty: { items: { data: [] }, save: { outcome: 'done' } },
     error: { items: { error: 'server' } },
     loading: { items: { pending: true } },
     // An action whose answer never came: the Outcome line says "This may have gone through".
     'save-unknown': { items: { data: many }, save: { outcome: 'pending' } },
+    // The list after another writer removed item-02 (a held rename of it can no longer be opened from its row).
+    'save-unknown-gone': { items: { data: many.filter((r) => r.id !== 'item-02') }, save: { outcome: 'pending' } },
+    // A read-back that answers late (a test stops and replaces the attempt meanwhile).
+    'save-unknown-slow': { items: { data: many, delayMs: 900 }, save: { outcome: 'pending' } },
+    // A read-back that never answers: a second attempt is sent while it is still out (no clock involved).
+    'save-unknown-held': { items: { pending: true }, save: { outcome: 'pending' } },
+    // The read-back after a lost create: the list holds the row it made, with the key the page sent (tests set the key).
+    'save-landed': { items: { data: [...many, { ...many[0]!, id: 'item-made', name: 'zephyr-9', createKey: 'fixture-create-key' }] }, save: { outcome: 'pending' } },
+    // The read-back after a lost rename of item-02 to 'renamed' that landed (the row has the sent name), and the
+    // same answering late (900 ms).
+    'save-renamed': { items: { data: renamed }, save: { outcome: 'pending' } },
+    'save-renamed-slow': { items: { data: renamed, delayMs: 900 }, save: { outcome: 'pending' } },
     'save-failed': { items: { data: many }, save: { outcome: 'failed', code: 'bad_request' } },
   },
 });

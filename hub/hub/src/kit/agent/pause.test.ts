@@ -194,7 +194,7 @@ describe('reset', () => {
     store.hold();
     const p = store.set(true);
     store.reset();
-    expect(store.view()).toEqual({ state: null, busy: null, unsure: null, error: null });
+    expect(store.view()).toEqual({ state: null, busy: null, unsure: null, error: null, refused: null });
     f.sets[0]!.answer(ok(st(true, 9)));
     await p;
     await answerGet(ok(st(true, 9)));
@@ -269,5 +269,40 @@ describe('requests that outlive what they were asked before', () => {
     expect(f.gets.length).toBe(4);
     await vi.advanceTimersByTimeAsync(1);
     expect(f.gets.length).toBe(5);
+  });
+});
+
+describe('a refused change against later states', () => {
+  async function refusedPause() {
+    store.hold();
+    await answerGet(ok(st(false, 2)));
+    const p = store.set(true);
+    f.sets[0]!.answer(err('failed', 409, 'locked'));
+    await p;
+    await flush();
+    expect(store.view().refused?.wanted).toBe(true);
+  }
+
+  it('an older poll that reports the asked-for state is dropped and leaves the refusal', async () => {
+    await refusedPause();
+    void store.refresh();
+    await answerGet(ok(st(true, 1)));
+    expect(store.view().state?.gen).toBe(2);
+    expect(store.view().refused?.code).toBe('locked');
+  });
+
+  it('a newer stream state that shows the asked-for value in force ends the refusal', async () => {
+    await refusedPause();
+    store.apply({ paused: true, sinceMs: 5000, gen: 3 });
+    expect(store.view().state?.paused).toBe(true);
+    expect(store.view().refused).toBeNull();
+  });
+
+  it('a poll showing the unchanged state keeps the refusal', async () => {
+    await refusedPause();
+    void store.refresh();
+    await answerGet(ok(st(false, 2)));
+    expect(store.view().error).toBeNull();
+    expect(store.view().refused?.code).toBe('locked');
   });
 });

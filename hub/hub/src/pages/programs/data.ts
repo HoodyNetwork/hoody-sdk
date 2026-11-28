@@ -21,7 +21,7 @@ export interface Computer {
 
 /** The shell's selected computer, the same one the top bar's switcher shows (null: none picked). With none shown,
  *  `read` carries the shell's computer list state ('loading' | 'unknown'; absent = known): until the list is known,
- *  no computer chosen is not yet "none" (C9). */
+ *  no computer chosen is not yet "none". */
 export function useComputer(): { data: Computer | null; read?: 'loading' | 'unknown' } {
   const target = useCurrentComputer();
   const shell = useShellData();
@@ -156,7 +156,7 @@ export function errorKind(err: unknown): 'private' | 'old' | 'failed' {
   return 'failed';
 }
 
-// ── Changes (C9: one request per press, never resent) ────────────────────────────────
+// ── Changes (one request per press, never resent) ────────────────────────────────
 
 export interface PressArgs {
   kind: 'prog' | 'temp';
@@ -237,13 +237,13 @@ export function discardPress(a: PressArgs, hold: string | undefined): Promise<bo
   return hold === undefined ? Promise.resolve(false) : pressDef(a).discard(pressVars(a), hold);
 }
 
-/** The person dismissed a "may have gone through" press: core frees its lock and keeps its key (C9 Dismiss),
+/** The person dismissed a "may have gone through" press: core frees its lock and keeps its key (the unknown-outcome Dismiss),
  * on the computer it was sent to. */
 export function dismissPress(a: PressArgs, hold: string | undefined): Promise<boolean> {
   return hold === undefined ? Promise.resolve(false) : pressDef(a).dismiss(pressVars(a), hold);
 }
 
-/** Sends one action, once. Resolves with the C9 outcome; never throws. */
+/** Sends one action, once. Resolves with the change outcome; never throws. */
 export function usePress(): (args: PressArgs) => Promise<PressResult> {
   return async (a) => {
     const res = await pressDef(a).run(pressVars(a));

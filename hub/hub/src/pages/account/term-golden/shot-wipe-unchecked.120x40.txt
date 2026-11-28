@@ -9,7 +9,7 @@
                        │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
 On atlas ▾             │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
  Programs              │  │ i │   device?                                                │               [Review] │█
- Schedules             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
+ Schedules             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘
  Scripts               │      │ The Hub forgets the settings, layouts, drafts and        │
  Logs                  │  ┌───│ tracked changes it keeps on this device for this         │────────────────────────┐
  Tunnels               │  │ Pr│ account. Then you leave the Hub. It does not sign you    │                        │

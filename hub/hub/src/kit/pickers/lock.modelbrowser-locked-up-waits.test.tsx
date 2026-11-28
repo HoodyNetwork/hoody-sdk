@@ -1,4 +1,4 @@
-// No Set up starts while the caller is saving (`locked`, C9: the save's answer is not in
+// No Set up starts while the caller is saving (`locked`: the save's answer is not in
 // yet). Every Set up path is disabled like its siblings; opening a provider's models is navigation and stays live.
 import { providers } from '@core';
 import { render, screen, within } from '@testing-library/react';
@@ -24,7 +24,7 @@ function Host(p: Partial<ModelBrowserProps>) {
   );
 }
 
-describe('ModelBrowser locked: Set up waits for the save (pickers#4)', () => {
+describe('ModelBrowser locked: Set up waits for the save', () => {
   it('the In use card: Set up is disabled and asks for nothing', async () => {
     const onSetup = vi.fn();
     render(<Host evidence={evidence7k('threeReady')} value="anthropic/claude-fable-5" locked onSetup={onSetup} />);

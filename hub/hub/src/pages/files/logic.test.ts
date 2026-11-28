@@ -29,7 +29,17 @@ describe('paths', () => {
     expect(cleanPath('srv')).toBeNull();
     expect(cleanPath('/srv/../etc')).toBeNull();
     expect(cleanPath('/./srv')).toBeNull();
-    expect(cleanPath('/' + 'a'.repeat(4096))).toBeNull();
+    expect(cleanPath('/' + 'a'.repeat(4097))).toBeNull();
+    // Bytes counted as core counts them (UTF-8, parts joined by '/', no leading slash), as blockedPath does. The path is
+    // one core can address (MAX_DEPTH parts, each a valid part), so only its length decides: at the 4096-byte bound it
+    // opens in both, one byte more it opens in neither.
+    const at = '/' + [...Array.from({ length: MAX_DEPTH - 1 }, () => '\u20ac'.repeat(170)), '\u20ac'.repeat(173)].join('/');
+    expect(partsOf(at)).toHaveLength(MAX_DEPTH);
+    expect(new TextEncoder().encode(at.slice(1)).length).toBe(4096);
+    expect(cleanPath(at)).toBe(at);
+    expect(blockedPath(at)).toBeNull();
+    expect(cleanPath(at + 'x')).toBeNull();
+    expect(blockedPath(at + 'x')).toBe('long');
   });
 
   it('opens a folder only when core can address it today', () => {
@@ -211,12 +221,18 @@ describe('the URL', () => {
     const twin = { id: 'd00000000000000000000000a1', name: 'atlas' };
     const all = [...C, twin];
     expect(paneTarget(all, twin, '/')).toEqual({ handle: 'atlas.00a1', path: '/', id: twin.id });
-    expect(paneTarget(C, C[0]!, '/srv')).toEqual({ handle: 'atlas.00a1', path: '/srv' });
+    expect(paneTarget(C, C[0]!, '/srv')).toEqual({ handle: 'atlas.00a1', path: '/srv', id: null });
     expect(paneHref({ a: 'cedar.00c3', acid: 'x1' }, 'a', paneTarget(all, twin, '/'))).toBe(`/files?a=atlas.00a1&acid=${twin.id}`);
     // The same handle, another twin: the id is replaced, never kept from the pane's last computer.
     expect(paneHref({ a: 'atlas.00a1', acid: C[0]!.id, ap: '/srv' }, 'a', paneTarget(all, twin, '/'))).toBe(`/files?a=atlas.00a1&acid=${twin.id}`);
     // A folder move inside the pane keeps the id it has.
     expect(paneHref({ a: 'atlas.00a1', acid: twin.id }, 'a', { handle: 'atlas.00a1', path: '/srv' })).toBe(`/files?a=atlas.00a1&ap=%2Fsrv&acid=${twin.id}`);
+  });
+
+  it('picking a computer whose handle is unique drops an id the pane held for a computer since gone', () => {
+    // The URL pins a computer that is gone; atlas, now unique under that handle, is picked: the pane names atlas.
+    const gone = 'd00000000000000000000000a1';
+    expect(paneHref({ a: 'atlas.00a1', acid: gone, ap: '/srv' }, 'a', paneTarget(C, C[0]!, '/'))).toBe('/files?a=atlas.00a1');
   });
 });
 

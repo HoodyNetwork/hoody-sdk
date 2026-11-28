@@ -63,7 +63,7 @@ export const inPlace = (l: FwList): number => NO_INTERNET_RULES.filter((r) => l.
 
 export type NoInternetStep = { kind: 'done' } | { kind: 'blocked'; why: 'twins' | 'other' } | { kind: 'unknown' } | { kind: 'remove'; rule: FwRule } | { kind: 'add'; rule: FwRule };
 
-/** The ONE change to send next, judged on a fresh read (the page reads again before every change, C9). Turning on
+/** The ONE change to send next, judged on a fresh read (the page reads again before every change). Turning on
  *  removes first every marked rule that is not exactly one of the switch's (off, changed, inbound), then adds what is
  *  missing; turning off removes every marked rule. The host deletes the FIRST rule matching every field sent, and the
  *  marker is always sent, so only another marked rule can stand before a marked one: a rule to remove goes when the

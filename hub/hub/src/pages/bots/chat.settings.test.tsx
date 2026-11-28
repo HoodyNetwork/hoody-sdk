@@ -467,7 +467,7 @@ describe('what the agent refused', () => {
     expect(await screen.findByText(`${strings['set.n.max_channels']}: ${strings['set.reason.out_of_range']}`)).toBeInTheDocument();
   });
 
-  it('the Bot-wide dialog names a chat app in the refusal with its mark (rule 19), and only on a failed outcome', async () => {
+  it('the Bot-wide dialog names a chat app in the refusal with its mark, and only on a failed outcome', async () => {
     const { change } = stub();
     const settings: ChannelSettings = { ok: true, paused: false, maxChannels: 4, rateBotPerDay: 0, view: { settings: {}, effective: eff({ max_channels: [4, 'default'] }) } };
     const details = { field: 'parse_mode', reason: 'not_available' };
@@ -479,13 +479,13 @@ describe('what the agent refused', () => {
     expect([...line.querySelectorAll('[data-chat-app]')].map((a) => a.getAttribute('data-chat-app'))).toEqual(['telegram']);
     expect(markOf(line, 'telegram')).not.toBeNull();
     unmount();
-    // A pending outcome keeps its C9 words: the refusal line is never put on it (nor on no outcome, or no line).
+    // A pending outcome keeps its unknown-outcome words: the refusal line is never put on it (nor on no outcome, or no line).
     expect(refusalDetail({ kind: 'pending', code: 'setting_conflict' }, said)).toBeUndefined();
     expect(refusalDetail(undefined, said)).toBeUndefined();
     expect(refusalDetail({ kind: 'failed' }, undefined)).toBeUndefined();
   });
 
-  it('a chat settings dialog names a chat app in the refusal with its mark too (rule 19)', async () => {
+  it('a chat settings dialog names a chat app in the refusal with its mark too', async () => {
     function Refused() {
       const [draft, setDraft] = useState(emptyDraft);
       const [failed, setFailed] = useState(false);

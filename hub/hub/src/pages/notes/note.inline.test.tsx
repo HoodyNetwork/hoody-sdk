@@ -76,7 +76,8 @@ describe('a note opened inside the Notes page', () => {
   it('a selection whose computer is read and answered without that note opens it by its id, never says it was deleted', async () => {
     await renderPage(page, { path: `/notes?sel=${idOf('atlas')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
     expect(await screen.findByRole('button', { name: OPEN_TAB }, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByTitle(strings['note.frame'].replace('{{title}}', strings['note.title'])).getAttribute('src')).toContain('/0a1b2c3d4e5f6a7b8c9d0e1fff?sidebar=hidden');
+    // The frame is drawn once its project's owner read answered (parts/NoteDetail.clipboard.test.tsx).
+    expect((await screen.findByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']))).getAttribute('src')).toContain('/0a1b2c3d4e5f6a7b8c9d0e1fff?sidebar=hidden');
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
   });
 
@@ -104,7 +105,7 @@ describe('a note opened inside the Notes page', () => {
   it('a selection on a computer whose recent list is partial opens the note too, never says it is absent', async () => {
     await renderPage(page, { state: 'long', path: `/notes?sel=${idOf('atlas')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
     expect(await screen.findByRole('button', { name: OPEN_TAB }, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']))).toBeInTheDocument();
+    expect(await screen.findByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']))).toBeInTheDocument();
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
   });
 

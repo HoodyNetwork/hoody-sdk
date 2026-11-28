@@ -1,0 +1,22 @@
+{
+  "progress": "Langkah {{now}} dari {{total}}",
+  "partial": "{{done}} dari {{total}} selesai",
+  "ready": "Siap",
+  "stuck": "Perlu tindakan Anda",
+  "count": "{{done}}/{{total}}",
+  "state.done": "selesai",
+  "state.now": "sedang berlangsung",
+  "state.next": "belum dimulai",
+  "state.stuck": "perlu tindakan Anda",
+  "cards.role": "karusel",
+  "cards.slide": "kartu",
+  "cards.place": "{{n}} dari {{total}}",
+  "cards.controls": "Kontrol kartu",
+  "cards.prev": "Kartu sebelumnya",
+  "cards.next": "Kartu berikutnya",
+  "cards.pause": "Jeda kartu",
+  "cards.play": "Putar tayangan kartu",
+  "cards.atStart": "Ini kartu pertama.",
+  "cards.atEnd": "Ini langkah terakhir.",
+  "cards.stopped": "Kartu berhenti pada langkah terakhir."
+}

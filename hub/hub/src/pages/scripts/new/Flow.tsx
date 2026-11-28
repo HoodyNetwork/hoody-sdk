@@ -13,7 +13,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
 import { clearDrafts, getDraft, keepOnly, newDraft, putDraft, type Draft, type StepId } from './draft';
 import { parseSchema, type Draft as SettingsDraft, type Problem } from '../magic';
-import { addressOk, createPreview, freeAddress, header, suggestAddress, template } from '../logic';
+import { addressOk, createPreview, freeAddress, header, normSchedule, suggestAddress, template } from '../logic';
 import strings from '../strings.en.json';
 import type { CompScripts, ResolveAnswer } from '../types';
 import { AgentSignIn, IdeaSignIn, rereadAgentStatus, useAgentSignIn, useAgentSignInOnly, type SignInComp } from '../parts/AgentSignIn';
@@ -259,6 +259,8 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const patch = (x: Partial<Draft>) => setD((p) => ({ ...p, ...x }));
   const compId = d.binding ? compIdOf(d.binding) : '';
   const comp = computers.find((c) => c.id === compId);
+  // The schedule as sent and written (trimmed, one space between fields); the Where field keeps what the person typed.
+  const schedule = d.schedule === null ? null : normSchedule(d.schedule);
   // The AI build's attempts: each at its own place on the bound computer; a usable answer becomes the draft's code.
   const buildApi = useBuild({
     binding: d.binding,
@@ -266,7 +268,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     attempt: d.attempt,
     builtWith: d.builtWith,
     onBuiltWith: (w) => patch({ builtWith: w }),
-    input: () => ({ description: d.description, block: { address: d.route, schedule: d.schedule, exec }, with: { description: d.description, route: d.route, schedule: d.schedule, compId } }),
+    input: () => ({ description: d.description, block: { address: d.route, schedule, exec }, with: { description: d.description, route: d.route, schedule, compId } }),
     onAttempt: (n) => patch({ attempt: n }),
     onCode: (code, sum) => { setSummary(sum); patch({ code, codeEdited: false }); },
   });
@@ -330,7 +332,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const ids = stepsOf(way, d.idea);
   const steps: WizardStep[] = ids.map((id) => ({ id, label: t(`flow.step.${id}` as never) }));
   const whatDone = way === 'ai' ? !!d.description.trim() : way === 'idea' ? !!template(d.idea) && !ideasOff : true;
-  const whereDone = !!comp && canTake(comp) && addressOk(d.route) && check.state !== 'taken' && (d.schedule === null || cronOk(d.schedule)) && (!d.link || link.valid);
+  const whereDone = !!comp && canTake(comp) && addressOk(d.route) && check.state !== 'taken' && (schedule === null || cronOk(schedule)) && (!d.link || link.valid);
   // The picked ready-made idea counts only on the idea way: another way keeps it in the draft (back on the grid it is still
   // picked) but never shows it beside a description or code (rail, Check).
   const idea = way === 'idea' ? template(d.idea) : null;
@@ -450,7 +452,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const [leaving, setLeaving] = useState<{ proceed: () => void; reset: () => void } | null>(null);
 
   // Check: the snapshot is built before the check, and only a verdict for these exact bytes unlocks Continue.
-  const { snap, bad: snapBad } = useSnapshot(d.code, d.schedule, d.binding);
+  const { snap, bad: snapBad } = useSnapshot(d.code, schedule, d.binding);
   const [typing, setTyping] = useState(false);
   // The verdict is needed on Check and on Make it live (it is what unlocks the send), so it lives while either is shown.
   const checker = useCheck(d.binding, snap, (id === 'check' || id === 'live') && way !== 'idea' && !paused, typing);
@@ -458,7 +460,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const changed: Changed[] = !bw ? [] : [
     ...(bw.description !== d.description ? (['description'] as const) : []),
     ...(bw.route !== d.route ? (['route'] as const) : []),
-    ...(bw.schedule !== d.schedule ? (['schedule'] as const) : []),
+    ...(bw.schedule !== schedule ? (['schedule'] as const) : []),
     ...(bw.compId !== compId ? (['computer'] as const) : []),
   ];
   const toBuild = () => go(ids.indexOf('build'));
@@ -594,7 +596,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         description={d.description}
         summary={summary}
         route={d.route}
-        schedule={d.schedule}
+        schedule={schedule}
         link={d.link}
         taken={false}
         snap={snap}
@@ -606,7 +608,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         onCode={(v) => { setTyping(true); patch({ code: v, codeEdited: true }); }}
         onFix={(problems) => { void buildApi.run({ problems, code: d.code }); toBuild(); }}
         onBuildAgain={() => { void buildApi.run(); toBuild(); }}
-        onKeep={() => buildApi.keep({ description: d.description, route: d.route, schedule: d.schedule, compId })}
+        onKeep={() => buildApi.keep({ description: d.description, route: d.route, schedule, compId })}
         codeEdited={d.codeEdited}
       />
     );
@@ -621,7 +623,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         compId={compId}
         linkName={d.link && link.valid ? link.name : null}
         linkFaq={pageFaq(t).byId.publicLink}
-        schedule={way === 'idea' ? null : d.schedule}
+        schedule={way === 'idea' ? null : schedule}
         ownSchedule={way === 'idea' && !!idea?.schedulable}
         off={way !== 'idea' && !!snap && header(snap.bytes).d.enabled === false}
         link={d.link}
@@ -666,7 +668,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
       route={d.route}
       routeOk={addressOk(d.route)}
       computer={compName}
-      runs={way === 'idea' ? t(idea?.schedulable ? 'flow.rail.ideaOwn' : 'flow.where.onlyCalled') : d.schedule === null ? t('flow.where.onlyCalled') : `${d.schedule} UTC`}
+      runs={way === 'idea' ? t(idea?.schedulable ? 'flow.rail.ideaOwn' : 'flow.where.onlyCalled') : schedule === null ? t('flow.where.onlyCalled') : `${schedule} UTC`}
       link={d.link}
       lines={codeShown ? d.code.split('\n').length : null}
       idea={way === 'idea'}

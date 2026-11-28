@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
- Schedules                              ▸ Use with your agent   + New schedule
+ Schedules                              ▸ Use with your agent  [+ New schedule]
  0 schedules on atlas · Computers › · 9 programs running ›
       ┌───────────────────────────────────────────────────────────────────┐
       │ No schedules on atlas yet                                         │

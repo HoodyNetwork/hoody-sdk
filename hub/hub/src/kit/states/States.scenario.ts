@@ -41,7 +41,7 @@ const outcome = scenarios('OutcomeBanner', loose(OutcomeBanner), {
   unsupported: {
     checking: 'busy look of Check again; Button busy behaviour is covered by Button.scenario',
     known: LOOK, checkLine: LOOK, stopLine: LOOK,
-    error: 'C9 promotion is covered by errorDetails.pure unit tests and the ErrorState pending case',
+    error: 'the unknown-outcome promotion is covered by errorDetails.pure unit tests and the ErrorState pending case',
   },
   cases: [
     {

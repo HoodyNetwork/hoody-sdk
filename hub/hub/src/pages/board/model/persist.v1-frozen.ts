@@ -1,5 +1,5 @@
 // TEST ONLY. A frozen copy of persist.ts as the Board stored it before conversation tiles (sha256 prefix
-// 935ce3be285d2fc3): an old Hub tab still open reads and writes with this. Never edit it to follow persist.ts, and never
+// 935ce3be285d2fc3): it stands in for an older Hub version that reads and writes the same storage. Never edit it to follow persist.ts, and never
 // import it from product code (persist.compat.test.ts alone imports it).
 // Reading a realm's stored Boards (hub_boards_v1, one value per account and realm). Pure: fail closed, never throws.
 //
@@ -32,7 +32,7 @@ import { storableParams } from '../embed/options';
 import { routeOk } from '../links';
 import { parseMode } from '../scroll/mode';
 import { GONE_MAX, MAX_BOARDS, RECENTS_MAX, cleanName, forKeyOk, webUrl } from './boards';
-// An old Hub tab's own limit: boards.ts allows 8, the tab this file stands in for allows 6.
+// The older version's own limit: boards.ts allows 8, the version this file stands in for allows 6.
 const MAX_SLOTS = 6;
 import { freshRealm, isProgramTile, type Board, type BoardFor, type PortTile, type Rand, type RealmBoards, type Tile, type TileRef } from './persist.v1-types';
 import { RATIO_MAX, RATIO_MIN, slots, type Node } from './tree';
@@ -131,7 +131,7 @@ export function parseProgramTile(v: unknown): TileRef | null {
   return { ...t, ...(view !== undefined ? { view } : {}), ...(Object.keys(params).length ? { params } : {}), ...(ssh ? { ssh } : {}), ...nameOf(v) };
 }
 
-/** A program board's key {c, k} exactly (Open with design §1.1); anything else is dropped and the Board kept as an ordinary one. */
+/** A program board's key {c, k} exactly; anything else is dropped and the Board kept as an ordinary one. */
 function parseFor(v: unknown): BoardFor | undefined {
   if (!isObj(v) || Object.keys(v).length !== 2 || typeof v.c !== 'string' || !FOR_CID.test(v.c) || !forKeyOk(v.k)) return undefined;
   return { c: v.c, k: v.k };

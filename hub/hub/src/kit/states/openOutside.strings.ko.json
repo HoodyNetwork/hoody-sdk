@@ -1,0 +1,7 @@
+{
+  "outside.copied": "주소를 복사했어요. 브라우저에서 여세요.",
+  "outside.copyIt": "브라우저에서 이 주소를 여세요.",
+  "outside.refused": "여기서 해당 주소를 열 수 없어요.",
+  "outside.secretStuck": "여기서는 이 비공개 주소를 열거나 복사할 수 없어요. 브라우저에서 Hub를 열고 해당 주소를 여세요.",
+  "outside.webOnly": "이 페이지는 웹 브라우저에서 열려요."
+}

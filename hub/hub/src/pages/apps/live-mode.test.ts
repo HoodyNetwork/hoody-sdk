@@ -311,7 +311,7 @@ describe('apps page, live mode: double presses and dropped options', () => {
   });
 });
 
-describe('apps page, live mode: C9 (two tabs)', () => {
+describe('apps page, live mode: the unknown-outcome rule (two tabs)', () => {
   it('a copy another tab opened and stored holds this tab\'s Open of the same app: nothing is sent', async () => {
     const { addRecent, loadRecent, removeRecent, saveRecent, recentKey } = await import('./parts/recent');
     // The read of the other tab's copy never answers, so it stays "may have gone through".
@@ -384,5 +384,38 @@ describe('apps page, live mode: a failed Restart on an unknown row', () => {
     expect((await screen.findAllByText(strings['note.restartFailedUnknown'])).length).toBeGreaterThan(0);
     expect(screen.queryByText(strings['note.restartFailed'])).toBeNull();
     expect(S.reqs).toHaveLength(0);
+  });
+});
+
+// Last in the file: the wait it records stays in live.ts's module memory (same account and realm) for later tests.
+describe('apps page, live mode: a server\'s wait', () => {
+  it('a server\'s wait holds only the computer that asked for it: another computer\'s rows are read at once', async () => {
+    const B = 'e'.repeat(24);
+    const bound = (key: string, cid: string) => {
+      const row = fromHandle({ ...H('d'.repeat(16)), computer: { project: 'a'.repeat(24), computer_id: cid } }, { name: 'htop', catalogId: 'htop', app: 'htop' }, 1)!;
+      ops.addLaunch({ key, name: 'htop', catalogId: 'htop', app: 'htop', opensIn: 'terminal', state: 'unknown', code: 'unreachable', terminal: 15001, handle: 'd'.repeat(16), source: '', command: '', settings: [], urls: {}, startedAt: 1, computer: cid });
+      ops.bind(key, row);
+    };
+    bound('kA', CID);
+    bound('kB', B);
+    await renderPage(page, { path: '/apps' });
+    await waitFor(() => expect(S.onRetryAfter).toBeDefined());
+    // Computer A's machine hears a long Retry-After (an earlier test's wait on A may stand too: module memory).
+    act(() => (S.onRetryAfter as ((ms: number, t: unknown) => void) | undefined)?.(120_000, { project: { id: 'a'.repeat(24) }, container: { id: CID, server_name: 'n1' } }));
+    const before = S.statuses;
+    await act(async () => {
+      S.computer = B;
+      for (const l of S.listeners) l();
+    });
+    // B's rows are read back on mount, not held by A's wait.
+    await waitFor(() => expect(S.statuses).toBeGreaterThan(before));
+    const onB = S.statuses;
+    await act(async () => {
+      S.computer = CID;
+      for (const l of S.listeners) l();
+    });
+    // A still waits: showing it again reads nothing.
+    await new Promise((res) => setTimeout(res, 100));
+    expect(S.statuses).toBe(onB);
   });
 });

@@ -1,0 +1,15 @@
+{
+  "title": "Bu hook'lara güvenelim mi?",
+  "body": "Bu hook'ları güvenilir olarak işaretlediğinizde her hook, ilgili olay gerçekleştiğinde {{computer}} adlı bilgisayarda kullanıcı kimliğinizle çalışır.",
+  "off": "{{when}} · kapalı",
+  "none": "Ajan bu küme için herhangi bir hook komutu bildirmedi.",
+  "risk": "Ajan bu dosya veya adresleri kontrol edemiyor. Hook çalıştığı anda bunlarda ne varsa o da çalışır.",
+  "agree": "Bunlara da güveniyorum",
+  "hidden": "Buradaki bir komut veya adreste ekranda gizlenen veya değişen karakterler var. Her biri ⟨ESC⟩ veya ⟨U+200B⟩ biçiminde işaretlenir. Güvenmeden önce yukarıdaki metni olduğu gibi kontrol edin. Çalıştırılacak metin budur.",
+  "hiddenSeen": "Metni işaretleriyle birlikte birebir okudum",
+  "toolong": "Buradaki bir komut veya adres tam olarak gösterilemeyecek kadar uzun. Bu kümeyi bu sayfadan güvenilir olarak işaretleyemezsiniz.",
+  "hash": "İncelenen küme",
+  "confirm": "Bu hook'lara güvenin",
+  "confirmRisk": "Denetlenmeyen dosyaları da kapsayacak şekilde güvenin",
+  "target": "Dosya veya adres"
+}

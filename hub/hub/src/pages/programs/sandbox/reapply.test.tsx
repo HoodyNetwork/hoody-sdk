@@ -19,7 +19,7 @@ import { daemonText, SANDBOX_LOCK } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
 import { check, fromBlock } from './form';
 import { readStatus } from './model';
-import { getNote, putNote } from './notes';
+import { getNote, noteSession, putNote } from './notes';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import { statusSamples } from './samples';
 import strings from './strings.en.json';
@@ -46,7 +46,7 @@ async function addMemory(v = '64M') {
   return d;
 }
 const notApplied = (w: SandboxWorld) => (req: { body: unknown }, id: string) => {
-  st(w)[id] = { ...(statusFor((req.body as { sandbox: never }).sandbox) as object), rev: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
+  st(w)[id] = { ...(statusFor((req.body as { sandbox: never }).sandbox) as object), rev: null, effective: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
   return { status: 400, body: { error: 'program 7 saved but NOT applied: nft failed' } };
 };
 
@@ -122,7 +122,7 @@ describe('a note about another send is never taken for the held one', () => {
     const w: SandboxWorld = { status: { '7': statusSamples.set }, sent: [] };
     await pendingRemoval(w);
     const at = `${partOf().part}|prog:7`;
-    putNote(at, { outcome: { kind: 'pending', hold: undefined }, sentFp: 'another-send', sentBlock: { process: { max_memory: '64M' } }, beforeFp: 'b' });
+    putNote(at, { outcome: { kind: 'pending', hold: undefined }, sentFp: 'another-send', sentBlock: { process: { max_memory: '64M' } }, beforeFp: 'b' }, noteSession());
     st(w)['7'] = { ...(statusFor(null) as object), problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
     expect(await screen.findByText(t('sb.out.removeNotAppliedT'))).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('a note about another send is never taken for the held one', () => {
     const w: SandboxWorld = { status: { '7': statusSamples.set }, sent: [] };
     await pendingRemoval(w);
     const at = `${partOf().part}|prog:7`;
-    putNote(at, { outcome: { kind: 'unclear' }, sentFp: 'another-send', sentBlock: null, beforeFp: 'b' });
+    putNote(at, { outcome: { kind: 'unclear' }, sentFp: 'another-send', sentBlock: null, beforeFp: 'b' }, noteSession());
     await userEvent.click(screen.getAllByRole('button', { name: /stop tracking/i })[0] as HTMLElement);
     await userEvent.click(await screen.findByRole('button', { name: t('sb.out.dismissOk') }));
     await waitFor(() => expect(heldChanges(SANDBOX_LOCK)).toHaveLength(0));
@@ -148,7 +148,7 @@ describe('held saves and their Check', () => {
     await addMemory();
     await waitFor(() => expect(heldChanges(SANDBOX_LOCK)).toHaveLength(1));
     resetSandboxNotesForTests();
-    st(w)['7'] = { ...(statusFor({ process: { max_memory: '64M' } }) as object), rev: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
+    st(w)['7'] = { ...(statusFor({ process: { max_memory: '64M' } }) as object), rev: null, effective: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' };
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
     expect(await screen.findByText(t('sb.out.notAppliedT'))).toBeInTheDocument();
     expect(screen.queryByText(t('sb.out.removeNotAppliedT'))).toBeNull();
@@ -222,7 +222,7 @@ describe('a confirmation opened before the sandbox hold', () => {
     await userEvent.click(btn);
     const go = await screen.findByRole('button', { name: 'Restart it' });
     const { part } = partOf();
-    putNote(`${part}|prog:100`, { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' });
+    putNote(`${part}|prog:100`, { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await userEvent.click(go);
     await new Promise((r) => setTimeout(r, 50));
     for (const [k] of opsStore.snapshot()) expect(k.endsWith('|prog:100')).toBe(false);

@@ -11,7 +11,7 @@
 //     its scrub nulls it.
 //   - Nothing here logs; errors keep only status, code and Retry-After.
 //
-// C9 (held unless proven):
+// The unknown-outcome rule (held unless proven):
 //   - PUT, DELETE and Clear share one lock ('vault.partition') keyed by the partition: one change per
 //     partition at a time, whatever its kind. Each has its own name, so the sender core records survives a
 //     reload. What core keeps of a held change is its safe identity (logic.ts HeldIdentity): never a value, a
@@ -150,7 +150,8 @@ export function problemOf(e: HubError | undefined | null): Problem {
 // ── reading one value ──────────────────────────────────────────────────────────────────
 
 export type ReadResult =
-  | { ok: true; held: HeldSecret; encrypted: boolean; ctx: Ctx }
+  /** `version`: the read answer's own updated_at ('' when it gave none). */
+  | { ok: true; held: HeldSecret; encrypted: boolean; ctx: Ctx; version: string }
   | { ok: false; problem: Problem | { kind: 'empty' } | { kind: 'stale' }; error?: unknown };
 
 const valueOf = (r: unknown): string => {
@@ -161,6 +162,11 @@ const valueOf = (r: unknown): string => {
 const dropValue = (r: unknown): void => {
   const d = (r as { data?: { value?: unknown } } | null)?.data;
   if (d && typeof d === 'object') d.value = null;
+};
+/** The version (updated_at) a read answer names; '' when it names none. */
+const versionOf = (r: unknown): string => {
+  const at = (r as { data?: { updated_at?: unknown } } | null)?.data?.updated_at;
+  return typeof at === 'string' ? at : '';
 };
 /** A read's scrub: copies the value out of the answer and nulls it there (core keeps the answer as scrubbed). */
 export const takeValue = (r: unknown): string => {
@@ -178,6 +184,7 @@ export const takeValue = (r: unknown): string => {
 export async function readValue(p: Partition, key: string, signal?: AbortSignal): Promise<ReadResult> {
   const ctx = capture();
   let raw = '';
+  let version = '';
   // A context that ended, a view that moved on or an abort during the read: whatever came back (an answer or a
   // rejection) belongs to a read nobody is waiting for, so it is stale. holdSecret refuses the first two as well, but
   // answers null for them as for an empty value, which would say "this entry has no value".
@@ -190,6 +197,7 @@ export async function readValue(p: Partition, key: string, signal?: AbortSignal)
       signal,
       scrub: (r: unknown) => {
         raw = takeValue(r);
+        version = versionOf(r);
       },
     });
   } catch (e) {
@@ -203,7 +211,7 @@ export async function readValue(p: Partition, key: string, signal?: AbortSignal)
   const encrypted = isEncrypted(raw);
   const held = holdSecret(raw, ctx);
   raw = '';
-  return held ? { ok: true, held, encrypted, ctx } : { ok: false, problem: { kind: 'empty' } };
+  return held ? { ok: true, held, encrypted, ctx, version } : { ok: false, problem: { kind: 'empty' } };
 }
 
 // ── changes ────────────────────────────────────────────────────────────────────────────
@@ -215,6 +223,12 @@ interface PutVars {
   readonly value: string;
   readonly metadata: Record<string, unknown>;
   readonly write_id: string;
+  /** New: create only (If-None-Match: *). An entry made after the duplicate check (another tab, device or tool) is
+   *  refused 412 by the server, never overwritten. */
+  readonly create?: true;
+  /** The caller's liveness (an import's Stop), read by the transport right before the PUT leaves, after core's lock
+   *  admission: a Stop pressed while the row waited sends nothing. Not part of the change (identity and lock leave it out). */
+  readonly still?: () => boolean;
 }
 interface DeleteVars {
   readonly partition: Partition;
@@ -232,7 +246,7 @@ const putM = defineMutation<PutVars>(routes.put, {
   page: PAGE,
   lockKey,
   identity: (v) => ({ partition: v.partition, op: 'put', key: v.key, write_id: v.write_id }),
-  input: (v) => ({ params: { key: v.key }, query: partitionQuery(v.partition), body: { value: v.value, metadata: v.metadata }, scrub: dropValue }),
+  input: (v) => ({ params: { key: v.key }, query: partitionQuery(v.partition), body: { value: v.value, metadata: v.metadata }, scrub: dropValue, ...(v.create ? { ifNoneMatch: '*' as const } : {}), ...(v.still ? { still: v.still } : {}) }),
 });
 const deleteM = defineMutation<DeleteVars>(routes.remove, {
   lock: LOCK,
@@ -287,6 +301,18 @@ function changeOf(r: MutationResult<unknown>): Change {
   if (r.outcome === 'stale') return { outcome: 'stale' };
   if (r.outcome === 'not_sent') return { outcome: 'failed', problem: problemOf(r.error), error: r.error };
   return { outcome: 'failed', problem: problemOf(r.error), error: r.error };
+}
+
+/** A send the transport refused before it left because the caller's liveness turned false (core: CANCELLED, not sent). */
+function unsentByStop(e: unknown): boolean {
+  const o = e as { cancelled?: unknown; code?: unknown; notSent?: unknown } | null | undefined;
+  return o?.cancelled === true || o?.code === 'CANCELLED' || o?.notSent === true;
+}
+
+/** A create-only PUT's refusal: the entry exists (412, or its code). */
+function isPrecondition(e: unknown): boolean {
+  const o = e as { status?: unknown; code?: unknown } | null | undefined;
+  return o?.status === 412 || o?.code === 'PRECONDITION_FAILED';
 }
 
 /** True while a change of this partition is held (any kind, any sender). */
@@ -361,6 +387,8 @@ export interface PutRequest {
   readonly metadata?: Readonly<Record<string, unknown>> | null;
   /** The epoch the form was opened under (currentEpoch()). */
   readonly epoch: number;
+  /** An import's liveness, carried down to the moment the PUT leaves (PutVars.still). */
+  readonly still?: () => boolean;
 }
 
 /**
@@ -392,7 +420,17 @@ export async function savePut(req: PutRequest): Promise<Change> {
   const w = metadataWrite(existing?.metadata ?? null, write_id, stored, req.metadata);
   if (!w.ok) return { outcome: 'not_sent', why: w.why === 'size' ? 'metadata' : req.metadata === undefined ? 'unwritable' : 'unwritableOwn' };
   const { metadata } = w;
-  const c = changeOf(await putM.run({ partition: req.partition, key: req.key, value: stored, metadata, write_id }));
+  // The PUT leaves only while the epoch and the caller's liveness hold (checked again by the transport at the send).
+  const still = (): boolean => !moved() && (req.still ? req.still() : true);
+  const r = await putM.run({ partition: req.partition, key: req.key, value: stored, metadata, write_id, ...(req.mode === 'new' ? { create: true as const } : {}), still });
+  // Refused at the send because it stopped meanwhile: nothing went out (a send that did leave keeps its own outcome).
+  if (r.outcome !== 'done' && r.outcome !== 'pending' && !still() && unsentByStop(r.error)) return { outcome: 'not_sent', why: 'moved' };
+  const c = changeOf(r);
+  // A New refused because the name is taken (made after the duplicate check): nothing was written.
+  if (req.mode === 'new' && c.outcome === 'failed' && isPrecondition(c.error)) {
+    await refreshAfterChange();
+    return { outcome: 'not_sent', why: 'exists' };
+  }
   if (c.outcome === 'done') await refreshAfterChange();
   return c.outcome === 'done' ? { outcome: 'done', writeId: write_id } : c;
 }
@@ -454,7 +492,7 @@ export async function runImport(p: Partition, steps: readonly ImportStep[], epoc
   while (i < steps.length) {
     if (h.stopped() || epochAtStart !== epoch) return stopRest(i);
     const s = steps[i]!;
-    const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart });
+    const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart, still: () => !h.stopped() && epochAtStart === epoch });
     if (c.outcome === 'failed' && c.problem.kind === 'rate') {
       refused429 = i;
       const until = Date.now() + c.problem.retryAfter * 1000;

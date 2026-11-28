@@ -11,7 +11,7 @@
  │ Kind      System program                                                  │█
  │ State     Running                                                         │█
  │ Up        5 days                                                          │█
- │ Restarts  Starts again whenever it stops                                  │█
+ │ Restarts  Starts again whenever it ends                                   │█
  │ Startup   Off                                                             │
  └───────────────────────────────────────────────────────────────────────────┘
 

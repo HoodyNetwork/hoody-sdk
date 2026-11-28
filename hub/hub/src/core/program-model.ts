@@ -99,7 +99,11 @@ export interface Row {
   /** The daemon's program id (a decimal string) or the temporary id. */
   id: string;
   scope: Scope;
+  /** The name to show: cleaned and cut to NAME_MAX characters. */
   name: string;
+  /** The name as stored (trimmed, never cut), for checks that compare names (an edit's "name taken"); `name` is for
+   *  display only. Always set by programModel; a hand-made row may leave it out (its `name` then stands). */
+  fullName?: string;
   /** System programs: the kit name without "hoody-". */
   kit: string | null;
   state: StateKey;
@@ -242,7 +246,7 @@ function programRow(p: RawProgram, features: readonly string[]): Row {
   }
   const name = cleanName(p.name);
   return {
-    key: `prog:${p.id}`, id: String(p.id), scope: system ? 'system' : 'yours', name, kit: system ? kitOf(name) : null,
+    key: `prog:${p.id}`, id: String(p.id), scope: system ? 'system' : 'yours', name, fullName: str(p.name).trim(), kit: system ? kitOf(name) : null,
     state, exitCode: state === 'ended' && p.last_result && isInt(p.last_result.exit_code) ? p.last_result.exit_code : null,
     enabled, lazy, boot: p.boot === true, policy: typeof p.autorestart === 'string' ? p.autorestart : null, up,
     port: !range && first && isInt(first.port) && first.port >= 1 && first.port <= 65535 ? first.port : null, range, parts, partsUp,
@@ -255,7 +259,7 @@ function tempRow(t: RawTemporary, now: number): Row {
   const state: StateKey = status === 'backoff' ? 'restarting' : typeof status === 'string' && Object.hasOwn(BUCKET, status) ? (status as StateKey) : status === 'exited' ? 'stopped' : 'unknown';
   const ends = isInt(t.expires_at) && t.expires_at > now ? t.expires_at : null;
   return {
-    key: `temp:${t.temporary_id}`, id: t.temporary_id, scope: 'temporary', name: cleanName(t.name), kit: null,
+    key: `temp:${t.temporary_id}`, id: t.temporary_id, scope: 'temporary', name: cleanName(t.name), fullName: str(t.name).trim(), kit: null,
     state, exitCode: null, enabled: true, lazy: false, boot: false, policy: null, up: null, port: null, range: null, parts: [], partsUp: 0,
     stop: null, ends, known: true, attention: ATTENTION.has(state), bucket: bucketOf(state),
     can: { start: false, stop: QUICK.test(t.temporary_id) && STOPPABLE.test(state), restart: false, boot: false, portStart: false },

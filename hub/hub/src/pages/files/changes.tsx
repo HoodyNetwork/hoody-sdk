@@ -1,12 +1,12 @@
 // The change surfaces other than delete: the name dialog (New folder, Rename) and the band of changes on a
 // computer that may have gone through. Every send goes through data.ts useFilesChange
-// (core's C9 lock): a lost answer is "This may have gone through" with Check again, which only reads.
+// (core's unknown-outcome lock): a lost answer is "This may have gone through" with Check again, which only reads.
 import { shownOutcome } from './changes.pure';
 export { shownOutcome } from './changes.pure';
 import { Band, ConfirmDialog, Dialog, Outcome, TextButton, TextField, useStrings, type OutcomeLike } from '@kit';
-import { useShownRealm } from '@core';
+import { useShownRealm, type HeldRow } from '@core';
 import { useEffect, useRef, useState } from 'react';
-import { readBackShown, useCanChange, useCopyCheck, useExtractResults, useFileHash, useFilesChange, useFolder, useHeldOn, usePartial, usePlanReads, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
+import { readBackShown, useCanChange, useCopyCheck, useExtractResults, useFileHash, useFilesChange, useFolder, useHeldOn, usePartial, usePlanReads, useUnnamedHeld, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
 import { useDeleteCheck } from './DeletePlanner';
 import { ExtractResults, HeldExtract } from './Extract';
 import { partWords, useTransferCheck, verdictWords } from './Transfer';
@@ -133,8 +133,8 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
 
 const leaf = (path: string) => displayName(partsOf(path).at(-1) ?? '');
 
-/** The changes on this computer that may have gone through: each with Check again, which only reads. No Dismiss:
- *  the kit offers none on "may have gone through" (C9), and a fresh listing of the folder settles each one. A copy or
+/** The changes on this computer that may have gone through: each with Check again, which only reads, and Stop
+ *  tracking of exactly the hold it shows, asked first (the person's warned close; never a no-argument one). A copy or
  *  a move reads what proves it itself, whichever folders the panes show: both folders, and for a file
  *  copy the SHA-256 of both files once both are listed. A copy or move a read proves was NOT made leaves a note
  *  saying what the read found. */
@@ -151,8 +151,37 @@ export function HeldBand({ c, onRest }: { c: FilesComputer; onRest?: (id: Change
   );
 }
 
-function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void }) {
+/** Files changes held that name no computer (an older build's, converted on load): no computer's line shows them and
+ *  no read can prove them, while every Files change waits on them (one lock for every computer). Shown once on the
+ *  page, above its tabs, with the warned Stop tracking of exactly the holds shown when it was asked (core dismissOne,
+ *  by each hold's token). */
+export function HeldUnnamed() {
   const t = useStrings(strings);
+  const rows = useUnnamedHeld();
+  const change = useFilesChange('mkdir');
+  const [asked, setAsked] = useState<readonly HeldRow[] | null>(null);
+  if (!rows.length && asked === null) return null;
+  return (
+    <>
+      {rows.length ? (
+        <Band tone="warn" size="table" /* noDetails: a held change carries no rejection, only an unknown outcome */ actions={<TextButton onPress={() => setAsked(rows)}>{t('held.stop')}</TextButton>}>
+          {t('held.unnamed')}
+        </Band>
+      ) : null}
+      <ConfirmDialog
+        overlayId="files-unnamed-stop"
+        isOpen={asked !== null}
+        onOpenChange={(open) => { if (!open) setAsked(null); }}
+        title={t('held.stopTitle')}
+        body={t('held.unnamedStopBody')}
+        confirmLabel={t('held.stop')}
+        onConfirm={() => { const shown = asked ?? []; setAsked(null); void Promise.all(shown.map((r) => change.dismissOne(r.identity, { hold: r.hold }))); }}
+      />
+    </>
+  );
+}
+
+function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void }) {
   const tt = useStrings(transferStrings);
   const held = useHeldOn(c.id);
   const mkdir = useFilesChange('mkdir');
@@ -188,12 +217,12 @@ function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity)
       {held.map((h) => {
         const id = h.identity;
         const hook = hooks[id.kind];
-        if (id.kind === 'extract') return <HeldExtract key={h.hold ?? `extract:${id.path}>${id.dest}`} id={id} onCheck={async () => { await readBackShown(hook.readBack, [h.hold]); }} onStop={() => { void extract.dismissOne(h.identity); }} />;
+        if (id.kind === 'extract') return <HeldExtract key={h.hold ?? `extract:${id.path}>${id.dest}`} id={id} onCheck={async () => { await readBackShown(hook.readBack, [h.hold]); }} {...(h.hold ? { onStop: () => { void extract.dismissOne(h.identity, { hold: h.hold! }); } } : {})} />;
         if (id.kind === 'copy' || id.kind === 'move') {
           const stopHold = (hold: string) => () => {
             const transition = { own: false };
-            void copy.dismissOne(h.identity, { hold, transition }).then((freed) => {
-              if (freed && transition.own) setNotes((all) => [...all.filter((x) => x.id.op !== id.op), { id, words: tt('held.unchecked', { name: leaf(id.path), dest: displayName(id.dest ?? '') }) }]);
+            void hooks[id.kind].dismissOne(h.identity, { hold, transition }).then((freed) => {
+              if (freed && transition.own && id.kind === 'copy') setNotes((all) => [...all.filter((x) => x.id.op !== id.op), { id, words: tt('held.unchecked', { name: leaf(id.path), dest: displayName(id.dest ?? '') }) }]);
             });
           };
           return (
@@ -203,25 +232,58 @@ function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity)
               id={id}
               onCheck={async () => { await readBackShown(hook.readBack, [h.hold]); }}
               // Stop tracking frees only this shown send (core dismissOne bound to its hold token;
-              // a hold shown without one is never offered it), and notes it was not checked only when this press freed
-              // it (another tab may have settled it meanwhile)
+              // a hold shown without one is never offered it), and notes a copy was not checked only when this press
+              // freed it (another tab may have settled it meanwhile)
               {...(h.hold ? { onStop: stopHold(h.hold) } : {})}
               {...(onRest ? { onRest } : {})}
             />
           );
         }
         return (
-          <Outcome
+          <HeldLine
             key={h.hold ?? `${id.kind}:${id.path}`}
-            outcome={{ kind: 'pending' }}
-            /* noDetails: a held change carries no rejection, only an unknown outcome, so there is no error to pass */
-            variant="line"
-            wrap
-            detail={t(id.kind === 'delete' ? (id.dir ? 'held.deleteFolder' : 'held.delete') : `held.${id.kind}`, { name: leaf(id.path), to: displayName(id.to ?? '') })}
+            id={id}
             onCheck={async () => { await readBackShown(hook.readBack, [h.hold]); }}
+            // Stop tracking frees only this shown send (core dismissOne bound to its hold token); a hold shown without
+            // one is never offered it.
+            {...(h.hold ? { onStop: () => { void hook.dismissOne(h.identity, { hold: h.hold! }); } } : {})}
           />
         );
       })}
+    </>
+  );
+}
+
+/** One held New folder, Rename or Delete: "may have gone through", Check again (reads only) and Stop tracking, asked
+ *  first in the page's words (core dismissOne of exactly the shown hold). A read can stay short of a proof for good
+ *  (a folder listing never whole, the parent gone, a folder delete still running), and one held change keeps every
+ *  Files change on the computer off, so the person can always let it go. */
+function HeldLine({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => Promise<void>; onStop?: () => void }) {
+  const t = useStrings(strings);
+  const [asking, setAsking] = useState(false);
+  const folder = displayName(parentOf(id.path));
+  return (
+    <>
+      <Outcome
+        outcome={{ kind: 'pending' }}
+        /* noDetails: a held change carries no rejection, only an unknown outcome, so there is no error to pass */
+        variant="line"
+        wrap
+        detail={t(id.kind === 'delete' ? (id.dir ? 'held.deleteFolder' : 'held.delete') : `held.${id.kind as 'mkdir' | 'rename'}`, { name: leaf(id.path), to: displayName(id.to ?? '') })}
+        onCheck={onCheck}
+        {...(onStop ? { onStop: () => setAsking(true) } : {})}
+      />
+      {onStop ? (
+        <ConfirmDialog
+          overlayId="files-change-stop"
+          isOpen={asking}
+          onOpenChange={setAsking}
+          title={t('held.stopTitle')}
+          body={t('held.stopBody', { folder: folder || '/' })}
+          confirmLabel={t('held.stop')}
+          onConfirm={() => { setAsking(false); onStop(); }}
+        />
+      ) : null}
     </>
   );
 }
@@ -256,8 +318,8 @@ function HeldTransfer({ c, id, onCheck, onStop, onRest }: { c: FilesComputer; id
   // Copy the rest: offered once the compare found items missing (only different ones: nothing to copy).
   const rest = !!onRest && compare?.state === 'differs' && compare.missing.length > 0;
   // A copy whose source a whole listing no longer shows, or shows as the other kind, can
-  // never be checked (no tree or SHA-256 of a source that is not there) and would hold every change on this computer.
-  // Only then may the person stop tracking it, asked first; until then nothing changes. The listing must answer a
+  // never be checked (no tree or SHA-256 of a source that is not there): the line says so. Stop tracking, asked first,
+  // is offered on every held copy and move (one may still be running, or never be provable), freeing only its hold. The listing must answer a
   // read this line saw start (it shows only while the copy is held, so after the send): an answer that arrives later
   // to a read started earlier is not a proof.
   const before = useAnswerBeforeSeenRead(from.isFetching, from.dataUpdatedAt);
@@ -275,14 +337,14 @@ function HeldTransfer({ c, id, onCheck, onStop, onRest }: { c: FilesComputer; id
         onCheck={onCheck}
       />
       {rest && onRest ? <TextButton onPress={() => onRest(id)}>{tt('rest.action')}</TextButton> : null}
-      {gone && onStop ? (
+      {onStop ? (
         <>
           <TextButton onPress={() => setAsking(true)}>{tt('held.stop')}</TextButton>
           <ConfirmDialog
             overlayId="files-copy-stop"
             isOpen={asking}
             onOpenChange={setAsking}
-            title={tt('held.stopTitle')}
+            title={tt(id.kind === 'move' ? 'held.stopMoveTitle' : 'held.stopTitle')}
             body={tt('held.stopBody', { dest: displayName(dest) })}
             confirmLabel={tt('held.stop')}
             onConfirm={() => { setAsking(false); onStop(); }}

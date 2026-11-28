@@ -34,8 +34,10 @@ describe('the alias join', () => {
     const rows = parse(wire);
     expect(rows.map((a) => a.url)).toEqual(aliasRows.map((a) => a.url));
     expect(rows.find((a) => a.id === 'al-api')).toMatchObject({ port: 8001, program: 'https', url: 'https://api-two.custom-domain.example.test/v1' });
-    expect(parse({ data: {} })).toEqual([]);
-    expect(parse(null)).toEqual([]);
+    // No list, or a row without an id, is unreadable (a read error), never an empty list.
+    for (const bad of [{ data: {} }, null, { data: { aliases: [{ alias: 'x' }] } }, { data: { aliases: [...aliasRows, { id: '' }] } }])
+      expect(() => parse(bad)).toThrow();
+    expect(parse({ data: { aliases: [] } })).toEqual([]);
   });
 
   it('joins a single-port program by its port, leaving out an alias of another program (terminal) with the same number', () => {

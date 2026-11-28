@@ -14,6 +14,7 @@
 //   - kvmRefusal names a definite refusal of the API in the page's words; null leaves the kit's general words.
 import type { ComputerState } from '@core';
 import { hostFactsOf, type HostFacts } from './logic';
+import { rec } from './wire';
 
 /** A read-back's verdict on a change (core's ReadVerdict, the `proves` answer). */
 export type ReadVerdict = 'applied' | 'not_applied' | undefined;
@@ -23,7 +24,6 @@ export interface KvmFacts extends HostFacts {
   readonly status: string;
 }
 
-const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 
 /** A computer's KVM facts from its list row, or null when the row is not readable. */
 export function kvmFactsOf(row: unknown, state: ComputerState, planKind: 'paid' | 'bare_metal' | 'free' | null): KvmFacts | null {

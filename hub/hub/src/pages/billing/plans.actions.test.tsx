@@ -37,25 +37,26 @@ describe('the plans view with a server to upgrade', () => {
       const b = within(column(name)).getByRole('button', { name: `Upgrade to ${name}: n12` });
       expect(b).toBeEnabled();
       expect(b).toHaveTextContent(`Upgrade to ${name}`);
-      expect(within(column(name)).getByText(/^Upgrades n12 in place\./)).toBeInTheDocument();
+      expect(within(column(name)).getByText(/^Upgrades n12 in place$/)).toBeInTheDocument();
     }
     const small = column('Small');
-    expect(within(small).queryByRole('button', { name: /^(Get|Upgrade) / })).toBeNull();
+    expect(within(small).queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
     expect(within(small).getByText(/^n12 is on this plan, paid until /)).toBeInTheDocument();
-    // No Get anywhere while a server is picked: a Get would buy a new server, not change n12.
+    // No Choose anywhere while a server is picked: a Choose would buy a new server, not change n12.
     expect(screen.queryByRole('button', { name: /^Choose / })).toBeNull();
   });
-  it('the upgrade note gives the monthly difference from catalogue prices only', async () => {
+  it('the upgrade note says what the upgrade does; no difference of prices is worked out (the checkout quotes it)', async () => {
     await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Medium')).getByText(/\+\$17\.00 a month over Small\./)).toBeInTheDocument();
-    expect(within(column('Large')).getByText(/\+\$47\.00 a month over Small\./)).toBeInTheDocument();
+    expect(within(column('Medium')).getByText('Upgrades n12 in place')).toBeInTheDocument();
+    expect(within(column('Large')).getByText('Upgrades n12 in place')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/a month over|\+\$\d/);
   });
   it('a server on a middle plan: the smaller plan is not an upgrade for it', async () => {
     await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b03' });
     await ready();
-    expect(within(column('Small')).getByText('Not an upgrade for Singapore M.')).toBeInTheDocument();
-    expect(within(column('Small')).queryByRole('button', { name: /^(Get|Upgrade) / })).toBeNull();
+    expect(within(column('Small')).getByText('Not an upgrade for Singapore M')).toBeInTheDocument();
+    expect(within(column('Small')).queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
     expect(within(column('Large')).getByRole('button', { name: 'Upgrade to Large: Singapore M' })).toBeEnabled();
   });
 });
@@ -107,8 +108,8 @@ describe('live-shaped catalogue data', () => {
     expect(within(pro).getByRole('img', { name: 'Free AI: 5 times the Free plan' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/containers?/i);
     expect(within(plus).getByText('$10')).toBeInTheDocument();
-    // A whole-dollar price is not drawn a second time as "$10.00": one price, then where it is paid from.
-    expect(within(plus).getByText(strings['plans.fromWallet'])).toBeInTheDocument();
+    // A whole-dollar price is not drawn a second time as "$10.00": one price, then how it is billed (no amount for monthly).
+    expect(within(plus).getByText(strings['term.billed_one'])).toBeInTheDocument();
     expect(plus.textContent).not.toContain('$10.00');
     expect(plus.textContent?.match(/\$10/g)).toHaveLength(1);
     // The catalogue's type label ("Standard") on both plans says nothing, so it is not drawn.

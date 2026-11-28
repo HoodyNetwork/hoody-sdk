@@ -624,6 +624,10 @@ function Data({ t }: { t: T }) {
                 {t('pill.info')}
               </StatusPill>
               <StatusPill tone="accent">{t('pill.accent')}</StatusPill>
+              {/* live: the dot sends out a slow pulse (a state watched right now that changes by itself). */}
+              <StatusPill tone="accent" dot live>
+                {t('status.starting')}
+              </StatusPill>
             </Row>
             <p className={s.p}>{autolink(t('ext.text', { url: DOCS_URL }))}</p>
             <Facts

@@ -1,6 +1,6 @@
 // AI → Settings → Rules & hooks → Agent features:
 // the agent's features on this computer, read with GET /settings/features. A feature the agent lets the Hub change is a
-// switch: one PATCH of that feature alone, its outcome on the row (C9: an unknown outcome locks the switch until a fresh read
+// switch: one PATCH of that feature alone, its outcome on the row (an unknown outcome locks the switch until a fresh read
 // shows the value sent, or the person stops tracking it after the kit's warning; a read still showing the old value proves
 // nothing, since the agent's write may be waiting on the settings lock). The agent's value of CLAUDE.md / AGENTS.md is the
 // Global realm's (a chat reads its own realm's settings for these), so in another realm those rows show neither a value nor
@@ -129,6 +129,7 @@ function FeatureSwitch({ f, target, label, help, readAt, slot, t }: { f: Feature
           stopLine={stop ? t('pending.stop') : undefined}
           onCheck={check}
           checking={checking}
+          attempt={run.hold ?? run.outcome}
           onDismiss={stop}
         />,
         slot,

@@ -1,6 +1,6 @@
-// The two frozen files stand in for a tab of an earlier release (persist.v1-frozen.ts, the old parser; persist.v1-types.ts,
+// The two frozen files stand in for a tab of an older Hub version (persist.v1-frozen.ts, the older parser; persist.v1-types.ts,
 // the Board types it was written against, the computer under `container`). Their bytes are pinned: a change to either means the
-// "the Hub reads what an earlier release wrote" proofs no longer test an earlier release. The two boards.ts functions the frozen parser calls through
+// "the Hub reads what an older version wrote" proofs would not test an older version. The two boards.ts functions the frozen parser calls through
 // persist.v1-types.ts are the very same functions, only their declared types are the old ones.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -13,8 +13,9 @@ const sha = (name: string): string => createHash('sha256').update(readFileSync(j
 
 describe('the frozen old-Hub files', () => {
   it('keep their bytes', () => {
-    expect(sha('persist.v1-frozen.ts')).toBe('1a8c2c16287c70ccfa85a85fbb8d224a15e355cd261bbaa656d593fc1bdb63bd');
-    expect(sha('persist.v1-types.ts')).toBe('187723d15fbfca882fd549a0fed3f1911a11538275d30c2e50211b4de92774e0');
+    // The pins are the files' bytes as they stand: an edit to a frozen file, a comment included, is re-pinned here.
+    expect(sha('persist.v1-frozen.ts')).toBe('c1e2ba6ea777499c77383686ebe601a7debb17e83d250eea6e8826aede3e40c3');
+    expect(sha('persist.v1-types.ts')).toBe('88814e6e9887e83e362a5fbba60ec20c996fa7e573326698755728f27b849048');
   });
   it('keep an old tab\'s own limit of 6 slots, whatever boards.ts allows', () => {
     expect(readFileSync(join(import.meta.dirname, 'persist.v1-frozen.ts'), 'utf8')).toMatch(/^const MAX_SLOTS = 6;$/m);

@@ -29,7 +29,7 @@ test('a button is reached with Tab and pressed with Enter', async () => {
   t.renderer.destroy();
 });
 
-test('a component that returns a bare string inside a box is drawn (fork delta 1)', async () => {
+test('a component that returns a bare string inside a box is drawn', async () => {
   const Words = () => 'bare words';
   const t = await draw(<div><Words /><div>after</div></div>);
   expect(lines(t.captureCharFrame())).toEqual(['bare words', 'after']);

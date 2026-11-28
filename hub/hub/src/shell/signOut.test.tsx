@@ -63,7 +63,7 @@ const switchTo = (id: string | null) => {
   who = id;
   for (const w of [...watchers]) w();
 };
-// core's signOutForgetting(account, shown) (attempts-f lifecycle.ts), modelled on its contract: 'changed' and
+// core's signOutForgetting(account, shown) (core/lifecycle.ts), modelled on its contract: 'changed' and
 // nothing done for an account that is not the one shown now; 'changed' and nothing done when the store (here
 // `stored`, else what core shows now) holds a hold not in `shown`; the forget (`forget` above); 'failed' when it fails
 // or throws; 'changed' when the account changed meanwhile; else logout() and 'done'. `sofRejects`: the call itself

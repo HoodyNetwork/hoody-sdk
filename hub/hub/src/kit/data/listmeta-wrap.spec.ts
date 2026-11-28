@@ -281,8 +281,8 @@ test('PageDown on a list of wrapped rows moves to a row that was in sight, never
 
 // Guard: measuring rows moves nothing where rows are their estimate. The gallery table at 1280 (240 rows,
 // virtual, fixed 44 px rows; the Data tab): at the top, two middle positions and the end, every drawn row sits at its item index
-// x 44 below the body's top, at DPR 1 and 2. fp-dpr<n>.json is the fingerprint the check compares with the run before the
-// change (evidence: identical).
+// x 44 below the body's top, at DPR 1 and 2. fp-dpr<n>.json is the fingerprint the check writes
+// to the test's output folder for comparison.
 for (const dpr of [1, 2] as const) {
   test.describe(`fixed-height virtual table at DPR ${dpr}`, () => {
     test.use({ deviceScaleFactor: dpr });
@@ -307,7 +307,7 @@ for (const dpr of [1, 2] as const) {
         }
         return out;
       });
-      // The fingerprint the check diffs against the run before the change (the test's own output folder).
+      // The fingerprint the check writes to the test's output folder.
       writeFileSync(test.info().outputPath(`fp-dpr${dpr}.json`), JSON.stringify(fp));
       for (const pos of fp) {
         expect(pos.rows.length, `rows drawn at ${pos.at}`).toBeGreaterThan(0);

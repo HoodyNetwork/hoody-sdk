@@ -44,7 +44,7 @@ describe('referrals pageFaq', () => {
     expect(byId.hold.a).toMatch(/60 days from activation/);
     expect(byId.withdraw.a).toBe('Only accounts at the Creator level can ask to take Referral credit out as money: a Creator asks Hoody support about withdrawing their credit.');
     expect(byId.withdraw.a).not.toMatch(/turns? withdrawals? on|switch/i);
-    // The level is fixed when the month's first qualifying purchase is processed (ensureTier), not at its start
+    // The level is fixed when the month's first qualifying purchase is processed, not at its start
     expect(byId.creator.a).toContain("set from this count when that month's first qualifying purchase is processed; until then it's a preview and can still change.");
     expect(byId.creator.a).not.toMatch(/at the start of that month/);
     expect(byId.eligible.a).toBe(

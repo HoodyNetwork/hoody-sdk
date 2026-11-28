@@ -9,7 +9,7 @@
                        │  │ Kind      Your program                                                                   │█
 On atlas ▾             │  │ State     Running                                                                        │█
 ▌Programs              │  │ Up        3 days                                                                         │█
- Schedules             │  │ Restarts  Starts again whenever it stops                                                 │█
+ Schedules             │  │ Restarts  Starts again whenever it ends                                                  │█
  Scripts               │  │ Startup   [■ on ] Start with the computer                                                │█
  Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Tunnels               │                                                                                              █

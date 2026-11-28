@@ -40,6 +40,7 @@ export default function MarketRedirect() {
     if (link.kind === 'hub') go(to, { replace: true });
     else followPageLink(link, go);
   }, [go, to, link]);
-  // Shown only until the move (or for good when this load serves no Plans & billing): the page's name and where it went.
-  return <DetailPage header={{ title: t('title'), subtitle: t('opening') }} />;
+  // Shown only until the move: the page's name and where it goes. A load that serves no Plans & billing moves nowhere,
+  // so it says that instead of promising an opening.
+  return <DetailPage header={{ title: t('title'), subtitle: link ? t('opening') : t('unavailable') }} />;
 }

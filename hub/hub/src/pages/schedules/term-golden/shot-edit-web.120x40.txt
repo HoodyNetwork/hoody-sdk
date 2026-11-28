@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                          ┃ Edit ping-api                                                           Esc ×
  Home                  │  Schedules     ┃ Sends a web request on a timer.
  Computers             │  15 schedules o┃ ─────────────────────────────────────────────────────────────────────────────
- Files                 │  9 programs run┃
- Bots                  │                ┃   Name (unavailable)
- Board                 │  / Search sched┃   │ ping-api
- Demo                  │  ‹ Any ›  Comma┃
- Vault                 │  15 schedules  ┃   Runs
-                       │                ┃   ┃ Every few minutes ▾
-On atlas ▾             │    Name        ┃
- Programs              │  ›   ping-api  ┃   How often
-▌Schedules             │    ! queue-drai┃   │ 5 minutes ▾
- Scripts               │      Watch the ┃
- Logs                  │    ! sync-photo┃   ┌───────────────────────────────────────────────────────────────────────┐
- Tunnels               │      Nightly ba┃   │ NEXT RUNS                                                             │
- Notes                 │      nightly-di┃   │ Checked when you save.                                                │
- AI                    │      morning-ch┃   └───────────────────────────────────────────────────────────────────────┘
+ Files                 │  9 programs run┃ Name (unavailable)
+ Bots                  │                ┃ │ ping-api
+ Board                 │  / Search sched┃
+ Demo                  │  ‹ Any ›  Comma┃ Runs
+ Vault                 │  15 schedules  ┃ ┃ Every few minutes ▾
+                       │                ┃
+On atlas ▾             │    Name        ┃ How often
+ Programs              │  ›   ping-api  ┃ │ 5 minutes ▾
+▌Schedules             │    ! queue-drai┃
+ Scripts               │      Watch the ┃ ┌───────────────────────────────────────────────────────────────────────────┐
+ Logs                  │    ! sync-photo┃ │ NEXT RUNS                                                                 │
+ Tunnels               │      Nightly ba┃ │ Checked when you save.                                                    │
+ Notes                 │      nightly-di┃ └───────────────────────────────────────────────────────────────────────────┘
+ AI                    │      morning-ch┃
  VMs                   │    ! POST hooks┃
                        │      rotate-log┃
 Account                │      cleanup-tm┃

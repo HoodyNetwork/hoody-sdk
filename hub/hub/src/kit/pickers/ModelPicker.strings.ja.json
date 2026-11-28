@@ -1,0 +1,23 @@
+{
+  "mp.search": "モデルを検索",
+  "mp.shown": "{{count}}件を表示",
+  "mp.empty": "このコンピューターにモデルがありません。",
+  "mp.noneReady": "使えるモデルがまだありません。",
+  "mp.ensembles": "アンサンブル",
+  "mp.group": "{{provider}}・{{state}}",
+  "mp.state.ready": "準備完了",
+  "mp.state.needs_key": "要設定",
+  "mp.state.unknown": "判定できません",
+  "mp.setup": "使うには{{provider}}を設定",
+  "mp.setupNone": "使うにはAIページで{{provider}}を接続",
+  "mp.current": "現在",
+  "mp.default": "このコンピューターの既定値",
+  "mp.recommended": "推奨",
+  "mp.error": "使えるか確認できませんでした。モデルが接続されていない可能性があります。",
+  "mp.needsSetup": "要設定",
+  "mp.more": "プロバイダーを設定すると、使えるモデルが増えます。",
+  "mp.moreOne": "{{provider}}を設定すると、使えるモデルが増えます。",
+  "mp.moreMatches_other": "ほかに{{count}}件が一致しています。使うには設定が必要です。",
+  "mp.moreAction": "プロバイダーを設定",
+  "mp.moreActionOne": "{{provider}}を設定"
+}

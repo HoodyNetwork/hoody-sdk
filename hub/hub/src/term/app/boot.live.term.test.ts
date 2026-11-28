@@ -28,6 +28,7 @@ import { beginTermSession } from '../env/session';
 import type { ClientCallControls, HoodyClient } from '../host-types';
 import { DRAIN_MS, liveBoot } from './boot.live';
 import { aliases, list, pinnedRealm } from '../../core/realm';
+import { chooseComputer, chooseNoComputer } from '../../core/computer';
 import { realm as selectedRealm } from '../../core/ctx';
 import { setFenceClockForTests } from './fence';
 import { SeamRefusal } from './live-seam';
@@ -41,7 +42,7 @@ const hang = (o?: ClientCallControls): Promise<never> => new Promise((_, fail) =
 
 
 // Every session and boot a test opens is ended in afterEach as well: a failing assertion before a test's
-// own `session.end()` used to leave the session open, and every later file then failed TERM_SESSION_ACTIVE.
+// own `session.end()` would otherwise leave the session open, and every later file would fail TERM_SESSION_ACTIVE.
 const openSessions: Array<ReturnType<typeof beginTermSession>> = [];
 const openBoots: Array<ReturnType<typeof liveBoot>> = [];
 const beginT = (): ReturnType<typeof beginTermSession> => { const s = beginTermSession(); openSessions.push(s); return s; };
@@ -357,7 +358,7 @@ test('elapsed deadline before the timer', async () => {
 });
 
 test('place ids checked at ingress', async () => {
-  const CANARY = 'hdy_reviewcanary';
+  const CANARY = 'hdy_pastedcanary';
   const good = '64f0ada00000000000000aaa';
   const bad: unknown[] = [CANARY, 'hdyctrcanaryqz7x4lp9tv0', '64F0ADA00000000000000AAA', '64f0ada0000000000000aaa', '64f0ada00000000000000aaaa', '', 123];
   for (const field of ['containerId', 'projectId'] as const) {
@@ -431,6 +432,30 @@ test('place needs membership in the session list', async () => {
   const bad = await run({ 'GET /computers': { data: {} } }, { containerId: good });
   expect(bad.place).toBe('unknown');
   expect(bad.target).toBeNull();
+});
+
+test('a choice made while the place read is out wins: the late answer records the place, never the target', async () => {
+  const good = '64f0ada00000000000000aaa';
+  const proj = '64f0ada00000000000000bbb';
+  const other = '64f0ada00000000000000ddd';
+  const rows = { data: { computers: [{ id: good, project_id: proj, name: 'ada-box' }], pagination: { totalPages: 1, total: 1 } } };
+  for (const choose of [() => chooseComputer({ id: other, project_id: proj } as Parameters<typeof chooseComputer>[0]), () => chooseNoComputer()]) {
+    const { client, held } = holdingClient();
+    const session = beginT();
+    const boot = liveBootT(client, { profile: 'test', realmId: 'all', projectId: proj, containerId: good }, () => '/');
+    await boot.start(session, () => {});
+    for (let i = 0; i < 200 && !held.some((h) => h.path.startsWith('/computers')); i++) await new Promise((r) => setTimeout(r, 5));
+    const read = held.find((h) => h.path.startsWith('/computers'));
+    expect(read).toBeDefined();
+    choose();
+    const chosen = JSON.stringify(target() ?? null);
+    read!.ok(structuredClone(rows));
+    for (let i = 0; i < 200 && boot.place() === 'unverified'; i++) await new Promise((r) => setTimeout(r, 5));
+    expect(boot.place()).toBe('member');
+    expect(JSON.stringify(target() ?? null)).toBe(chosen);
+    await boot.dispose('term-abort');
+    session.end();
+  }
 });
 
 test('cancel after send still answers', async () => {
@@ -631,4 +656,28 @@ test('proxy domain addresses computers', async () => {
     await boot.dispose('term-abort');
     session.end();
   }
+});
+
+test('no realm hosts: a realm-scoped call goes to the API origin', async () => {
+  // GET /api/v1/hub/config answered realm_api_domain null (realm subdomain scoping off): the host hands in ''.
+  const A = 'a1a1a1a1a1a1a1a1a1a1a1a1';
+  const { client: base, held } = holdingClient(false, { 'GET /realms': { data: { realm_ids: [A] } } });
+  const bases: Array<string | undefined> = [];
+  const client: HoodyClient = { ...base, realmApiDomain: '', request: (m, p, b, o) => { bases.push(o.base); return base.request(m, p, b, o); } };
+  const session = beginT();
+  const boot = liveBootT(client, { profile: 'test', realmId: A }, () => '/');
+  await boot.start(session, () => {});
+  for (let i = 0; i < 200 && selectedRealm() !== A; i++) await new Promise((r) => setTimeout(r, 5));
+  expect(selectedRealm()).toBe(A);
+  const read = defineRoute({ method: 'GET', path: '/notes', scope: 'realm' });
+  const p = api(read).catch((e: unknown) => e);
+  for (let i = 0; i < 100 && !held.some((h) => h.path.startsWith('/notes')); i++) await new Promise((r) => setTimeout(r, 5));
+  const h = held.find((x) => x.path.startsWith('/notes'))!;
+  expect(h).toBeDefined();
+  h.ok({ data: [] });
+  await p;
+  // Every call (the realm-scoped one included) was addressed to the API origin, never a realm host.
+  expect(bases.every((b) => b === undefined || b === '/api/v1')).toBe(true);
+  await boot.dispose('term-abort');
+  session.end();
 });

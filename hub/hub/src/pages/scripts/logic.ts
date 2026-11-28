@@ -11,7 +11,7 @@
 //                           placed in the bytes that are validated, approved and written.
 //   extract / changesOf / diff / approval   the AI review rules; riskOf is only words.
 //   settleView  outcome-unknown handling: pending is never cancelled.
-import { EXEC_DEFAULT, execIndex, execRoot, stringOrEmpty as str } from '@core';
+import { EXEC_DEFAULT, aliasListWhole, execIndex, execRoot, stringOrEmpty as str } from '@core';
 import { cleanAgentText, scrubSecrets } from '@kit';
 import { logsLinkFor } from '../logs/links';
 import { describeFile, fileMatcher, type RouteInfo, type Seg } from './routePattern';
@@ -133,6 +133,14 @@ export function excluded(rel: string): boolean {
   return str(rel)
     .split('/')
     .some((part) => EXCLUDED.includes(part));
+}
+
+/** The served rule, the one place it is written: hoody-exec serves the file at an address. A middleware file (`pre.ts`,
+ *  `post.ts`) or a file it never routes has none. An item's `served` (toItems), Share and Run it all read it. */
+const servedBy = (info: RouteInfo | null | undefined): info is RouteInfo => !!info && info.kind !== 'unserved';
+/** Whether hoody-exec serves the file at an address (servedBy of its route). */
+export function servedAt(rootRel: string): boolean {
+  return servedBy(describeFile(inFolder(rootRel)));
 }
 
 /** The address a script file answers: `default/1/orders/[id].ts` → `/orders/[id]` (on its own folder's `-exec-<n>` address). */
@@ -354,7 +362,7 @@ export function routeWords(info: RouteInfo): string | null {
 /** The address a deleted or removed file leaves, for a sentence: the pattern, or the file itself when exec serves no address from it. */
 export function addressText(rootRel: string): string {
   const info = describeFile(inFolder(rootRel));
-  return info && info.kind !== 'unserved' ? info.pattern : (inFolder(rootRel) ?? rootRel);
+  return servedBy(info) ? info.pattern : (inFolder(rootRel) ?? rootRel);
 }
 
 const RULE = { param: 'route.rule.param', catchAll: 'route.rule.catchAll', optionalCatchAll: 'route.rule.optional' } as const;
@@ -425,8 +433,8 @@ export function toItems(computers: readonly CompScripts[], exec: number = EXEC_D
         name: friendlyName(row),
         route: routeOf(row.path) ?? '',
         pattern: info?.pattern ?? '',
-        served: !!info && info.kind !== 'unserved',
-        dynamic: !!info && info.kind !== 'static' && info.kind !== 'unserved',
+        served: servedBy(info),
+        dynamic: servedBy(info) && info.kind !== 'static',
         routeTip: info ? routeTip(info, row.path) : fmt('route.tip.none', { file: inFolder(row.path) ?? row.path }),
         description: str(mc.description).slice(0, 160),
         status: statusOf(row, sum, !!c.caps?.executions),
@@ -495,6 +503,8 @@ export interface Header {
   end: number;
   open: boolean;
   tokens: number[];
+  /** Each token line's directive as the kit reads it (`// @token K`, after any block comment before it on its line). */
+  tokenText: string[];
   /** The header lines that are `// @schedule …` (every one, also an empty one the kit ignores). */
   schedules: number[];
   d: { enabled?: boolean; schedule?: string; logLevel?: string; label?: string; description?: string; tokens: number };
@@ -510,6 +520,7 @@ export function header(text: unknown): Header {
   const st: BlockState = { inBlock: false };
   const d: Header['d'] = { tokens: 0 };
   const tok: number[] = [];
+  const tokText: string[] = [];
   const sch: number[] = [];
   const lim = Math.min(lines.length, HEADER_LINES);
   let i = 0;
@@ -520,16 +531,32 @@ export function header(text: unknown): Header {
     if (t.startsWith('// @token ') && firstWord(t, '// @token ')) {
       d.tokens++;
       tok.push(i);
+      tokText.push(t);
     } else if (t.startsWith('// @enabled ')) d.enabled = firstWord(t, '// @enabled ') === 'true';
     else if (t.startsWith('// @schedule ') || t === '// @schedule') { sch.push(i); d.schedule = t.slice(13).trim() || undefined; }
     else if (t.startsWith('// @log-level ')) d.logLevel = firstWord(t, '// @log-level ');
     else if (t.startsWith('// @label ')) d.label = t.slice(10).trim();
     else if (t.startsWith('// @description ')) d.description = t.slice(16).trim();
   }
-  return { end: i, open: st.inBlock, tokens: tok, schedules: sch, d, lines };
+  return { end: i, open: st.inBlock, tokens: tok, tokenText: tokText, schedules: sch, d, lines };
 }
 
 export const REDACTED = '[REDACTED]';
+
+/** What a token line holds before its directive (a block comment's closing mark, `/* … *\/`), or '' when only space does. */
+function tokenPrefix(h: Header, n: number): string {
+  const raw = (h.lines[h.tokens[n] ?? -1] ?? '').trimEnd();
+  const dir = h.tokenText[n] ?? '';
+  const pre = raw.endsWith(dir) ? raw.slice(0, raw.length - dir.length).trimEnd() : raw;
+  return pre.trim() ? pre : '';
+}
+/** The header's lines with token line n's directive taken out: its other syntax stays (the line is dropped only when it held nothing else). */
+function dropToken(lines: string[], h: Header, n: number): void {
+  const at = h.tokens[n] ?? 0;
+  const pre = tokenPrefix(h, n);
+  if (pre) lines[at] = pre;
+  else lines.splice(at, 1);
+}
 
 /** The file with `// @token K` in its header. Existing @token lines are removed and the first one's place takes the new line. */
 export function withKey(text: string, key: string): { text: string; replaced: boolean } | { error: 'bad_key' | 'unplaceable' } {
@@ -540,24 +567,46 @@ export function withKey(text: string, key: string): { text: string; replaced: bo
   const lines = h.lines.slice();
   if (/^#!/.test(lines[0] ?? '')) return { error: 'unplaceable' };
   const replaced = h.tokens.length > 0;
+  // Proof by the same reading: exactly one key, and it is K, with the header's block-comment state unchanged.
+  const proven = (ls: readonly string[]): string | null => {
+    const out = ls.join('\n');
+    const after = header(out);
+    return after.d.tokens === 1 && after.tokens[0] !== undefined && after.tokenText[0] === line && after.open === h.open ? out : null;
+  };
   if (replaced) {
     const first = h.tokens[0] ?? 0;
-    for (let j = h.tokens.length - 1; j >= 1; j--) lines.splice(h.tokens[j] ?? 0, 1);
-    lines[first] = (/^\s*/.exec(lines[first] ?? '')?.[0] ?? '') + line;
+    for (let j = h.tokens.length - 1; j >= 1; j--) dropToken(lines, h, j);
+    // Only the directive is replaced: syntax before it on its line (a block comment's close) stays as written.
+    const pre = tokenPrefix(h, 0);
+    lines[first] = pre ? `${pre} ${line}` : (/^\s*/.exec(lines[first] ?? '')?.[0] ?? '') + line;
   } else {
-    if (h.open || h.end >= HEADER_LINES) return { error: 'unplaceable' };
-    lines.splice(h.end, 0, line);
+    if (h.open) return { error: 'unplaceable' };
+    if (h.end < HEADER_LINES) lines.splice(h.end, 0, line);
+    else {
+      // A header of all 30 lines has no line to add: the directive goes after a header line's block-comment close, where
+      // splitKey leaves that close when it takes a key out (`*/ // @token K`). A line that only ends in `*/` as text (a line
+      // comment's) is no close: each such line, the last first, is tried and the first one the read-back proves is kept.
+      for (let j = HEADER_LINES - 1; j >= 0; j--) {
+        if (!(lines[j] ?? '').trimEnd().endsWith('*/')) continue;
+        const tried = lines.slice();
+        tried[j] = `${(lines[j] ?? '').trimEnd()} ${line}`;
+        const out = proven(tried);
+        if (out !== null) return { text: out, replaced };
+      }
+      return { error: 'unplaceable' };
+    }
   }
-  const out = lines.join('\n');
-  // Proof by the same reading: exactly one key, and it is K.
-  const after = header(out);
-  const at = after.tokens[0];
-  return after.d.tokens === 1 && at !== undefined && (after.lines[at] ?? '').trim() === line ? { text: out, replaced } : { error: 'unplaceable' };
+  const out = proven(lines);
+  return out !== null ? { text: out, replaced } : { error: 'unplaceable' };
 }
 
 /** A schedule the Hub writes: five cron fields, plain characters only (the kit's own check is the authority; this keeps a
- *  line break or a second directive out of the header). */
+ *  line break or a second directive out of the header). One rule for the New script wizard, its prompt and the header. */
 const SCHEDULE = /^[0-9*,/\-]+(?: [0-9*,/\-A-Za-z]+){4}$/;
+/** A schedule as typed, in the form the Hub sends and writes: trimmed, one space between fields. */
+export const normSchedule = (expr: string): string => expr.trim().replace(/\s+/g, ' ');
+/** Whether `expr` (already normalised) is a schedule the Hub writes. */
+export const scheduleOk = (expr: string): boolean => SCHEDULE.test(expr);
 
 /**
  * The file with `// @schedule <expr>` in its header, as withKey places `@token`: every schedule
@@ -591,7 +640,7 @@ export function withSchedule(text: string, expr: string | null): { text: string 
 export function withoutKey(text: string): string {
   const h = header(text);
   const lines = h.lines.slice();
-  for (let i = h.tokens.length - 1; i >= 0; i--) lines.splice(h.tokens[i] ?? 0, 1);
+  for (let i = h.tokens.length - 1; i >= 0; i--) dropToken(lines, h, i);
   return lines.join('\n');
 }
 
@@ -601,7 +650,8 @@ export function withoutKey(text: string): string {
  */
 export function splitKey(text: string): { body: string; key: string | null; keys: string[] } {
   const h = header(text);
-  const keys = h.tokens.map((at) => (h.lines[at] ?? '').trim().slice('// @token '.length).trim().split(/\s+/)[0] ?? '').filter(Boolean);
+  // The key is read from the directive the kit reads, never from the raw line (which may start with other syntax).
+  const keys = h.tokenText.map((t) => firstWord(t, '// @token ')).filter(Boolean);
   return { body: withoutKey(text), key: keys[0] ?? null, keys };
 }
 
@@ -1068,6 +1118,27 @@ export function presetOf(cron: unknown): Preset {
 }
 
 /** The method a sample request suggests ("Get" / "Send"): template first, then the source. */
+/**
+ * The body text a saved test sends: a text body's string as saved, a JSON body's value as JSON (an object, array, number,
+ * string or boolean; `null` too). No body is ''. A text body whose value is not a string, or a JSON value that cannot be
+ * written, is null: the case cannot be run as saved (never sent empty in its place).
+ */
+export function savedBody(b: { type?: unknown; value?: unknown } | undefined): string | null {
+  if (!b) return '';
+  if (b.type === 'text') return typeof b.value === 'string' ? b.value : null;
+  if (b.type !== 'json' || b.value === undefined) return null;
+  try { const j = JSON.stringify(b.value); return typeof j === 'string' ? j : null; } catch { return null; }
+}
+
+/** How a body is sent: a saved test's as saved (`savedBodyKind`), a typed one as JSON when it reads as JSON, else as its
+ *  text, as it is. */
+export type BodyKind = 'json' | 'text';
+export function typedBodyKind(text: string): BodyKind {
+  try { JSON.parse(text); return 'json'; } catch { return 'text'; }
+}
+/** A saved test's body kind: its saved type (only text and JSON exist). */
+export const savedBodyKind = (b: { type?: unknown } | undefined): BodyKind => (b?.type === 'json' ? 'json' : 'text');
+
 export function methodSuggest(source: unknown, tplName?: string): 'GET' | 'POST' {
   const t = template(tplName);
   if (t) return t.method;
@@ -1155,12 +1226,41 @@ export function instanceOf(x: Record<string, unknown>): Instance | null {
 }
 
 /** The aliases answer: the Hoody API envelope {statusCode, message, data: [...]} or a bare list. */
-export function aliasesOf(raw: unknown): Alias[] {
+/** The raw list of an aliases answer, or null when the answer holds no list. */
+function aliasListRaw(raw: unknown): unknown[] | null {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
   // The Hoody API envelope is {statusCode, message, data: {aliases, count}}.
   const d = o && o.data && typeof o.data === 'object' && !Array.isArray(o.data) ? (o.data as Record<string, unknown>) : null;
-  const list = Array.isArray(raw) ? raw : d && Array.isArray(d.aliases) ? d.aliases : o && Array.isArray(o.data) ? o.data : o && Array.isArray(o.aliases) ? o.aliases : o && Array.isArray(o.items) ? o.items : [];
-  return list.filter((a): a is Alias => !!a && typeof a === 'object' && typeof (a as { id?: unknown }).id === 'string');
+  return Array.isArray(raw) ? raw : d && Array.isArray(d.aliases) ? d.aliases : o && Array.isArray(o.data) ? o.data : o && Array.isArray(o.aliases) ? o.aliases : o && Array.isArray(o.items) ? o.items : null;
+}
+
+const isAliasRow = (a: unknown): a is Alias => !!a && typeof a === 'object' && typeof (a as { id?: unknown }).id === 'string' && (a as { id: string }).id !== '';
+
+/** The aliases an answer shows, for display: rows without an id are left out, an answer without a list shows none. */
+export function aliasesOf(raw: unknown): Alias[] {
+  return (aliasListRaw(raw) ?? []).filter(isAliasRow);
+}
+
+/** The aliases read's answer as the page keeps it (data.ts `aliases` select): the API's envelope, tagged with the computer
+ *  the read asked (`computer_id`), which the answer itself cannot show when its list is empty. */
+export const ALIASES_FOR = 'forComputer';
+export function tagAliasesRead(raw: unknown, compId: string): unknown {
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>), [ALIASES_FOR]: compId } : raw;
+}
+
+/**
+ * The aliases an answer shows, as evidence (a removal proof): null unless the answer is a read of exactly this computer
+ * (tagAliasesRead) in the API's answer shape, `{data: {aliases: [...], count}}`, whose count is the list's own length
+ * and whose every row carries its id and names no other computer. A valid empty list is `[]` (nothing there); another
+ * computer's list, another envelope (a bare list, `items`, `data` as a list), a count that disagrees with the rows (or
+ * none: the API always sends it), or a missing, malformed or partly unreadable list proves nothing.
+ */
+export function aliasListOf(raw: unknown, compId: string): Alias[] | null {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  if (!o || typeof compId !== 'string' || !compId || o[ALIASES_FOR] !== compId) return null;
+  // core's one rule for a computer's whole alias list (aliasListWhole): readable rows, the count that agrees, no other
+  // computer's row. The Board and Computers read it too.
+  return aliasListWhole(o, compId) as Alias[] | null;
 }
 
 /** Why Restore is not offered for a deleted script: its owner cannot be read (or no realm is chosen), or another realm manages it. */

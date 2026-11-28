@@ -7,15 +7,15 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import indexHtml from '../../index.html?raw';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '../core/test/monorepo';
+import { siblingPath } from '../core/test/monorepo';
 
 const PWA = join(__dirname, '../../../public/auth/pwa/');
 const tokens = readFileSync(join(__dirname, '../kit/tokens.css'), 'utf8');
 const MANIFEST_URL = '/auth/pwa/manifest.webmanifest';
 const HUB_ROUTE = '/auth/home';
-/** The API server's tree: the /auth/ static server (@fastify/static, whose mime table is @fastify/send's) is installed
- *  there, not in the Hub package. Null outside the monorepo, where the one test that asks it is skipped. */
-const API = monorepoPath(process.env.HUB_API_ROOT, 'hoody-api');
+/** A checkout that holds the API server's code: the /auth/ static server is installed there, not in the Hub package.
+ *  Null when that checkout is absent, where the one test that asks it is skipped. */
+const API = siblingPath(process.env.HUB_API_ROOT, 'api');
 
 interface Icon { src: string; sizes: string; type: string; purpose: string }
 interface Manifest { name: string; short_name: string; start_url: string; scope: string; display: string; background_color: string; theme_color: string; icons: Icon[] }

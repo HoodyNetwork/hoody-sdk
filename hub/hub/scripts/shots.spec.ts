@@ -33,7 +33,14 @@ const named = (page: Page, name: string): Locator =>
         .or(page.getByRole('radio', { name }));
 
 async function act(page: Page, step: ActStep): Promise<void> {
-  if ('click' in step) await named(page, step.click).first().click();
+  if ('click' in step) {
+    // Scrolled into view first, then two frames: the scroll event is dispatched on the next frame, and a popover opened
+    // by the click closes on a scroll of its page (React Aria), so a click that had to scroll would close what it opened.
+    const target = named(page, step.click).first();
+    await target.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await target.click();
+  }
   else if ('hover' in step) await named(page, step.hover).first().hover();
   else if ('fill' in step) await (SELECTOR.test(step.fill) ? page.locator(step.fill) : page.getByLabel(step.fill)).first().fill(step.text);
   else if ('press' in step) await page.keyboard.press(step.press);
@@ -71,6 +78,7 @@ for (const shot of shots) {
         theme: v.theme,
       });
       if (shot.state) q.set('fx', shot.state);
+      if (shot.lang) q.set('lang', shot.lang);
       if (shot.realm) q.set('fxrealm', shot.realm);
       if (shot.computer === false) q.set('fxcomputer', 'none');
       await page.goto(`${BASE}/?${q.toString()}#${pagePath}${shot.path ?? ''}`);

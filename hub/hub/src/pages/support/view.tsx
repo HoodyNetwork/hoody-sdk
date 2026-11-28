@@ -2,7 +2,7 @@
 // a New ticket drawer. The list: one exact API filter per segment (a filter change reads page one again,
 // the cursor is bound to its filter), search over the loaded subjects only, Load more while a cursor comes back and no
 // total (the API sends none). The thread is parts/Thread.tsx, the drawer parts/NewTicket.tsx.
-// Account-wide and member-only: a token session, a realm sign-in or a staff account sees why instead.
+// Account-wide: a token session, a realm sign-in or an account that cannot use support sees why instead.
 import {
   Band,
   Button,

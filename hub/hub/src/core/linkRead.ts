@@ -8,15 +8,19 @@
 //           a query-like fragment, directly or inside a nested address; or a known action on GET.
 //   bare    no frame and no mark, even when it stays a link: every `text` address, a nested address in a value, a program's
 //           API path, embedded credentials.
-//   href    what a link may open: without credentials; a Hub page rebuilt to a fixed shape (page and selection key only).
+//   href    what a link may open: without credentials; a Hub page rebuilt to a fixed shape (page and selection key only). A
+//           Hub page is `/auth/home`, `/auth/home.html` or `/auth/home-legacy.html` on this origin or a realm host of it (one
+//           label more): each opens the Hub with the link's fragment, so each is rebuilt to this origin's `/auth/home`.
 //
 // ACTING_NAMES is kept by hand on purpose and is not the catalogue's refused list: that list mixes danger with "the builder
 // owns this choice" (terminal_id), and the catalogue accepts `panel` and `iframe_url`, which frame any site. A test sorts
 // every catalogue parameter, so a new one cannot arrive unread.
 import { familyDomains } from './hosts';
 
-export const LINK_PROGRAMS: readonly string[] = ['agent', 'terminal', 'display', 'files', 'browser', 'code', 'sqlite', 'notes'];
-export const LINK_KIT_HOSTS: readonly string[] = ['daemon', 'watch', 'pipe', 'cron', 'notifications', 'curl', 'run', 'logs', 'tunnel', 'vm', 'ssh', 'cdp', 'egress'];
+export const LINK_PROGRAMS: readonly string[] = ['terminal', 'display', 'files', 'browser', 'code', 'sqlite', 'notes'];
+/** Kit hosts: a link to one is a plain kit link, never a program. The agent's own page is one (a conversation with it is
+ *  the Hub's own); its host still takes the program acting names and its API path is bare, as a program's. */
+export const LINK_KIT_HOSTS: readonly string[] = ['agent', 'daemon', 'watch', 'pipe', 'cron', 'notifications', 'curl', 'run', 'logs', 'tunnel', 'vm', 'ssh', 'cdp', 'egress'];
 
 /** Acting on any Hoody host, in any family. Written as normalised names (lower case, `-` as `_`, no `[]`); a final `*` is a prefix. */
 export const ACTING_NAMES: readonly string[] = [
@@ -30,6 +34,8 @@ export const PROGRAM_ACTING_NAMES: readonly string[] = [
   'action', 'agent', 'app', 'debug', 'desktop', 'env', 'ephemeral', 'pid', 'redirect', 'reset', 'restart', 'sharing', 'sql', 'steal',
   'user', 'welcome',
 ];
+/** Kit hosts read like a program for the acting names and the API path. */
+const PROGRAM_LIKE_KIT: readonly string[] = ['agent'];
 /** The program-host names too common for every port, still acting on the terminal's own port. */
 const TERMINAL_PORT = '7681';
 const TERMINAL_PORT_NAMES: readonly string[] = ['env', 'redirect', 'reset'];
@@ -40,6 +46,8 @@ const ACTION_PATHS: readonly string[] = ['/api/v1/browser/restart', '/api/v1/bro
  *  `share`, `settings` and anything else are gone. */
 const HUB_KEEP: readonly string[] = ['b', 'computer', 'realm', 'sel'];
 const HUB_PAGE = '/auth/home';
+/** The other addresses the server answers with the Hub, keeping the fragment: its `.html` and retired-Hub redirects. */
+const HUB_ALIASES: readonly string[] = [HUB_PAGE, '/auth/home.html', '/auth/home-legacy.html'];
 
 export type LinkFamily = 'alias' | 'hub' | 'kit' | 'local' | 'outside' | 'port' | 'program' | 'script' | 'shaped';
 
@@ -159,6 +167,21 @@ const originKey = (u: URL) => `${u.protocol}//${u.hostname.toLowerCase().replace
 const sameOrigin = (u: URL, origin: string): boolean => {
   try { return originKey(u) === originKey(new URL(origin)); } catch { return false; }
 };
+/** A realm host of this origin: one more label in front of its host, same scheme and port (the server sends the Hub there back
+ *  to this origin, fragment kept). */
+const realmOf = (u: URL, origin: string): boolean => {
+  try {
+    const o = new URL(origin);
+    const host = u.hostname.toLowerCase().replace(/\.+$/, '');
+    const base = o.hostname.toLowerCase().replace(/\.+$/, '');
+    const label = host.endsWith('.' + base) ? host.slice(0, -base.length - 1) : '';
+    return label !== '' && !label.includes('.') && u.protocol === o.protocol && u.port === o.port;
+  } catch { return false; }
+};
+/** Whether an address opens this Hub: its page or an alias of it (the path read decoded, as the server's router reads it), on
+ *  this origin or one of its realm hosts. */
+const opensHub = (u: URL, origin: string): boolean =>
+  origin !== '' && HUB_ALIASES.includes(decode(u.pathname).replace(/\/$/, '')) && (sameOrigin(u, origin) || realmOf(u, origin));
 
 /** A Hub page's address in its fixed shape: this origin, the page path, and the selection keys in the order they came. */
 function hubHref(u: URL, origin: string): string {
@@ -181,8 +204,8 @@ function read(raw: string, env: LinkEnv, depth: number): LinkRead | null {
   u.username = '';
   u.password = '';
   const host = u.hostname.toLowerCase().replace(/\.+$/, '');
-  const isHub = env.origin !== '' && sameOrigin(u, env.origin) && u.pathname.replace(/\/$/, '') === HUB_PAGE;
-  if (isHub) return { family: 'hub', host, href: hubHref(u, env.origin), acting: null, action: false, nested: false, api: false, credentials, text: false, bare: credentials };
+  // The host is the one the rebuilt address names (a realm host's link opens this origin).
+  if (opensHub(u, env.origin)) return { family: 'hub', host: new URL(env.origin).hostname.toLowerCase().replace(/\.+$/, ''), href: hubHref(u, env.origin), acting: null, action: false, nested: false, api: false, credentials, text: false, bare: credentials };
   const id = hostIdentity(host, env.proxy);
   let acting: string | null = null;
   let action = false;
@@ -191,8 +214,9 @@ function read(raw: string, env: LinkEnv, depth: number): LinkRead | null {
   if (id.family !== 'outside') {
     const path = pathOf(u);
     action = ACTION_PATHS.includes(path);
-    api = id.family === 'program' && /^\/api(?:\/|$)/.test(path);
-    const onProgram = id.name !== undefined && LINK_PROGRAMS.includes(id.name);
+    const programLike = id.name !== undefined && PROGRAM_LIKE_KIT.includes(id.name);
+    api = (id.family === 'program' || (id.family === 'kit' && programLike)) && /^\/api(?:\/|$)/.test(path);
+    const onProgram = id.name !== undefined && (LINK_PROGRAMS.includes(id.name) || programLike);
     const onTerminalPort = id.name === 'http' || id.name === 'https' ? id.n === TERMINAL_PORT : id.family === 'local' && u.port === TERMINAL_PORT;
     for (const [k, v] of allPairs(u)) {
       const name = normalName(k);

@@ -244,6 +244,8 @@ describe('bindingOfRecord: the record\'s computer from the containers read', () 
   it('missing from a whole list: gone; from part of a list, or no list: can\'t tell yet', () => {
     expect(bindingOfRecord(rec, { data: { computers: [], pagination: { totalPages: 1 } } })).toBeNull();
     expect(bindingOfRecord(rec, { data: { computers: [{ ...row, id: 'c9' }], pagination: { totalPages: 2 } } })).toBe('unknown');
+    // A page count that cannot be true beside rows is not the whole list (core wholeFirstPage): can't tell, never "gone".
+    for (const totalPages of [0, -1, 1.5, '1']) expect([totalPages, bindingOfRecord(rec, { data: { computers: [{ ...row, id: 'c9' }], pagination: { totalPages } } })]).toEqual([totalPages, 'unknown']);
     expect(bindingOfRecord(rec, { data: {} })).toBe('unknown');
     expect(bindingOfRecord(rec, undefined)).toBe('unknown');
     expect(bindingOfRecord(rec, { data: { computers: [{ ...row, project_id: undefined }] } })).toBe('unknown');
@@ -313,7 +315,7 @@ describe('a start sends only for its draft\'s current attempt', () => {
     const r = await view.result.current.start(BOUND, 'abcdefghij', 1, 'count signups');
     await discarded;
     await flush();
-    // the first create may have made the session (C9): never an answer, and nothing more goes out for the discarded draft
+    // the first create may have made the session: never an answer, and nothing more goes out for the discarded draft
     expect(r).toMatchObject({ outcome: 'pending', code: 'CREATE_UNKNOWN' });
     expect(posts()).toEqual({ sessions: 1, turns: 0 });
   });

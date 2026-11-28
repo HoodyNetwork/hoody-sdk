@@ -6,27 +6,27 @@
  Board                 │  │ ● SG atlas ·┃ What I am looking at:                                                       │
  Demo                  │                ┃ | 55 events failed in the last hour. 19 kinds of problem.                   │
  Vault                 │  ! Problems jum┃                                                                             │
-                       │                ┃ 1 log entry, newest first:                                                  │
-On atlas ▾             │                ┃ <<<LOG DATA                                                                 │
- Programs              │  What keeps goi┃ | ERROR edge                                                                │
- Schedules             │                ┃ LOG DATA>>>                                                                 │
- Scripts               │                ┃ What happened here?                                                         │
-▌Logs                  │    Time     Res┃ Passwords, keys and tokens are already hidden as [REDACTED].
- Tunnels               │  › 08:59:49 ● O┃
- Notes                 │    08:59:38 ● O┃ ▸ Instructions sent with it
- AI                    │    08:59:27 ● O┃
- VMs                   │    08:59:16 ● O┃ ┌───────────────────────────────────────────────────────────────────────────┐
-                       │    08:59:05 ● O┃ │                                                                           │
-Account                │    08:58:54 ● O┃ │ Model                           Hoody Free                         Change │
- Plans & Billing       │    08:58:43 ● O┃ │ Free.                                                                     │
- Referrals             │    08:58:33 ● O┃ │                                                                           │
- Keys and tokens       │    08:58:22 ● N┃ └───────────────────────────────────────────────────────────────────────────┘
- API                   │    08:58:11 ● O┃
- Notifications      26 │  [Show older]  ┃
- Account               │                ┃ │ ◷ No answer came back. Your AI helper may still have used some of its
-                       │                ┃ │   budget.
- + Rent servers        │                ┃
- Guide                 │                ┃
+                       │  What keeps goi┃ 1 log entry, newest first:                                                  │
+On atlas ▾             │   Failed 40 tim┃ <<<LOG DATA                                                                 │
+ Programs              │   Problem 9 tim┃ | 2026-11-11T08:46:46.800Z ERROR web [files] Files GET 500 1173ms ·         │
+ Schedules             │   Problem 7 tim┃ duration_ms=1173 method=GET path=/download/report.pdf                       │
+ Scripts               │    Time     Res┃ request_id=f3b2d5ecf3b2d5ecf3b2d5ecf3b2d5ec status=500                      │
+▌Logs                  │  › 08:59:49 ● O┃ LOG DATA>>>                                                                 │
+ Tunnels               │    08:59:38 ● O┃ What happened here?                                                         │
+ Notes                 │    08:59:27 ● O┃ Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+ AI                    │    08:59:16 ● O┃
+ VMs                   │    08:59:05 ● O┃ ▸ Instructions sent with it
+                       │    08:58:54 ● O┃
+Account                │    08:58:43 ● O┃ ┌───────────────────────────────────────────────────────────────────────────┐
+ Plans & Billing       │    08:58:33 ● O┃ │                                                                           │
+ Referrals             │    08:58:22 ● N┃ │ Model                           Hoody Free                         Change │
+ Keys and tokens       │    08:58:11 ● O┃ │ Free.                                                                     │
+ API                   │  [Show older]  ┃ │                                                                           │
+ Notifications      26 │                ┃ └───────────────────────────────────────────────────────────────────────────┘
+ Account               │                ┃
+                       │                ┃
+ + Rent servers        │                ┃ │ ◷ No answer came back. Your AI helper may still have used some of its
+ Guide                 │                ┃ │   budget.
  Support               │                ┃
                        │                ┃
                        │                ┃

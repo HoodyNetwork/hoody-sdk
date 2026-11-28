@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                              ┃ New ticket                                          Esc ×
  Home                  │  Support                           ┃ ─────────────────────────────────────────────────────────
- Computers             │  Ask us about anything in Hoody. We┃ You have 4 of 5 tickets open.                           ⓘ
+ Computers             │  Ask us about anything in Hoody. We┃ Open tickets: 4 of 5.                                   ⓘ
  Files                 │                                    ┃ 9 of 10 new tickets today.
- Bots                  │  / Search                   ‹ All ›┃ 59 of 60 new tickets in the last 30 days.
+ Bots                  │  / Search subjects          ‹ All ›┃ 59 of 60 new tickets in the last 30 days.
  Board                 │  7 tickets  ↻ Refresh  View options┃ 199 of 200 messages today.
  Demo                  │                                    ┃ 999 of 1,000 tickets kept. Old closed tickets are
  Vault                 │    Subject                         ┃ removed over time.

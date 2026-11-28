@@ -10,7 +10,7 @@
 // Levels are the API's `read < edit < delete` (the API's own order); the owner is above all
 // three. What each level allows is one literal table (LEVEL_LINES): the level help, the "what each level can do"
 // list and lost() all read it, so they never disagree.
-import { heldRanges, ipsGroups, modeOf, MY_IP_GROUP, plainOpen, readsAs, shownRange, summaryOf, V4, type AccessRules, type SumLine } from './access.logic';
+import { heldRanges, ifMatchVerdict, ipsGroups, modeOf, MY_IP_GROUP, plainOpen, readsAs, shownRange, summaryOf, V4, type AccessRules, type SumLine } from './access.logic';
 import type { Computer } from '../types';
 
 export type Level = 'read' | 'edit' | 'delete';
@@ -98,7 +98,7 @@ export function peopleOf(r: Roster): Member[] {
 }
 
 /** The list was read whole (its total known and every row in it, none of an unknown level): counts are exact. An
- *  answer without a total proves nothing about the rows it did not send (C9). */
+ *  answer without a total proves nothing about the rows it did not send. */
 export function rosterWhole(r: Roster): boolean {
   return r.unknown === 0 && r.total !== null && r.total <= r.members.length;
 }
@@ -294,11 +294,9 @@ export interface ProjectRulesIdentity {
   from: number;
 }
 
-/** What a fresh read of the project's rules proves about a held write (If-Match makes it apply at most once, and only
- *  over version `from`; a removed document reads as the open one at the next version, the API's version floor):
- *  - still `from`, older, or no fresh document of this project: nothing yet (undefined), it may still be on its way;
- *  - a newer version that reads as asked: 'applied';
- *  - a newer version that reads otherwise: changed elsewhere, so it can never apply now ('not_applied'). */
+/** What a fresh read of the project's rules proves about a held write: ifMatchVerdict over the project's document (a
+ *  removed document reads as the open one at the next version, the API's version floor). No fresh document of this
+ *  project proves nothing (undefined). */
 export function projectWriteVerdict(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | 'not_applied' | undefined {
   const i = (identity ?? {}) as Partial<ProjectRulesIdentity>;
   if (typeof i.project !== 'string' || typeof i.from !== 'number' || (i.want !== 'none' && i.want !== 'myIp' && i.want !== 'ips' && i.want !== 'private')) return undefined;
@@ -307,8 +305,9 @@ export function projectWriteVerdict(identity: unknown, answers: readonly (readon
     const one = (a as Record<string, AccessRules | undefined> | null)?.[i.project];
     if (one) r = one;
   }
-  if (!r || r.version <= i.from) return undefined;
-  return projectReadsAs(r, { kind: i.want, ...(i.ip !== undefined ? { ip: i.ip } : {}), ips: heldRanges(i.ips) }) ? 'applied' : 'not_applied';
+  if (!r) return undefined;
+  const rules = r, want = i.want;
+  return ifMatchVerdict(i.from, rules.version, () => projectReadsAs(rules, { kind: want, ...(i.ip !== undefined ? { ip: i.ip } : {}), ips: heldRanges(i.ips) }));
 }
 
 /** One line of the confirm (a strings key and its values); `effect`: a key whose text fills its {{effect}}. */

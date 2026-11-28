@@ -5,9 +5,9 @@
  ──────────────────────────────────────────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Two-step sign-in                                                          │
- │                                                                           │
+ │                                                                           │▄
  │ Two-step sign-in                · Off                            Turn on  │█
- │ Add a code from an                                                        │▀
+ │ Add a code from an                                                        │
  │ authenticator app to every                                                │
  │ sign-in, so a password alone                                              │
  │ is not enough.                                                            │

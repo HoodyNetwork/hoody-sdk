@@ -8,39 +8,36 @@
 //     generated ones (the Hub may refuse more only as 'connected': another disk, which the API cannot see);
 //   - the API's mount path check and mountPathOk answer the same over the API's vectors and generated ones;
 //   - the mirrored constants (length, refused roots and prefixes, the character and mount expressions) are the API's.
-// Where: the API's src in the monorepo this Hub sits in, or HUB_SHARE_API_SRC (a src directory) for another checkout. An
+// Where: a copy of the API's src found next to this Hub, or HUB_SHARE_API_SRC (a src directory). An
 // explicit HUB_SHARE_API_SRC must hold all three files (a wrong checkout fails). Two default cases skip, each by name: a
-// Hub-only copy (no monorepo around this Hub, as in the published package), and an older API (before mount_path,
-// container wording), recognised by content: a src without the mount path file whose other two files are byte for
-// byte the pinned ones below. Any other default source (partial, edited, refreshed) must hold all three files, or the
-// test fails. Drop the old-API skip and the pins once the API source holds the mount path file
-// in its own src.
+// Hub-only copy (no API source beside this Hub, as in the published package), and a src without the mount path file
+// whose other two files are byte for byte the pinned ones below. Any other default source (partial, edited,
+// refreshed) must hold all three files, or the test fails.
 // A refusal is only the API's own validation error (the stubbed createValidationError); any other exception fails.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { SHARE_PATH_RULES, sharePathProblem } from './pathProblem';
 import { SHARE_SENTENCES } from './state';
 import { MOUNT_PATH_RE, mountPathOk } from './wire';
 
 const EXPLICIT = process.env.HUB_SHARE_API_SRC;
-const SRC_AT = monorepoPath(EXPLICIT, 'hoody-api', 'src');
-const SRC = SRC_AT ?? '';
-const FILES = ['share-status-messages.ts', 'storage-validation.ts', 'share-mount-path.ts'] as const;
-const pathOf = (f: string) => join(SRC, 'utils', f);
-/** sha256 of the API's two files from before mount_path was stored. */
+const SRC_AT = siblingPath(EXPLICIT, 'api-src');
+/** The three API files by their names in the monorepo layout: the status table, the path check, the mount path check. */
+const FILES = ['share-status', 'share-path', 'share-mount-path'] as const;
+const pathOf = (f: string) => (SRC_AT === null ? '' : siblingPath(EXPLICIT, 'api-src', f) ?? '');
+/** sha256 of the previous version of the API's two files. */
 const OLD_STAGE_SHA256: Readonly<Record<string, string>> = {
-  'share-status-messages.ts': '6187d7b287e26166edf8578e76d8c809a98578dc518d1d897355f71831243273',
-  'storage-validation.ts': '1cbb2ce668fa547f75c092c083ce1f21210a640d381e5abf5566a3a50bf02630',
+  'share-status': '6187d7b287e26166edf8578e76d8c809a98578dc518d1d897355f71831243273',
+  'share-path': '1cbb2ce668fa547f75c092c083ce1f21210a640d381e5abf5566a3a50bf02630',
 };
 const sha256Of = (f: string): string | null =>
   (existsSync(pathOf(f)) ? createHash('sha256').update(readFileSync(pathOf(f))).digest('hex') : null);
-const OLD_STAGE_API = EXPLICIT === undefined && !existsSync(pathOf('share-mount-path.ts'))
+const OLD_STAGE_API = EXPLICIT === undefined && !existsSync(pathOf('share-mount-path'))
   && Object.entries(OLD_STAGE_SHA256).every(([f, h]) => sha256Of(f) === h);
-/** A Hub-only copy: no monorepo around this Hub, so no API source to read (inside the monorepo a missing or incomplete src fails). */
+/** A Hub-only copy: no API source beside this Hub, so none to read (where the source is present, a missing or incomplete src fails). */
 const HUB_ONLY_COPY = SRC_AT === null;
 const SKIP = OLD_STAGE_API || HUB_ONLY_COPY;
 
@@ -62,7 +59,7 @@ function load(f: (typeof FILES)[number]): Record<string, unknown> {
 
 /** The initializer of a top-level `const name = ...` in an API file (for the values the module does not export). */
 function initOf(f: string, name: string): { node: ts.Expression; sf: ts.SourceFile } {
-  const sf = ts.createSourceFile(f, readFileSync(pathOf(f), 'utf8'), ts.ScriptTarget.Latest, true);
+  const sf = ts.createSourceFile(pathOf(f), readFileSync(pathOf(f), 'utf8'), ts.ScriptTarget.Latest, true);
   let out: ts.Expression | undefined;
   const visit = (n: ts.Node): void => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name && n.initializer) out = n.initializer;
@@ -111,13 +108,13 @@ describe('the API source to check against', () => {
 
 describe.skipIf(SKIP)('share rules match the API code (skipped only in a Hub-only copy or on an API from before mount_path)', () => {
   it('the status sentences: the same keys, in order, each sentence byte for byte', () => {
-    const api = load('share-status-messages.ts').SHARE_STATUS as Record<string, string>;
+    const api = load('share-status').SHARE_STATUS as Record<string, string>;
     expect(Object.keys(api).length).toBeGreaterThan(0);
     expect(Object.keys(SHARE_SENTENCES)).toEqual(Object.keys(api));
     for (const [k, v] of Object.entries(api)) expect(SHARE_SENTENCES[k as keyof typeof SHARE_SENTENCES], k).toBe(v);
   });
   it('the path check: the API accepts exactly the paths the Hub passes', () => {
-    const validate = load('storage-validation.ts').validateStoragePath as (p: string) => string;
+    const validate = load('share-path').validateStoragePath as (p: string) => string;
     for (const p of PATHS) {
       let apiOk = true;
       try { validate(p); } catch (e) { if (!(e instanceof ApiRefusal)) throw e; apiOk = false; }
@@ -126,20 +123,20 @@ describe.skipIf(SKIP)('share rules match the API code (skipped only in a Hub-onl
     }
   });
   it('the Hub refuses more than the API only as connected storage', () => {
-    const validate = load('storage-validation.ts').validateStoragePath as (p: string) => string;
+    const validate = load('share-path').validateStoragePath as (p: string) => string;
     expect(() => validate('/hoody/mounts/permanent/drive/docs')).not.toThrow();
     expect(() => validate('/proc')).toThrow(ApiRefusal);
     expect(sharePathProblem('/hoody/mounts/permanent/drive/docs')).toBe('connected');
   });
   it('the path constants: length, refused roots and prefixes, the character expression', () => {
-    expect(load('storage-validation.ts').MAX_PATH_LENGTH).toBe(SHARE_PATH_RULES.maxLength);
-    expect(stringsOf('storage-validation.ts', 'BLOCKED_EXACT_PATHS')).toEqual([...SHARE_PATH_RULES.roots].sort());
-    expect(stringsOf('storage-validation.ts', 'BLOCKED_PATH_PREFIXES')).toEqual([...SHARE_PATH_RULES.received, ...SHARE_PATH_RULES.system].sort());
-    expect(canon(literalOf('storage-validation.ts', 'VALID_PATH_CHARS_REGEX'))).toBe(canon(String(SHARE_PATH_RULES.validChars)));
+    expect(load('share-path').MAX_PATH_LENGTH).toBe(SHARE_PATH_RULES.maxLength);
+    expect(stringsOf('share-path', 'BLOCKED_EXACT_PATHS')).toEqual([...SHARE_PATH_RULES.roots].sort());
+    expect(stringsOf('share-path', 'BLOCKED_PATH_PREFIXES')).toEqual([...SHARE_PATH_RULES.received, ...SHARE_PATH_RULES.system].sort());
+    expect(canon(literalOf('share-path', 'VALID_PATH_CHARS_REGEX'))).toBe(canon(String(SHARE_PATH_RULES.validChars)));
   });
   it('the mount path check: isShareMountPath and mountPathOk answer the same, and the expression is the API\'s', () => {
-    const api = load('share-mount-path.ts').isShareMountPath as (p: string) => boolean;
+    const api = load('share-mount-path').isShareMountPath as (p: string) => boolean;
     for (const p of MOUNTS) expect(mountPathOk(p), p).toBe(api(p));
-    expect(literalOf('share-mount-path.ts', 'SHARE_MOUNT_PATH_RE')).toBe(String(MOUNT_PATH_RE));
+    expect(literalOf('share-mount-path', 'SHARE_MOUNT_PATH_RE')).toBe(String(MOUNT_PATH_RE));
   });
 });

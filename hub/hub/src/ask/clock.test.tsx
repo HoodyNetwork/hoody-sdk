@@ -31,7 +31,7 @@ function Line({ snap }: { snap: Snapshot }) {
   return <StatusLine snap={snap} t={t} />;
 }
 const eng = { retryMsg: () => undefined, decide: () => undefined, answer: () => undefined, checkDecision: () => undefined } as unknown as AskEngine;
-const column = (snap: Snapshot) => <Column eng={eng} snap={snap} agentUrl="" typing={false} empty={null} />;
+const column = (snap: Snapshot) => <Column eng={eng} snap={snap} typing={false} empty={null} />;
 const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 beforeEach(() => {
@@ -44,6 +44,12 @@ afterEach(() => {
 });
 
 describe('the status line clock', () => {
+  it('past an hour it reads as the column\'s step and turn times do: hours and minutes', async () => {
+    vi.setSystemTime(T0 + 65 * 60_000);
+    render(<Line snap={snapOf(running(T0), 'working')} />);
+    expect(duration(65 * 60_000)).toBe('1 h 5 m');
+    screen.getByText('Working · 1 h 5 m');
+  });
   it('Working · time moves every second while the agent works', async () => {
     render(<Line snap={snapOf(running(T0), 'working')} />);
     screen.getByText(`Working · ${duration(0)}`);

@@ -1,0 +1,8 @@
+{
+  "ipf.add": "Ajouter mon IP",
+  "ipf.failed": "Impossible de lire votre adresse. Saisissez-la manuellement.",
+  "ipf.private": "Votre adresse semble privée et ne peut pas être utilisée ici. Saisissez celle que voient vos serveurs.",
+  "ipf.added": "Ajouté",
+  "ipf.have": "Déjà dans la liste :",
+  "ipf.v6": "Cette liste accepte uniquement les adresses IPv4 et votre adresse est en IPv6 :"
+}

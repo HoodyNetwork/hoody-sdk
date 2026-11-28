@@ -3,11 +3,11 @@
 // saved, then confirm a code. The secrets live only in this drawer's state and leave with it. A step whose outcome is
 // unknown locks the drawer (Check again reads the status back): nothing is sent again from a locked drawer, and a fresh
 // status read is what frees it. An account that has no password cannot answer step 1: the drawer then says so, offers
-// the mail that sets one, and keeps the field and Next off.
+// the mail that sets one, in place of step 1.
 import { hostEnv, type HeldSecret } from '@core';
 import { Button, Drawer, OtpField, OutcomeBanner, ReasonButton, SecretInput, Track, TrackStep, useStrings, useWipeOn } from '@kit';
-import { useEffect, useRef, useState } from 'react';
-import { pressContext, provenBy, readOk, useArmedHolds, useProfile, useSetupParts, useStartSetup, useTwoFactor, useVerifySetup } from '../data';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { type Change, pressContext, provenBy, readOk, useArmedHolds, useProfile, useSetupParts, useStartSetup, useTwoFactor, useVerifySetup } from '../data';
 import { cleanCode, errorWords, plainBadRequest, possiblePassword, refusal, isAppCode, setupGate } from '../logic';
 import strings from '../strings.en.json';
 import { DismissNote } from './DismissNote';
@@ -32,7 +32,8 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
   const start = useStartSetup();
   const verify = useVerifySetup();
   const twofa = useTwoFactor();
-  const startHeld = useOpLock('setup') === 'pending';
+  // Core's own hold counts too: after a reload or in another tab the page lock is empty while core still holds step 1.
+  const startHeld = useOpLock('setup') === 'pending' || start.pending;
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   // Only the HeldSecret is kept in state; the text is read at render and is gone the moment it is dropped.
@@ -59,13 +60,22 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
   const [nothing, setNothing] = useState(false);
   // The verify holds the warning was shown over: a press frees those, not what core holds by then.
   const armedVerify = useArmedHolds(unsure, verify.heldNow);
+  // The same for step 1's own hold (core's locked set-up start).
+  const armedStart = useArmedHolds(unsure, start.heldNow, undefined, () => locks.version('setup'));
+  // The two arming snapshots as one attempt: the same object while neither is taken again.
+  const verifyToken = armedVerify.token(), startToken = armedStart.token();
+  const startV = armedStart.version();
+  const shownPair = useMemo(() => (verifyToken && startToken ? { verify: verifyToken, start: startToken, v: startV } : null), [verifyToken, startToken, startV]);
   const [checking, setChecking] = useState(false);
   const locked = startHeld || verifyHeld;
   // No password is set on the account: the profile says so, or (an API that does not report it) the server refused
   // step 1 for that reason. Step 1 then has nothing to ask for.
   const profile = useProfile();
-  const [refusedNone, setRefusedNone] = useState(false);
-  const noPassword = !locked && !held && (profile.data?.hasPassword === false || refusedNone);
+  const [passwordRefusal, setPasswordRefusal] = useState<Change>();
+  const noPassword = !locked && !held && (profile.data?.hasPassword === false || !!passwordRefusal);
+  useEffect(() => {
+    if (noPassword) setPassword('');
+  }, [noPassword]);
 
   // The context ended (account or realm switch, sign-out, page hide): everything typed or shown goes with the drawer.
   const wipeAll = () => close();
@@ -81,7 +91,7 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
     setFieldError(null);
     setVerifyHeld(false);
     setUnsure(false);
-    setRefusedNone(false);
+    setPasswordRefusal(undefined);
     onClose();
   };
 
@@ -114,7 +124,7 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
     else if (!stillOut(res) && (res.outcome === 'failed' || res.outcome === 'not_sent')) {
       // The server says the account has no password: the drawer turns into the way to set the first one.
       if (res.code === 'PASSWORD_NOT_SET') {
-        setRefusedNone(true);
+        setPasswordRefusal({ outcome: res.outcome, ...refusal(res) });
         return;
       }
       if (plainBadRequest(res)) {
@@ -184,6 +194,7 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
     if (!provenBy(own.every(Boolean), r)) {
       // An inconclusive Check again is the person's refresh: the warning is shown over the rows on screen now, and an earlier "not dismissed" note is stale.
       armedVerify.retake();
+      armedStart.retake();
       setNothing(false);
       setUnsure(true);
       return;
@@ -207,15 +218,16 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
         if (!o) close();
       }}
       title={t('2fa.setupTitle')}
-      subtitle={t(secrets ? '2fa.step2of2' : '2fa.step1of2')}
+      subtitle={noPassword ? undefined : t(secrets ? '2fa.step2of2' : '2fa.step1of2')}
       size="md"
-      dirty={!locked && Boolean(held || password || code)}
+      dirty={!locked && !noPassword && Boolean(held || password || code)}
       busy={start.running || verify.running}
       // Locked: Close and Check again only (the drawer's own Cancel and primary are gone with the form's send).
       footer={locked ? <LockedFooter onClose={close} onCheck={() => void check()} checking={checking} /> : undefined}
-      reason={locked ? undefined : secrets ? (gate ? t(`2fa.reason.${gate}`) : undefined) : noPassword ? t('e.noPasswordTitle') : t('2fa.nextSay')}
+      cancel={noPassword ? t('sheet.close') : undefined}
+      reason={locked || noPassword ? undefined : secrets ? (gate ? t(`2fa.reason.${gate}`) : undefined) : t('2fa.nextSay')}
       primary={
-        locked ? undefined : secrets ? (
+        locked || noPassword ? undefined : secrets ? (
           gate ? (
             <ReasonButton variant="primary" reason={t(`2fa.reason.${gate}`)}>{t('2fa.confirm')}</ReasonButton>
           ) : (
@@ -223,8 +235,6 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
               {t('2fa.confirm')}
             </Button>
           )
-        ) : noPassword ? (
-          <ReasonButton variant="primary" reason={t('e.noPasswordTitle')}>{t('2fa.next')}</ReasonButton>
         ) : (
           <Button variant="primary" type="submit" form={FORM} busy={start.running}>
             {t('2fa.next')}
@@ -239,18 +249,21 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
             known={unsure ? t('check.unknown') : undefined}
             checkLine={unsure ? t(startHeld && !verifyHeld ? 'check.checkLineNoProof' : 'check.checkLine') : undefined}
             stopLine={unsure ? t('check.stopLine') : undefined}
-            actions={
-              unsure ? (
-                <Button
-                  size="sm"
-                  onPress={() => {
+            // The warned Stop tracking (the kit asks first) over the two arming snapshots it was opened for.
+            attempt={shownPair}
+            onDismiss={
+              unsure && shownPair
+                ? () => {
                     // The verify holds shown when the warning armed (an earlier mount's too): frees exactly those; one already freed or replaced answers false and the band stays.
-                    // The start step acts on the live scope and the live holds, so it runs only while the press still
-                    // holds: the same context and no newer set-up send since (the lock version pressed over). After the
-                    // answers nothing on the page moves outside that press either.
-                    const at = pressContext(), v = locks.version('setup');
+                    // Then step 1's holds shown with the warning, each by its token, and only while the confirm still
+                    // holds: the same context and no newer set-up send since (the lock version confirmed over). After the
+                    // answers nothing on the page moves outside that confirm either.
+                    // Both snapshots and the lock version are the ones the question was opened over (this render's): a
+                    // Check again that re-arms meanwhile never moves what this confirm frees.
+                    const at = pressContext(), v = shownPair.v;
+                    const verifyRows = shownPair.verify, startRows = shownPair.start;
                     const still = (): boolean => at.still() && locks.version('setup') === v;
-                    void verify.dismissRows(armedVerify.shown()).then((freed) => (freed && still() ? start.dismissShown() : false)).then((freed) => {
+                    void verify.dismissRows(verifyRows).then((freed) => (freed && still() ? start.dismissRows(startRows) : false)).then((freed) => {
                       if (!still()) return;
                       if (!freed) {
                         setNothing(true);
@@ -261,23 +274,21 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
                       setUnsure(false);
                       setNothing(false);
                     });
-                  }}
-                >
-                  {t('check.startOver')}
-                </Button>
-              ) : undefined
+                  }
+                : undefined
             }
           />
         </BannerSlot>
       )}
       <DismissNote show={nothing} />
-      {noPassword && <NoPasswordBanner asks="setup" />}
-      {error && (
+      {!noPassword && error && (
         <BannerSlot>
           <OutcomeBanner kind="failed" title={t('sheet.failedTitle')} body={error} />
         </BannerSlot>
       )}
-      {secrets ? (
+      {noPassword ? (
+        <NoPasswordBanner asks="setup" error={passwordRefusal} />
+      ) : secrets ? (
         // The form holds the three steps in the order they are done. While Turn on is off the form has no submit
         // button, and a browser then submits a one-field form on Enter: the kit code field wipes itself on every submit,
         // so Enter is swallowed until the gate opens (a typed code is never lost to a press that could not send it).
@@ -330,7 +341,7 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
             // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus
             reveal={false}
-            isDisabled={locked || noPassword}
+            isDisabled={locked}
             value={password}
             onChange={setPassword}
             errorMessage={fieldError ?? undefined}

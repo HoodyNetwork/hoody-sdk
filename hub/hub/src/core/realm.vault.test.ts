@@ -11,8 +11,8 @@ import { boot, calls, onFetch, R1, R2 } from './test/env';
 const VAULT = '/api/v1/vault/keys/hoody.realm-aliases';
 
 describe('vault routes: declarations', () => {
-  it('both are secret base routes taking realm_id; the PUT takes value and metadata; fixed codes only', () => {
-    expect(vaultKeyRoute).toMatchObject({ method: 'GET', scope: 'base', secret: true, query: ['realm_id'], codes: ['INSUFFICIENT_PERMISSIONS'] });
+  it('both are secret base routes taking realm_id (the read also if_missing); the PUT takes value and metadata; fixed codes only', () => {
+    expect(vaultKeyRoute).toMatchObject({ method: 'GET', scope: 'base', secret: true, query: ['realm_id', 'if_missing'], codes: ['INSUFFICIENT_PERMISSIONS'] });
     expect(vaultKeyPutRoute).toMatchObject({ method: 'PUT', scope: 'base', secret: true, query: ['realm_id'], body: ['value', 'metadata'], etagMatch: true, codes: ['VAULT_LIMIT_EXCEEDED', 'INSUFFICIENT_PERMISSIONS', 'PRECONDITION_FAILED'] });
   });
 });
@@ -25,9 +25,17 @@ describe('vault routes: the aliases still work through them', () => {
       : { status: 200, body: { data: { key: 'hoody.realm-aliases', value: c.body.value } } }));
     // Not {} : a scrub that nulled the value before it was read would wipe R2's alias here.
     expect(await setAlias(R1, 'One')).toEqual({ [R2]: 'Two', [R1]: 'One' });
-    expect(calls.map((c) => [c.method, c.url.replace(/^https:\/\/[^/]+/, '')])).toEqual([['GET', VAULT], ['PUT', VAULT]]);
+    expect(calls.map((c) => [c.method, c.url.replace(/^https:\/\/[^/]+/, '')])).toEqual([['GET', VAULT + '?if_missing=empty'], ['PUT', VAULT]]);
     expect(Object.keys(calls[1]!.body)).toEqual(['value']);
     expect(calls.some((c) => c.url.includes('realm_id'))).toBe(false);
+  });
+  it('no map yet (the empty answer) is empty, and its value is nulled like any other', async () => {
+    boot({ realm: R1 });
+    onFetch((c) => (c.method === 'GET'
+      ? { status: 200, body: { data: { key: 'hoody.realm-aliases', realm_id: '', value: null, metadata: null, size_bytes: 0, created_at: null, updated_at: null } } }
+      : { status: 201, body: {} }));
+    expect(await setAlias(R1, 'One')).toEqual({ [R1]: 'One' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PUT']);
   });
   it('no map yet (404) is still empty: the secret rejection keeps its status', async () => {
     boot({ realm: R1 });

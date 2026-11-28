@@ -56,7 +56,9 @@ export const entryLabel = (path: string): string => displayName(path).replace(HI
 // ── Look inside: GET ?preview ─────────────────────────────────────────────────────────────────────────────────
 /** link: a symbolic or hard link; special: neither a file, a folder nor a link (a pipe, a device). Neither is extracted. */
 export interface ArchiveEntry { readonly path: string; readonly dir: boolean; readonly link: boolean; readonly special: boolean; readonly size: number; readonly modified: number | null }
-export interface ArchiveList { readonly format: string; readonly totalFiles: number; readonly totalSize: number; readonly entries: readonly ArchiveEntry[] }
+/** unlisted: how many entries the archive holds that the program left out of `entries` (names it could not read).
+ *  The archive's own top folder (empty path) is listed by the program and hidden here on purpose: never unlisted. */
+export interface ArchiveList { readonly format: string; readonly totalFiles: number; readonly totalSize: number; readonly entries: readonly ArchiveEntry[]; readonly unlisted: number }
 const FORMATS = new Set(['zip', 'tar', 'tar.gz', 'tar.bz2', 'tar.xz']);
 /** The program's listing. total_files counts every entry the archive holds (folders and links too); the program
  *  leaves some out of `entries` (names it cannot read), never adds any. Its entry_type says what an entry is (a zip's
@@ -80,7 +82,16 @@ export function parseArchiveList(raw: unknown): ArchiveList | null {
     const special = !e.is_dir && !link && e.entry_type !== 'file';
     entries.push({ path: e.path, dir: e.is_dir, link, special, size: e.size, modified: modified === null ? null : modified * 1000 });
   }
-  return { format: b.format, totalFiles: b.total_files, totalSize: b.total_size, entries };
+  return { format: b.format, totalFiles: b.total_files, totalSize: b.total_size, entries, unlisted: b.total_files - b.entries.length };
+}
+
+/** Paths the listing names more than once. A file inside is opened by its path alone (?preview=<path>), so an
+ *  occurrence of such a path cannot be told apart from the others: none of them is offered Open. */
+export function pathsTwice(entries: readonly ArchiveEntry[]): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const e of entries) (seen.has(e.path) ? twice : seen).add(e.path);
+  return twice;
 }
 
 // ── Extract: the send's answer ─────────────────────────────────────────────────────────────────────────────

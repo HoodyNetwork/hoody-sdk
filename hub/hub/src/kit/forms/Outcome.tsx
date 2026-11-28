@@ -1,4 +1,4 @@
-// The Outcome line (C9): an action's result shown where the action was, at
+// The Outcome line: an action's result shown where the action was, at
 // the height of a button. `pending` ("May have gone through") offers only Check again, which reads
 // the current state back and never resends. OutcomeSlot swaps an action for its outcome; the
 // FormFooter uses the same line on the left of its buttons.
@@ -34,6 +34,9 @@ export interface OutcomeLineProps {
    *  when it must (OutcomeBanner `dismissWarned`): the kit adds no second warning. Absent = no button, e.g. while a
    *  request of the change may still be out. */
   onStop?: () => void;
+  /** `pending` only: the page's own recovery actions (a warned Stop tracking), drawn on the outcome after Check again
+   *  and Stop tracking, in the same row, so they read as one set of choices. */
+  actions?: ReactNode;
   /** Short title override ("May not have saved"). */
   title?: string;
   /** One sentence on what to check, shown after the title. Defaults per kind. */
@@ -48,14 +51,14 @@ export interface OutcomeLineProps {
    *  It only raises: pending and failed are alerts already and stay so. */
   alert?: boolean;
   /** The rejection (core): the detail defaults to its mapped sentence (before the outcome's message; on pending the
-   *  C9 guidance), and a Details button shows its facts with "Copy details for support". Not on `done`. */
+   *  unknown-outcome guidance), and a Details button shows its facts with "Copy details for support". Not on `done`. */
   error?: unknown;
   errorWords?: ErrorWordsOptions;
   className?: string;
 }
 
 /** The kit Outcome line. Nothing renders for no outcome. */
-export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop, title, detail, doneText, variant = 'line', wrap, alert, error, errorWords, className }: OutcomeLineProps) {
+export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop, actions, title, detail, doneText, variant = 'line', wrap, alert, error, errorWords, className }: OutcomeLineProps) {
   const t = useStrings(strings);
   const ts = useStrings(stateStrings);
   const o = useOutcome(outcome);
@@ -64,7 +67,7 @@ export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop
   if (!o || !shown) return null;
   const k = shown;
   // Facts saying pending under another kind: the page's title, sentence and message were written for that kind,
-  // so the line shows the C9 pending words instead (C9: never "didn't go through" over what may have).
+  // so the line shows the pending words instead (never "didn't go through" over what may have).
   const promoted = k !== o.kind;
   const short = variant === 'line';
   const titles: Record<OutcomeKind, string> = {
@@ -75,10 +78,10 @@ export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop
     stale: short ? t('outcome.staleShort') : t('outcome.stale'),
   };
   // An error's mapped sentence comes before a page's message text (which may be the API's own words: those
-  // belong in Details). Under pending facts it is the C9 guidance; a page's own words for it go in `detail`.
+  // belong in Details). Under pending facts it is the unknown-outcome guidance; a page's own words for it go in `detail`.
   const mapped = info ? errorSentenceNode(info, errorWords) : undefined;
   const body = promoted ? mapped : (detail ?? mapped ?? o.message ?? (k === 'pending' && !short ? t('outcome.pendingBody') : undefined));
-  // C9: never offer to send again what may have gone through.
+  // Never offer to send again what may have gone through.
   const retryable = k === 'failed' || k === 'not_sent' || k === 'stale';
   return (
     <div
@@ -104,6 +107,7 @@ export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop
           {ts('err.stopTracking')}
         </TextButton>
       )}
+      {k === 'pending' && actions && <span className={cx(s.action, s.extra)}>{actions}</span>}
       {retryable && onRetry && (
         <Button size="sm" onPress={onRetry} className={s.action}>
           {t('outcome.retry')}

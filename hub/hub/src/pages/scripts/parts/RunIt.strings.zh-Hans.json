@@ -1,0 +1,20 @@
+{
+  "run.title": "从终端运行",
+  "run.lede": "使用 Hoody CLI 或 curl 调用此脚本。",
+  "run.code": "调用此脚本的命令",
+  "run.key": "此脚本需要密钥。运行命令前，将 <your key> 替换为你的密钥。Hub 不会显示你的密钥。",
+  "run.note.folder": "Hoody CLI 只能访问文件夹 1 中的脚本，因此此脚本提供的是 curl 命令。",
+  "run.note.typed": "此脚本有自己的选项。运行 hoody exec --help 查看对应的 CLI 命令。",
+  "run.note.typedKeyed": "Hoody CLI 目前无法向有自定义选项的脚本传递密钥。使用 curl 命令。",
+  "run.note.unknownKeyed": "Hub 无法判断 Hoody CLI 能否传递此脚本的密钥。使用 curl 命令。",
+  "run.note.noName": "Hoody CLI 没有与此地址对应的命令。使用 curl 命令。",
+  "run.note.clash": "另一个脚本的地址会生成相同的 Hoody CLI 命令，因此可能调用到那个脚本。使用 curl 命令。",
+  "run.cliCheck": "Hoody CLI 可访问的一些脚本对 Hub 不可见。使用此命令前，先通过 hoody exec --help 确认命令名称对应的是此脚本。",
+  "run.fill": "此地址有待填写的部分。运行命令前，将每个 <name> 替换为相应的值。",
+  "run.test": "在终端中测试",
+  "run.testOpens": "将在 {{computer}} 上打开一个新终端。复制上方的命令，粘贴到终端，再按 Enter。",
+  "run.off": "{{computer}} 未运行。",
+  "run.noTerminal": "此处暂无 {{computer}} 的终端地址。",
+  "run.note.unroutable": "此脚本的文件名含有地址不支持的字符，因此无法通过地址调用该脚本。",
+  "run.note.unserved": "此文件没有自己的地址，因此无法通过地址调用它。"
+}

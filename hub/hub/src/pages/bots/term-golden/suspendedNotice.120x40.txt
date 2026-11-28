@@ -3,7 +3,7 @@
  Computers             │  Every Bot on your running computers, and the page of each one.
  Files                 │
 ▌Bots                  │  Bots              Working now    ! Need you    In chat apps
- Board                 │  23                1              4             3
+ Board                 │  25                1              4             3
  Demo                  │  on 2 computers    Show           Show          Show
  Vault                 │
                        │  / Search                   Filters                          23 Bots  ↻ Refresh  View options█
@@ -28,7 +28,7 @@ Account                │       · cinder · Personal · Model Hoody Free    
  + Rent servers        │       · atlas · Acme client · Model Hoody Free                                              ░█
  Guide                 │      Only here in the Hub                                                                   ░█
  Support               │    S Scout                                                                 ● Idle          ⋯░█
-                       │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░▀
+                       │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░
                        │       · Model gpt-5                                                                         ░
                        │      Telegram  Public link                                                                  ░
                        │    N Notes                                                                 ● Idle          ⋯░

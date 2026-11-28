@@ -14,7 +14,7 @@ import strings from './strings.en.json';
 
 const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
 const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar');
-const OPEN = ['agent', 'terminal', 'screen', 'files', 'browser', 'code', 'notes', 'workspaces', 'sqlite', 'pipe', 'cron', 'notifications'];
+const OPEN = ['terminal', 'screen', 'files', 'browser', 'code', 'notes', 'workspaces', 'sqlite', 'pipe', 'cron', 'notifications'];
 // The Connect tab shows the page programs without Workspaces (the catalogue keeps it for the other readers).
 const SHOWN = OPEN.filter((k) => k !== 'workspaces');
 const CODE = ['exec', 'curl', 'watch'];

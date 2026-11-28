@@ -163,19 +163,12 @@
   fill: var(--hx-acc);
 }
 
-/* The glyph's three parts light in turn while a step is under way; at rest the mark is the plain mark. */
-.part {
-  fill: var(--hx-acc);
-  opacity: 0;
-  animation: load-part calc(2 * var(--dur-pulse)) var(--ease-in-out) infinite;
-}
-
-.part:nth-child(3) {
-  animation-delay: calc(2 * var(--dur-pulse) / 3);
-}
-
-.part:nth-child(4) {
-  animation-delay: calc(4 * var(--dur-pulse) / 3);
+/* The chalk highlight's accent is white, the same as the light card it sits on: there the tile keeps a 1 px edge in the
+   muted mark grey inside its own box, so the square still reads as a square around the ink h. */
+/* stylelint-disable-next-line selector-attribute-quotes -- LoadScreen.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+:root[data-hx-hl=chalk]:not([data-hx-theme=dark]) .mark {
+  outline: var(--bw) solid var(--hx-muted-fill);
+  outline-offset: calc(-1 * var(--bw));
 }
 
 .count {
@@ -185,12 +178,6 @@
 }
 
 /* Every step done, a step that needs the person, or no step under way: nothing works, so nothing moves. */
-.complete .part,
-.stuck .part,
-.idle .part {
-  animation: none;
-}
-
 .complete .mark {
   animation: load-settle var(--dur-enter) var(--ease-out);
 }
@@ -547,16 +534,6 @@
   }
 }
 
-@keyframes load-part {
-  20% {
-    opacity: 1;
-  }
-
-  40% {
-    opacity: 0;
-  }
-}
-
 @keyframes load-sheen {
   to {
     transform: translateX(100%);
@@ -601,10 +578,6 @@
     animation: none;
   }
 
-  .part {
-    animation: none;
-  }
-
   .seg_now::after {
     display: none;
     animation: none;
@@ -626,7 +599,6 @@
 /* Performance mode (kit/perf.ts) stops them too. */
 :root[data-hx-perf] .grid::before,
 :root[data-hx-perf] .complete .mark,
-:root[data-hx-perf] .part,
 :root[data-hx-perf] .caret,
 :root[data-hx-perf] .plateFrame,
 :root[data-hx-perf] .cards,

@@ -1,0 +1,15 @@
+{
+  "title": "项目和程序选择器",
+  "project": "示例项目",
+  "program": "示例程序",
+  "field": "表单中的项目字段",
+  "fieldHelp": "新电脑将添加到此项目。",
+  "fieldError": "先选择项目",
+  "newProject": "新建项目",
+  "computers_other": "{{count}} 台电脑",
+  "notInRealm": "不在此领域",
+  "groupYours": "你的",
+  "groupSystem": "系统",
+  "running": "运行中",
+  "stopped": "已停止"
+}

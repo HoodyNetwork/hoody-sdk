@@ -9,9 +9,9 @@
  ▸Overview  Connect  Permissions  Ports & addresses  Desktop  Network  Run
   Programs  Backups  Storage
  ──────────────────────────────────────────────────────────────────────────────
- │ Bots        Bots working here ›                                           │
- │ Board       Pin it to a board ›                                           │
- │ SSH keys    All y┌─ Access ─────────────────────────────┐                 │
+ │ Bots       Bots working here ›                                            │
+ │ Board      Pin it to a board ›                                            │
+ │ SSH keys   All yo┌─ Access ─────────────────────────────┐                 │
  └──────────────────│ Couldn't check                       │─────────────────┘
                     │ We couldn't check who can reach      │
                     │ atlas just now. Open the page again  │                  ▄

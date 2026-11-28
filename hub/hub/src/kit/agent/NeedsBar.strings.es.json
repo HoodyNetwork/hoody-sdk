@@ -1,0 +1,9 @@
+{
+  "needs.label": "Te espera",
+  "needs.more": "{{n}} más",
+  "needs.show": "Mostrar",
+  "needs.approve": "¿Permitir {{what}}?",
+  "needs.approveTool": "¿Permitir esta acción?",
+  "needs.askQuestion": "Hay una pregunta pendiente.",
+  "needs.aria": "Te espera"
+}

@@ -1,8 +1,10 @@
 // A delete that left the browser is owned by its TARGET, not by the dialog or the render that sent it (attempts
 // bind to their target; the same rule as closeAttempts.ts, whose ChatId and attemptKey it uses). The record is filed
 // under the chat's `attemptKey`, outlives the dialog and the menu, and holds the very Api that sent it, so Check again reads that
-// chat through that Api whatever the props are now. While it is unknown, the only thing Delete offers for that chat is Check again.
+// chat through that Api whatever the props are now. While it is unknown, Delete offers that chat only Check again and a warned Stop
+// tracking of that very attempt (drop: the record goes, nothing is sent).
 import type { agent } from '@core';
+import { createAttemptStore, type AttemptStore } from './attemptStore';
 import type { ChatId } from './closeAttempts';
 
 export interface DeleteAttempt {
@@ -16,42 +18,19 @@ export interface DeleteAttempt {
   /** 'sending': the request is out; 'unknown': the answer was lost; 'done' / 'failed': settled (the record is gone). */
   phase: 'sending' | 'unknown' | 'done' | 'failed';
   /** With 'failed': 'live' (attached somewhere else), 'missing' (the delete itself was answered "not found": nothing was deleted),
-   *  'absent' (a read after a lost answer cannot find the chat: deleted, or hidden from this caller), 'there' (a read after a lost
-   *  answer found the chat: it was not deleted), 'refused'. */
-  failure?: 'live' | 'missing' | 'absent' | 'there' | 'refused';
+   *  'refused'. */
+  failure?: 'live' | 'missing' | 'refused';
+  /** While unknown, what the last read after the lost answer saw: 'there' (the chat at the read's time: the delete may still be
+   *  finishing, or never applied) or 'absent' (not found for this caller: deleted, or hidden from it). Neither proves the delete's
+   *  outcome, so the record stays unknown and the chat locked; the dialog says what was seen, beside Stop tracking. */
+  seen?: 'there' | 'absent';
+  /** The host was told once that the chat could not be found (the list refreshes). */
+  toldAbsent?: boolean;
 }
 
-export interface DeleteAttempts {
-  get(key: string): DeleteAttempt | undefined;
-  set(a: DeleteAttempt): void;
-  /** Ends the record with a final phase. Only the record itself can end: a late settle of a replaced attempt does nothing. */
-  end(a: DeleteAttempt, phase: 'done' | 'failed', failure?: DeleteAttempt['failure']): void;
-  /** Turns the record from sending to unknown. */
-  lost(a: DeleteAttempt): void;
-  subscribe(fn: () => void): () => void;
-  /** Changes with every publish (a useSyncExternalStore snapshot). */
-  version(): number;
-}
+export type DeleteAttempts = AttemptStore<DeleteAttempt>;
 
-export function createDeleteAttempts(): DeleteAttempts {
-  const m = new Map<string, DeleteAttempt>();
-  const subs = new Set<() => void>();
-  let v = 0;
-  const publish = () => { v++; for (const f of [...subs]) { try { f(); } catch { /* the subscriber's */ } } };
-  return {
-    get: (k) => m.get(k),
-    set: (a) => { m.set(a.key, a); publish(); },
-    end: (a, phase, failure) => {
-      if (m.get(a.key) === a) m.delete(a.key);
-      a.phase = phase;
-      if (failure) a.failure = failure;
-      publish();
-    },
-    lost: (a) => { if (m.get(a.key) === a) { a.phase = 'unknown'; publish(); } },
-    subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; },
-    version: () => v,
-  };
-}
+export const createDeleteAttempts = (): DeleteAttempts => createAttemptStore<DeleteAttempt>();
 
 /** The tab's attempts: they outlive a menu that unmounts and mounts again for the same chat. */
 export const deleteAttempts: DeleteAttempts = createDeleteAttempts();

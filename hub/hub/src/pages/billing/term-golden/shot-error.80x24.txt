@@ -20,5 +20,5 @@
 
  / Search               Filters                                      ↻ Refresh
 
- ✗ Server subscriptions: This didn't load
+ ✗ Server subscriptions: No answer from the server. Check your connection,
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

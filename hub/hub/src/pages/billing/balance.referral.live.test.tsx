@@ -1,7 +1,7 @@
 // Vitest: Billing's balance read through the real core and the page's own selector, Referral credit included.
 // GET /wallet/balances carries referral_credit and referral_credit_owed as dollar strings beside
 // general_balance (pattern ^(0|[1-9]\d*)(\.\d{2})$); the select keeps each only
-// when it is such an amount, else null: never a guessed amount (C9). The general balance keeps its C9 rule: absent
+// when it is such an amount, else null: never a guessed amount. The general balance keeps its unknown-outcome rule: absent
 // is unknown (''), never 0. The AI side (core balances(), used by AI) keeps the general balance alone: Referral
 // credit is never AI money.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the hooks, not page code

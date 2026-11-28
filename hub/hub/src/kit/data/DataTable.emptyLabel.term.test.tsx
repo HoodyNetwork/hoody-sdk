@@ -1,6 +1,6 @@
 // A labelled list field whose value draws nothing (a component rendering null) hides its label too, as on the web
-// (`.listItem:has(> .listValue:empty)`, `.cardItem:has(> .cardValue:empty)`). Before, "drawn" was judged on label and
-// value together, so the bare label stayed.
+// (`.listItem:has(> .listValue:empty)`, `.cardItem:has(> .cardValue:empty)`). "Drawn" is judged on the value alone,
+// so no bare label stays.
 import { expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';

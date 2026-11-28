@@ -40,7 +40,7 @@ export default [
     ],
   }),
   scenarios('StatusPill', StatusPill, {
-    ignored: { className: 'no CSS classes in a terminal', icon: look },
+    ignored: { className: 'no CSS classes in a terminal', icon: look, live: 'look only: the pulse of the dot; the terminal draws the dot still' },
     unsupported: {},
     cases: [
       {
@@ -110,7 +110,11 @@ export default [
     ],
   }),
   scenarios('StatStrip', StatStrip, {
-    ignored: { className: 'no CSS classes in a terminal', label: dlName },
+    ignored: {
+      className: 'no CSS classes in a terminal',
+      label: dlName,
+      appearance: 'look only: the web balance plate and quieter ledger type; the terminal draws the same label, number and caption',
+    },
     unsupported: {},
     cases: [
       {

@@ -8,7 +8,7 @@ import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import type * as Kit from '@kit';
-import { bootFixtureCore, heldAttempts, type FixtureRequest, type Target } from '@core';
+import { attemptFor, bootFixtureCore, heldAttempts, type FixtureRequest, type Target } from '@core';
 import { resetAttempts } from '@core/attempts';
 import { setTarget, snapshot } from '@core/ctx';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -262,6 +262,15 @@ describe('New program: an unknown outcome', () => {
     expect(heldAttempts()).toEqual([]);
   });
 
+  it('a 400 whose text is only blanks is as unknown as one with none', async () => {
+    w.add = () => ({ status: 400, body: { success: false, error: ' \n ' } });
+    const { dlg } = await openDrawer();
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+    expect(await within(dlg).findByText("We can't tell yet whether my-app was added.")).toBeInTheDocument();
+    expect(heldAttempts()).toHaveLength(1);
+  });
+
   it('a 400 with no readable text may be a post-save failure: held as unknown, never shown as refused', async () => {
     w.add = () => ({ status: 400, body: { success: false } });
     const { dlg } = await openDrawer();
@@ -290,6 +299,27 @@ describe('New program: an unknown outcome', () => {
     await userEvent.click(within(ask).getByRole('button', { name: 'Stop tracking anyway' }));
     await waitFor(() => expect(heldAttempts()).toEqual([]));
     expect(within(again).queryByText("We can't tell yet whether my-app was added.")).toBeNull();
+  });
+});
+
+describe('New program: Stop tracking is judged by core', () => {
+  it('a hold that moved since the question opened is not freed: it stays shown, with a line saying so', async () => {
+    w.add = () => ({ status: 502, body: { error: 'BAD_GATEWAY' } });
+    const { dlg } = await openDrawer();
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+    const band = (await within(dlg).findByText("We can't tell yet whether my-app was added.")).closest('[role="alert"]') as HTMLElement;
+    await userEvent.click(within(band).getByRole('button', { name: 'Stop tracking' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Stop tracking this send?' });
+    // The stored record moves on (another tab's update) after the person was shown the question.
+    const h = heldAttempts()[0]!;
+    await act(async () => { expect(await attemptFor(h.id, h.by)!.update(h.meta, h.metaVersion)).toBe(true); });
+    await userEvent.click(within(ask).getByRole('button', { name: 'Stop tracking anyway' }));
+    // The drawer draws the band again: read it fresh.
+    const now = async () => (await screen.findByText("We can't tell yet whether my-app was added.")).closest('[role="alert"]') as HTMLElement;
+    await waitFor(async () => expect((await now()).querySelector('[data-held-note]')).toHaveTextContent(sbStrings['np.check.notStopped']));
+    expect(heldAttempts().map((x) => x.id)).toEqual([h.id]);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });
 
@@ -498,6 +528,42 @@ describe('New program: run once', () => {
     expect(body).toMatchObject({ command: 'python job.py', user: 'user', autorestart: 'false' });
     expect(String(body.name)).toMatch(/^run-once-[a-z0-9]+-[a-z0-9]+$/);
     expect(Object.keys(body).sort()).toEqual(['autorestart', 'command', 'name', 'user']);
+  });
+
+  it('a 2xx with no readable id whose row the list does not show: the run-once words, and no row opens', async () => {
+    w.quick = () => ({ status: 200, body: { success: true } });
+    const { r, dlg } = await openDrawer();
+    const before = sel(r);
+    await userEvent.click(within(dlg).getByRole('radio', { name: /^Run once/ }));
+    await fill(dlg, { name: 'job', command: 'python job.py' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Run now' }));
+    await waitFor(() => expect(w.toasts).toContainEqual({ title: sbStrings['np.done.onceUnlisted'].replace('{{name}}', 'job'), tone: 'ok' }));
+    expect(w.toasts.map((x) => x.title)).not.toContain('Added job.');
+    expect(sel(r)).toBe(before);
+    expect(heldAttempts()).toEqual([]);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['blank', '   '],
+  ])('a 400 whose text is %s and names no row may have started it: held, never refused', async (_n, error) => {
+    w.quick = () => ({ status: 400, body: { success: false, error } });
+    const { dlg } = await openDrawer();
+    await userEvent.click(within(dlg).getByRole('radio', { name: /^Run once/ }));
+    await fill(dlg, { name: 'job', command: 'python job.py' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Run now' }));
+    expect(await within(dlg).findByText("We can't tell yet whether job started.")).toBeInTheDocument();
+    expect(heldAttempts()).toHaveLength(1);
+  });
+
+  it('a 400 with no words that names its temporary row: created, its row opens', async () => {
+    w.quick = () => ({ status: 400, body: { success: false, error: ' ', temporary_id: 'quick_1791370000000_9' } });
+    const { r, dlg } = await openDrawer();
+    await userEvent.click(within(dlg).getByRole('radio', { name: /^Run once/ }));
+    await fill(dlg, { name: 'job', command: 'python job.py' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Run now' }));
+    await waitFor(() => expect(sel(r)).toContain('quick_1791370000000_9'));
+    expect(heldAttempts()).toEqual([]);
   });
 
   it('created but did not start: its row opens with the warning', async () => {

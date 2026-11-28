@@ -1,6 +1,6 @@
 // The months with earnings in the last 12, newest first, as the API lists them (a month without earnings is not a
 // row). Earned includes credit still on hold. The amounts are the kit table's mono cells (tabular numerals); the table
-// keeps its own empty state.
+// keeps its own empty state, drawn as a blank ticket (an empty slot, on purpose: the page's blank mark).
 import { AnatomySection, createColumnHelper, DataTable, EmptyState, useDataView } from '@kit';
 import { commerceRules } from '@core';
 import { useMemo } from 'react';
@@ -20,7 +20,7 @@ export function Monthly({ t, rows, onRefresh }: { t: T; rows: Month[]; onRefresh
   );
   const view = useDataView({ rows, columns, getRowId: (r: Month) => r.month, search: false, param: 'month' });
   return (
-    <AnatomySection id="referral-monthly" title={t('monthly.title')} description={t('monthly.caption')} state={{ kind: 'ready' }} flush>
+    <AnatomySection id="referral-monthly" headingStyle="feature" title={t('monthly.title')} description={t('monthly.caption')} state={{ kind: 'ready' }} flush>
       <DataTable
         label={t('monthly.title')}
         columns={columns}
@@ -30,6 +30,7 @@ export function Monthly({ t, rows, onRefresh }: { t: T; rows: Month[]; onRefresh
         onRefresh={onRefresh}
         onRowAction={false}
         countLabel={(n) => t('monthly.count', { count: n })}
+        emptyAppearance="ticket"
         empty={<EmptyState size="compact" icon="wallet" title={t('monthly.empty')} />}
       />
     </AnatomySection>

@@ -1,0 +1,10 @@
+{
+  "progress.of": "{{pct}} % · {{done}} von {{total}}",
+  "progress.some": "Bisher {{done}}",
+  "progress.start": "Startet",
+  "progress.meter": "{{name}}: {{words}}",
+  "unknown": "Ergebnis unbekannt",
+  "check.again": "Erneut prüfen",
+  "check.busy": "Wird geprüft …",
+  "check.busyWhy": "Die Antwort wird erneut gelesen. Es wird nichts erneut gesendet."
+}

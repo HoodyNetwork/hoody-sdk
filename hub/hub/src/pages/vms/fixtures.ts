@@ -162,8 +162,9 @@ export interface WorldSpec {
   list?: Answer;
 }
 
-/** Every request a state's VM program rules answered, in order: tests read it to prove what was (and was not) asked. */
-export const requestLog: Array<{ route: 'caps' | 'templates' | 'vms' | 'vm'; path: string }> = [];
+/** Every request a state's VM program rules answered, in order, with the computer it went to: tests read it to prove what
+ *  was (and was not) asked, and where. */
+export const requestLog: Array<{ route: 'caps' | 'templates' | 'vms' | 'vm'; path: string; target?: string | null }> = [];
 /** A new terminal session starts (app/fixtures.ts resetFixtureServers): this fake VM program forgets what the last
  *  session asked and changed, in every fixture file of the page. On the web a session is a page load. */
 export function resetFixtureServer(): void {
@@ -183,7 +184,7 @@ export function resetFixtureServer(): void {
 }
 const logged = (route: (typeof requestLog)[number]['route'], a: Answer | ((req: FixtureRequest) => FixtureAnswer)) =>
   (req: FixtureRequest): FixtureAnswer | Promise<FixtureAnswer> => {
-    requestLog.push({ route, path: req.path });
+    requestLog.push({ route, path: req.path, target: req.target?.container.id ?? null });
     return typeof a === 'function' ? a(req) : a;
   };
 

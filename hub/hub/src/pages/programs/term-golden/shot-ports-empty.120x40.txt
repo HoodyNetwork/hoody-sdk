@@ -20,7 +20,7 @@ On atlas ▾             │  │Nothing is listening                           
 Account                │  │Create one for any web port, for example port                                             │█
  Plans & Billing       │  │3000 as my-shop. Nothing needs to be running on                                           │█
  Referrals             │  │it yet.                                                                                   │█
- Keys and tokens       │  │▸ How do I use my own domain?                                                             │█
+ Keys and tokens       │  │  ▸ How do I use my own domain?                                                           │█
  API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notifications      26 │                                                                                              █
  Account               │  Questions                                                                                   █

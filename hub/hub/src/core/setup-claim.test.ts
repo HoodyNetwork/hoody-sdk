@@ -1,4 +1,4 @@
-// Vitest: claimRetryMinute, the one per-account setup-retry minute core's retrySetup and Home's retry both take.
+// Vitest: claimRetryMinute, the one per-account setup-retry minute every setup retry (Home's locked retry) takes.
 // A claim's release frees only that claim (never a later press's, never another account's).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boot, OTHER, UID } from './test/env';

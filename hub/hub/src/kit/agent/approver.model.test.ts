@@ -1,7 +1,7 @@
 // Vitest: the adversarial model test. Seeded random runs of the whole manager against
 // the fake daemon: restarts, cold restores, a 404 window, lost and held replies, requests processed LATER with their entry-time sample
 // (a renew or a decision answered as a timeout), real decisions that touch the lease, create and attach mints (some naming another
-// session), sleeps with mono paused, wall steps, the R7 move, hide/show, Take over, account change. The safety properties S1-S9 are
+// session), sleeps with mono paused, wall steps, the daemon clock jumping ahead of the page's, hide/show, Take over, account change. The safety properties S1-S9 are
 // checked after every step and the waits (W1 to W3) at quiescence. Ground truth comes from the fake daemon (`couldEverVerify`: the
 // verifier it still holds, and every request that sampled the time while the lease lived and has yet to be processed).
 import { afterEach, describe, expect, it, vi } from 'vitest';

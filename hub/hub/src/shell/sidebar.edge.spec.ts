@@ -67,6 +67,52 @@ test('the edge resizes the sidebar, the width is remembered; under the snap poin
   await expect.poll(() => navWidth(page)).toBe(240);
 });
 
+// The top-left Hoody Hub lockup. At 1350 px the 24 px mark sits 20 px in from the sidebar's start
+// and the words begin 8 px after it (x 52), both 24 px tall in the 48 px brand row level with the top bar; the words
+// draw in the place's ink and stay in the page as hidden text. Collapsed (56 px), the mark alone, the name still there.
+for (const theme of ['light', 'dark'] as const) {
+  test(`the Hoody Hub lockup at 1350 px, ${theme}: mark at x 20, words at x 52, 24 px tall; the rail keeps the mark`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1350, height: 900 });
+    await gotoHub(page, '/home', { theme });
+    const side = (await nav(page).boundingBox())!;
+    const brand = nav(page).locator('[data-brand-mark="sm"]');
+    const row = brand.locator('xpath=..');
+    const art = brand.locator('svg');
+    await expect(art).toHaveAttribute('aria-hidden', 'true');
+    await expect(art).toHaveAttribute('focusable', 'false');
+    const square = (await art.locator('path').first().boundingBox())!; // reason: the square is the art's first path
+    const words = (await art.locator('g').boundingBox())!;
+    const whole = (await art.boundingBox())!;
+    const near = (a: number, b: number) => Math.abs(a - b) <= 0.1;
+    expect(near(square.x - side.x, 20), `mark x ${square.x - side.x}`).toBe(true);
+    expect(near(square.width, 24) && near(square.height, 24), `mark ${square.width} × ${square.height}`).toBe(true);
+    expect(near(whole.height, 24), `art height ${whole.height}`).toBe(true);
+    expect(near(whole.width, (332.54333333 * 24) / 64), `art width ${whole.width}`).toBe(true);
+    // The words' own box starts at their H (x 52 within half a pixel of glyph edges).
+    expect(Math.abs(words.x - side.x - 52), `words x ${words.x - side.x}`).toBeLessThanOrEqual(0.5);
+    // The row is the top bar's height and level with it.
+    const bar = (await page.getByRole('banner').boundingBox())!;
+    const r = (await row.boundingBox())!;
+    expect(Math.round(r.height)).toBe(48);
+    expect(Math.abs(r.y - bar.y)).toBeLessThanOrEqual(0.5);
+    await expect(row.locator('.hxSrOnly')).toHaveText('Hoody Hub');
+    // Ink of the place: the header text colour in each theme, and the h is see-through (evenodd).
+    await expect(art.locator('path').first()).toHaveAttribute('fill-rule', 'evenodd'); // reason: the square
+    const ink = await brand.evaluate((el) => getComputedStyle(el).color);
+    expect(ink).toBe(theme === 'light' ? 'rgb(39, 39, 39)' : 'rgb(237, 237, 237)');
+    // Collapsed: the mark alone, 24 px, its name still hidden text in the row.
+    await nav(page).hover({ position: { x: 100, y: 300 } });
+    await nav(page).getByRole('button', { name: strings['nav.collapse'], exact: true }).click();
+    await expect.poll(() => navWidth(page)).toBe(56);
+    await expect(art).toHaveAttribute('viewBox', '0 0 64 64');
+    await expect(art.locator('g')).toHaveCount(0);
+    const m = (await art.boundingBox())!;
+    expect(near(m.width, 24) && near(m.height, 24)).toBe(true);
+    await expect(row.locator('.hxSrOnly')).toHaveText('Hoody Hub');
+  });
+}
+
 test.describe('a touch screen', () => {
   test.use({ viewport: { width: 1440, height: 768 }, hasTouch: true, isMobile: true }); // 1280 and wider: expanded by default
 
@@ -134,18 +180,33 @@ test.describe('a touch screen', () => {
     await expect(edge).toBeHidden();
   });
 
-  test('rail: no handle, the expand button in the brand row, every row whole', async ({ page }) => {
+  test('rail: no handle, the mark in the brand row, the expand button in its own band under it, every row whole', async ({ page }) => {
     test.setTimeout(90_000);
     await page.addInitScript(() => { try { window.localStorage.setItem('hub.v3.shell', JSON.stringify({ collapsed: true })); } catch { /* none */ } });
     await gotoHub(page, '/home');
     await expect.poll(() => navWidth(page)).toBe(56);
     await expect(page.getByRole('separator', { name: strings['nav.resize'] })).toBeHidden();
-    const expand = nav(page).getByRole('button', { name: strings['nav.expand'], exact: true });
-    const b = (await expand.boundingBox())!;
     const side = (await nav(page).boundingBox())!;
+    // The rail keeps the 24 px mark, centred in the 48 px brand row, its name hidden text.
+    const mark = nav(page).locator('[data-brand-mark="sm"] > svg');
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute('viewBox', '0 0 64 64');
+    const m = (await mark.boundingBox())!;
+    expect(Math.round(m.width)).toBe(24);
+    expect(Math.abs(m.x + m.width / 2 - (side.x + side.width / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.y + m.height / 2 - (side.y + 24))).toBeLessThanOrEqual(1);
+    await expect(nav(page).locator('[data-brand-mark="sm"]').locator('xpath=..').locator('.hxSrOnly')).toHaveText('Hoody Hub');
+    // Expand: its 44 px holder right under the brand row, inside the rail, above the groups' scroller.
+    const expand = nav(page).getByRole('button', { name: strings['nav.expand'], exact: true });
+    const b = (await expand.locator('xpath=..').boundingBox())!;
+    expect(Math.round(b.width)).toBe(44);
+    expect(Math.round(b.height)).toBe(44);
     expect(b.x).toBeGreaterThanOrEqual(side.x - 0.5);
     expect(b.x + b.width).toBeLessThanOrEqual(side.x + side.width + 0.5);
-    expect(b.y + b.height).toBeLessThanOrEqual(side.y + 48 + 0.5);
+    expect(Math.abs(b.y - (side.y + 48))).toBeLessThanOrEqual(0.5);
+    const groupsTop = await nav(page).evaluate((el) => (Array.from(el.children).find((c) => c.querySelector('[role="group"]')) as HTMLElement).getBoundingClientRect().top);
+    expect(b.y + b.height).toBeLessThanOrEqual(groupsTop + 0.5);
+    for (const dy of [-21, 0, 21]) expect(await at(page, b.x + b.width / 2, b.y + b.height / 2 + dy), `${dy} px from its middle`).toBe(strings['nav.expand']);
     // every row in view is its link from edge to edge
     const rows = await nav(page).evaluate((el) =>
       Array.from(el.querySelectorAll('[role="group"] a[href]')).map((a) => { const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), x0: r.left + 2, x1: r.right - 2, y: r.top + r.height / 2, h: r.height }; }),
@@ -157,5 +218,26 @@ test.describe('a touch screen', () => {
     }
     await expand.click();
     await expect.poll(() => navWidth(page)).toBe(240);
+  });
+});
+
+// The phone's More drawer is the same sidebar: the whole lockup, and Rent servers with the Host icon, a 44 px target.
+test.describe('a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('More shows the Hoody Hub lockup and Rent servers with the Host icon; Rent opens Bare metal', async ({ page }) => {
+    test.setTimeout(90_000);
+    await gotoHub(page, '/home');
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the run emulates a coarse pointer').toBe(true);
+    await page.getByRole('button', { name: strings['bottom.more'], exact: true }).click();
+    const art = nav(page).locator('[data-brand-mark="sm"] > svg');
+    await expect(art).toBeVisible();
+    await expect(art.locator('g')).toHaveCount(1);
+    const rent = nav(page).getByRole('link', { name: strings['nav.rent'], exact: true });
+    await expect(rent.locator('svg path')).toHaveAttribute('d', 'M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z');
+    expect((await rent.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await rent.click();
+    await expect(page).toHaveURL(/#\/billing\?view=servers(?:&|$)/);
+    await expect(nav(page)).toBeHidden();
   });
 });

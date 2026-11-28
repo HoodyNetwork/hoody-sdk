@@ -38,7 +38,7 @@ test('one keep-list: the Node list is the shared one plus named web-test knobs; 
   for (const k of ENV_KEEP) expect(NODE_TEST_KEEP.includes(k), k).toBe(false);
   for (const k of ['HOODY_TOKEN', 'HOODY_API_KEY', 'AWS_SECRET_ACCESS_KEY', 'GITHUB_TOKEN', 'OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY', 'HOME', 'USER', 'SSH_AUTH_SOCK', 'HUB_TOKEN', 'BUN_CONFIG_TOKEN']) expect(nodeTestKept(k, '1'), k).toBe(false);
   // A credential-looking value is dropped even under a kept name.
-  expect(nodeTestKept('HOODY_PROVIDERS_JSON', '{"key":"hdy_abcdefghijklmnop"}')).toBe(false);
+  expect(nodeTestKept('HUB_MODEL_CATALOGUE', '{"key":"hdy_abcdefghijklmnop"}')).toBe(false);
   expect(nodeTestKept('HUB_PAGE', 'keys')).toBe(true);
   expect(TEST_HOME_ROOT.endsWith('/.term-cache/test-homes')).toBe(true);
 });

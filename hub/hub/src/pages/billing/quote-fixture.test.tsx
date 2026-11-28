@@ -1,4 +1,4 @@
-// Vitest: on fixture pages a rent or reserve checkout quotes the item and term it was opened for (the vault walk showed one
+// Vitest: on fixture pages a rent or reserve checkout quotes the item and term it was opened for (the fixture once showed one
 // price for every listing). The pure rule (quoteForListing) and the page: the rental, setup and total lines and the
 // ceiling note follow the listing and the days; a term the listing does not offer prices nothing.
 import { describe, expect, it } from 'vitest';

@@ -1,5 +1,5 @@
 // The HoodyClient adapter over the CLI's HTTP transport. The
-// CLI hands in `wire` (its HTTP client, after the SDK rename) and its credential; here, only the rules every attempt
+// CLI hands in `wire` (its HTTP client) and its credential; here, only the rules every attempt
 // keeps, written once:
 //
 //   - A Hoody call goes to `<apiOrigin>/api/v1<path>` or, when core addressed a realm host, exactly
@@ -10,8 +10,8 @@
 //     stale}). There is no retry here: a refresh-and-resend belongs to the CLI client and passes through `beforeWire`
 //     again with the same attempt.
 //   - The session bearer goes only to the API origin and realm API hosts (the only places a Hoody URL is built for);
-//     a kit or agent `fetch` gets nothing added here (no bearer, no cookie jar). Its headers are the plan's, and the
-//     adapter refuses unsent any name admission row 4 allows on no route of that leg: a cookie,
+//     a kit or agent `fetch` gets nothing added here (no bearer, no cookie jar). Its headers are the ones the admission allows, and the
+//     adapter refuses unsent any name the admission allows on no route of that leg: a cookie,
 //     `Proxy-Authorization`, `Authorization` on the agent leg (run routes are kit routes), and every `X-Hoody-*` outside the leg's set (agent: `X-Hoody-Cwd`,
 //     `X-Hoody-Approver-Lease`; kit: `X-Hoody-Pipe`, `X-Hoody-Pipe-Sender-Key`). Which route may carry which of them
 //     (and a run route's own `Authorization`) is the admission's decision, bound per attempt by `beforeWire`.

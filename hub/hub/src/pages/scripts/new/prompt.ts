@@ -17,12 +17,11 @@
 // that is not exactly this shape is malformed, and the flow asks the person to confirm the settings instead (the raw block is
 // never shown).
 import { EXEC_DEFAULT, EXEC_MAX } from '@core';
-import { addressOk, extract, type ExtractError } from '../logic';
+import { addressOk, extract, scheduleOk, type ExtractError } from '../logic';
 import { detectLiterals, mask, unmask, type Masked } from '../secrets';
 
 export const MARKER = '[Hoody New script v1]';
 const MARKERISH = /^ *\[Hoody New script v1\]$/;
-const SCHEDULE = /^[0-9*,/-]+(?: [0-9*,/A-Za-z-]+){4}$/;
 const ON_CALL = 'only when its address is called';
 
 export interface PromptBlock {
@@ -41,7 +40,7 @@ export type BuildPrompt = { ok: true; text: string } | { ok: false; why: 'addres
 
 export function buildPrompt(description: string, block: PromptBlock): BuildPrompt {
   if (!addressOk(block.address)) return { ok: false, why: 'address' };
-  if (block.schedule !== null && !SCHEDULE.test(block.schedule)) return { ok: false, why: 'schedule' };
+  if (block.schedule !== null && !scheduleOk(block.schedule)) return { ok: false, why: 'schedule' };
   if (!Number.isInteger(block.exec) || block.exec < EXEC_DEFAULT || block.exec > EXEC_MAX) return { ok: false, why: 'exec' };
   const desc = description.replace(/\r\n?/g, '\n').split('\n').map(escapeLine).join('\n');
   const lines = [
@@ -87,7 +86,7 @@ export function parsePrompt(userPrompt: unknown): Parsed {
   if (runs === ON_CALL) schedule = null;
   else {
     const s = /^on the schedule (.+) \(UTC\)$/.exec(runs);
-    if (!s || !SCHEDULE.test(s[1]!)) return { ok: false, description };
+    if (!s || !scheduleOk(s[1]!)) return { ok: false, description };
     schedule = s[1]!;
   }
   let exec = EXEC_DEFAULT;

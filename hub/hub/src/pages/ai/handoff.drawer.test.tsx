@@ -42,7 +42,9 @@ const ON = { computer: { id: 'c1', name: 'atlas' }, target: { project: { id: 'p1
 function drawer(target: ConnectTarget, trip: Trip | null, over: Partial<Api> = {}) {
   const goto = vi.fn();
   const onClose = vi.fn();
-  const api = new Proxy({ ...over } as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : () => Promise.resolve(err())) });
+  // A built-in provider's own read (its revision; none here): a built-in key is sent only after it reads.
+  const provider = (pid: string) => Promise.resolve(ok({ provider: { id: pid } }));
+  const api = new Proxy({ provider, ...over } as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : () => Promise.resolve(err())) });
   const env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
   const ctx = { m: { cat: CAT, caps: {}, accounts: [], ...ON, bundle: { snap: null, at: 0, err: null }, loads: { catalogue: 'ok' } }, api, env, reload: () => undefined, connect: () => undefined, goto } as unknown as AiCtx;
   render(

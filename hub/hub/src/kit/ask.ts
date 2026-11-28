@@ -3,7 +3,7 @@
 // dock is a full-screen sheet, a load never starts with it open (it would cover the page the link opened).
 import { useSyncExternalStore } from 'react';
 import { ASK_ENABLED, DOCK_MIN, DOCK_MAX, focusFn, askPlain, agentStartText } from './ask.pure';
-export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, setAskFocus, ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, ASK_LABEL_MAX, askPlain, splitAskContext, parseAskMessage, askStartRoom, agentStartText } from './ask.pure';
+export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, setAskFocus, ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, ASK_LABEL_MAX, askPlain, splitAskContext, parseAskMessage, chatTitle, askStartRoom, agentStartText } from './ask.pure';
 export type { AskDraft, AskStartOutcome, AgentStart, AskMessage, AskStartNames } from './ask.pure';
 import type { AskDraft, AgentStart } from './ask.pure';
 import { alive, capture, chooseComputer, onBump } from '@core';
@@ -111,7 +111,7 @@ export function dropAskDraft(): void {
 /**
  * Starts a NEW Agent conversation with this question (and the page's context) and opens the panel on it, under
  * the same rules as Home's quick ask: the conversation open before stays in Recent, untouched, and is never
- * appended to; the text is sent once; 'unknown' means it may have gone through (C9), never re-send it.
+ * appended to; the text is sent once; 'unknown' means it may have gone through, never re-send it.
  * False (and onStart 'notSent') when the Agent is off, the message cannot be sent as asked (agentStartText), or
  * another start is still waiting to be taken, or no computer is given or shown. The start is always bound to its
  * computer (the given one, else the one shown now): only that computer's panel takes it, so a panel still showing

@@ -125,6 +125,27 @@ describe('a computer change feed in the stream budget', () => {
     expect(result.current).toMatchObject({ live: false, why: 'allRealms' });
   });
 
+  it('a new routing node closes the old stream and drops its tokens, then opens one on the new node', async () => {
+    const budget = createStreamBudget();
+    const f = fakeConnect();
+    const onNode = (node: string): ChatsAt => ({ target: { ...TARGET, container: { ...TARGET.container, server_name: node } }, realm: R1 });
+    const { result, rerender } = renderHook(({ at }) => useChangeFeed(at, { budget, connect: f.connect }), { initialProps: { at: onNode('node-a') } });
+    await act(async () => {});
+    await act(async () => {
+      f.last().ev.state('open');
+      f.last().ev.frame('snapshot', snap({ sessions: 't1', gates: 'g1' }));
+    });
+    expect(result.current.live).toBe(true);
+    const old = f.last();
+    rerender({ at: onNode('node-b') });
+    await act(async () => {});
+    expect(old.closed).toBe(true);
+    expect(f.opened).toHaveLength(2);
+    expect(f.last().at.target.container.server_name).toBe('node-b');
+    expect(result.current.tokens).toBeNull();
+    expect(result.current.live).toBe(false);
+  });
+
   it('unmount releases the slot and closes the stream', async () => {
     const budget = createStreamBudget();
     const f = fakeConnect();
@@ -153,4 +174,9 @@ describe('a computer part wakes the list when what it shows changes', () => {
     it(`${what} changes the digest`, () => {
       expect(digest({ feed, read: read(o as Partial<ChatsRead>) })).not.toBe(base);
     });
+  it('a row whose relative time moved on (the clock ticked, nothing else changed) changes the digest', () => {
+    const row = { key: 'r/s-1', at: 1, when: '5 minutes ago' } as unknown as NonNullable<ChatsRead['rows']>[number];
+    const before = digest({ feed, read: read({ rows: [row] }) });
+    expect(digest({ feed, read: read({ rows: [{ ...row, when: '6 minutes ago' }] }) })).not.toBe(before);
+  });
 });

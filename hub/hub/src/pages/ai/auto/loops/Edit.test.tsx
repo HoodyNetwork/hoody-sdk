@@ -16,6 +16,8 @@ import { boot, calls, onFetch, settle, type Call, type Reply } from '@core/test/
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetKeptForTests } from '../kept';
 import { LoopsList } from './List';
+import { everyText, wallText } from './Edit';
+import { installLanguage } from '@kit/lang';
 import strings from './Edit.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -28,6 +30,8 @@ let loops: Array<Record<string, unknown>> = [];
 /** The chat's own listing (GET /sessions/sess-1/loops); default: the same rows. */
 let chatLoops: (() => Reply) | null = null;
 let writes: Record<string, (c: Call) => Reply> = {};
+/** GET /agent/sessions rows when set (default: sess-1 open, sess-9 closed). */
+let chatRowsNow: Array<Record<string, unknown>> | null = null;
 
 const path = (u: string) => new URL(u).pathname;
 const writeCalls = () => calls.filter((c) => c.method !== 'GET');
@@ -88,6 +92,7 @@ beforeEach(() => {
   queryClient.clear();
   loops = [loop()];
   chatLoops = null;
+  chatRowsNow = null;
   writes = {};
   onFetch((c) => {
     const p = path(c.url);
@@ -95,6 +100,7 @@ beforeEach(() => {
     if (c.method === 'GET' && p.endsWith('/sessions/sess-1/loops')) return chatLoops ? chatLoops() : { status: 200, body: { items: loops, meta: { total: loops.length } } };
     if (c.method === 'GET' && /\/sessions\/[^/]+$/.test(p)) return { status: 200, body: { session: { id: 'sess-1', name: 'Fix the tests' } } };
     if (c.method === 'GET' && p.endsWith('/agent/sessions')) {
+      if (chatRowsNow) return { status: 200, body: { items: chatRowsNow, meta: { total: chatRowsNow.length } } };
       return { status: 200, body: { items: [{ id: 'sess-1', realm: R1, name: 'Fix the tests', state: 'idle' }, { id: 'sess-9', realm: R1, name: 'Old one', state: 'closed' }], meta: { total: 2 } } };
     }
     const w = writes[`${c.method} ${p.replace(/^.*\/agent/, '')}`];
@@ -355,6 +361,22 @@ describe('a timing change = stop + new', () => {
     expect(posts()[0]!.body).toMatchObject({ interval: '10m', max_cost_usd: 2.5, max_wall_ms: 7_200_000 });
   });
 
+  it('a loop with an end time is not replaced by one that never ends: the form asks for an end and the confirm waits for it', async () => {
+    loops = [loop({ expires_at: '2026-11-30T12:00:00Z' })];
+    writes['DELETE /sessions/sess-1/loops/loop_a'] = () => ({ status: 200, body: { status: 'ok' } });
+    writes['POST /sessions/sess-1/loops'] = () => ({ status: 200, body: { status: 'ok', loop: loop({ id: 'loop_b', interval_ms: 600000 }) } });
+    await openLoop();
+    await press(strings['a.replace']);
+    const form = screen.getByRole('dialog');
+    expect(within(form).getByText(strings['p.endsPick'])).toBeTruthy();
+    const every = within(form).getByRole('textbox', { name: strings['f.every'] });
+    await userEvent.clear(every);
+    await userEvent.type(every, '10');
+    expect(within(form).getByRole('button', { name: strings['replace.confirm'] })).toBeDisabled();
+    await press(strings['replace.confirm'], form);
+    expect(writeCalls()).toHaveLength(0);
+  });
+
   it('an old limit too large to write again is never lowered: the form says so at its open and the confirm is disabled', async () => {
     loops = [loop({ max_wall_ms: 9_007_199_254_740_991 })];
     await openLoop();
@@ -450,6 +472,25 @@ describe('a lost create is checked with listLoops, never resent or auto-claimed'
     expect(within(form).queryByText(strings['o.done.create'])).toBeNull();
     await press(strings['cand.mine'], form);
     expect(within(form).getByText(strings['o.done.create'])).toBeTruthy();
+    expect(posts()).toHaveLength(1);
+  });
+
+  it('a lost create stays with its chat when a refresh no longer lists that chat: the same outcome, Check again reads that chat', async () => {
+    writes['POST /sessions/sess-1/loops'] = () => ({ status: 0, network: true });
+    const form = await create();
+    expect(posts()).toHaveLength(1);
+    expect(new URL(posts()[0]!.url).pathname).toMatch(/\/sessions\/sess-1\/loops$/);
+    expect(new URL(posts()[0]!.url).searchParams.get('realm')).toBe(R1);
+    expect(within(form).getByText(strings['o.unsure.create'])).toBeTruthy();
+    // The chat list is read again and no longer shows sess-1 (another chat is open now).
+    chatRowsNow = [{ id: 'sess-2', realm: R1, name: 'Another chat', state: 'idle' }];
+    await act(async () => { await queryClient.refetchQueries(); });
+    await flush();
+    expect(within(form).getByText(strings['o.unsure.create'])).toBeTruthy();
+    chatLoops = () => ({ status: 200, body: { items: [], meta: { total: 0 } } });
+    const before = chatListCalls().length;
+    await press(/Check again/, form);
+    expect(chatListCalls().length).toBe(before + 1);
     expect(posts()).toHaveLength(1);
   });
 
@@ -850,8 +891,8 @@ describe('the detail header and the new-loop drawer', () => {
   });
 });
 
-// forms-required, "New loop drawer": Start loop was off with nothing naming the chat or the prompt it waits
-// for. Off, it now stays focusable and says which one (kit ReasonButton), and a press sends nothing.
+// New loop drawer: while Start loop waits for the chat or the prompt, it is off but stays focusable and says which
+// one (kit ReasonButton), and a press sends nothing.
 describe('New loop: Start loop says what it waits for', () => {
   it('names the chat first, then the prompt; with both it is on and says nothing', async () => {
     await show();
@@ -879,5 +920,40 @@ describe('New loop: Start loop says what it waits for', () => {
     await flush();
     expect(start().getAttribute('aria-disabled')).not.toBe('true');
     expect(start().hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('an interval in words', () => {
+  // The look-alike line names each candidate's interval: seconds are said as seconds, never as minutes.
+  it('says seconds, minutes and hours in their own unit', () => {
+    const t = ((k: keyof typeof strings) => strings[k]) as Parameters<typeof everyText>[0];
+    expect(everyText(t, 30_000)).toBe(`30 ${strings['u.s']}`);
+    expect(everyText(t, 1_800_000)).toBe(`30 ${strings['u.min']}`);
+    expect(everyText(t, 7_200_000)).toBe(`2 ${strings['u.h']}`);
+  });
+
+  // Whole minutes, hours and days are numbers in the Hub's language too, as seconds are.
+  it('a whole-unit interval and running time take the Hub language', () => {
+    const t = ((k: keyof typeof strings) => strings[k]) as Parameters<typeof everyText>[0];
+    expect(everyText(t, 1001 * 60_000)).toBe(`1,001 ${strings['u.min']}`);
+    installLanguage('de', {}, ['de']);
+    try {
+      expect(everyText(t, 1001 * 60_000)).toBe(`1.001 ${strings['u.min']}`);
+      expect(wallText(t, 1001 * 3_600_000)).toBe(`1.001 ${strings['u.h']}`);
+    } finally {
+      installLanguage('en', null, []);
+    }
+  });
+
+  // A running-time limit in seconds is a number in the Hub's language (never the browser's, never English).
+  it('a running time in seconds takes the Hub language', () => {
+    const t = ((k: keyof typeof strings) => strings[k]) as Parameters<typeof wallText>[0];
+    expect(wallText(t, 90_500)).toBe(`90.5 ${strings['u.s']}`);
+    installLanguage('de', {}, ['de']);
+    try {
+      expect(wallText(t, 90_500)).toBe(`90,5 ${strings['u.s']}`);
+    } finally {
+      installLanguage('en', null, []);
+    }
   });
 });

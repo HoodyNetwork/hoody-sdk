@@ -524,40 +524,6 @@ export function createScheduler(o?: { clock?: Clock }): Scheduler {
   return { run, state, resume };
 }
 
-export interface Slot {
-  submit<T>(fn: (signal: AbortSignal) => Promise<T> | T): Promise<T>;
-  cancel(): void;
-}
-
-/** A filter slot: submit(fn) waits delayMs, then runs fn(signal). A newer submit (or cancel) aborts the one before, queued or in flight, and rejects it {code: 'aborted'}. */
-export function createSlot(o?: { clock?: Clock; delayMs?: number }): Slot {
-  const clock = (o && o.clock) || defaultClock(), delay = o && typeof o.delayMs === 'number' ? o.delayMs : 400;
-  interface Cur { ac: AbortController; timer: unknown; reject: (e: unknown) => void }
-  let cur: Cur | null = null;
-  function end(): void {
-    if (!cur) return;
-    const c = cur;
-    cur = null;
-    if (c.timer !== null) clock.clearTimeout(c.timer);
-    c.ac.abort();
-    c.reject({ code: 'aborted' });
-  }
-  function submit<T>(fn: (signal: AbortSignal) => Promise<T> | T): Promise<T> {
-    end();
-    return new Promise<T>((resolve, reject) => {
-      const c: Cur = { ac: new AbortController(), timer: null, reject };
-      cur = c;
-      c.timer = clock.setTimeout(() => {
-        c.timer = null;
-        let p: Promise<T>;
-        try { p = Promise.resolve(fn(c.ac.signal)); } catch (e) { p = Promise.reject(e); }
-        p.then((v) => { if (cur === c) { cur = null; resolve(v); } }, (e: unknown) => { if (cur === c) { cur = null; reject(e); } });
-      }, delay);
-    });
-  }
-  return { submit, cancel: end };
-}
-
 // ── display boundary ───────────────────────────────────────────────
 
 /** Estimated retained size: 2 x the UTF-16 length of every string and key, plus 16 for each value (the containers and numbers around them). */
@@ -688,6 +654,13 @@ export function createWindow(o: { maxRows?: number; maxBytes?: number; sizeOf?: 
 interface Retention { hours: number; maxRows?: number; maxBytes?: number }
 interface KitReply {
   entries?: Row[]; total?: number; newestId?: number | null; retained?: { oldestId?: unknown; oldestTsMs?: unknown } | null; retention?: unknown;
+}
+
+/** The rows of a logs list answer ({entries: [...]}), or null when the answer is not that envelope (no object, or no
+ *  `entries` list): an unreadable answer, never an empty range. The rows themselves are checked by the window. */
+export function entriesOf(r: unknown): Row[] | null {
+  const e = r && typeof r === 'object' ? (r as { entries?: unknown }).entries : undefined;
+  return Array.isArray(e) ? (e as Row[]) : null;
 }
 
 function retentionOf(r: KitReply | null | undefined): Retention | null {
@@ -821,26 +794,18 @@ export function outcome(e: Row | null | undefined, source: Source | string): Row
   return 'neutral';
 }
 
-export function timeOf(row: Row | null | undefined): number | null {
-  if (row && typeof row.tsMs === 'number') return row.tsMs;
-  const t = Date.parse(String(row && (row.created_at || row.receivedAt || row.timestamp)));
-  return Number.isNaN(t) ? null : t;
-}
-
-/** Merge sources newest first by time; equal times keep the order the parts were given in. Rows without a readable time are left out. */
-export function merge(groups: { src: string; rows: Row[] }[]): { src: string; row: Row; t: number }[] {
-  const all: { src: string; row: Row; t: number; g: number; i: number }[] = [];
-  (groups || []).forEach((g, gi) => {
-    (g.rows || []).forEach((row, ri) => {
-      const t = timeOf(row);
-      if (t !== null) all.push({ src: g.src, row, t, g: gi, i: ri });
-    });
-  });
-  all.sort((a, b) => b.t - a.t || a.g - b.g || a.i - b.i);
-  return all.map((x) => ({ src: x.src, row: x.row, t: x.t }));
-}
 
 export interface PageDrain { rows: number; partial: boolean; stop: Stop; error?: Problem }
+
+/** The one parser of a Changes or account-activity page, for the list and for export alike: Changes answer
+ * `{ data: { events: [...] } }` (listEvents), account activity `{ data: [...] }` (listActivityLogs). Any other
+ * envelope is null: the read failed, it is never an empty page. */
+export function sideList(kind: 'changes' | 'account', r: unknown): Row[] | null {
+  const d = r && typeof r === 'object' ? (r as { data?: unknown }).data : undefined;
+  if (kind === 'account') return Array.isArray(d) ? (d as Row[]) : null;
+  const ev = d && typeof d === 'object' ? (d as { events?: unknown }).events : undefined;
+  return Array.isArray(ev) ? (ev as Row[]) : null;
+}
 
 /** Changes (offset pages of 500) and account activity (pages of 100) for export, at most 8 pages; a full 8th page stops with partial. Rows are deduplicated by id across pages (offsets shift when new rows land). A refusing sink (sink(rows) === false) stops at once as cap; rows count once the sink took them. */
 export function drainPages(o: {
@@ -856,9 +821,8 @@ export function drainPages(o: {
     const path = o.kind === 'changes' ? changesPath(o.P, o.containerId as string, { limit: size, offset: i * size }) : accountPath(o.P, { page: i + 1, limit: size });
     return o.get(path).then((r) => {
       if (lost()) return finish('cancelled');
-      const wrap = r as { data?: unknown } | null;
-      const d = (wrap && wrap.data !== undefined ? wrap.data : r) as unknown;
-      const list: Row[] = Array.isArray(d) ? d : d && Array.isArray((d as { events?: Row[] }).events) ? (d as { events: Row[] }).events : [];
+      const list = sideList(o.kind, r);
+      if (!list) return finish('failed', { code: 'failed' });
       const rows = list.filter((x) => {
         const k = x && x.id;
         if (k == null || seen.has(k)) return false;
@@ -924,9 +888,8 @@ export function spike(counts: number[]): { index: number; count: number; thresho
   return null;
 }
 
-// ── hand-off, links, storage ──────────────────────────────────
+// ── storage ──────────────────────────────────
 
-const REALM = /^(?:global|[0-9a-f]{24})$/;
 /** MODEL: a catalogue spec, provider/model, in the characters the catalogue uses ('@' and '~' in the model part). */
 const MODEL = /^[A-Za-z0-9._-]{1,64}\/[A-Za-z0-9._:@~/-]{1,200}$/;
 function is(re: RegExp, v: unknown): v is string { return typeof v === 'string' && re.test(v); }
@@ -947,84 +910,6 @@ function scriptShape(v: string): boolean {
 export type PlainKind = 'program' | 'script' | 'execId' | 'executionId';
 export function plain(v: unknown, kind: PlainKind = 'program'): boolean {
   return typeof v === 'string' && (kind === 'script' ? scriptShape(v) : SHAPE[kind].test(v)) && S.strip(v) === v;
-}
-
-export interface HandoffContext { realm: string; computers?: { projectId: string; containerId: string }[] }
-export interface ScriptsHandoff {
-  source: 'scripts'; computer: { projectId: string; containerId: string }; realm: string; script: string; execId: string;
-  severity: Severity; executionId: string | null; window: WindowKey | null;
-}
-export interface ProgramsHandoff { source: 'programs'; computer: { projectId: string; containerId: string }; realm: string; program: string; port: number | null }
-export type Handoff = ScriptsHandoff | ProgramsHandoff | { error: 'reopen' };
-
-const PROG_ID = /^[0-9]{1,10}$/;
-const PROG_KEYS: Record<string, 1> = { from: 1, source: 1, computer: 1, realm: 1, program: 1, port: 1 };
-const REOPEN = { error: 'reopen' } as const;
-
-interface HandoffState {
-  from?: string; source?: string; computer?: { projectId?: unknown; containerId?: unknown }; realm?: unknown; script?: unknown; execId?: unknown;
-  executionId?: unknown; status?: unknown; window?: unknown; program?: unknown; port?: unknown;
-}
-
-/** Scripts -> Logs and Programs -> Logs. ctx: {realm, computers: [{projectId, containerId}]}. Returns the record (Scripts: the session record), or {error: 'reopen'} ("Open this from Scripts/Programs again"), also when a value is out of shape or holds a secret. */
-export function handoff(state: HandoffState | null | undefined, ctx?: HandoffContext | null): Handoff {
-  const st = state || {}, cx = ctx || ({} as HandoffContext), c = st.computer || {};
-  if (st.from === 'programs') return progHandoff(st, cx, c);
-  if (st.source !== 'exec' || st.from !== 'scripts' || !is(CID, c.projectId) || !is(CID, c.containerId) || !is(REALM, st.realm) || st.realm !== cx.realm) return REOPEN;
-  if (!scriptOk(st.script) || !plain(st.script, 'script') || !plain(st.execId, 'execId') || (st.executionId != null && !plain(st.executionId, 'executionId'))) return REOPEN;
-  if ((st.status != null && st.status !== 'all' && st.status !== 'failed') || (st.window != null && !own(WINDOWS, String(st.window)))) return REOPEN;
-  if (!(cx.computers || []).some((x) => x && x.projectId === c.projectId && x.containerId === c.containerId)) return REOPEN;
-  return {
-    source: 'scripts', computer: { projectId: c.projectId, containerId: c.containerId }, realm: st.realm, script: st.script, execId: st.execId as string,
-    severity: st.status === 'failed' ? 'failed' : 'all', executionId: (st.executionId as string | null | undefined) || null, window: (st.window as WindowKey | null | undefined) || null,
-  };
-}
-/** Programs: {from: 'programs', source: 'programs', computer, realm, program: a daemon program id as a decimal string, port?: 1-65535}; a key outside these is refused too. The panel snaps a port outside the program's range. realm is the Hub's own realm, or 'all' only while the Hub itself is on all realms (Programs opened from the all-realms list). */
-function progHandoff(st: HandoffState, ctx: HandoffContext, c: { projectId?: unknown; containerId?: unknown }): Handoff {
-  for (const k in st) if (own(st, k) && !own(PROG_KEYS, k)) return REOPEN;
-  const allRealms = st.realm === 'all' && ctx.realm === 'all';
-  if (st.source !== 'programs' || !is(CID, c.projectId) || !is(CID, c.containerId) || (!allRealms && (!is(REALM, st.realm) || st.realm !== ctx.realm))) return REOPEN;
-  if (!is(PROG_ID, st.program) || !plain(st.program)) return REOPEN;
-  if (st.port != null && !(typeof st.port === 'number' && Math.floor(st.port) === st.port && st.port >= 1 && st.port <= 65535)) return REOPEN;
-  if (!(ctx.computers || []).some((x) => x && x.projectId === c.projectId && x.containerId === c.containerId)) return REOPEN;
-  return { source: 'programs', computer: { projectId: c.projectId, containerId: c.containerId }, realm: st.realm as string, program: st.program, port: st.port == null ? null : st.port };
-}
-/** A record read back from this tab's session storage, rebuilt through handoff: every field (both run IDs, realm and computer) is checked again and only the rebuilt record is used; null when anything is out of shape. */
-export function restore(rec: Record<string, unknown> | null | undefined, ctx?: HandoffContext | null): ScriptsHandoff | null {
-  const r = rec || {};
-  const x = r.source === 'scripts'
-    ? handoff({ source: 'exec', from: 'scripts', computer: r.computer as HandoffState['computer'], realm: r.realm, script: r.script, execId: r.execId, executionId: r.executionId, status: r.severity, window: r.window }, ctx)
-    : null;
-  return x && !('error' in x) && x.source === 'scripts' ? x : null;
-}
-/** While exec keeps no per-script logs: the hand-off record as Visits of exec, with the note that says why. */
-export function execFallback(rec: { source?: string; severity?: Severity; window?: string | null } | null | undefined): { view: ViewInput; note: 'scripts_need_update' } | null {
-  if (!rec || rec.source !== 'scripts') return null;
-  return { view: { source: 'execVisits', severity: rec.severity, window: rec.window || '1h' }, note: 'scripts_need_update' };
-}
-
-// Share link: the computer id and enumerated values only (#c=...&s=...&b=...&t=...).
-const LINK = { s: ['source', SOURCES], b: ['severity', { problems: 1, failed: 1 }], t: ['window', WINDOWS] } as const;
-type LinkKey = keyof typeof LINK;
-export interface LinkView { computer?: string; source?: string; severity?: string; window?: WindowSpec | string | null }
-export function linkFor(v: LinkView | null | undefined): string {
-  const view = (v || {}) as Record<string, unknown>;
-  if (!is(CID, view.computer)) return '';
-  const pairs: Pair[] = [['c', view.computer]];
-  for (const k of Object.keys(LINK) as LinkKey[]) {
-    const [field, table] = LINK[k], val = view[field];
-    if (typeof val === 'string' && own(table, val)) pairs.push([k, val]);
-  }
-  return '#' + qs(pairs);
-}
-export function parseLink(hash: unknown): { computer: string; source?: string; severity?: string; window?: string } | null {
-  const out: Record<string, string> = {};
-  String(hash || '').replace(/^#/, '').split('&').forEach((p) => {
-    const i = p.indexOf('='), k = p.slice(0, i), v = p.slice(i + 1);
-    if (k === 'c' && CID.test(v)) out.computer = v;
-    else if (own(LINK, k) && own(LINK[k as LinkKey][1], v)) out[LINK[k as LinkKey][0]] = v;
-  });
-  return out.computer ? (out as { computer: string }) : null;
 }
 
 export interface Storable {

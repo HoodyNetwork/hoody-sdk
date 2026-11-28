@@ -2,9 +2,9 @@
 // design notes are at the top of data.ts). data.ts re-exports every name here and keeps useCountPages (window focus,
 // pageshow and visibility listeners). One core source and one unclaimed-send store: `source` is exported only for
 // data.ts, never re-created.
-import { alive, api, attemptFor, attemptStored, capture, coreSource, heldAttempts, holdAttempt, onAuthPurge, onBump, outcomeOf, useAttemptsVersion, useCan, type Ctx, type HeldAttempt, type HubError, type SourceTable } from '@core';
+import { alive, api, attemptFor, attemptStored, capture, coreSource, heldAttempts, holdAttempt, onAuthPurge, onBump, outcomeOf, useAttemptsVersion, useCan, useCore, type Ctx, type HeldAttempt, type HubError, type SourceTable } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { candidateTickets, LIST_LIMIT, mergeMessages, PAGE_MAX, possibleMatch, selectClosed, selectLimits, selectList, selectThread, sendVerdict, type Limits, type Message, type SendVerdict, type Thread, type Ticket, type TicketPage, type TicketStatus } from './logic';
+import { candidateTickets, cleanText, LIST_LIMIT, mergeMessages, PAGE_MAX, parseMessage, possibleMatch, reconcileCursors, selectClosed, selectLimits, selectList, selectThread, sendVerdict, type Limits, type Message, type SendVerdict, type Thread, type Ticket, type TicketPage, type TicketStatus } from './logic';
 import { routes } from './routes';
 
 export type ListParams = { status: TicketStatus | null; cursor: string | null; limit: number };
@@ -20,7 +20,7 @@ export const supportTable: SourceTable = {
     get: {
       route: routes.get,
       input: (p: GetParams) => ({ params: { id: p.id }, ...(p.before !== null ? { query: { before_seq: p.before } } : {}) }),
-      select: selectThread,
+      select: (raw: unknown, p: GetParams) => selectThread(raw, p.id),
     },
     limits: { route: routes.limits, select: selectLimits },
   },
@@ -42,14 +42,21 @@ function useSameList<T>(list: readonly T[]): readonly T[] {
 
 /** The list under one exact status filter (null = all), in the API's order (last update first; never sorted
  *  here): page one, then each Load more continues with the last page's cursor. A filter change starts again from
- *  page one (a cursor is bound to its filter). */
+ *  page one (a cursor is bound to its filter), and so does another account (its cursors are bound to the account that
+ *  read them). A refreshed page whose next cursor moved rebuilds the pages after it from the new cursor. */
 export function useTickets(status: TicketStatus | null) {
   const account = useAccount();
-  const [pages, setPages] = useState<{ status: TicketStatus | null; cursors: (string | null)[]; restarts: number }>({ status, cursors: [null], restarts: 0 });
-  // Every filter change drops the loaded pages and their cursors, a return to an earlier filter too: its old cursors
-  // (and a later page's old error) never come back without a new Load more.
-  if (pages.status !== status) setPages({ status, cursors: [null], restarts: pages.restarts });
-  const cursors = pages.status === status ? pages.cursors : [null];
+  const shown = useCore().account;
+  // `depth`: how many pages the person loaded (Load more); a refresh that rebuilds the chain reads back to it.
+  type Pages = { status: TicketStatus | null; shown: string | null; cursors: (string | null)[]; depth: number; restarts: number };
+  const [pages, setPages] = useState<Pages>({ status, shown, cursors: [null], depth: 1, restarts: 0 });
+  // Every filter or account change drops the loaded pages and their cursors, a return to an earlier filter too: its old
+  // cursors (and a later page's old error) never come back without a new Load more. The pages read in this very render
+  // are already page one alone, so no old cursor is ever asked of the new account.
+  const current = pages.status === status && pages.shown === shown;
+  if (!current) setPages({ status, shown, cursors: [null], depth: 1, restarts: pages.restarts });
+  const cursors = current ? pages.cursors : [null];
+  const set = (c: (string | null)[], restarts = pages.restarts) => setPages({ status, shown, cursors: c, depth: c.length, restarts });
   const qs = source.useQueries<TicketPage, ListParams>('list', cursors.map((cursor) => ({ status, cursor, limit: LIST_LIMIT })), { enabled: account });
   const loaded = useSameList(qs.map((q) => q.data));
   // A restart reads page one afresh once the later pages are gone (their reads are not repeated): the cached page
@@ -57,6 +64,15 @@ export function useTickets(status: TicketStatus | null) {
   useEffect(() => {
     if (pages.restarts > 0) void source.invalidate(['list']);
   }, [pages.restarts]);
+  // A refreshed page that now ends elsewhere: the pages after it are read again from its new cursor, back to the depth
+  // the person loaded.
+  const rebuilt = current ? reconcileCursors(cursors, loaded, pages.depth) : null;
+  const rebuiltKey = rebuilt ? JSON.stringify(rebuilt) : null;
+  useEffect(() => {
+    if (rebuiltKey === null) return;
+    const next = JSON.parse(rebuiltKey) as (string | null)[];
+    setPages((p) => (p.status === status && p.shown === shown ? { ...p, cursors: next } : p));
+  }, [rebuiltKey, status, shown]);
   const rows = useMemo(() => {
     const seen = new Set<string>();
     const out: Ticket[] = [];
@@ -91,13 +107,13 @@ export function useTickets(status: TicketStatus | null) {
     loadingMore: qs.length > 1 && !!tail?.isPending,
     loadMore: () => {
       if (!last?.nextCursor) return;
-      setPages({ status, cursors: [...cursors, last.nextCursor], restarts: pages.restarts });
+      set([...cursors, last.nextCursor]);
     },
     /** A cursor the server no longer takes (422 INVALID_CURSOR): start again from page one, read afresh. */
-    restart: () => setPages({ status, cursors: [null], restarts: pages.restarts + 1 }),
+    restart: () => set([null], pages.restarts + 1),
     refetch: () => void source.invalidate(['list']),
     /** The partial band's Try again: a refused cursor starts again from page one (reading it again cannot help). */
-    retryPartial: () => (cursorRefused ? setPages({ status, cursors: [null], restarts: pages.restarts + 1 }) : void source.invalidate(['list'])),
+    retryPartial: () => (cursorRefused ? set([null], pages.restarts + 1) : void source.invalidate(['list'])),
   };
 }
 
@@ -182,10 +198,93 @@ export const metaOf = (h: HeldAttempt): AttemptMeta => {
   return { ticket: typeof m.ticket === 'string' ? m.ticket : null, category: typeof m.category === 'string' ? m.category : null };
 };
 
-/** The attempts held now for a lock (this account's, any tab), re-read when core's holds change. */
+// The holds whose Stop tracking is out (this tab), by id, with the account that pressed it. core hides a hold while its
+// removal is queued; the page keeps showing it (and its draft, which goes only once freed) with a busy Stop tracking
+// until storage answers: a refused removal never made it vanish in between.
+const stopping = new Map<string, { h: HeldAttempt; account: string | null }>();
+let stoppingVersion = 0;
+const stoppingSubs = new Set<() => void>();
+const stoppingChanged = () => {
+  stoppingVersion++;
+  for (const f of [...stoppingSubs]) f();
+};
+const subscribeStopping = (f: () => void) => (stoppingSubs.add(f), () => void stoppingSubs.delete(f));
+
+// When a close refused busy may be sent again, per account and ticket. Kept here, not in the thread on screen: leaving
+// the ticket and opening it again (the thread mounts anew) keeps the time its answer named.
+const closeWaits = new Map<string, number>();
+let closeWaitsVersion = 0;
+const closeWaitSubs = new Set<() => void>();
+const closeWaitKey = (account: string | null, ticket: string) => `${account ?? ''}\n${ticket}`;
+/** The close-again time of `ticket` under the account shown, and its setter (undefined: no wait). A time already past
+ *  reads as none. */
+export function useCloseWait(ticket: string): [number | undefined, (till: number | undefined) => void] {
+  useSyncExternalStore((f) => (closeWaitSubs.add(f), () => void closeWaitSubs.delete(f)), () => closeWaitsVersion, () => closeWaitsVersion);
+  const account = useCore().account;
+  const key = closeWaitKey(account, ticket);
+  const till = closeWaits.get(key);
+  const set = useCallback((next: number | undefined) => {
+    if (next === undefined) closeWaits.delete(key);
+    else closeWaits.set(key, next);
+    closeWaitsVersion++;
+    for (const f of [...closeWaitSubs]) f();
+  }, [key]);
+  return [till !== undefined && till > Date.now() ? till : undefined, set];
+}
+/** Forget every close-again time (sign-out, and tests). */
+export function clearCloseWaits(): void {
+  closeWaits.clear();
+  closeWaitsVersion++;
+  for (const f of [...closeWaitSubs]) f();
+}
+onAuthPurge(clearCloseWaits);
+
+// The drafts a Stop tracking let go, per account and lock, until the form of that lock takes them. Kept here, not in
+// the box that pressed it: leaving the ticket while storage confirms mounts a new box, which takes the text then.
+const released = new Map<string, Draft>();
+let releasedVersion = 0;
+const releasedSubs = new Set<() => void>();
+const releasedChanged = () => {
+  releasedVersion++;
+  for (const f of [...releasedSubs]) f();
+};
+/** The draft a Stop tracking released for `lock` under the account shown, and `take`, which hands it over once (the
+ *  form makes it its own text) and forgets it. */
+export function useReleasedDraft(lock: string): { draft: Draft | undefined; take: () => Draft | undefined } {
+  useSyncExternalStore((f) => (releasedSubs.add(f), () => void releasedSubs.delete(f)), () => releasedVersion, () => releasedVersion);
+  const key = closeWaitKey(useCore().account, lock);
+  const take = useCallback(() => {
+    const d = released.get(key);
+    if (d === undefined) return undefined;
+    released.delete(key);
+    releasedChanged();
+    return d;
+  }, [key]);
+  return { draft: released.get(key), take };
+}
+/** Forget every released draft (sign-out, and tests). */
+export function clearReleasedDrafts(): void {
+  released.clear();
+  releasedChanged();
+}
+onAuthPurge(clearReleasedDrafts);
+
+/** True while this hold's Stop tracking waits for storage (its control shows busy). */
+export function useStopping(id: string): boolean {
+  useSyncExternalStore(subscribeStopping, () => stoppingVersion, () => stoppingVersion);
+  return stopping.has(id);
+}
+
+/** The attempts held now for a lock (this account's, any tab), re-read when core's holds change; a hold whose Stop
+ *  tracking is still out stays in its place. */
 export function useHeld(lock: string | null): readonly HeldAttempt[] {
   useAttemptsVersion();
-  return lock ? heldAttempts(lock) : [];
+  useSyncExternalStore(subscribeStopping, () => stoppingVersion, () => stoppingVersion);
+  if (!lock) return [];
+  const held = heldAttempts(lock);
+  const account = capture().account;
+  const kept = [...stopping.values()].filter((x) => x.h.lock === lock && x.account === account && !held.some((h) => h.id === x.h.id)).map((x) => x.h);
+  return kept.length ? [...held, ...kept].sort((a, b) => a.startedAt - b.startedAt) : held;
 }
 
 export interface SendResult {
@@ -212,9 +311,15 @@ const cleanedOf = (raw: unknown): boolean => {
 const definite = (e: unknown): unknown => (e && typeof e === 'object' ? { ...(e as object), kind: 'failed', pending: false } : e);
 const DEFINITE_ANSWER: readonly SendVerdict[] = ['busy', 'unavailable', 'duplicate'];
 
-const ticketOf = (raw: unknown): Ticket | undefined => {
-  const d = (raw as { data?: { ticket?: unknown } } | null)?.data?.ticket ?? (raw as { ticket?: unknown } | null)?.ticket;
-  return selectClosed({ data: d }) ?? undefined;
+/** The ticket a create or a reply answers with (`want`: the ticket a reply was sent to; any for a create), when the
+ *  answer also carries the message it stored: a whole message from the person whose text is the draft as the server
+ *  stores it (cleanText, the rule a possible match uses). Another message proves nothing of this send. */
+const ticketOf = (raw: unknown, want: string | null, body: string): Ticket | undefined => {
+  const o = raw as { data?: { ticket?: unknown; message?: unknown }; ticket?: unknown; message?: unknown } | null;
+  const d = o?.data?.ticket ?? o?.ticket;
+  const m = parseMessage(o?.data?.message ?? o?.message);
+  if (!m || m.from !== 'you' || m.body !== cleanText(body, false)) return undefined;
+  return selectClosed({ data: d }, want) ?? undefined;
 };
 
 /** How long a create, a reply or a close waits for its answer. Past it the outcome is unknown, as with any lost answer:
@@ -249,12 +354,20 @@ async function sendOnce(lock: string, by: string, meta: AttemptMeta, draft: Draf
   drafts.set(hold.id, draft);
   try {
     const raw = await call(hold.key, ctx);
+    // A success answer proves the send only when it carries the ticket it was sent for and the message it stored
+    // (create and reply both answer them): any other success body says the server took something, not what. The hold and the draft stay for Check
+    // again, as with a lost answer; nothing is discarded on an answer that cannot be read.
+    const ticket = ticketOf(raw, meta.ticket, draft.body);
+    if (!ticket) {
+      hold.sent();
+      void invalidateSupport();
+      return { verdict: 'unknown', hold: hold.id };
+    }
     at.freed = freedMeanwhile();
     hold.release();
     drafts.delete(hold.id);
     void invalidateSupport();
-    const ticket = ticketOf(raw);
-    return { verdict: 'sent', cleaned: cleanedOf(raw), ...(ticket ? { ticket } : {}) };
+    return { verdict: 'sent', cleaned: cleanedOf(raw), ticket };
   } catch (e) {
     const err = e as HubError | null;
     const code = typeof err?.code === 'string' ? err.code : undefined;
@@ -388,17 +501,37 @@ export function sendReply(ticket: string, body: string): Promise<SendResult> {
     api(routes.reply, { params: { id: ticket }, body: { body, client_key: key } as never, ctx, recovers: true, timeoutMs: WRITE_TIMEOUT_MS }));
 }
 
-/** The person's warned Stop tracking: the attempt is forgotten and its draft unlocks. */
-export function stopTracking(h: HeldAttempt): boolean {
+/** The person's warned Stop tracking of the hold that was shown: true only once core removed it from storage (only
+ *  its sender, under the account that took it, in the state that was shown, never while a request of it is out). Then
+ *  the attempt is forgotten and its draft unlocks; a removal storage refused keeps both (the hold would show again). */
+/** Stops tracking one held attempt once storage confirms it. `handOff`: pressed in a form's banner, so the held draft
+ *  goes back to the form of its lock (useReleasedDraft), whichever box shows it by then; otherwise it goes with the hold. */
+export async function stopTracking(h: HeldAttempt, o: { handOff?: boolean } = {}): Promise<boolean> {
+  if (h.inFlight) return false;
   const handle = attemptFor(h.id, h.by);
   if (!handle) return false;
-  const ok = handle.dismiss(true);
-  if (ok) drafts.delete(h.id);
-  return ok;
+  if (stopping.has(h.id)) return false;
+  const account = capture().account;
+  stopping.set(h.id, { h, account });
+  stoppingChanged();
+  try {
+    const out = await handle.free('dismissed', { metaVersion: h.metaVersion }).catch(() => 'unresolved' as const);
+    if (out !== 'freed') return false;
+    const draft = drafts.get(h.id);
+    drafts.delete(h.id);
+    if (draft && o.handOff) {
+      released.set(closeWaitKey(account, h.lock), draft);
+      releasedChanged();
+    }
+    return true;
+  } finally {
+    stopping.delete(h.id);
+    stoppingChanged();
+  }
 }
 
 export type CloseResult =
-  | { outcome: 'done'; ticket: Ticket | null }
+  | { outcome: 'done'; ticket: Ticket }
   | { outcome: 'pending' | 'failed' | 'not_sent' | 'stale'; code?: string; verdict?: SendVerdict; retryAfterMs?: number; error: unknown };
 
 /** Close one ticket under its held attempt: while a close of it may have gone through (this tab, a reload, another
@@ -414,9 +547,16 @@ export async function closeTicket(id: string): Promise<CloseResult> {
   }
   try {
     const raw = await api(routes.close, { params: { id }, ctx, recovers: true, timeoutMs: WRITE_TIMEOUT_MS });
+    // Only the closed ticket itself proves the close: another success body keeps it held (Check again reads it).
+    const ticket = selectClosed(raw, id);
+    if (!ticket || ticket.status !== 'closed') {
+      hold.sent();
+      void invalidateSupport();
+      return { outcome: 'pending', verdict: 'unknown', error: null };
+    }
     hold.release();
     void invalidateSupport();
-    return { outcome: 'done', ticket: selectClosed(raw) };
+    return { outcome: 'done', ticket };
   } catch (e) {
     const err = e as HubError | null;
     const code = typeof err?.code === 'string' ? err.code : undefined;
@@ -442,7 +582,7 @@ export async function closeLanded(h: HeldAttempt): Promise<boolean | null> {
   const id = metaOf(h).ticket;
   if (!id) return null;
   try {
-    const t = selectThread(await api(routes.get, { params: { id }, query: { limit: 1 }, ctx: capture() }));
+    const t = selectThread(await api(routes.get, { params: { id }, query: { limit: 1 }, ctx: capture() }), id);
     void invalidateSupport();
     if (t.ticket.status !== 'closed') return false;
     attemptFor(h.id, BY_CLOSE)?.release();
@@ -455,7 +595,7 @@ export async function closeLanded(h: HeldAttempt): Promise<boolean | null> {
 /** Check again's reads (never a write): the latest page of the ticket, or the first unfiltered list page. */
 export async function readThreadLatest(id: string): Promise<Thread | null> {
   try {
-    const t = selectThread(await api(routes.get, { params: { id }, ctx: capture() }));
+    const t = selectThread(await api(routes.get, { params: { id }, ctx: capture() }), id);
     void invalidateSupport();
     return t;
   } catch {

@@ -14,8 +14,8 @@ export interface PlatformHosts {
 const COM: PlatformHosts = { root: 'hoody.com', api: 'api.hoody.com', install: 'install.hoody.com', sdk: 'sdk.hoody.com', hub: 'hub.hoody.com' };
 
 /**
- * The proven hosts of a known platform, or undefined for any other domain. A first-match chain with the public platform
- * first, the second platform's hosts written relative to its domain: never a map keyed by domain.
+ * The proven hosts of a known platform, or undefined for any other domain. A first-match chain, never a map
+ * keyed by domain.
  */
 function knownHosts(domain: string): PlatformHosts | undefined {
   if (domain === 'hoody.com') return COM;

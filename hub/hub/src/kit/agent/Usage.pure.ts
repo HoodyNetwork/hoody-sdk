@@ -1,5 +1,6 @@
 // Usage.pure: the figures and fixed words of Details → Usage, shared by the web tab and the terminal tab (see Usage.tsx).
 import type { Fact, useStrings } from '@kit';
+import { byLocale } from '../lang';
 import { cachePct, type sideOf, type speechOf } from './usage';
 import type { UsageView } from './useUsage';
 import type strings from './Usage.strings.en.json';
@@ -7,9 +8,12 @@ import type strings from './Usage.strings.en.json';
 export type UsageWords = ReturnType<typeof useStrings<typeof strings>>;
 // The formatters are built on first use, never at load: this module does nothing when imported (kitpure).
 let usdFmt: Intl.NumberFormat | null = null;
-let intFmt: Intl.NumberFormat | null = null;
 const usd = (): Intl.NumberFormat => (usdFmt ??= new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 }));
-export const int = { format: (n: number): string => (intFmt ??= new Intl.NumberFormat('en')).format(n) };
+// Counts read in the language in use (1,234 / 1.234 / ١٬٢٣٤); money stays in the dollar's own writing.
+// The byLocale getter is made on first use too: the reply footers import money() from here into the web build.
+let intFmt: (() => Intl.NumberFormat) | undefined;
+export const int = { format: (n: number): string => (intFmt ??= byLocale((locale) => new Intl.NumberFormat(locale)))().format(n) };
+/** A cost in dollars, the one way the conversation writes it (Usage, the reply footers): fixed English digits, 2 to 4 decimals. */
 export const money = (n: number) => (n > 0 && n < 0.0001 ? '<$0.0001' : usd().format(n));
 const KNOWN_ERRORS = ['timeout', 'rate_limit', 'auth', 'network', 'provider', 'canceled', 'context_overflow', 'provider_incomplete_response', 'max_tokens', 'bad_tool_args', 'unknown'] as const;
 export const errWord = (t: UsageWords, code: string): string => t(`req.err.${(KNOWN_ERRORS as readonly string[]).includes(code) ? code : 'unknown'}` as 'req.err.unknown');

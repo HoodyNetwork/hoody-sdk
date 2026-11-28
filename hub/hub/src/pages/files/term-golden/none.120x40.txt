@@ -2,14 +2,14 @@
  Home                  │  Files
  Computers             │  The folders on your computers.
 ▌Files                 │
- Bots                  │                 ┌──────────────────────────────────────────────────────────────┐
- Board                 │                 │ No computers yet                                             │
- Demo                  │                 │                                                              │
- Vault                 │                 │ Files shows the folders on a computer. Get a computer first. │
-                       │                 │                                                              │
-On this computer       │                 │ [Get a computer]                                             │
- Programs              │                 └──────────────────────────────────────────────────────────────┘
- Schedules             │
+ Bots                  │              ┌───────────────────────────────────────────────────────────────────┐
+ Board                 │              │ No computers in this realm                                        │
+ Demo                  │              │                                                                   │
+ Vault                 │              │ Show all realms to see every computer on this account, or to get  │
+                       │              │ one.                                                              │
+On this computer       │              │                                                                   │
+ Programs              │              │  Show all realms                                                  │
+ Schedules             │              └───────────────────────────────────────────────────────────────────┘
  Scripts               │
  Logs                  │
  Tunnels               │

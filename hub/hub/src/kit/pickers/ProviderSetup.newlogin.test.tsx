@@ -67,7 +67,7 @@ describe('ChatGPT sign-in: only a new login connects', () => {
     expect(onConnected).not.toHaveBeenCalled();
   });
 
-  it('unreadable start, then the job runs out while a login is stored: may have gone through (C9), nothing connects', async () => {
+  it('unreadable start, then the job runs out while a login is stored: may have gone through, nothing connects', async () => {
     const onConnected = vi.fn();
     let t = 0;
     const api = fakeApi({

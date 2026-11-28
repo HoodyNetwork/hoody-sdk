@@ -35,5 +35,10 @@
   "edit.title": "Edit item",
   "edit.name": "Name",
   "edit.save": "Save",
-  "edit.newTitle": "New item"
+  "edit.newTitle": "New item",
+  "edit.gone": "This item is no longer in the list, so it cannot be renamed. Close and refresh.",
+  "edit.stop": "Stop tracking this save",
+  "edit.stopTitle": "Stop tracking this save?",
+  "edit.stopBody": "The save may have gone through. Sending it again could make a second item. Only continue if you have looked and it is not there.",
+  "edit.stopConfirm": "Stop tracking"
 }

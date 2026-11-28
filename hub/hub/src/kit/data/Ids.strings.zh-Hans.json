@@ -1,0 +1,10 @@
+{
+  "code.copyAll": "全部复制",
+  "copy.value": "复制 {{label}}",
+  "code.copyLine": "复制 {{caption}}",
+  "code.copyLinePlain": "复制此行",
+  "code.placeholderReason": "先补全缺少的部分",
+  "code.placeholder": "缺少：{{name}}",
+  "code.region": "代码",
+  "tag.remove": "移除 {{label}}"
+}

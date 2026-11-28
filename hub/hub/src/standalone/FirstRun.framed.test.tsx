@@ -6,30 +6,36 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Origin from '@core/origin';
 import type * as Session from '@core/session';
 import type { Start } from './boot';
+import {  } from './testCard';
+import { PUBLIC_BAR, pageControls } from './testCard';
 
 const m = vi.hoisted(() => ({ framed: true as boolean | 'throws', clear: vi.fn(), purge: vi.fn(), read: vi.fn(), device: vi.fn() }));
 vi.mock('@core/session', async (orig) => ({
   ...(await orig<typeof Session>()),
   isFramed: () => { if (m.framed === 'throws') throw new Error('no shared.js'); return m.framed; },
-  clearAuthTokens: m.clear,
-  purgeOutgoingSession: m.purge,
 }));
 vi.mock('@core/origin', async (orig) => ({ ...(await orig<typeof Origin>()), readHubConfig: m.read }));
 vi.mock('./device', () => ({ startDeviceSignIn: m.device }));
 
 const { FirstRun } = await import('./FirstRun');
-const { readPage } = await import('@core/session');
+const { installShared, readPage, shared } = await import('@core/session');
+// The sign-out purge runs through core/lifecycle.ts, which calls shared.js itself: its purge and clear are stood in
+// there (over the fixture world, whose storage holds Ada's session).
 
-const ORIGIN = 'https://api.hoody.test';
+const ORIGIN = 'https://api.cloud.test';
 const starts: Array<Exclude<Start, { kind: 'app' }>> = [
   { kind: 'first-run', step: 'sign-in', choice: { origin: ORIGIN, asked: 'default' } },
   { kind: 'first-run', step: 'blocked', why: 'signed_in', choice: { origin: ORIGIN, asked: 'default' } },
   { kind: 'first-run', step: 'blocked', why: 'storage', choice: null },
+  // A signed-in page in a frame (boot.ts never loads the Hub there).
+  { kind: 'first-run', step: 'blocked', why: 'framed', choice: { origin: ORIGIN, asked: 'default' } },
 ];
 
 beforeEach(() => {
   m.clear.mockReset();
   m.purge.mockReset();
+  m.purge.mockReturnValue('purged');
+  installShared({ ...shared(), clearAuthTokens: m.clear, purgeOutgoingSession: m.purge });
   m.read.mockReset();
   m.device.mockReset();
   (globalThis as { isSecureContext?: boolean }).isSecureContext = true;
@@ -51,7 +57,9 @@ describe('the sign-in card in a frame', () => {
         expect(screen.queryByRole('button', { name: /^Sign in/ })).toBeNull();
         expect(screen.queryByRole('button', { name: /^Use an access key/ })).toBeNull();
         expect(screen.queryByRole('button', { name: /^Other ways to sign in/ })).toBeNull();
-        expect(screen.queryByText(/^New to Hoody\?/)).toBeNull();
+        expect(screen.queryByText(/^Don’t have an account\?/)).toBeNull();
+        // The whole page, listed: the switch, the one way out, the bar. Nothing else can be pressed or filled.
+        expect(pageControls()).toEqual({ buttons: ['Dark theme'], links: [['Open in a new tab', link.getAttribute('href')], ...PUBLIC_BAR], fields: 0 });
         cleanup();
       }
       expect(m.read).not.toHaveBeenCalled();
@@ -60,6 +68,16 @@ describe('the sign-in card in a frame', () => {
       expect(m.purge).not.toHaveBeenCalled();
     });
   }
+
+  it('boot found it framed: the frame refusal, even when the card\'s own check says otherwise now', () => {
+    m.framed = false;
+    render(<FirstRun start={{ kind: 'first-run', step: 'blocked', why: 'framed', choice: { origin: ORIGIN, asked: 'default' } }} />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Open this page on its own');
+    expect(screen.getByRole('link', { name: /^Open in a new tab$/ })).toHaveAttribute('target', '_blank');
+    expect(screen.queryByRole('button', { name: /^Sign out here$/ })).toBeNull();
+    expect(document.querySelectorAll('input, textarea')).toHaveLength(0);
+    expect(m.read).not.toHaveBeenCalled();
+  });
 
   it('on its own page: "Sign out here" signs out and reloads', async () => {
     m.framed = false;

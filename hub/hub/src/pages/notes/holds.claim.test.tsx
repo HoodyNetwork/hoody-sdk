@@ -176,28 +176,6 @@ describe('a clock change during a send', () => {
   });
 });
 
-describe('resend (Send again of a held create)', () => {
-  it('held and not out: marked sending, won once the store renders it', async () => {
-    pref.shown = pref.stored = { computer: '', holds: { c1: A } };
-    const { result, rerender } = renderHook(() => useNotesKept());
-    let won: boolean | undefined;
-    void result.current.resend('c1', A).then((v) => { won = v; });
-    expect(pref.stored.holds.c1).toMatchObject({ ...A, phase: 'sending' });
-    await act(async () => { pref.shown = pref.stored; rerender(); });
-    expect(won).toBe(true);
-  });
-
-  it('another note held, none held, or its send out elsewhere: refused, nothing written over it', async () => {
-    const out = { ...A, phase: 'sending' as const, sentAt: Date.now() };
-    for (const now of [{ c1: B }, {}, { c1: out }] as Array<Kept['holds']>) {
-      pref.shown = pref.stored = { computer: '', holds: now };
-      const { result } = renderHook(() => useNotesKept());
-      await expect(result.current.resend('c1', A)).resolves.toBe(false);
-      expect(pref.stored.holds).toEqual(now);
-    }
-  });
-});
-
 describe('release and settle: decided inside the update, again on every rebase', () => {
   const sendingA = () => ({ ...A, phase: 'sending' as const, sentAt: Date.now() });
   it('release: only that note, and never a sending record', () => {
@@ -387,24 +365,6 @@ describe('the beat', () => {
     expect(result.current).toBe(false);
   });
 
-  it('a refused Send again (the send is out) leaves the sender\'s beat running', async () => {
-    vi.useFakeTimers(FAKE);
-    const N = note(13);
-    const { result, rerender } = renderHook(() => useNotesKept());
-    let won: boolean | undefined;
-    void result.current.claim('c1', N).then((v) => { won = v; });
-    await act(async () => { pref.shown = pref.stored; rerender(); });
-    expect(won).toBe(true);
-    // Send again of the same note while it is out: refused, nothing written by it.
-    const n = pref.updates;
-    await act(async () => { await expect(result.current.resend('c1', N)).resolves.toBe(false); });
-    expect(pref.updates).toBe(n + 1);
-    const before = pref.stored.holds.c1?.sentAt ?? 0;
-    act(() => { vi.advanceTimersByTime(BEAT_EVERY); });
-    expect(pref.stored.holds.c1?.sentAt).toBe(before + BEAT_EVERY);
-    act(() => { result.current.settle('c1', N.id); });
-  });
-
   it('a jump during a beating send: the reader hook stays in flight across it and frees SENDING_FOR after the last beat', () => {
     vi.useFakeTimers(FAKE);
     const N = note(9);
@@ -420,5 +380,29 @@ describe('the beat', () => {
     expect(result.current).toBe(true);
     act(() => { vi.advanceTimersByTime(20); });
     expect(result.current).toBe(false);
+  });
+});
+
+describe('the notebook a held create went to (nb)', () => {
+  const NB = 'b2c3d4e5f6a7b8c9d0e1f2a3';
+  it('claim, move and answered keep it with the hold', async () => {
+    const { result, rerender } = renderHook(() => useNotesKept());
+    void result.current.claim('c1', { ...A, nb: NB });
+    expect(pref.stored.holds.c1).toMatchObject({ id: A.id, nb: NB, phase: 'sending' });
+    await act(async () => { pref.shown = pref.stored; rerender(); });
+    act(() => { result.current.answered('c1', A.id); });
+    expect(pref.stored.holds.c1).toEqual({ ...A, nb: NB });
+    pref.shown = pref.stored;
+    rerender();
+    void result.current.move('c1', A.id, { ...B, nb: NB });
+    expect(pref.stored.holds.c1).toMatchObject({ id: B.id, nb: NB });
+    act(() => { result.current.settle('c1', B.id); });
+  });
+
+  it('parseKept keeps a well-formed nb and drops a malformed one (the hold stays, without a destination)', () => {
+    const k = parseKept({ holds: { c1: { ...A, nb: NB }, c2: { ...A, nb: 'not a notebook!' }, c3: { ...A, nb: 7 } } });
+    expect(k.holds.c1).toEqual({ ...A, nb: NB });
+    expect(k.holds.c2).toEqual(A);
+    expect(k.holds.c3).toEqual(A);
   });
 });

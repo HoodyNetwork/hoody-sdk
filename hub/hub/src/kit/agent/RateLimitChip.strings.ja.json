@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "5時間枠",
+  "rl.window.seven_day": "週間枠",
+  "rl.window.seven_day_opus": "Opus週間枠",
+  "rl.window.seven_day_sonnet": "Sonnet週間枠",
+  "rl.window.seven_day_overage_included": "Fable週間枠",
+  "rl.window.overage": "使用量クレジット",
+  "rl.used": "{{window}}：{{percent}}%",
+  "rl.usedResets": "{{window}}：{{percent}}%（{{at}}にリセット）",
+  "rl.resets": "{{window}}（{{at}}にリセット）",
+  "rl.usedUp": "{{window}}を使い切りました",
+  "rl.usedUpResets": "{{window}}を使い切りました（{{at}}にリセット）"
+}

@@ -5,7 +5,9 @@ import * as core from './index';
 import { DISPLAY_FRAME_FEATURES, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow } from './display-frame';
 
 const DESK = 'https://p1-c1-display-7001.sv1.computers.example/';
-const grants = (origin: string) => DISPLAY_FRAME_FEATURES.map((f) => `${f} ${origin}`).join('; ');
+const OWN = { clipboardRead: true } as const;
+const NOT_OWN = { clipboardRead: false } as const;
+const grants = (origin: string, features: readonly string[] = DISPLAY_FRAME_FEATURES) => features.map((f) => `${f} ${origin}`).join('; ');
 
 describe('display frame constants', () => {
   it('the sandbox lets the viewer run and never lets it move or prompt the Hub', () => {
@@ -28,10 +30,21 @@ describe('display frame constants', () => {
 
 describe('displayFrameAllow', () => {
   it('grants each feature to exactly the given https origins, each once', () => {
-    expect(displayFrameAllow([DESK, DESK])).toBe(grants(new URL(DESK).origin));
+    expect(displayFrameAllow([DESK, DESK], OWN)).toBe(grants(new URL(DESK).origin));
+  });
+  it('clipboard-read only for the account\'s own computer: a shared or unknown one gets the rest, never clipboard-read', () => {
+    const origin = new URL(DESK).origin;
+    expect(displayFrameAllow([DESK], OWN)).toContain(`clipboard-read ${origin}`);
+    const shared = displayFrameAllow([DESK], NOT_OWN);
+    expect(shared).toBe(grants(origin, ['clipboard-write', 'fullscreen', 'keyboard-map']));
+    expect(shared).not.toContain('clipboard-read');
+    // Anything but an explicit true (a caller passing a looser value) grants no clipboard-read.
+    expect(displayFrameAllow([DESK], { clipboardRead: 'yes' as unknown as boolean })).not.toContain('clipboard-read');
   });
   it('keeps no plain-http, script, user-info, IP, wildcard or unparsable address', () => {
-    expect(displayFrameAllow(['', 'http://plain.example', 'javascript:alert(1)', 'not a url', 'https://user@host.example/', 'https://@host.example/', 'https://127.0.0.1/', 'https://127.1/', 'https://[::1]/', 'https://*.example.com/'])).toBe('');
-    expect(displayFrameAllow(['https://*.example.com/', DESK, 'https://127.1/'])).toBe(grants(new URL(DESK).origin));
+    for (const g of [OWN, NOT_OWN]) {
+      expect(displayFrameAllow(['', 'http://plain.example', 'javascript:alert(1)', 'not a url', 'https://user@host.example/', 'https://@host.example/', 'https://127.0.0.1/', 'https://127.1/', 'https://[::1]/', 'https://*.example.com/'], g)).toBe('');
+    }
+    expect(displayFrameAllow(['https://*.example.com/', DESK, 'https://127.1/'], OWN)).toBe(grants(new URL(DESK).origin));
   });
 });

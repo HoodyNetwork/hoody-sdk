@@ -1,0 +1,8 @@
+{
+  "approver.elsewhere": "Bu sohbetin onayları başka bir pencerenin denetiminde.",
+  "approver.takeOver": "Devral",
+  "approver.stillHeld": "Onaylar hâlâ başka bir pencerenin denetiminde. O pencere kapandığında veya birkaç dakika boşta kaldığında tekrar deneyin.",
+  "approver.required": "Önce bu pencere sohbetin onaylarını devralmalı.",
+  "approver.invalid": "Bu sohbetin onayları artık başka bir pencerenin denetiminde.",
+  "approver.expired": "Bu pencerenin onayları denetleme süresi doldu. Onayları yeniden devralmak gerekiyor."
+}

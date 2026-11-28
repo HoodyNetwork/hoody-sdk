@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import ts from 'typescript';
 import { programOf } from './contract';
-import { TermResolver } from './resolve';
-import { applyTypecheckAllow, checkTerm, readTypecheckAllow } from './typecheck';
+import { HUB, TermResolver } from './resolve';
+import { applyTypecheckAllow, checkTerm, readTypecheckAllow, termRoots } from './typecheck';
 
 /** A minimal hub whose tsconfig is the SDK's shape (the merge keeps it): no terminal aliases, '@core' -> the live barrel. */
 function sdkShapedHub(): string {
@@ -22,6 +22,14 @@ function sdkShapedHub(): string {
 }
 
 const d = (file: string, code: string) => ({ file, line: 3, code, message: 'm' });
+
+describe('typecheck roots', () => {
+  test('the build\'s two entries are checked: scripts/term/build.ts and scripts/term-bundle.ts', () => {
+    const roots = termRoots(HUB).map((f) => path.relative(HUB, f));
+    expect(roots).toContain('scripts/term/build.ts');
+    expect(roots).toContain('scripts/term-bundle.ts');
+  });
+});
 
 describe('typecheck allowlist', () => {
   test('drops a matching file + code whatever the line, keeps others', () => {

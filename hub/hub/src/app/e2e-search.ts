@@ -1,6 +1,6 @@
 // Playwright helpers that prove the search rule (a typed search never reaches the URL, history state or a link; a link's search is
 // adopted once and does not survive a reload) for a list page, re-exported from @app/e2e. The specs call them. Each
-// helper that completes marks its test (annotation `l064`: S or R); the Playwright gate checks every row of the
+// helper that completes marks its test (the PROOF_ANNOTATION annotation: S or R); the Playwright gate checks every row of the
 // inventory (SEARCH_PROOF_TESTS, app/search-proofs.ts) against those marks in its report (app/search-proofs-run.ts).
 //
 // What they claim, exactly:

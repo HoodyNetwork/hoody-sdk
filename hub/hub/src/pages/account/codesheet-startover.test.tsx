@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CodeSheet } from './parts/CodeSheet';
 import { locks } from './parts/locks';
+import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -29,6 +30,7 @@ async function armed() {
   );
   await click(strings['check.again']);
   await click(strings['check.startOver']);
+  await click(kitStates['outcome.pending.dismissConfirm']);
   return async (v: boolean) => { await act(async () => { land(v); await flush(); }); };
 }
 

@@ -1,7 +1,7 @@
 // A folder's commit, commit-and-push and sync answers → what each step shows. Each step is shown
 // only with positive evidence: a commit is "created" only when the agent says committed:true, and anything that proves
 // neither way leaves it unknown. Agent facts (its github.commit_push command and sync step failures,
-// openapi githubCommitPush / githubSync):
+// as the agent reports them):
 //   - commit/push: 200 {status:'ok', success, committed} (committed false: the tree was clean and only earlier commits were
 //     pushed); a 200 that says success:false or timed_out proves no push. After the commit landed every refusal carries
 //     committed:true (flat in details, or under details.operation on an account failure): 502 push_failed (git's words in

@@ -53,7 +53,7 @@ describe('Notes: a link past the first computers', () => {
     const ninth = manyComputers(1, 9)[0]!; // fixtures.ts state nine
     await renderPage(page, { state: 'nine', path: `/notes?sel=${ninth.id}~0f0e0d0c0b0a090807060504` });
     expect(await screen.findByRole('button', { name: strings['action.openNoteTab'] }, { timeout: 8000 })).toBeInTheDocument();
-    const frame = screen.getByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']));
+    const frame = await screen.findByTitle(strings['note.frame'].replace('{{title}}', strings['note.title']));
     expect(frame.getAttribute('src')).toContain('/0f0e0d0c0b0a090807060504?sidebar=hidden');
   });
 });

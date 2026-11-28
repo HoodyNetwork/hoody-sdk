@@ -20,7 +20,7 @@ function view(items: unknown[], o: Partial<UsageView> = {}): UsageView {
 function store(s: { fn(n: string): (...a: unknown[]) => void }, v: UsageView): UsageStore {
   const load = s.fn('load');
   const refresh = s.fn('refresh');
-  return { view: () => v, subscribe: () => () => {}, load: async () => { load(); }, refresh: async () => { refresh(); }, reset: () => {} };
+  return { view: () => v, subscribe: () => () => {}, load: async () => { load(); }, refresh: async () => { refresh(); }, turnDone: async () => {}, reset: () => {} };
 }
 const THREE = [row(1), row(2, { model: 'model-b', cost_usd: 0.4312 }), row(3)];
 const resp = (input: number, output: number, cacheRead: number) => ({ input, output, cacheRead, cacheWrite: 0 });

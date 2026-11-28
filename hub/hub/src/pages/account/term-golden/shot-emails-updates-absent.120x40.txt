@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Account
+ Computers             │  Your profile, how you sign in, and where you are signed in.
+ Files                 │
+ Bots                  │  ‹ 5   Agent sign-in  Security history  SSH keys ▌Emails  Elsewhere  This device  Questions
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Vault                 │  │ Emails                                                                                │
+                       │  │ What Hoody also sends to your email address.                                          │
+On atlas ▾             │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Programs              │  │ │                                                                                   │ │
+ Schedules             │  │ │ Support replies                 [■ on ]                                           │ │
+ Scripts               │  │ │ Email me when support replies                                                     │ │
+ Logs                  │  │ │ to one of my tickets. The                                                         │ │
+ Tunnels               │  │ │ email names no ticket and                                                         │ │
+ Notes                 │  │ │ shows none of its text.                                                           │ │
+ AI                    │  │ │                                                                                   │ │
+ VMs                   │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+Account                │
+ Plans & Billing       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Referrals             │  │ Elsewhere                                                                             │
+ Keys and tokens       │  │ Other places that act on your account.                                                │
+ API                   │  │                                                                                       │
+ Notifications      26 │  │ API keys                        [Open]                                                │
+▌Account               │  │ Make, rename and remove the                                                           │
+                       │  │ keys your tools sign in with.                                                         │
+ + Rent servers        │  │                                                                                       │▄
+ Guide                 │  │ Billing                         [Open]                                                │█
+ Support               │  │ Your plan, balance and                                                                │█
+                       │  │ payments.                                                                             │█
+                       │  │                                                                                       │█
+                       │  │ Referrals                       [Open]                                                │█
+                       │  │ Your link, codes and Referral                                                         │
+                       │  │ credit.                                                                               │
+                       │  │                                                                                       │
+                       │  │ Notifications                   [Open]                                                │
+                       │  │ Choose what the Hub tells you                                                         │
+                       │  │ and where.                                                                            │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

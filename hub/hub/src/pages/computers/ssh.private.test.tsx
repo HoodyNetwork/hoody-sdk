@@ -86,13 +86,13 @@ describe('computers ssh-logic: a public key of a type this page does not take is
       expect(secretLike(text, true), text).toBe(!kept);
       expect(secretLike(text, false), text).toBe(!kept);
     }
-    expect(checkSshKey(key)).toEqual({ ok: false, code: 'notkey' });
+    expect(checkSshKey(key)).toEqual({ ok: false, why: 'notkey' });
   });
   it('a line behind an options prefix is kept when pasted, strict or not; typed, as an unfinished body', () => {
     expect(secretLike(OPTIONS, false)).toBe(false);
     expect(secretLike(OPTIONS, true)).toBe(false);
     for (const [text, kept] of typedSteps(OPTIONS, PUBW.split(' ')[1] ?? '')) expect(secretLike(text, false), text).toBe(!kept);
-    expect(checkSshKey(OPTIONS)).toEqual({ ok: false, code: 'notkey' });
+    expect(checkSshKey(OPTIONS)).toEqual({ ok: false, why: 'notkey' });
     // Behind a prefix only a whole type name is read as one: a certificate's there is refused, as before.
     for (const key of OTHER) expect(secretLike(`restrict ${key}`, true), key).toBe(key.includes('-cert-'));
     // A made-up body proves nothing: behind a prefix, or of another type, it is refused as before.
@@ -119,7 +119,7 @@ describe('computers ssh-logic: a public key of a type this page does not take is
     const key = `${type} ${body}`;
     for (const [text, kept] of typedSteps(key, body)) expect(secretLike(text, true), text).toBe(!kept);
     for (const ok of [key, `${key} ana@laptop`, `restrict ${key} ana@laptop`]) expect(secretLike(ok, true), ok).toBe(false);
-    expect(checkSshKey(key)).toEqual({ ok: false, code: 'notkey' });
+    expect(checkSshKey(key)).toEqual({ ok: false, why: 'notkey' });
     const plain = body.replace(/=+$/, '');
     for (const text of [`${type} ${plain}${line(1)}`, `${key}${line(1)}`, `restrict ${type} ${plain}${line(1)}`, `${type} ${plain}${line(1)} ana@laptop`, `${type} ${plain}${line(1).slice(0, 64)}`]) {
       expect(secretLike(text, false), text).toBe(true);
@@ -170,7 +170,7 @@ describe('computers ssh-logic: a private body glued or quoted onto a key body is
     both(`${P}${m}`);
     both(`${P}${m} ana@laptop`);
     both(`hello ${P}${m}`);
-    expect(checkSshKey(`${P}${m}`)).toEqual({ ok: false, code: 'private' });
+    expect(checkSshKey(`${P}${m}`)).toEqual({ ok: false, why: 'private' });
   });
   it.each(OTHER_KEYS.slice(3))('glued onto a %s certificate body', (type, body) => {
     both(`${type} ${body.replace(/=+$/, '')}${M}`);
@@ -183,7 +183,7 @@ describe('computers ssh-logic: a private body glued or quoted onto a key body is
     for (const m of [M, M8]) {
       expect(secretLike(`${P} ${m.slice(0, 50)}`, false)).toBe(false);
       both(`${P} ${m.slice(0, 64)}`);
-      expect(checkSshKey(`${P} ${m.slice(0, 64)}`)).toEqual({ ok: false, code: 'private' });
+      expect(checkSshKey(`${P} ${m.slice(0, 64)}`)).toEqual({ ok: false, why: 'private' });
     }
     expect(checkSshKey(PUBW)).toEqual({ ok: true, key: PUBW });
   });

@@ -36,7 +36,7 @@ describe('scripts: removing a public link asks first', () => {
     expect(h.removes).toEqual([]);
     fireEvent.click(within(ask).getByRole('button', { name: S['share.remove'] }));
     await flush();
-    expect(h.removes).toEqual([{ id: 'al1' }]);
+    expect(h.removes).toEqual([{ id: 'al1', compId: 'c1' }]);
   });
 
   it('Cancel sends nothing', async () => {

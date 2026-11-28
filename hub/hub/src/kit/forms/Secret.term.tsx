@@ -228,6 +228,8 @@ export const SecretField: typeof Web.SecretField = ({
     const n = ++attempt.current;
     setTried(null);
     void run().then((a) => {
+      // A written copy is a successful Copy, whichever press it was (the unread box's included).
+      if (a.wrote) onCopy?.();
       if (n !== attempt.current) return;
       setTried(a.wrote ? { n, state: 'copied' } : a.reason === 'refused' ? { n, state: 'failed' } : null);
     });
@@ -264,12 +266,11 @@ export const SecretField: typeof Web.SecretField = ({
     if (text === null) return;
     if (load) {
       tryCopy(async () => ((await putText(text)) ? { wrote: true } : { wrote: false, reason: 'refused' }));
-      onCopy?.();
       return;
     }
     copiedFor.current = held;
-    copy(text);
-    onCopy?.();
+    // onCopy only once the clipboard took it (a refused write is no copy).
+    copy(text, onCopy);
   };
   const copyWord = copyLabel ?? t('secret.copy');
   // A refusal is told on the note line (the button keeps its word, the full sentence would crowd the row).
@@ -509,7 +510,7 @@ function SecretArea({ value, onChange, masked, disabled, rows, placeholder, auto
   );
 }
 
-export const SecretInput: typeof Web.SecretInput = ({ label, description: text, promises, errorMessage, value, onChange, placeholder, isDisabled, resetKey, reveal = true, multiline, rows = 4, focusOnError, ...rest }) => {
+export const SecretInput: typeof Web.SecretInput = ({ label, description: text, promises, errorMessage, value, onChange, placeholder, isDisabled, resetKey, reveal = true, multiline, rows = 4, focusOnError, labelAction, isInvalid, maskKey, ...rest }) => {
   const description = withPromises(text, promises);
   const t = useStrings(strings);
   const tt = useStrings(ts);
@@ -520,7 +521,14 @@ export const SecretInput: typeof Web.SecretInput = ({ label, description: text, 
   const prevValue = useRef(value);
   const ownValue = useRef<string | null>(null);
   const cleared = multiline ? value === '' && prevValue.current !== '' && ownValue.current !== '' : value === '';
-  const shown = shownState && !disabled && !cleared;
+  // A `maskKey` change masks again during this render (as the web field and SecretField do), so no frame draws a value
+  // the page wrote while it was shown. Boxed: React would call a bare function as an initializer.
+  const [maskSeen, setMaskSeen] = useState<{ key: unknown }>(() => ({ key: maskKey }));
+  if (!Object.is(maskSeen.key, maskKey)) {
+    setMaskSeen({ key: maskKey });
+    setShown(false);
+  }
+  const shown = shownState && !disabled && !cleared && Object.is(maskSeen.key, maskKey);
   useEffect(() => {
     if (disabled || cleared) setShown(false);
     if (value !== ownValue.current) ownValue.current = null;
@@ -597,15 +605,17 @@ export const SecretInput: typeof Web.SecretInput = ({ label, description: text, 
   ) : null;
   const errorText = typeof v.error === 'string' ? v.error : v.error ? textOf(v.error) : undefined;
   // Secret in every state, shown included: the tree says only whether something is typed.
-  const sem: Sem = { secret: true, name: label ?? rest['aria-label'], description: v.error ? undefined : textOf(description) || undefined, required: rest.isRequired || undefined, invalid: v.invalid || undefined, errorText };
+  // isInvalid: the page marks the field for a message it shows elsewhere (a refusal band), with no error line here.
+  const invalid = isInvalid ?? v.invalid;
+  const sem: Sem = { secret: true, name: label ?? rest['aria-label'], description: v.error ? undefined : textOf(description) || undefined, required: rest.isRequired || undefined, invalid: invalid || undefined, errorText };
   return (
-    <FieldFrame label={label} required={rest.isRequired} disabled={disabled} description={description} error={v.error}>
+    <FieldFrame label={label} required={rest.isRequired} disabled={disabled} description={description} error={v.error} labelEnd={labelAction}>
       {/* The toggle sits one cell after the text area (a control belongs next to what it acts on): a
           single-line box is as wide as its text or placeholder, at least an extra-small field (xs) and at most a wide one (lg);
           it shrinks with the pane. A multiline area keeps the wide field. */}
       <Box dir="row" gap={1}>
         <Box dir="row" grow={0} shrink={1} width={multiline ? FIELD_CELLS.lg : textCells} maxWidth={FIELD_CELLS.lg}>
-        <ControlRow focused={focused} invalid={v.invalid} disabled={disabled}>
+        <ControlRow focused={focused} invalid={invalid} disabled={disabled}>
           {multiline ? (
             <SecretArea value={value} onChange={change} masked={masked} disabled={disabled} rows={rows} autoFocus={rest.autoFocus} handle={handle} sem={sem}
               placeholder={placeholder ?? (masked && reveal ? t('secretInput.pasteOrShow') : undefined)} onFocusChange={onFocusChange} />

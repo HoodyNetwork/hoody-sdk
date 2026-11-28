@@ -1,0 +1,11 @@
+{
+  "title": "Pemilih komputer",
+  "picked": "Komputer contoh",
+  "none": "Komputer contoh, belum dipilih",
+  "loading": "Komputer contoh, daftar sedang dimuat",
+  "long": "Komputer contoh dengan nama ranah panjang",
+  "running": "Berjalan",
+  "stopped": "Mati",
+  "paused": "Dijeda",
+  "startFirst": "Nyalakan agar dapat dipilih di sini"
+}

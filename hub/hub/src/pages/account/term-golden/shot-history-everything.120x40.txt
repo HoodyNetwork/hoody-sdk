@@ -18,12 +18,12 @@ On atlas ▾             │  │ / Search                 Filters              
  VMs                   │  │   Signed out                     20 days ago  192.0.2.12 · IN            Browser      │
                        │  │   Signed in                      20 days ago  203.0.113.24 · SG          Browser      │
 Account                │  │   Two-step sign-in turned on     21 days ago  198.51.100.7 · DE          Browser      │
- Plans & Billing       │  │   Signed in                      21 days ago  192.0.2.88 · US            Hoody CLI    │
+ Plans & Billing       │  │   Signed in                      21 days ago  192.0.2.88 · US            Hoody CLI    │█
  Referrals             │  │   Code refused ! Refused         21 days ago  203.0.113.90 · SG          Browser      │█
  Keys and tokens       │  │   Signed in                      21 days ago  198.51.100.130 · GB        Browser      │█
  API                   │  │   backup code used               21 days ago  192.0.2.12 · IN            —            │█
  Notifications      26 │  │   Signed in                      22 days ago  203.0.113.24 · SG          Browser      │█
-▌Account               │  │   Password changed               22 days ago  198.51.100.7 · DE          Browser      │█
+▌Account               │  │   Password changed               22 days ago  198.51.100.7 · DE          Browser      │
                        │  │   Signed in                      22 days ago  192.0.2.88 · US            Browser      │
  + Rent servers        │  │   API key made                   22 days ago  203.0.113.90 · SG          Browser      │
  Guide                 │  │   Signed in                      22 days ago  198.51.100.130 · GB        Browser      │

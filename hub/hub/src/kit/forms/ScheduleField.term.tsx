@@ -11,7 +11,7 @@ import { DAYS, useScheduleField } from './ScheduleField.pure';
 export type { ScheduleFieldProps } from './ScheduleField.pure';
 
 export const ScheduleField: typeof Web.ScheduleField = ({ label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, value, onChange, isDisabled, errorMessage, now, kindRef, onValid }) => {
-  const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime } = useScheduleField({ value, onChange, now, onValid });
+  const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom } = useScheduleField({ value, onChange, now, onValid });
 
   return (
     <Box dir="column" shrink={0} sem={{ role: 'group', name: labelledBy ? undefined : label, labelledBy, describedBy }}>
@@ -36,7 +36,7 @@ export const ScheduleField: typeof Web.ScheduleField = ({ label, 'aria-labelledb
             ))}
           </Row>
         ) : null}
-        {kind === 'custom' ? <TextField label={t('expr')} description={t('exprHelp')} value={value ?? ''} onChange={(v) => onChange(v)} mono isDisabled={isDisabled} errorMessage={errorMessage} /> : null}
+        {kind === 'custom' ? <TextField label={t('expr')} description={t('exprHelp')} value={value ?? ''} onChange={editCustom} mono isDisabled={isDisabled} errorMessage={errorMessage} /> : null}
       </Stack>
     </Box>
   );

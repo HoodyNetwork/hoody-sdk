@@ -19,7 +19,7 @@ function fake(items: unknown[], o: Partial<UsageView> = {}) {
   const page = usagePageOf({ items, totals: TOTALS, next_after_id: items.length, has_more: false })!;
   const v: UsageView = { phase: 'ready', error: null, rows: page.rows, requests: requestsOf(page.rows), totals: page.totals, more: false, heldPast: false, stale: false, reading: false, ...o };
   const calls: string[] = [];
-  const store: UsageStore = { view: () => v, subscribe: () => () => {}, load: async () => { calls.push('load'); }, refresh: async () => { calls.push('refresh'); }, reset: () => {} };
+  const store: UsageStore = { view: () => v, subscribe: () => () => {}, load: async () => { calls.push('load'); }, refresh: async () => { calls.push('refresh'); }, turnDone: async () => { calls.push('turnDone'); }, reset: () => {} };
   return { store, calls };
 }
 const ITEMS = [row(1), row(2), row(3, { model: LONG, cost_usd: 0.4312 })];

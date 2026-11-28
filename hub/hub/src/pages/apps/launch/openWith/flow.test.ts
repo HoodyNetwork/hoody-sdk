@@ -101,7 +101,7 @@ afterEach(() => {
 });
 
 describe('the path rides only in the staged env', () => {
-  it('ow_path_stays_in_staged_env: no request but the execute carries the path, and the execute only in its env', async () => {
+  it('no request but the execute carries the path, and the execute only in its env', async () => {
     const out = await start();
     expect(out.kind).toBe('listed');
     expect(resolves()).toHaveLength(1);
@@ -120,7 +120,7 @@ describe('the path rides only in the staged env', () => {
 });
 
 describe('one claim, a barrier before every command id, release only on proof', () => {
-  it('ow_started_keeps_hold: admitted, not proven running: the hold stays, naming the execute that left', async () => {
+  it('admitted, not proven running: the hold stays, naming the execute that left', async () => {
     const out = await start();
     expect(out.kind === 'listed' && row(out.key).state).toBe('started');
     const [h] = owHolds();
@@ -143,7 +143,7 @@ describe('one claim, a barrier before every command id, release only on proof', 
     expect(loadRecent().rows).toHaveLength(1);
   });
 
-  it('ow_collision_update_failure_never_dispatches_next_id: id A taken, the hold refuses the write naming B: B never leaves', async () => {
+  it('id A taken, the hold refuses the write naming B: B never leaves', async () => {
     let refuse = false;
     const real = localStorage.setItem.bind(localStorage);
     spyStore().mockImplementation((key: string, value: string) => {
@@ -164,7 +164,7 @@ describe('one claim, a barrier before every command id, release only on proof', 
     expect(k.deletes.length).toBeGreaterThan(0);
   });
 
-  it('ow_foreign_handle_never_releases_hold: a record at the handle that names another launch keeps the hold; Stop signals nothing', async () => {
+  it('a record at the handle that names another launch keeps the hold; Stop signals nothing', async () => {
     const out = await start();
     if (out.kind !== 'listed') throw new Error(out.kind);
     // The record at (I, C) now names another launch (another tag), and it runs.
@@ -184,7 +184,7 @@ describe('one claim, a barrier before every command id, release only on proof', 
     expect(owHolds()).toHaveLength(1);
   });
 
-  it('ow_reload_old_handle_new_execute_unanswered_stays_held: A stored, B never sent, reload: A reads another launch: held, no Stop', async () => {
+  it('A stored, B never sent, reload: A reads another launch: held, no Stop', async () => {
     let refuse = false;
     const real = localStorage.setItem.bind(localStorage);
     spyStore().mockImplementation((key: string, value: string) => {
@@ -230,6 +230,9 @@ describe('one claim, a barrier before every command id, release only on proof', 
 
   it('two tabs press at once: one claim, one resolve', async () => {
     const first = await startPlan(env(), tpl(), opts());
+    // This tab's Open goes out once its launch place is admitted (parts/admit.ts, under a cross-tab lock).
+    for (let i = 0; i < 50 && resolves().length === 0; i++) await Promise.resolve().then(() => new Promise((r) => setTimeout(r, 0)));
+    expect(resolves()).toHaveLength(1);
     // The other tab: its own (empty) list, the same stored holds.
     ops.reset();
     const second = await startPlan(env(), tpl(), opts());
@@ -250,15 +253,19 @@ describe('one claim, a barrier before every command id, release only on proof', 
     expect(ops.get().launches).toHaveLength(0);
   });
 
-  it('25 launches: the first hold survives the recent list keeping only 20', async () => {
-    for (let i = 0; i < 25; i++) await start(tpl(`/home/u/f${i}.txt`), opts(`Nano · f${i}.txt`));
-    expect(owHolds()).toHaveLength(25);
-    expect(loadRecent().rows.length).toBeLessThanOrEqual(20);
-    // Pressed again in another tab: held by the ledger, not by a recent row.
+  it('40 launches: past 32 not settled the next is refused unsent; the first hold survives, still held', async () => {
+    for (let i = 0; i < 40; i++) await start(tpl(`/home/u/f${i}.txt`), opts(`Nano · f${i}.txt`));
+    // Unsettled launches count apart from the 20 of settled history, up to their own bound (recent.ts LIMITS.open);
+    // the 8 past it are never sent (nothing resolved, no hold kept), so no stored launch is pushed out.
+    expect(resolves()).toHaveLength(32);
+    expect(owHolds()).toHaveLength(32);
+    expect(loadRecent().rows.filter((r) => !r.settled)).toHaveLength(32);
+    expect([...ops.get().patches.values()].filter((p) => p.code === 'open_full')).toHaveLength(8);
+    // Pressed again in another tab: still held.
     ops.reset();
     const again = await start(tpl('/home/u/f0.txt'), opts('Nano · f0.txt'));
     expect(again.kind).toBe('held');
-    expect(resolves()).toHaveLength(25);
+    expect(resolves()).toHaveLength(32);
   });
 
   it("the launcher's candidate id changes between presses: still the same launch, still held", async () => {
@@ -597,7 +604,7 @@ describe('another tab\'s launch counts at once, and a Files launch\'s leftover t
     expect(owHolds()).toHaveLength(refuse ? 1 : 0);
   });
 
-  it('ow_held_by_kept_start: a press refused by a start whose cleanup this tab saw fail says kept (openKept through Open again); a hold without that evidence (another tab\'s, or a suspended one) never does', async () => {
+  it('a press refused by a start whose cleanup this tab saw fail says kept (openKept through Open again); a hold without that evidence (another tab\'s, or a suspended one) never does', async () => {
     k.behaviour = {};
     const out = await start();
     if (out.kind !== 'listed') throw new Error(out.kind);
@@ -636,7 +643,7 @@ describe('another tab\'s launch counts at once, and a Files launch\'s leftover t
     expect(resolves()).toHaveLength(n);
   });
 
-  it('ow_kept_through_row_refusal: a start this tab could not clear is still said when the next press is refused by a row (before any claim)', async () => {
+  it('a start this tab could not clear is still said when the next press is refused by a row (before any claim)', async () => {
     const doc = await tabA();
     saveRecent(readRecent(null));
     ops.reset();
@@ -667,7 +674,7 @@ describe('another tab\'s launch counts at once, and a Files launch\'s leftover t
     expect(resolves()).toHaveLength(n);
   });
 
-  it('ow_leftover_row_frees_hold: a Files launch refused after its create, whose DELETE got no answer: the hold is freed (nothing ran), the row offers Remove, and Remove closes the terminal', async () => {
+  it('a Files launch refused after its create, whose DELETE got no answer: the hold is freed (nothing ran), the row offers Remove, and Remove closes the terminal', async () => {
     k.faults.push((s) => (s.path === '/api/v1/terminal/execute' && s.target.index !== 0 ? { status: 409, body: { error: 'shell_unsupported', code: 'SHELL_UNSUPPORTED' } } : undefined));
     k.faults.push((s) => (s.method === 'DELETE' ? { status: 503, body: { error: 'unavailable', code: 'UNAVAILABLE' } } : undefined));
     const out = await start();

@@ -3,7 +3,7 @@
 import { Button } from '@kit';
 import { useEffect, useState } from 'react';
 import { useGo, useLocationHash, useSearch } from '@kit';
-import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, usePlans, useResume, useSubs } from '../data';
+import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, usePlans, useResume, useSubs, walletChanged } from '../data';
 import { heldRef, heldRows, returnView } from '../logic';
 import { type BillingView, links, viewOf } from '../links';
 import type { ReturnState } from '../types';
@@ -116,12 +116,13 @@ export function ReturnBand({ t }: { t: T }) {
   const view = useHereView();
   const market = usePlace('market');
   const [dismissed, setDismissed] = useState(false);
-  // A verified credit changes the wallet: read the balance again rather than wait out the stale window.
+  // A verified credit changes the wallet: read the balance again (Billing's and Bare metal's) rather than wait out the
+  // stale window.
   const balance = useBalance();
   // A verified credit, or a review that already credited: both changed the wallet.
   const credited = ret.data?.state === 'received' || (ret.data?.state === 'review' && ret.data.credited);
   useEffect(() => {
-    if (credited) void balance.refetch();
+    if (credited) walletChanged(balance);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [credited]);
   if (dismissed || ret.isError) return null;

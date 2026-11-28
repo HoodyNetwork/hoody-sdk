@@ -13,12 +13,13 @@ import {
   type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useVmFlow, type VmRef } from '../changes';
+import { readsDisagree, shownByBoth, useVmFlow, type VmRef } from '../changes';
 import { useVmDetails, useVmList, type Host, type VmListRead, type VmRead } from '../data';
 import { links } from '../links';
 import { rowKind, type RowKind, type VmRow, type VmSpec } from '../logic';
 import { blockOf, CONFIRMED_OPS, powerPlan, type VmOp } from '../power-logic';
 import strings from '../strings.en.json';
+import { kindOf } from './Overview';
 import { KIND_TONE } from './tones';
 import { VmAsk } from './VmAsk';
 import { useVmWords } from './words';
@@ -34,13 +35,30 @@ const NO_ROWS: readonly VmRow[] = [];
 /** The rows shown per table page. */
 export const VM_PAGE_SIZE = 10;
 
-const NO_SPECS: ReadonlyMap<string, VmSpec> = new Map();
+/** A row's settings and the VM they were read for (its id). */
+export interface RowSpec { readonly vmId: string; readonly spec: VmSpec }
+const NO_SPECS: ReadonlyMap<string, RowSpec> = new Map();
 /** The row's own read, answered now and about this very VM: the list and the VM's own read agree on which VM holds the
  *  name. Anything else (not read yet, a failed read, "not there" with an older answer kept, another VM under the name)
  *  proves nothing, and a change sent by that name could reach whatever holds it by then. */
 const provenRead = (details: ReadonlyMap<string, VmRead>, r: VmRow): VmRead['vm'] => {
   const d = details.get(r.name);
   return d && d.vm && !d.failed && !d.missing && r.vmId && d.vm.vmId === r.vmId ? d.vm : undefined;
+};
+
+/** The settings of the rows shown, by name, each with the VM it was read for: only from a row's own read that answers
+ *  now about this very VM (provenRead). */
+export function specsOf(rows: readonly VmRow[], details: ReadonlyMap<string, VmRead>): ReadonlyMap<string, RowSpec> {
+  const next = new Map<string, RowSpec>();
+  for (const r of rows) { const d = provenRead(details, r); if (d?.spec && r.vmId) next.set(r.name, { vmId: r.vmId, spec: d.spec }); }
+  return next;
+}
+
+/** The settings a row's cells show, judged as the row renders: only those read for the VM this row is now (its id). A VM
+ *  replaced under its name shows empty cells from its first render, never the settings the name's last VM had. */
+export const specFor = (specs: ReadonlyMap<string, RowSpec>, r: Pick<VmRow, 'name' | 'vmId'>): VmSpec | undefined => {
+  const s = specs.get(r.name);
+  return s && r.vmId && s.vmId === r.vmId ? s.spec : undefined;
 };
 
 /** `onNew`: opens New VM, where one can be made; the empty list then carries it beside its words. */
@@ -55,9 +73,11 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   // only sets that pace.
   const [changedAt, setChangedAt] = useState<number | null>(null);
   useVmList(reads, changedAt);
-  // The settings read so far, by VM name: the cells read them, so they are kept in state that the columns follow.
+  // The settings read so far, by VM name: the cells read them, so they are kept in state that the columns follow. Only a
+  // row's own read that is about this very VM counts (provenRead): a VM replaced under its name shows empty cells until
+  // the replacement's own read answers.
   const [specs, setSpecs] = useState(NO_SPECS);
-  const fact = (r: VmRow, show: (s: VmSpec) => string): string => { const s = specs.get(r.name); return s ? show(s) : ''; };
+  const fact = (r: VmRow, show: (s: VmSpec) => string): string => { const s = specFor(specs, r); return s ? show(s) : ''; };
   const columns = useMemo(
     () => [
       col.accessor('name', { header: t('list.col.name'), meta: { pinned: true, mono: true, list: 'primary' } }),
@@ -107,12 +127,13 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   const shownNames = useMemo(() => view.rows.map((r) => r.name), [view.rows]);
   // None while the list read failed: rows kept from before say nothing about now.
   const details = useVmDetails(shownNames, reads && !list.failed);
-  const unread = shownNames.filter((n) => details.get(n)?.failed).length;
+  // The rows whose settings cells stay empty for a reason the note says: the row's own read failed, or it answered
+  // about another VM than the one the list gives the name to (replaced or renamed under its name: specFor draws none
+  // of the other VM's settings).
+  const unread = view.rows.filter((r) => { const d = details.get(r.name); return !!d && (d.failed || (!!d.vm && !d.missing && !!r.vmId && d.vm.vmId !== r.vmId)); }).length;
   useEffect(() => {
-    const next = new Map<string, VmSpec>();
-    for (const [n, d] of details) if (d.vm?.spec) next.set(n, d.vm.spec);
-    setSpecs((was) => (was.size === next.size && [...next].every(([n, sp]) => was.get(n) === sp) ? was : next));
-  }, [details]);
+    setSpecs((was) => { const next = specsOf(view.rows, details); return was.size === next.size && [...next].every(([n, sp]) => was.get(n)?.spec === sp.spec && was.get(n)?.vmId === sp.vmId) ? was : next; });
+  }, [view.rows, details]);
 
   const reread = useCallback((vm?: string) => {
     setChangedAt(Date.now());
@@ -122,8 +143,10 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   // What each name is now, for a question asked about a row: only a row whose own read agrees with the list counts. A row
   // whose VM was replaced under its name, whose own read failed, answers "not there" or has not answered, and every row
   // while the list read failed, is left out: a question about it closes, and its confirm sends nothing.
+  // The list and the row's own read must also agree on the VM's state: a Reset asked while both said Running closes once
+  // either read says Paused (null: nothing the row can act on), whichever read moved first.
   const present = useMemo(
-    () => (list.rows ? new Map(list.failed ? [] : list.rows.filter((r) => provenRead(details, r)).map((r) => [r.name, r.vmId])) : undefined),
+    () => (list.rows ? new Map(list.failed ? [] : list.rows.flatMap((r) => { const d = provenRead(details, r); return d ? [[r.name, shownByBoth(d, kindOf(d), rowKind(r))] as const] : []; })) : undefined),
     [list.rows, list.failed, details],
   );
   const flow = useVmFlow({ target: host.target, reread, present });
@@ -131,7 +154,9 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   const actions = (r: VmRow): RowActionEntry[] => {
     const kind = rowKind(r);
     // The VM's own read counts only while it answers now and is about this very VM, and the list read is not failing.
-    const d = list.failed ? undefined : provenRead(details, r);
+    // It must also give the VM the state the list gives it: while they differ, nothing is sent (the next read settles it).
+    const own = list.failed ? undefined : provenRead(details, r);
+    const d = own && !readsDisagree(kindOf(own), kind) ? own : undefined;
     // No such read: nothing is sent by this row's name, and every action says it is still reading the VM.
     const unsure = d === undefined;
     const plan = powerPlan(kind, d?.monitorStalled === true);
@@ -141,6 +166,7 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
       words.why(blockOf(op, {
         framed: flow.framed, sending, held: ref ? flow.held(ref.vmId) !== null : false, vmId: r.vmId, kind, host: host.state,
         memoryMib: d?.spec?.memoryMib ?? null, vcpus: d?.spec?.vcpus ?? null, read: d !== undefined, unsure,
+        ...(d ? { run: d.run, stalled: d.monitorStalled === true } : {}),
       }));
     const entry = (op: VmOp, inline: boolean): RowActionEntry => {
       const reason = why(op);
@@ -169,6 +195,9 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
   // One notice at a time: the oldest change that may have gone through, else the last refusal. The next one shows once
   // this one is settled; each VM's own screen shows its own.
   const held = flow.allHeld.find((h) => h.own && h.id) ?? null;
+  // Another part's change of a VM (its settings, ports, discs, snapshots): read-only here, named, with where to settle it.
+  const other = held ? null : flow.allHeld.find((h) => !h.own) ?? null;
+  const otherName = other ? rows.find((r) => r.vmId === other.vmId)?.name ?? null : null;
   const result = flow.results[flow.results.length - 1] ?? null;
   return (
     <>
@@ -184,11 +213,18 @@ export function VmTable({ host, list, onNew }: { host: Host; list: VmListRead; o
               text={words.held(held)}
               readOnly={false}
               onCheck={() => flow.check(held)}
+              attempt={held.hold}
+              // No read proves a reset (flow.check): no Check again, the sentence says so.
+              dismissOnly={held.id?.op === 'reset'}
               onDismiss={() => flow.dismiss(held)}
               overlayId="vms-list-held"
               note={words.note(held, list.rows, undefined)}
               inFlight={flow.sending(held.vmId)}
             />
+          ) : other ? (
+            <Band tone="warn" /* noDetails: another part's held send, no answer to show; its own tab shows Check again */>
+              {otherName ? t('power.held.other.named', { vm: otherName }) : t('power.held.other')}
+            </Band>
           ) : result ? (
             <Band tone={result.outcome === 'failed' ? 'danger' : 'warn'} error={result.error} onDismiss={() => flow.clearResult(result.vmId)}>
               {words.result(result)}

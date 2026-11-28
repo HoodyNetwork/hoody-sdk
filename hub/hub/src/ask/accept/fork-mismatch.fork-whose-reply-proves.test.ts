@@ -74,7 +74,7 @@ const ELSEWHERE = { computer_id: 'c0ffee0000000000000000ff' };
 /** A page reloaded over the same storage: a new Journal, an engine pinned to the parent chat. */
 const reloaded = (parent: string): AskEngine => {
   const j = new J.Journal();
-  return new AskEngine(slot, w!.agent, j.view(HANDLE, parent), w!.clock, { sid: parent, journal: { j, handle: HANDLE } });
+  return new AskEngine(slot, w!.agent, j.view(HANDLE, slot.realm, parent), w!.clock, { sid: parent, journal: { j, handle: HANDLE } });
 };
 
 /** A turn to `sid` under a create key no marker names (what any other chat of that session would hold), at the journal's door, the one

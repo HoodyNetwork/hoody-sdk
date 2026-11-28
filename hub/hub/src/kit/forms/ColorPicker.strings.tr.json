@@ -1,0 +1,21 @@
+{
+  "cp.hex": "Hex kodu",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "Herhangi bir renk",
+  "cp.hexInvalid": "#4ECDC4 veya #4CC gibi bir hex kodu kullanın.",
+  "cp.c.FF6B6B": "Mercan",
+  "cp.c.4ECDC4": "Turkuaz",
+  "cp.c.45B7D1": "Gök mavisi",
+  "cp.c.96CEB4": "Adaçayı yeşili",
+  "cp.c.FFEAA7": "Krem",
+  "cp.c.DDA0DD": "Erik moru",
+  "cp.c.98D8C8": "Nane yeşili",
+  "cp.c.F7DC6F": "Ayçiçeği sarısı",
+  "cp.c.BB8FCE": "Lavanta",
+  "cp.c.85C1E9": "Açık mavi",
+  "cp.c.82E0AA": "Açık yeşil",
+  "cp.c.F8C471": "Kayısı",
+  "cp.c.F1948A": "Somon",
+  "cp.c.AED6F1": "Pudra mavisi",
+  "cp.c.A9DFBF": "Soluk yeşil"
+}

@@ -2,8 +2,9 @@
 // list and the summary. No DOM, no network. Words leave as keys ({k, ...}); words.ts turns them into text.
 // Listed next runs are the kit's; the editor's preview of a cron expression is computed here (nextRuns).
 import { stringOrEmpty as str } from '@core';
+import { hash53 } from '@core/pure';
 import { cleanAgentText, shownText } from '@kit';
-import { cronRecognise as recognise, cronToExpr as toExpr, type CronKit as Kit, type CronPreset as Preset } from '@kit/pure';
+import { cronRecognise as recognise, cronToExpr as toExpr, hubLocale, type CronKit as Kit, type CronPreset as Preset } from '@kit/pure';
 import { routeName, toHandoff } from '../scripts/links';
 
 // ── Raw shapes (what the kits answer; only the fields read here) ─────────────────────────────
@@ -104,8 +105,6 @@ export interface Caps {
 
 // ── Helpers ─────────────────────────────────────────────────────────────────────────────
 
-const M = 60000;
-const H = 3600000;
 const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 
 /** RFC 3339 text or epoch ms to epoch ms; null when it is neither. */
@@ -168,7 +167,7 @@ function applyMasks(text: string): string {
 
 // The two readings this text is checked as: CodeBlock's terminal reading, and the cleaner's. It is also shown raw (Detail's command
 // block and copy, the fail line), where an escape is invisible and nothing reads it: a value with an escape right before one of its
-// characters, which no reading masks, shows there. Accepted as best effort.
+// characters, which no reading masks, shows there. Masking is best effort.
 const READINGS: ReadonlyArray<(s: string) => string> = [shownText, (s) => shownText(cleanAgentText(s).text)];
 // A reader takes a control out and the word break with it: `note\u0007password=` reads as one word, where no name can start. So the text
 // is also read with a mark before each control: the readers keep it, it breaks a word, and a value reads across it. Before the lone
@@ -264,7 +263,9 @@ function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
   const caps = c.caps;
   const r = base(timer ? 'timer' : 'cron', 'commands', `${e.user}/${e.id}`, label(e.name, e.command), {
     sched: { expr: str(e.schedule), human: str(e.schedule_human), zone: 'system', preset: recognise('cron', e.schedule) },
-    ref: { user: e.user, entry: e.id, revision: typeof e.revision === 'string' ? e.revision : null },
+    // `cmd`: a fingerprint of the stored command (never its text): an editor opened without a revision sees a command
+    // changed elsewhere as a change, as it does the schedule and the name.
+    ref: { user: e.user, entry: e.id, revision: typeof e.revision === 'string' ? e.revision : null, cmd: typeof e.command === 'string' ? hash53(e.command) : null },
   });
   const running = runs.filter((x) => x.status === 'running').length;
   const lr = lastRun(runs);
@@ -395,7 +396,7 @@ export function merge(rows: readonly SchedRow[]): SchedRow[] {
     const y = at(b);
     if ((x !== null) !== (y !== null)) return x !== null ? -1 : 1;
     if (x !== null && y !== null && x !== y) return x - y;
-    return nameOf(a).localeCompare(nameOf(b)) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    return nameOf(a).localeCompare(nameOf(b), hubLocale()) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
   });
 }
 
@@ -417,8 +418,10 @@ export interface Model {
   empty: boolean;
 }
 
-/** Builds the merged model from the raw sources. Rows of a source that did not answer are absent. */
-export function model(raw: RawSchedules): Model {
+/** Builds the merged model from the raw sources. Rows of a source that did not answer are absent. `mine`: the person's
+ *  own IANA zone, the day "failed today" counts in when the computer's offset is not known (the history's labels use
+ *  the same zone: words.whenText). */
+export function model(raw: RawSchedules, mine = 'utc'): Model {
   const { now } = raw;
   const rows: SchedRow[] = [];
   const cronRows = raw.cron.items.map((e) => cronRow(e, { runs: [], caps: raw.cron.caps }));
@@ -436,9 +439,9 @@ export function model(raw: RawSchedules): Model {
     sources[k] = { state: s.state, complete: s.complete, count: s.items.length + (k === 'cron' ? raw.cron.hand.length : 0) };
     if (!s.complete) unchecked.push(k);
   }
-  const day = new Date(now);
-  day.setHours(0, 0, 0, 0);
-  const failedToday = merged.filter((r) => r.attention && (r.last.at ?? 0) >= day.getTime()).length;
+  const zone = raw.utcOffset ?? mine;
+  const today = dayIndex(now, zone);
+  const failedToday = today === null ? 0 : merged.filter((r) => r.attention && r.last.at != null && dayIndex(r.last.at, zone) === today).length;
   const first = merged[0];
   return {
     rows: merged,
@@ -471,16 +474,26 @@ export const searchWords = (r: SchedRow, words: string): string[] => [words, r.s
 
 // ── Time words ──────────────────────────────────────────────────────────────────────────
 
-export type Rel = { n: number; u: 'min' | 'h' | 'd' };
+/** The calendar day of an instant in a zone (an IANA name, 'utc', or a fixed offset in seconds east of UTC), as a
+ *  day number (days since 1970-01-01 there). Every "today" and "yesterday" of the page counts from it, so the history
+ *  labels and the failed-today count agree. null when the zone is unknown here. The parts are read in a fixed format
+ *  (latin digits), never shown. */
+export function dayIndex(at: number, zone: string | number): number | null {
+  if (!Number.isFinite(at)) return null;
+  if (typeof zone === 'number') return Math.floor((at + zone * 1000) / 86400000);
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone === 'utc' ? 'UTC' : zone, year: 'numeric', month: 'numeric', day: 'numeric', numberingSystem: 'latn' }).formatToParts(at);
+    const n = (k: string): number => Number(parts.find((x) => x.type === k)?.value);
+    const d = Date.UTC(n('year'), n('month') - 1, n('day')) / 86400000;
+    return Number.isFinite(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
 
-/** Relative time: u is min under an hour, h under 48 hours, else d. n < 0 is in the past. */
-export function relative(at: number, now: number): Rel {
-  const d = at - now;
-  const a = Math.abs(d);
-  const sign = d < 0 ? -1 : 1;
-  if (a < H) return { n: sign * Math.max(1, Math.round(a / M)), u: 'min' };
-  if (a < 48 * H) return { n: sign * Math.round(a / H), u: 'h' };
-  return { n: sign * Math.round(a / (24 * H)), u: 'd' };
+/** How long a run took: both times known and in order, else null (never NaN or a negative span). */
+export function tookMs(started: number | null, finished: number | null): number | null {
+  return started !== null && finished !== null && Number.isFinite(started) && Number.isFinite(finished) && finished >= started ? finished - started : null;
 }
 
 /** Clock text in an IANA zone, 'utc', or a fixed offset in seconds east of UTC. null when the zone is unknown here. */
@@ -492,6 +505,15 @@ export function clock(at: number, zone: string | number, lang: string, withDate:
   }
   try {
     return new Intl.DateTimeFormat(lang, o).format(typeof zone === 'number' ? at + zone * 1000 : at);
+  } catch {
+    return null;
+  }
+}
+
+/** The day alone ("Oct 21", "21 okt", "21 أكتوبر") in the same zones as `clock`. null when the zone is unknown here. */
+export function dayText(at: number, zone: string | number, lang: string): string | null {
+  try {
+    return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: typeof zone === 'string' && zone !== 'utc' ? zone : 'UTC' }).format(typeof zone === 'number' ? at + zone * 1000 : at);
   } catch {
     return null;
   }
@@ -615,15 +637,29 @@ export function proofOf(fresh: Model, row: SchedRow, op: { act: Act; enabled?: b
  * name (a command's), and the entry's revision must have moved when one was sent. A typed command is never read
  * back, so without a revision to move it cannot be proven. `after` is the entry as the fresh read shows it.
  */
-export function editProven(sent: { row: SchedRow; name: string; command: string; schedule: string }, after: SchedRow | undefined): boolean {
+export function editProven(sent: { row: SchedRow; name: string; command: string; schedule: string }, after: SchedRow | undefined, afterCommand: string | null = null): boolean {
   if (!after || after.sched.expr !== sent.schedule) return false;
   if (sent.row.src === 'curl') return true;
-  const named = 'name' in after.label ? after.label.name : '';
-  if (named !== sent.name) return false;
+  // Only a stored name reads back as a name: an unnamed entry's label is its command's basename, not a name.
+  if (storedName(after) !== sent.name) return false;
   const was = typeof sent.row.ref.revision === 'string' ? sent.row.ref.revision : '';
   const now = typeof after.ref.revision === 'string' ? after.ref.revision : '';
-  if (was) return !!now && now !== was;
-  return !sent.command.trim();
+  if (!was) return !sent.command.trim();
+  if (!now || now === was) return false;
+  // A moved revision proves only that something changed: a typed command must read back as sent (another edit may have
+  // moved the revision with a different command).
+  return !sent.command.trim() || afterCommand === sent.command;
+}
+
+/** A command entry's own stored name ('' when it has none). The label of an unnamed entry is its command's basename,
+ *  shown only: an edit starts from, and is proven against, the stored name. */
+export const storedName = (r: SchedRow): string => (r.label.k === 'name' ? r.label.name : '');
+
+/** The command a fresh list shows for a cron entry; null when the entry is absent or the list hides its command. */
+export function commandOf(raw: RawSchedules, row: SchedRow): string | null {
+  if (raw.cron.state !== 'ok') return null;
+  const e = raw.cron.items.find((x) => x.user === row.ref.user && x.id === row.ref.entry);
+  return e && typeof e.command === 'string' ? e.command : null;
 }
 
 /**

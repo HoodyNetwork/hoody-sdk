@@ -1,0 +1,58 @@
+// Vitest: an icon that points along the reading direction is mirrored right to left by ONE owner, the kit Icon
+// (icons.module.css `[data-icon-mirror]:dir(rtl)`). A second flip on the same glyph (a caller's own `scaleX(-1)`, or a
+// caller choosing the opposite glyph by direction) would cancel it, so none may exist.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Icon } from './icons';
+
+const SRC = join(import.meta.dirname, '..');
+const files = (ext: RegExp) => readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => ext.test(f) && !f.startsWith('term/'));
+
+describe('icon mirroring has one owner', () => {
+  it('the kit Icon marks the four directional glyphs, and no other', () => {
+    for (const name of ['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right'] as const) {
+      const { container, unmount } = render(<Icon name={name} />);
+      expect(container.querySelector('svg'), name).toHaveAttribute('data-icon-mirror');
+      unmount();
+    }
+    for (const name of ['chevron-down', 'chevron-up', 'lock', 'check'] as const) {
+      const { container, unmount } = render(<Icon name={name} />);
+      expect(container.querySelector('svg'), name).not.toHaveAttribute('data-icon-mirror');
+      unmount();
+    }
+  });
+
+  it('the one rule is in icons.module.css, written with `scale` so a caller may still turn the glyph', () => {
+    const css = readFileSync(join(SRC, 'kit/icons.module.css'), 'utf8');
+    expect(css).toMatch(/\.icon\[data-icon-mirror\]:dir\(rtl\)\s*\{\s*scale:\s*-1 1;\s*\}/);
+  });
+
+  it('no other stylesheet flips something right to left', () => {
+    // CardEdge mirrors its own corner drawing (no Icon inside); icons.module.css holds the rule above and the pixel marks'.
+    const allowed = new Set(['kit/icons.module.css', 'kit/layouts/CardEdge.module.css']);
+    const flips: string[] = [];
+    for (const f of files(/\.css$/)) {
+      if (allowed.has(f)) continue;
+      const css = readFileSync(join(SRC, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const rule of css.match(/[^{}]*\{[^{}]*\}/g) ?? []) {
+        if (/rtl/.test(rule) && /scaleX\(\s*-1\s*\)|(^|[\s;{])scale:\s*-1/.test(rule)) flips.push(`${f}: ${rule.trim().split('{')[0]?.trim()}`);
+      }
+    }
+    expect(flips).toEqual([]);
+  });
+
+  it('no component picks the opposite chevron or arrow by direction', () => {
+    const picks: string[] = [];
+    const byDirection = /(rtl|dir\b[^\n?]{0,40})[^\n]{0,60}\?\s*\(?'(chevron|arrow)-(left|right)'/;
+    for (const f of files(/\.tsx$/)) {
+      if (/\.(test|spec|term)\.tsx$/.test(f) || f === 'kit/controls/Tabs.tsx') continue;
+      readFileSync(join(SRC, f), 'utf8').split('\n').forEach((line, i) => { if (byDirection.test(line)) picks.push(`${f}:${i + 1}`); });
+    }
+    // Tabs is the one place that does: its menu's "Move left" must be DRAWN pointing left, so right to left it takes the
+    // glyph the Icon will mirror into that (Tabs.edit.test.tsx pins both directions).
+    expect(picks).toEqual([]);
+    expect(byDirection.test("icon={rail === (document.documentElement.dir === 'rtl') ? 'chevron-left' : 'chevron-right'}")).toBe(true);
+  });
+});

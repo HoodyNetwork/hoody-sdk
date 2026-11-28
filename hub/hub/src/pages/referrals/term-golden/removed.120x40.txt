@@ -10,25 +10,24 @@
 On atlas ▾             │  │ Main code                                                                                │█
  Programs              │  │ k7m2q9xa  Main                                                                           │█
  Schedules             │  │                                                                                          │█
- Scripts               │  │                                                                                          │█
- Logs                  │  │ Your own codes                                                                           │█
- Tunnels               │  │ maya-builds  Your own                                                                    │█
- Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Scripts               │  │ Your own codes                                                                           │█
+ Logs                  │  │ maya-builds  Your own                                                                    │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Notes                 │                                                                                              █
  AI                    │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-Account                │  │ Referral credit                                                                          │█
- Plans & Billing       │  │ Available                                                                                │█
-▌Referrals             │  │ $12.40                                                                                   │█
- Keys and tokens       │  │ Spent first on servers.                                                                  │█
- API                   │  │ On hold                                                                            $8.00 │█
- Notifications      26 │  │   Credit on hold waits while this account can't refer people, and can still be reversed. │█
- Account               │  │ Reversed                                                                           $0.00 │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ VMs                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+                       │  │ Referral credit                                                                          │█
+Account                │  │ Available                                                                                │█
+ Plans & Billing       │  │ $12.40                                                                                   │█
+▌Referrals             │  │ Spent first on servers.                                                                  │█
+ Keys and tokens       │  │ On hold                                                                            $8.00 │█
+ API                   │  │   Credit on hold waits while this account can't refer people, and can still be reversed. │█
+ Notifications      26 │  │ Reversed                                                                           $0.00 │█
+ Account               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+                       │                                                                                              █
  + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │   Level
-                       │   Referrer · 5%
+ Guide                 │   Level                                                                                      █
+ Support               │   Referrer · 5%                                                                              ▀
                        │
                        │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
@@ -37,4 +36,5 @@ Account                │  │ Referral credit                                 
                        │  │ Signed up                 Paying                       Active                            │
                        │  │ 7                         Fewer than 3                 Fewer than 3                      │
                        │  │ used one of your codes    made a qualifying payment    earned you credit recently        │
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

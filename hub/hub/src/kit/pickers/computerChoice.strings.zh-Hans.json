@@ -1,0 +1,6 @@
+{
+  "state.running": "运行中",
+  "state.stopped": "已停止",
+  "state.starting": "启动中",
+  "state.attention": "状态未知"
+}

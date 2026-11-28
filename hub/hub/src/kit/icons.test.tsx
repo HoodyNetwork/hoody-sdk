@@ -196,10 +196,53 @@ describe('action icons stay outlines', () => {
     expect(svg.childElementCount).toBeGreaterThan(0); // an unknown name draws an empty svg
   });
 
-  it('the logo keeps its own 24-grid filled mark', () => {
-    const svg = svgOf('logo');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+  // The website's Hub mark and Host icon, filled on the 16 grid with their parts cut out.
+  it.each([
+    ['logo', 'M0 0h16v16H0zM2.5 2.5h2v6h-2zM2.5 10.5h2v3h-2zM4.5 8.5h9v5h-2v-3h-7z'],
+    ['host', 'M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z'],
+  ] as const)('%s is the 16-grid filled mark, decorative, one evenodd path', (name, d) => {
+    const svg = svgOf(name);
+    expect(svg.getAttribute('viewBox')).toBe('0 0 16 16');
     expect(svg.getAttribute('class')).toMatch(/\bfilled\b/);
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.getAttribute('focusable')).toBe('false');
+    const paths = svg.querySelectorAll('path');
+    expect(paths).toHaveLength(1);
+    expect(paths[0]!.getAttribute('d')).toBe(d);
+    expect(paths[0]!.getAttribute('fill-rule')).toBe('evenodd');
+  });
+
+  it('the Hub mark paints exactly the website icon\'s drawing (its arch is the website\'s bar and leg joined)', () => {
+    // Polygons of a path made of M/m, H/h, V/v and Z (all the two drawings use), filled evenodd.
+    const polys = (d: string) => {
+      const out: [number, number][][] = [];
+      let x = 0, y = 0, sx = 0, sy = 0, cur: [number, number][] = [];
+      for (const [, c, a] of d.matchAll(/([MmHhVvZz])([^MmHhVvZz]*)/g)) {
+        const n = (a!.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+        if (c === 'M' || c === 'm') { if (cur.length) out.push(cur); x = c === 'm' ? x + n[0]! : n[0]!; y = c === 'm' ? y + n[1]! : n[1]!; sx = x; sy = y; cur = [[x, y]]; }
+        else if (c === 'h' || c === 'H') { x = c === 'h' ? x + n[0]! : n[0]!; cur.push([x, y]); }
+        else if (c === 'v' || c === 'V') { y = c === 'v' ? y + n[0]! : n[0]!; cur.push([x, y]); }
+        else { x = sx; y = sy; out.push(cur); cur = []; }
+      }
+      if (cur.length) out.push(cur);
+      return out;
+    };
+    const filled = (d: string, px: number, py: number) => {
+      let crossings = 0;
+      for (const poly of polys(d))
+        for (let i = 0; i < poly.length; i++) {
+          const [x1, y1] = poly[i]!;
+          const [x2, y2] = poly[(i + 1) % poly.length]!;
+          if (y1 > py !== y2 > py && px < x1 + ((py - y1) * (x2 - x1)) / (y2 - y1)) crossings++;
+        }
+      return crossings % 2 === 1;
+    };
+    const site = 'M0 0h16v16H0zM2.5 2.5h2v6h-2zm0 8h2v3h-2zm2-2h9v2h-9zm7 2h2v3h-2z'; // brand/icons/hoody-icon-hub.svg
+    const ours = svgOf('logo').querySelector('path')!.getAttribute('d')!;
+    for (let x = 0.25; x < 16; x += 0.5) for (let y = 0.25; y < 16; y += 0.5) expect(filled(ours, x, y), `(${x}, ${y})`).toBe(filled(site, x, y));
+    // and the h is really cut: the stem's middle is a hole, the square's corner is ink
+    expect(filled(ours, 3.5, 5)).toBe(false);
+    expect(filled(ours, 14.5, 1.5)).toBe(true);
   });
 
   it('a label still makes any icon meaningful', () => {

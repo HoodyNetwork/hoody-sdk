@@ -1,0 +1,8 @@
+{
+  "term.reason": "Le Board affiche côte à côte des programmes en cours et des pages web dans des cadres de navigateur. Un terminal ne peut pas afficher ces cadres.",
+  "term.what": "Board",
+  "term.local": "Vos Board sont enregistrés dans chaque navigateur web où vous les avez créés. Ce terminal n’en a donc aucun à afficher.",
+  "term.view.reason": "Ce programme s’exécute dans un cadre de navigateur sur le Board web. Un terminal ne peut pas afficher ce cadre.",
+  "term.view.what": "programme",
+  "term.view.title": "{{name}} sur {{computer}}"
+}

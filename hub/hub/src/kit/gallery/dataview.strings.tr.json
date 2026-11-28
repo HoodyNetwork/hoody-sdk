@@ -1,0 +1,14 @@
+{
+  "tab": "Veri görünümü",
+  "sec.server": "Sunucu modu",
+  "sec.serverDesc": "Görünüm kendi başına filtreleme yapmaz. Son arama girişinden sonra 300 ms bekler, her şeyi URL'e yazar ve sayfaya veri getirme sorgusunu iletir. Yeni yanıt yüklenirken önceki satırlar ekranda kalır. İskelet yer tutucular yerine yenileme çubuğu gösterilir.",
+  "sec.query": "Sayfanın veri getirme sorgusu",
+  "sec.queryDesc": "view.query alanının o anki içeriği. Sayfayı yenileyin, URL'den geri yüklenir.",
+  "col.name": "Ad",
+  "col.state": "Durum",
+  "col.ram": "RAM",
+  "gb": "{{n}} GB",
+  "filter.state": "Durum",
+  "search": "Bilgisayar ara",
+  "count": "{{count}} bilgisayar"
+}

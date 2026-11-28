@@ -1,22 +1,24 @@
 // One held send of the Support page: the kit's pending banner with its three fixed lines, Check again (reads only: a
 // possible match is a hint shown in the banner and settles nothing) and the kit's warned Stop tracking. It never says
 // failed and never offers to send again.
-import { LinkButton, OutcomeBanner, useStrings } from '@kit';
+import { LinkButton, OutcomeBanner, formatTime, useStrings } from '@kit';
 export { answerOwed } from './Attempt.pure';
 import type { HeldAttempt } from '@core';
 import { useState } from 'react';
-import { checkAgain, draftOf, stopTracking, type CheckHint, type Draft } from '../data';
+import { checkAgain, stopTracking, useStopping, type CheckHint } from '../data';
 import { links } from '../links';
 import strings from '../strings.en.json';
 
-const clock = (ms: number | string): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+// The check's time in the Hub language (kit formatTime: "—" for a time that does not read).
+const clock = (ms: number | string): string => formatTime(ms);
 
-/** `onStopped` gets the draft of an attempt this banner has just stopped tracking: the box or drawer takes it as its own
- *  text, so what the locked fields showed stays in them once they unlock. */
-export function AttemptBanner({ held, onStopped }: { held: HeldAttempt; onStopped?: (draft: Draft | undefined) => void }) {
+/** One held attempt's banner. Its Stop tracking hands the held draft to the form of its lock once storage confirms
+ *  (data useReleasedDraft), so what the locked fields showed stays in them once they unlock, even in a box mounted since. */
+export function AttemptBanner({ held }: { held: HeldAttempt }) {
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);
   const [hint, setHint] = useState<CheckHint | null>(null);
+  const dismissing = useStopping(held.id);
   const check = async () => {
     setChecking(true);
     try {
@@ -47,10 +49,9 @@ export function AttemptBanner({ held, onStopped }: { held: HeldAttempt; onStoppe
       onCheck={() => void check()}
       checking={checking}
       actions={hint?.kind === 'match' ? <LinkButton size="sm" href={links.ticket(hint.ticket)}>{t('send.matchLink')}</LinkButton> : undefined}
-      onDismiss={() => {
-        const draft = draftOf(held.id);
-        if (stopTracking(held)) onStopped?.(draft);
-      }}
+      dismissing={dismissing}
+      attempt={held.incarnation}
+      onDismiss={() => void stopTracking(held, { handOff: true })}
       /* noDetails: a held attempt is read from storage (another tab, a reload); no rejection travels with it */
     />
   );

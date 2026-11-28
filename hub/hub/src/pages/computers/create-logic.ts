@@ -154,7 +154,7 @@ export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'f
   const sv = servers.find((x) => String(x.id) === String(form.server));
   if (!sv) errors.server = 'server';
   const ssh = trim(form.ssh) ? checkSshKey(form.ssh) : null;
-  if (ssh && !ssh.ok) errors.ssh = `ssh_${ssh.code}`;
+  if (ssh && !ssh.ok) errors.ssh = `ssh_${ssh.why}`;
   if (Array.from(form.comment).length > LIMITS.comment) errors.comment = 'commentLong';
   const col = normalizeHexColor(form.color);
   if (trim(form.color) && !col) errors.color = 'color';

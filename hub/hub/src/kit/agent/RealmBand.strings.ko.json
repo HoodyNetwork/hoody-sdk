@@ -1,0 +1,20 @@
+{
+  "realm": "렐름 {{realm}}",
+  "sep": " · ",
+  "loading": "이 렐름의 기억이 어디에 저장되는지 확인하는 중…",
+  "leader": "{{host}}에 저장됨(이 렐름의 기억을 저장하는 호스트)",
+  "follower": "{{host}}에 저장됨(이 렐름의 기억을 저장하는 호스트)",
+  "electing": "이 렐름의 기억을 저장할 호스트를 선택하는 중…",
+  "unavailable": "현재 기억을 저장하는 호스트를 사용할 수 없음",
+  "stuck": "기억을 저장할 호스트를 선택하는 중에 멈춤",
+  "not_realm_member": "{{computer}} 컴퓨터는 렐름 {{realm}}에 속해 있지 않아요.",
+  "fleet_disabled": "{{computer}}에서 기억 공유가 꺼져 있어요. 기억은 이 컴퓨터에 저장돼요.",
+  "realm_blocked": "렐름 {{realm}}의 기억이 차단됐어요.",
+  "cold": "지금은 {{computer}}에서 렐름 {{realm}}의 기억에 연결되지 않아요. {{computer}}에서 렐름을 사용하면 연결돼요.",
+  "unreachable": "지금은 기억에 연결할 수 없어요.",
+  "on": "기억 켜짐",
+  "off": "기억 꺼짐",
+  "retry": "다시 시도",
+  "details": "세부 정보",
+  "hideDetails": "세부 정보 숨기기"
+}

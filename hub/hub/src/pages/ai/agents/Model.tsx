@@ -8,10 +8,11 @@
 // model, which holds the same way), and Change model stays off while it is held; Stop tracking (a text button under the
 // row's outcome, after a warning) lets it go. The reasoning effort is its own row below (Effort.tsx), held the same way
 // under its own sender.
-import { Button, ConfirmDialog, Drawer, ModelChooser, SettingRow, useModelCatalogue, useShellData, useStrings } from '@kit';
+import { Button, ConfirmDialog, Drawer, ModelChooser, SettingRow, useClaudePlan, useGo, useModelCatalogue, useShellData, useStrings } from '@kit';
 import { providers } from '@core';
 import { useMemo, useState } from 'react';
 import type { ModelApi } from '../flows-default';
+import { links } from '../links';
 import { DECIDE, idText } from '../logic';
 import { checkHeld, sendHeld, stopHeld, useHeldModel, type ModelAt } from '../modelHold';
 import { failedUi, pendingUi, type Ui } from '../parts/outcome';
@@ -21,7 +22,7 @@ import { useToolsAt, type ToolsAt } from './toolsData';
 import strings from './strings.en.json';
 import aiStrings from '../strings.en.json';
 
-/** The agent's two calls on this computer and realm, through core (admission, realm rules, C9 outcomes). */
+/** The agent's two calls on this computer and realm, through core (admission, realm rules, change outcomes). */
 function modelApi(at: ToolsAt): ModelApi {
   return {
     agentModel: (realm, agent, model) => providers.call(routes.agentModel, { target: at.target, realm, params: { name: agent }, body: { model } }, true),
@@ -51,6 +52,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   const ta = useStrings(aiStrings);
   const at = useToolsAt();
   const shell = useShellData();
+  const go = useGo();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ui, setUi] = useState<RowUi | null>(null);
@@ -67,6 +69,8 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   // Read only while the chooser is open: a closed chooser asks nothing.
   const wanted = useMemo(() => (agent.model ? [agent.model] : []), [agent.model]);
   const cat = useModelCatalogue(open && at ? at.target : null, { wanted });
+  // Claude Code on this computer in the agents' realm, read with the chooser: Anthropic's setup then names the Claude plan too.
+  const claudePlan = useClaudePlan(open && at ? at.target : null, at ? at.realm : null);
   const rules = useMemo(() => rulesOf(agent.model), [agent.model]);
   const computerName = at ? (shell.computers.find((c) => c.id === at.target.container.id)?.name ?? '') : '';
   // The chooser's computer, built only while it is open (the chooser alone reads it).
@@ -168,7 +172,13 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
             rules={rules}
             purpose="default"
             offer={{ endpoint: false, claude: false }}
-            leave={null}
+            hasClaudePlan={claudePlan}
+            // This drawer is on the AI page: a provider's setup (the Claude plan's too) is Models & keys, one tab away. The
+            // drawer closes and the page goes there (the connect drawer at that provider, or Claude Code's section); no trip.
+            away={(dest, provider) => {
+              setOpen(false);
+              go(dest === 'claude' ? links.section('claude') : links.connect(dest === 'connect' ? provider : undefined));
+            }}
             onChoose={(c) => void choose(c)}
           />
         )}

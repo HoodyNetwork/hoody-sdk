@@ -118,7 +118,7 @@ describe('Copy the rest', () => {
     expect(sentChanges).toEqual([FIRST]);
   }, 40_000);
 
-  it('an item of the rest whose answer is lost is held in turn (C9): nothing after it is sent, never sent twice', async () => {
+  it('an item of the rest whose answer is lost is held in turn: nothing after it is sent, never sent twice', async () => {
     addDir('/home/ada/projects/extra');
     await cutCopy('folderCutFirstLost', 4);
     const d = await openRest();

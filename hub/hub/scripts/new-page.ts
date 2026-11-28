@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { HUB, pageDir, parseArgs, str } from './lib';
+import { fillTemplate } from './template-fill';
 
 const LAYOUTS = ['list-detail', 'table', 'detail', 'settings', 'dashboard', 'wizard'];
 
@@ -36,15 +37,14 @@ function main(): number {
     console.error(`hub/src/pages/${id} already exists; nothing written`);
     return 1;
   }
-  const fill = (text: string) =>
-    text.replaceAll('__ID__', id).replaceAll('__TITLE__', title.replaceAll('"', '\\"')).replaceAll('__PASCAL__', pascal(id));
+  const fill = (text: string, file: string) => fillTemplate(text, file, { id, title, pascal: pascal(id) });
   const copy = (from: string, to: string) => {
     fs.mkdirSync(to, { recursive: true });
     for (const e of fs.readdirSync(from, { withFileTypes: true })) {
       const a = path.join(from, e.name);
       const b = path.join(to, e.name);
       if (e.isDirectory()) copy(a, b);
-      else fs.writeFileSync(b, fill(fs.readFileSync(a, 'utf8')));
+      else fs.writeFileSync(b, fill(fs.readFileSync(a, 'utf8'), e.name));
     }
   };
   copy(src, dst);
@@ -57,7 +57,7 @@ function main(): number {
   console.log('Terminal (the same page runs in the terminal Hub; src/term/README.md):');
   console.log(`  look:     cd hub && NODE_ENV=test bun scripts/term/render.ts --page ${id}   (80x24 and 120x40: --cols/--rows)`);
   console.log(`  decide:   the template view is kit-only, so it draws as it is; write view.term.tsx only for a part the`);
-  console.log(`            terminal cannot show (bun scripts/term/new.ts hub/src/pages/${id}/<file>), or hand the page`);
+  console.log(`            terminal cannot show (cd hub && NODE_ENV=test bun scripts/term/new.ts src/pages/${id}/<file>), or hand the page`);
   console.log(`            off with \`handoff: { reason }\` in page.ts (src/term/docs/handoff.md)`);
   console.log(`  record:   hub:check --page ${id} fails (no golden, no allowance) until`);
   console.log(`            NODE_ENV=test bun scripts/term/check.ts --page ${id} --update, and you review the frames it writes`);

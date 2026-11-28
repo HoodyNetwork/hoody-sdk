@@ -1,0 +1,14 @@
+{
+  "pane": "Sohbetler",
+  "paneItem": "Başarısız ödeme testlerini düzeltin",
+  "addGate": "Başka bir onay",
+  "placeholder": "Ajanınıza mesaj gönder",
+  "headerAction": "Daha fazla",
+  "title": "Başarısız ödeme testlerini düzeltin",
+  "turn1": "1. sohbet adımı",
+  "turn2": "2. sohbet adımı",
+  "askTitle": "Bu bilgisayarları kimlerin açabileceğini kontrol edin",
+  "askReply": "- **atlas**: adresi olan herkes programlarını açabilir.\n- **borealis**: yalnızca IP adresiniz erişebilir. Proje kuralları da geçerlidir.\n\n**Riskler**\n\n- **atlas** adresi olan herkese açıktır.",
+  "picsSummary": "Mavi ve beyaz ödeme afişi",
+  "picsMessage": "Ödeme afişinin eski görünümünü bu taslaktaki görünümle değiştirin."
+}

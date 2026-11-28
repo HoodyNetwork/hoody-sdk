@@ -334,7 +334,6 @@ const QUIET: Record<string, string> = {
   'pages/notes/view.tsx|toast.deleted': `${NO_PLACE} The Delete note dialog has closed and the note's row is gone; a delete in Notes cannot be undone, so there is no Undo.`,
   'pages/notes/view.tsx|toast.deleteGone': `${NO_PLACE} The Delete note dialog has closed and the note's row is gone: a read after an unknown delete found the note no longer in this notebook.`,
   'pages/notes/view.tsx|toast.deleteNoNotebook': `${NO_PLACE} The Delete note dialog has closed: Notes could not find the notebook, and the row shows nothing of that.`,
-  'pages/notes/view.tsx|toast.deleteThere': `${NO_PLACE} The Delete note dialog has closed: a read after an unknown delete found the note still there, and its unchanged row cannot say that the delete was checked.`,
   'pages/ai/parts/EndpointStep.tsx|ep.holdNotKept': NO_PLACE,
   'pages/ai/parts/trimItems.tsx|trim.done': `${NO_PLACE} A trim cannot be undone, so the toast has no Undo; the cut history is the result and the chat reloads onto it.`,
   'kit/agent/ForkMenu.tsx|tm.forkNone': `${NO_PLACE} The reply has no fork and nothing is pending: the toast says so and offers Fork again.`,
@@ -351,6 +350,7 @@ const QUIET: Record<string, string> = {
   'pages/board/parts/BoardView.tsx|text': NO_PLACE,
   'pages/board/parts/BoardView.tsx|add.noNumber': NO_PLACE,
   'pages/board/parts/BoardView.tsx|add.full': NO_PLACE,
+  'pages/board/parts/BoardView.tsx|add.moved': `${NO_PLACE} Nothing was added: the person changed Boards while the terminal's place was read, so the Board it was asked from is no longer shown and the one shown gets no tile it did not ask for.`,
   'pages/board/parts/BoardView.tsx|notice.updating': `${NO_PLACE} Nothing was added: an add is refused while another tab's value of the Boards opens, so there is nothing to show (keepshown).`,
   'pages/board/parts/BoardView.tsx|add.listPartial': NO_PLACE,
   'pages/board/parts/BoardView.tsx|add.notFound': NO_PLACE,
@@ -424,7 +424,7 @@ const QUIET: Record<string, string> = {
   'pages/keys/parts/mint-flow.ts|op.notSettledOf': NO_PLACE,
   'pages/keys/parts/mint-flow.ts|mint.notSettled': NO_PLACE,
   'pages/keys/parts/mint-flow.ts|strings["mint.lateMade"]': NO_PLACE,
-  'pages/programs/sandbox/NewProgram.tsx|np.done.once|np.done.keep': NO_PLACE,
+  'pages/programs/sandbox/NewProgram.tsx|np.done.once|np.done.keep|np.done.onceUnlisted|np.done.keepUnlisted': NO_PLACE,
   'pages/programs/sandbox/NewProgram.tsx|np.problem.once|np.problem.keep': NO_PLACE,
   'pages/programs/sandbox/NewProgram.tsx|np.found.once': NO_PLACE,
   'pages/programs/sandbox/NewProgram.tsx|np.problem.once': NO_PLACE,
@@ -445,6 +445,7 @@ const QUIET: Record<string, string> = {
   // The delete's confirm closes as it stops (a link not checked, or one that changed meanwhile): nothing on screen is its place.
   'pages/scripts/parts/SettingsTab.tsx|delete.linksUnchecked': NO_PLACE,
   'pages/scripts/parts/TestTab.tsx|doneText': inPlace('the Scripts page'),
+  'pages/scripts/parts/HeldDeletes.tsx|heldDelete.gone': `${NO_PLACE} Check frees the hold once a whole list of the script's folder no longer holds it, so its banner on the Scripts page is gone as the toast shows (the script is listed nowhere, so no row is left either); the toast says the computer's list proved the delete.`,
   'pages/scripts/parts/HeldWrites.tsx|heldWrite.saved': `${NO_PLACE} Check frees the hold, so its banner on the Scripts page is gone as the toast shows; the toast says the computer's op journal records this save as committed.`,
   'pages/scripts/parts/HeldWrites.tsx|heldWrite.notSent': `${NO_PLACE} Check frees the hold, so its banner on the Scripts page is gone as the toast shows; the toast says the computer fenced the save (never received, now never can be): nothing changed.`,
   'pages/scripts/parts/HeldWrites.tsx|heldWrite.refused': `${NO_PLACE} Check frees the hold, so its banner on the Scripts page is gone as the toast shows; the toast says the computer refused the save, its code in the body: nothing changed.`,
@@ -1129,6 +1130,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this Board link.",
   "pages/board/parts/BoardView.tsx|add.full":
     "Names the Board and the Board link's tile.",
+  "pages/board/parts/BoardView.tsx|add.moved":
+    "Names the Board the terminal was opened from and the terminal that was not added.",
   "pages/board/parts/BoardView.tsx|notice.updating":
     "Names the Boards, which are updating from another tab.",
   "pages/board/parts/ProgramView.tsx|notice.updating":
@@ -1676,7 +1679,7 @@ describe('toast copy names its subject and what happened', () => {
   });
 });
 
-describe('showErrorToast gets the rejection, never an ErrorInfo (:1050)', () => {
+describe('showErrorToast gets the rejection, never an ErrorInfo', () => {
   it('no page hands it an ErrorInfo (the tokenSaid mark would be lost)', () => {
     expect(toastFiles.flatMap(([f, text]) => infoArgs(f, text))).toEqual([]);
   });
@@ -1810,7 +1813,7 @@ describe('the copy analyser (fixtures)', () => {
     expect(judge(`showToast({ title: t('named', { name }), ...(c ? { [k]: 'Done' } : {}) })`)).toEqual(['{{name}} is deleted. copyreview']);
     expect(judge(`showToast({ title: t('named', { name }), ...(c ? { action: undo } : {}) })`)).toEqual(['{{name}} is deleted.']);
   });
-  it('a title a getter or method sets, spread or not, needs COPY_REVIEW (:1075)', () => {
+  it('a title a getter or method sets, spread or not, needs COPY_REVIEW', () => {
     expect(judge(`showToast({ title: t('named', { name }), ...(c ? { get title() { return 'Done.'; } } : {}) })`)).toEqual(['{{name}} is deleted. copyreview']);
     expect(judge(`showToast({ title: t('named', { name }), ...(c && { title() { return 'Done.'; } }) })`)).toEqual(['{{name}} is deleted. copyreview']);
     expect(judge(`showToast({ get title() { return 'Done.'; } })`)).toEqual(['(unread) copyreview']);

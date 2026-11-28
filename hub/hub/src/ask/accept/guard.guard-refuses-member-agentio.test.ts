@@ -1,5 +1,5 @@
 // The guard hands out the members of AgentIO and nothing else. A member that every object has
-// (valueOf, toString, constructor, __proto__ ...) used to come back bound to the raw io, and the raw io needs no ticket.
+// (valueOf, toString, constructor, __proto__ ...) is never handed out bound to the raw io, which needs no ticket.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACCOUNT, REALM, posts, settleReal, slot, world, type World } from './env';
@@ -11,7 +11,7 @@ const guarded = (x: World) => guardIO(x.agent as any, { acct: ACCOUNT, container
 
 /** AgentIO's own members (ask/data.ts), spelled out here so the guard's list is checked against a second copy. */
 const MEMBERS = ['health', 'version', 'authStatus', 'probe', 'signIn', 'sessions', 'create', 'attach', 'turn', 'turns', 'receipt', 'command', 'interrupt', 'stop',
-  'commandGet', 'withdraw', 'createKeyGet', 'createKeyRetire', 'turnByKey', 'turnKeyRetire', 'commandByKey', 'commandKeyRetire', 'state', 'replay', 'transcript', 'confirm', 'answer', 'approval', 'yolo', 'cancel', 'stream', 'computer', 'start', 'alive', 'acpDefault'];
+  'commandGet', 'withdraw', 'createKeyGet', 'createKeyRetire', 'turnByKey', 'turnKeyRetire', 'commandByKey', 'commandKeyRetire', 'state', 'replay', 'transcript', 'confirm', 'answer', 'approval', 'yolo', 'cancel', 'stream', 'computer', 'start', 'alive', 'acpDefault', 'replaceLogin', 'signInState', 'owner'];
 const INHERITED = ['valueOf', 'toString', 'toLocaleString', 'constructor', '__proto__', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
   '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__', 'then', 'toJSON', 'notAMember'];
 

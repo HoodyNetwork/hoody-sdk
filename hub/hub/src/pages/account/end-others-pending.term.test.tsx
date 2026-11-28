@@ -1,4 +1,4 @@
-// Account > End all other sessions in the terminal when the answer is unknown (fixture end-pending, C9): the danger
+// Account > End all other sessions in the terminal when the answer is unknown (fixture end-pending): the danger
 // confirm opens on Cancel, never on the action. After the send the dialog stays open with "may have gone through",
 // Check again and the warned Stop tracking, and its End button is locked (never a resend). Esc closes it, and the
 // page still says the change may have gone through: never shown as failed, never dropped.
@@ -40,13 +40,14 @@ test('end all other sessions, answer unknown: locked dialog with Check again; Es
   await s.keys.press('enter');
   await s.releaseHeld();
 
-  // Unknown outcome: the dialog stays, says so, offers Check again and the warned Stop tracking, and locks End.
+  // Unknown outcome: the dialog stays, says so, offers Check again (the warned Stop tracking only after a Check again
+  // that could not tell), and locks End.
   d = dialog();
   expect(d).toBeDefined();
   const inDialog = semText([d!]);
   expect(inDialog).toContain(strings['s.endWarn']);
   expect(inDialog).toContain(forms['outcome.check']);
-  expect(inDialog).toContain(strings['check.startOver']);
+  expect(inDialog).not.toContain(strings['check.startOver']);
   expect(endButton(d!)?.states.disabled).toBe(true);
 
   // Esc closes it (a pending outcome may be left); the page keeps saying the change may have gone through.

@@ -1,0 +1,15 @@
+{
+  "title": "プロジェクトとプログラムの選択",
+  "project": "サンプルプロジェクト",
+  "program": "サンプルプログラム",
+  "field": "フォーム内のプロジェクト",
+  "fieldHelp": "新しいコンピューターの配置先です。",
+  "fieldError": "先にプロジェクトを選択",
+  "newProject": "新規プロジェクト",
+  "computers_other": "コンピューター{{count}}台",
+  "notInRealm": "このレルムにはありません",
+  "groupYours": "自分の項目",
+  "groupSystem": "システム",
+  "running": "稼働中",
+  "stopped": "停止中"
+}

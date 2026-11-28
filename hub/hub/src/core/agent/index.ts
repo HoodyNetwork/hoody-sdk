@@ -12,6 +12,6 @@ export { stopApi, stopPageOf, stopRoutes, type NotCovered, type StopApi, type St
 export { bashJobRoutes, bashJobsApi, jobListReplyOf, jobStopReplyOf, type BashJobsApi } from './bashJobs';
 export { agentApi, applyDraft, confirmField, createFields, modelOf, readClaude, readSettings, saveField, sendField, settingsOf, type AgentApi, type FieldValue } from './api';
 export { usageApi, usageRoutes, type UsageApi } from './usage';
-export { closedOf, closeOf, deleteOf, loopsOf, presentOf, renameOf, sessionApi, sessionRoutes, sessionTitleOf, trimOf, turnsOf, type CloseResult, type DeleteResult, type LoopsRead, type RenameResult, type SessionApi, type TrimResult, type TurnsRead } from './session';
+export { CLOCK_SKEW_MS, closedOf, closeOf, deleteOf, loopListOf, loopsOf, presentOf, renameOf, sessionApi, sessionRoutes, sessionTitleOf, trimOf, turnsOf, type CloseResult, type DeleteResult, type LoopsRead, type RenameResult, type SessionApi, type TrimResult, type TurnsRead } from './session';
 export { AGENT_LABELS, agentNamesOf, BUSY_CODES, liveApi, liveOf, PRODUCT_AGENTS, readLive, sendLive, type Fixed, type Live, type LiveApi, type LiveChange, type LiveSend } from './live';
 export { APPROVAL_CODES, approvalApi, approvalOf, approvalRoutes, readApproval, sendApproval, shows as approvalShows, type Approval, type ApprovalApi, type ApprovalChange, type ApprovalMode, type ApprovalSend } from './approval';

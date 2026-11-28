@@ -15,7 +15,7 @@
 #     and in the optional host list /etc/hoody-hub-term/read-list
 #     (read-only). Every other path (other homes, the other content of the directory holding the repository (for a clone
 #     under $HOME: the caller's other files there; in it exist only the paths above that lie there and the directories
-#     leading to them), the rest of the monorepo (the roots of netns-read.list) and its .env files and databases, the rest of
+#     leading to them), the rest of the checkout (the roots of netns-read.list) and its .env files and databases, the rest of
 #     /var/tmp, sockets under /run, /tmp, $HOME) does not exist inside.
 #
 #   /bin/bash -p netns.sh <cmd...>          run <cmd> inside the boundary (already inside: exec it directly)
@@ -36,15 +36,15 @@
 # imports: GUARDED below, pinned to netns-roots.ts's import closure by netns.term.test.ts), so a confined command cannot
 # change what the next run executes outside the boundary with the network.
 #
-# Not covered: what the working directory itself holds (it is read-write inside: a pathname
-# socket someone put there is reachable), /etc (system configuration, read-only), and the kernel's abstract sockets of
+# Scope: the boundary does not cover what the working directory itself holds (it is read-write inside), /etc (system
+# configuration, read-only), and the kernel's abstract sockets of
 # OTHER network namespaces (unreachable by construction: abstract sockets are per network namespace). The rest of the working directory
-# stays writable, so the boundary does not hold against code that persists something a later run executes OUTSIDE it
-# (package.json scripts, configs, gate scripts started outside): it confines a run, it does not make the working directory
-# trustworthy after running untrusted code. Known limit of GUARDED: only each file is bound, so a directory between the
-# repository root and a guarded file (hub/, hub/hub, hub/scripts, hub/scripts/term) can still be renamed from inside and
-# a replacement netns.sh written in its place (the repository root itself is a mount point inside and cannot be moved).
-# Closing that needs the boundary to run from a copy outside the working directory (not done; netns.term.test.ts records the limit).
+# stays writable: it confines a run, it does not make the working directory trustworthy after running untrusted code,
+# so what a run leaves there (package.json scripts, configs, gate scripts) is read by later runs started outside it.
+# GUARDED binds each listed file read-only; the directories between the repository root and a guarded file (hub/,
+# hub/hub, hub/scripts, hub/scripts/term) belong to the writable working directory (the repository root itself is a
+# mount point inside and cannot be moved).
+# netns.term.test.ts asserts the file mounts and records this scope.
 case $- in *p*) ;; *) printf 'netns: refused: TERM_NETNS_NOT_PRIVILEGED_SHELL (run it as /bin/bash -p %s)\n' "${BASH_SOURCE[0]}" >&2; exit 3 ;; esac
 set -euo pipefail
 SELF="$(/usr/bin/realpath -e -- "${BASH_SOURCE[0]}")"
@@ -62,7 +62,7 @@ refuse() { printf 'netns: refused: %s\n' "$1" >&2; exit 3; }
 # A host file of /etc/hoody-hub-term (read-roots, read-list) is used only when its directory and the file are each not a
 # link, owned by root (the owner of /usr/bin/env) and not group- or world-writable, and the file is a readable regular
 # file; scripts/lib.ts hostFileState() is the same rule. Prints ok, absent (no directory or file: silent) or refused.
-# Known limit: inside a user namespace every unmapped id (real root and any other user) shows as the same overflow id,
+# Inside a user namespace every unmapped id (real root and any other user) shows as the same overflow id,
 # so there the owner test only rules out the mapped user's own files. The verdict that counts is therefore taken on the
 # host, before unshare, and passed to --inner; the check inside only narrows it further.
 host_file_state() {
@@ -85,7 +85,7 @@ host_file_state() {
 # plus HOME, TERMSHOT, COLORTERM and HUB_NETNS_REEXEC (netns.term.test.ts 'keep list').
 KEEP=(PATH HOME NODE_ENV TZ LANG LC_ALL TERM COLORTERM FORCE_COLOR NO_COLOR CI TMPDIR TERMSHOT HUB_NETNS_REEXEC
   UPDATE_GOLDEN SECRETS_PAGE_TIMEOUT_MS SECRETS_CASES GRAPH_FIXTURES_DIR TERM_SETTLE_STILL TERM_HOLD_LONG TERM_CHILD_GRACE_MS
-  TERM_IDLE_DEBUG TERM_IDLE_FILE TERM_CACHE TERM_COLOUR HUB_CACHE_DIR HUB_WORK_DIR HUB_GATE_SLOTS HUB_GATE_SLOT_HELD HUB_TERM_IO_LOCK
+  TERM_IDLE_DEBUG TERM_IDLE_FILE TERM_CACHE HUB_TERM_COLOUR HUB_TERM_BUN_TYPES HUB_GOLDEN_FIRST_FRAME_MS HUB_CACHE_DIR HUB_WORK_DIR HUB_GATE_SLOTS HUB_GATE_SLOT_HELD HUB_TERM_IO_LOCK
   HUB_NET_FENCE HUB_SCENARIO HUB_PAGE HUB_CHECK_PAGE HUB_SDK_ROOT HUB_SDK_DRIFT HUB_OPS_REGEN HUB_API_CATALOG_REGEN
   HUB_STORAGE_REGEN HUB_VOICE_CODES_REGEN HUB_API_SYNC HUB_BOARD_SYNC HUB_BENCH HUB_PERF HUB_PERF_RUNS HUB_PERF_CPU
   HUB_FX_OUT HUB_SCENARIO_OUT HUB_ANATOMY_DONE HUB_AGENT_SRC HUB_AGENT_SPEC HUB_API_DOCS HUB_API_SDK HUB_BOARD_KITS

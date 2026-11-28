@@ -14,7 +14,7 @@ import { TextField } from './fields';
 import f from './fields.module.css';
 import { useFieldLock } from './lock';
 import { normalizeTime } from './more';
-import { TIME_24 as TIME, compose, dayOf, normalizeDate, partsOf, stepDay as nextDay, stepTimeGrid } from './DateTimeField.pure';
+import { TIME_24 as TIME, compose, dayOf, normalizeDate, partsOf, skippedTime, stepDay as nextDay, stepTimeGrid } from './DateTimeField.pure';
 import strings from './DateTimeField.strings.en.json';
 import s from './DateTimeField.module.css';
 
@@ -65,6 +65,8 @@ export function DateTimeField({ label, value, onChange, description, errorMessag
   const stepTime = (dir: 1 | -1) => set(dateText, stepTimeGrid(timeText, step, dir));
   const dateBad = editing !== 'date' && dateText !== '' && !dayOf(dateText);
   const timeBad = editing !== 'time' && timeText !== '' && !TIME.test(timeText);
+  // A time the clock skips that day (daylight saving) reads, but makes no value: say so on the time.
+  const timeSkipped = editing !== 'time' && !dateBad && !timeBad && skippedTime(dateText, timeText);
   // A refusal of the whole value belongs to both parts: each is invalid and reads it (aria-describedby).
   const errId = `${id}-e`;
   const whole = errorMessage ? { 'aria-describedby': errId, isInvalid: true } : {};
@@ -131,7 +133,7 @@ export function DateTimeField({ label, value, onChange, description, errorMessag
           inputMode="numeric"
           placeholder={t('dt.timePlaceholder')}
           mono
-          errorMessage={timeBad ? t('dt.timeInvalid') : undefined}
+          errorMessage={timeBad ? t('dt.timeInvalid') : timeSkipped ? t('dt.timeSkipped') : undefined}
           validationBehavior={pageValidation}
           isDisabled={isDisabled}
           isRequired={isRequired}

@@ -15,26 +15,26 @@ On atlas ▾             │  │ Encryption     Not marked as enc┃
  Tunnels               │  │ │ Protect with a password       ┃   [ ] Change metadata
  Notes                 │  │ │ No encryption is recorded for ┃       Off: the entry keeps its metadata as it is.
  AI                    │  │ │ this entry. To protect this   ┃
- VMs                   │  │ │ value with a password, use    ┃ ▸ What can a value hold, and what do encrypting and
-                       │  │ │ Replace value and tick Encrypt┃   metadata do?
-Account                │  │ │ with a password.              ┃
- Plans & Billing       │  │ │                               ┃
- Referrals             │  │ └───────────────────────────────┃
- Keys and tokens       │  └─────────────────────────────────┃
- API                   │                                    ┃
- Notifications      26 │  ┌─────────────────────────────────┃
- Account               │  │ Metadata                        ┃
-                       │  │ owner  ops                      ┃
- + Rent servers        │  └─────────────────────────────────┃
- Guide                 │                                    ┃
- Support               │  ┌─────────────────────────────────┃
-                       │  │ Value                           ┃
+ VMs                   │  │ │ value with a password, press  ┃ ▸ What can a value hold, and what do encrypting and
+                       │  │ │ Encrypt.                      ┃   metadata do?
+Account                │  │ │                               ┃
+ Plans & Billing       │  │ └───────────────────────────────┃
+ Referrals             │  └─────────────────────────────────┃
+ Keys and tokens       │                                    ┃
+ API                   │  ┌─────────────────────────────────┃
+ Notifications      26 │  │ Metadata                        ┃
+ Account               │  │ owner  ops                      ┃
+                       │  └─────────────────────────────────┃
+ + Rent servers        │                                    ┃
+ Guide                 │  ┌─────────────────────────────────┃
+ Support               │  │ Value                           ┃
                        │  │ Value                           ┃
                        │  │ │ •••••••••••• (Not read yet) [S┃
                        │  │ ⚿ Read only on Show value or Cop┃
                        │  │                                 ┃
                        │  │ ▸ How is the value read, and wha┃
                        │  └─────────────────────────────────┃
+                       │                                    ┃
                        │                                    ┃
                        │                                    ┃ ─────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit  ┃ [Cancel]  Save

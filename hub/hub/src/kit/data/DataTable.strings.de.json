@@ -1,0 +1,20 @@
+{
+  "pager.range": "{{start}} bis {{end}} von {{total}}",
+  "pager.rangeNamed": "{{start}} bis {{end}} von {{count}}",
+  "pager.prev": "Vorherige Seite",
+  "pager.next": "Nächste Seite",
+  "pager.label": "Seiten",
+  "showing.newest": "{{shown}} neueste Einträge von {{total}}",
+  "showing.first": "{{shown}} von {{total}} angezeigt",
+  "select.start": "Zeilen auswählen",
+  "select.stop": "Auswahl beenden",
+  "select.clearHint": "Auswahl aufheben (Esc)",
+  "sort.label": "Nach {{name}} sortieren",
+  "expand.show": "Anzeigen",
+  "expand.hide": "Ausblenden",
+  "filters.title": "Filter",
+  "filters.done": "Fertig",
+  "refreshing": "Wird aktualisiert",
+  "more": "Mehr anzeigen",
+  "refresh": "Aktualisieren"
+}

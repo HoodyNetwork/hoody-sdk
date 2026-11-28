@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Programs                                             ▸ Use with your agent   + Launch an app
+ Computers             │  Open ports and aliases on atlas
+ Files                 │    Running programs    Apps  ▸ Ports & aliases
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Vault                 │  │ Open ports                                                                               │█
+                       │  │ Every port a program listens on. Web ports get an address you can open or share.         │█
+On atlas ▾             │  │  Port             Program         Address                                                │█
+▌Programs              │  │▌ 3000             node            Open port 3000                         [Create alias] ⋯│█
+ Schedules             │  │  4100             hoody-notes     Open port 4100                                        ⋯│█
+ Scripts               │  │                    Hoody kit                                                             │█
+ Logs                  │  │  5432             postgres        No web address                                         │█
+ Tunnels               │  │  8001             node            Open port 8001                         [Create alias] ⋯│█
+ Notes                 │  │  9229             node            Only inside atlas                                      │█
+ AI                    │  │ 2 ports Hoody uses itself are not shown.                                                 │█
+ VMs                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+Account                │  │ Aliases and domains                                                       [Create alias] │█
+ Plans & Billing       │  │ Short addresses that point to a web port or a program. Each one can also open at a       │█
+ Referrals             │  │ domain you own.                                                                          │█
+ Keys and tokens       │  │  Alias                 Goes to                 Address                                   │█
+ API                   │  │› lively-harbor-aik27…  Script · Probe ai (/p…  lively-harbor-aik27wtzxcjd0vw3.atlas…    ⋯│█
+ Notifications      26 │  │  humble-robin-h4fg2p…  Port 3000               humble-robin-h4fg2pflcajyi9md.atlas.…    ⋯│█
+ Account               │  │  customer-portal-sta…  Port 8001               customer-portal-staging-environment-…    ⋯│█
+                       │  │  quiet-otter-p2k9d7f…  Script no longer        quiet-otter-p2k9d7fh1smq0x.atlas.com…    ⋯│█
+ + Rent servers        │  │                        exists (/old-report)                                              │█
+ Guide                 │  │  brave-falcon-7tq2m    Terminal 2              brave-falcon-7tq2m.atlas.computers.e…    ⋯│█
+ Support               │  │  calm-meadow-z8r1v     Desktop 1               calm-meadow-z8r1v.atlas.computers.ex…    ⋯│█
+                       │  │  ▸ How do I use my own domain?                                                           │▀
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+                       │  Questions
+                       │  ▸ What is a program, and what are Running programs and Apps?
+                       │  ▸ What are the system programs, and is it safe to stop one?
+                       │  ▸ What is the difference between Keep it and Run once?
+                       │  ▸ When does a start count as done, and what happens when a program stops?
+                       │  ▸ What does a sandbox limit, and what do the starting points do?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

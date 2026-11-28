@@ -8,7 +8,7 @@
  Vault                 │  │ ✗ Your account is suspended.                                                [Check status]
                        │  │   Purchases and payments are off until it is reinstated.
 On atlas ▾             │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Programs              │  ▸ Listings    Reservations 2
+ Programs              │  ▸ Listings    Reservations
  Schedules             │
  Scripts               │              ┌───────────────────────────────────────────────────────────────────┐
  Logs                  │              │ Purchases are paused                                              │

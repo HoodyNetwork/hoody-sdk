@@ -5,7 +5,7 @@
 // or a reconnect: ONE budget per place); lost again before a list answered on the replacement, the section stops and offers Try
 // again. A 404 the page cannot read as either agent answer starts nothing: no replacement, no resend.
 //
-// A change is sent once and never resent (C9): at the press it opens the session if needed, mints a nonce for its op and
+// A change is sent once and never resent: at the press it opens the session if needed, mints a nonce for its op and
 // layer, then sends the write with the hash of that layer as the person reviewed it (captured when the confirm opened, never a
 // later list's). The entry is merged from every layer, so the hashes of ALL layers are captured too, with the entry and its layer
 // as reviewed: a fresh list read just before the write must be complete and show all of it unchanged (hashes alone miss a
@@ -14,11 +14,12 @@
 // no list proves a change applied (mcpProved, proveWrite). An import is one more change of that kind: its document goes
 // into its preview and its import request only, never into its identity, a log or anything core keeps.
 import {
-  api, coreSource, heldChanges, hostEnv, refreshFresh, sourceReads, useLockedChange,
+  api, coreSource, hostEnv, sourceReads,
   type Ctx, type HeldChange, type HubError, type LockedResult, type SourceTable, type Target,
 } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHeldIn } from '../../heldIn';
+import { useProbedChange, type ReadKey } from '../probedChange';
 import { SessionError, scopeKeyOf, settingsSessions, type Hold, type SettingsAt } from '../rules/Session';
 import { useSessionState } from '../rules/data';
 import {
@@ -327,7 +328,6 @@ export function identityOf(v: WriteVars): WriteIntent {
     ...(v.op === 'import' ? { names: [...v.names], replace: v.replace } : {}),
   };
 }
-const keyOfIdentity = (identity: unknown): string => JSON.stringify(identity ?? null);
 
 export interface McpWrite {
   run: (v: WriteVars) => Promise<LockedResult<Written>>;
@@ -337,7 +337,8 @@ export interface McpWrite {
   elsewhere: HeldChange | null;
   /** One new list read for the change held now; true when that read ended the hold. Says nothing about the change itself. */
   check: () => Promise<boolean>;
-  stopWaiting: () => Promise<boolean>;
+  /** Stop tracking the hold the warning showed (captured when it opened): frees that one send only, never one that came after. */
+  stopWaiting: (shown: HeldChange) => Promise<boolean>;
 }
 
 /**
@@ -345,7 +346,7 @@ export interface McpWrite {
  * (started by that press, on the current session) and judges it by mcpProved, which no list satisfies today (proveWrite).
  */
 export function useMcpWrite(at: SettingsAt | null, sid: string | null): McpWrite {
-  const probe = useRef<{ hold: string; key: string } | null>(null);
+  // The hold's recovery is the AI tab's one implementation (../probedChange.ts).
   const atRef = useRef(at);
   atRef.current = at;
   const sidRef = useRef(sid);
@@ -355,68 +356,19 @@ export function useMcpWrite(at: SettingsAt | null, sid: string | null): McpWrite
   const pr = at?.realm ?? null;
   const pw = at ? at.cwd ?? '' : null;
   const pick = useCallback((i: Record<string, unknown>) => pc !== null && i.computer === pc && i.realm === pr && i.cwd === pw, [pc, pr, pw]);
-  const heldNow = useCallback((): HeldChange | null => {
-    const a = atRef.current;
-    if (!a) return null;
-    return heldChanges(MCP_LOCK, { realm: a.realm }).find((x) => pick((x.identity ?? {}) as Record<string, unknown>)) ?? null;
-  }, [pick]);
-  const reads = useCallback((): readonly ((k: readonly unknown[]) => boolean)[] => {
+  const reads = useCallback((): readonly ReadKey[] => {
     const a = atRef.current;
     return a ? [(k: readonly unknown[]) => listReadsOf(a, sidRef.current)(k)] : [];
   }, []);
-  const locked = useLockedChange<WriteVars, Written>(
-    (v, _idem, ctx) => sendWrite(v, ctx),
-    reads(),
-    'ai-mcp.write',
-    {
-      // Filed under the realm the change names (Global, or under All realms a computer's own), not the context's.
-      lock: MCP_LOCK, route: mcpRoutes.upsert, sentIn: at?.realm, lockKey: lockKeyOf, identity: identityOf, page: PAGE,
-      proves: (identity, answers) => {
-        const pr = probe.current;
-        if (!pr || pr.key !== keyOfIdentity(identity)) return undefined;
-        const now = heldNow();
-        if (!now || now.hold !== pr.hold || keyOfIdentity(now.identity) !== pr.key) return undefined;
-        return mcpProved(identity, answers);
-      },
-    },
-  );
-  // In the place's realm, where the change is filed (sentIn), never the top bar's: a Global place under a realm keeps its
-  // notice, Check again and Stop tracking.
-  const held = useHeldIn(MCP_LOCK, pick, pr);
+  // Filed under the realm the change names (Global, or under All realms a computer's own), not the context's, and its hold
+  // looked up there: a Global place under a realm keeps its notice, Check again and Stop tracking.
+  const change = useProbedChange<WriteVars, Written>({
+    id: 'ai-mcp.write', send: sendWrite, lock: MCP_LOCK, route: mcpRoutes.upsert, lockKey: lockKeyOf, identity: identityOf, page: PAGE,
+    realm: at?.realm, pick, reads, proves: mcpProved,
+  });
   const pickElsewhere = useCallback((i: Record<string, unknown>) => pc !== null && i.computer === pc && i.realm === pr && i.cwd !== pw, [pc, pr, pw]);
   const elsewhere = useHeldIn(MCP_LOCK, pickElsewhere, pr);
-  const epoch = useRef(0);
-  // A hold that goes, however it went, makes the shown list stale: read it again (a read only; it claims nothing).
-  const prevHeld = useRef<HeldChange | null>(held);
-  useEffect(() => {
-    const prev = prevHeld.current;
-    prevHeld.current = held;
-    if (!prev || (held && held.hold === prev.hold)) return;
-    for (const r of reads()) { try { void refreshFresh(r).catch(() => undefined); } catch { /* a read that cannot start changes nothing */ } }
-  }, [held, reads]);
-  const run = useCallback((v: WriteVars) => {
-    epoch.current += 1;
-    probe.current = null;
-    return locked.run(v);
-  }, [locked]);
-  const check = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    if (!h || typeof h.hold !== 'string' || h.hold === '') return false;
-    const mine = epoch.current;
-    const pr = { hold: h.hold, key: keyOfIdentity(h.identity) };
-    probe.current = pr;
-    // The read this check judges is one this press sends: a read already out is cancelled and answers nobody.
-    for (const r of reads()) { try { void refreshFresh(r, { own: true }).catch(() => undefined); } catch { /* proves nothing */ } }
-    try { await locked.readBack(); } finally { if (probe.current === pr) probe.current = null; }
-    return epoch.current === mine && heldNow() === null;
-  }, [locked, heldNow, reads]);
-  const stopWaiting = useCallback(async (): Promise<boolean> => {
-    const h = heldNow();
-    epoch.current += 1;
-    probe.current = null;
-    return h ? locked.dismissOne(h.identity) : false;
-  }, [locked, heldNow]);
-  return { run, state: locked.state, held, elsewhere, check, stopWaiting };
+  return { ...change, elsewhere };
 }
 
 // ---- an import's preview ----

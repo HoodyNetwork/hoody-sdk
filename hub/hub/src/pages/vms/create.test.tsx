@@ -9,7 +9,7 @@ import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CREATE_LOCK } from './create';
 import './fixtures'; // first: the state files below are loaded by it (an import cycle the other way round)
-import { createLog, resetCreateFixtures, revealHiddenVms } from './fixtures.create';
+import { createGate, createLog, replaceCreateVm, resetCreateFixtures, revealHiddenVms } from './fixtures.create';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -253,6 +253,44 @@ describe('New VM: the create', () => {
     const b = createButton(d);
     expect(b.getAttribute('aria-disabled') === 'true' || (b as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(b);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(createLog).toEqual([]);
+  });
+});
+
+describe('New VM: bound to what it was pressed for', () => {
+  it('a create accepted after another computer is shown opens nothing there (the name may be another VM\'s)', async () => {
+    await renderPage(page, { state: 'create-two-ok', path: NEW, realm: 'all' });
+    const show = (name: string) => {
+      const c = fixtureWorld.computer(name);
+      act(() => { setTarget({ project: { id: c.project_id }, container: { id: c.id, server_name: c.server_name } }); });
+    };
+    show('atlas');
+    const d = await screen.findByRole('dialog', { name: 'New VM inside atlas' }, LONG);
+    await userEvent.type(await within(d).findByRole('textbox', { name: strings['create.name'] }, WAIT), 'far-1');
+    await userEvent.click(within(d).getByRole('radio', { name: strings['create.source.blank'] }));
+    let open = (): void => undefined;
+    createGate.wait = new Promise<void>((r) => { open = r; });
+    await userEvent.click(createButton(d));
+    await waitFor(() => expect(createLog).toHaveLength(1), WAIT);
+    show('granite');
+    await act(async () => { open(); });
+    await new Promise((r) => setTimeout(r, 800));
+    expect(screen.queryByRole('heading', { level: 1, name: 'far-1' })).toBeNull();
+    expect(createLog).toHaveLength(1);
+  });
+
+  it('a copy whose picked VM was replaced under its name sends nothing and asks for the VM again', async () => {
+    await renderPage(page, { state: 'create-ok', path: NEW });
+    const d = await drawer();
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['create.name'] }), 'copy-1');
+    await userEvent.click(within(d).getByRole('radio', { name: strings['create.source.copy'] }));
+    await userEvent.click(await within(d).findByRole('button', { name: new RegExp(strings['create.copyOf']) }, WAIT));
+    await userEvent.click(await screen.findByRole('option', { name: 'win11' }, WAIT));
+    // Someone deletes win11 and makes another stopped VM under its name before the press reads the list.
+    replaceCreateVm('win11', '0195c0de0000eeee');
+    await userEvent.click(createButton(d));
+    expect(await within(d).findByText(strings['create.preflight.copyReplaced'], undefined, WAIT)).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 300));
     expect(createLog).toEqual([]);
   });

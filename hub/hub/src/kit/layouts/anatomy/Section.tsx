@@ -87,7 +87,7 @@ export function focusSection(id: string): boolean {
   return true;
 }
 
-export function AnatomySection({ id, title, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, children }: SectionProps) {
+export function AnatomySection({ id, title, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, headingStyle, notePlacement, children }: SectionProps) {
   const ts = useStrings(strings);
   const cut = useCardCut();
   const titleId = useId();
@@ -127,14 +127,20 @@ export function AnatomySection({ id, title, count, description, promise, info, a
     >
       <CardEdge />
       <CardScope>
-        <header className={lay.panelHead}>
+        <header className={cx(lay.panelHead, headingStyle === 'feature' && s.featureHead)}>
           <div className={lay.panelTitles}>
             <div className={s.titleLine}>
               <Heading id={titleId}>{title}</Heading>
               {showCount && <span className={s.count}>{count.total}</span>}
               {info && <InfoTip text={info} subject={title} />}
             </div>
-            {description && <p className={lay.panelDesc}>{description}</p>}
+            {(description || (note && notePlacement === 'header')) && (
+              <p className={cx(lay.panelDesc, headingStyle === 'feature' && s.featureDesc)}>
+                {description}
+                {/* The note in the head band runs on after the description, one paragraph as the reference reads. */}
+                {note && notePlacement === 'header' && (description ? ` ${note}` : note)}
+              </p>
+            )}
           </div>
           {actions && <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} />}
         </header>
@@ -148,7 +154,7 @@ export function AnatomySection({ id, title, count, description, promise, info, a
               </StateBody>
             </StrictScope>
           </HeadingLevel>
-          {note && <p className={cx(s.note, flush && s.inset)}>{note}</p>}
+          {note && notePlacement !== 'header' && <p className={cx(s.note, flush && s.inset)}>{note}</p>}
         </div>
       </CardScope>
     </section>
@@ -156,18 +162,18 @@ export function AnatomySection({ id, title, count, description, promise, info, a
 }
 
 /** A flat block inside a Section: a title, one description, and body leaves; it never nests another SubSection. */
-export function SubSection({ id, title, description, actions, state, empty, children }: SubSectionProps) {
+export function SubSection({ id, title, description, headingStyle, descriptionStyle, actions, state, empty, children }: SubSectionProps) {
   const titleId = useId();
   if (import.meta.env.DEV && state?.kind === 'empty' && !empty) throw new Error(`SubSection "${title}": state "empty" needs an \`empty\` spec`);
   return (
     <section ref={markElement} id={id} aria-labelledby={titleId} className={s.sub} data-hub-section="sub" data-hub-state={state?.kind ?? 'ready'}>
-      <header className={s.subHead}>
+      <header className={headingStyle === 'eyebrow' ? `${s.subHead} ${s.eyebrowHead}` : s.subHead}>
         <div className={s.titleLine}>
           <Heading id={titleId}>{title}</Heading>
         </div>
         {actions && <ActionBar label={title} size="sm" {...actions} />}
       </header>
-      {description && <p className={lay.panelDesc}>{description}</p>}
+      {description && <p className={descriptionStyle === 'tag' ? `${lay.panelDesc} ${s.tagDesc}` : lay.panelDesc}>{description}</p>}
       <HeadingLevel>
         <StateBody state={state} empty={empty} primary={undefined}>
           {children}

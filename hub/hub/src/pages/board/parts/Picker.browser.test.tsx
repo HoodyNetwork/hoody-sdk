@@ -1,4 +1,4 @@
-// Item 99: the picker's Browser session step offers "New browser with options" on a running computer, and its form
+// The picker's Browser session step offers "New browser with options" on a running computer, and its form
 // goes back to that step. A stopped computer, or a page that opens one program only, is not offered it.
 import { bootFixtureCore, CoreQueryProvider } from '@core';
 import { cleanup, render, screen } from '@testing-library/react';

@@ -100,6 +100,10 @@ vi.mock('./data', async (orig) => {
     useAutoRenew: () => {
       const [pending, setPending] = useState(fake.renewPending);
       return {
+        rowHeld: () => pending,
+        // A hold that names no row: every row is held, the setting-wide band recovers it.
+        heldIds: [] as string[],
+        heldAll: pending,
         running: false,
         pending,
         run: async (v: unknown) => {
@@ -109,6 +113,12 @@ vi.mock('./data', async (orig) => {
           return r;
         },
         readBack: async () => {
+          const ok = await fake.readBack();
+          if (ok) setPending(false);
+          return ok;
+        },
+        // One row's Check again (its own holds read back on their own): one hold faked, so the same answer.
+        readBackRow: async () => {
           const ok = await fake.readBack();
           if (ok) setPending(false);
           return ok;

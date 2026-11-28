@@ -13,8 +13,8 @@ import { queryClient, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import { provideActiveConversations, type ActiveConversationProvider, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-// eslint-disable-next-line hub/page-boundaries -- the provider's own create body, to prove what this start sends
-import { createBody } from '../../../../ask/logic';
+// The provider's own create body (through @ask/io, the pages' one way into src/ask), to prove what this start sends.
+import { createBody } from '@ask/io';
 import { agentScopes, HOOKS_AGENT, HookAskDialog, HookHowDialog, hookMessage } from './HookAsk';
 import strings from './HookAsk.strings.en.json';
 
@@ -53,7 +53,7 @@ function Host({ cwd }: { cwd?: string }) {
   if (!target) return null;
   return <HookAskDialog at={{ target, realm, ...(cwd !== undefined ? { cwd } : {}) }} computer="atlas" scopes={['user', 'project', 'local']} onClose={() => { closed++; }} />;
 }
-let router: ReturnType<typeof createRouter>;
+let router: { load(): Promise<void>; state: { location: { pathname: string } } };
 async function show(cwd?: string) {
   router = createRouter({ routeTree: createRootRoute({ component: () => <Host {...(cwd !== undefined ? { cwd } : {})} /> }), history: createMemoryHistory({ initialEntries: ['/ai/rules'] }) });
   await act(async () => {

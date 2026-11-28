@@ -1,0 +1,9 @@
+{
+  "dt.date": "Tarih",
+  "dt.time": "Saat",
+  "dt.datePlaceholder": "YYYY-MM-DD",
+  "dt.timePlaceholder": "HH:MM",
+  "dt.dateInvalid": "2026-10-23 gibi bir tarih girin.",
+  "dt.timeInvalid": "Saati 09:30 örneğindeki gibi 24 saat biçiminde girin.",
+  "dt.timeSkipped": "Bu saat o gün yok: saat bu aralığı atlıyor. Başka bir saat seçin."
+}

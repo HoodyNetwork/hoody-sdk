@@ -90,6 +90,20 @@ export function rememberedOf(c: { agent: AgentPick | null; approvals: Approvals;
   return { v: 2, agent, approvals: c.approvals, runsWith: c.runsWith };
 }
 
+/** The person's picks on the page, field by field: only what they changed. */
+export type Picks = Partial<Pick<Remembered, 'agent' | 'approvals' | 'runsWith'>>;
+
+/** `prev` with the picks over it, field by field: a field the person did not pick keeps `prev`'s value, so a pick made
+ *  while the saved choices still open never overwrites the others once they open (Strict stays Strict). A first run's
+ *  Runs with is `firstRunsWith` (the realm's preselect, which any pick keeps). Always a stored-shape value (no `chatDropped`). */
+export function withPicks(prev: Remembered, picks: Picks, firstRunsWith: RunsWith = prev.runsWith): Remembered {
+  return rememberedOf({
+    agent: 'agent' in picks ? (picks.agent ?? null) : prev.agent,
+    approvals: picks.approvals ?? prev.approvals,
+    runsWith: picks.runsWith ?? (prev === FIRST ? firstRunsWith : prev.runsWith),
+  });
+}
+
 export function agentName(p: AgentPick): string {
   return p.kind === 'chat' ? JUST_CHAT : p.kind === 'general' ? GENERAL : p.name;
 }
@@ -314,71 +328,6 @@ export function claudeView(c: ClaudeCode | null, failed: boolean): ClaudeView {
 /** "No AI model is ready" holds only for Hoody models (Claude Code brings its own) and only on proof (noModelReady). */
 export function noModelFor(runsWith: RunsWith, ev: providers.Evidence | null): boolean {
   return runsWith === 'hoody' && noModelReady(ev);
-}
-
-/** Claude Code's row of GET /acp/agents, parsed: every field claudeOf reads, typed as the agent's status row.
- *  Fields the agent sends `omitempty` are false or '' when absent. */
-export interface AcpClaude {
-  readonly installed: boolean;
-  readonly enabled: boolean;
-  readonly startable: boolean;
-  readonly loggedIn: 'unknown' | 'logged_in' | 'logged_out' | 'error';
-  readonly installState: '' | 'ok' | 'missing_binary' | 'missing_launcher' | 'unsupported_version' | 'probe_failure';
-  readonly missingLauncher: boolean;
-  readonly loginVerified: boolean;
-  readonly setupUser: string;
-  readonly installHint: string;
-  readonly loginHint: string;
-}
-/** The parsed answer: Claude Code's row, or null when the agent lists no Claude Code. */
-export interface AcpAgents {
-  readonly claude: AcpClaude | null;
-}
-
-const LOGGED_IN: readonly AcpClaude['loggedIn'][] = ['unknown', 'logged_in', 'logged_out', 'error'];
-const INSTALL_STATES: readonly AcpClaude['installState'][] = ['', 'ok', 'missing_binary', 'missing_launcher', 'unsupported_version', 'probe_failure'];
-
-/** The ONE parser of GET /acp/agents ({status, report:{agents:[…]}}): exactly `report.agents`, every row named, at most
- *  one Claude Code row, and every field of it claudeOf reads, typed. null (unknown, never "not set up") for anything
- *  else: no list, a second list (`items`) beside it, a wrong type or value, or a row that contradicts itself (a missing
- *  launcher on an installed agent; a verified sign-in that is not signed in). */
-export function parseAcpAgents(body: unknown): AcpAgents | null {
-  if (!obj(body) || !obj(body.report) || 'items' in body.report || !Array.isArray(body.report.agents)) return null;
-  const agents: unknown[] = body.report.agents;
-  if (!agents.every((r) => obj(r) && typeof r.name === 'string' && r.name !== '')) return null;
-  const c = (agents as Record<string, unknown>[]).filter((r) => r.name === 'claude');
-  if (c.length > 1) return null;
-  const r = c[0];
-  if (!r) return { claude: null };
-  const bool = (k: string, omitempty: boolean): boolean | null => (r[k] === undefined && omitempty ? false : typeof r[k] === 'boolean' ? (r[k] as boolean) : null);
-  const text = (k: string): string | null => (r[k] === undefined ? '' : typeof r[k] === 'string' ? (r[k] as string) : null);
-  const installed = bool('installed', false);
-  const startable = bool('startable', false);
-  const enabled = bool('enabled', true);
-  const missingLauncher = bool('missing_launcher', true);
-  const loginVerified = bool('login_verified', true);
-  const loggedIn = LOGGED_IN.find((v) => v === r.logged_in);
-  const installState = INSTALL_STATES.find((v) => v === text('install_state'));
-  const setupUser = text('setup_user');
-  const installHint = text('install_hint');
-  const loginHint = text('login_hint');
-  if (installed === null || startable === null || enabled === null || missingLauncher === null || loginVerified === null) return null;
-  if (loggedIn === undefined || installState === undefined || setupUser === null || installHint === null || loginHint === null) return null;
-  if ((missingLauncher && installed) || (loginVerified && loggedIn !== 'logged_in')) return null;
-  return { claude: { installed, enabled, startable, loggedIn, installState, missingLauncher, loginVerified, setupUser, installHint, loginHint } };
-}
-
-/** The only body claudeOf is handed: rebuilt from the parsed value field by field (never the raw answer), so the
- *  classifier cannot read a row or field the parser did not. */
-export function acpWire(p: AcpAgents): { report: { agents: Record<string, unknown>[] } } {
-  const c = p.claude;
-  if (!c) return { report: { agents: [] } };
-  const row: Record<string, unknown> = { name: 'claude', installed: c.installed, enabled: c.enabled, startable: c.startable, logged_in: c.loggedIn, missing_launcher: c.missingLauncher, login_verified: c.loginVerified };
-  if (c.installState !== '') row.install_state = c.installState;
-  if (c.setupUser !== '') row.setup_user = c.setupUser;
-  if (c.installHint !== '') row.install_hint = c.installHint;
-  if (c.loginHint !== '') row.login_hint = c.loginHint;
-  return { report: { agents: [row] } };
 }
 
 /** GET /sessions/cwds' folders: the whole list of valid absolute paths (folderOk), or null when any part is unreadable (never a

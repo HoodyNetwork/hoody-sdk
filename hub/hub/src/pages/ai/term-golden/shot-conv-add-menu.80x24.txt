@@ -10,8 +10,8 @@
  │       files (up to 24 KB)                    │
  │     From a computer…                         │
  │       Attach files that are on any of your   │
- │       computers                              │                              █
- │     Notes…                                   │Start a new one, or pick a    █
+ │       computers                              │Start a new one, or pick a    █
+ │     Notes…                                   │                              █
  │       Attach the text of your notes          │                              █
  │     From a URL…                              │                              █
  │       Attach a web page, as Markdown or as it│nt's steps until someone      █

@@ -269,6 +269,9 @@ export function SshTab({
         (x) => heldComputer(x) === target,
       );
       if (h) put(heldResult(h, target, targetName));
+      // A hold that names no computer (an older build's, converted on load) refuses it and no banner can show it:
+      // nothing was sent, and the refusal says where that hold is (the band above the tabs), never nothing.
+      else put({ kind: "not_sent", want, computer: target, name: targetName, code: "READ_BACK_FIRST", realm, n: ++sends });
       return;
     }
     if (live.current !== target && r.outcome === "done") {
@@ -323,7 +326,7 @@ export function SshTab({
   const save = () => {
     const chk = checkSshKey(text);
     if (!chk.ok) {
-      setFieldError(t(`ssh.e.${chk.code}` as K));
+      setFieldError(t(`ssh.e.${chk.why}` as K));
       // A rejected text may be a private key pasted by mistake: it does not stay in the box.
       setText("");
       return;
@@ -418,8 +421,8 @@ export function SshTab({
       showToast({ title: t("ssh.gone", { name: result.name }), tone: "info" });
       return true;
     }
-    if (r.error || !r.data) {
-      // The read failed: nothing is proved, and the banner says so (as the API keys tab does).
+    if (r.error || !r.data || r.data.id !== result.computer) {
+      // The read failed (or answered for another computer): nothing is proved, and the banner says so (as the API keys tab does).
       put({ ...result, note: t("op.readFailed", { name: result.name }) });
       return false;
     }
@@ -460,7 +463,7 @@ export function SshTab({
       return;
     }
     // Frees only the send this banner shows: a later send of the computer (another tab's) stays held.
-    const away = await settleChange.ssh(
+    const away = await settleChange.dismiss.ssh(
       { computer: result.computer, key: result.want },
       result.hold,
     );
@@ -493,7 +496,7 @@ export function SshTab({
           ? t("ssh.inUse", { name: res.name })
           : res.kind === "not_sent"
           ? t(
-              `ssh.refused.${res.code === "SWITCHED" || res.code === "BUSY" ? res.code : "other"}` as K,
+              `ssh.refused.${res.code === "SWITCHED" || res.code === "BUSY" || res.code === "READ_BACK_FIRST" ? res.code : "other"}` as K,
               { name: res.name },
             )
           : t("ssh.failed", { name: res.name })),
@@ -504,6 +507,7 @@ export function SshTab({
     <div key={`${b.res.computer}#${b.res.hold ?? ""}`} className={s.heldBanner}>
       <OutcomeBanner
         kind={b.kind}
+        attempt={b.res.hold ?? b.res.computer}
         title={b.title}
         body={b.body}
         onCheck={
@@ -677,7 +681,7 @@ export function SshTab({
               {...{ "data-secret": "masked" }}
             />
             {/* A key made here is named for this computer; "Use this key on this computer" puts its public line in the
-                field and sends it through the same save (its C9 outcome). Nothing is sent before that press. */}
+                field and sends it through the same save (its change outcome). Nothing is sent before that press. */}
             <SshKeyHelp
               computer={c.name}
               {...(host ? { host } : {})}
@@ -687,7 +691,7 @@ export function SshTab({
                 setText(k);
                 const chk = checkSshKey(k);
                 if (!chk.ok) {
-                  setFieldError(t(`ssh.e.${chk.code}` as K));
+                  setFieldError(t(`ssh.e.${chk.why}` as K));
                   return;
                 }
                 setFieldError(undefined);

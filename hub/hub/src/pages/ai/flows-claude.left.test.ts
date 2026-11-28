@@ -13,14 +13,15 @@ type Name = 'termCaps' | 'termCreate' | 'termWait' | 'termWrite' | 'termDelete';
 function fake(leaveAt: Name | null) {
   const calls: Name[] = [];
   let gone = false;
-  const answer = (name: Name, body: unknown = {}) => () => {
+  const answer = (name: Name, body: unknown | ((n: number) => unknown) = {}) => (n?: unknown) => {
     calls.push(name);
     if (name === leaveAt) gone = true;
-    return Promise.resolve(ok(body));
+    return Promise.resolve(ok(typeof body === 'function' ? body(n as number) : body));
   };
   const api = {
     termCaps: answer('termCaps'),
-    termCreate: answer('termCreate', { status: 'ok', terminal_id: '8001', pid: 1, incarnation: 'inc-9' }),
+    // The kit's receipt names the terminal asked for.
+    termCreate: answer('termCreate', (n: number) => ({ status: 'ok', terminal_id: String(n), pid: 1, incarnation: 'inc-9' })),
     termWait: answer('termWait'),
     termWrite: answer('termWrite'),
     termDelete: answer('termDelete'),

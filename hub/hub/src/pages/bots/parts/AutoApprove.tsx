@@ -2,10 +2,10 @@
 // the state has to be plain and one press away. On to Off is one press; Off to On names the effect first. Both are the Settings
 // save (same route, same expect_uid and expect_revision), so the proof that reads a change back is the same one. The pill says On
 // only because the Bot says so, counts the helpers the change has not reached (a delegate whose approval policy refuses YOLO keeps
-// asking), and an answer that was lost is neither On nor Off: it checks, it never sends again (C9).
+// asking), and an answer that was lost is neither On nor Off: it checks, it never sends again.
 import { ConfirmDialog, OutcomeBanner, StatusToggle, useStrings } from '@kit';
 import { useEffect, useState } from 'react';
-import type { BotView, Change, SavedSettings, SettingsPatch } from '../data';
+import { heldAttempt, type BotView, type Change, type SavedSettings, type SettingsPatch } from '../data';
 import strings from '../strings.en.json';
 
 type Save = Change<SavedSettings, { patch: SettingsPatch; uid?: string; revision?: number }>;
@@ -84,7 +84,7 @@ export function AutoApprove({ bot, save }: { bot: BotView; save: Save }) {
 /** What a press that did not end in "done" says, where the pane keeps its other notices. The dialog of an On press says it itself. */
 export function AutoApproveNote({ save }: { save: Save }) {
   const t = useStrings(strings);
-  if (save.outcome === 'pending') return <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to pass */ title={t('autoapprove.unknown')} onCheck={() => save.readBack()} onDismiss={() => save.dismiss()} />;
+  if (save.outcome === 'pending') return <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to pass */ title={t('autoapprove.unknown')} attempt={heldAttempt(save)} onCheck={() => save.readBack()} onDismiss={() => save.dismiss()} />;
   if (save.outcome === 'failed') return <OutcomeBanner kind="failed" /* noDetails: the save was refused or not sent; the words say nothing changed, and the agent's own text is not shown */ title={t('autoapprove.failed')} onDismiss={() => save.dismiss()} />;
   return null;
 }

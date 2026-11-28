@@ -1,6 +1,6 @@
-// What this session did to the open list (C9). Module state, never a node: a redraw, a refresh or a remount shows
+// What this session did to the open list. Module state, never a node: a redraw, a refresh or a remount shows
 // the same list. A launch that may have gone through stays "unknown" until it is read back, and holds a second
-// Open of its app until then; only a confirmed Dismiss (warned it may start a second copy) lifts that (C9).
+// Open of its app until then; only a confirmed Dismiss (warned it may start a second copy) lifts that.
 import { useSyncExternalStore } from 'react';
 import { onAuthPurge } from '@core';
 import type { LaunchState, OpenApp } from '../logic';

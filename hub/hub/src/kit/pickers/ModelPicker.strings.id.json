@@ -1,0 +1,23 @@
+{
+  "mp.search": "Cari model",
+  "mp.shown": "{{count}} ditampilkan",
+  "mp.empty": "Tidak ada model di komputer ini.",
+  "mp.noneReady": "Belum ada model yang siap digunakan.",
+  "mp.ensembles": "Gabungan model",
+  "mp.group": "{{provider}} · {{state}}",
+  "mp.state.ready": "Siap",
+  "mp.state.needs_key": "Perlu disiapkan",
+  "mp.state.unknown": "Tidak pasti",
+  "mp.setup": "Siapkan {{provider}} untuk menggunakannya",
+  "mp.setupNone": "Hubungkan {{provider}} di halaman AI untuk menggunakannya",
+  "mp.current": "Saat ini",
+  "mp.default": "Bawaan komputer ini",
+  "mp.recommended": "Disarankan",
+  "mp.error": "Gagal membaca status kesiapan. Model mungkin belum terhubung.",
+  "mp.needsSetup": "Perlu disiapkan",
+  "mp.more": "Model lain tersedia setelah Anda menyiapkan penyedia.",
+  "mp.moreOne": "Model lain tersedia setelah Anda menyiapkan {{provider}}.",
+  "mp.moreMatches_other": "{{count}} hasil lainnya perlu disiapkan dahulu.",
+  "mp.moreAction": "Siapkan penyedia",
+  "mp.moreActionOne": "Siapkan {{provider}}"
+}

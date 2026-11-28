@@ -1,0 +1,20 @@
+{
+  "close": "Schließen",
+  "cancel": "Abbrechen",
+  "confirm": "Bestätigen",
+  "more": "Weitere Aktionen",
+  "menuActions": "Menüaktionen",
+  "back": "Zurück zu {{title}}",
+  "discardAsk": "Änderungen verwerfen?",
+  "keepEditing": "Weiter bearbeiten",
+  "discard": "Verwerfen",
+  "busyHint": "Warte auf die Antwort, bevor du schließt",
+  "typeToConfirm": "Gib zur Bestätigung „{{text}}“ ein",
+  "copied": "Kopiert",
+  "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text.",
+  "busyLeave": "Warte, bis der Vorgang abgeschlossen ist, bevor du die Ansicht verlässt.",
+  "checkingHint": "Die Prüfung läuft noch. Sobald sie fertig ist, kannst du das Fenster schließen.",
+  "pendingHint": "Der Vorgang wurde möglicherweise ausgeführt. Wähle eine Aktion, um das Fenster zu schließen.",
+  "resize": "Panelgröße ändern",
+  "resizeValue": "{{width}} Pixel breit"
+}

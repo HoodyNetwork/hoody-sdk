@@ -20,10 +20,8 @@ import { Tooltip } from '@kit/overlays/Popover';
 import overlayStrings from '@kit/overlays/strings.en.json';
 import { useKeyshortcuts } from '@kit/keyshortcuts';
 import { labelInNameProps } from '@kit/labelInName';
-import { HUB_LOCALE, localeName } from '@kit/locales';
 import { usePerf } from '@kit/perf';
 import perfStrings from '@kit/perf.strings.en.json';
-import { LanguageMenu } from '@kit/pickers/LanguageMenu';
 import { SEARCH_ABOVE } from '@kit/pickers/PickerPanel';
 import { Spinner } from '@kit/states/States';
 import { makeT, useStrings } from '@kit/strings';
@@ -411,7 +409,7 @@ export function ComputerSwitcher() {
   const tk = useStrings(overlayStrings);
   const current = data.computers.find((c) => c.id === data.computerId);
   const any = data.computers.length > 0;
-  // A list the shell does not know is never "No computers yet" (C9): it reads as loading, or as not loaded with Try
+  // A list the shell does not know is never "No computers yet": it reads as loading, or as not loaded with Try
   // again. Listed computers win (a read of a known list running again). Try again, and the loading after it, keep
   // the switcher on screen even without Get a computer.
   const read = any ? undefined : data.computersRead;
@@ -594,21 +592,14 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
   const supportPage = useServedPage('support');
   const supportLink = usePageLink('support');
   const supportLabel = supportPage ? makeT(supportPage.strings)(supportPage.nav?.label ?? supportPage.title) : '';
-  // The language list opens from its row, in the account menu's place (under the avatar); Escape gives focus back to
-  // the avatar.
-  const avatar = useRef<HTMLButtonElement>(null);
-  const [languageOpen, setLanguageOpen] = useState(false);
-  const language = localeName(HUB_LOCALE);
   const onAction = (k: Key) => {
     if (k === 'signout') data.signOut?.();
     else if (k === 'lock') lockNow();
     else if (k === 'keys') onOpenShortcuts?.();
-    else if (k === 'language') setLanguageOpen(true);
   };
   return (
-    <>
     <MenuTrigger>
-      <AriaButton ref={avatar} className={s.avatarBtn} aria-label={t('top.account')}>
+      <AriaButton className={s.avatarBtn} aria-label={t('top.account')}>
         <span className={s.avatar} aria-hidden="true">
           {initial}
         </span>
@@ -711,15 +702,6 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
               {perf.on && <Icon name="check" size="sm" className={s.check} />}
             </MenuItem>
           </MenuSection>
-          {/* The language: a block of its own after Appearance, the one in use at the row's end; the row opens the list
-              (LanguageMenu below). */}
-          <Separator className={s.separator} />
-          <MenuItem id="language" className={s.item} textValue={t('account.language')} aria-label={t('account.languageNamed', { name: language })}>
-            <Icon name="globe" size="sm" />
-            <span className={s.itemText}>{t('account.language')}</span>
-            <bdi className={s.itemSub}>{language}</bdi>
-            <Icon name="chevron-right" size="sm" tone="faint" />
-          </MenuItem>
           <Separator className={s.separator} />
           <MenuItem id="keys" className={s.item} textValue={t('account.shortcuts')}>
             <Icon name="command" size="sm" />
@@ -734,8 +716,6 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
         </Menu>
       </Popover>
     </MenuTrigger>
-    <LanguageMenu available={[HUB_LOCALE]} current={HUB_LOCALE} trigger={null} anchor={avatar} isOpen={languageOpen} onOpenChange={setLanguageOpen} placement="bottom end" />
-    </>
   );
 }
 
@@ -768,7 +748,7 @@ export function PhoneContext() {
   // Get a computer (Computers served, account) or New realm (Realms served, account) keeps the chip even with no realm
   // and no computer: either is a way on for an empty account.
   const going = switchTarget(data, t('top.realmAll'));
-  // The computer list not known: its line shows (loading, or not loaded with Try again), never "none" (C9). Try
+  // The computer list not known: its line shows (loading, or not loaded with Try again), never "none". Try
   // again, and the loading after it, keep the chip (and an open sheet) even with no realm and no Get a computer.
   const listRead = data.computers.length > 0 ? undefined : data.computersRead;
   // Try again shows for a list not loaded, and stays (pending) through the read it started, so a keyboard press keeps

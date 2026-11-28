@@ -1,6 +1,6 @@
 // A chat's Markdown export, the pure part (split out of exportMd.ts so the terminal build shares it; exportMd.ts
 // re-exports every name here and keeps downloadText, which saves through a DOM link).
-import { cleanAgentText as clean, type ConvBlock, type ConvSnapshot, type StepView } from '@kit';
+import { cleanAgentText as clean, hideSecrets, type ConvBlock, type ConvSnapshot, type StepView } from '@kit';
 
 /** The host's words (from the strings file); the export has none of its own. */
 export interface ExportWords {
@@ -32,8 +32,11 @@ function span(text: unknown, max = TITLE_MAX): string {
 /** Several lines of text as a quote: every line carries the marker, so none starts anything at the top level. */
 function quote(text: unknown): { md: string; cut: number } {
   const c = clean(text, EXPORT_BLOCK_MAX, { code: true });
-  // An entity, not a backslash: a backslash the text already carries would cancel the escape and leave the tag raw.
-  const body = c.text.replace(/<(?=[A-Za-z/!?])/g, '&lt;');
+  // Entities, not backslashes: a backslash the text already carries would cancel the escape and leave the tag or link raw.
+  // `<` before a letter (a tag, an autolink); `!` before `[` (an image, which an outside viewer loads by itself); `]` before `(`,
+  // `[` or `:` (an inline or reference link, a link definition). An entity never counts as Markdown syntax, and reads as the
+  // character it stands for.
+  const body = c.text.replace(/<(?=[A-Za-z/!?])/g, '&lt;').replace(/!(?=\[)/g, '&#33;').replace(/\](?=[([:])/g, '&#93;');
   return { md: body.split('\n').map((l) => (l ? '> ' + l : '>')).join('\n'), cut: c.cut };
 }
 
@@ -54,8 +57,9 @@ function blockMd(b: ConvBlock, w: ExportWords): string {
     }
     case 'steps':
       return [b.label ? '*' + inline(b.label, 120) + '*' : '', '', ...b.rows.map((r) => stepLine(r, w))].join('\n').trim();
+    // A reply or summary holds what the chat shows: a key it hides (written or percent-encoded) is [hidden] here too.
     case 'reply': {
-      const q = quote(b.text), out = ['## ' + w.assistant, '', q.md];
+      const q = quote(hideSecrets(b.text)), out = ['## ' + w.assistant, '', q.md];
       if (q.cut > 0) out.push('', '*' + w.cut(q.cut) + '*');
       if (b.cut) out.push('', '*' + inline(b.cut, 300) + '*');
       if (b.streaming) out.push('', '*' + w.unfinished + '*');
@@ -72,7 +76,7 @@ function blockMd(b: ConvBlock, w: ExportWords): string {
       return '*' + inline(b.text, 300) + '*';
     // The agent's summary of the earlier conversation: the agent wrote it, never a message of the person's.
     case 'summary': {
-      const q = quote(b.text), out = ['## ' + w.assistant, '', '*' + w.earlier + '*', '', q.md];
+      const q = quote(hideSecrets(b.text)), out = ['## ' + w.assistant, '', '*' + w.earlier + '*', '', q.md];
       if (q.cut > 0) out.push('', '*' + w.cut(q.cut) + '*');
       return out.join('\n');
     }

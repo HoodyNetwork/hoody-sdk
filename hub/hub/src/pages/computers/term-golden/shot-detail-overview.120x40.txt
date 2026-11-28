@@ -27,14 +27,14 @@ Account                │  │     ⧉ copy [QR] [Put Terminal on Board]       
                        │  │                                                                                          │
  + Rent servers        │  │                                                                                          │
  Guide                 │  │   Agent                                        Website                                   │
- Support               │  │   Outside the Hub ⇗                            Set up ›                                  │
+ Support               │  │   New conversation ›                           Set up ›                                  │
                        │  │                                                                                          │
-                       │  │     ⧉ copy [QR] [Put Agent on Board]                                                     │
                        │  │                                                                                          │
                        │  │                                                                                          │
                        │  │   SSH                                                                                    │
                        │  │   Connect ›                                                                              │
                        │  │                                                                                          │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
                        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

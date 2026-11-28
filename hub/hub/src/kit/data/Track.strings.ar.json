@@ -1,0 +1,10 @@
+{
+  "track.state.done": "تم",
+  "track.state.now": "يحتاج إلى تدخلك",
+  "track.state.later": "مطلوب تنفيذه",
+  "track.state.wait": "قيد الانتظار",
+  "track.state.unknown": "تعذر التحديد",
+  "track.optional": "اختياري",
+  "track.open": "أظهر",
+  "track.state.sr": " · {{state}}"
+}

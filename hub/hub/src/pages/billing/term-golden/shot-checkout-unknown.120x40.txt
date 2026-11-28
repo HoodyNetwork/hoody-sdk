@@ -8,33 +8,33 @@
  Vault                 │  │ ◷ Small may ┃
                        │  │   We could n┃ If the earlier request never reached us, this one goes through now and
 On atlas ▾             │                ┃ charges up to $12.00. If it did, you get its result and nothing new is
- Programs              │  Plans         ┃ charged.
- Schedules             │  Each plan is a┃
- Scripts               │  take the same ┃
- Logs                  │                ┃
- Tunnels               │  ┌─────────────┃
- Notes                 │  │             ┃
- AI                    │  │ Plans for   ┃
- VMs                   │  │ Choose a pla┃
-                       │  │ server, or p┃
-Account                │  │ to upgrade i┃
-▌Plans & Billing       │  │             ┃
- Referrals             │  └─────────────┃
- Keys and tokens       │                ┃
- API                   │  ┌─────────────┃
- Notifications      26 │  │ Free        ┃
- Account               │  │ $0 / month  ┃
-                       │  │ Your free se┃
- + Rent servers        │  │ Computers   ┃
- Guide                 │  │ Hardware    ┃
- Support               │  │ AI allowance┃
+ Programs              │  ▸ Buy a new se┃ charged.
+ Schedules             │                ┃
+ Scripts               │  ┌─────────────┃
+ Logs                  │  │ Free        ┃
+ Tunnels               │  │ $0 / month  ┃
+ Notes                 │  │ Your free se┃
+ AI                    │  │ Free server ┃
+ VMs                   │  │ ✓ You keep i┃
+                       │  │ Computers   ┃
+Account                │  │ Hardware    ┃
+▌Plans & Billing       │  │ Free AI     ┃
+ Referrals             │  │             ┃
+ Keys and tokens       │  │ Locations   ┃
+ API                   │  │ No choice of┃
+ Notifications      26 │  │ Next: Small.┃
+ Account               │  │ computers.  ┃
                        │  │             ┃
-                       │  │ Locations   ┃
-                       │  │ No choice of┃
-                       │  │ Your free se┃
-                       │  │ buy a plan. ┃
-                       │  │ Next: Small.┃
-                       │  │ computers.  ┃
-                       │  │ Free server ┃
-                       │  │             ┃ ─────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  │             ┃
+ Guide                 │  │             ┃
+ Support               │  └─────────────┃
+                       │                ┃
+                       │  ┌─────────────┃
+                       │  │ Medium      ┃
+                       │  │ $29 / month ┃
+                       │  │ Paid monthly┃
+                       │  │ [Choose Medi┃
+                       │  │ Computers   ┃
+                       │  │ CPU cores   ┃
+                       │  │ Memory      ┃ ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands┃ [Close]

@@ -6,17 +6,17 @@
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────────────────────────────────────────────┐
  │ Overview                                                                   │
- │ Memory                  4 GB                                               │
- │ CPUs                    2                                                  │
- │ Disk                    64 GB                                              │
- │ Starts with             UEFI with Secure Boot                              │
- │ TPM                     Yes                                                │
- │ Disk connection         VirtIO                                             │
- │ Screen                  On                                                 │
- │ Open ports              0                                                  │
- │ Starts with the         No                                                 │
- │ computer                                                                   │
+ │ Memory                4 GB                                                 │
+ │ CPUs                  2                                                    │
+ │ Disk                  64 GB                                                │
+ │ Starts with           UEFI with Secure Boot                                │
+ │ TPM                   Yes                                                  │
+ │ Disk connection       VirtIO                                               │
+ │ Screen                On                                                   │
+ │ Open ports            0                                                    │
+ │ Starts with computer  No                                                   │
  └────────────────────────────────────────────────────────────────────────────┘
+
 
 
 

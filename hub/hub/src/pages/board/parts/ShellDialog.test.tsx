@@ -431,7 +431,7 @@ describe('ShellDialog', () => {
   });
 });
 
-// b34f2: one record per change, reserved before any read, owned by the dialog that made it; every await is followed
+// One record per change, reserved before any read, owned by the dialog that made it; every await is followed
 // by an identity check; only the owner sends; Check again only records; a mismatch forces a fresh read.
 describe('ShellDialog: one record per change', () => {
   const deferred = () => {
@@ -576,7 +576,7 @@ describe('ShellDialog: one record per change', () => {
     expect(toasts).toEqual([]);
   });
 
-  it.each([['someone else\'s', 'bash'], ['the picked shell', 'zsh']])('(c) a late "already there" read back finding %s leaves a newer record alone', async (_, found) => {
+  it.each([['someone else\'s', 'bash'], ['the picked shell', 'zsh']])('a late "already there" read back finding %s leaves a newer record alone', async (_, found) => {
     const user = userEvent.setup();
     const { world, close, reopen, onChanged } = open({ start: answers.refused(409, 'SESSION_EXISTS') });
     await within(dialog()).findByText(/runs bash now/);
@@ -699,7 +699,7 @@ describe('ShellDialog: ownership in committed effects', () => {
     expect(ends()).toEqual([INC_A, INC_B]);
   });
 
-  it('(1) another dialog\'s check finding another shell: this dialog reads again before its next change', async () => {
+  it('another dialog\'s check finding another shell: this dialog reads again before its next change', async () => {
     const user = userEvent.setup();
     const { world } = open({ end: answers.pending5xx() });
     await pick(user, 'zsh');

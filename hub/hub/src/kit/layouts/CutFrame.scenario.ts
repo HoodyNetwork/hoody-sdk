@@ -13,6 +13,7 @@ export default [scenarios('CutFrame', loose(CutFrame), {
     className: 'classes of the web frame: the terminal frame is a prim box (border in the panel line)',
     innerClassName: 'classes of the web inner box: the terminal frame is a prim box with one cell of padding',
     style: HTML,
+    ticket: 'the web ticket drawing (notches, perforation, the tickets behind, the accent edge): the terminal draws the same bordered box',
   },
   unsupported: {},
   cases: [
@@ -31,6 +32,14 @@ export default [scenarios('CutFrame', loose(CutFrame), {
       covers: ['as'],
       steps: [],
       expect: { nodes: [{ target: { role: 'article', name: 'atlas' } }] },
+    },
+    {
+      name: 'a ticket shows its content, then its stub',
+      props: { role: 'group', 'aria-label': 'Main code', ticket: { kind: 'wallet', owned: true, stack: { slots: 3, active: 1 } }, footer: 'Copy link' },
+      mount: (C, p) => h(C, p as never, 'k7m2q9xa'),
+      covers: ['footer'],
+      steps: [],
+      expect: { nodes: [{ target: { role: 'group', name: 'Main code' } }, { target: { text: /k7m2q9xa/ } }, { target: { text: /Copy link/ } }] },
     },
   ],
 })];

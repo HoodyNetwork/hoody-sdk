@@ -193,7 +193,7 @@ async function bothEnds(page: Page) {
 }
 
 for (const [w, h] of [[360, 640], [390, 700]] as const) {
-  test(`@traytoast (t1) three short sticky toasts fit in the band; the tray gives up their room (${w}x${h})`, async ({ page }) => {
+  test(`@traytoast three short sticky toasts fit in the band; the tray gives up their room (${w}x${h})`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await gotoHub(page, GALLERY);
     await fire(page, 'btn.toastSticky', 'btn.toastSticky', 'btn.toastSticky');
@@ -209,7 +209,7 @@ for (const [w, h] of [[360, 640], [390, 700]] as const) {
     expect(m.overlaps).toEqual([]);
   });
 
-  test(`@traytoast (t2) a stack taller than the band is capped at B and scrolls inside (${w}x${h})`, async ({ page }) => {
+  test(`@traytoast a stack taller than the band is capped at B and scrolls inside (${w}x${h})`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await gotoHub(page, GALLERY);
     await fire(page, 'btn.toastLong', 'btn.toastHuge', 'btn.toastHuge');
@@ -232,7 +232,7 @@ for (const [w, h] of [[360, 640], [390, 700]] as const) {
   });
 }
 
-test('@traytoast (t3) one oversized toast: the band is capped, the tray keeps its reserve, both ends of the band scroll', async ({ page }) => {
+test('@traytoast one oversized toast: the band is capped, the tray keeps its reserve, both ends of the band scroll', async ({ page }) => {
   // The gallery's oversized toast is ~320 px at 360 wide, so 480 tall makes it taller than the band (measured below).
   await page.setViewportSize({ width: 360, height: 480 });
   await gotoHub(page, GALLERY);
@@ -247,7 +247,7 @@ test('@traytoast (t3) one oversized toast: the band is capped, the tray keeps it
   await bothEnds(page);
 });
 
-test('@traytoast (t4a) at 320 px the three-row reserve is kept and the oversized toast scrolls in its band', async ({ page }) => {
+test('@traytoast at 320 px the three-row reserve is kept and the oversized toast scrolls in its band', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 320 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastHuge');
@@ -261,7 +261,7 @@ test('@traytoast (t4a) at 320 px the three-row reserve is kept and the oversized
   await bothEnds(page);
 });
 
-test('@traytoast (t4b) at 220 px the reserve falls back to one row', async ({ page }) => {
+test('@traytoast at 220 px the reserve falls back to one row', async ({ page }) => {
   // 220, not 240: the measured reserve (frame, head and rows with their gaps and the menu's padding) and
   // T_min put the one-row branch in a narrower range here; the preconditions below are what the case needs.
   await page.setViewportSize({ width: 390, height: 220 });
@@ -278,7 +278,7 @@ test('@traytoast (t4b) at 220 px the reserve falls back to one row', async ({ pa
   expect(m.overlaps).toEqual([]);
 });
 
-test('@traytoast (t4c) at 160 px the toasts queue, hidden, and the tray takes max(R, vvh - 48)', async ({ page }) => {
+test('@traytoast at 160 px the toasts queue, hidden, and the tray takes max(R, vvh - 48)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 160 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastSticky');
@@ -291,7 +291,7 @@ test('@traytoast (t4c) at 160 px the toasts queue, hidden, and the tray takes ma
   expect(Math.abs(m.trayH - Math.max(reserve(m, 1), m.vvh - 48)), 'tray max').toBeLessThanOrEqual(1);
 });
 
-test('@traytoast (t4d) below the reserve the tray takes the whole viewport, Close and every action in one scroll box', async ({ page }) => {
+test('@traytoast below the reserve the tray takes the whole viewport, Close and every action in one scroll box', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 90 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastSticky');
@@ -332,7 +332,7 @@ test('@traytoast branch boundaries: one pixel either side of B = T_min and of vv
   }
 });
 
-test('@traytoast (t5) a toast arriving while the tray is open, and the tray scrolling, keep the invariant', async ({ page }) => {
+test('@traytoast a toast arriving while the tray is open, and the tray scrolling, keep the invariant', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastLong');
@@ -346,7 +346,7 @@ test('@traytoast (t5) a toast arriving while the tray is open, and the tray scro
   await bothEnds(page);
 });
 
-test('@traytoast (t6) closing the tray, or growing the viewport, brings queued toasts back in order; a timed one resumes', async ({ page }) => {
+test('@traytoast closing the tray, or growing the viewport, brings queued toasts back in order; a timed one resumes', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 390, height: 160 });
   await gotoHub(page, GALLERY);
@@ -394,7 +394,7 @@ test('@traytoast (t6) closing the tray, or growing the viewport, brings queued t
   await expect(toasts(page), 'its remaining time runs out').toHaveCount(0, { timeout: 5000 });
 });
 
-test('@traytoast (t4e) with no toast at all, below the reserve the tray still takes the whole viewport', async ({ page }) => {
+test('@traytoast with no toast at all, below the reserve the tray still takes the whole viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 90 });
   await gotoHub(page, GALLERY);
   await openTray(page);
@@ -412,7 +412,7 @@ test('@traytoast (t4e) with no toast at all, below the reserve the tray still ta
   await expect(last, 'the last action shows whole').toBeInViewport({ ratio: 1 });
 });
 
-test('@traytoast (t7) when the last toast goes the tray takes its own height back, and still falls back below its reserve', async ({ page }) => {
+test('@traytoast when the last toast goes the tray takes its own height back, and still falls back below its reserve', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastShort');
@@ -448,7 +448,7 @@ test('@traytoast (t7) when the last toast goes the tray takes its own height bac
   expect(m.trayH, 'not stuck at the small height').toBeGreaterThan(200);
 });
 
-test('@traytoast (t8) scrolling the menu keeps the reserve: the tray height and three whole rows stay', async ({ page }) => {
+test('@traytoast scrolling the menu keeps the reserve: the tray height and three whole rows stay', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 400 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastHuge');
@@ -472,7 +472,7 @@ test('@traytoast (t8) scrolling the menu keeps the reserve: the tray height and 
   expect(after.overlaps).toEqual([]);
 });
 
-test('@traytoast (t9) with no toast, every height from just below the one-row reserve up shows Close and a whole row', async ({ page }) => {
+test('@traytoast with no toast, every height from just below the one-row reserve up shows Close and a whole row', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 200 });
   await gotoHub(page, GALLERY);
   await openTray(page);
@@ -495,7 +495,7 @@ test('@traytoast (t9) with no toast, every height from just below the one-row re
   }
 });
 
-test('@traytoast (t10) opening a tray from a focused text field moves focus into the tray (no keyboard stays up under it)', async ({ page }) => {
+test('@traytoast opening a tray from a focused text field moves focus into the tray (no keyboard stays up under it)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await gotoHub(page, GALLERY);
   // A stand-in text field; with it focused a phone keyboard would be up (the visual viewport shorter than the layout).
@@ -621,7 +621,7 @@ test('@traytoast a two-line tray reserves its tallest row as drawn: r1 covers th
   }
 });
 
-test('@traytoast (t11) a two-line tray beside a toast: from just below r1 up, Close and the tallest row show whole together', async ({ page }) => {
+test('@traytoast a two-line tray beside a toast: from just below r1 up, Close and the tallest row show whole together', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await gotoHub(page, GALLERY);
   await fire(page, 'btn.toastSticky');

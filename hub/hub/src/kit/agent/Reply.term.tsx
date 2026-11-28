@@ -5,6 +5,7 @@
 //   paragraph   wrapped words; **bold**, *italic*, `code` (coloured; in mono between backticks, so it reads without colour)
 //   link        the words, underlined, as a terminal hyperlink (OSC 8) to the checked address, then its host in brackets
 //               when the words do not already say it. A bare address is drawn whole and wraps: never cut with an ellipsis.
+//               A script or local address without a mark is its words only, never a hyperlink (an address masked).
 //   heading     bold and underlined (the web draws every level at body size in a chat, as here)
 //   list        "• " / "1. " with a hanging indent
 //   quote       a "│ " rail
@@ -24,12 +25,12 @@ import { Box, Text, useBoxSize, useInText, cellWidth } from '@term/prim';
 import { colourTier, safeText, type Colour } from '@term/kit';
 import { labelNamesOtherHost, maskAddress } from '@core';
 import { breakRuns, type Run } from './lineBreak.pure';
+import { money } from './Usage.pure';
 import { hyperlinksOn, linkHostShown } from './linkShown';
 import { SEP, tableWidths } from './tableWidths';
 import { TextButton, holdsId } from '../controls/Link';
 import { BULLETS } from '../controls/Link.pure';
 import { CodeBlock, CopyButton } from '../data/Ids';
-import { formatNumber } from '../format';
 import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
 import { hideSecrets } from './md';
@@ -75,6 +76,17 @@ function runsOf(c: readonly Inline[], k: InlineCtx, base: St): Run<St>[] {
     if (m) {
       const kept = x.bare || idWords ? '' : words;
       add((kept ? kept + ' ' : '') + '◆ ' + markLabel(m, k.mt), { ...base, colour: 'blueText', underline: true, href: m.open?.k === 'tab' ? m.open.href : undefined });
+      continue;
+    }
+    // A script or a local address left without a mark (the web's rule, Reply.tsx Inlines): opening it would run the script, or
+    // open the person's own machine, so it is never a hyperlink. Its words (an address masked), then the host when the words do
+    // not say it.
+    if (x.read?.family === 'script' || x.read?.family === 'local') {
+      const masked = maskAddress(words);
+      const shown = x.bare || idWords ? (holdsId(masked) ? BULLETS : masked) : words;
+      if (x.bare || idWords) add(shown, base);
+      else out.push(...runsOf(x.c, k, base));
+      if (labelNamesOtherHost(words, x.host) === null && linkHostShown(shown, x.host, !!x.bare, false)) add(` (${maskAddress(x.host)})`, { ...base, colour: 'muted' });
       continue;
     }
     // The words as a hyperlink to the checked address, then the host as one unit "(host)" (the breaker never splits it from
@@ -312,7 +324,8 @@ export const ReplyFooter: typeof Web.ReplyFooter = ({ text, cost, at, menu }) =>
   // Copy writes what the reply shows: a key the Prose hides is hidden in the copy too (the web footer's rule).
   const copied = useMemo(() => hideSecrets(text), [text]);
   const bits: string[] = [];
-  if (cost !== null && cost > 0) bits.push(t('agent.cost', { n: cost < 0.01 ? cost.toFixed(4) : formatNumber(Math.round(cost * 1000) / 1000) }));
+  // The cost as Usage writes it (fixed dollar digits), the web footer's.
+  if (cost !== null && cost > 0) bits.push(money(cost));
   if (at !== null) bits.push(hhmm(at));
   return (
     <Box dir="row" gap={1} shrink={0}>

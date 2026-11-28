@@ -63,6 +63,18 @@ describe('programs: the New program ask (?new=1)', () => {
     expect(apps.h.result.current.asked).toBe(false);
   });
 
+  it('the Ports tab has no New program: landing there, or switching there with an ask waiting, never opens it on Running', () => {
+    const ports = setup({ tab: 'ports' });
+    expect(ports.h.result.current.asked).toBe(false);
+    ports.set({ param: undefined, tab: undefined });
+    expect(ports.h.result.current.asked).toBe(false);
+    const waiting = setup({});
+    waiting.set({ param: undefined, tab: 'ports' });
+    expect(waiting.h.result.current.asked).toBe(false);
+    waiting.set({ param: undefined, tab: 'running' });
+    expect(waiting.h.result.current.asked).toBe(false);
+  });
+
   it('any other value of the key asks for nothing', () => {
     const { h, clearParam } = setup({ param: 'yes' });
     expect(clearParam).toHaveBeenCalled();

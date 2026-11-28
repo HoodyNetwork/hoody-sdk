@@ -1,0 +1,21 @@
+{
+  "cp.hex": "Kode hex",
+  "cp.hexPlaceholder": "#RRGGBB",
+  "cp.any": "Warna apa saja",
+  "cp.hexInvalid": "Gunakan kode hex seperti #4ECDC4 atau #4CC.",
+  "cp.c.FF6B6B": "Koral",
+  "cp.c.4ECDC4": "Pirus",
+  "cp.c.45B7D1": "Biru langit",
+  "cp.c.96CEB4": "Hijau sage",
+  "cp.c.FFEAA7": "Krem",
+  "cp.c.DDA0DD": "Ungu plum",
+  "cp.c.98D8C8": "Hijau mint",
+  "cp.c.F7DC6F": "Kuning bunga matahari",
+  "cp.c.BB8FCE": "Lavender",
+  "cp.c.85C1E9": "Biru muda",
+  "cp.c.82E0AA": "Hijau muda",
+  "cp.c.F8C471": "Aprikot",
+  "cp.c.F1948A": "Salmon",
+  "cp.c.AED6F1": "Biru pucat",
+  "cp.c.A9DFBF": "Hijau pucat"
+}

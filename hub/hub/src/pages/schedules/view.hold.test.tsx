@@ -31,6 +31,10 @@ const w = vi.hoisted(() => ({
   holdLog: [] as (string | undefined)[],
   settled: [] as { act: string; hold: string | undefined }[],
   savesSettled: [] as (string | undefined)[],
+  // The person's warned releases (dismissAct / dismissSave), apart from the proof's settles, and what core answers them.
+  dismissed: [] as { act: string; hold: string | undefined }[],
+  savesDismissed: [] as (string | undefined)[],
+  dismissOk: true,
   read: null as unknown,
   // The hold that becomes current while the proving read is out (another tab's newer send).
   duringRead: undefined as string | undefined,
@@ -57,6 +61,8 @@ vi.mock('./data', async (orig) => {
     realmNow: () => w.realm,
     settleAct: (a: { act: string }, hold?: string) => { w.settled.push({ act: a.act, hold }); },
     settleSave: (_a: unknown, hold?: string) => { w.savesSettled.push(hold); },
+    dismissAct: async (a: { act: string }, hold?: string) => { w.dismissed.push({ act: a.act, hold }); return w.dismissOk; },
+    dismissSave: async (_a: unknown, hold?: string) => { w.savesDismissed.push(hold); return w.dismissOk; },
     __schedules: schedules,
   };
 });
@@ -85,7 +91,7 @@ const checkSave = async () => userEvent.click(screen.getAllByRole('button', { na
 
 beforeEach(() => {
   opsStore.reset();
-  Object.assign(w, { answer: { outcome: 'pending' }, saveAnswer: { outcome: 'pending' }, holdNow: undefined, holdLog: [], settled: [], savesSettled: [], read: gone, duringRead: undefined, realm: 'r-a' });
+  Object.assign(w, { answer: { outcome: 'pending' }, saveAnswer: { outcome: 'pending' }, holdNow: undefined, holdLog: [], settled: [], savesSettled: [], dismissed: [], savesDismissed: [], dismissOk: true, read: gone, duringRead: undefined, realm: 'r-a' });
 });
 
 describe('schedules: a proof settles the send it is about', () => {
@@ -148,7 +154,8 @@ describe('schedules: a proof settles the send it is about', () => {
     w.read = raw; // the read proves nothing
     await checkSave();
     await allowAgain();
-    expect(w.savesSettled).toEqual(['hs-mine']);
+    expect(w.savesSettled).toEqual([]);
+    expect(w.savesDismissed).toEqual(['hs-mine']);
   });
 
   it('the allow-again band asks once more: its press alone, or Cancel, frees nothing', async () => {
@@ -179,10 +186,10 @@ describe('schedules: a proof settles the send it is about', () => {
     // Another send of the same save takes its place while the question is open: it closes, nothing is let go.
     act(() => { savedArgs.set(key, { ...first!, hold: 'hs-B' }); opsStore.patch(key, { stuck: true, checking: false }); });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(w.savesSettled).toEqual([]);
+    expect(w.savesDismissed).toEqual([]);
     // The band asks again for the one shown now, and that one is let go.
     await allowAgain();
-    expect(w.savesSettled).toEqual(['hs-B']);
+    expect(w.savesDismissed).toEqual(['hs-B']);
   });
 
   it('a question whose hold cleared while open never comes back by itself when a hold shows again', async () => {
@@ -214,7 +221,9 @@ describe('schedules: a proof settles the send it is about', () => {
     await waitFor(() => expect([...opsStore.snapshot().values()][0]?.stuck).toBe(true));
     await userEvent.click((await screen.findAllByRole('button', { name: /^Stop tracking…?$/ }))[0] as HTMLElement);
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Stop tracking( anyway)?$/ }));
-    expect(w.settled).toEqual([{ act: 'del', hold: 'h-mine' }]);
+    await waitFor(() => expect(w.dismissed).toEqual([{ act: 'del', hold: 'h-mine' }]));
+    expect(w.settled).toEqual([]);
+    await waitFor(() => expect([...opsStore.snapshot().values()]).toHaveLength(0));
   });
 });
 
@@ -265,7 +274,8 @@ describe('schedules: a proof is only about the send it read', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: /^Stop tracking…?$/ }))[0] as HTMLElement);
     expect(w.settled).toEqual([]);
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Stop tracking( anyway)?$/ }));
-    expect(w.settled).toEqual([{ act: 'del', hold: 'h-earlier' }]);
+    await waitFor(() => expect(w.dismissed).toEqual([{ act: 'del', hold: 'h-earlier' }]));
+    expect(w.settled).toEqual([]);
   });
 
   it('a save refused with READ_BACK_FIRST offers no Check and says so plainly', async () => {
@@ -293,7 +303,7 @@ describe('schedules: a proof is only about the send it read', () => {
     expect(screen.queryByText(strings['ed.earlier'])).toBeNull();
     expect(w.savesSettled).toEqual([]);
     await allowAgain();
-    expect(w.savesSettled).toEqual(['hs-create']);
+    await waitFor(() => expect(w.savesDismissed).toEqual(['hs-create']));
   });
 
   it('a cron edit refused with READ_BACK_FIRST names this entry\'s save or on/off change, not a new schedule', async () => {
@@ -325,6 +335,53 @@ describe('schedules: a proof is only about the send it read', () => {
     w.holdNow = 'hs-other';
     await saveCurl();
     await allowAgain();
-    expect(w.savesSettled).toEqual(['hs-earlier']);
+    await waitFor(() => expect(w.savesDismissed).toEqual(['hs-earlier']));
+  });
+});
+
+// The person's Stop tracking frees only the send its note was shown for, through core's warned dismiss, and the note goes
+// only when that worked. Without a recorded hold nothing is let go: the send held now may be another tab's newer one.
+describe('schedules: Stop tracking lets go only the send its note was shown for', () => {
+  const stopTracking = async () => {
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Stop tracking…?$/ }))[0] as HTMLElement);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Stop tracking( anyway)?$/ }));
+  };
+
+  it('a note with no recorded hold frees nothing, not the send held now (another tab\'s newer one)', async () => {
+    w.answer = { outcome: 'pending' };
+    w.read = raw;
+    await pressDelete();
+    await check();
+    await waitFor(() => expect([...opsStore.snapshot().values()][0]?.stuck).toBe(true));
+    w.holdNow = 'h-other-tab';
+    await stopTracking();
+    await waitFor(() => expect([...opsStore.snapshot().values()]).toHaveLength(0));
+    expect(w.dismissed).toEqual([]);
+    expect(w.settled).toEqual([]);
+  });
+
+  it('a dismiss core refuses keeps the note (the lock is still held)', async () => {
+    w.answer = { outcome: 'pending', hold: 'h-mine' };
+    w.read = raw;
+    w.dismissOk = false;
+    await pressDelete();
+    await check();
+    await waitFor(() => expect([...opsStore.snapshot().values()][0]?.stuck).toBe(true));
+    await stopTracking();
+    await waitFor(() => expect(w.dismissed).toEqual([{ act: 'del', hold: 'h-mine' }]));
+    expect([...opsStore.snapshot().values()]).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Stop tracking…?$/ }).length).toBeGreaterThan(0);
+  });
+
+  it('allowing another try that core refuses keeps the band', async () => {
+    w.saveAnswer = { outcome: 'pending', hold: 'hs-mine' };
+    w.dismissOk = false;
+    await saveCurl();
+    w.read = raw;
+    await checkSave();
+    await allowAgain();
+    await waitFor(() => expect(w.savesDismissed).toEqual(['hs-mine']));
+    expect([...opsStore.snapshot().values()]).toHaveLength(1);
+    expect(await screen.findByRole('button', { name: strings['ed.stuck.go'] })).toBeInTheDocument();
   });
 });

@@ -1,0 +1,18 @@
+{
+  "pause.description": "Saat dijeda, semua agen di {{computer}}, di setiap ranah, menunggu sebelum langkah berikutnya. Pesan yang Anda kirim tetap diterima dan menunggu. Langkah yang sedang berjalan akan selesai. Job shell tetap berjalan. Tidak ada yang dibatalkan.",
+  "pause.pause": "Jeda agen",
+  "pause.pausing": "Menjeda...",
+  "pause.resume": "Lanjutkan",
+  "pause.resuming": "Melanjutkan...",
+  "pause.strip": "Dijeda · giliran menunggu sebelum langkah berikutnya",
+  "pause.band": "Agen di {{computer}} dijeda. Pesan yang Anda kirim tetap diterima dan masuk antrean hingga Anda memilih Lanjutkan.",
+  "pause.unsure": "Agen di {{computer}} mungkin dijeda karena respons atas perubahan terakhir belum tiba. Pemeriksaan sedang berlangsung.",
+  "pause.unsureStrip": "Mungkin dijeda",
+  "pause.checkAgain": "Periksa lagi",
+  "pause.readFailed": "Gagal memeriksa apakah agen di {{computer}} dijeda.",
+  "pause.readFailedStrip": "Status jeda tidak diketahui",
+  "pause.tryAgain": "Coba lagi",
+  "pause.setFailed": "Agen menolak perubahan, jadi tidak ada yang berubah ({{code}}).",
+  "pause.setFailedNoCode": "Agen menolak perubahan, jadi tidak ada yang berubah.",
+  "pause.refusedStrip": "Perubahan ditolak · tidak ada yang berubah"
+}

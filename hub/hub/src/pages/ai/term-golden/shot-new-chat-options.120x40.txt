@@ -10,21 +10,21 @@
 On atlas ▾             │                ┃ │ whole computer) is fixed when                                             │
  Programs              │  ┌─────────────┃ │ its first turn starts.                                                    │
  Schedules             │  │ Ask anything┃ │                                                                           │
- Scripts               │  └─────────────┃ │ Approvals                       ‹ Default ›  Strict                       │
+ Scripts               │  └─────────────┃ │ Approvals                       ‹ Default ›  Ask every time               │
  Logs                  │  [+ Attach a fi┃ │ This chat starts with Allow                                               │
- Tunnels               │  [Work on this ┃ │ everything on: it approves                                                │
- Notes                 │  [Send ↵]      ┃ │ actions for you, though some                                              │
-▌AI                    │                ┃ │ can still ask. Turn it off in                                             │
- VMs                   │    Work on this┃ │ the chat, or pick Strict here.                                            │
-                       │    computer    ┃ │                                                                           │
-Account                │    Start with t┃ │ Runs with                                                                 │
- Plans & Billing       │    General agen┃ │ The model chip picks the model.                                           │
- Referrals             │    atlas.      ┃ │ ‹ Hoody models ›  Claude Code                                             │
- Keys and tokens       │                ┃ │ ! Could not check Claude Code on atlas.                       Check again │
- API                   │                ┃ │                                                                           │
- Notifications      26 │                ┃ └───────────────────────────────────────────────────────────────────────────┘
- Account               │                ┃ ▸ What never asks under Strict?
-                       │                ┃
+ Tunnels               │                ┃ │ everything on: it approves                                                │
+ Notes                 │    Work on this┃ │ actions for you, though some                                              │
+▌AI                    │    computer    ┃ │ can still ask. Turn it off in                                             │
+ VMs                   │    Start with t┃ │ the chat, or pick Ask every                                               │
+                       │    General agen┃ │ time here.                                                                │
+Account                │    atlas.      ┃ │                                                                           │
+ Plans & Billing       │                ┃ │ Runs with                                                                 │
+ Referrals             │                ┃ │ The model chip picks the model.                                           │
+ Keys and tokens       │                ┃ │ ‹ Hoody models ›  Claude Code                                             │
+ API                   │                ┃ │ ! Could not check Claude Code on atlas.                       Check again │
+ Notifications      26 │                ┃ │                                                                           │
+ Account               │                ┃ └───────────────────────────────────────────────────────────────────────────┘
+                       │                ┃ ▸ What never asks, even with Ask every time?
  + Rent servers        │                ┃
  Guide                 │                ┃
  Support               │                ┃

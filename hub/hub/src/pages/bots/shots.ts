@@ -1,12 +1,17 @@
 // Named screenshot states of the bots page (`bun run hub:shots --page bots`): the list in each
 // state, the Bot page and each tab in each state, every drawer and the dialogs that guard a change.
-import type { Shots } from '@app/shots.types';
+import type { ActStep, Shots } from '@app/shots.types';
 
 const SEL = '?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const bot = (extra = '') => `${SEL}${extra}`;
 const NEW = '?drawer=new&initial=c-atlas';
 // New Bot's Public link switch (its row names it).
 export const LINK_ON = 'role=dialog[name="New Bot"] >> [data-sg-row]:has-text("Public link") >> span[aria-hidden="true"]';
+// New Bot's model chooser, at Anthropic's setup step.
+const NEW_BOT_ANTHROPIC: readonly ActStep[] = [
+  { click: 'role=button[name="Change the model"]' }, { click: 'role=button[name="Anthropic"]' },
+  { click: 'role=button[name="Set up Anthropic"]' }, { waitFor: 'role=radio[name=/Use your Claude plan/]' },
+];
 
 export default [
   // List
@@ -69,9 +74,13 @@ export default [
   { name: 'key-new-myip', state: 'idle', path: bot('&tab=link&drawer=key'), act: [{ click: 'role=button[name="Add my IP"]' }, { waitFor: 'Added' }] },
   { name: 'key-edit', state: 'idle', path: bot('&tab=link&drawer=key:k1a2b3c4d5e6') },
   { name: 'key-secret', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key' },
+  // Save as HTML with the new key, under its codes (web only: a terminal saves no file, so the hover makes it no terminal case).
+  { name: 'key-save-html', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key', act: [{ hover: 'role=button[name="Save as HTML with this key"]' }], extra: ['390-dark'] },
   { name: 'link-panic', state: 'idle', path: bot('&tab=link'), act: [{ click: '#bot-link-addresses >> role=button[name="More actions"]' }, { click: 'role=menuitem[name=/Panic: turn the link off/]' }] },
   { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [{ click: '#bot-link-addresses >> role=row[name=/OpenAI-compatible/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the OpenAI-compatible address/]' }] },
   { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: '#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the Chat page address/]' }, { click: 'role=dialog >> role=button[name=/QR/i]' }] },
+  // The chat page row's menu: Save as HTML right after Open the chat page (web only, as key-save-html).
+  { name: 'link-save-html', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { hover: 'role=menuitem[name=/^Save as HTML/]' }], extra: ['390-dark'] },
   // Chat apps
   { name: 'apps', state: 'idle', path: bot('&tab=apps') },
   { name: 'apps-none', state: 'noChannels', path: bot('&tab=apps') },
@@ -121,6 +130,12 @@ export default [
   { name: 'new-bot-model-chooser', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
   { name: 'new-bot-model-changed', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { click: 'role=option[name=/Agent\'s default/]' }, { waitFor: 'role=button[name="Create Bot"]' }] },
   { name: 'new-bot-more', path: NEW, act: [{ click: 'role=button[name=/More options/]' }, { waitFor: 'role=textbox[name="Instructions"]' }] },
+  // The chooser's setup step for Anthropic on a computer whose agent lists Claude Code: "Use your Claude plan" beside the API
+  // key. A Bot's own model needs the key; the plan way says the Bot's helpers can use the plan. These shots load the
+  // Bots page alone, so the way to the setup is in words; with the AI page in the Hub it is the "Set up your Claude plan" button
+  // (newbot.claudeplan.test.tsx).
+  { name: 'new-bot-claude-plan', state: 'claudePlan', path: NEW, act: [...NEW_BOT_ANTHROPIC], extra: ['390-dark'] },
+  { name: 'new-bot-claude-plan-helpers', state: 'claudePlan', path: NEW, act: [...NEW_BOT_ANTHROPIC, { click: 'role=dialog >> text=Use your Claude plan' }, { waitFor: 'text=Its helpers can use your Claude plan' }], extra: ['390-dark'] },
   { name: 'new-bot-many-models', state: 'manyModels', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
   // The starting model is gone from the computer, so Create names it and asks for another.
   { name: 'new-bot-model-gone', state: 'noModels', path: NEW, act: [{ click: 'role=button[name="Create Bot"]' }, { waitFor: 'text=is no longer on' }] },

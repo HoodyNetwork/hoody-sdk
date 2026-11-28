@@ -3,7 +3,7 @@
 // on the delete itself says nothing was deleted; 409 session_live is shown and never retried by itself. The attempt belongs to its
 // chat (attemptKey), not to the dialog.
 import { boot } from '@core/test/env';
-import { ConfirmDialog, can, type Capability, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
+import { ConfirmDialog, can, provideConversations, type Capability, type CapFacts, type ConversationProvider, type ConversationSource, type ConvSnapshot } from '@kit';
 import type { Settled } from '@core/providers/types';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,6 +18,8 @@ import { DeleteDialog } from './DeleteDialog';
 import { createRenameAttempts, type RenameAttempts } from './renameAttempts';
 import { createTrimAttempts, type TrimAttempts } from './trimAttempts';
 import type { agent } from '@core';
+import { capture, identity as coreIdentity, setIdentity } from '@core/ctx';
+import { OTHER, UID } from '@core/test/env';
 
 const FACTS: CapFacts = {
   mode: 'active', backend: 'native', reach: 'ok', state: 'idle', daemonPaused: false, approval: 'default', firstTurnStarted: true,
@@ -49,7 +51,7 @@ const fake = (o: { del?: (...a: unknown[]) => Promise<Settled<unknown>>; read?: 
 }) as unknown as Fake;
 
 let dl: DeleteAttempts;
-beforeEach(() => { boot(); dl = createDeleteAttempts(); rn = createRenameAttempts(); cl = createCloseAttempts(); tr = createTrimAttempts(); });
+beforeEach(() => { boot(); KEY = attemptKey(ID1); dl = createDeleteAttempts(); rn = createRenameAttempts(); cl = createCloseAttempts(); tr = createTrimAttempts(); });
 afterEach(() => cleanup());
 let rn: RenameAttempts, cl: CloseAttempts, tr: TrimAttempts;
 const view = (s: ConversationSource, a: Fake, extra: Record<string, unknown> = {}) =>
@@ -62,7 +64,8 @@ const openDelete = async () => { await openMenu(); await userEvent.click(await i
 const go = (d: HTMLElement) => within(d).getByRole('button', { name: strings['delete.go'] });
 const checkBtn = (d: HTMLElement) => within(d).getByRole('button', { name: /check again/i });
 const press = async (d: HTMLElement) => { await act(async () => { fireEvent.click(go(d)); }); await flush(); };
-const KEY = attemptKey(ID1);
+// Built after boot(): the key names the account shown when the test runs (closeAttempts.ts attemptKey).
+let KEY = '';
 
 describe('the Delete item', () => {
   it('is in the menu as a danger item that opens a dialog, after Close', async () => {
@@ -111,6 +114,39 @@ describe('sending', () => {
     expect(onDeleted).toHaveBeenCalledWith(ID1, 'deleted');
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(dl.get(KEY)).toBeUndefined();
+  });
+  it('a delete confirmed after another account is shown forgets the chat for the account that sent it', async () => {
+    const forget = vi.fn();
+    provideConversations({ open: () => null, forget });
+    const before = coreIdentity();
+    let answer!: (r: Settled<unknown>) => void;
+    try {
+      setIdentity({ id: UID, banned: false });
+      render(view(source(), fake({ del: () => new Promise((r) => { answer = r; }) })));
+      await press(await openDelete());
+      setIdentity({ id: OTHER, banned: false });
+      await act(async () => { answer(ok({ status: 'ok', closed: true, hard: true })); });
+      await flush();
+      expect(forget).toHaveBeenCalledTimes(1);
+      expect(forget, 'the copy forgotten was not the sending account\'s').toHaveBeenCalledWith({ computer: 'atlas.1234', realm: 'global', sid: 's-1' }, UID);
+    } finally { provideConversations(null); setIdentity(before); }
+  });
+  it('a confirmed delete tells the conversation provider to forget the chat (its saved transcript goes); an unsure one does not', async () => {
+    const forget = vi.fn();
+    const was: ConversationProvider = { open: () => null, forget };
+    provideConversations(was);
+    try {
+      render(view(source(), fake()));
+      await press(await openDelete());
+      expect(forget).toHaveBeenCalledTimes(1);
+      // The whole reference: the chat's own computer, so a chat of the same id on another computer keeps its copy.
+      expect(forget).toHaveBeenCalledWith({ computer: 'atlas.1234', realm: 'global', sid: 's-1' }, capture().account || undefined);
+      cleanup();
+      dl = createDeleteAttempts();
+      render(view(source(), fake({ del: () => Promise.resolve(err('pending', 503)) })));
+      await press(await openDelete());
+      expect(forget, 'an unknown outcome forgot the chat').toHaveBeenCalledTimes(1);
+    } finally { provideConversations(null); }
   });
   it('a 200 that is not {status:"ok", hard:true} is not "deleted": unknown, locked, Check again, the host is not told', async () => {
     const a = fake({ del: () => Promise.resolve(ok({ status: 'ok', closed: true, hard: false })) }), onDeleted = vi.fn();
@@ -184,32 +220,86 @@ describe('what the answer says', () => {
 
 describe('a lost answer is settled only by a read of the captured chat', () => {
   const lost = (read: () => Promise<Settled<unknown>>) => fake({ del: () => Promise.resolve(err('pending', 0)), read });
-  it('the chat is still there: not deleted, said plainly, the host is not told, Delete comes back', async () => {
-    const a = lost(() => Promise.resolve(ok({ session: { id: 's-1' } }))), onDeleted = vi.fn();
+  it('the chat is still there: that is the chat at the read, not a failed delete; it stays unknown and locked, and so does a later read that cannot find it', async () => {
+    let present = true;
+    const a = lost(() => Promise.resolve(present ? ok({ session: { id: 's-1' } }) : err('failed', 404, 'not_found'))), onDeleted = vi.fn();
     render(view(source(), a, { onDeleted }));
     const d = await openDelete();
     await press(d);
     expect(dl.get(KEY)?.phase).toBe('unknown');
     await act(async () => { fireEvent.click(checkBtn(d)); });
     await flush();
-    expect(within(d).getByText(strings['delete.there'])).toBeInTheDocument();
+    // Still unknown: the record stays, Delete stays off, and the dialog says what the read saw (never "Nothing was deleted").
+    expect(dl.get(KEY)?.phase).toBe('unknown');
+    expect(within(d).getByText(strings['delete.seenThere'], { exact: false })).toBeInTheDocument();
+    expect(within(d).queryByText(strings['delete.there'])).toBeNull();
+    expect(go(d)).toBeDisabled();
     expect(onDeleted).not.toHaveBeenCalled();
-    expect(dl.get(KEY)).toBeUndefined();
+    // The original delete finishes on the server; the next Check again finds the chat gone.
+    present = false;
+    await act(async () => { fireEvent.click(checkBtn(d)); });
+    await flush();
+    expect(within(d).getByText(strings['delete.seenAbsent'], { exact: false })).toBeInTheDocument();
+    expect(dl.get(KEY)?.phase).toBe('unknown');
+    expect(onDeleted).toHaveBeenCalledWith(ID1, 'not_found');
     expect(a.delete).toHaveBeenCalledTimes(1);
-    expect(go(d)).not.toBeDisabled();
   });
-  it('the chat cannot be found: said as that ("may have been deleted"), never as deleted; the host refreshes with not_found; Delete stays off', async () => {
+  it('the chat cannot be found: deleted, or hidden from this caller, so it stays unknown (never deleted, never failed); the host refreshes once; Delete stays off', async () => {
     const a = lost(() => Promise.resolve(err('failed', 404, 'not_found'))), onDeleted = vi.fn();
     render(view(source(), a, { onDeleted }));
     const d = await openDelete();
     await press(d);
-    await act(async () => { fireEvent.click(checkBtn(d)); });
-    await flush();
-    expect(within(d).getByText(strings['delete.absent'])).toBeInTheDocument();
+    for (let i = 0; i < 2; i++) {
+      await act(async () => { fireEvent.click(checkBtn(d)); });
+      await flush();
+    }
+    expect(dl.get(KEY)?.phase).toBe('unknown');
+    expect(within(d).getByText(strings['delete.seenAbsent'], { exact: false })).toBeInTheDocument();
+    expect(within(d).queryByText(strings['delete.absent'])).toBeNull();
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(onDeleted).toHaveBeenCalledWith(ID1, 'not_found');
     expect(go(d)).toBeDisabled();
     expect(a.delete).toHaveBeenCalledTimes(1);
+  });
+  it('checking alone keeps a delete that never applied locked; the warned Stop tracking ends that attempt only, sends nothing, and Delete can be pressed again', async () => {
+    const a = lost(() => Promise.resolve(ok({ session: { id: 's-1' } })));
+    render(view(source(), a));
+    const d = await openDelete();
+    await press(d);
+    for (let i = 0; i < 3; i++) {
+      await act(async () => { fireEvent.click(checkBtn(d)); });
+      await flush();
+    }
+    expect(dl.get(KEY)?.phase).toBe('unknown');
+    expect(go(d)).toBeDisabled();
+    const first = dl.get(KEY)!;
+    // Another chat's unknown delete is not this dialog's to end.
+    const other = { ...first, key: 'other-chat' };
+    dl.set(other);
+    dl.lost(other);
+    const stop = within(d).getByRole('button', { name: strings['delete.dismiss'] });
+    expect(stop).toHaveAccessibleDescription(new RegExp(strings['delete.dismissWarn'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    // One press only asks (the kit's question, bound to this attempt): Cancel brings the delete back with the attempt as it was.
+    await act(async () => { fireEvent.click(stop); });
+    await flush();
+    expect(dl.get(KEY), 'one press of Stop tracking ended the attempt without asking').toBe(first);
+    let q = await screen.findByRole('alertdialog', { name: strings['delete.stopTitle'] });
+    await act(async () => { fireEvent.click(within(q).getByRole('button', { name: /^cancel$/i })); });
+    await flush();
+    expect(dl.get(KEY)).toBe(first);
+    const back = await screen.findByRole('alertdialog', { name: strings['delete.title'] });
+    expect(go(back)).toBeDisabled();
+    // Asked again and confirmed: that attempt ends, and only it.
+    await act(async () => { fireEvent.click(within(back).getByRole('button', { name: strings['delete.dismiss'] })); });
+    await flush();
+    q = await screen.findByRole('alertdialog', { name: strings['delete.stopTitle'] });
+    await act(async () => { fireEvent.click(within(q).getByRole('button', { name: strings['delete.dismiss'] })); });
+    await flush();
+    expect(dl.get(KEY)).toBeUndefined();
+    expect(first.phase).toBe('dropped');
+    expect(dl.get('other-chat')).toBe(other);
+    expect(a.delete).toHaveBeenCalledTimes(1);
+    expect(go(await screen.findByRole('alertdialog', { name: strings['delete.title'] }))).not.toBeDisabled();
   });
   it('a read that cannot say (a failed read, or another chat\'s session) leaves it unknown with Check again', async () => {
     for (const r of [err('pending', 0), err('failed', 500), ok({ session: { id: 's-9' } }), ok({})]) {

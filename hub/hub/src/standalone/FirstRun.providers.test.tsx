@@ -11,6 +11,7 @@ import type { HubConfigRead } from '@core/origin';
 import type { SignInProvider, SignInResult } from '@core/signin';
 import type { DeviceState } from './device';
 import { HUB_FILE_BUILD } from './build';
+import { cardButtons, pressTab, signInCard } from './testCard';
 
 const ORIGIN = 'https://api.example.test:8443';
 const SITE = 'example.test:8443';
@@ -61,9 +62,9 @@ afterEach(cleanup);
 
 const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = async (name: RegExp) => { await act(async () => { fireEvent.click(screen.getByRole('button', { name })); }); };
-const card = () => screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement;
+const card = signInCard;
 /** The card's reachable buttons, in order (a closed fold keeps its panel in the DOM, hidden). */
-const inCard = () => Array.from(card().querySelectorAll('button')).filter((b) => !b.closest('[hidden]')).map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim());
+const inCard = cardButtons;
 
 async function open() {
   render(<FirstRun start={{ kind: 'first-run', step: 'sign-in', choice: { origin: ORIGIN, asked: 'default' } }} onSignedIn={vi.fn()} />);
@@ -71,7 +72,7 @@ async function open() {
 }
 async function openSignup() {
   await open();
-  await press(/^Create an account$/);
+  await pressTab('sign-up');
   await waitFor(() => { expect(screen.getByRole('button', { name: /^Create account$/ })).not.toBeDisabled(); });
 }
 
@@ -79,7 +80,9 @@ describe('provider buttons on the sign-in card', () => {
   it('one button per provider Hoody offers, GitHub first, between "Forgot password?" and the other ways; Sign in stays the one primary', async () => {
     await open();
     await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with GitHub$/ })).toBeInTheDocument(); });
-    expect(inCard()).toEqual([expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', 'Continue with GitHub', 'Continue with Google', expect.stringMatching(/^Other ways to sign in/)]);
+    expect(inCard()).toEqual(['Sign up', expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', 'Continue with GitHub', 'Continue with Google', expect.stringMatching(/^Other ways to sign in/), 'Sign up']);
+    // "or" stands on the base's line, above the provider buttons, and only with them.
+    expect(within(card()).getByText('or')).toBeInTheDocument();
     // Each with its provider's own mark (kit Icon: GitHub's Octicon, Google's Simple Icons mark), in the text colour.
     for (const [name, mark] of [[/^Continue with GitHub$/, 'M6.766 11.328'], [/^Continue with Google$/, 'M12.48 10.92v3.28h7.84']] as const) {
       const b = screen.getByRole('button', { name });
@@ -109,13 +112,30 @@ describe('provider buttons on the sign-in card', () => {
       await waitFor(() => { expect(m.config).toHaveBeenCalled(); });
       await act(async () => {});
       expect(screen.queryByRole('button', { name: /^Continue with / })).toBeNull();
-      expect(inCard()).toEqual([expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', expect.stringMatching(/^Other ways to sign in/)]);
+      expect(inCard()).toEqual(['Sign up', expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', expect.stringMatching(/^Other ways to sign in/), 'Sign up']);
+      expect(within(card()).queryByText('or')).toBeNull();
       // No claim about providers anywhere, the open fold included.
       await press(/^Other ways to sign in/);
       expect(document.body.textContent).not.toMatch(/GitHub|Google/);
       cleanup();
       m.config.mockReset();
     }
+  });
+
+  it('Hoody takes no new accounts: the sign-in card shows no Sign up (no tabs, no last line); the providers stay. An unreadable config keeps Sign up', async () => {
+    m.config.mockResolvedValue({ open: false, invite: false, providers: ['github'] });
+    await open();
+    await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with GitHub$/ })).toBeInTheDocument(); });
+    expect(card().querySelector('[data-tab]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Sign up$/ })).toBeNull();
+    expect(screen.queryByText(/^Don’t have an account\?/)).toBeNull();
+    expect(inCard()).toEqual([expect.stringMatching(/^Show/), 'Sign in', 'Forgot password?', 'Continue with GitHub', expect.stringMatching(/^Other ways to sign in/)]);
+    cleanup();
+    m.config.mockResolvedValue(null);
+    await open();
+    await waitFor(() => { expect(m.config).toHaveBeenCalled(); });
+    await act(async () => {});
+    expect(within(card()).getAllByRole('button', { name: /^Sign up$/ })).toHaveLength(2);
   });
 
   it('a page shown inside another page offers none and reads nothing (the frame card)', async () => {
@@ -141,7 +161,7 @@ describe('provider buttons on the sign-in card', () => {
   it('a press starts the device flow once and ends the password way; the waiting card says what to press on Hoody\'s page', async () => {
     const dev = drivenDevice();
     await open();
-    type(/^Email or user name/, 'me@example.test');
+    type(/^Email or username/, 'me@example.test');
     type(/^Password/, 'secret-password');
     await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with GitHub$/ })).toBeInTheDocument(); });
     m.cancel.mockClear();
@@ -151,7 +171,7 @@ describe('provider buttons on the sign-in card', () => {
     expect(m.signIn).not.toHaveBeenCalled();
     // Still starting: the form is drawn, the password emptied, the address kept, the pressed button busy.
     expect((screen.getByLabelText(/^Password/) as HTMLInputElement).value).toBe('');
-    expect((screen.getByLabelText(/^Email or user name/) as HTMLInputElement).value).toBe('me@example.test');
+    expect((screen.getByLabelText(/^Email or username/) as HTMLInputElement).value).toBe('me@example.test');
     await dev.emit({ kind: 'waiting', userCode: 'ABCD-EFGH', verifyUrl: VERIFY, expiresAt: Date.now() + 15 * 60_000 });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Finish on ${SITE}`);
     expect(screen.getByText(`On ${SITE}, press Continue, then Continue with GitHub.`)).toBeInTheDocument();
@@ -221,16 +241,20 @@ describe('provider buttons on "Create your account"', () => {
     await openSignup();
     await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with GitHub$/ })).toBeInTheDocument(); });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Create your account');
-    expect(inCard()).toEqual([expect.stringMatching(/^Show/), 'Create account', 'Continue with GitHub', 'Continue with Google', 'I already have an account']);
+    expect(inCard()).toEqual(['Sign in', expect.stringMatching(/^Generate/), expect.stringMatching(/^Show/), expect.stringMatching(/^Show/), 'Have a referral code?', 'Create account', 'Continue with GitHub', 'Continue with Google', 'Sign in']);
+    expect(within(card()).getByText('or')).toBeInTheDocument();
+    expect(within(card()).getByText('Already have an account?', { exact: false })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Continue with GitHub$/ }).closest('form')).toBeNull();
     expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
     expect(within(card()).queryByRole('button', { name: /^Sign in on / })).toBeNull();
   });
 
   it('sign-up closed: the closed sentence stands and names no provider', async () => {
-    m.config.mockResolvedValue({ open: false, invite: false, providers: ['github', 'google'] });
+    // Hoody closed sign-ups after the sign-in card read its config (a card that reads "closed" shows no Sign up).
+    m.config.mockReset();
+    m.config.mockResolvedValueOnce({ open: true, invite: false, providers: [] }).mockResolvedValue({ open: false, invite: false, providers: ['github', 'google'] });
     await open();
-    await press(/^Create an account$/);
+    await pressTab('sign-up');
     await waitFor(() => { expect(screen.getByText(/not taking new accounts/)).toBeInTheDocument(); });
     expect(screen.queryByRole('button', { name: /^Continue with / })).toBeNull();
     expect(card().textContent).not.toMatch(/GitHub|Google/);
@@ -240,10 +264,11 @@ describe('provider buttons on "Create your account"', () => {
     for (const config of [{ open: true, invite: false, providers: [] }, null] as const) {
       m.config.mockResolvedValue(config);
       await open();
-      await press(/^Create an account$/);
+      await pressTab('sign-up');
       await waitFor(() => { expect(screen.getByRole('button', { name: /^Create account$/ })).not.toBeDisabled(); });
       expect(screen.queryByRole('button', { name: /^Continue with / })).toBeNull();
       expect(card().textContent).not.toMatch(/GitHub|Google/);
+      expect(within(card()).queryByText('or')).toBeNull();
       cleanup();
     }
   });
@@ -253,7 +278,7 @@ describe('provider buttons on "Create your account"', () => {
     await openSignup();
     await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with Google$/ })).toBeInTheDocument(); });
     type(/^Email address/, 'new@example.test');
-    type(/^Password/, GOOD);
+    type(/^Password/, GOOD); type(/^Confirm password/, GOOD);
     await press(/^Continue with Google$/);
     expect(m.device).toHaveBeenCalledTimes(1);
     expect(m.start).not.toHaveBeenCalled();
@@ -279,13 +304,13 @@ describe('provider buttons on "Create your account"', () => {
 
   // A provider press whose device answer is still out, then the person picks another way on the same card: that way
   // ends the device flow, and the late answer covers nothing.
-  it('provider press, then "I already have an account" before the device answer: the flow ends; a late answer does not replace the sign-in form', async () => {
+  it('provider press, then the Sign in tab before the device answer: the flow ends; a late answer does not replace the sign-in form', async () => {
     const dev = drivenDevice();
     await openSignup();
     await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with GitHub$/ })).toBeInTheDocument(); });
     await press(/^Continue with GitHub$/);
     expect(m.device).toHaveBeenCalledTimes(1);
-    await press(/^I already have an account$/);
+    await pressTab('sign-in');
     expect(m.deviceStop).toHaveBeenCalled();
     await dev.emit({ kind: 'waiting', userCode: 'ABCD-EFGH', verifyUrl: VERIFY, expiresAt: Date.now() + 15 * 60_000 });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in');
@@ -318,7 +343,7 @@ describe('provider buttons on "Create your account"', () => {
     await press(/^Continue with GitHub$/);
     expect(m.device).toHaveBeenCalledTimes(1);
     type(/^Email address/, 'new@example.test');
-    type(/^Password/, GOOD);
+    type(/^Password/, GOOD); type(/^Confirm password/, GOOD);
     await press(/^Create account$/);
     expect(m.start).toHaveBeenCalledTimes(1);
     expect(m.deviceStop).toHaveBeenCalled();
@@ -337,7 +362,7 @@ describe('provider buttons on "Create your account"', () => {
     await openSignup();
     await waitFor(() => { expect(screen.getByRole('button', { name: /^Continue with GitHub$/ })).toBeInTheDocument(); });
     type(/^Email address/, 'new@example.test');
-    type(/^Password/, GOOD);
+    type(/^Password/, GOOD); type(/^Confirm password/, GOOD);
     await press(/^Create account$/);
     expect(m.start).toHaveBeenCalledTimes(1);
     await press(/^Continue with GitHub$/);

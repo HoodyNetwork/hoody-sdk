@@ -5,6 +5,9 @@
 // module, one set of entries per band of that module: the first as a whole, the others as differences from it.
 // bandsOf() rebuilds exactly the runtime fields of any band's table. Runtime-safe (no imports but types): the bundle
 // carries it, so the ten lines of band naming are repeated here (pinned equal to breakpoints.ts by the test).
+// The pack holds nothing but what the stylesheets say: no build time (a table's `generated` stays out, and a table
+// read back from the pack has it empty). The bundler names the file by its content, so a time in it gave every build
+// of the same sources another file name and another bundle.
 import type { ClassEntry, Table } from '../css-translate/types';
 
 export const PACK_VERSION = 2;
@@ -30,7 +33,6 @@ interface PackedModule {
 export interface PackedTables {
   packVersion: typeof PACK_VERSION;
   version: Table['version'];
-  generated: string;
   unitModel: Table['unitModel'];
   /** Px per cell column: a band is judged at cols x cellPx. */
   cellPx: number;
@@ -112,7 +114,7 @@ export function packBands(bands: Iterable<BandTable>, moduleEdges: Readonly<Reco
     }
     modules[m] = { names: Object.keys(map), edges: moduleEdges[m]!, subs: all.map(([sub]) => sub), classes: base.entries, diff, ...(Object.keys(order).length ? { order } : {}) };
   }
-  return { packVersion: PACK_VERSION, version: first.version, generated: first.generated, unitModel: first.unitModel, cellPx, rows: first.widthClass.rows, edges: all, modules };
+  return { packVersion: PACK_VERSION, version: first.version, unitModel: first.unitModel, cellPx, rows: first.widthClass.rows, edges: all, modules };
 }
 
 /** A pack of another version (a bundle whose asset and code disagree) is refused by name, never half-read. */
@@ -171,7 +173,7 @@ export function bandsOf(pack: () => PackedTables): { keyFor(cols: number, paneCo
         if (!mine) return null;
         Object.assign(classes, mine);
       }
-      return { version: pk.version, generated: pk.generated, widthClass: { name: key, cols, rows: pk.rows, containerCols: pane }, unitModel: pk.unitModel, modules, classes };
+      return { version: pk.version, generated: '', widthClass: { name: key, cols, rows: pk.rows, containerCols: pane }, unitModel: pk.unitModel, modules, classes };
     },
   };
 }

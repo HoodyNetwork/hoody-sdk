@@ -1,0 +1,20 @@
+{
+  "pager.range": "{{start}} à {{end}} sur {{total}}",
+  "pager.rangeNamed": "{{start}} à {{end}} sur {{count}}",
+  "pager.prev": "Page précédente",
+  "pager.next": "Page suivante",
+  "pager.label": "Pages",
+  "showing.newest": "{{shown}} sur {{total}} (les plus récents)",
+  "showing.first": "{{shown}} sur {{total}}",
+  "select.start": "Sélectionner des lignes",
+  "select.stop": "Arrêter la sélection",
+  "select.clearHint": "Effacer la sélection (Esc)",
+  "sort.label": "Trier par {{name}}",
+  "expand.show": "Afficher",
+  "expand.hide": "Masquer",
+  "filters.title": "Filtres",
+  "filters.done": "Terminer",
+  "refreshing": "Actualisation",
+  "more": "Afficher plus",
+  "refresh": "Actualiser"
+}

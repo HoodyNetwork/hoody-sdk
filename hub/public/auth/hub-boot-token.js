@@ -1,88 +1,53 @@
-// public/auth/hub-boot-token.js — the /auth/home BOOT TOKEN producer.
+// public/auth/hub-boot-token.js: the /auth/home boot token.
 //
-// Mints (and reuses) a per-account DELEGATING auth token — full permissions +
-// resources.create_tokens + resources.vault + vault_access:true, all realms — and
-// hands it to the embedded agent STAGE as `?hdy_token=` (when the Hub shell mounts it).
-// The launched hoody-agent adopts it as its control-plane credential AND uses it
-// to mint the per-realm SUPERVISOR tokens that give API-level realm isolation.
+// Creates (and reuses) one delegating token per account per browser, with full
+// permissions, token creation, vault access and every realm, and passes it to the
+// embedded agent as `?hdy_token=` when the Hub mounts the agent. hoody-agent signs in
+// with it and uses it to create its own per-realm tokens.
 //
-// Invariants:
-//   - REUSE, not re-mint: one boot token per account per browser, cached in
-//     localStorage. Re-mint only within REMINT_SKEW of expiry. A rotation does NOT
-//     delete the old token (avoids the "delete-before-the-agent-adopts"
-//     wedge) — the old one expires on its own TTL; only an explicit
-//     logout deletes.
-//   - UNIQUE ALIAS PER MINT: the alias carries a random per-mint suffix, so a
-//     re-mint NEVER collides with a server row this browser can't use (expired
-//     rows are never purged and rotation keeps the old token — a deterministic
-//     alias therefore eventually 400s FOREVER). The
-//     'hoody-agent auto' prefix stays in lockstep with the Tokens drawer
-//     classifier.
-//   - RESULT OBJECT: ensure() resolves {token, state:'ok'|'degraded', message} and
+// What it promises:
+//   - Reuse: one boot token per account per browser, kept in localStorage and
+//     reused until it is within REMINT_SKEW of expiry. A replaced token is not
+//     deleted at once (the agent may still be using it); it expires on its own, and
+//     signing out deletes every boot token this browser created.
+//   - A unique alias per token: the alias ends in a random suffix, so a new token
+//     never clashes with an earlier one. The 'hoody-agent auto' prefix matches what
+//     the Tokens drawer looks for.
+//   - Result object: ensure() resolves {token, state:'ok'|'degraded', message} and
 //     rejects {token:'', state:'failed', message}. 'degraded' = a cached token is
-//     being used but the server could not confirm it (the hub shows a notice over
-//     the tokenized mount); 'failed' = no usable token (bare mount + notice).
-//   - FENCES: all module state is keyed by userId. A per-tab generation counter
-//     (bumped synchronously by revoke()/clear()) fences same-tab logout; a
-//     localStorage EPOCH nonce (always WRITTEN, never removed, by revoke() and by
-//     the sign-out purge in shared.js, which every sign-out path runs) fences other tabs — the mint publish step re-reads it synchronously, and
-//     cached recs embed it so a rec written just before an invalidation is dead on
-//     next read. No storage-event listeners (removal of an absent key fires no
-//     event; delivery timing is unbounded — epoch reads are synchronous truth).
-//   - The in-memory rec exists ONLY for broken-storage browsers (Safari private
-//     mode, quota): it is written when the post-write read-back fails. A working
-//     localStorage read returning "missing" is authoritative — memory never
-//     resurrects a logged-out token.
-//   - SHARED ACCESS: a token session never gets a boot token. ensure()
+//     being used but could not be confirmed (the Hub shows a notice over the agent);
+//     'failed' = no usable token (the agent opens without one, with a notice).
+//   - Sign-out wins: all state is per account. A per-tab counter (bumped by
+//     revoke()/clear()) covers sign-out in the same tab; a localStorage epoch value
+//     (written by revoke() and by the sign-out step in shared.js, which every sign-out
+//     path runs) covers other tabs, and cached records carry it, so a record written
+//     just before a sign-out is ignored on the next read. No storage-event listeners
+//     (reads of the epoch are synchronous).
+//   - The in-memory record exists ONLY for browsers whose storage does not work
+//     (Safari private mode, a full quota). A working localStorage that says
+//     "missing" is believed: memory never brings back a signed-out token.
+//   - Shared access: a token session never gets a boot token. ensure()
 //     resolves {token:'', state:'skipped'} and revoke() resolves at once, both BEFORE any cache read or
-//     request, so an owner's leftover cached rec is never served and never deleted from a shared page.
+//     request, so an owner's leftover cached record is never served and never deleted from a shared page.
 //     The page identity (Hub.session.page) decides; the stored session (storedSession) is consulted too,
 //     and a check that throws counts as token.
-//   - STAGE ONLY: the token is appended by the Hub shell at iframe.src, never inside
-//     buildKitUrl (deep links / HubCache stay bare). It is NEVER written to
+//   - The token is added by the Hub when it mounts the agent, never inside
+//     buildKitUrl (deep links stay bare). It is NEVER stored in
 //     localStorage as part of a URL, only as the {token} field here.
-//   - The token is a durable credential in a GET URL; exposure is bounded by the
-//     iframe strict-origin referrer policy (no cross-origin Referer, not in
-//     top-level history), the finite TTL, and server-side redaction.
+//   - The token is a durable credential in a GET URL: the frame's strict-origin
+//     referrer policy keeps it out of cross-origin Referer headers and out of
+//     top-level history, and it has a finite TTL.
 window.HubBootToken = (function () {
   'use strict';
 
   var DEFAULT_TTL_DAYS = 90;                       // Settings-adjustable; the server re-clamps to its cap
   var REMINT_SKEW_MS = 14 * 24 * 60 * 60 * 1000;   // re-mint when < 14d of life remains (reuse on visit)
-  // BOOT_PERMS_REV versions the permission tree bootPermsTree() mints. A cached rec
-  // whose permsRev !== this is NOT reused (it was minted under an older policy —
-  // auth_tokens.permissions is frozen server-side at mint, so editing
-  // bootPermsTree() alone re-permissions NOBODY). Without this a policy change
-  // reaches a browser only at logout or inside REMINT_SKEW of a 90d TTL: up to ~76
-  // days. There is no server-side lever either — revoking the rows does NOT force a
-  // re-mint, it silently breaks autologin (the stage mounts with a dead
-  // ?hdy_token= while ensure() still reports state:'ok'). Mirrors the agent's
-  // own supervisor-permissions revision counter.
-  //
-  // STRICT equality, deliberately NOT >=: on a rollback, >= would make older code
-  // ACCEPT a newer rec — and a rollback usually means the newer rev OVER-granted,
-  // which >= would then keep alive for ~76d. === re-mints once and fails closed.
-  // The cost is bounded mixed-fleet churn during a deploy window; keep it short.
-  //
-  // rev 1 = the implicit unrevisioned tree (financial deleted entirely).
-  // rev 2 = + financial.server_rental.view_marketplace.
-  // rev 3 = + financial.wallet.read, financial.billing.read — the
-  //         remaining READ-ONLY leaves the Console reads (Wallet panel, rental
-  //         amounts). Every rev so far is purely ADDITIVE; see the B-fallback
-  //         note in validateCached's caller before shipping a SUBTRACTIVE rev.
-  //         rev 3 also gained containers.features.env_values through
-  //         the full_access template, NOT by a bump: the migration backfilled the
-  //         leaf into every existing boot token, so the rev-3 tree they hold already
-  //         is the tree a fresh mint gets. A bump would re-mint every browser's boot
-  //         token and its supervisor children for nothing.
-  // rev 4 = the permission tree key `containers` became `computers`.
-  //         SUBTRACTIVE for any reader of the old name: a token whose
-  //         server-side tree was NOT rewritten has no `computers.*` leaf at all, and
-  //         a missing leaf is a denial. The server migration rewrites every stored
-  //         token in the same release, so a rev-3 record's bearer normally stays
-  //         valid, but the browser cache revision and the bearer's server-side tree
-  //         are separate facts: a record of any older rev is NEVER reused as-is.
-  //         See vouchStale() / validateCached() and NEEDED_LEAVES.
+  // BOOT_PERMS_REV versions the permission tree bootPermsTree() asks for. A cached
+  // record whose permsRev !== this is NOT reused as-is: a token keeps the permissions
+  // it was created with, so a changed tree reaches a browser only through a new token.
+  // Strict equality, not >=: a record from a newer revision is not reused either.
+  // A record of an older revision is checked first (vouchStale() / validateCached()
+  // and NEEDED_LEAVES).
   // BUMP ON EVERY CHANGE TO bootPermsTree().
   var BOOT_PERMS_REV = 4;
   // The computers.* leaves a stale-rev record's bearer must hold before the Hub reuses
@@ -111,13 +76,13 @@ window.HubBootToken = (function () {
   var gen = {};        // userId -> same-tab logical generation (logout fence)
   var memRec = {};     // userId -> rec, ONLY when localStorage write-verify failed
   // Rev-upgrade backpressure. ensure() runs per STAGE MOUNT (the Hub shell
-  // mountStage — container switch, restart), NOT per page load, so an upgrade that
+  // mountStage: computer switch, restart), NOT per page load, so an upgrade that
   // keeps failing must not be retried on every mount. Two distinct classes, because
   // they have opposite right answers:
   //
   //   revMintCancelled — the user CANCELLED the OTP modal (the Tokens drawer throws
   //     {cancelled:true} when promptOtp resolves empty). That is a decision, not an
-  //     outage: re-prompting on every container switch is harassment. Latch it for
+  //     outage: re-prompting on every computer switch is harassment. Latch it for
   //     the page and retry on the next load.
   //
   //   revMintBackoffUntil — anything else (500/503, network, template fetch). A
@@ -292,15 +257,15 @@ window.HubBootToken = (function () {
     // publish-failure path (it is deleted on a successful publish), so this can
     // only ever promote a rec THIS tab just minted.
     //
-    // FENCING CAVEAT — do not read more into this than is true. The epoch check
+    // FENCING SCOPE. The epoch check
     // below runs on whichever rec wins, so a cross-tab logout fences the promoted
-    // rec ONLY IF the other tab's bumpEpoch actually landed. On this very browser
-    // class it cannot: bumpEpoch writes through the same broken setItem, so the
-    // epoch never changes and the check cannot fire. Same-tab logout is still
-    // fenced (gen bump + `delete memRec`). The residual exposure is bounded by the
-    // page lifetime and by the short TTL bootTtlDays() requests when storage is
-    // unwritable. This hole is pre-existing (`r.rec || memRec` already served
-    // memRec on a disk miss); what changed is how many browsers reach it.
+    // rec only if the other tab's bumpEpoch landed. On a browser whose storage
+    // cannot be written, bumpEpoch writes through the same broken setItem, so
+    // the epoch does not change there and the check does not apply to that rec. Same-tab logout is
+    // fenced either way (gen bump + `delete memRec`). Such a rec lasts for the
+    // page lifetime at most, and is minted with the short TTL bootTtlDays() requests when storage is
+    // unwritable. (`r.rec || memRec` serves memRec on a disk miss.)
+    //
     if (rec && !usable(rec) && usable(memRec[userId])) {
       rec = memRec[userId];
     }
@@ -340,7 +305,7 @@ window.HubBootToken = (function () {
   // discardToken: best-effort server DELETE of a token this module owns but must
   // not keep (fence-superseded mint, stale-epoch rec). Plain apiCall — never an
   // OTP prompt; a 404 from a double-DELETE (revoke got there first) is swallowed
-  // like every other failure (the row then dies on its TTL). Owner-bound like the mint: the
+  // like every other failure (the token then expires on its own). Owner-bound like the mint: the
   // DELETE only goes out on userId's session bearer. When the session already belongs to someone
   // else nothing is sent and the token is left to its TTL (no bearer that could delete it remains:
   // a token cannot delete itself, and another user's session cannot either).
@@ -359,8 +324,8 @@ window.HubBootToken = (function () {
   }
 
   // currentPerms: the rec was minted by the CURRENT bootPermsTree(). A rec from an
-  // older rev carries an older permission tree in server-side row state and must be
-  // re-minted, not reused. An absent field = rev 1 (pre-fence) and is never current.
+  // older revision carries an older permission tree and must be
+  // re-minted, not reused. A record without the field is never current.
   function currentPerms(v) {
     return !!v && v.permsRev === BOOT_PERMS_REV;
   }
@@ -379,11 +344,11 @@ window.HubBootToken = (function () {
   // reduced to a single READ-ONLY leaf.
   //
   // LEAST-PRIVILEGE: the boot token is
-  // the ONE credential the threat model admits stays exposed (iframe src DOM attr,
-  // container/proxy access logs). full_access carries financial.wallet.withdraw/
+  // carried in a URL (the iframe src), so it is kept to what the agent's mission needs.
+  // full_access carries financial.wallet.withdraw/
   // transfer, billing.manage_payment_methods, server_rental.rent/terminate — so an
   // exposed full_access boot token could DRAIN THE WALLET or TERMINATE SERVERS. The
-  // agent's mission (containers/realms/tokens/vault) needs no account financial
+  // agent's mission (computers/realms/tokens/vault) needs no account financial
   // power. All of that stays stripped.
   //
   // READ-ONLY leaves are not money power and stay granted: without
@@ -409,16 +374,16 @@ window.HubBootToken = (function () {
   //   consoleMutate server_rent          -> ...server_rental.rent_servers DENIED
   //   consoleMutate rental_extend        -> ...server_rental.extend_rentals DENIED
   //
-  // Known widening: financial.billing.read is a SHARED leaf — besides wallet
-  // transactions and rental amounts it also unlocks GET invoices (list + detail,
+  // Scope: financial.billing.read is a SHARED leaf — besides wallet
+  // transactions and rental amounts it also covers GET invoices (list + detail,
   // two routes), which the Console has no panel for. The API
-  // offers no narrower leaf (it deliberately reuses billing.read for "the same
-  // class of financial data"), so the choice is
-  // read-only invoice exposure or a permanently broken Wallet panel. Exposure is
+  // has no narrower leaf for the Wallet panel's reads, so the Wallet panel
+  // needs this leaf and the invoice reads come with it. Access is
   // read-only and account-scoped; withdraw/transfer/manage_payment_methods/
-  // download_invoices all remain denied, so an exposed boot token can still READ
+  // download_invoices all remain denied, so the boot token can READ
   // financial history but can NEVER move money, add a payment method, rent, or
   // terminate. (admin.* is already all-false in full_access.)
+  //
   //
   // Delegated children are clamped ⊆ this tree, so the general bound is: any child
   // of the boot token gains AT MOST view_marketplace beyond the old behaviour, and
@@ -480,11 +445,11 @@ window.HubBootToken = (function () {
   }
 
   function bootTtlDays() {
-    // BOUND THE UNFENCEABLE CASE. When writes fail we cannot persist the rec, so
-    // the token lives only in memRec — and on that same browser bumpEpoch cannot
-    // land either, which means a CROSS-TAB logout cannot fence it (see readCache).
-    // Minting a 90-day delegating credential we know we cannot revoke through the
-    // normal path is the wrong trade; ask for one day instead. Refusing to serve
+    // SHORT TTL WHEN STORAGE IS UNWRITABLE. When writes fail we cannot persist the rec, so
+    // the token lives only in memRec, and the other-tab epoch fence does not apply to it (see readCache).
+    // A token that cannot be fenced that way gets a short life instead of 90 days:
+    // ask for one day instead.
+    // Refusing to serve
     // memRec at all is NOT the alternative — that reinstates the mint-per-mount
     // storm memRec exists to prevent.
     if (!storageWritable()) return 1;
@@ -552,14 +517,9 @@ window.HubBootToken = (function () {
       // week of the real (unknown) expiry without churning.
       var conservative = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString();
       // PRIOR IDS. A rotation deliberately does NOT delete the token
-      // it supersedes — the agent may still be running on it, and deleting it here
-      // is the "delete-before-the-agent-adopts" wedge this module was built to
-      // avoid. But publishing the new rec OVERWRITES the only local record of the
-      // old id, so the header's promise that "only an explicit logout deletes" was
-      // false: logout could only ever reach the NEWEST token and the displaced one
-      // stayed live to its ≤90d TTL. Harmless when rotation was rare (near expiry);
-      // the perms-rev upgrade makes it happen to EVERY user at once, so carry the
-      // displaced ids forward and let revoke() reap them all at logout.
+      // it supersedes: the agent may still be running on it. Publishing the new rec
+      // overwrites the only local record of the old id, so the displaced ids are
+      // carried forward and revoke() deletes them all at sign-out.
       // Capped: this list only has to survive until the next logout, and an
       // unbounded array in localStorage is its own quota hazard.
       var priorRead = rawRead(userId);
@@ -668,8 +628,8 @@ window.HubBootToken = (function () {
   // latch path of ensure(): the same response carries the token's CURRENT permission tree
   // (data.token.permissions) and the rec is reused only when that tree holds NEEDED_LEAVES; a tree without
   // them signs the user out (signOutStale); a check that proves nothing (429/5xx/network) reuses nothing,
-  // not even as 'degraded' (the rec stays for the next attempt). A bearer whose permissions the server
-  // migration rewrote passes: nothing about the cache revision invalidates it.
+  // not even as 'degraded' (the rec stays for the next attempt). A bearer whose current permissions hold
+  // NEEDED_LEAVES passes, whatever its cached revision.
   function validateCached(userId, rec, mintErr) {
     var stale = !currentPerms(rec);
     var g0 = gen[userId] || 0;
@@ -679,7 +639,7 @@ window.HubBootToken = (function () {
       var id = tok && tok.id;
       if (id && rec.tokenId && id === rec.tokenId) {
         if (stale && !hasNeededLeaves(tok.permissions)) return signOutStale(userId);
-        // NOTE (perms-rev): a stale-rev rec that the server VOUCHES for (id match AND the needed leaves)
+        // NOTE: a stale-revision rec that the server VOUCHES for (id match AND the needed leaves)
         // still reports 'ok', deliberately. 'degraded' is defined by this module as "a cached token is
         // being used but the server could not confirm it" (see the header) — and here the server just did
         // confirm it. Overloading the state would fire a user-facing notice about a transient,
@@ -724,7 +684,7 @@ window.HubBootToken = (function () {
       return Promise.resolve({ token: cached.token, state: 'ok', message: '' });
     }
     // ORDER IS LOAD-BEARING: ride any in-flight work BEFORE consulting the latch.
-    // The latch is armed at mint-rejection time, but the B-fallback's
+    // The latch is armed at mint-rejection time, but the fallback's
     // /auth/tokens/me validation is still outstanding at that moment — and it may
     // yet prove the cached token DEAD (401 → clearUserState). A latch short-circuit
     // placed above this line would hand that same token to a second stage mount as
@@ -762,14 +722,12 @@ window.HubBootToken = (function () {
         else revMintBackoffUntil[userId] = Date.now() + REV_RETRY_MS;
       }
       try { console.warn('[hub] boot token mint failed:', err); } catch (e2) {}
-      // B-fallback: ANY cached rec beats a bare mount if the SERVER vouches for
+      // Fallback: ANY cached rec beats a bare mount if the SERVER vouches for
       // it — /auth/tokens/me with the cached bearer is the liveness authority
       // (hash/enabled/server-clock expiry/IP/lineage). No client-clock pre-gate:
       // a skewed-clock "expired" or missing-expiry rec can still be server-valid,
       // and a truly dead one costs a single 401 that clears the cache.
-      // NOTE (perms-rev): revs 1-3 were purely ADDITIVE, so this fallback served any stale rec the
-      // server vouched for. Rev 4 is SUBTRACTIVE (the `containers` key became `computers`), so
-      // validateCached now gates this site: a stale-rev rec is reused only when the bearer's current
+      // A stale-revision rec goes through validateCached here: it is reused only when the bearer's current
       // permission tree holds NEEDED_LEAVES, a tree without them signs the user out, and an unprovable
       // check reuses nothing.
       // A superseded mint (the session is no longer userId's) gets no fallback: the cached token
@@ -824,9 +782,8 @@ window.HubBootToken = (function () {
       if (!v) return;
       addId(v.tokenId);
       // priorIds: tokens this browser superseded by rotation. Rotation must not
-      // delete them (the agent may still hold one), but logout must — otherwise a
-      // perms-rev upgrade leaves every user a live 90d delegating credential that
-      // outlives their sign-out.
+      // delete them (the agent may still hold one), but logout must, so that no
+      // token superseded by a permissions-revision upgrade outlives the sign-out.
       if (Object.prototype.toString.call(v.priorIds) === '[object Array]') {
         for (var i = 0; i < v.priorIds.length; i++) addId(v.priorIds[i]);
       }

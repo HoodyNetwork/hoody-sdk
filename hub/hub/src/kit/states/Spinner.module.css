@@ -46,7 +46,7 @@
   }
 }
 
-/* Reduced motion (429): the dots hold still at stepped shades, so the spinner still reads as working. */
+/* Reduced motion: the dots hold still at stepped shades, so the spinner still reads as working. */
 @media (prefers-reduced-motion: reduce) {
   .spinnerDot {
     animation: none;

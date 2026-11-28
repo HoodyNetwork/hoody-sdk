@@ -14,11 +14,11 @@
  [+ New program…] [+ Launch an app]                                           █
                                                                               █
  / Search programs                                       6 programs  ↻ Refresh█
-     Name ↑                     State                Logs                     █
+     Name ↑                       State      Logs        Up for               █
  ▾ Needs a look · 1                                                           █
- ›   worker                     ● Failed             Logs ›        [Restart] ⋯█
+ ›   worker                       ● Failed   Logs ›      —           [Start] ⋯█
  ▾ Running · 1                                                                █
-     web                        ● Running            Logs ›                  ⋯█
+     web                          ● Running  Logs ›      3d 2h               ⋯█
  ▾ Stopped · 1                                                                █
-     cron-sync                  ● Stopped            Logs ›                  ⋯
+     cron-sync                    ● Stopped  Logs ›      —                   ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

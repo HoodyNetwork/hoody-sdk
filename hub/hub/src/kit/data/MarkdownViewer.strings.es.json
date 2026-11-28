@@ -1,0 +1,15 @@
+{
+  "viewer.rendered": "Con formato",
+  "viewer.raw": "Sin procesar",
+  "viewer.view": "Cómo se muestra {{label}}",
+  "viewer.copy": "Copiar {{label}}",
+  "viewer.copyShort": "Copiar",
+  "viewer.download": "Descargar {{file}}",
+  "viewer.downloadShort": "Descargar",
+  "viewer.more": "Acciones de {{label}}",
+  "viewer.empty": "Este archivo está vacío",
+  "viewer.failed": "No se pudo leer este archivo",
+  "viewer.withheld": "Se oculta todo el texto porque podría contener un secreto. Copiar y Descargar usan este marcador en lugar del texto.",
+  "viewer.tooLong": "Se muestra como texto: es demasiado largo para mostrarlo con formato aquí",
+  "viewer.saveRefused": "Este archivo es demasiado grande para descargarlo aquí"
+}

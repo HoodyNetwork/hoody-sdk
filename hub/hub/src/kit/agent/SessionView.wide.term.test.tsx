@@ -1,4 +1,4 @@
-// SessionView.term on wide panes (FX-WIDE): the transcript and the approval cards keep the web's reading width (760 px =
+// SessionView.term on wide panes: the transcript and the approval cards keep the web's reading width (760 px =
 // 95 cells; xl 100, xxl 110), centred, at every size class; under the cap nothing moves.
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';

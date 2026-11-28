@@ -252,6 +252,20 @@ export async function editEndpoint(api: Api, pid: string, before: Saved, after: 
 
 export type ReadEndpoint = { state: 'ok'; def: Saved & { wire: string }; rev: string | null } | { state: 'failed' | 'stale' };
 
+/** A provider's definition revision alone (GET provider's `definition_rev`), for a built-in provider's key save: it needs no
+ *  custom definition (readEndpoint's editor does). Only an answer for THIS provider (its `id`) reads: `rev` null when it
+ *  carries no revision at all; a revision present but not a non-empty string, another provider's answer, or a failed read is
+ *  "failed" (the save then sends nothing). */
+export async function readProviderRev(api: Api, pid: string): Promise<{ state: 'ok'; rev: string | null } | { state: 'failed' | 'stale' }> {
+  const r = await api.provider(pid);
+  if (isStale(r)) return { state: 'stale' };
+  if (!r.ok) return { state: 'failed' };
+  const p = obj(r.body) ? r.body.provider : null;
+  if (!obj(p) || p.id !== pid) return { state: 'failed' };
+  if (p.definition_rev === undefined || p.definition_rev === null) return { state: 'ok', rev: null };
+  return str(p.definition_rev) ? { state: 'ok', rev: p.definition_rev } : { state: 'failed' };
+}
+
 export async function readEndpoint(api: Api, pid: string): Promise<ReadEndpoint> {
   const r = await api.provider(pid);
   if (isStale(r)) return { state: 'stale' };
@@ -285,6 +299,7 @@ export async function deleteEndpoint(api: Api, pid: string): Promise<{ state: 's
   if (isStale(r)) return { state: 'stale' };
   if (!isUnknown(r)) return r.err.status === 404 ? { state: 'saved' } : { state: 'failed', err: r.err };
   const list = await api.providers();
+  if (isStale(list)) return { state: 'stale' };
   if (!list.ok) return { state: 'not_confirmed' };
   // Absence is proved only by a list read whole (as Check again's, flows-disconnect confirmGone): no list, or a row with
   // no id (it may be this very endpoint), proves nothing.

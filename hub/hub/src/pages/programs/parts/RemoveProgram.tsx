@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Row } from '../logic';
 import strings from '../strings.en.json';
 import { opKey } from './ops';
-import { lifecycleOut } from '../sandbox/busy';
+import { lifecycleOut, removalOut } from '../sandbox/busy';
 import { checkRemove, dismissRemoveAttempt, removeBusy, removeHolds, removeStore, runRemove, useRemoveAttempts, type RemoveAttempt } from './remove';
 
 /** The confirm, bound to what it was asked for: the partition (account, realm, computer), the computer itself and
@@ -25,7 +25,8 @@ export interface RemoveApi {
   offers: (row: Row) => boolean;
   /** The row's removal that is being sent, not known yet, refused or not sent. */
   attempt: (rowKey: string) => RemoveAttempt | undefined;
-  /** A removal of the row is being sent or is not known yet: every action of the program waits. */
+  /** A removal of the row is being sent or is not known yet (this tab's, or out or held in any tab): every action of
+   *  the program waits. */
   busy: (rowKey: string) => boolean;
   ask: (row: Row) => void;
   asked: RemoveAsk | null;
@@ -74,9 +75,10 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
     [blockedHere, target, changes],
   );
   // The confirm belongs to the program it was asked for: another computer, realm or account, the program leaving the
-  // list, another name under its id, or another change of it starting closes it.
+  // list, another name under its id, or another change of it starting closes it: a removal of it out or held in any
+  // tab too (core's lists, removalOut; `changes` re-renders), as `busy` refuses a new ask.
   const askedRow = asked ? rows?.find((r) => r.key === asked.key) : undefined;
-  const askedOk = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && removable(askedRow) && askedRow.name === asked.name && !blocked(askedRow) && !removeBusy(all.get(opKey(part, asked.key)));
+  const askedOk = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && removable(askedRow) && askedRow.name === asked.name && !blocked(askedRow) && !removeBusy(all.get(opKey(part, asked.key))) && !removalOut(target, asked.id);
   useEffect(() => {
     if (asked && !askedOk) setAsked(null);
   }, [asked, askedOk]);
@@ -134,13 +136,21 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
   }, [rows, all, part, said, refetch]);
 
   return useMemo<RemoveApi>(() => {
+    void changes; // the change signal for core's lists read by removalOut
     const attempt = (rowKey: string) => all.get(opKey(part, rowKey));
+    // This tab's attempt, or a removal of the program out or held in any tab (core's lists: another tab's send has
+    // no attempt here, and its outcome is as unknown): every action of the program waits, Remove included.
+    const busy = (rowKey: string) => {
+      if (removeBusy(attempt(rowKey))) return true;
+      const row = rows?.find((r) => r.key === rowKey);
+      return !!row && removable(row) && removalOut(target, row.id);
+    };
     return {
       offers: removable,
       attempt,
-      busy: (rowKey) => removeBusy(attempt(rowKey)),
+      busy,
       ask: (row) => {
-        if (!target || !removable(row) || blocked(row) || removeBusy(attempt(row.key))) return;
+        if (!target || !removable(row) || blocked(row) || busy(row.key)) return;
         // A definite earlier outcome on the row (refused, not sent) gives way to the new ask.
         removeStore.clear(opKey(part, row.key));
         setAsked({ part, target, key: row.key, id: row.id, name: row.name, running: row.state === 'running' || row.state === 'starting' || row.partsUp > 0 });
@@ -160,7 +170,7 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
       check,
       dismiss: (rowKey, shown) => dismissRemoveAttempt(opKey(part, rowKey), shown),
     };
-  }, [all, part, target, blocked, asked, askedOk, check, said, refetch]);
+  }, [all, changes, part, target, rows, blocked, asked, askedOk, check, said, refetch]);
 }
 
 /** The confirm (a plain danger confirm: a program is not a computer, so no name is typed). */
@@ -248,6 +258,6 @@ export function RemoveNote({ attempt: a, compact, onCheck, onDismiss }: RemoveNo
   const close = () => void onDismiss(a);
   if (a.status === 'notSent') return <OutcomeBanner kind="not_sent" body={t('op.refused')} onDismiss={close} /* noDetails: nothing was sent, so there is no rejection */ />;
   // The kit maps the rejection to its words and keeps the facts under Details; the daemon's text is never page text.
-  if (a.error) return <OutcomeBanner kind="failed" title={t('rm.refused', v)} error={a.error} onDismiss={close} />;
+  if (a.error) return <OutcomeBanner kind="failed" title={t('rm.refused', v)} error={a.error} attempt={a} onDismiss={close} />;
   return <OutcomeBanner kind="failed" title={t('rm.refused', v)} body={t('rm.nothing')} onDismiss={close} /* noDetails: remove.ts kept no rejection for this refusal */ />;
 }

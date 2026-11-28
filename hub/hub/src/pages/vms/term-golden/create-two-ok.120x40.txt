@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Virtual machines                                            ▸ Use with your agent   + New VM
+ Computers             │  Full machines that run inside atlas.
+ Files                 │
+ Bots                  │  ▸ VMs    Images    KVM on computers
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+                       │  │ This computer                                                                            │█
+On atlas ▾             │  │ VMs need a bare-metal server, with KVM on for the computer.                              │█
+ Programs              │  │                                                                                          │█
+ Schedules             │  │ KVM                                                                                      │█
+ Scripts               │  │ ┌──────────────────────────────────────────────────────────────────────────────────────┐ │█
+ Logs                  │  │ │                                                                                      │ │█
+ Tunnels               │  │ │ Run VMs on this computer        [■ on ]                                              │ │█
+ Notes                 │  │ │ KVM is on for this computer.                                                         │ │█
+ AI                    │  │ │                                                                                      │ │█
+▌VMs                   │  │ └──────────────────────────────────────────────────────────────────────────────────────┘ │█
+                       │  │                                                                                          │█
+Account                │  │ Room for VMs                                                                             │█
+ Plans & Billing       │  │ Server               Bare metal                                                          │█
+ Referrals             │  │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                                   │█
+ Keys and tokens       │  │ Largest VM to start  8 GB                                                                │█
+ API                   │  │ Running VMs          ██░░░░░░░░ 3 of 16                                                  │█
+ Notifications      26 │  │ VM CPUs in use       ██░░░░░░░░ 8 of 64                                                  │█
+ Account               │  │ Free disk            410 GB                                                              │█
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ + Rent servers        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Guide                 │  │ VMs                                                                                      │▀
+ Support               │  │/ Search                  State ▾                          17 VMs  ↻ Refresh  View options│
+                       │  │                                                                                          │
+                       │  │  Name             State ↑                    Memory       CPUs                           │
+                       │  │› batch            ● Failed                    32 GB          8                  [Start] ⋯│
+                       │  │  import-1         ● Not created                                    [Remove from the list]│
+                       │  │  ghost            ● Needs repair               2 GB          2                           │
+                       │  │  build            ● Creating                                                             │
+                       │  │  cache            ● Starting                   1 GB          1                          ⋯│
+                       │  │  old-api          ● Stopping                   2 GB          2                          ⋯│
+                       │  │  web-1            ● Running                    2 GB          2              [Shut down] ⋯│
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -7,7 +7,7 @@ import { dropCacheEnv, dropLibraryOverrides, HUB_CACHE_MARKER } from './hub-cach
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { END_SIGNALS, earlyInterrupt, endLine, keepPlace, mountStore, ownSignals, ownUncaught, tierOf } from './hub-main';
+import { END_SIGNALS, earlyInterrupt, endLine, keepPlace, mountStore, ownSignals, ownUncaught, resumeRealm, tierOf } from './hub-main';
 import { systemTryLock } from './hub-store';
 import { openAccountStore, readResume } from './hub-store-open';
 
@@ -54,6 +54,9 @@ test('the executable hands its opened store to the mount and keeps the place onl
     expect(keepPlace(store, { exitCode: 1, ok: false, lastView: { page: 'logs' } }, 'all')).toBe(false);
     expect(keepPlace(store, { exitCode: 0 }, 'all')).toBe(false);
     expect(readResume(store.area)).toEqual({});
+    // A realm switched to in the Hub is where the next start opens, not the one this run started in.
+    expect(keepPlace(store, { exitCode: 0, ok: true, lastView: { page: 'logs', realm: 'c3c3c3c3c3c3c3c3c3c3c3c3' } }, 'all')).toBe(true);
+    expect(readResume(store.area)).toEqual({ page: 'logs', realmId: 'c3c3c3c3c3c3c3c3c3c3c3c3' });
     expect(keepPlace(store, { exitCode: 0, ok: true, lastView: { page: 'computers' } }, 'f1f1f1f1f1f1f1f1f1f1f1f1')).toBe(true);
     // A second Hub beside it: read-only, says so, keeps nothing.
     const second = open();
@@ -180,4 +183,11 @@ test('before the first frame a Ctrl-C leaves at once; from the first frame on ev
   const n = input.listenerCount('data');
   boot.off();
   expect(input.listenerCount('data')).toBe(n - 1);
+});
+
+test('the resume realm is the receipt\'s final realm in one of core\'s shapes, else the start realm', () => {
+  expect(resumeRealm({ exitCode: 0, ok: true, lastView: { page: 'home', realm: 'b2b2b2b2b2b2b2b2b2b2b2b2' } }, 'all')).toBe('b2b2b2b2b2b2b2b2b2b2b2b2');
+  expect(resumeRealm({ exitCode: 0, ok: true, lastView: { page: 'home', realm: 'all' } }, 'b2b2b2b2b2b2b2b2b2b2b2b2')).toBe('all');
+  expect(resumeRealm({ exitCode: 0, ok: true, lastView: { page: 'home' } }, 'all')).toBe('all');
+  expect(resumeRealm({ exitCode: 0, ok: true, lastView: { page: 'home', realm: '../x' } }, 'all')).toBe('all');
 });

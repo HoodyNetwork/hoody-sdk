@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { installGroupReaper, runGroup } from './child-group';
 import { childEnv, ioLocked } from './child-env';
+import { fillTemplate } from '../template-fill';
 
 const LIVE = path.resolve(import.meta.dir, '../..');
 const ROOT = path.join(process.env.HUB_WORK_DIR ?? process.env.TMPDIR ?? os.tmpdir(), 'template-proof', 'api');
@@ -57,12 +58,13 @@ for (const layout of layouts) {
   const src = path.join(TPL, `page-${layout}`);
   made.push(dir);
   const title = 'Probe';
-  const fill = (t: string): string => t.replaceAll('__ID__', id).replaceAll('__TITLE__', title).replaceAll('__PASCAL__', 'Probe');
+  // The one fill (template-fill.ts), encoded per file kind as hub:new-page does.
+  const fill = (t: string, file: string): string => fillTemplate(t, file, { id, title, pascal: 'Probe' });
   const copy = (from: string, to: string): void => {
     fs.mkdirSync(to, { recursive: true });
     for (const e of fs.readdirSync(from, { withFileTypes: true })) {
       if (e.isDirectory()) copy(path.join(from, e.name), path.join(to, e.name));
-      else fs.writeFileSync(path.join(to, e.name), fill(fs.readFileSync(path.join(from, e.name), 'utf8')));
+      else fs.writeFileSync(path.join(to, e.name), fill(fs.readFileSync(path.join(from, e.name), 'utf8'), e.name));
     }
   };
   try {

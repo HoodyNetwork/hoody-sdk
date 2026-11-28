@@ -8,15 +8,16 @@ import { cryptIdleForTests, cryptReady, forgetThisBrowser, openBlob, resetCryptF
 import { runAuthPurge } from '@core/realm';
 import { boot, OTHER, UID } from '@core/test/env';
 import type { ConvBlock, ConvRef } from '@kit/agent/source';
-import { CACHE_BYTES, CACHE_MAX, CACHE_SLOT, cacheBlocks, readCached, setCacheStoreForTests, setSealForTests, writeCached, type CacheRow, type CacheStore } from './transcriptCache';
+import { addrOf, CACHE_BYTES, CACHE_MAX, CACHE_SLOT, cacheBlocks, cacheStamp, forgetCached, GONE, idbCacheStore, keepsNewer, readCached, setCacheStoreForTests, setSealForTests, writeCached, type CacheRow, type CacheStore } from './transcriptCache';
 
 function mapStore(): CacheStore & { rows: Map<string, CacheRow> } {
   const rows = new Map<string, CacheRow>();
   return {
     rows,
     get: async (id) => rows.get(id) ?? null,
-    put: async (row) => { rows.set(row.id, row); },
-    list: async () => [...rows.values()].map((r) => ({ id: r.id, uid: r.uid, at: r.at })),
+    // The store's contract (what IndexedDB's one read-write transaction does): a row never replaces a newer one or a deletion.
+    put: async (row) => { if (!keepsNewer(rows.get(row.id) ?? null, row)) return false; rows.set(row.id, row); return true; },
+    list: async () => [...rows.values()].map(addrOf),
     del: async (ids) => { for (const id of ids) rows.delete(id); },
     clear: async () => { rows.clear(); },
   };
@@ -98,7 +99,9 @@ describe('a saved copy', () => {
     await writeCached(REF, BLOCKS);
     expect(store.rows.size).toBe(1);
     await writeCached(REF, [{ k: 'reply', key: 'big', text: 'x'.repeat(CACHE_BYTES), streaming: false, final: true, cost: null, at: 3 }]);
-    expect(store.rows.size).toBe(0);
+    // The chat's row is an empty one now (no copy as of that view): nothing reads back, nothing of the transcript is kept.
+    expect(await readCached(REF)).toBeNull();
+    expect([...store.rows.values()].map((r) => r.env)).toEqual([null]);
   });
 
   it('a message\'s note (Not sent, refused, not delivered) and its files\' facts read back with it; an image-only message is no empty bubble', async () => {
@@ -132,7 +135,8 @@ describe('a saved copy', () => {
     expect(store.rows.size).toBe(1);
     // '€' is 1 UTF-16 unit and 3 UTF-8 bytes: a third of the cap in units, the whole cap in bytes.
     await writeCached(REF, [{ k: 'reply', key: 'big', text: '€'.repeat(Math.ceil(CACHE_BYTES / 3)), streaming: false, final: true, cost: null, at: 3 }]);
-    expect(store.rows.size).toBe(0);
+    expect(await readCached(REF)).toBeNull();
+    expect([...store.rows.values()].map((r) => r.env)).toEqual([null]);
   });
   it('an earlier finished part of a turn (final false, not streaming) is kept with the rest', async () => {
     const parts: ConvBlock[] = [...BLOCKS.slice(0, 2), { k: 'reply', key: 'r0', text: 'First part.', streaming: false, final: false, cost: null, at: 2 }, BLOCKS[2]!];
@@ -286,5 +290,271 @@ describe('a saved copy', () => {
     expect(await readCached(REF)).toBeNull();
     await writeCached({ ...REF, sid: 's-2' }, BLOCKS);
     expect([...store.rows.keys()].some((k) => k.includes('s-2')), 'nothing written without an account').toBe(false);
+  });
+});
+
+/** A seal that waits for `go()` before it seals (a write held in its seal), then seals as the real one does. */
+function heldSeal(): { go: () => void } {
+  let open!: () => void;
+  const gate = new Promise<void>((r) => { open = r; });
+  let first = true;
+  setSealForTests(10_000, (k, part, text) => { if (!first) return sealBlob(k, part, text); first = false; return gate.then(() => sealBlob(k, part, text)); });
+  return { go: () => open() };
+}
+
+describe('a write queued behind another is bound to the moment it was asked', () => {
+  it('a purge and a sign-in again while it waits: the pre-purge transcript is never stored', async () => {
+    const h = heldSeal();
+    try {
+      const first = writeCached(REF, BLOCKS, 1000);
+      const queued = writeCached({ ...REF, sid: 's-queued' }, BLOCKS, 1001);
+      await new Promise((r) => setTimeout(r, 0));
+      runAuthPurge();
+      boot();
+      resetCryptForTests(memoryVault(), { newPage: true });
+      await show(UID);
+      h.go();
+      await first;
+      expect(await queued, 'a write asked before the purge was stored after it').toBe(false);
+      expect([...store.rows.keys()].some((k) => k.includes('s-queued'))).toBe(false);
+    } finally { setSealForTests(10_000); }
+  });
+});
+
+describe('a deleted chat keeps no saved copy', () => {
+  it('forgetCached removes the copy at once: reopening it shows none', async () => {
+    expect(await writeCached(REF, BLOCKS, 1000)).toBe(true);
+    expect(await writeCached({ ...REF, sid: 's-other' }, BLOCKS, 1001)).toBe(true);
+    expect(await forgetCached(REF)).toBe(true);
+    expect(await readCached(REF)).toBeNull();
+    expect(await readCached({ ...REF, sid: 's-other' }), 'another chat\'s copy stays').not.toBeNull();
+  });
+  it('a chat of the same realm and id on another computer keeps its copy; the same computer under an earlier name loses it', async () => {
+    const other: ConvRef = { ...REF, computer: 'orion.9876' };
+    const renamed: ConvRef = { ...REF, computer: 'atlas-old.1234' };
+    expect(await writeCached(REF, BLOCKS, 1000)).toBe(true);
+    expect(await writeCached(other, BLOCKS, 1001)).toBe(true);
+    expect(await writeCached(renamed, BLOCKS, 1002)).toBe(true);
+    expect(await forgetCached(REF)).toBe(true);
+    expect(await readCached(REF)).toBeNull();
+    expect(await readCached(renamed), 'the computer\'s copy under its earlier name was kept').toBeNull();
+    expect(await readCached(other), 'deleting one computer\'s chat removed another computer\'s copy').not.toBeNull();
+    // And a write of the other computer's chat accepted before the delete is still kept (its generation did not move).
+    const before = cacheStamp(other);
+    expect(await forgetCached(REF)).toBe(true);
+    expect(await writeCached(other, BLOCKS, 1003, UID, before)).toBe(true);
+  });
+  it('a view accepted before the delete and written after it (the source\'s wait) stores nothing', async () => {
+    const stamp = cacheStamp(REF);
+    expect(await forgetCached(REF, 2000)).toBe(true);
+    expect(await writeCached(REF, BLOCKS, 1500, UID, stamp), 'a view accepted before the delete was stored after it').toBe(false);
+    expect(await readCached(REF)).toBeNull();
+  });
+  it('another tab\'s write of the deleted chat (its own generation never moved) lands nothing: the deleted row refuses it', async () => {
+    expect(await forgetCached(REF, 2000)).toBe(true);
+    // A tab that never saw this delete: its generation is the current one, its view is later than the delete.
+    expect(await writeCached(REF, BLOCKS, 3000, UID, cacheStamp(REF))).toBe(false);
+    expect(store.rows.get(UID + '\n' + JSON.stringify([REF.computer, REF.realm, REF.sid]))?.env).toBe(GONE);
+    expect(await readCached(REF)).toBeNull();
+  });
+  it('a write of the chat asked before the delete (still sealing) is never stored after it', async () => {
+    const h = heldSeal();
+    try {
+      const w1 = writeCached(REF, BLOCKS, 1000);
+      await new Promise((r) => setTimeout(r, 0));
+      const f = forgetCached(REF);
+      h.go();
+      expect(await w1).toBe(false);
+      await f;
+      expect(await readCached(REF)).toBeNull();
+      // A deleted chat keeps no copy again: a later view of it (another tab still showing it) is refused too.
+      expect(await writeCached(REF, BLOCKS, 2000)).toBe(false);
+      expect(await readCached(REF)).toBeNull();
+    } finally { setSealForTests(10_000); }
+  });
+});
+
+describe('a delete and a sign-out leave nothing behind them', () => {
+  it('a delete confirmed after another account is shown forgets the copy of the account that sent it', async () => {
+    await show(UID);
+    expect(await writeCached(REF, BLOCKS, 1000)).toBe(true);
+    await show(OTHER);
+    expect(await forgetCached(REF, 2000, UID)).toBe(true);
+    const ID = UID + '\n' + JSON.stringify([REF.computer, REF.realm, REF.sid]);
+    expect(store.rows.get(ID)?.env, 'the sending account\'s copy of the deleted chat was kept').toBe(GONE);
+    await show(UID);
+    expect(await readCached(REF)).toBeNull();
+  });
+  it('a copy stamped after the delete\'s time is still the deleted chat\'s: the delete replaces it', async () => {
+    expect(await writeCached(REF, BLOCKS, 3000)).toBe(true);
+    expect(await forgetCached(REF, 2000)).toBe(true);
+    expect(await readCached(REF), 'a copy newer than the delete survived it').toBeNull();
+    expect(store.rows.get(UID + '\n' + JSON.stringify([REF.computer, REF.realm, REF.sid]))?.env).toBe(GONE);
+  });
+  it('a delete that lands while a copy is being stored is never undone: until its second pass, another tab\'s copy is refused', async () => {
+    const put = store.put;
+    const ID = UID + '\n' + JSON.stringify([REF.computer, REF.realm, REF.sid]);
+    let f: Promise<boolean> | null = null;
+    let goneOne!: () => void;
+    const firstGone = new Promise<void>((r) => { goneOne = r; });
+    let gones = 0;
+    let atSecondPass: unknown = 'not reached';
+    store.put = async (row) => {
+      if (row.id === ID && row.env === GONE && ++gones === 2) {
+        // The delete's second pass runs only after the write ended (it waits for the writes queued before it). Right before it,
+        // another tab that never saw the delete stores its copy: the delete's row must still be there to refuse it.
+        await put({ id: ID, uid: UID, at: 2000, env: 'other-tab-copy' });
+        atSecondPass = store.rows.get(ID)?.env;
+      }
+      const ok = await put(row);
+      if (row.id === ID && row.env === GONE && gones === 1) goneOne();
+      // The copy (seen at 1000) is stored; the chat's delete (at 1500) runs its first pass right then, before the write checks.
+      if (row.id === ID && row.env !== null && row.env !== GONE && f === null) { f = forgetCached(REF, 1500); await firstGone; }
+      return ok;
+    };
+    expect(await writeCached(REF, BLOCKS, 1000)).toBe(false);
+    expect(await f).toBe(true);
+    expect(gones).toBe(2);
+    expect(atSecondPass, 'the write removed the delete\'s row, so a copy of the deleted chat was stored again').toBe(GONE);
+    expect(store.rows.get(ID)?.env).toBe(GONE);
+    expect(await readCached(REF)).toBeNull();
+  });
+  it('a delete whose second pass runs after a sign-out purge writes no row into the cleared store', async () => {
+    const h = heldSeal();
+    try {
+      const w1 = writeCached({ ...REF, sid: 's-queued' }, BLOCKS, 1000);
+      await new Promise((r) => setTimeout(r, 0));
+      const f = forgetCached(REF);
+      await new Promise((r) => setTimeout(r, 0));
+      runAuthPurge();
+      h.go();
+      await w1;
+      await f;
+      expect([...store.rows.keys()], 'a row was written after the purge').toEqual([]);
+    } finally { setSealForTests(10_000); }
+  });
+  it('a purge while a too-large view is being written leaves no empty row', async () => {
+    const list = store.list;
+    let once = true;
+    store.list = async () => { const r = await list(); if (once) { once = false; runAuthPurge(); } return r; };
+    const huge = [{ k: 'reply', key: 'r9', text: 'x'.repeat(CACHE_BYTES + 10), streaming: false, final: true, cost: null, at: 1 }] as ConvBlock[];
+    expect(await writeCached(REF, huge, 1000)).toBe(false);
+    expect([...store.rows.keys()], 'the empty row was stored after the purge').toEqual([]);
+  });
+});
+
+describe('a copy is as new as the view it holds', () => {
+  it('a view seen before the stored one (a timer that fired late) never replaces it', async () => {
+    expect(await writeCached(REF, BLOCKS, 2000)).toBe(true);
+    const older = [{ k: 'reply', key: 'r0', text: 'Older.', streaming: false, final: true, cost: null, at: 1 }] as ConvBlock[];
+    expect(await writeCached(REF, older, 1000)).toBe(false);
+    expect((await readCached(REF))?.blocks.map((b) => b.key)).toEqual(['u1', 't1', 'r1']);
+  });
+  it('an older view too large to keep leaves the newer copy in place', async () => {
+    expect(await writeCached(REF, BLOCKS, 2000)).toBe(true);
+    const huge = [{ k: 'reply', key: 'r9', text: 'x'.repeat(CACHE_BYTES + 10), streaming: false, final: true, cost: null, at: 1 }] as ConvBlock[];
+    expect(await writeCached(REF, huge, 1000)).toBe(false);
+    expect(await readCached(REF), 'an older oversized view removed the newer copy').not.toBeNull();
+    // A newer one too large to keep does remove it: the chat shows more than that copy now.
+    expect(await writeCached(REF, huge, 3000)).toBe(false);
+    expect(await readCached(REF)).toBeNull();
+  });
+  it('on a tie the empty row wins: a copy of the same moment never undoes it', () => {
+    const row = (at: number, env: unknown): CacheRow => ({ id: 'x', uid: UID, at, env });
+    expect(keepsNewer(row(1000, null), row(1000, 'copy'))).toBe(false);
+    expect(keepsNewer(row(1000, 'copy'), row(1000, null))).toBe(true);
+    expect(keepsNewer(row(1000, GONE), row(5000, 'copy'))).toBe(false);
+  });
+});
+
+/** The smallest IndexedDB the store uses, with IndexedDB's transaction order: one database, one object store, and one
+ *  transaction at a time over it, in the order they were made (overlapping read-write scopes never interleave). A request
+ *  made on a transaction waits until that transaction is the running one, then answers in a microtask; the transaction
+ *  completes once none of its requests is left a task later, and the next one starts. Two stores made over it are two tabs. */
+function fakeIdb(): IDBFactory {
+  const data = new Map<string, unknown>();
+  interface Tx { run: Array<() => void>; pending: number; active: boolean; t: { oncomplete: null | (() => void) } }
+  const queue: Tx[] = [];
+  const answer = <T>(x: Tx | null, fn: () => T): IDBRequest<T> => {
+    const r = {} as { result?: T; error?: unknown; onsuccess?: () => void; onerror?: () => void };
+    const go = () => queueMicrotask(() => {
+      try { r.result = fn(); r.onsuccess?.(); } catch (e) { r.error = e; r.onerror?.(); }
+      if (x) { x.pending--; settle(x); }
+    });
+    if (!x) go(); else { x.pending++; if (x.active) go(); else x.run.push(go); }
+    return r as unknown as IDBRequest<T>;
+  };
+  const settle = (x: Tx) => setTimeout(() => {
+    if (!x.active || x.pending > 0 || x.run.length) return;
+    x.active = false;
+    queue.shift();
+    x.t.oncomplete?.();
+    start();
+  }, 0);
+  const start = () => {
+    const x = queue[0];
+    if (!x || x.active) return;
+    x.active = true;
+    for (const go of x.run.splice(0)) go();
+    settle(x);
+  };
+  const storeOf = (x: Tx) => ({
+    get: (id: string) => answer(x, () => (data.has(id) ? structuredClone(data.get(id)) : undefined)),
+    put: (row: { id: string }) => answer(x, () => { data.set(row.id, structuredClone(row)); return row.id; }),
+    getAll: () => answer(x, () => [...data.values()].map((v) => structuredClone(v))),
+    delete: (id: string) => answer(x, () => { data.delete(id); }),
+    clear: () => answer(x, () => { data.clear(); }),
+  });
+  const db = {
+    objectStoreNames: { contains: () => true },
+    transaction: () => {
+      const t = { oncomplete: null as null | (() => void), onabort: null, onerror: null, objectStore: () => storeOf(x), abort: () => undefined };
+      const x: Tx = { run: [], pending: 0, active: false, t };
+      queue.push(x);
+      queueMicrotask(start);
+      return t;
+    },
+    close: () => undefined,
+  };
+  return { open: () => answer(null, () => db) } as unknown as IDBFactory;
+}
+
+describe('a slower tab never stores an older copy over a newer one', () => {
+  it('keepsNewer: the same account\'s newer row stays; an older or another account\'s row is replaced', () => {
+    const row = (uid: string, at: number): CacheRow => ({ id: 'x', uid, at, env: null });
+    expect(keepsNewer(row(UID, 2000), row(UID, 1000))).toBe(false);
+    expect(keepsNewer(row(UID, 1000), row(UID, 2000))).toBe(true);
+    expect(keepsNewer(row(OTHER, 2000), row(UID, 1000))).toBe(true);
+    expect(keepsNewer(null, row(UID, 1000))).toBe(true);
+  });
+  it('tab B stores its newer copy; tab A\'s older seal finishes last: the newer copy stays in IndexedDB', async () => {
+    const idb = fakeIdb();
+    const a = idbCacheStore(idb), b = idbCacheStore(idb);
+    await b.put({ id: 'chat', uid: UID, at: 2000, env: 'newer' });
+    await a.put({ id: 'chat', uid: UID, at: 1000, env: 'older' });
+    expect((await b.get('chat'))?.env).toBe('newer');
+    await a.put({ id: 'chat', uid: UID, at: 3000, env: 'newest' });
+    expect((await b.get('chat'))?.env).toBe('newest');
+  });
+  it('two tabs storing at the same moment: the newer copy stays whichever transaction runs last (the check and the write are one transaction)', async () => {
+    for (const order of ['newer first', 'older first'] as const) {
+      const idb = fakeIdb();
+      const a = idbCacheStore(idb), b = idbCacheStore(idb);
+      // Both connections open first, so the two puts below make their transactions back to back.
+      await Promise.all([a.list(), b.list()]);
+      const newer = () => b.put({ id: 'chat', uid: UID, at: 2000, env: 'newer' });
+      const older = () => a.put({ id: 'chat', uid: UID, at: 1000, env: 'older' });
+      const both = order === 'newer first' ? [newer(), older()] : [older(), newer()];
+      await Promise.all(both);
+      expect((await a.get('chat'))?.env, order).toBe('newer');
+    }
+  });
+  it('a deleted chat\'s row refuses a copy another tab stores at the same moment', async () => {
+    const idb = fakeIdb();
+    const a = idbCacheStore(idb), b = idbCacheStore(idb);
+    await Promise.all([a.list(), b.list()]);
+    const [gone, late] = await Promise.all([a.put({ id: 'chat', uid: UID, at: 2000, env: GONE }), b.put({ id: 'chat', uid: UID, at: 3000, env: 'late' })]);
+    expect([gone, late]).toEqual([true, false]);
+    expect((await b.get('chat'))?.env).toBe(GONE);
   });
 });

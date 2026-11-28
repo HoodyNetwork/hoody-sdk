@@ -1,0 +1,23 @@
+{
+  "network.tab": "Red",
+  "glance.title": "De un vistazo",
+  "glance.access": "Acceso a internet",
+  "glance.access.tip": "Indica si {{name}} puede abrir nuevas conexiones a internet. Cámbialo en Acceso a internet, abajo.",
+  "glance.exit": "Salida del tráfico",
+  "glance.exit.tip": "La dirección que ven los sitios cuando {{name}} se conecta a ellos. Cámbiala en Por dónde sale tu tráfico, abajo.",
+  "glance.exit.direct": "Dirección propia de {{name}}",
+  "glance.exit.down": "{{proxy}}, no accesible en este momento",
+  "glance.exit.unsure": "{{proxy}}, se desconoce si funciona",
+  "glance.exit.unnamed": "Una salida que no puede leer",
+  "glance.exit.stopped": "No se lee mientras {{name}} está detenida",
+  "glance.exit.noAddress": "Aún se desconoce",
+  "glance.fw": "Firewall",
+  "glance.fw.tip": "Reglas para el tráfico entrante y saliente de {{name}}. Se muestran en Firewall, abajo.",
+  "glance.fw.count_one": "{{count}} regla",
+  "glance.fw.count_many": "{{count}} de reglas",
+  "glance.fw.count_other": "{{count}} reglas",
+  "glance.fw.max": "{{count}} de {{max}}",
+  "glance.fw.meter": "{{count}} de {{max}} reglas de firewall en uso",
+  "glance.cantTell": "No se sabe",
+  "glance.reading": "Leyendo…"
+}

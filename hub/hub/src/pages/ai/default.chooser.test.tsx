@@ -476,7 +476,7 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
 
 // A save whose outcome is unknown is held by core (attempts), keyed by the computer, the realm
 // and the agent, so leaving Settings and coming back shows it again with Check again: never a row a second change could go over.
-describe('agent-model-held-write: an unknown default save outlives the page', () => {
+describe('an unknown default save outlives the page', () => {
   // The row's Change button; a held row (its outcome pending) has none: the kit takes a row's actions away while pending.
   const helperChange = () => document.querySelector<HTMLElement>('[data-def-change="helper"]');
   // The row's held banner: "may have gone through", or, after a Check again that did not find it yet, "still not there".

@@ -1,0 +1,11 @@
+{
+  "keys": "Enter: enviar · Alt+Enter o Ctrl+J: nueva línea · /: comandos · @: archivos · PgUp: desplazar",
+  "attach": "Adjuntar archivo",
+  "pathLabel": "Ruta del archivo:",
+  "remove": "Quitar",
+  "file.not_found": "{{path}}: el archivo no existe.",
+  "file.not_file": "{{path}} no es un archivo.",
+  "file.too_big": "{{path}} es demasiado grande para adjuntarlo.",
+  "file.unreadable": "No se pudo leer {{path}}.",
+  "file.unsupported": "Aquí no puedes adjuntar archivos por ruta."
+}

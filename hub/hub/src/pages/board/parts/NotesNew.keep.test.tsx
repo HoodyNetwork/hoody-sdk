@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import formStrings from '@kit/forms/forms.strings.en.json';
 import type { BoardComputer } from '../computers';
 import strings from '../strings.en.json';
+import { useOtherTab } from '../../notes/fixtures.links';
 import { Picker, type PickerProps } from './Picker';
 
 // A running computer's step also draws the apps launcher, which reads the page's router. These tests render the
@@ -95,8 +96,9 @@ const kept = {
   release: null as null | ((computer: string, note: string) => void),
 };
 function Probe() {
-  const k = links.useNotesKept() as unknown as { storeRef: { current: { holds: Record<string, { id: string }> } }; hold: typeof kept.hold; release: typeof kept.release };
-  useEffect(() => { kept.holds = () => k.storeRef.current.holds; kept.hold = k.hold; kept.release = k.release; });
+  const k = links.useNotesKept() as unknown as { storeRef: { current: { holds: Record<string, { id: string }> } }; release: typeof kept.release };
+  const hold = useOtherTab();
+  useEffect(() => { kept.holds = () => k.storeRef.current.holds; kept.hold = hold; kept.release = k.release; });
   return null;
 }
 const probe = () => <CoreQueryProvider><Probe /></CoreQueryProvider>;

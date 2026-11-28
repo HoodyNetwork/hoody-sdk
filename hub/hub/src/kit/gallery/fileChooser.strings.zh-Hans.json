@@ -1,0 +1,23 @@
+{
+  "title": "文件选择器",
+  "about": "在同一个选择器中选择电脑上的单个文件、多个文件或一个文件夹。这里的数据均为保存在本页的示例。",
+  "open.file": "选择单个文件",
+  "open.files": "选择多个文件",
+  "open.folder": "选择文件夹",
+  "open.any": "选择文件或文件夹",
+  "open.one": "单个位置，不显示电脑",
+  "open.failed": "无法读取的文件夹",
+  "picked": "上次选择：{{last}}",
+  "nothing": "尚未选择。",
+  "running": "运行中",
+  "stopped": "已停止",
+  "startFirst": "电脑已停止。启动后才能读取文件。",
+  "place.projects": "项目",
+  "place.logs": "日志",
+  "tooBig": "文件过大，最多 1 MB",
+  "limit": "最多选择 3 个文件，每个不超过 1 MB。",
+  "noPreview": "此类文件不支持预览。",
+  "onlyTs": "这里只能选择 .ts 文件",
+  "pickedOne": "{{from}}，写作 {{written}}",
+  "findOff": "先打开文件夹，再搜索其中的内容。"
+}

@@ -46,8 +46,9 @@ export interface TodosRead {
   repoll: () => void;
 }
 
-/** The page's one realm, named on the call; none (the context's) when it has none to name. */
-function useNamedRealm(): string | undefined {
+/** The page's one realm, named on the call; none (the context's) when it has none to name. Reads and actions both use it:
+ *  a realm's view holds its global TODOs too, and a realm-pinned agent refuses any other realm. */
+export function useNamedRealm(): string | undefined {
   const { realm } = useAiRealm();
   return isRealmOrGlobal(realm) ? realm : undefined;
 }

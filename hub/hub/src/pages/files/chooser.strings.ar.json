@@ -1,0 +1,17 @@
+{
+  "chooser.off.stopped": "متوقف. شغّله لقراءة ملفاته.",
+  "chooser.off.starting": "قيد البدء. ستتاح قراءة ملفاته بعد تشغيله.",
+  "chooser.off.attention": "تحتاج حالة الجهاز إلى مراجعة في صفحة «الأجهزة»، لذا لا يمكن قراءة ملفاته.",
+  "chooser.off.noAddress": "لا يمكن الوصول إلى ملفاته بعد.",
+  "chooser.place.home": "المجلدات الرئيسية",
+  "chooser.place.root": "مجلد المسؤول",
+  "chooser.place.tmp": "الملفات المؤقتة",
+  "chooser.lossy": "يتضمن هذا الاسم أحرفا لا يمكن تمريرها كما هي.",
+  "chooser.findTop": "افتح مجلدا أولًا. لا يمكن البحث من جذر الجهاز دفعة واحدة.",
+  "chooser.preview.empty": "هذا الملف فارغ.",
+  "chooser.preview.off": "لا يمكن معاينة الصور على هذا الجهاز.",
+  "chooser.preview.big": "الملف أكبر من أن يعرض هنا.",
+  "chooser.preview.notImage": "لا يمكن عرض هذه الصورة هنا.",
+  "chooser.preview.notText": "لا يمكن معاينة هذا الملف لأنه ليس نصيا.",
+  "chooser.preview.gone": "لم يعد هذا الملف موجودا."
+}

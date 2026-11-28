@@ -21,6 +21,7 @@ import { Button } from '../controls/Button';
 import { FilterChips, type FilterChip, type FilterOption } from '../data/FilterChips';
 import { fold as kitFold } from '../data/DataTableViewLogic';
 import { SearchField } from '../forms/fields';
+import { formatNumber } from '../format';
 import { Band } from '../states/Band';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
@@ -560,7 +561,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     );
   else {
     // The count describes the list (its words go in as a `text` node, as the bar's do).
-    const count = t('mp.count', { shown: view.matched.toLocaleString(), total: ix.rows.length.toLocaleString() });
+    const count = t('mp.count', { shown: formatNumber(view.matched), total: formatNumber(ix.rows.length) });
     body = (
       <>
         <Text colour="muted" sem={{ id: countId, role: 'text', name: count }}>
@@ -591,7 +592,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
           <ModelPager
             pg={pg}
             navLabel={kt('page.nav', { section: t('mp.title') })}
-            range={kt('page.range', { from: pg.from.toLocaleString(), to: pg.to.toLocaleString(), total: pg.total.toLocaleString() })}
+            range={kt('page.range', { from: formatNumber(pg.from), to: formatNumber(pg.to), total: formatNumber(pg.total) })}
             prev={kt('page.prev')}
             next={kt('page.next')}
             onPage={toPage}

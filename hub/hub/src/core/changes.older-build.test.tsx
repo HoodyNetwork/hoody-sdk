@@ -9,7 +9,7 @@ import { defineMutation, varsDigest } from './query';
 import { defineRoute } from './routes';
 import { boot, calls, onFetch, R1, settle } from './test/env';
 
-const SECRET = 'planted-secret-sec1b-Qw3';
+const SECRET = 'planted-secret-older-Qw3';
 async function flush(): Promise<void> { for (let i = 0; i < 20; i++) await settle(); }
 const raw = (): string => localStorage.getItem(CHANGE_STORE_KEY) ?? '';
 const posts = (): number => calls.filter((c) => c.method === 'POST').length;
@@ -17,11 +17,11 @@ const posts = (): number => calls.filter((c) => c.method === 'POST').length;
 describe('an older build\'s hold of a throwing-lockKey change is never sent again after the upgrade', () => {
   beforeEach(() => { boot({ realm: R1 }); onFetch(() => ({ status: 502, body: {} })); });
   afterEach(() => { C.resetChanges(); });
-  const route = defineRoute({ method: 'POST', path: '/sec1b/up', scope: 'agent', body: ['password'] });
+  const route = defineRoute({ method: 'POST', path: '/older/up', scope: 'agent', body: ['password'] });
   // What an older build did with a throwing lockKey: the variables were the identity. `old` stands for it (same
   // shared lock, so the same scope and id).
-  const old = defineMutation<{ password: string }>(route, { input: (v) => ({ body: { password: v.password } }), lock: 'sec1b.up', lockKey: (v) => v, page: 'programs' });
-  const now = defineMutation<{ password: string }>(route, { input: (v) => ({ body: { password: v.password } }), lock: 'sec1b.up', lockKey: () => { throw new Error('page bug'); }, page: 'programs' });
+  const old = defineMutation<{ password: string }>(route, { input: (v) => ({ body: { password: v.password } }), lock: 'older.up', lockKey: (v) => v, page: 'programs' });
+  const now = defineMutation<{ password: string }>(route, { input: (v) => ({ body: { password: v.password } }), lock: 'older.up', lockKey: () => { throw new Error('page bug'); }, page: 'programs' });
   it('the old pending hold stays stored; the upgraded press sends nothing (INPUT_INVALID)', async () => {
     const vars = { password: SECRET };
     const r = await old.run(vars);
@@ -38,8 +38,8 @@ describe('an older build\'s hold of a throwing-lockKey change is never sent agai
 describe('no stored record keeps an older build\'s keyBytes', () => {
   beforeEach(() => { boot({ realm: R1 }); onFetch(() => ({ status: 502, body: {} })); });
   afterEach(() => { C.resetChanges(); });
-  const route = defineRoute({ method: 'POST', path: '/sec1b/kb', scope: 'agent', body: ['n', 'password'], idem: true });
-  const m = defineMutation<{ n: number; password: string }>(route, { input: (v) => ({ body: v }), lock: 'sec1b.kb', lockKey: (v) => ({ n: v.n }), page: 'programs' });
+  const route = defineRoute({ method: 'POST', path: '/older/kb', scope: 'agent', body: ['n', 'password'], idem: true });
+  const m = defineMutation<{ n: number; password: string }>(route, { input: (v) => ({ body: v }), lock: 'older.kb', lockKey: (v) => ({ n: v.n }), page: 'programs' });
   async function legacy(): Promise<{ digest: string; rec: StoredChange }> {
     const vars = { n: 1, password: SECRET };
     expect((await m.run(vars)).outcome).toBe('pending');

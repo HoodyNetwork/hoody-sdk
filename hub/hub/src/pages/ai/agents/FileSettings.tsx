@@ -12,7 +12,7 @@
 //     file editor keep waiting until it is proved or the person stops tracking it. Its answer is told only to the rows
 //     on screen then; a page left meanwhile is never touched.
 import { capture, useCurrentComputer } from '@core';
-import { Band, ConfirmDialog, Select, SettingGroup, SettingRow, SubSection, Tag, TextButton, TextField, useStrings, type OutcomeLike, type SectionState } from '@kit';
+import { Band, ConfirmDialog, Select, SettingGroup, SettingRow, SubSection, Tag, TextButton, TextField, formatNumber, useStrings, type OutcomeLike, type SectionState } from '@kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   COMPACTION_MAX, COMPACTION_MIN, FILE_KEYS, MAX_STEPS_LIMIT, REPLY_JSON, TEMPERATURE_MAX, checkInput, fileValues, writeKey,
@@ -56,24 +56,27 @@ const attempts = new Map<string, Attempt>();
 export function resetFileSettingAttempts(): void { attempts.clear(); }
 const holds = (s: SourceStore): boolean => { const p = s.view().save; return p === 'saving' || p === 'unsure'; };
 
-const BOUNDS: Record<FileKey, { min: string; max: string; example: string }> = {
-  temperature: { min: '0', max: String(TEMPERATURE_MAX), example: '0.7' },
-  response_format: { min: '', max: '', example: '' },
-  max_steps_per_turn: { min: '1', max: MAX_STEPS_LIMIT.toLocaleString('en'), example: '50' },
-  compaction_max_tokens: { min: COMPACTION_MIN.toLocaleString('en'), max: COMPACTION_MAX.toLocaleString('en'), example: '131072' },
-  ask_timeout: { min: '', max: '', example: '' },
-};
+/** A field's limits as said in a problem, numbers in the Hub's language (read when shown, never at module load). The
+ *  example is what the person would type, so it stays unformatted. */
+function boundsOf(key: FileKey): { min: string; max: string; example: string } {
+  switch (key) {
+    case 'temperature': return { min: formatNumber(0), max: formatNumber(TEMPERATURE_MAX), example: '0.7' };
+    case 'max_steps_per_turn': return { min: formatNumber(1), max: formatNumber(MAX_STEPS_LIMIT), example: '50' };
+    case 'compaction_max_tokens': return { min: formatNumber(COMPACTION_MIN), max: formatNumber(COMPACTION_MAX), example: '131072' };
+    default: return { min: '', max: '', example: '' };
+  }
+}
 
 function problemWords(t: T, key: FileKey, why: InputProblem): string {
   switch (why) {
     case 'notNumber':
-      return t('bad.notNumber', { example: BOUNDS[key].example });
+      return t('bad.notNumber', { example: boundsOf(key).example });
     case 'notWhole':
       return t('bad.notWhole');
     case 'tooLow':
-      return t('bad.tooLow', { min: key === 'ask_timeout' ? t('ask_timeout.min') : BOUNDS[key].min });
+      return t('bad.tooLow', { min: key === 'ask_timeout' ? t('ask_timeout.min') : boundsOf(key).min });
     case 'tooHigh':
-      return t('bad.tooHigh', { max: key === 'ask_timeout' ? t('ask_timeout.max') : BOUNDS[key].max });
+      return t('bad.tooHigh', { max: key === 'ask_timeout' ? t('ask_timeout.max') : boundsOf(key).max });
     case 'notDuration':
       return t('bad.notDuration');
     case 'notChoice':
@@ -241,9 +244,9 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
             v.state === 'twice' ? null
             : v.state !== 'set' ? t(`${key}.default`)
             : key === 'response_format' ? t('response_format.json')
-            : key === 'temperature' ? Number(v.raw)
-            : key === 'max_steps_per_turn' ? t('max_steps_per_turn.value', { n: Number(v.raw).toLocaleString('en'), count: Number(v.raw) })
-            : key === 'compaction_max_tokens' ? t('compaction_max_tokens.value', { n: Number(v.raw).toLocaleString('en') })
+            : key === 'temperature' ? t('temperature.value', { n: formatNumber(Number(v.raw)) })
+            : key === 'max_steps_per_turn' ? t('max_steps_per_turn.value', { n: formatNumber(Number(v.raw)), count: Number(v.raw) })
+            : key === 'compaction_max_tokens' ? t('compaction_max_tokens.value', { n: formatNumber(Number(v.raw)) })
             : t('ask_timeout.value', { time: v.raw });
           const odd = v.state === 'ignored' || v.state === 'twice';
           return (

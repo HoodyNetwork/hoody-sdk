@@ -1,4 +1,4 @@
-// Keys, unknown outcomes in the terminal (C9): Check again is a read, never a second send. Each case replays the shot
+// Keys, unknown outcomes in the terminal: Check again is a read, never a second send. Each case replays the shot
 // the golden runner draws (key-pending, pause-unknown, delete-key) in a fixture state that COUNTS the change it holds
 // (fixtures.ts: pendingCreate counts creates, pauseHeld counts pauses, pendingOps counts deletes), then presses Check
 // again and pins both what it says (the page's strings) and that the counter did not move. The replay scrolls with a

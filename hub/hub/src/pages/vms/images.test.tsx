@@ -1,12 +1,13 @@
 // Vitest: the Images view over its fixture states. Each change is sent once; a lost answer is held and only a read
 // frees it; refusals read in the view's words; a download being checked cannot be cancelled; a shared server is asked
 // nothing.
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { heldChanges } from '@core';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { fixtureWorld, heldChanges } from '@core';
+import { setTarget } from '@core/ctx';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports fixtures.images and calls its states(), so it must start the cycle.
 import './fixtures';
-import { imageLog, imageReadLog, resetImageFixtures } from './fixtures.images';
+import { imageGate, imageLog, imageReadLog, resetImageFixtures } from './fixtures.images';
 import { IMAGES_LOCK } from './images';
 import page from './page';
 import strings from './strings.en.json';
@@ -321,5 +322,29 @@ describe('downloads', () => {
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }, WAIT));
     await waitFor(() => expect(heldChanges(IMAGES_LOCK)).toEqual([]), WAIT);
     expect(sent('stop')).toHaveLength(1);
+  });
+});
+
+describe('another computer shown while a change is out', () => {
+  it('images-two: an add that lands after granite is shown never closes, empties or answers in granite\'s section', async () => {
+    let open = (): void => undefined;
+    imageGate.add = new Promise<void>((r) => { open = r; });
+    await renderPage(page, { state: 'images-two', path, realm: 'all' });
+    const drawer = await openAdd('https://mirror.example.org/x/atlas.iso');
+    await submitAdd(drawer);
+    await waitFor(() => expect(sent('add')).toHaveLength(1), WAIT);
+    // granite is shown while atlas's add is still out, and its own add form is being filled in.
+    const c = fixtureWorld.computer('granite');
+    act(() => { setTarget({ project: { id: c.project_id }, container: { id: c.id, server_name: c.server_name } }); });
+    await screen.findByRole('table', { name: say('images.label', { name: 'granite' }) }, WAIT).catch(() => screen.findByRole('grid', { name: say('images.label', { name: 'granite' }) }, WAIT));
+    await userEvent.click(await screen.findByRole('button', { name: strings['images.add.open'] }, WAIT));
+    const mine = await dialog(strings['images.add.title']);
+    await put(within(mine).getByRole('textbox', { name: strings['images.add.url'] }), 'https://mirror.example.org/x/granite.iso');
+    // atlas's add lands now: granite's form, its section and its notices stay granite's.
+    await act(async () => { open(); });
+    await pause(800);
+    expect(within(await dialog(strings['images.add.title'])).getByRole('textbox', { name: strings['images.add.url'] })).toHaveValue('https://mirror.example.org/x/granite.iso');
+    expect(screen.queryByText(strings['images.add.done'])).toBeNull();
+    expect(sent('add')).toHaveLength(1);
   });
 });

@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools
-  Try this  Realms  Topics  Keyboard  Look                                     █
+  Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools     ▄
+  Try this  Realms  Topics  Keyboard  Look                                     ▀
  │ Connect your AI. Hoody works best from the AI you already use. Connect it │
  │ once and it gets real computers, terminals, displays, browsers and files. │
  │   AI chats                                                                │
@@ -11,7 +11,8 @@
  │ ▸ SSH             1. Connect through Hoody                                │
  │   Browser          ssh hoody.com                                ⧉ copy    │
  │                   2. Connect to this computer                             │
- │                    ssh atlas.ssh.hoody.network                  ⧉ copy    │
+ │                    ssh 6a00…0001-c0a7…00a1-                     ⧉ copy    │
+ │                    ssh.n12.computers.hoody.com                            │
  │                                                                           │
  └───────────────────────────────────────────────────────────────────────────┘
 
@@ -20,5 +21,4 @@
  │ A skill is a file that teaches a coding agent how Hoody's HTTP API works: │
  │ which calls exist and how to make them. It gives no access by itself; a   │
  │ key or a sign-in does that.                                               │
- │                                                                           │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

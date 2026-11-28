@@ -39,7 +39,7 @@ const ID = 'c0a7150000000000000000a1', ID2 = 'c0a7150000000000000000b2';
 const REF: ConvRef = { computer: 'atlas.00a1', realm: 'global', sid: 's1' };
 const REF2: ConvRef = { computer: 'atlas.00a1', realm: 'global', sid: 's2' };
 const comp = (status: string, id = ID, name = 'atlas') => computerOf({ id, name, status, project_id: 'p1', server_name: 'n12' })!;
-const ctx = (status: string, over: Partial<InfoCtx> = {}): InfoCtx => ({ computers: [comp(status)], failed: false, complete: true, cat: catalog as unknown as Catalog, domain: 'hoody.example', origin: ORIGIN, scheme: 'light', t, ...over });
+const ctx = (status: string, over: Partial<InfoCtx> = {}): InfoCtx => ({ computers: [comp(status)], failed: false, complete: true, cat: catalog as unknown as Catalog, domain: 'cloud.example', origin: ORIGIN, scheme: 'light', t, ...over });
 const convTile = (r: ConvRef = REF): BoardTile => ({ url: convTileUrl(ORIGIN, r) });
 const info = (status = 'running', over: Partial<InfoCtx> = {}, r: ConvRef = REF, slot = 's1'): TileInfo => infoFor(slot, convTile(r), ctx(status, over), { selected: 'global', rows: [] });
 
@@ -267,7 +267,7 @@ describe('a conversation tile: keyboard ownership', () => {
     expect(ownsKeys(screen.getByRole('button', { name: S['tile.reload'] }))).toBe(false);
   });
 
-  it('liveness (2c): the entered tile asks for its stream at rank focused, a tile in view at visible, each for its own chat', () => {
+  it('liveness: the entered tile asks for its stream at rank focused, a tile in view at visible, each for its own chat', () => {
     const { rerender } = render(
       <>
         <Tile {...props(info('running', {}, REF, 's1'), { inside: true })} />
@@ -402,7 +402,7 @@ describe('a conversation tile: keyboard ownership', () => {
     h.mockReturnValue(true);
     await act(async () => { window.dispatchEvent(new Event('focus')); await new Promise((r) => setTimeout(r, 0)); });
   };
-  it('a gate arriving while the window is in the background leaves focus in the composer, and y on return decides nothing [:2537]', async () => {
+  it('a gate arriving while the window is in the background leaves focus in the composer, and y on return decides nothing', async () => {
     render(<Tile {...props(info(), { inside: true })} />);
     const box = screen.getByRole('textbox');
     act(() => { box.focus(); });
@@ -417,7 +417,7 @@ describe('a conversation tile: keyboard ownership', () => {
     expect(fp.decide).not.toHaveBeenCalled();
   });
 
-  it('the kept flag never sticks: back in the window with focus off the composer, the next gate takes focus in the tile [:2537]', async () => {
+  it('the kept flag never sticks: back in the window with focus off the composer, the next gate takes focus in the tile', async () => {
     render(<Tile {...props(info(), { inside: true })} />);
     const box = screen.getByRole('textbox');
     act(() => { box.focus(); });

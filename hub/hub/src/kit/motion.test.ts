@@ -106,7 +106,7 @@ export function slowedAtLeast(css: string, sel: string, minMs: number): boolean 
   return loops.length > 0 && loops.every(([r, i]) => laterReduceWins(rules, i, sel, loopDecls(r.body).some(([, imp]) => imp), slow));
 }
 
-describe('looping animations stop under reduced motion (429)', () => {
+describe('looping animations stop under reduced motion', () => {
   const loop = '.a::before,\n.b { animation: spin 900ms linear infinite; }';
   const reduce = (body: string) => `\n@media (prefers-reduced-motion: reduce) { ${body} }`;
 

@@ -104,18 +104,18 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
       notices={dropped > 0 || canWrite ? (
         <>
           {dropped > 0 ? <Band tone="warn" size="table" /* noDetails: the answers came; some rows in them could not be read */>{t('dropped', { count: dropped })}</Band> : null}
-          {canWrite && w.create.held ? <HeldBand overlayId="files-shares-held-dismiss-create" text={t('held.create', { path: w.heldPath(w.create.held), to: w.heldTo(w.create.held) })} readOnly={w.create.elsewhere !== null} onCheck={async () => { if (await w.create.check()) reboth(); }} onDismiss={w.create.dismiss} /> : null}
+          {canWrite && w.create.held ? <HeldBand overlayId="files-shares-held-dismiss-create" text={t('held.create', { path: w.heldPath(w.create.held), to: w.heldTo(w.create.held) })} readOnly={w.create.elsewhere !== null} onCheck={async () => { if (await w.create.check()) reboth(); }} attempt={w.create.hold} onDismiss={w.create.dismiss} /> : null}
           {!canWrite ? null : w.enabled.held
-            ? <HeldBand overlayId="files-shares-held-dismiss-enabled" text={w.enabled.held.enabled === true ? t('held.setEnabled.on', { path: w.heldPath(w.enabled.held) }) : t('held.setEnabled.off', { path: w.heldPath(w.enabled.held) })} readOnly={w.enabled.elsewhere !== null} onCheck={async () => { if (await w.enabled.check()) reboth(); }} onDismiss={w.enabled.dismiss} />
+            ? <HeldBand overlayId="files-shares-held-dismiss-enabled" text={w.enabled.held.enabled === true ? t('held.setEnabled.on', { path: w.heldPath(w.enabled.held) }) : t('held.setEnabled.off', { path: w.heldPath(w.enabled.held) })} readOnly={w.enabled.elsewhere !== null} onCheck={async () => { if (await w.enabled.check()) reboth(); }} attempt={w.enabled.hold} onDismiss={w.enabled.dismiss} />
             : <Outcome outcome={w.enabled.outcome} doneText={lastOn(w.enabled.outcome) ? t('done.setEnabled.on') : t('done.setEnabled.off')} wrap {...(enabledWhy ? { detail: t(`err.${enabledWhy}`) } : {})} error={refusal(w.enabled.outcome)} />}
           {!canWrite ? null : w.mode.held
-            ? <HeldBand overlayId="files-shares-held-dismiss-mode" text={t('held.setMode', { path: w.heldPath(w.mode.held) })} readOnly={w.mode.elsewhere !== null} onCheck={async () => { if (await w.mode.check()) reboth(); }} onDismiss={w.mode.dismiss} />
+            ? <HeldBand overlayId="files-shares-held-dismiss-mode" text={t('held.setMode', { path: w.heldPath(w.mode.held) })} readOnly={w.mode.elsewhere !== null} onCheck={async () => { if (await w.mode.check()) reboth(); }} attempt={w.mode.hold} onDismiss={w.mode.dismiss} />
             : <Outcome outcome={w.mode.outcome} doneText={t('done.setMode')} wrap {...(modeWhy ? { detail: t(`err.${modeWhy}`) } : {})} error={refusal(w.mode.outcome)} />}
           {!canWrite ? null : w.retry.held
-            ? <HeldBand overlayId="files-shares-held-dismiss-retry" text={t('held.retry', { path: w.heldPath(w.retry.held) })} readOnly={w.retry.elsewhere !== null} onCheck={async () => { if (await w.retry.check()) reboth(); }} onDismiss={w.retry.dismiss} />
+            ? <HeldBand overlayId="files-shares-held-dismiss-retry" text={t('held.retry', { path: w.heldPath(w.retry.held) })} readOnly={w.retry.elsewhere !== null} onCheck={async () => { if (await w.retry.check()) reboth(); }} attempt={w.retry.hold} onDismiss={w.retry.dismiss} />
             : <Outcome outcome={w.retry.outcome} doneText={t('done.retry')} wrap {...(retryWhy ? { detail: t(`err.${retryWhy}`) } : {})} error={refusal(w.retry.outcome)} />}
           {!canWrite ? null : w.stop.held
-            ? <HeldBand overlayId="files-shares-held-dismiss-stop" text={t('held.stop', { path: w.heldPath(w.stop.held) })} readOnly={w.stop.elsewhere !== null} onCheck={async () => { if (await w.stop.check()) reboth(); }} onDismiss={w.stop.dismiss} />
+            ? <HeldBand overlayId="files-shares-held-dismiss-stop" text={t('held.stop', { path: w.heldPath(w.stop.held) })} readOnly={w.stop.elsewhere !== null} onCheck={async () => { if (await w.stop.check()) reboth(); }} attempt={w.stop.hold} onDismiss={w.stop.dismiss} />
             : <Outcome outcome={w.stop.outcome} doneText={t('done.stop')} wrap {...(stopWhy ? { detail: t(`err.${stopWhy}`) } : {})} error={refusal(w.stop.outcome)} />}
         </>
       ) : undefined}

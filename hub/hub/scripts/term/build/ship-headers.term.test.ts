@@ -12,6 +12,19 @@ describe('shipped module headers', () => {
   test('any other header outside the working directory keeps its file name only', () => {
     expect(shippedHeaderPath('../../../../tmp/hub-term-styles-wmJCE9/css-tables.json')).toBe('css-tables.json');
   });
+  test('a file under the build\'s own temporary directory keeps its file name only, even below a node_modules', () => {
+    // An output directory under a node_modules holds the build's temporary files (scripts/term-bundle.ts): the
+    // header is the one a temporary directory elsewhere gives, with no part of the random directory names.
+    const cwd = '/w/hub/hub';
+    const own = ['/w/hub/node_modules/build-output/.work-Ab12Cd'];
+    const header = '../node_modules/build-output/.work-Ab12Cd/tmp/hub-term-styles-wmJCE9/css-tables.json';
+    expect(shippedHeaderPath(header, own, cwd)).toBe('css-tables.json');
+    expect(shipHeaders(`var a;\n// ${header}\nvar t = {};\n`, own, cwd)).toBe('var a;\n// css-tables.json\nvar t = {};\n');
+    expect(shippedHeaderPath('/w/hub/node_modules/build-output/.work-Ab12Cd/tmp/hub-term-node-x/hub-node-entry.ts', own, cwd)).toBe('hub-node-entry.ts');
+    // Packages keep their path; a directory that only starts like the own one is not it.
+    expect(shippedHeaderPath('../node_modules/react/index.js', own, cwd)).toBe('node_modules/react/index.js');
+    expect(shippedHeaderPath('../node_modules/build-output/.work-Ab12Cd-other/x.js', own, cwd)).toBe('node_modules/build-output/.work-Ab12Cd-other/x.js');
+  });
   test('only outside headers change; code, hub headers, virtual modules and licence banners stay byte for byte', () => {
     const code = [
       'var a = 1;',

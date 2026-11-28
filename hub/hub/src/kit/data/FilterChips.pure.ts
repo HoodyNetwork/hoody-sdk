@@ -77,3 +77,61 @@ export const isSegmentedFilter = (f: FilterChip): boolean => f.display === 'segm
 
 /** The first filter control of a group or toolbar: a chip, a segmented control's radio or the folded Filters button. */
 export const FILTER_CONTROL = '[data-chip] button, [role="radio"], [data-filters-trigger]';
+
+/** The bounds a range filter's two number boxes take (ViewFilter `range`). */
+export interface RangeBounds {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+const stepDigits = (step: number): number => {
+  const t = String(step);
+  const e = t.indexOf('e-');
+  if (e >= 0) return Number(t.slice(e + 2));
+  const dot = t.indexOf('.');
+  return dot >= 0 ? t.length - dot - 1 : 0;
+};
+// react-aria's roundToStepPrecision: only a fractional grid rounds (a float remainder), to one digit past the finer of
+// the step's and the grid origin's (a minimum of 0.004 on a 0.1 step keeps its thousandths: rounding it at the step's
+// precision would move the minimum itself, below or above the bounds).
+const toStepPrecision = (n: number, step: number, base = 0): number => {
+  const d = Math.max(stepDigits(step), Number.isFinite(base) ? stepDigits(base) : 0);
+  if (d === 0) return n;
+  const pow = 10 ** (d + 1);
+  return Math.round(n * pow) / pow;
+};
+
+/** The last value on the step grid (from `base`) that is not above `hi`, after the grid's precision rounding: the
+ *  quotient is floored as it is (a rounded quotient could step past `hi`), and a float quotient just under a whole step
+ *  takes that step only when it stays at or below `hi`. With a minimum (`lo`, the grid origin), never below it: a range
+ *  narrower than one step holds only the minimum. */
+function lastStepAtOrBelow(hi: number, base: number, step: number, lo: number | undefined): number {
+  const k = Math.floor((hi - base) / step);
+  for (const n of [k + 1, k, k - 1]) {
+    const v = toStepPrecision(base + n * step, step, base);
+    if (v <= hi && (lo === undefined || v >= lo)) return v;
+  }
+  return lo ?? base;
+}
+
+/** One end of a range filter as it is committed, on the web and in the terminal alike: empty or not a number is no end
+ *  (open), anything else is snapped to the step (from `min`, or 0) and kept inside the bounds, the rule of the web's
+ *  NumberField (react-aria clamps and snaps the typed value when it commits). */
+export function rangeEnd(value: number | string | undefined, bounds?: RangeBounds): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'string' && value.trim() === '') return undefined;
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return undefined;
+  const lo = bounds?.min !== undefined && Number.isFinite(bounds.min) ? bounds.min : undefined;
+  const hi = bounds?.max !== undefined && Number.isFinite(bounds.max) ? bounds.max : undefined;
+  const step = bounds?.step !== undefined && Number.isFinite(bounds.step) && bounds.step > 0 ? bounds.step : undefined;
+  // A missing bound is no bound (never the typed value, which would undo the other clamp).
+  if (step === undefined) return Math.min(hi ?? Number.POSITIVE_INFINITY, Math.max(lo ?? Number.NEGATIVE_INFINITY, n));
+  const base = lo ?? 0;
+  const rem = (n - base) % step;
+  let v = toStepPrecision(Math.abs(rem) * 2 >= step ? n + Math.sign(rem) * (step - Math.abs(rem)) : n - rem, step, base);
+  if (lo !== undefined && v < lo) v = lo;
+  if (hi !== undefined && v > hi) v = lastStepAtOrBelow(hi, base, step, lo);
+  return toStepPrecision(v, step, base);
+}

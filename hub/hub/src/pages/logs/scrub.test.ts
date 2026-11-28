@@ -1,9 +1,9 @@
 /**
  * HubLogsScrub (scrub.ts): the browser port of the agent's own
  * scrub.
- *   - Byte equality with the Go-generated golden the agent tree carries
- *     (hub-strip-golden.json, REGEN_GOLDENS=1 in the agent tree).
- *     A missing golden FAILS, it never skips; HOODY_AGENT_TREE points at another agent tree.
+ *   - Byte equality with a Go-generated golden (hub-strip-golden.json).
+ *     Where the golden files are present,
+ *     a missing golden FAILS, it never skips.
  *     Goldens v2 adds a hostile section: inputs a backtracking engine could take seconds on, each
  *     with the sha256 of Go's output, and 16x the input must cost at most 40x the time here (linear growth, never a wall-time budget).
  *   - The window-edge pre-pass for program-output snapshots (R-END, R-B64RUN): its own
@@ -12,13 +12,13 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it as test } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { HubLogsScrub as S } from './scrub';
 import { norm as dataNorm } from './rules';
 
-// Outside the monorepo there is no golden to compare with: the tests that need it are skipped. Inside it a missing file fails.
-const AGENT = monorepoPath(process.env.HOODY_AGENT_TREE, 'hoody-kit', 'hoody-agent');
-const GOLDEN = AGENT === null ? '' : AGENT + '/internal/daemon/memory/testdata/hub-strip-golden.json';
+// Without the golden file there is nothing to compare with: the tests that need it are skipped. Where it is present a missing file fails.
+const AGENT = siblingPath(process.env.HUB_AGENT_SRC, 'agent');
+const GOLDEN = (AGENT === null ? null : siblingPath(process.env.HUB_AGENT_SRC, 'agent', 'scrub-golden')) ?? '';
 async function sha256hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -41,7 +41,7 @@ function canon(v: unknown): string {
 }
 const count = (s: string, sub: string) => s.split(sub).length - 1;
 
-// Linear growth, not a wall-time budget (a fixed "under 100 ms" flaked on a loaded host). The same call runs on n and on
+// Linear growth, not a wall-time budget. The same call runs on n and on
 // 16n units of one shape; 16 times the input may cost at most GROWTH times the time (a linear scan about 16, a
 // quadratic one about 256). With L and Q the linear and the quadratic cost at the smaller size the ratio is
 // (16L + 256Q) / (L + Q), above 40 only when Q is more than a ninth of L: a quadratic term below that, even one that is
@@ -157,7 +157,13 @@ describe('rules the golden leaves shadowed by a later or earlier rule', () => {
     expect(S.strip('  export DEPLOY_KEY=hunter2')).toBe('  export DEPLOY_KEY=' + R);
   });
   test('an Authorization header in the middle of a line', () => {
-    expect(S.strip("curl -H 'Authorization: Basic Zm9vOmJhcg=='")).toBe("curl -H 'Authorization: " + R);
+    // A complete quoted header word after a header option keeps its closing quote and the rest of the command.
+    expect(S.strip("curl -H 'Authorization: Basic Zm9vOmJhcg=='")).toBe("curl -H 'Authorization: " + R + "'");
+    expect(S.strip('curl -H "Authorization: Bearer $T" https://target.example/f')).toBe('curl -H "Authorization: ' + R + '" https://target.example/f');
+    // Without the option the text may be source code: the whole line.
+    expect(S.strip('h = "Authorization: Bearer abc" + "def"')).toBe('h = "Authorization: ' + R);
+    expect(S.strip('header = h "Authorization: Bearer abc" ++ "def"')).toBe('header = h "Authorization: ' + R);
+    expect(S.strip("curl -H 'Authorization: Basic Zm9v' x")).not.toContain('Zm9v');
   });
   test('(?i) class ranges fold case and take \u017f', () => {
     expect(S.strip('POSTGRES://admin:hunter22@db1')).toBe('POSTGRES://admin:' + R + '@db1');
@@ -593,7 +599,7 @@ function seeded(seed: number) {
   return () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
 }
 
-describe('escape-aware N1, single-pass scanners, JSON __proto__ as a key', () => {
+describe('escape-aware quoted values, single-pass scanners, JSON __proto__ as a key', () => {
   test('an escaped quote does not end the value; an escape may carry the value over a later line', () => {
     expect(S.strip('API_KEY="first\\"\nsecond"')).toBe('API_KEY=' + R);
     expect(S.strip("token = 'a\\'\nb' tail")).toBe('token = ' + R);
@@ -700,10 +706,10 @@ describe('escape-aware N1, single-pass scanners, JSON __proto__ as a key', () =>
   });
 });
 
-// The agent's scrub wants a word boundary (and, for AWS, no [0-9A-Z] after
-// the key), so copy_AKIA…Z passed it. strip, stripDeep and stripSnapshot (the only calls the Logs files make) add a
-// pass that finds every credential format inside a word wherever no letter or digit is right before it (after '_', '-',
-// '.'), in either case, and replaces the whole token.
+// Beside the scrub itself, strip, stripDeep and stripSnapshot (the only calls the Logs files make) add a
+// pass that finds every credential format inside a word (copy_AKIA…Z), wherever no letter or digit is right before it
+// (after '_', '-', '.'), in either case, and replaces the whole token.
+//
 const EMBEDDED_SAMPLES: Record<string, string> = {
   'sk-proj-': 'sk-proj-' + 'a1'.repeat(12),
   'sk-': 'sk-A' + 'b2'.repeat(10),
@@ -824,7 +830,7 @@ describe('a credential inside a word is redacted in everything the Logs show', (
     expect(S.strip('sk-' + 'a'.repeat(24))).toBe(R);
   });
 
-  test('known limit: a key glued to a letter or digit (xAKIA…, 9AKIA…) is not found inside the word', () => {
+  test('a key glued to a letter or digit (xAKIA…, 9AKIA…) is not found inside the word', () => {
     expect(S.embedded(`x${AKIA_Z}`)).toBe(false);
     expect(S.strip(`x${AKIA_Z}`)).toBe(`x${AKIA_Z}`);
     expect(S.strip('9akiaabcdefghijklmnopz')).toBe('9akiaabcdefghijklmnopz');
@@ -964,7 +970,7 @@ describe('the JWT rule is one linear scanner with the RegExp\'s matches', () => 
   });
 });
 
-// A sweep of every rule as the module runs it, the 49 of the
+// A sweep of every rule as the module runs it, the 52 of the
 // Go-parity port and the 24 embedded forms, on 30 credential prefixes (as written and upper case) times 5 fillers,
 // repeated 8000 times. Every one must stay under 100 ms (best of 3 once a first try passes 30 ms); the quadratic
 // RegExp took over a second here. A rule the module runs as a scanner (the JWT rule) is timed as that scanner.
@@ -989,10 +995,10 @@ describe('guard: no rule is superlinear on repeated credential prefixes', () => 
     }
     return out;
   }
-  test('the sweep covers 49 port rules and 24 embedded forms', () => {
-    expect([S.sources.length, S.whole.length]).toEqual([49, 24]);
+  test('the sweep covers 52 port rules and 24 embedded forms', () => {
+    expect([S.sources.length, S.whole.length]).toEqual([52, 24]);
   });
-  test('the 49 rules of the Go-parity port', () => {
+  test('the 52 rules of the Go-parity port', () => {
     const bad: string[] = [];
     for (const src of S.sources) {
       const re = S.re2(src);
@@ -1013,7 +1019,7 @@ describe('guard: no rule is superlinear on repeated credential prefixes', () => 
 });
 
 // Short stems and name/value pairs: the golden has no deep-scrub vector for them, so these
-// inputs carry the output the agent's own scrub gave for each (go test -overlay over the agent tree).
+// inputs carry the output the agent's own scrub gave for each.
 const PAIRS = [
   { name: "short stems: a number, and a path under a bare pwd, are kept; a long stem and a short stem after a separator redact", in: {"pass": 12, "PWD": "/work/project", "pwd": "~/x", "db_pass": "hunter2", "MYSQL_PWD": "/notapath", "DB_PASSWORD": 5, "pat": 3.5, "devops-pat": "ghx", "bypass": "keep", "OLDPWD": "/x", "Pwd": "/y", "pwd2": "/z"}, out: {"DB_PASSWORD": "[REDACTED]", "MYSQL_PWD": "[REDACTED]", "OLDPWD": "/x", "PWD": "/work/project", "Pwd": "/y", "bypass": "keep", "db_pass": "[REDACTED]", "devops-pat": "[REDACTED]", "pass": 12, "pat": 3.5, "pwd": "~/x", "pwd2": "/z"} },
   { name: "k8s env pair: the value of a credential name", in: {"name": "DB_PASSWORD", "value": "hunter2"}, out: {"name": "DB_PASSWORD", "value": "[REDACTED]"} },
@@ -1049,7 +1055,7 @@ describe('StripDeep: short stems and name/value pairs, as the agent answers them
 
 // RE2 counts a bounded repeat in runes, a JavaScript RegExp without the u flag in UTF-16
 // units, so 33 emoji (66 units) before a curl password, or 65 before a credential name, passed the rule's bound and
-// stayed visible. Each input carries the output the agent's scrub gave for it (go test -overlay over the agent tree).
+// stayed visible. Each input carries the output the agent's scrub gave for it.
 const ASTRAL: [string, string][] = [
   ["curl -u \ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00:hunter2", "curl -u \ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00:[REDACTED]"],
   ["curl -u '\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00:hunter 2'", "curl -u '\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00:[REDACTED]'"],

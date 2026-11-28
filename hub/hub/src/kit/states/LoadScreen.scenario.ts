@@ -24,6 +24,7 @@ export default scenarios('LoadScreen', loose(LoadScreen), {
     nextPending: HANDED,
     ask: HANDED,
     waiting: HANDED,
+    tour: HANDED,
     className: 'a web class; the terminal hands the screen off',
   },
   unsupported: {},

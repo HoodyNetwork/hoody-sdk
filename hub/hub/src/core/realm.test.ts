@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { api, setOtpPrompt } from './api';
 import { alive, capture, gen, realm as selected, startLoggingOut } from './ctx';
 import {
-  aliasRules, count, endAccount, filterRows, load, noAccessRealm, onRealmNotice, PALETTE, onTeardown, parseRealmAliases, rowRealms, setAlias, setTint,
+  aliases, aliasRules, count, endAccount, filterRows, load, noAccessRealm, onRealmNotice, PALETTE, onTeardown, parseRealmAliases, rowRealms, setAlias, setTint,
   switchTo, tint, validateRealmAliases, type RealmNotice,
 } from './realm';
 import { defineRoute } from './routes';
 import { boot, calls, deferred, DOMAIN, hostOf, onFetch, OTHER, R1, R2, sessionToken, settle } from './test/env';
-import { monorepoPath } from './test/monorepo';
+import { siblingPath } from './test/monorepo';
 
 function notices(): RealmNotice[] {
   const seen: RealmNotice[] = [];
@@ -34,6 +34,17 @@ describe('stored selection', () => {
     expect(localStorage.getItem('hub_realm_v1')).toBe('all');
     expect(gen()).toBe(g + 1);
     expect(seen).toEqual([{ kind: 'realm-gone' }]);
+  });
+  it('an account with no alias map loads with a 200 answer: the read asks with if_missing=empty, no names, the realm kept', async () => {
+    boot({ realm: R1 });
+    const seen = notices();
+    onFetch((c) => (c.url.includes('/realms') ? realmsReply([R1, R2])
+      : { status: 200, body: { data: { key: 'hoody.realm-aliases', realm_id: '', value: null, metadata: null, size_bytes: 0, created_at: null, updated_at: null } } }));
+    await load();
+    expect(selected()).toBe(R1);
+    expect(seen).toEqual([]);
+    expect(aliases()).toEqual({});
+    expect(calls.filter((c) => c.url.includes('/vault/')).map((c) => [c.method, hostOf(c.url), c.url.split('?')[1]])).toEqual([['GET', 'base', 'if_missing=empty']]);
   });
   it('a listed realm is kept; the list is read from the base host with usage counts', async () => {
     boot({ realm: R1 });
@@ -161,7 +172,9 @@ describe('colours (local)', () => {
 
 describe('rows and 403', () => {
   it('row realms: realm_ids, else a top-level realm, else bot.realm', () => {
-    expect(rowRealms({ realm_ids: [R1, 'x', R2] })).toEqual([R1, R2]);
+    expect(rowRealms({ realm_ids: [R1, R2] })).toEqual([R1, R2]);
+    // A list holding anything but realm ids is no membership (the strict reader, realmSetOf), never the ids that parse.
+    expect(rowRealms({ realm_ids: [R1, 'x', R2] })).toEqual([]);
     expect(rowRealms({ realm: 'global' })).toEqual(['global']);
     expect(rowRealms({ bot: { realm: R2 } })).toEqual([R2]);
     expect(rowRealms(null)).toEqual([]);
@@ -181,10 +194,10 @@ describe('rows and 403', () => {
 });
 
 // ---- aliases ----
-const SIDECAR_AT = monorepoPath(process.env.HOODY_SIDECAR_METHODS, 'hoody-sdk-generator', 'hoody-sdk', 'sidecar', 'methods.ts');
+const SIDECAR_AT = siblingPath(process.env.HOODY_SIDECAR_METHODS, 'sdk-sidecar-methods');
 const SIDECAR = SIDECAR_AT ?? '';
 
-// Outside the monorepo there is no sidecar to compare with: skipped. Inside it a missing file fails.
+// Without the SDK sidecar source next to this Hub there is no sidecar to compare with: skipped. With it a missing file fails.
 describe.skipIf(SIDECAR_AT === null)('aliases: the rules are the sidecar rules', () => {
   it('the sidecar source is present (a missing file is a failure, not a skip)', () => expect(existsSync(SIDECAR)).toBe(true));
   const src = existsSync(SIDECAR) ? readFileSync(SIDECAR, 'utf8') : '';
@@ -247,7 +260,8 @@ describe('aliases: rename', () => {
     boot({ realm: R1 });
     onFetch((c) => (c.method === 'GET' ? { status: 200, body: { data: { value: JSON.stringify({ [R2]: 'Two' }) } }, headers: etag } : { status: 200, body: {} }));
     expect(await setAlias(R1, 'One')).toEqual({ [R2]: 'Two', [R1]: 'One' });
-    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT], ['PUT', 'base', VAULT]]);
+    // The read asks for the empty answer instead of a 404 when no map is stored; the write is the plain key.
+    expect(calls.map((c) => [c.method, hostOf(c.url), c.url])).toEqual([['GET', 'base', VAULT + '?if_missing=empty'], ['PUT', 'base', VAULT]]);
     expect(JSON.parse(calls[1]!.body.value)).toEqual({ [R2]: 'Two', [R1]: 'One' });
   });
   it('a corrupt stored value is replaced by a clean map; no map (404) is empty', async () => {

@@ -2,9 +2,8 @@
 // to the scope it began in (account, realm, computer), as the kit's KeySetup's does (ProviderSetup.tsx submit). Its end
 // (another computer, even one with the same container id in another project, which leaves the page's env alive) drops
 // the step's "may have been saved" line, keeps a late answer from becoming the step's outcome, and closes the leave
-// toast the step left. Before, the built-in guard was `() => true`: the line and the toast stayed with a Check again
-// that could never prove anything again; and a switch away and back before Check again left the scope live (it latched
-// only when read).
+// toast the step left, so no line or toast stays with a Check again that could never prove anything; a switch away
+// and back before Check again ends the scope too.
 import { useCurrentComputer, type providers } from '@core';
 import { act, render, screen, userEvent, waitFor } from '@app/testing';
 import { useMemo, useState } from 'react';
@@ -63,7 +62,8 @@ async function sendKey(put: () => Promise<Settled>) {
   const auth = vi.fn(() => Promise.resolve(ok({ auth: { api_key_fingerprint: 'fp-old' } })));
   const keyPut = vi.fn(put);
   const none = () => Promise.resolve(err('failed', 'unexpected', 500));
-  const over = { keyPut, auth } as Partial<Api>;
+  // The built-in provider's own read (its revision; none here): the key is sent only after it reads.
+  const over = { keyPut, auth, provider: () => Promise.resolve(ok({ provider: { id: 'openai' } })) } as Partial<Api>;
   const api = new Proxy(over as Api, { get: (t, k) => (k in t ? t[k as keyof Api] : none) });
   const env: providers.Env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
   const ctx = { m: {}, api, env, reload: () => undefined, connect: () => undefined, goto: () => undefined } as unknown as AiCtx;

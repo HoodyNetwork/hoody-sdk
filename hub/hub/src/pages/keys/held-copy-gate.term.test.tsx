@@ -1,7 +1,7 @@
 // Keys in the terminal: the copies beside a held secret and the share's token code follow SecretField's screen rules
 // (term/app/secret-screen-ctx.ts). "Copy the command", "Copy the text" (HeldField HeldCopy, kit CopyButton `secret`)
 // ask the screen at the press and write nothing when it refuses, saying why; the share's code with the token (kit
-// QrCode `secret`) is the hatched box where a secret may not show. They used to copy and draw whatever the screen said.
+// QrCode `secret`) is the hatched box where a secret may not show.
 //
 // | # | Behaviour | Test |
 // |---|---|---|

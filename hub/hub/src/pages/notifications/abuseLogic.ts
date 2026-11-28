@@ -3,6 +3,7 @@
 // answer is malformed or contradicts itself (resolved without a resolved time, open with one). A null makes the read an
 // error the section shows as such; nothing here guesses a value. The owner DTO is all there is: no reason, resolution
 // note, suspension id or server id is read, and none is shown.
+import { cleanedBodySize } from '@kit/pure';
 
 export type AbuseStatus = 'open' | 'resolved';
 /** The linked suspension, read live by the API: null (none linked), 'active' or 'lifted'. */
@@ -140,21 +141,17 @@ export function parseReplyAnswer(raw: unknown): AbuseMessage | null {
   return m && m.author === 'owner' ? m : null;
 }
 
-/** Every line break the API folds to LF before counting:
- *  CRLF counts once; a lone CR, NEL, LINE SEPARATOR and PARAGRAPH SEPARATOR each start a new line. */
-const LINE_BREAKS = /\r\n|[\r\u0085\u2028\u2029]/g;
-
-/** The reply's size as the API counts it (code points, lines, the longest line in code points). */
+/** The reply's size as the API counts it: on the text it stores (the API cleans a reply as a Support message: line
+ *  breaks folded, CRLF once, noise and line-end space dropped, NFC), in code points, lines and the longest line. One
+ *  rule with the Support forms (kit cleanedBodySize). */
 export function replySize(text: string): { chars: number; lines: number; longestLine: number } {
-  const folded = text.replace(LINE_BREAKS, '\n');
-  const lines = folded === '' ? [] : folded.split('\n');
-  return { chars: Array.from(folded).length, lines: lines.length, longestLine: lines.reduce((m, l) => Math.max(m, Array.from(l).length), 0) };
+  return cleanedBodySize(text);
 }
 
-/** What the box may send now: non-blank text within the bounds. */
+/** What the box may send now: text that keeps a character once cleaned, within the bounds. */
 export function replyFits(text: string): boolean {
   const s = replySize(text);
-  return text.trim() !== '' && s.chars <= REPLY_MAX && s.lines <= REPLY_MAX_LINES && s.longestLine <= REPLY_MAX_LINE;
+  return s.chars > 0 && s.chars <= REPLY_MAX && s.lines <= REPLY_MAX_LINES && s.longestLine <= REPLY_MAX_LINE;
 }
 
 /** How many replies this account has left on a notice. */

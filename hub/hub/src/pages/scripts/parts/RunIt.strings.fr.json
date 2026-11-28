@@ -1,0 +1,20 @@
+{
+  "run.title": "Exécuter depuis un terminal",
+  "run.lede": "Appelez ce script avec la Hoody CLI ou curl.",
+  "run.code": "Commandes pour appeler ce script",
+  "run.key": "Ce script a une clé. Remplacez <your key> par votre clé avant d’exécuter la commande. Le Hub n’affiche jamais votre clé.",
+  "run.note.folder": "La Hoody CLI accède uniquement aux scripts du dossier 1. Pour ce script, la commande curl est donc affichée.",
+  "run.note.typed": "Ce script a ses propres options. Pour afficher sa commande CLI, exécutez hoody exec --help.",
+  "run.note.typedKeyed": "La Hoody CLI ne peut pas encore envoyer de clé à un script qui a ses propres options. Utilisez la commande curl.",
+  "run.note.unknownKeyed": "Le Hub ne peut pas déterminer si la Hoody CLI peut envoyer la clé de ce script. Utilisez la commande curl.",
+  "run.note.noName": "La Hoody CLI n’a pas de commande pour cette adresse. Utilisez la commande curl.",
+  "run.note.clash": "L’adresse d’un autre script correspond à la même commande de la Hoody CLI. La commande pourrait appeler cet autre script. Utilisez la commande curl.",
+  "run.cliCheck": "Le Hub ne voit pas nécessairement tous les scripts accessibles à la Hoody CLI. Avant de vous servir de cette commande, vérifiez avec hoody exec --help que son nom correspond à ce script.",
+  "run.fill": "Cette adresse contient des champs à remplir. Remplacez chaque <name> par une valeur avant d’exécuter la commande.",
+  "run.test": "Tester dans un terminal",
+  "run.testOpens": "Ouvre un nouveau terminal sur {{computer}}. Copiez une commande ci-dessus, collez-la dans le terminal et appuyez sur Enter.",
+  "run.off": "{{computer}} est à l’arrêt.",
+  "run.noTerminal": "L’adresse du terminal de {{computer}} est inconnue ici.",
+  "run.note.unroutable": "Le nom du fichier de ce script contient des caractères incompatibles avec une adresse. Impossible d’appeler le script par son adresse.",
+  "run.note.unserved": "Ce fichier n’a pas d’adresse propre : rien ne peut donc l’appeler par adresse."
+}

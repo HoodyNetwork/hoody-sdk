@@ -20,7 +20,7 @@ export interface ActionSpec {
   /** Set: the action stays focusable but does nothing; the reason shows on focus, hover and tap (ReasonButton). */
   disabledReason?: string;
   tone?: 'default' | 'danger';
-  /** The label is data (a name, an id, a path): shown as written, no theme case (the std `literal` rule). */
+  /** The label is data (a name, an id, a path): shown as written, no theme case. */
   literal?: boolean;
   /** It ends or backs out of the flow (Cancel, Back, Close, Not now): no forward glyph. The glyph is for an action that
    *  goes somewhere or continues. */
@@ -34,7 +34,7 @@ export interface LinkSpec {
   name?: string;
   href: string;
   icon?: IconName;
-  /** The label is data (a name, an id, a path): shown as written, no theme case (the std `literal` rule). */
+  /** The label is data (a name, an id, a path): shown as written, no theme case. */
   literal?: boolean;
 }
 
@@ -103,6 +103,13 @@ export interface SectionProps {
   tone?: 'default' | 'danger';
   /** No body padding (a list that runs edge to edge). */
   flush?: boolean;
+  /** `feature`: a feature page's section title, a step larger (22 px Oxanium) with a calmer head band, and a long
+   *  description a step quieter at reading width. Look only. */
+  headingStyle?: 'feature';
+  /** `header`: the note reads in the head band, running on after the description in one paragraph (a feature section whose
+   *  long explainer the reference shows up front). The terminal keeps it after the body, where an 80x24 first screen
+   *  still reaches the actions. Look only. */
+  notePlacement?: 'header';
   children?: ReactNode;
 }
 
@@ -110,6 +117,10 @@ export interface SubSectionProps {
   id?: string;
   title: string;
   description?: string;
+  /** `eyebrow`: the title as quiet mono capitals over a ticket (Referrals' Main code, Your own codes). Look only. */
+  headingStyle?: 'eyebrow';
+  /** `tag`: the description as a thin outlined tag of mono capitals (a count such as "0 of 3 active"). Look only. */
+  descriptionStyle?: 'tag';
   actions?: Pick<SectionActions, 'secondary' | 'menu'>;
   state?: SectionState;
   empty?: EmptySpec;

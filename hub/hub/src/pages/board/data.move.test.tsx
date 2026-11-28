@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-globals -- these tests play another browser tab whose store lands first (its sealed
    bytes put in place before this tab's write); the page reaches storage only through core */
-// Vitest, S-move: a cross-Board move committed under the cross-tab
+// Vitest: a cross-Board move committed under the cross-tab
 // lock (applyLocked) with clearUndoIds drops both Boards' undo steps, so no undo puts the moved tile back on one Board
 // while the other still holds it. Edits after the move stay undoable and never duplicate it. A capture that no longer
 // holds on the Boards as stored (the target deleted in another tab) moves nothing.

@@ -3,7 +3,7 @@
 // Read-only: the reservation list's own row, no extra read (GET /reservations returns the same fields as
 // GET /reservations/{id}).
 import { Button, DetailBody, DetailFooter, Facts, Ledger, NotifyHint, Stack, SubSection, followPageLink, formatDateTime, useGo, usePageLink, useStrings, type Fact } from '@kit';
-import { type Reservation, delivery, money } from '../logic';
+import { type Reservation, delivery, reservationMoney } from '../logic';
 import strings from '../strings.en.json';
 import { deliveryText, readyText } from './words';
 
@@ -25,10 +25,12 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
     // What happens after the term, as quoted (a 0-day hold too): the data is deleted.
     ...(q.holdDays !== null ? [{ label: t('term.after'), value: q.holdDays > 0 ? t('term.hold', { count: q.holdDays }) : t('term.hold.none'), wide: true }] : []),
   ];
-  // Money shows only when the API sent it (a caller without the billing right gets none of it).
+  // Money shows only when the API sent it (a caller without the billing right gets none of it). The lines add up, so one
+  // with cents gives them all cents.
+  const m = reservationMoney(q, r.paidCents);
   const quoted = [
-    ...(q.rentalCents === null ? [] : [{ id: 'rental', label: t('res.fact.rental'), amount: money(q.rentalCents) }]),
-    ...(q.setupFeeCents === null ? [] : [{ id: 'setup', label: t('res.fact.setupFee'), amount: money(q.setupFeeCents) }]),
+    ...(q.rentalCents === null ? [] : [{ id: 'rental', label: t('res.fact.rental'), amount: m.rental }]),
+    ...(q.setupFeeCents === null ? [] : [{ id: 'setup', label: t('res.fact.setupFee'), amount: m.setup }]),
   ];
   const hasMoney = quoted.length > 0 || r.paidCents !== null;
   const delivered: Fact[] = [
@@ -44,7 +46,7 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
         </SubSection>
         {hasMoney ? (
           <SubSection title={t('res.detail.paid')}>
-            <Ledger label={t('res.detail.paid')} rows={quoted} {...(r.paidCents === null ? {} : { total: { label: t('col.res.paid'), amount: money(r.paidCents) } })} />
+            <Ledger label={t('res.detail.paid')} rows={quoted} {...(r.paidCents === null ? {} : { total: { label: t('col.res.paid'), amount: m.paid } })} />
           </SubSection>
         ) : null}
         {delivered.length ? (

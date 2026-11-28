@@ -29,8 +29,8 @@
 //         that process held until it ended) plus the client's request deadline plus BOOT_LAND_MARGIN_MS. A younger
 //         record is kept, like a failed read, and blocks new mints (boot-producer.ts).
 //     A failed read keeps the record; nothing is ever sent again.
-// Not listed, so refused by row 6 (NOT_DURABLE): core/setup.ts redeemInvite and retrySetup (no caller sends through
-// them; the computers page sends both routes under `guarded`), and any direct api() change added later.
+// Not listed, so refused by row 6 (NOT_DURABLE): any direct api() change added later (the setup sends, redeem and
+// retry, are the computers page's, under `guarded`; core has no direct sender of them).
 import { attemptFor, heldAttempts, holdAttempt, type AttemptHold, type HeldAttempt, type HoldCode } from '../../core/attempts';
 import { agentSignInRoutes } from '../../core/agent-signin';
 import { tokenMintRoute } from '../../core/boot-token';

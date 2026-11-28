@@ -2,7 +2,8 @@
 // address was written for the computer the chat runs on (`localhost:3000`), so the Hub reads that computer's listeners once, when
 // the card opens (core computerRuntime: never polled), and says what port 3000 is there:
 //   web     it has a web address: Open (a new tab on the real port's address, the written path and query kept) and, where the
-//           host's Board can hold it, Put on Board.
+//           host's Board can hold it, Put on Board. Open is a button (openOutside), never a link: the address holds the
+//           computer's whole ids, which never go into the page.
 //   local   the program listens only inside the computer (127.0.0.1 or ::1), so nothing outside reaches it: the card says so, and
 //           Ask the agent to fix it puts a request in the chat's draft (never sent by itself) where the host has a draft.
 //   other   not a web port (a database, mail); system: one of Hoody's own; none: nothing listens there now.
@@ -10,8 +11,9 @@
 // card sends it when it opens (core refreshFresh, own: a request sent now, joining no read already out, and counted by the fetch's
 // own answer, never a clock), so a cached answer or another page's earlier read never stands in for it.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { computerRuntime, portListening, refreshFresh } from '@core';
-import { Button, LinkButton } from '../controls/Button';
+import { computerRuntime, maskAddress, portListening, refreshFresh } from '@core';
+import { Button } from '../controls/Button';
+import { openOutside } from '../states/openOutside';
 import { Spinner } from '../states/States';
 import { useStrings } from '../strings';
 import { useLinkHost, type LocalOpen } from './linkHost';
@@ -73,9 +75,9 @@ export function LocalPort({ open, name, label, close }: { open: LocalOpen; name:
       <div className={s.localCard}>
         <p className={s.localText}>{t('local.web', { n, name })}</p>
         <div className={s.localActions}>
-          <LinkButton size="sm" variant="primary" href={open.href} iconEnd="external" aria-label={t('mark.open', { label })}>
+          <Button size="sm" variant="primary" iconEnd="external" aria-label={t('mark.open', { label })} onPress={() => { openOutside(open.href, { shownAs: maskAddress(open.href) }); }}>
             {t('local.open')}
-          </LinkButton>
+          </Button>
           {board && (
             <Button size="sm" icon="board" onPress={() => { close(); host?.openHub(board); }}>
               {t('mark.board')}

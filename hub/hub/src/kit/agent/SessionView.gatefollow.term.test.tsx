@@ -1,7 +1,7 @@
 // SessionView.term and an approval taller than its area. The cards sit in their own area under the transcript, at most 60%
 // of the rows, scrolling past that. A card's controls below the area's last row must still be reachable: Tab stops on them
-// and brings them into view, as the web's page scroll does for the next focused control. Before, the area's scroll did not
-// follow the focus, so Tab skipped every control it clipped: Deny and Allow could not be reached from the keyboard. (The
+// and brings them into view, as the web's page scroll does for the next focused control. The area's scroll
+// follows the focus, so Tab never skips a control it clips: Deny and Allow are reached from the keyboard. (The
 // person is typing here, so the card does not take the focus on arrival; the web's arrival focus does not scroll either.)
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';

@@ -1,15 +1,15 @@
 // The Tools editor's names and groups are the agent's own. GET /tools sends no alias and no category, so the Hub keeps a
 // copy: toolNames.strings.en.json (each tool's English name) and toolGroups.ts (the agent's categories, in its order).
 // The local checks always run: every known tool has one name, no two tools share a name, the two files list the same
-// tools. The comparison with the agent's Go source (its alias table, its category table
-// and their order) needs HUB_AGENT_SRC, else the agent's source in the monorepo this Hub sits in
-// (monorepoPath); a tree that cannot see the agent skips only that part, with a loud reason. A name is the agent's alias
+// tools. The comparison with the agent's source (its alias table, its category table
+// and their order) needs HUB_AGENT_SRC, else the agent's source when this Hub sits in a checkout that also holds it;
+// a tree that cannot see the agent skips only that part, with a loud reason. A name is the agent's alias
 // in Hub sentence case (each word after the first lowercased unless it holds two or more capitals: OpenAPI, SDKs),
 // except the OVERRIDES below, where the alias names an internal part the Hub calls something else, or where two names
 // would differ only by a final "s".
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { monorepoPath } from '@core/test/monorepo';
+import { siblingPath } from '@core/test/monorepo';
 import { CATEGORY_ORDER, KNOWN_TOOLS, categoryOf } from './toolGroups';
 import names from './toolNames.strings.en.json';
 
@@ -53,11 +53,11 @@ describe('the Hub copy of the tool names and groups', () => {
   });
 });
 
-const AGENT = monorepoPath(process.env.HUB_AGENT_SRC, 'hoody-kit', 'hoody-agent');
-const DAEMON = AGENT === null ? null : `${AGENT}/internal/daemon`;
-const HAVE = DAEMON !== null && existsSync(`${DAEMON}/tool_aliases.go`) && existsSync(`${DAEMON}/tool_categories.go`);
+const AGENT = siblingPath(process.env.HUB_AGENT_SRC, 'agent');
+const at = (file: string): string | null => siblingPath(process.env.HUB_AGENT_SRC, 'agent', file);
+const HAVE = AGENT !== null && [at('tool-aliases'), at('tool-categories')].every((p) => p !== null && existsSync(p));
 if (!HAVE) console.error(`toolNames.agent.test.ts: agent comparison SKIPPED: no agent source at ${AGENT ?? 'any known place'} (set HUB_AGENT_SRC); the tool names and groups are not pinned to the agent in this run`);
-const go = (f: string) => readFileSync(`${DAEMON}/${f}`, 'utf8');
+const go = (file: string) => readFileSync(at(file) ?? '', 'utf8');
 
 /** The pairs of a Go `var name = map[string]string{"a": "b", ...}` literal, in source order. */
 function mapPairs(src: string, name: string): Array<[string, string]> {
@@ -72,17 +72,17 @@ const sentenceCase = (alias: string) => alias.split(' ').map((w, i) => (i === 0 
 
 describe.skipIf(!HAVE)('the Hub copy matches the agent source', () => {
   it('the categories and their order are toolCategoryOrder', () => {
-    const m = /var toolCategoryOrder = \[\]string\{([^}]*)\}/.exec(go('tool_categories.go'));
+    const m = /var toolCategoryOrder = \[\]string\{([^}]*)\}/.exec(go('tool-categories'));
     expect(m).not.toBeNull();
     expect([...m![1]!.matchAll(/"(\w+)"/g)].map((x) => x[1])).toEqual([...CATEGORY_ORDER]);
   });
   it('every tool sits in the category toolCategories gives it, and the Hub knows exactly those tools', () => {
-    const cats = mapPairs(go('tool_categories.go'), 'toolCategories');
+    const cats = mapPairs(go('tool-categories'), 'toolCategories');
     for (const [id, c] of cats) expect([id, categoryOf(id)]).toEqual([id, c]);
     expect([...KNOWN_TOOLS].sort()).toEqual(cats.map(([id]) => id).sort());
   });
   it('every name is the agent alias in sentence case, except the listed overrides', () => {
-    const aliases = new Map(mapPairs(go('tool_aliases.go'), 'toolAliases'));
+    const aliases = new Map(mapPairs(go('tool-aliases'), 'toolAliases'));
     for (const id of KNOWN_TOOLS) {
       const alias = aliases.get(id);
       expect([id, alias === undefined]).toEqual([id, false]);

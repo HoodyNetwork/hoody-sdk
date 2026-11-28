@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                                  + Add funds
+ Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Files                 │
+ Bots                  │  ▸ Plans    Bare metal    Wallet & usage
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
+ Vault                 │
+                       │    Buy a new server  ▸ Upgrade a server 1    n12 · Small                                     █
+On atlas ▾             │                                                 Keeps yearly billing · brief restart in place█
+ Programs              │                                                                                              █
+ Schedules             │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Scripts               │  │ Free                                      │  │ Small                         ✓ Your plan │█
+ Logs                  │  │ $0 / month                                │  │ $12.00 / month                            │▀
+ Tunnels               │  │ Your free server: ash-3                   │  │ n12 is on this plan, paid until Nov 22,   │
+ Notes                 │  │ Not an upgrade for n12                    │  │ 2026                                      │
+ AI                    │  │ Computers                               3 │  │ Current plan                              │
+ VMs                   │  │ Hardware                  Shared hardware │  │ Computers                               3 │
+                       │  │ Free AI                        Free 1×    │  │ CPU cores                               2 │
+Account                │  │                                █░░░░░░░░░ │  │ Memory                               4 GB │
+▌Plans & Billing       │  │ Locations                                 │  │ Disk                                60 GB │
+ Referrals             │  │ No choice of location                     │  │ Hardware                  Shared hardware │
+ Keys and tokens       │  │                                           │  │ Free AI                        Plus 4×    │
+ API                   │  │                                           │  │                                ██░░░░░░░░ │
+ Notifications      26 │  │                                           │  │ Locations                                 │
+ Account               │  │                                           │  │ DE Frankfurt, Germany                     │
+                       │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
+ + Rent servers        │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+ Guide                 │
+ Support               │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+                       │  │ Medium                ✓ 1 of your servers │  │ Large                                     │
+                       │  │ $29.00 / month                            │  │ $59.00 / month                            │
+                       │  │ Upgrades n12 in place                     │  │ Upgrades n12 in place                     │
+                       │  │ [Upgrade to Medium]                       │  │ [Upgrade to Large]                        │
+                       │  │ Computers                               8 │  │ Computers                              16 │
+                       │  │ CPU cores                               4 │  │ CPU cores                               8 │
+                       │  │ Memory                               8 GB │  │ Memory                              16 GB │
+                       │  │ Disk                               160 GB │  │ Disk                               320 GB │
+                       │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

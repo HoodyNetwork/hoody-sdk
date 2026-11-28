@@ -1,4 +1,4 @@
-// AI › Models, "Sign in with ChatGPT" (6 ai shots never settled). The connect flow re-renders while it waits, and
+// AI › Models, "Sign in with ChatGPT": the connect flow re-renders while it waits, and
 // its table's rows array is new on each render; the table took each new array for a new row set, cleared its measured
 // widths and made every cell measure again: a 0 ms timer re-armed for ever (TableClip `check`), so the page never
 // settled. The row set is now its row ids (DataTable.term.tsx), so the page settles while the sign-in waits.

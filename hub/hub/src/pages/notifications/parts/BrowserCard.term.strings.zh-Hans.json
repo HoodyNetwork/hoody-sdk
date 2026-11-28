@@ -1,0 +1,4 @@
+{
+  "term.alerts.reason": "提醒是浏览器功能，只有在浏览器标签页中打开 Hub 时才会显示，终端无法显示。",
+  "term.alerts.what": "提醒设置"
+}

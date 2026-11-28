@@ -31,7 +31,7 @@ describe('the Ask drawer after a failed read of the file', () => {
     blockedSeen.length = 0;
     let readFails = false;
     onFetch((c) => (c.url.includes('/api/v1/exec/scripts/read') && !c.url.includes('/history/')
-      ? (readFails ? { status: 500, body: { error: { code: 'INTERNAL', message: 'read failed' } } } : { status: 200, body: { data: { revision: 'r1', content: '' } } })
+      ? (readFails ? { status: 500, body: { error: { code: 'INTERNAL', message: 'read failed' } } } : { status: 200, body: { revision: 'r1', content: '' } })
       : { status: 200, body: { data: {} } }));
     const ed: { now: EditorState | null } = { now: null };
     function Harness() {

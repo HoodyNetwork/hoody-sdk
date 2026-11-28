@@ -1,0 +1,5 @@
+{
+  "term.lock.none": "Terminaldeki Hub'da erişim kodu kilidi yok.",
+  "term.lock.reason": "Erişim kodu Hub'ı, kodu web Hub üzerinden ayarladığınız tarayıcıda kilitler.",
+  "term.lock.what": "erişim kodu kilidi"
+}

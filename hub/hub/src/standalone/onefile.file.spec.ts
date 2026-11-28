@@ -7,7 +7,7 @@
 // judge that build, not the change under test).
 import { existsSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { expect, test, type BrowserContext, type Route } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type FrameLocator, type Page, type Route } from '@playwright/test';
 import strings from './strings.en.json';
 
 const FILE = process.env.HUB_SINGLE_FILE ?? '';
@@ -24,7 +24,7 @@ const CONFIG = '/api/v1/hub/config';
 const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
 /** Catches every request that leaves the file; `sent` keeps method + URL of each. */
-async function fence(ctx: BrowserContext, o: { config: 'ok' | 'down' }) {
+async function fence(ctx: BrowserContext, o: { config: 'ok' | 'down' | 'old' }) {
   const sent: string[] = [];
   let api: string | null = null;
   await ctx.route('**/*', async (r) => {
@@ -34,7 +34,7 @@ async function fence(ctx: BrowserContext, o: { config: 'ok' | 'down' }) {
     const at = new URL(u);
     if (at.pathname === CONFIG && api === null) api = at.origin;
     if (at.origin !== api) return r.abort();
-    if (at.pathname === CONFIG) return o.config === 'ok' ? json(r, { data: { realm_api_domain: null, proxy_domain: null, hub_file_min: 1 } }) : r.fulfill({ status: 503, body: '' });
+    if (at.pathname === CONFIG) return o.config === 'down' ? r.fulfill({ status: 503, body: '' }) : json(r, { data: { realm_api_domain: null, proxy_domain: null, hub_file_min: o.config === 'old' ? 2_000_000_000 : 1 } });
     if (at.pathname === '/api/v1/auth/tokens/me') {
       return json(r, { data: { token: { id: 't1', alias: 'fixture key', realm_ids: [], allow_no_realm: true, expires_at: null, permissions: { computers: { read: true }, projects: { read: true }, wallet: { read: true, write: true } } } } });
     }
@@ -51,15 +51,93 @@ test('the sign-in card renders, with no page error', async ({ context, page }) =
   await page.goto(URL_OF);
   await expect(page.getByRole('button', { name: /^sign in$/i })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: strings['key.way'] }).or(page.getByText(/Other ways to sign in/))).toBeVisible();
+  // The look of Hoody's own sign-in page: the two tabs heading the card, the bar along the window's bottom edge with
+  // its six links (each an https address, opened in a new tab), and the light / dark switch, which changes the theme.
+  const card = page.locator('[data-signin-card]');
+  await expect(card.locator('[data-tab="sign-in"]')).toHaveAttribute('aria-current', 'true');
+  await expect(card.locator('button[data-tab="sign-up"]')).toBeVisible();
+  const bar = page.getByRole('navigation', { name: strings['bar.label'] }).getByRole('link');
+  await expect(bar).toHaveCount(6);
+  for (const a of await bar.all()) {
+    expect(await a.getAttribute('href')).toMatch(/^https:\/\//);
+    expect(await a.getAttribute('target')).toBe('_blank');
+  }
+  const before = await page.evaluate(() => document.documentElement.getAttribute('data-hx-theme'));
+  await page.getByRole('button', { name: strings['theme.dark'] }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-hx-theme'))).not.toBe(before);
   expect(errors).toEqual([]);
 });
 
+/** Every control a person can reach on the whole page (not only in the card): button names, link addresses, fields. */
+const controls = (page: Page | FrameLocator) => page.locator('body').evaluate((body) => {
+  const reachable = (el: Element) => !el.closest('[hidden], [inert]');
+  return {
+    buttons: [...body.querySelectorAll('button, [role="button"]')].filter(reachable).map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim()),
+    links: [...body.querySelectorAll('a[href], [role="link"]')].filter(reachable).map((a) => a.getAttribute('href') ?? ''),
+    fields: [...body.querySelectorAll('input, textarea, select')].filter(reachable).length,
+  };
+});
+/** The Hoody bar: six product links, then the company's. Each an https address on a Hoody site. */
+const expectBar = (links: string[]) => {
+  expect(links).toHaveLength(7);
+  for (const href of links) expect(href).toMatch(/^https:\/\/([a-z]+\.)?hoody\.[a-z]+\//);
+  expect(links[6]).toBe('https://hoody.com/');
+};
+/** What left the file: only reads of hub/config on one origin. */
+const onlyConfig = (sent: string[]) => {
+  expect(sent.length).toBeGreaterThan(0);
+  for (const line of sent) expect(line).toMatch(/^GET https?:\/\/[^/]+\/api\/v1\/hub\/config$/);
+  expect(new Set(sent).size).toBe(1);
+};
+
+test('button heights: 44 px on touch for Sign in and the provider button, the kit\'s 32 px with a mouse', async ({ browser }) => {
+  // The kit's own touch floor does this (a button with words is at least --touch-min high on a coarse pointer); the
+  // card adds no rule. Pinned here because the sign-in page a Hoody serves draws these buttons at 44 px too.
+  const heights = async (touch: boolean) => {
+    const ctx = await browser.newContext(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {});
+    await fence(ctx, { config: 'ok' });
+    await ctx.route('**/api/v1/auth/config', (r) => json(r, { data: { signupEnabled: true, inviteRequired: false, githubEnabled: true, googleEnabled: false } }));
+    const page = await ctx.newPage();
+    await page.goto(URL_OF);
+    const card = page.locator('[data-signin-card]');
+    const signIn = card.getByRole('button', { name: /^sign in$/i });
+    const github = card.getByRole('button', { name: /GitHub/ });
+    await expect(github).toBeVisible({ timeout: 20_000 });
+    const drawn = (await Promise.all([signIn, github].map((b) => b.evaluate((el) => getComputedStyle(el).blockSize)))).join(' ');
+    await ctx.close();
+    return drawn;
+  };
+  expect(await heights(true)).toBe('44px 44px');
+  expect(await heights(false)).toBe('32px 32px');
+});
+
+test('this file is out of date: the download only, no way to sign in, nothing sent but the config read', async ({ context, page }) => {
+  const sent = await fence(context, { config: 'old' });
+  await page.goto(URL_OF);
+  await expect(page.getByRole('heading', { level: 1, name: strings['old.title'] })).toBeVisible({ timeout: 20_000 });
+  const c = await controls(page);
+  expect(c.buttons).toEqual([strings['theme.dark']]);
+  expect(c.fields).toBe(0);
+  expect(c.links).toHaveLength(8);
+  expect(c.links[0]).toMatch(/\/auth\/hoody-hub\.html$/);
+  expectBar(c.links.slice(1));
+  onlyConfig(sent);
+});
+
 test('hub/config refused: only Try again, no way to sign in', async ({ context, page }) => {
-  await fence(context, { config: 'down' });
+  const sent = await fence(context, { config: 'down' });
   await page.goto(URL_OF);
   await expect(page.getByRole('button', { name: strings['unreach.retry'] })).toBeVisible({ timeout: 20_000 });
-  expect(await page.getByRole('button').allInnerTexts()).toEqual([expect.stringMatching(new RegExp(`^${strings['unreach.retry']}$`, 'i'))]);
-  await expect(page.getByRole('link')).toHaveCount(0);
+  // In the card: around it stand the light / dark switch and the Hoody bar's fixed links, on every screen.
+  const card = page.locator('[data-signin-card]');
+  expect(await card.getByRole('button').allInnerTexts()).toEqual([expect.stringMatching(new RegExp(`^${strings['unreach.retry']}$`, 'i'))]);
+  await expect(card.getByRole('link')).toHaveCount(0);
+  // The whole page: the light / dark switch, Try again and the bar; and only the config read left the file.
+  const c = await controls(page);
+  expect(c.buttons).toEqual([strings['theme.dark'], strings['unreach.retry']]);
+  expect(c.fields).toBe(0);
+  expectBar(c.links);
+  onlyConfig(sent);
   await expect(page.locator('input, textarea')).toHaveCount(0);
 });
 
@@ -84,8 +162,46 @@ test('payments: Add funds hands off to the online Hub and sends no payment reque
   expect(sent.filter((s) => !s.startsWith('GET ') && /wallet|payment|checkout|top-?up|subscription/i.test(s))).toEqual([]);
 });
 
-test('inside a frame: no way to sign in, only Open in a new tab', async ({ context, page }, info) => {
+test('CSP: the Hub from the file runs with no violation, and its second policy is enforced', async ({ context, page }) => {
   await fence(context, { config: 'ok' });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __csp: string[] };
+    w.__csp = [];
+    document.addEventListener('securitypolicyviolation', (e) => { w.__csp.push(`${e.effectiveDirective} ${e.blockedURI}`); });
+  });
+  const violations = () => page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+  await page.goto(URL_OF);
+  await page.getByText(/Other ways to sign in/).click({ timeout: 20_000 });
+  await page.getByText(strings['key.way']).click();
+  await page.getByLabel(strings['key.label']).fill(KEY);
+  await page.getByRole('button', { name: strings['key.check'] }).click();
+  await page.getByRole('button', { name: /Choose/ }).click();
+  await page.getByRole('option', { name: strings['key.dest.all'] }).click();
+  await page.getByRole('button', { name: strings['key.continue'] }).click();
+  await page.getByRole('button', { name: strings['key.open'] }).click();
+  await expect(page.getByRole('link', { name: 'Plans & Billing' })).toBeVisible({ timeout: 20_000 });
+  // The second policy is in <head>, once: connect-src and frame-src only, named hosts, never a bare scheme.
+  const metas = await page.evaluate(() => [...document.head.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')].map((m) => (m as HTMLMetaElement).content));
+  expect(metas).toHaveLength(2);
+  expect(metas[1]).toMatch(/^connect-src https:\/\/[a-z0-9.-]+[ ;]/);
+  expect(metas[1]).toMatch(/; ?frame-src /);
+  expect(metas[1]).not.toMatch(/(?:^|\s)(?:https|wss|http|data|blob):(?:\s|;|$)|\*(?!\.)|default-src|script-src/);
+  // A walk through pages the file can open: nothing it does is refused by either policy.
+  for (const hash of ['#/computers', '#/board', '#/ai', '#/billing', '#/keys', '#/']) {
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await page.waitForTimeout(1_500);
+  }
+  expect(await violations()).toEqual([]);
+  // No native <select> (WebKit reports one as a style-src-attr violation: patches/react-aria@3.53.1.patch); the key's
+  // destination picker above was a kit Select.
+  expect(await page.locator('select').count()).toBe(0);
+  // Enforced, not only present: the file's own policy allows any https destination, only the second one refuses this.
+  await page.evaluate(() => fetch('https://outside.example.org/x').catch(() => undefined));
+  await expect.poll(async () => (await violations()).some((v) => v.startsWith('connect-src https://outside.example.org'))).toBe(true);
+});
+
+test('inside a frame: no way to sign in, only Open in a new tab', async ({ context, page }, info) => {
+  const sent = await fence(context, { config: 'ok' });
   const outer = info.outputPath('outer.html');
   writeFileSync(outer, `<!doctype html><title>outer</title><iframe src="${URL_OF}" style="width:1200px;height:800px"></iframe>`);
   await page.goto(pathToFileURL(outer).href);
@@ -94,4 +210,79 @@ test('inside a frame: no way to sign in, only Open in a new tab', async ({ conte
   await expect(f.locator('input, textarea')).toHaveCount(0);
   await expect(f.getByRole('button', { name: /^sign in$/i })).toHaveCount(0);
   await expect(f.getByText(strings['key.way'])).toHaveCount(0);
+  // The whole framed page: the switch and the bar ("Open in a new tab" is drawn for an http(s) page only, and this
+  // one is a file). A framed page sends nothing at all.
+  const c = await controls(f);
+  expect(c.buttons).toEqual([strings['theme.dark']]);
+  expect(c.fields).toBe(0);
+  expectBar(c.links);
+  expect(sent).toEqual([]);
 });
+
+/** A context at one width and colour scheme, fenced as `config`; the page's theme is checked, and switched if needed. */
+async function themed(browser: Browser, o: { width: number; theme: 'light' | 'dark'; maintenance?: boolean; motion?: boolean }) {
+  const phone = o.width < 600;
+  const ctx = await browser.newContext({ viewport: { width: o.width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, colorScheme: o.theme, deviceScaleFactor: 2, reducedMotion: o.motion ? 'no-preference' : 'reduce' });
+  await fence(ctx, { config: 'ok' });
+  // Registered after the fence, so it answers first: Hoody's public status says it is under maintenance.
+  if (o.maintenance) await ctx.route('**/api/v1/status', (r) => json(r, { data: { maintenance: true, reason: null } }));
+  const page = await ctx.newPage();
+  await page.goto(URL_OF);
+  return { ctx, page };
+}
+const themeOf = (page: Page) => page.evaluate(() => document.documentElement.getAttribute('data-hx-theme') ?? 'light');
+async function toTheme(page: Page, theme: 'light' | 'dark') {
+  if ((await themeOf(page)) !== theme) await page.getByRole('button', { name: strings['theme.dark'] }).click();
+  await expect.poll(() => themeOf(page)).toBe(theme);
+}
+
+// Sign in and Sign up: the brand above the card is the stock Hoody 32 lockup (BrandMark lg without "Hub"), 112 x
+// 32 px, in the page's ink (dark on the light ground, light on the dark one), never a highlight colour.
+for (const width of [1350, 390])
+  for (const theme of ['light', 'dark'] as const)
+    test(`the Hoody 32 lockup above the sign-in card: 112 x 32 px in ink, ${width} px, ${theme}`, async ({ browser }, info) => {
+      const { ctx, page } = await themed(browser, { width, theme });
+      await expect(page.getByRole('button', { name: /^sign in$/i })).toBeVisible({ timeout: 20_000 });
+      await toTheme(page, theme);
+      const art = page.locator('[data-brand-mark="lg"][data-brand-art="hoody-32"] svg');
+      await expect(art).toHaveCount(1);
+      await expect(art).toHaveAttribute('viewBox', '0 0 112 32');
+      const box = (await art.boundingBox())!;
+      expect([Math.round(box.width), Math.round(box.height)]).toEqual([112, 32]);
+      const [fill, ground] = await art.evaluate((el) => [getComputedStyle(el).fill, getComputedStyle(document.body).backgroundColor]);
+      expect(fill).toBe(theme === 'light' ? 'rgb(39, 39, 39)' : 'rgb(237, 237, 237)');
+      expect(fill).not.toBe(ground);
+      await page.screenshot({ path: info.outputPath(`onefile-signin-${width}-${theme}.png`) });
+      await ctx.close();
+    });
+
+// The one-file Hub's maintenance card (Hoody's status says ON): the card says so, no way to sign in shows, the brand
+// keeps the page's ink, and the grid mark lit under a mouse is --hx-mark-lit (ink on the light page, the highlight on
+// the dark one: never a yellow or white mark on the near-white page). Motion is allowed here: reduced motion lights none.
+for (const theme of ['light', 'dark'] as const)
+  test(`maintenance: the card says Hoody is under maintenance, no sign-in way; the logo stays ink, a lit grid mark is --hx-mark-lit (${theme})`, async ({ browser }, info) => {
+    const { ctx, page } = await themed(browser, { width: 1350, theme, maintenance: true, motion: true });
+    await expect(page.getByRole('heading', { level: 1, name: strings['maintenance.title'] })).toBeVisible({ timeout: 20_000 });
+    await toTheme(page, theme);
+    await expect(page.getByRole('button', { name: /^sign in$/i })).toHaveCount(0);
+    const art = page.locator('[data-brand-art="hoody-32"] svg');
+    await expect(art).toHaveCount(1);
+    expect(await art.evaluate((el) => getComputedStyle(el).fill)).toBe(theme === 'light' ? 'rgb(39, 39, 39)' : 'rgb(237, 237, 237)');
+    // A grid cell at the page's top start corner, clear of the card: the mouse lights its mark.
+    await page.mouse.move(30, 110);
+    await page.mouse.move(40, 120, { steps: 4 });
+    const lit = page.locator('svg:has(#hgrid-lines) > g').first();
+    await expect(lit).toBeVisible();
+    const [litFill, token] = await lit.evaluate((el) => {
+      const probe = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      probe.style.fill = 'var(--hx-mark-lit)';
+      el.closest('svg')!.appendChild(probe);
+      const want = getComputedStyle(probe).fill;
+      probe.remove();
+      return [getComputedStyle(el).fill, want];
+    });
+    expect(litFill).toBe(token);
+    if (theme === 'light') expect(litFill).toBe('rgb(39, 39, 39)');
+    await page.screenshot({ path: info.outputPath(`onefile-maintenance-1350-${theme}.png`) });
+    await ctx.close();
+  });

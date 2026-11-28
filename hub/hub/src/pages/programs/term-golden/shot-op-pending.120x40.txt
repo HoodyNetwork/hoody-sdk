@@ -13,9 +13,9 @@ On atlas ▾             │                                                    
  Scripts               │  │ Kind      Your program                                                                   │█
  Logs                  │  │ State     Running                                                                        │█
  Tunnels               │  │ Up        3 days                                                                         │█
- Notes                 │  │ Restarts  Starts again whenever it stops                                                 │█
+ Notes                 │  │ Restarts  Starts again whenever it ends                                                  │█
  AI                    │  │ Startup   [■ on ] Start with the computer                                                │█
- VMs                   │  │                   Waiting until the last action on this program is settled.              │█
+ VMs                   │  │                   Waiting until the last action on this program is confirmed.            │█
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
 Account                │                                                                                              █
  Plans & Billing       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
@@ -28,7 +28,7 @@ Account                │                                                      
  + Rent servers        │  │ Sandbox                                                                   [Edit sandbox] │█
  Guide                 │  │ Limits what this program can reach: files, network and resources.                        │▀
  Support               │  │ A start, stop or restart of this program is still waiting. Sandbox changes wait until it │
-                       │  │ is settled.                                                                              │
+                       │  │ is confirmed.                                                                            │
                        │  │                                                                                          │
                        │  │ Saved policy            • Files are read-only except /hoody/storage/apps/web/data        │
                        │  │                         • Ports named: 8000 (listening is not limited in this network    │

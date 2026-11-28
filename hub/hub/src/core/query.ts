@@ -8,7 +8,7 @@
 //     unsent (stale), and api() drops an answer that arrives after it died.
 //   - Reads are not retried; refetch on window focus is off.
 //   - defineMutation(route, {input, reads}) declares a change. Mutations never retry. A run captures its
-//     context when it starts. Its outcome is done | pending | failed | not_sent | stale (api.ts, C9). A
+//     context when it starts. Its outcome is done | pending | failed | not_sent | stale (api.ts). A
 //     pending change may have gone through: run() refuses to send again (READ_BACK_FIRST) until a fresh
 //     read-back PROVES it (`proves` gives a verdict on the fresh answers) or the person dismisses it (dismiss():
 //     "may have gone through", key kept). A plain fresh read never frees it: without `proves` it stays held
@@ -36,12 +36,12 @@
 //   - A generation bump also clears TanStack's mutation cache (a change's variables can hold secrets).
 //   - A route with idem gets a fresh key per run (newKey); `idem` on the result names it.
 import {
-  QueryClient, QueryClientProvider, hashKey, useMutation, useQuery, type QueryKey, type UseQueryOptions, type UseQueryResult,
+  QueryClient, QueryClientProvider, hashKey, useMutation, useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult,
 } from '@tanstack/react-query';
 import { createElement, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api, outcomeOf, realmScopedRoute, type HubError, type Outcome } from './api';
 import { alive, capture, onBump, snapshot, subscribe, type CoreSnapshot, type Ctx, type Target } from './ctx';
-import { changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, declareDefinition, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, refusingHold, release, senderOfLock, subscribeChanges, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow, type Refusal } from './changes';
+import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, declareDefinition, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, heldRowBy, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, refusingHold, release, senderOfLock, subscribeChanges, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow, type Refusal } from './changes';
 import { agentRealm, newKey } from './kit';
 import type { CallInput, Route } from './routes';
 
@@ -106,8 +106,9 @@ export interface QueryDef<P, S> {
   refreshState(target?: Target | null): Promise<RefreshState>;
   /** One read sent now, for a recovery or a send-time check: {data} only for a network answer that landed
    *  after this call began; null when it failed, was cancelled or only the cache answered. A call while one
-   *  is out for the same key joins it (unless a change went pending since it was sent). */
-  readFresh(p: P): Promise<{ data: S } | null>;
+   *  is out for the same key joins it (unless a change went pending since it was sent); with `own` it joins none
+   *  and sends its own request (flight `own`: a send-time check whose answer must postdate the press). */
+  readFresh(p: P, o?: { own?: boolean }): Promise<{ data: S } | null>;
 }
 
 interface QueryOpts<R, P, S> {
@@ -166,7 +167,7 @@ export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: Que
       return (o.select ? o.select(data as R) : data) as S;
     },
     invalidate() {
-      return queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === PREFIX && q.queryKey[4] === r.id });
+      return invalidateAfterChange((q) => q.queryKey[0] === PREFIX && q.queryKey[4] === r.id);
     },
     refresh() {
       return refreshWhere((k) => k[0] === PREFIX && k[4] === r.id && own(k));
@@ -174,10 +175,10 @@ export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: Que
     refreshState(target) {
       return fresh.fresh(target).then((f) => f.state);
     },
-    async readFresh(p) {
+    async readFresh(p, ro) {
       const opts = { ...options(p), staleTime: 0 };
       const hash = hashKey(opts.queryKey);
-      const got = await flight(opts.queryKey, hash, () => queryClient.fetchQuery(opts));
+      const got = await flight(opts.queryKey, hash, () => queryClient.fetchQuery(opts), ro?.own === true);
       if (!got) return null;
       try { return { data: (o.select ? o.select(got.v as R) : got.v) as S }; } catch { return null; }
     },
@@ -285,6 +286,21 @@ export function answersFor(f: FreshRead, target: Target | null, realm: string | 
 const coreReads = new WeakSet<object>();
 /** True for a read defineQuery built (its refreshState() is core's flight). */
 export const isCoreRead = (x: unknown): boolean => !!x && typeof x === 'object' && coreReads.has(x);
+/** Invalidates a change's reads once each: a core read's invalidate() drops every instance of its route, so two reads
+ *  of one route (two boxes of a list) are invalidated by the first and the second would only cancel and send again. */
+function invalidateReads(reads: ReadonlyArray<Pick<QueryDef<never, unknown>, 'invalidate'>>): Promise<unknown> {
+  const routes = new Set<string>();
+  return Promise.all(
+    reads.map((q) => {
+      if (isCoreRead(q)) {
+        const id = (q as unknown as { route: Route }).route.id;
+        if (routes.has(id)) return undefined;
+        routes.add(id);
+      }
+      return q.invalidate();
+    }),
+  );
+}
 
 /** The computer a change acts on: its own target, or the current one (agent/kit routes). */
 function idsOf(t: Target | null | undefined): string { return t ? t.project.id + '/' + t.container.id : '-'; }
@@ -366,6 +382,41 @@ const flights = new Map<string, Flight>();
 export function dropUnheld(queryKey: QueryKey): void {
   const q = queryClient.getQueryCache().find({ queryKey, exact: true });
   if (q && q.getObserversCount() === 0) queryClient.removeQueries({ queryKey, exact: true });
+}
+/** Marks the matching queries stale and re-reads the active ones with requests sent from here. A load already out may
+ *  have been sent before the change that calls this (invalidateQueries' refetch joins a first load rather than
+ *  cancelling it, which would hand that older answer to the view): cancelled first, as flight() does. A read-back's
+ *  open flight is left alone: it judges its own answer (pending mark, generation, fetched data), and cancelling it
+ *  hands its caller null, so a lost step another change's done answer followed could never be proved. */
+export async function invalidateAfterChange(predicate: (q: Query) => boolean): Promise<void> {
+  // Only what the invalidation refetches (an active query) is cancelled: an imperative fetch() with no observer would
+  // be left rejected with nothing sent in its place, and a read-back flight owns its own request.
+  await queryClient.cancelQueries({ predicate: (q) => predicate(q) && q.isActive() && !flights.has(q.queryHash) });
+  // A matching load still out with no view (an imperative fetch(), left running above) was sent before the change: its
+  // answer lands as fresh data. Invalidated again once it lands: a view that mounted meanwhile (it joined that load)
+  // reads again at once, and without one the answer is only marked stale, so a view mounting later reads again instead
+  // of taking the pre-change answer for its staleTime; the caller of that fetch still gets its answer.
+  const cache = queryClient.getQueryCache();
+  for (const q of cache.findAll({ predicate: (x) => predicate(x) && !x.isActive() && x.state.fetchStatus === 'fetching' && !flights.has(x.queryHash) })) {
+    const off = cache.subscribe((e) => {
+      if (e.query !== q || q.state.fetchStatus === 'fetching') return;
+      off();
+      queueMicrotask(() => { void queryClient.invalidateQueries({ queryKey: q.queryKey, exact: true }); });
+    });
+  }
+  // A query a read-back flight holds is left out of the invalidation below: its refetch would cancel the flight's own
+  // request (TanStack cancels a load in flight for a query that holds data) and the read-back would prove nothing. The
+  // flight's request can predate the change, and a view may show it (or join it, on a first load), and without a view
+  // its answer would land as fresh: so once the flight settles the query is invalidated, which reads again for a view
+  // and marks the answer stale without one. The flights are taken now: one may settle (and leave the map) while the
+  // invalidation below waits on its requests.
+  const held = cache.findAll({ predicate: (x) => predicate(x) && flights.has(x.queryHash) }).map((q) => ({ hash: q.queryHash, key: q.queryKey, p: flights.get(q.queryHash)!.p }));
+  const kept = new Set(held.map((h) => h.hash));
+  await Promise.all([
+    queryClient.invalidateQueries({ predicate: (q) => predicate(q) && !kept.has(q.queryHash) }),
+    // A flight never rejects (it answers null), and the read after it is awaited like every other refetch here.
+    ...held.map((h) => h.p.then(() => queryClient.invalidateQueries({ queryKey: h.key, exact: true }))),
+  ]);
 }
 // `own`: never join an open flight; this call's request is sent after it began (a save's pre-write read, whose answer
 // must postdate the press). It cancels the open one (whose caller then gets null or this newer answer, never its own
@@ -454,7 +505,7 @@ export interface MutationResult<R> {
 
 export interface MutationDef<V, R> {
   readonly route: Route;
-  /** Runs the change once under the context captured now, with the C9 lock of these variables (BUSY,
+  /** Runs the change once under the context captured now, with the unknown-outcome lock of these variables (BUSY,
    *  READ_BACK_FIRST, key reuse). Never rejects: the outcome says what happened. */
   run(vars: V): Promise<MutationResult<R>>;
   /** Re-reads the declared reads under the current context (an agent/kit read only for the computer of
@@ -496,11 +547,12 @@ export interface MutationDef<V, R> {
   heldByOther(vars: V): Promise<HeldByOther | undefined>;
   /** Every held send of this definition's lock base, whoever sent it (another page's sender, a hold recording no
    *  sender, this one's), in a realm the current reads read (an across-realms lock: every realm), oldest first,
-   *  each with the account it was read under; [] when no account can be read. Read only: it frees nothing, and
+   *  each with the account it was read under and whose it is for THIS sender (`by`: 'self', 'other' another page's,
+   *  'nobody' a hold recording no sender); [] when no account can be read. Read only: it frees nothing, and
    *  freeing stays sender-scoped (the hook's settleHeld/dismissHeld). For a page that must show what holds a lock
    *  before it offers a change of it. */
   heldAny(): readonly HeldRow[];
-  /** C9 probe for pages (never core's lock scopes by hand): with variables, true while that exact change
+  /** unknown-outcome probe for pages (never core's lock scopes by hand): with variables, true while that exact change
    *  may have gone through and is not released (its own scope: realm, computer, shared lock); without, true
    *  while any change of this definition is pending in a realm the current reads read. Re-render with
    *  useChangesVersion(). */
@@ -707,18 +759,18 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
   const digestOf = (vars: V): Promise<string> => varsDigest(identityOf(vars));
   async function once(p: Press, keep?: string): Promise<MutationResult<R>> {
     if (!p.input) return { outcome: 'not_sent', error: { kind: 'not_sent', notSent: true, code: p.refusal ?? 'INPUT_INVALID' } };
-    // The replayed key wins (C9); a key only where the route takes one (api refuses it elsewhere).
+    // The replayed key wins; a key only where the route takes one (api refuses it elsewhere).
     const idem = r.idem ? keep || p.input.idem || newKey() : undefined;
     try {
       const data = (await api(r, { ...p.input, idem, ctx: p.ctx })) as R;
-      await Promise.all(reads.map((q) => q.invalidate()));
+      await invalidateReads(reads);
       return { outcome: 'done', data, idem };
     } catch (err) {
       return { outcome: outcomeOf(err, true), error: err as HubError, idem };
     }
   }
   // The lock of each change (scope, identity digest) lives in changes.ts, shared by run() and every use() of
-  // this definition, and survives the hook that sent it (C9 across unmount, remount and a realm switch). The
+  // this definition, and survives the hook that sent it (the unknown-outcome rule across unmount, remount and a realm switch). The
   // lock records the computer the change went to, so a read-back re-reads that computer's reads.
   /** Re-reads the declared reads for one computer now (an agent/kit read only its instances; with a realm, only the
    *  instances that can show a change of it); resolves the
@@ -873,7 +925,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
     function heldAnyOf(): readonly HeldRow[] {
       let account: string;
       try { account = changeOwner(); } catch { return []; }
-      return heldOfBase(base).filter((h) => h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account }));
+      return heldOfBase(base).filter((h) => h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: heldRowBy(h, sender) }));
     }
     interface Sent { readonly p: Press; readonly d: string }
     // What TanStack holds for a send: a number, never the press (its variables and input may hold a secret,
@@ -916,7 +968,9 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
         const last = lastRef.current;
         return isPending(cur(), undefined, compat) || (!!last && readsRealm(r, last.realm, o.explicitRealm) && isPending(last.scope, last.digest)) || explicitPending();
       }, () => false);
-      const busy = useSyncExternalStore(subscribeScope, () => isBusy(cur(), undefined, compat) || (!!lastRef.current && isBusy(lastRef.current.scope, lastRef.current.digest)), () => false);
+      // Being sent, the same way: an explicitRealm change in flight on the current computer, in any realm, runs here too.
+      const explicitBusy = (): boolean => !!o.explicitRealm && busyOf(base).some((c) => idsOf(c.target as Target | null) === idsOf(snapshot().target));
+      const busy = useSyncExternalStore(subscribeScope, () => isBusy(cur(), undefined, compat) || (!!lastRef.current && isBusy(lastRef.current.scope, lastRef.current.digest)) || explicitBusy(), () => false);
       const runHook = useCallback(async (vars: V): Promise<MutationResult<R>> => {
         const p = press(vars);
         if (!p.input) return refused(p.refusal ?? 'INPUT_INVALID');
@@ -1013,7 +1067,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
       const held = (): readonly HeldRow[] => {
         let account: string;
         try { account = changeOwner(); } catch { return []; }
-        return heldOfBase(base).filter((h) => h.by === sender && h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account }));
+        return heldOfBase(base).filter((h) => h.by === sender && h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: 'self' as const }));
       };
       // By token: found now, under the row's account, only this definition's send (or, for the warned Dismiss, a hold
       // recording no sender), then judged and stored in one store-lock turn under the account and context of the call.
@@ -1080,7 +1134,7 @@ export function needsLockKey(r: Route, lockKey: unknown): void {
   if ((r.secret || r.secretKeys.length) && typeof lockKey !== 'function') throw new Error('a change of a secret route needs a lockKey: ' + r.id);
 }
 
-/** What a C9 lock keeps to recognise the same change again: a SHA-256 of its identity (the lockKey value, else the
+/** What an unknown-outcome lock keeps to recognise the same change again: a SHA-256 of its identity (the lockKey value, else the
  *  variables, which then must hold no secret: needsLockKey), never the plain value. The digest of the full
  *  variables a key went with (`bytes`) is never stored (changes.ts keyBytes). Without Web Crypto (an insecure
  *  context, or a digest that throws) it falls back to a 128-bit non-cryptographic hash (fallbackDigest), never

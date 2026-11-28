@@ -1,9 +1,10 @@
-// HeldBand: a change that may have gone through, as one warn Band with Check again (reads only) and a warned Stop
-// tracking of exactly the hold it shows. It is the kit's pending look and words: OutcomeBanner's pending state draws
+// HeldBand: a change that may have gone through, as one warn Band with Check again (reads only; none with
+// `dismissOnly`, where no read can tell) and a warned Stop tracking of exactly the hold it shows. It is the kit's pending look and words: OutcomeBanner's pending state draws
 // the same two controls and asks the same question. Use it for a held write a page tracks; use OutcomeBanner or the
 // Outcome line for the result of an action the person just took. `readOnly`: another sender's hold, which only that sender can settle: no Stop
 // tracking, and the band says where it is settled. The question keeps the Stop tracking the band had when it was
-// opened (never a later send that took its place). Words default to the kit's; a page may name its own question.
+// opened (never a later send that took its place), and with `attempt` named it closes when another hold takes the
+// band's place. Words default to the kit's; a page may name its own question.
 import { useState } from 'react';
 import { Button } from '../controls/Button';
 import { ConfirmDialog } from '../overlays/Dialog';
@@ -11,6 +12,8 @@ import { useStrings } from '../strings';
 import { Band } from './Band';
 import strings from '../strings.en.json';
 import bs from './Band.module.css';
+import { runCheck } from './runCheck';
+import { useStopQuestion } from './stopQuestion';
 
 export interface HeldBandProps {
   /** The sentence naming the change that may have gone through. */
@@ -34,12 +37,26 @@ export interface HeldBandProps {
   note?: string;
   /** The send of this hold is still out: both actions stay focusable, say so, and do nothing until it answers. */
   inFlight?: boolean;
+  /** The identity of the hold shown, compared with Object.is: its hold token (a runner's `hold`, a held row's `hold`
+   *  or id), never an object rebuilt each render. An open "Stop tracking this?" belongs to the hold it was opened for:
+   *  when another hold takes the band's place the question closes and its confirm runs nothing (AGENTS.md "Attempts
+   *  bind to their target"). A band whose `key` carries the hold is bound that way and needs none. */
+  attempt?: unknown;
+  /** No answer the API gives can tell whether this change happened (AGENTS.md unknown-outcome exception): no Check again, which
+   *  could only show the same "may have gone through"; the text says so, and the warned Stop tracking is the end. A
+   *  read-only band (no Stop tracking of its own) keeps Check again, so a band never shows no action at all. */
+  dismissOnly?: boolean;
 }
 
-export function HeldBand({ text, readOnly, onCheck, onDismiss, overlayId, dismissTitle, dismissBody, dismissGo, elsewhere, note, inFlight = false }: HeldBandProps) {
+export function HeldBand({ text, readOnly, onCheck, onDismiss, overlayId, dismissTitle, dismissBody, dismissGo, elsewhere, note, inFlight = false, attempt, dismissOnly = false }: HeldBandProps) {
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);
-  const [asked, setAsked] = useState<{ go: () => unknown } | null>(null);
+  // A question whose Stop tracking went away (the hold became another sender's) is dropped, not just hidden: it
+  // never comes back when the band is its own again.
+  // So is one asked before this hold's send went out again (inFlight): Stop tracking does nothing while it is out.
+  // And so is one whose hold another took the place of (`attempt`): its confirm runs nothing (stopQuestion.ts, the
+  // rule OutcomeBanner's question follows too).
+  const question = useStopQuestion(attempt, !readOnly && !inFlight);
   const wait = inFlight ? { isDisabled: true, disabledReason: t('held.inFlight') } : {};
   return (
     <>
@@ -50,8 +67,8 @@ export function HeldBand({ text, readOnly, onCheck, onDismiss, overlayId, dismis
         /* noDetails: a held send has no answer, so no rejection to show; the text names the change */
         actions={
           <>
-            <Button size="sm" busy={checking} {...wait} onPress={() => { setChecking(true); void Promise.resolve(onCheck()).finally(() => setChecking(false)); }}>{t('outcome.pending.check')}</Button>
-            {readOnly ? null : <Button size="sm" variant="ghost" {...wait} onPress={() => setAsked({ go: onDismiss })}>{t('held.dismiss')}</Button>}
+            {dismissOnly && !readOnly ? null : <Button size="sm" busy={checking} {...wait} onPress={() => { setChecking(true); runCheck(onCheck, () => setChecking(false)); }}>{t('outcome.pending.check')}</Button>}
+            {readOnly ? null : <Button size="sm" variant="ghost" {...wait} onPress={() => question.ask(onDismiss)}>{t('held.dismiss')}</Button>}
           </>
         }
       >
@@ -64,16 +81,12 @@ export function HeldBand({ text, readOnly, onCheck, onDismiss, overlayId, dismis
       </Band>
       <ConfirmDialog
         overlayId={overlayId}
-        isOpen={asked !== null && !readOnly}
-        onOpenChange={(o) => !o && setAsked(null)}
+        isOpen={question.open}
+        onOpenChange={(o) => !o && question.close()}
         title={dismissTitle ?? t('held.dismissTitle')}
         body={dismissBody ?? t('held.dismissBody')}
         confirmLabel={dismissGo ?? t('held.dismissGo')}
-        onConfirm={() => {
-          const go = asked?.go;
-          setAsked(null);
-          if (go) void go();
-        }}
+        onConfirm={question.confirm}
       />
     </>
   );

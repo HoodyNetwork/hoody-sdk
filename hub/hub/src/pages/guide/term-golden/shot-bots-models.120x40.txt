@@ -19,17 +19,17 @@ On atlas ▾             │  │ Try this                  │                 
                        │                              │                ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot    │
 Account                │                              │                ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude     │
  Plans & Billing       │                              │                ⧉ copy (Make a Bot first)                     │
- Referrals             │                              │               Make a Bot                                     │
- Keys and tokens       │                              │                                                              │ ▄
+ Referrals             │                              │               Make a Bot                                     │ ▄
+ Keys and tokens       │                              │                                                              │ █
  API                   │                              └──────────────────────────────────────────────────────────────┘ █
- Notifications      26 │                                                                                               █
- Account               │                              ┌──────────────────────────────────────────────────────────────┐ ▀
+ Notifications      26 │                                                                                               ▀
+ Account               │                              ┌──────────────────────────────────────────────────────────────┐
                        │                              │ Tools                                                        │
  + Rent servers        │                              │ The tools, for when you want to see or touch. Each one opens │
 ▌Guide                 │                              │ on the computer picked in the top bar: atlas.                │
  Support               │                              │ Agent                                                        │
                        │                              │ Your AI next to your files. Watch it, steer it.              │
-                       │                              │ Open  [Put Agent on Board]  Docs                             │
+                       │                              │ New conversation  Docs                                       │
                        │                              │                                                              │
                        │                              │ Terminal                                                     │
                        │                              │ A full shell in a tab, shared with your agent.               │

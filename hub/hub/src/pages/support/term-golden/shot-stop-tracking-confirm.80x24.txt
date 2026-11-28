@@ -8,9 +8,9 @@
   You Nov │ Stop tracking only if you know it did not go through. If │
   The invo│ it did, sending again makes a second one.                │Austria.
           │                                                          │
- We'll ans│                         [Cancel]   Stop tracking anyway  │
-          └──────────────────────────────────────────────────────────┘
- ──────────────────────────────────────────────────────────────────────────────
+          │                         [Cancel]   Stop tracking anyway  │
+ ─────────└──────────────────────────────────────────────────────────┘─────────
+ We'll answer here. You'll get a notice when we reply.
  │ ◷ This may have gone through
  │   Your message may have been sent. We couldn't confirm it.
  │   Check again looks through your tickets. It never sends anything.

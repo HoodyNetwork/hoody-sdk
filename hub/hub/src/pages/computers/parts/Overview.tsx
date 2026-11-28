@@ -33,15 +33,18 @@ import {
   Toolbar,
   UpgradeLink,
   useGo,
+  usePageLink,
+  followPageLink,
   useStrings,
   type Fact,
   type IconName,
   type SectionState,
 } from '@kit';
-import { computerColor, imageWords } from '@core';
+import { chooseComputer, computerColor, imageWords } from '@core';
 import type { ReactNode } from 'react';
 import { subjectOf, useShownRealm, useUsage } from '../data';
 import { BoardAddButton } from '../../board/links';
+import { links as aiLinks } from '../../ai/links';
 import { links as billingLinks } from '../../billing/links';
 import {
   type ProgramLink,
@@ -95,7 +98,6 @@ const USE_PROGRAM: Partial<Record<UseId, ProgramLink>> = {
   screen: 'screen',
   files: 'files',
   browser: 'browser',
-  agent: 'agent',
 };
 const FAILURES = new Set(['CREATE_NOT_STARTED', 'CREATE_FAILED', 'COPY_FAILED']);
 
@@ -143,11 +145,18 @@ export function Overview({
   const upAtUsage = tiles.some((v) => v !== null && v >= 75);
   const upLink = up.available === 'none' ? null : <UpgradeLink available={up.available} prominence={up.prominence} href={billingLinks.plans} label={t('ov.upgrade')} />;
 
+  // The Agent tile starts a conversation in the Hub's own AI page, which talks to the current computer's agent: this one
+  // is made current first when it is not. No AI page served = no Agent tile.
+  const aiLink = usePageLink('ai');
   const open = (use: UseId) => {
     const prog = USE_PROGRAM[use];
     if (prog) {
       const u = programUrl(c, prog);
       if (u) openOutside(u);
+    } else if (use === 'agent') {
+      if (!aiLink) return;
+      if (!current) chooseComputer(c);
+      if (aiLink.kind === 'hub') go(aiLinks.newChat); else followPageLink(aiLink, go);
     } else if (use === 'ssh') go(links.connect(handle));
     else go(links.ports(handle));
   };
@@ -326,11 +335,12 @@ export function Overview({
       {c.server_expired ? <Band tone="warn">{expiredAt ? t('ov.expiredBand', { name: c.name, date: dayText(expiredAt) }) : t('ov.expiredBandNoDate', { name: c.name })}</Band> : null}
       <AnatomySection id="uses" title={t('uses.title', { name: c.name })} state={READY}>
         <div className={s.useGrid}>
-          {USES.map((u) => {
+          {USES.filter((u) => u !== 'agent' || aiLink).map((u) => {
             const st = readinessOf(u, c);
             const press = st === 'ready' ? () => open(u) : st === 'start' ? onStart : () => open('ssh');
             const prog = USE_PROGRAM[u];
-            // What pressing does: a program opens in a new browser tab; Website and SSH go to a tab of this page.
+            // What pressing does: a program opens in a new browser tab; Website and SSH go to a tab of this page; Agent
+            // to a new conversation.
             // An expired computer can never start again (409 COMPUTER_EXPIRED): its tiles say so, never Start.
             const word = st === 'ready' ? (prog ? t('use.newTab') : t(`use.${u}.action`)) : st === 'start' ? (c.server_expired ? t('use.expired') : t('menu.start')) : t('use.ssh.setup');
             const mark: IconName | null = st === 'ready' ? (prog ? 'external' : 'chevron-right') : st === 'key' ? 'chevron-right' : null;

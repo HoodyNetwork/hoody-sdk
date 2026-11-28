@@ -11,22 +11,34 @@
 // sends no second "may have gone through" notice, and a support 503 with its own code stays a definite refusal.
 import { source, useAccount } from './data.pure';
 import type { ListParams } from './data.pure';
-export { supportTable, invalidateSupport, useAccount, useTickets, useThread, useLimits, CREATE_LOCK, replyLock, closeLock, BY_CREATE, BY_REPLY, BY_CLOSE, draftOf, metaOf, useHeld, roomFor, keepAnswer, useUnclaimed, unclaimedLocksForTests, resetUnclaimedForTests, sendCreate, sendReply, stopTracking, closeTicket, closeLanded, readThreadLatest, readListFirst, checkAgain } from './data.pure';
+export { supportTable, invalidateSupport, useAccount, useTickets, useThread, useLimits, CREATE_LOCK, replyLock, closeLock, BY_CREATE, BY_REPLY, BY_CLOSE, draftOf, metaOf, useHeld, useStopping, useCloseWait, clearCloseWaits, useReleasedDraft, clearReleasedDrafts, roomFor, keepAnswer, useUnclaimed, unclaimedLocksForTests, resetUnclaimedForTests, sendCreate, sendReply, stopTracking, closeTicket, closeLanded, readThreadLatest, readListFirst, checkAgain } from './data.pure';
 export type { Draft, AttemptMeta, SendResult, Unclaimed, CloseResult, CheckHint } from './data.pure';
-import { useEffect, useState } from 'react';
-import { hostEnv } from '@core';
-import { COUNT_LIMIT, COUNT_PAGES, type TicketPage } from './logic';
+import { useEffect, useMemo, useState } from 'react';
+import { hostEnv, useCore } from '@core';
+import { COUNT_LIMIT, COUNT_PAGES, reconcileCursors, type TicketPage } from './logic';
 
-/** The nav count's reads: the unfiltered list, `limit` 50, page after page while a cursor comes back, at most 4. */
+/** The nav count's reads: the unfiltered list, `limit` 50, page after page while a cursor comes back, at most 4. The
+ *  cursors belong to the account that read them (another account starts again from page one), and a refreshed page
+ *  whose next cursor moved rebuilds the pages after it (reconcileCursors). */
 export function useCountPages() {
   const account = useAccount();
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const shown = useCore().account;
+  const [state, setState] = useState<{ shown: string | null; cursors: (string | null)[] }>({ shown, cursors: [null] });
+  if (state.shown !== shown) setState({ shown, cursors: [null] });
+  const cursors = useMemo(() => (state.shown === shown ? state.cursors : [null]), [state, shown]);
   const qs = source.useQueries<TicketPage, ListParams>('list', cursors.map((cursor) => ({ status: null, cursor, limit: COUNT_LIMIT })), { enabled: account });
   const pages = qs.map((q) => (q.isError ? undefined : q.data));
   const next = pages[pages.length - 1]?.nextCursor ?? null;
+  const rebuilt = state.shown === shown ? reconcileCursors(cursors, pages) : null;
+  const rebuiltKey = rebuilt ? JSON.stringify(rebuilt) : null;
   useEffect(() => {
-    if (next && cursors.length < COUNT_PAGES && !cursors.includes(next)) setCursors([...cursors, next]);
-  }, [next, cursors]);
+    if (rebuiltKey !== null) {
+      const c = JSON.parse(rebuiltKey) as (string | null)[];
+      setState((s) => (s.shown === shown ? { shown, cursors: c } : s));
+      return;
+    }
+    if (next && cursors.length < COUNT_PAGES && !cursors.includes(next)) setState((s) => (s.shown === shown ? { shown, cursors: [...cursors, next] } : s));
+  }, [rebuiltKey, next, cursors, shown]);
   // The window or tab shown again reads the list again (core has no focus refetch): a reply that came meanwhile
   // shows in the count and the list.
   useEffect(() => {

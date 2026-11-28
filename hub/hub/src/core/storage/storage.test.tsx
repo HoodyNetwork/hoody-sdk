@@ -1,6 +1,6 @@
 // The helpers moved out of the computers page: core's barrel hands out the very functions,
 // a computer's Subject and target behave as on the computers page (the server unknown: nothing is sent), and the
-// runner keeps its C9 rules: an earlier unread send is unknown, never "not sent"; a hold this page's source did not
+// runner keeps its unknown-outcome rules: an earlier unread send is unknown, never "not sent"; a hold this page's source did not
 // send is someone else's (no Dismiss here); a Dismiss always names the hold it showed.
 import { renderHook, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';

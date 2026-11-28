@@ -79,7 +79,7 @@ describe('openRef(account, ref, at)', () => {
     }
   });
 
-  it('a pinned session the agent does not have (transcript 404, no evidence): the engine says "gone or not reachable"; never an empty idle chat (C9)', async () => {
+  it('a pinned session the agent does not have (transcript 404, no evidence): the engine says "gone or not reachable"; never an empty idle chat', async () => {
     w = world();
     const R = await import('./registry');
     const { askConversations } = await import('./source');

@@ -1,0 +1,74 @@
+/* A language's flag: never mirrored or squeezed, the same picture in every direction. */
+.flag {
+  flex: none;
+  direction: ltr;
+}
+
+.edge {
+  stroke: currentcolor;
+  stroke-opacity: 0.22;
+}
+
+/* The flag and the short code on the compact language button. */
+.pair {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+/* Fills and strokes in the flags' own colours. A stroked shape has no fill. */
+.fRed {
+  fill: var(--flag-red);
+}
+
+.fBlue {
+  fill: var(--flag-blue);
+}
+
+.fNavy {
+  fill: var(--flag-navy);
+}
+
+.fGreen {
+  fill: var(--flag-green);
+}
+
+.fSpainRed {
+  fill: var(--flag-spain-red);
+}
+
+.fScript {
+  fill: var(--flag-script);
+}
+
+.fGold {
+  fill: var(--flag-gold);
+}
+
+.fWhite {
+  fill: var(--flag-white);
+}
+
+.fInk {
+  fill: var(--flag-ink);
+}
+
+.sRed {
+  fill: none;
+  stroke: var(--flag-red);
+}
+
+.sWhite {
+  fill: none;
+  stroke: var(--flag-white);
+}
+
+.sInk {
+  fill: none;
+  stroke: var(--flag-ink);
+}
+
+.sPale {
+  fill: none;
+  stroke: var(--flag-script-ink);
+}

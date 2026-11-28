@@ -13,7 +13,7 @@ import type { Row as ProgramRow } from '../logic';
 import { fingerprint } from './block';
 import { SANDBOX_LOCK, save } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
-import { putNote } from './notes';
+import { noteSession, putNote } from './notes';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import strings from './strings.en.json';
 
@@ -37,7 +37,7 @@ async function addMemory(v: string) {
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
 }
 /** Stored but not applied: what the daemon's status shows after a post-save failure. */
-const storedNotApplied = (block: unknown) => ({ ...(statusFor(block as never) as object), rev: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' });
+const storedNotApplied = (block: unknown) => ({ ...(statusFor(block as never) as object), rev: null, effective: null, problems: ['sandbox is configured but NOT applied'], firewall: 'degraded' });
 const pending = () => ({ status: 502, body: { error: 'BAD_GATEWAY' } });
 
 beforeEach(() => {
@@ -91,7 +91,7 @@ describe('two Checks of other sends never borrow this tab\'s block', () => {
     await addMemory('32M');
     await waitFor(() => expect(heldChanges(SANDBOX_LOCK)).toHaveLength(1));
     const at = `${partOf().part}|prog:7`;
-    putNote(at, { outcome: { kind: 'pending', hold: undefined }, sentFp: fingerprint(B), sentBlock: B, beforeFp: 'b' });
+    putNote(at, { outcome: { kind: 'pending', hold: undefined }, sentFp: fingerprint(B), sentBlock: B, beforeFp: 'b' }, noteSession());
     st(w)['7'] = storedNotApplied(A);
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
     await screen.findByText(t('sb.out.notAppliedT'));

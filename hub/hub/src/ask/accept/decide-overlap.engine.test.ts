@@ -25,7 +25,7 @@ async function parked(script: unknown, lockMode: 'hold' | 'reject' = 'hold') {
   first.send('Add a chart');
   await flush(500);
   const sid = first.record!.s!;
-  const view = w.j.view(HANDLE, sid) as any;
+  const view = w.j.view(HANDLE, slot.realm, sid) as any;
   const waiting: Array<() => void> = [];
   const store = {
     read: (a: string) => view.read(a),

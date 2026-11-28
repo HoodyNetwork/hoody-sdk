@@ -10,31 +10,31 @@
 On atlas ▾             │  │ / Search                                                                    ↻ Refresh │
  Programs              │  │                                                                                       │
  Schedules             │  │                                                                                       │
- Scripts               │  │ ✗ SSH keys: This didn't load                                                          │
- Logs                  │  │ Try again                                                                             │
+ Scripts               │  │ ✗ SSH keys: No answer from the server. Check your connection, then try again.         │
+ Logs                  │  │ Try again  ▸ Details                                                                  │
  Tunnels               │  │                                                                                       │
  Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘
  AI                    │
  VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Emails                                                                                │
 Account                │  │ What Hoody also sends to your email address.                                          │
- Plans & Billing       │  │                                                                                       │
- Referrals             │  │ Support replies                 [■ on ]                                               │
- Keys and tokens       │  │ Email me when support replies                                                         │
- API                   │  │ to one of my tickets. The                                                             │
- Notifications      26 │  │ email names no ticket and                                                             │
-▌Account               │  │ shows none of its text.                                                               │▄
-                       │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- + Rent servers        │                                                                                           █
- Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Support               │  │ Elsewhere                                                                             │█
-                       │  │ Other places that act on your account.                                                │█
-                       │  │                                                                                       │
-                       │  │ API keys                        [Open]                                                │
-                       │  │ Make, rename and remove the                                                           │
-                       │  │ keys your tools sign in with.                                                         │
-                       │  │                                                                                       │
-                       │  │ Billing                         [Open]                                                │
-                       │  │ Your plan, balance and                                                                │
-                       │  │ payments.                                                                             │
+ Plans & Billing       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Referrals             │  │ │                                                                                   │ │
+ Keys and tokens       │  │ │ Support replies                 [■ on ]                                           │ │
+ API                   │  │ │ Email me when support replies                                                     │ │
+ Notifications      26 │  │ │ to one of my tickets. The                                                         │ │▄
+▌Account               │  │ │ email names no ticket and                                                         │ │█
+                       │  │ │ shows none of its text.                                                           │ │█
+ + Rent servers        │  │ │                                                                                   │ │█
+ Guide                 │  │ │ Product updates                 [■ on ]                                           │ │█
+ Support               │  │ │ Email me about new features                                                       │ │█
+                       │  │ │ and announcements from Hoody.                                                     │ │
+                       │  │ │ Sign-in, security and service                                                     │ │
+                       │  │ │ emails always arrive, whatever                                                    │ │
+                       │  │ │ you choose here.                                                                  │ │
+                       │  │ │                                                                                   │ │
+                       │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+                       │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,7 +1,7 @@
 // The terminal palette leaves out what a page's view would not open now (the page's manifest searchHide, read by the
-// web's probes, shell/search/hide.tsx). Before, it read none: "Turn on two-step sign-in" was listed while two-step
-// sign-in was on (Account then opens no Set up: logic.ts openableSheet), "Change password" on a suspended account
-// (which sees only its sign-in sessions) and "New support ticket" on an access-key session (Support draws only why).
+// web's probes, shell/search/hide.tsx): "Turn on two-step sign-in" is not listed while two-step
+// sign-in is on (Account then opens no Set up: logic.ts openableSheet), nor "Change password" on a suspended account
+// (which sees only its sign-in sessions) or "New support ticket" on an access-key session (Support draws only why).
 // The empty list's Commands are filtered too, not only typed results (the web filters typed results only).
 //
 // | # | Behaviour | Test |

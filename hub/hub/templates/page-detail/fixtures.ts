@@ -26,13 +26,16 @@ const record: RecordDetail = {
 export default defineFixtures({
   default: 'default',
   states: {
-    default: { record: { data: record } },
+    // The default states answer the page's main action too (done), so a preview can press it.
+    default: { record: { data: record }, save: { outcome: 'done' } },
     // A record with no history yet: the Activity tab shows its compact empty state.
-    empty: { record: { data: { ...record, name: 'boreal', realm: 'Acme client', activity: [] } } },
+    empty: { record: { data: { ...record, name: 'boreal', realm: 'Acme client', activity: [] } }, save: { outcome: 'done' } },
     error: { record: { error: 'server' } },
     loading: { record: { pending: true } },
     // An action whose answer never came: the Outcome line says "This may have gone through".
     'save-unknown': { record: { data: record }, save: { outcome: 'pending' } },
+    // The read-back after a lost rename to 'renamed' that landed: the record carries the sent name.
+    'save-renamed': { record: { data: { ...record, name: 'renamed' } }, save: { outcome: 'pending' } },
     'save-failed': { record: { data: record }, save: { outcome: 'failed', code: 'bad_request' } },
   },
 });

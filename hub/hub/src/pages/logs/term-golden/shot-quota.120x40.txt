@@ -5,9 +5,9 @@
  Bots                  │  ▸ Everything    Visits    Bots    Changes    Scripts    Programs   [More ▾]
  Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
  Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  ! Problems jumped around Nov 11, 08:46 AM (41 in a few minutes).         [Around this moment]
+ Vault                 │  ! Problems jumped around Nov 11, 08:46 AM (41 in a short span).          [Around this moment]
                        │  ! This computer has read its logs a lot recently. Try again in a while.           [Try again]
-On atlas ▾             │    Time     Result   From    What happened                                  Visitor
+On atlas ▾             │    Time     Result   From    What happened                                 Visitor
  Programs              │  ▌ 08:35:00          Changes Computer started
  Schedules             │    06:25:00          Changes Computer renamed
  Scripts               │    04:15:00          Changes Realm assigned

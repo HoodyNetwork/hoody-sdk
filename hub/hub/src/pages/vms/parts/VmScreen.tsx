@@ -5,10 +5,10 @@
 // may have gone through, a refusal and the VM's own problems show as the page's notices, above every tab.
 import { Band, Button, ComputerRequired, DetailPage, HeldBand, LinkButton, StatusPill, useGo, useStrings, type DetailTab, type MenuAction, type SectionState } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
-import { useVmFlow, type VmRef } from '../changes';
+import { deletedHere, readsDisagree, shownByBoth, useVmFlow, type VmRef, type VmShown } from '../changes';
 import { useHost, useVmList, useVmPaced } from '../data';
 import { links } from '../links';
-import { hasSpec, isVmName } from '../logic';
+import { hasSpec, isVmName, rowKind } from '../logic';
 import { blockOf, powerPlan, type VmOp } from '../power-logic';
 import strings from '../strings.en.json';
 import { useGate } from './gate';
@@ -40,20 +40,27 @@ export function VmScreen({ name }: { name: string }) {
   const reread = useCallback(() => { setChangedAt(Date.now()); list.retry(); read.retry(); }, [list, read]);
   // A change is sent by name, so the reads must agree on which VM holds the name: the VM's own read failed or answers
   // "not there" and an older answer is kept, the list read failed (rows kept from before say nothing about now), or the
-  // list read gives the name to another VM (or to none), and nothing is sent or asked.
-  const unsure = !!shown && (read.failed || read.missing || list.failed || (list.rows !== undefined && !list.rows.some((r) => r.name === shown.name && r.vmId === shown.vmId)));
+  // list read gives the name to another VM (or to none), or gives this VM another state than its own read does
+  // (readsDisagree, the list's rule too: the next read settles it), and nothing is sent or asked.
+  const listRow = shown ? list.rows?.find((r) => r.name === shown.name && r.vmId === shown.vmId) : undefined;
+  const listKind = listRow ? rowKind(listRow) : undefined;
+  const unsure = !!shown && (read.failed || read.missing || list.failed || (list.rows !== undefined && !listRow) || readsDisagree(kindOf(shown), listKind));
   // What this name is now, for a question asked about it: the VM read, nothing once it reads "not there" or the reads
   // do not agree.
   // The tabs ask this before they send anything (parts/unsure.ts).
   useMarkVmUnsure(host.target?.container.id ?? null, name, unsure);
+  // A question is bound to this VM's id, its run and what its state offers: a new run, or a state that no longer offers
+  // the action, closes it.
+  // The list's row must also give the VM the state its own read gives: a Reset asked while both said Running closes
+  // once either read says Paused (null: nothing to act on).
   const present = useMemo(
-    () => (shown && !unsure ? new Map([[shown.name, shown.vmId]]) : shown || read.missing ? new Map<string, string | null>() : undefined),
-    [shown, unsure, read.missing],
+    () => (shown && !unsure ? new Map([[shown.name, shownByBoth(shown, kindOf(shown), listKind)]]) : shown || read.missing ? new Map<string, VmShown | null>() : undefined),
+    [shown, unsure, listKind, read.missing],
   );
   const flow = useVmFlow({
     target: host.target, reread, present,
     // This VM was deleted: its screen has nothing left to show.
-    onDone: (op, v) => { if (op === 'delete' && v.name === name && (!shown || shown.vmId === v.vmId)) go(links.list); },
+    onDone: (op, v, to) => { if (deletedHere(op, v, to, { name, shown, target: host.target, listed: list.failed ? undefined : list.rows })) go(links.list); },
   });
   const computer = host.name;
   const crumb = { label: t('vm.crumb'), href: links.list };
@@ -75,7 +82,7 @@ export function VmScreen({ name }: { name: string }) {
   const sending = ref ? flow.sending(ref.vmId) : false;
   const block = (op: VmOp) =>
     vm && kind
-      ? blockOf(op, { framed: flow.framed, sending, held: ref ? flow.held(ref.vmId) !== null : false, vmId: vm.vmId, kind, host: host.state, memoryMib: vm.spec?.memoryMib ?? null, vcpus: vm.spec?.vcpus ?? null, read: true, unsure })
+      ? blockOf(op, { framed: flow.framed, sending, held: ref ? flow.held(ref.vmId) !== null : false, vmId: vm.vmId, kind, host: host.state, memoryMib: vm.spec?.memoryMib ?? null, vcpus: vm.spec?.vcpus ?? null, read: true, unsure, run: vm.run, stalled: vm.monitorStalled === true })
       : null;
   const press = (op: VmOp) => { if (ref && !unsure) flow.press(op, ref); };
   const primary = plan?.primary ?? null;
@@ -85,6 +92,8 @@ export function VmScreen({ name }: { name: string }) {
   const why = (op: VmOp) => {
     const b = block(op);
     // The menu's short reasons: only the blocks an action other than Start can meet.
+    // A live VM whose run is not named yet cannot be told apart from its next run: the same short reason as a missing id.
+    if (b === 'noRun') return t('power.short.noId');
     return b === 'framed' || b === 'noId' || b === 'sending' || b === 'held' || b === 'running' || b === 'unread' ? t(`power.short.${b}`) : undefined;
   };
   const menu: MenuAction[] = [
@@ -98,6 +107,8 @@ export function VmScreen({ name }: { name: string }) {
   // that is gone, or was replaced under its name).
   const held = (ref ? flow.held(ref.vmId) : null) ?? flow.allHeld.find((h) => h.own && h.id?.name === name) ?? null;
   const ownHeld = held && held.own && held.id ? held : null;
+  // Another part's change of this VM (its settings, ports, discs, snapshots): read-only here; its own tab settles it.
+  const otherHeld = !ownHeld && ref ? flow.allHeld.find((h) => h.vmId === ref.vmId && !h.own) ?? null : null;
   const result = ref ? flow.result(ref.vmId) : null;
   const header = {
     title: name,
@@ -148,6 +159,9 @@ export function VmScreen({ name }: { name: string }) {
               text={words.held(ownHeld)}
               readOnly={false}
               onCheck={() => flow.check(ownHeld)}
+              attempt={ownHeld.hold}
+              // No read proves a reset (flow.check): no Check again, the sentence says so.
+              dismissOnly={ownHeld.id?.op === 'reset'}
               onDismiss={() => flow.dismiss(ownHeld)}
               overlayId="vms-vm-held-gone"
               note={words.note(ownHeld, list.rows, undefined)}
@@ -187,7 +201,7 @@ export function VmScreen({ name }: { name: string }) {
   }
   // A problem the VM carries shows in every state; a failed create's own reason stands in for it.
   const fault = vm.fault ?? vm.progress?.fault ?? null;
-  const notices = ownHeld !== null || result !== null || vm.monitorStalled || kind === 'orphaned' || fault !== null;
+  const notices = ownHeld !== null || otherHeld !== null || result !== null || vm.monitorStalled || kind === 'orphaned' || fault !== null;
   return (
     <>
       <DetailPage
@@ -203,12 +217,16 @@ export function VmScreen({ name }: { name: string }) {
                   text={words.held(ownHeld)}
                   readOnly={false}
                   onCheck={() => flow.check(ownHeld)}
+                  attempt={ownHeld.hold}
+                  // No read proves a reset (flow.check): no Check again, the sentence says so.
+                  dismissOnly={ownHeld.id?.op === 'reset'}
                   onDismiss={() => flow.dismiss(ownHeld)}
                   overlayId="vms-vm-held"
                   note={words.note(ownHeld, list.rows, vm)}
                   inFlight={flow.sending(ownHeld.vmId)}
                 />
               ) : null}
+              {otherHeld ? <Band tone="warn" /* noDetails: another part's held send, no answer to show; its own tab shows Check again */>{t('power.held.other')}</Band> : null}
               {result && ref ? (
                 <Band tone={result.outcome === 'failed' ? 'danger' : 'warn'} error={result.error} onDismiss={() => flow.clearResult(ref.vmId)}>
                   {words.result(result)}

@@ -1,0 +1,15 @@
+{
+  "note.maySent": "Möglicherweise gesendet. Prüfe die Unterhaltung.",
+  "note.notConfirmed": "Diese Sprachnachricht ließ sich nicht bestätigen.",
+  "note.someSpeech": "Teile des Gesagten wurden möglicherweise gesendet.",
+  "note.damaged": "Ein Teil der Aufnahme ging verloren.",
+  "note.unsure": "Vielleicht hast du nicht alles gehört.",
+  "note.suspended": "Der Browser hat die Tonausgabe angehalten. Drücke „Zum Sprechen halten“, um sie wieder einzuschalten.",
+  "note.announced": "Angekündigt: {{task}} wartet auf dich",
+  "note.announcedBare": "Angekündigt: Eine Aufgabe wartet auf dich",
+  "stop.stopped": "Antwort gestoppt",
+  "stop.alreadyFinished": "Die Antwort war schon fertig.",
+  "stop.mayNotHaveStopped": "Die Antwort läuft möglicherweise weiter. Prüfe die Unterhaltung.",
+  "stage.stt": "Hört zu",
+  "stage.tts": "Spricht"
+}

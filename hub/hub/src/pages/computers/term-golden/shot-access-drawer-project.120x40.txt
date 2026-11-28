@@ -15,20 +15,19 @@ On atlas ▾             │
  Tunnels               │  │ ACCESS                                                                                   │█
  Notes                 │  │ Now: rules set outside the Hub decide who can open the programs.                         │█
  AI                    │  │ Its project has access rules too.                                                        │█
- VMs                   │  │ hub-my-ip               IP range 203.0.113.7/32                                          │█
-                       │  │ hub-my-ip may open      every program, logs                                              │█
-Account                │  │ Everyone not in a       Kept out                                                         │█
- Plans & Billing       │  │ group                                                                                    │█
- Referrals             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Keys and tokens       │                                                                                              █
- API                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Notifications      26 │  │ Who can open its programs                                              [✦ Ask the Agent] │█
- Account               │  │ This computer's own rules say:                                                           │
-                       │  │ Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone │
- + Rent servers        │  │ else is kept out.                                                                        │
- Guide                 │  │ Its project has access rules too. They can let more people in, ask for a password, or    │
- Support               │  │ switch the addresses off, so these rules alone don't tell who gets in.                   │
-                       │  │ ▸ Why can't I change these here?                                                         │
+ VMs                   │  │ hub-my-ip           IP range 203.0.113.7/32                                              │█
+                       │  │ hub-my-ip may open  every program, Logs                                                  │█
+Account                │  │ Everyone else       Kept out                                                             │█
+ Plans & Billing       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Referrals             │                                                                                              █
+ Keys and tokens       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ API                   │  │ Who can open its programs                                              [✦ Ask the Agent] │█
+ Notifications      26 │  │ This computer's own rules say:                                                           │█
+ Account               │  │ Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone │
+                       │  │ else is kept out.                                                                        │
+ + Rent servers        │  │ Its project has access rules too. They can let more people in, ask for a password, or    │
+ Guide                 │  │ switch the addresses off, so these rules alone don't tell who gets in.                   │
+ Support               │  │ ▸ Why can't I change these here?                                                         │
                        │  │ Change them with the Hoody API                                                           │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
@@ -37,4 +36,5 @@ Account                │  │ Everyone not in a       Kept out                
                        │  │ Its project Home base has access rules.                                                  │
                        │  │ This computer keeps its own answer for everyone not in a group and inherits the          │
                        │  │ project's groups and rules.                                                              │
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

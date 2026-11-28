@@ -1,0 +1,13 @@
+{
+  "dev.label": "Teststeuerung",
+  "dev.short": "FX",
+  "dev.open": "Teststeuerung anzeigen",
+  "dev.close": "Teststeuerung ausblenden",
+  "dev.hide": "Ausblenden",
+  "dev.page": "Seite: {{id}}",
+  "dev.noPage": "keine Seite",
+  "dev.state": "Teststatus",
+  "dev.latency": "Latenz",
+  "dev.light": "Hell",
+  "dev.dark": "Dunkel"
+}

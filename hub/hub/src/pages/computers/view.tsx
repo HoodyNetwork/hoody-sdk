@@ -1,11 +1,11 @@
 // The computers page: a list/detail layout. The list is a DataTable; the selection (a short
 // handle, never the full id) and the tab live in the URL, so Back and deep links work. The Servers
 // view is the second half of the page.
-import { AgentHint, Button, EmptyState, ErrorState, ListDetailPage, OutcomeBanner, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside } from '@kit';
-import { chooseComputer, hostEnv, useAgentScopeFacts, useCan } from '@core';
+import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, OutcomeBanner, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside } from '@kit';
+import { chooseComputer, hostEnv, useAgentScopeFacts, useCan, useComputersAll } from '@core';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useAllUsage, useCaps, useComputers, useCurrentComputerId, useProjects, useProjectsById, useRealms, useServers, useShownRealm, useSubscriptions } from './data';
-import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, projectsInView, serverKey, serverLabel } from './logic';
+import { pressBefore, useAllUsage, useCaps, useComputers, useCurrentComputerId, useProjects, useProjectsById, useRealms, useServers, useShownRealm, useSubscriptions } from './data';
+import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, projectsInView, serverKey, serverLabel, type Op } from './logic';
 import { useOut } from './parts/useOut';
 import strings from './strings.en.json';
 import type { Computer, Project } from './types';
@@ -21,6 +21,8 @@ import { AliasEditDrawer } from './parts/AliasEdit';
 import { DomainDrawer } from './parts/DomainDrawer';
 import { serverOf } from './parts/upgrade';
 import type { ComputerAction } from './parts/menu';
+import { HeldDeletes } from './parts/HeldDeletes';
+import { HeldRedeem } from './parts/HeldRedeem';
 import { useLifecycleOps } from './parts/ops';
 import { ProjectDrawer } from './parts/ProjectDrawers';
 import { ProjectsView } from './parts/ProjectsView';
@@ -66,15 +68,37 @@ export default function ComputersPage() {
   const [bulk, setBulk] = useState<{ op: 'stop' | 'restart'; ids: ReadonlySet<string>; clear: () => void } | null>(null);
   const usage = useAllUsage(usageOn);
   // A create, copy or delete moves a free slice's used/total (servers' computer_capacity): both lists re-read.
-  const reload = useCallback(() => Promise.all([computers.refetch(), servers.refetch()]), [computers, servers]);
+  // The realm's later pages (core's walk, page 1 shared with the top bar's read): the list, its search and a detail
+  // link reach a computer past the first API page too. Walked unless the page's own answer is a short page whose own
+  // pagination names no later page (pressBefore, listWholeOf), so a realm that fits one page sends no other read and a
+  // short page that names a later one is walked.
+  const allPages = useComputersAll({ enabled: computers.data !== undefined && pressBefore(computers.data) === undefined });
+  const reload = useCallback(() => { allPages.retry(); return Promise.all([computers.refetch(), servers.refetch()]); }, [computers, servers, allPages]);
   const lifecycle = useLifecycleOps(reload);
   const programOps = useProgramOps();
 
-  const list = computers.data;
+  // Page 1 is the page's own read (the proofs and pressBefore read it). It is the whole list when it is a short page and
+  // its own answer's pagination names no later page (`onePage`). Otherwise the rows the walk read are added after it,
+  // each computer once, so a realm of more than one page shows, searches and links every computer the walk has read.
+  const page1 = computers.data;
+  const onePage = page1 !== undefined && pressBefore(page1) !== undefined;
+  const list = useMemo(() => {
+    if (!page1 || !allPages.rows || onePage) return page1;
+    const ids = new Set(page1.map((c) => c.id));
+    const later = (allPages.rows as unknown as Computer[]).filter((c) => !ids.has(c.id));
+    return later.length ? [...page1, ...later] : page1;
+  }, [page1, allPages.rows, onePage]);
   // A failed read keeps the last rows (TanStack): those rows prove nothing once the refetch failed, so the zero state, the
   // header's Get a computer and the detail's 'gone' all wait for a list that read.
   const listRead = list !== undefined && !computers.isError;
   const noComputers = listRead && list.length === 0;
+  // Whether a computer missing from the list is known to be gone: when page 1 is the whole list (onePage), or the walk's
+  // page 1 is (a full page whose pagination says it is the only one). Otherwise the walk decides: pages still out
+  // (loading: nothing is said), a page that failed (the list's own stale band carries its error, Details and a Try again
+  // of the walk), or every page in yet read at different moments, or the walk capped: a missing computer is unknown.
+  const absence: 'gone' | 'loading' | 'failed' | 'unknown' = onePage || allPages.complete ? 'gone' : allPages.loading || allPages.more ? 'loading' : allPages.failed ? 'failed' : 'unknown';
+  const listError = computers.error ?? (absence === 'failed' ? allPages.error ?? new Error('computers: a later page failed') : null);
+  const retryList = () => { allPages.retry(); void computers.refetch(); };
   // The realm's projects list names only projects tagged with that realm; a listed computer's project it lacks is
   // read by id (only then), so Projects and a computer's Project fact show it.
   const shownRealm = useShownRealm();
@@ -102,7 +126,9 @@ export default function ComputersPage() {
   // takes the current handle in place (no new history entry, the other keys kept). An ask in such a link (`alias=`,
   // `take=1`) is not carried over to the computer the tail found: the asks are dropped first and the detail waits for
   // that, so nothing opens ready to change a computer the link did not name.
-  const named = findByHandle(list ?? [], sel);
+  // The tail stands for a computer only once every page is in: a page not read yet may hold the exact match or a
+  // second computer with the same tail. Until then only an exact handle selects.
+  const named = findByHandle(list ?? [], sel, { byTail: absence === 'gone' || (absence === 'unknown' && !allPages.capped) });
   const namedHandle = named ? handleOf(named) : undefined;
   const byTail = named !== undefined && sel !== namedHandle && sel !== named.name;
   const [wantTake, setWantTake] = useSearchParam('take');
@@ -131,14 +157,23 @@ export default function ComputersPage() {
   const openOverlay = (o: Overlay) => setOverlay(o);
   const closeOverlay = () => setOverlay(null);
 
+  // A start, stop or restart of this computer out or held: no lifecycle press acts and no confirm opens, from any entry
+  // point (head, menu, tab actions, page keys); the controls say why (menu.lifecycleWait).
+  const lifecycleOut = (c: Computer | undefined | null): boolean => !!c && (lifecycle.ops[c.id]?.kind === 'busy' || lifecycle.ops[c.id]?.kind === 'pending');
+  // The one eligibility rule of a lifecycle change on a row: its state and this sign-in's rights allow it (allowedOps)
+  // and no start, stop or restart of it is out or held. Single presses, bulk admission, bulk membership and an open
+  // confirm all read it, so a hold that arrives while a confirm is open drops its row (or closes it).
+  const canRun = (c: Computer, op: Op): boolean => allowedOps(c, caps).includes(op) && !lifecycleOut(c);
   const onAction = (c: Computer, a: ComputerAction) => {
     switch (a) {
       case 'start':
       case 'resume':
+        if (lifecycleOut(c)) break;
         void lifecycle.run(c, a);
         break;
       case 'stop':
       case 'restart':
+        if (lifecycleOut(c)) break;
         openOverlay({ kind: a, c });
         break;
       case 'makeCurrent':
@@ -169,22 +204,21 @@ export default function ComputersPage() {
     }
   };
 
-  // A bulk change runs only on the rows whose state and this sign-in's rights allow it (allowedOps): a stopped computer
-  // gets no Stop, a token without restart no Restart. The confirm counts those rows; none, nothing is asked.
+  // A bulk change runs only on the rows canRun allows: a stopped computer gets no Stop, a token without restart no
+  // Restart, a computer whose restart is held no second one. The confirm counts those rows; none, nothing is asked.
   const onBulk = (op: 'start' | 'stop' | 'restart', rows: Computer[], clear: () => void) => {
     if (op === 'start') {
       for (const c of rows) {
-        const ops = allowedOps(c, caps);
         const start = c.status === 'paused' ? 'resume' : 'start';
-        if (ops.includes(start)) void lifecycle.run(c, start);
+        if (canRun(c, start)) void lifecycle.run(c, start);
       }
       clear();
       return;
     }
-    const fit = rows.filter((c) => allowedOps(c, caps).includes(op));
+    const fit = rows.filter((c) => canRun(c, op));
     if (fit.length > 0) setBulk({ op, ids: new Set(fit.map((c) => c.id)), clear });
   };
-  const bulkRows = bulk ? (list ?? []).filter((c) => bulk.ids.has(c.id) && allowedOps(c, caps).includes(bulk.op)) : [];
+  const bulkRows = bulk ? (list ?? []).filter((c) => bulk.ids.has(c.id) && canRun(c, bulk.op)) : [];
   const bulkStale = bulk !== null && bulkRows.length !== bulk.ids.size;
   useEffect(() => {
     if (bulkStale) setBulk(null);
@@ -195,7 +229,7 @@ export default function ComputersPage() {
   const liveOf = (c: Computer) => (list ? list.find((x) => x.id === c.id) : c);
   const stopOp = overlay?.kind === 'stop' || overlay?.kind === 'restart' ? overlay.kind : null;
   const stopRow = stopOp && overlay && 'c' in overlay && overlay.c ? liveOf(overlay.c) : undefined;
-  const stopFor = stopOp && stopRow && allowedOps(stopRow, caps).includes(stopOp) ? stopRow : null;
+  const stopFor = stopOp && stopRow && canRun(stopRow, stopOp) ? stopRow : null;
   const currentRow = overlay?.kind === 'makeCurrent' ? liveOf(overlay.c) : undefined;
   const currentFor = currentRow && currentRow.id !== currentId ? currentRow : null;
   const confirmGone = (stopOp !== null && stopFor === null) || (overlay?.kind === 'makeCurrent' && currentFor === null);
@@ -247,8 +281,8 @@ export default function ComputersPage() {
         if (hostEnv().browserPage === true) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${handle}"]`)?.focus());
       },
     },
-    { key: 's', label: t('key.start'), run: () => selected && start && onAction(selected, start), enabled: !!selected && !!start },
-    { key: 'x', label: t('key.stop'), run: () => selected && onAction(selected, 'stop'), enabled: !!selected && ops.includes('stop') },
+    { key: 's', label: t('key.start'), run: () => selected && start && onAction(selected, start), enabled: !!selected && !!start && !lifecycleOut(selected) },
+    { key: 'x', label: t('key.stop'), run: () => selected && onAction(selected, 'stop'), enabled: !!selected && ops.includes('stop') && !lifecycleOut(selected) },
     { key: 't', label: t('key.terminal'), run: () => selected && onAction(selected, 'openTerminal'), enabled: !!selected },
     // No copy key: a page key has no kit way to copy. The menus' Copy terminal URL copies the link (its item copies on
     // its own, then calls onAction, so onAction never copies).
@@ -335,11 +369,22 @@ export default function ComputersPage() {
     </>
   );
 
+  // The page's recovery bands, in every layout (the empty list included): held deletes of computers the list no longer
+  // shows (their rows are gone, so their bands show above the list) and a held invite code (the account's).
+  const heldDeletes = (
+    <>
+      <HeldRedeem />
+      <HeldDeletes listed={listRead && absence !== 'loading' ? list.map((c) => c.id) : undefined} onDone={() => void reload()} />
+    </>
+  );
+
   // The page has one FAQ root: the table views are rendered here, and the list beside a selected computer
   // (ListDetailPage, below) shows the same questions in its list pane. The views are exclusive, so one Questions section shows.
-  const tableRoot = (tableHeader: PageHeaderProps, body: ReactNode, extra: { notice?: ReactNode; stats?: ReactNode } = {}) => (
+  // `notice` names which notice the view shows, so the page's notices slot holds only kit notices it can read: the
+  // recovery bands, or the note about projects outside the realm.
+  const tableRoot = (tableHeader: PageHeaderProps, body: ReactNode, extra: { notice?: 'held' | 'outside'; stats?: ReactNode } = {}) => (
     <>
-      <TablePage faq={{ items }} header={tableHeader} views={views} notice={extra.notice} stats={extra.stats}>
+      <TablePage faq={{ items }} header={tableHeader} views={views} notice={extra.notice === 'held' ? heldDeletes : extra.notice === 'outside' ? <Band>{t('proj.outsideNote')}</Band> : undefined} stats={extra.stats}>
         {body}
       </TablePage>
       {overlays}
@@ -363,7 +408,7 @@ export default function ComputersPage() {
         onNewClose={() => setNewProject(false)}
         onDeleteExpired={(c) => openOverlay({ kind: 'delete', c, expired: true })}
       />,
-      { notice: outside ? <p className={s.help}>{t('proj.outsideNote')}</p> : undefined },
+      { notice: outside ? 'outside' : undefined },
     );
   }
 
@@ -388,6 +433,7 @@ export default function ComputersPage() {
       <div className={s.zeroWrap}>
         <ZeroState onDone={() => void reload()} onCreate={allows(caps, 'create') ? () => openOverlay({ kind: 'create' }) : undefined} onImport={allows(caps, 'realms') ? () => openOverlay({ kind: 'import' }) : undefined} realmCount={realms.data?.length ?? 0} />
       </div>,
+      { notice: 'held' },
     );
   }
 
@@ -399,8 +445,8 @@ export default function ComputersPage() {
       caps={caps}
       currentId={currentId}
       loading={computers.isPending}
-      error={computers.error}
-      onRetry={() => void computers.refetch()}
+      error={listError}
+      onRetry={retryList}
       ops={lifecycle.ops}
       usage={usageOn ? usage.data : undefined}
       servers={serverOptions}
@@ -423,7 +469,7 @@ export default function ComputersPage() {
   );
 
   if (sel === undefined) {
-    return tableRoot(header, listEl, { stats: list && list.length > 0 ? <StatStrip computers={list} servers={servers.data} /> : undefined });
+    return tableRoot(header, listEl, { stats: list && list.length > 0 ? <StatStrip computers={list} servers={servers.data} /> : undefined, notice: 'held' });
   }
 
   return (
@@ -434,6 +480,7 @@ export default function ComputersPage() {
         header={header}
         // On a phone with a computer open, only "< Computers" leads back (as Programs): no page tabs above it.
         views={narrow ? undefined : views}
+        banner={heldDeletes}
         list={listEl}
         detail={
           selected ? (
@@ -453,8 +500,14 @@ export default function ComputersPage() {
               onForget={() => lifecycle.forget(selected)}
               programOps={programOps}
             />
-          ) : listRead && !named ? (
-            <EmptyState icon="warn" title={t('detail.gone')} body={t('detail.goneBody')} action={<Button onPress={() => select(undefined)}>{t('detail.back')}</Button>} />
+          ) : listRead && !named && absence !== 'loading' ? (
+            // A failed later page carries its Details fold here too: the one-pane layout hides the list's band.
+            <EmptyState
+              icon={absence === 'gone' ? 'warn' : 'info'}
+              title={absence === 'gone' ? t('detail.gone') : t('detail.notListed')}
+              body={absence === 'gone' ? t('detail.goneBody') : absence === 'failed' ? <>{t('detail.listFailed')}{listError ? <> <ErrorDetails error={listError} mode="button" /></> : null}</> : t('detail.notListedBody')}
+              action={<Button onPress={absence === 'gone' ? () => select(undefined) : retryList}>{absence === 'gone' ? t('detail.back') : t('detail.readAgain')}</Button>}
+            />
           ) : null
         }
       />

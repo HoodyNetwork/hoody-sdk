@@ -19,6 +19,8 @@ import type * as TSession from '../../src/term/env/session';
 import type * as TPages from '../../src/app/pages';
 import type * as TBoot from '../../src/term/app/boot';
 import type * as TDispose from '../../src/core/dispose';
+import type * as TDemoData from '../../src/pages/demo/data';
+import type * as TTransport from '../../src/core/transport';
 import type * as TToastStore from '../../src/kit/states/Toast.store';
 import type * as TAsk from '../../src/kit/ask';
 import type * as TApp from '../../src/term/app/App';
@@ -94,6 +96,9 @@ export interface RenderPageOptions {
   openExternal?: (url: string) => void;
   /** Runs after the fixture boot, before the app is built (demo-record.ts wraps the transport here). */
   afterBoot?: () => void | Promise<void>;
+  /** Wraps the booted transport's Hoody API leg for this render (a page test holds or watches a request here, without
+   *  importing core's transport itself): it gets the booted leg and returns the one the render uses. */
+  wrapHoody?: (inner: TTransport.Transport['hoody']) => TTransport.Transport['hoody'];
   /** What the screen allows a secret field (src/term/app/secret-screen-ctx.ts), asked at each press. Default: the test
    *  renderer's (everything allowed: a headless frame reaches no terminal). A test proving a refusal passes its own. */
   secretScreen?: () => { readonly reveal: boolean; readonly copy: boolean };
@@ -271,6 +276,11 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
     // The Ask dock's store caches what it read from the last session's storage (open, width): forgotten too, so a
     // golden case never starts with the dock the case before it opened (the test preload does the same after each test).
     (await import(src('kit/ask.ts')) as typeof TAsk).resetAskForTests();
+    // The Demo page keeps its saves outside the page, by account (pages/demo/data.ts), and every session here is the
+    // same fixture account: the save a case left "may have gone through" opened the next case's drawer held, its Name
+    // locked, so the two save shots drew at their first size only and were skipped at the next ("the field takes no
+    // input"). Forgotten too.
+    (await import(src('pages/demo/data.ts')) as typeof TDemoData).resetAttempts();
     const { createTermApp } = await import(src('term/app/App.tsx')) as typeof TApp;
     const { pageFailures, viewsLoading } = await import(src('term/app/router.tsx')) as typeof TRouter;
     const ph = await import(src('term/placeholder.ts')) as typeof TPlaceholder;
@@ -301,6 +311,11 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
     session0 = sessionMod.beginTermSession({ ...(o.webOrigin === null ? {} : { webOrigin: o.webOrigin ?? FIXTURE_WEB_ORIGIN }), ...(o.openExternal ? { openExternal: o.openExternal } : {}) });
     await bootTermFixtures({ pageIds: pages.map((p) => p.id), page: page.id, fx: o.fx ?? null });
     await o.afterBoot?.();
+    if (o.wrapHoody) {
+      const tr = await import(src('core/transport.ts')) as typeof TTransport;
+      const inner = tr.transport();
+      tr.installTransport({ ...inner, hoody: o.wrapHoody(inner.hoody.bind(inner)) });
+    }
     const tmBoot = performance.now();
     ph.clearPlaceholderUses();
     const failuresBefore = pageFailures().length;

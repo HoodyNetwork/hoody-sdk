@@ -4,12 +4,12 @@
  Weekly plan                                       [⇗ Open outside the Hub] [⋯]
  atlas · Changed 12 minutes ago
 
-                   ┌─────────────────────────────────────────┐
-                   │ This note has no web address right now. │
-                   └─────────────────────────────────────────┘
-
-
-
+     ┌─────────────────────────────────────────────────────────────────────┐
+     │ This note has no web address right now.                             │
+     │                                                                     │
+     │ Its computer has no web address yet, so its Notes cannot be opened  │
+     │ from here. Refresh in a moment, or check the computer in Computers. │
+     └─────────────────────────────────────────────────────────────────────┘
 
 
 

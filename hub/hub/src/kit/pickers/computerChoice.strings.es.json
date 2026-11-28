@@ -1,0 +1,6 @@
+{
+  "state.running": "En ejecución",
+  "state.stopped": "Detenida",
+  "state.starting": "Iniciando",
+  "state.attention": "Estado desconocido"
+}

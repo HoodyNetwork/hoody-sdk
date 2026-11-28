@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "{{min}}~{{max}}",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "최솟값",
+  "range.max": "최댓값",
+  "range.any": "모두",
+  "range.apply": "적용",
+  "clearAll": "모두 지우기"
+}

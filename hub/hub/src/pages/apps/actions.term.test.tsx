@@ -154,7 +154,7 @@ test('Stop goes ahead of a Check still waiting: its confirm opens and the stop i
 }, 240_000);
 
 test('Stop tracking asks first in danger words; Esc closes it, nothing is removed, and the focus is back on it', async () => {
-  await details('held', 'a1b2c3', 'JupyterLab');
+  await details('open-held', 'a1b2c3', 'JupyterLab');
   const launch = say('outcome.launch.title', { name: 'JupyterLab' });
   expect(banner(launch)).toBeDefined();
   const trigger = buttons(strings['act.dismiss']);

@@ -14,7 +14,7 @@ On this computer ▾     │  │ The model your AI helper and your Bots use unl
  Logs                  │  │ and settings. Pick it from the realm menu at the                                      │█
  Tunnels               │  │ top. Pick one there to see its default model.                                         │█
  Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘█
-▌AI                    │                                                                                           ▀
+▌AI                    │                                                                                           █
  VMs                   │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Accounts                                                                              │
 Account                │  │ The AI providers this computer can use, and how each one connects.                    │

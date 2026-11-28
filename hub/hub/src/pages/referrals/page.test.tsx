@@ -57,7 +57,7 @@ describe('referrals page', () => {
     expect(within(counts()).getAllByText(strings['band.few'])).toHaveLength(2);
     expect(screen.getByText('$12.40')).toBeInTheDocument();
     expect(screen.getByText('$8.00')).toBeInTheDocument();
-    expect(screen.getByText('Next credit due 3 Dec')).toBeInTheDocument();
+    expect(screen.getByText('Next credit due Dec 3')).toBeInTheDocument();
     expect(screen.queryByText(strings['credit.owed'])).toBeNull();
     expect(screen.getByText('Oct 2026')).toBeInTheDocument();
     expect(screen.getByText('Jul 2026')).toBeInTheDocument();

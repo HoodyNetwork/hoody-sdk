@@ -1,7 +1,7 @@
 // Live Apps: Open, Stop, Check and Restart through core's run-open machine (useRunOpen), the same step machine
 // the SDK and the CLI run. The page never builds a kit request itself.
 //
-// Contract (C9):
+// Contract:
 //   - The machine owns replays; this file never repeats a request. A result with state 'unknown' (or none, and
 //     not provably unsent) is "may have gone through": the row says so and offers Check, never a second copy.
 //   - A launch the core admitted joins the recent list (recent.ts: handle and names only) the moment its handle
@@ -39,9 +39,10 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { DIR_VAR, FILE_VAR, PRE_CMD_DIR, PRE_CMD_FILE, SCRIPT_DIR, SCRIPT_FILE, SCRIPT_HERE, SCRIPT_RUN } from '../launch/openWith/argv';
 import { proves } from '../launch/openWith/facts';
 import { FIND_SOURCES, type Item, type LaunchState, type OpenApp, type Opens, candidateOf, heldOpen, marked, sameApp, view } from '../logic';
+import { admitLaunch, keepLaunch, releaseLaunch, TAB } from './admit';
 import { arriving } from './arrival';
 import { ops, type Patch } from './ops';
-import { ackShares, addRecent, fromHandle, leftRow, loadRecent, OW_BY, owKey, owRunOf, recentFor, recentKey, removeRecent, saveRecent, toHandle, wireOpensIn, type StoredRow } from './recent';
+import { ackShares, addRecent, fromHandle, leftRow, loadRecent, openRoomLeft, OW_BY, owKey, owRunOf, recentFor, recentKey, removeRecent, saveRecent, settleRecent, toHandle, wireOpensIn, type StoredRow } from './recent';
 import { listenStorage } from './live.web';
 
 export const REFRESH_MS = 15000;
@@ -192,7 +193,8 @@ const tagged = <T extends object>(key: string, o: T): T & { expectTag?: string }
   const tag = tagOf(key);
   return tag ? { ...o, expectTag: tag } : o;
 };
-let notBefore = 0;
+/** A server's "come back later", per computer (its container id): one computer's wait never holds another's reads. */
+const notBefore = new Map<string, number>();
 let scope: string | null = null;
 
 const ENDED: ReadonlySet<string> = new Set(['stopped', 'exited', 'not_started']);
@@ -247,8 +249,12 @@ const bump = (key: string): number => {
   reads.set(key, n);
   return n;
 };
-const held = (): number => Math.max(0, notBefore - Date.now());
-const afterHold = (): Promise<void> => new Promise((res) => setTimeout(res, held()));
+const held = (cid: string): number => Math.max(0, (notBefore.get(cid) ?? 0) - Date.now());
+const afterHold = (cid: string): Promise<void> => new Promise((res) => setTimeout(res, held(cid)));
+/** Records a server's wait for the computer whose machine heard it. */
+function holdOn(cid: string, ms: number): void {
+  notBefore.set(cid, Math.max(notBefore.get(cid) ?? 0, Date.now() + Math.min(ms, RETRY_AFTER_MAX_MS)));
+}
 
 /** Where a row opens, built by core (https only). */
 export function urlsFor(target: Target, r: StoredRow): OpenApp['urls'] {
@@ -346,7 +352,10 @@ function follow(c: LiveCtx, key: string): void {
   const write = (r: RunResult | undefined) => {
     if (!r || ac.signal.aborted || !ok() || reads.get(key) !== mine) return;
     const p = statusPatch(r, rowOf(key), false);
-    if (p) ops.patch(key, p);
+    if (p) {
+      ops.patch(key, p);
+      stamp(key);
+    }
     releaseOnProof(key, r);
   };
   c.m.watch(toHandle(row), tagged(key, { signal: ac.signal, timeoutMs: WATCH_MS, onProgress: write })).then(
@@ -399,7 +408,7 @@ function storeWaiting(): void {
   leftWaiting.delete(acct);
   for (const x of [...w].reverse()) storeLeft(x.row, acct, x.base);
 }
-/** Keeps a leftover terminal (C9). While the page still shows the request's account and realm and its row is listed,
+/** Keeps a leftover terminal. While the page still shows the request's account and realm and its row is listed,
  *  the row keeps it: bound in place of the launch's own row, its terminal and address shown, and shown again if it
  *  was hidden (a Forget while the request was out: nothing else would list it). In any case it is stored in the
  *  request's account's list. True when the row shows it. `base`: the launch's row, when it had one. */
@@ -415,24 +424,34 @@ function leave(c: LiveCtx, key: string, lo: Leftover, base: StoredRow | undefine
 }
 
 /** The rows whose Open is in flight: its handle may be known, but no answer came yet (a Board tile is placed
- *  only once one did). */
-const opening = new Set<string>();
-export const isOpening = (key: string): boolean => opening.has(key);
+ *  only once one did). Each entry keeps the scope (account and realm) it was pressed in and whether its admission
+ *  answered: only this scope's admitted Opens take a launch place (an Open still waiting for its place takes none, so
+ *  the one pressed first is judged first; one of another account takes none of this one's). An entry is removed only
+ *  by its own Open, so an older Open ending never removes a newer one under the same key. */
+interface Opening { readonly scope: string | null; admitted: boolean }
+const opening = new Map<string, Opening>();
+/** The launch identity of row `key`'s bound run ('' when none is bound yet). */
+const owKeyOf = (key: string): string => {
+  const b = ops.get().runs.get(key);
+  return b ? owKey(b) : '';
+};
+export const isOpening = (key: string): boolean => opening.get(key)?.scope === scope;
 
 /** Opens item into row `key` (already listed as starting). Resolves to the Open's answer: null when nothing was sent
  *  for a reason of this page (no permission, the dispatch guard, no machine). */
 export async function liveOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, reopen = false, tries = 0): Promise<RunResult | null> {
   // The Board tile's launch card counts from here (a retry inside the same Open keeps the first time).
   if (tries === 0) arriving(key);
-  opening.add(key);
+  const entry: Opening = { scope, admitted: false };
+  opening.set(key, entry);
   try {
-    return await openOnce(c, key, item, o, reopen, tries);
+    return await openOnce(c, key, item, o, reopen, tries, entry);
   } finally {
-    opening.delete(key);
+    if (opening.get(key) === entry) opening.delete(key);
   }
 }
 
-async function openOnce(c: LiveCtx, key: string, item: Item, given: OpenOpts, reopen: boolean, tries: number): Promise<RunResult | null> {
+async function openOnce(c: LiveCtx, key: string, item: Item, given: OpenOpts, reopen: boolean, tries: number, entry: Opening): Promise<RunResult | null> {
   // A launch this key may not start sends nothing and claims nothing; the transport refuses it too.
   if (!can(EXEC)) return void ops.patch(key, { state: 'not_started', code: 'exec_off' }), null;
   // A marked launch leaves only as toLaunch built it, with the options sealed with it; anything else is refused unsent
@@ -451,14 +470,55 @@ async function openOnce(c: LiveCtx, key: string, item: Item, given: OpenOpts, re
     ops.patch(key, { state: 'not_started', code: 'unreachable' });
     return null;
   }
+  // Every launch not settled keeps its stored row (parts/recent.ts): at the bound, a new one is refused unsent, never
+  // stored over an older one's. Opens still out in any tab count too, through their reservations (parts/admit.ts,
+  // checked and written under one cross-tab lock). An Open of this tab whose row progress already stored is counted
+  // once, as that row; another tab drops its reservation once its row is stored.
+  // The fence is taken before the admission waits on the cross-tab lock: a switch (or a forget of the row) meanwhile
+  // sends nothing.
   const ok = openFence(key);
+  const rid = reservationId(key);
+  const admitted = await admitLaunch(rid, (others) => {
+    const doc = loadRecent();
+    const listed = new Set(doc.rows.filter((x) => !x.left && !x.settled).map(owKey));
+    const mine = (id: string) => (id.startsWith(`${TAB}|`) ? id.slice(TAB.length + 1) : null);
+    const reserved = others.filter((id) => { const k = mine(id); return k === null || (opening.get(k)?.scope === entry.scope && !listed.has(owKeyOf(k))); });
+    // This tab's admitted Opens of this scope out with no reservation (one admitted without storage) still count.
+    const unreserved = [...opening].filter(([k, e]) => k !== key && e.admitted && e.scope === entry.scope && !others.includes(reservationId(k)) && !listed.has(owKeyOf(k)));
+    return openRoomLeft(doc, reserved.length + unreserved.length);
+  });
+  if (!ok()) {
+    if (admitted === 'admitted') void releaseLaunch(rid);
+    return null;
+  }
+  if (admitted === 'full') {
+    ops.patch(key, { state: 'not_started', code: 'open_full' });
+    return null;
+  }
+  entry.admitted = true;
+  const stopKeeping = keepLaunch(rid);
+  try {
+    return await sendOpen(c, key, item, o, seal, reopen, tries, rid, ok, entry);
+  } finally {
+    stopKeeping();
+    void releaseLaunch(rid);
+  }
+}
+
+/** The reservation of this tab's Open `key` (parts/admit.ts). */
+const reservationId = (key: string): string => `${TAB}|${key}`;
+
+async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: ReturnType<typeof sealedOpts> | null, reopen: boolean, tries: number, rid: string, ok: () => boolean, entry: Opening): Promise<RunResult | null> {
+  // openOnce checked both before admitting this Open.
+  const m = c.m as NonNullable<LiveCtx['m']>;
+  const target = c.target as NonNullable<LiveCtx['target']>;
   const at = originNow();
   // The page's codes were wiped while this Open ran (it was left): its code is dropped too, never shown on return.
   const gen = ops.codeGen;
-  // The candidate identity goes into the recent list too, so the hold reaches other tabs and reloads (C9).
+  // The candidate identity goes into the recent list too, so the hold reaches other tabs and reloads.
   const candidate = reopen ? undefined : rowCandidate(item);
-  // A Files script launch stores its row name as its app ("Nano · a b.txt"), never bash: an earlier release's Open again by
-  // name then finds nothing.
+  // A Files script launch stores its row name as its app ("Nano · a b.txt"), never bash, so Open again by name from an older
+  // stored row finds nothing.
   const app = scriptLaunch(item) ? item.name : item.app || item.name;
   const more = { name: item.name, ...(item.type === 'starter' ? { catalogId: item.id } : {}), app, ...(candidate ? { candidate } : {}), ...(marked(item) ? { p: item.p } : {}) };
   const req = seal ? seal.req : openRequest(item, o, reopen);
@@ -469,7 +529,8 @@ async function openOnce(c: LiveCtx, key: string, item: Item, given: OpenOpts, re
     r = await m.open(req, {
       onProgress: (e: RunProgress) => {
         if (!ok()) return;
-        if (e.handle) adopt(c, key, (seen = e.handle), more);
+        // Once its row is stored the launch counts as that row in every tab: its reservation goes.
+        if (e.handle) { adopt(c, key, (seen = e.handle), more); void releaseLaunch(rid); }
         if (e.state) ops.patch(key, { ...stated(e.state, e.code), ...(e.phase ? { phase: e.phase } : {}) });
       },
       ...(o.beforeExecute ? { beforeExecute: o.beforeExecute } : {}),
@@ -508,11 +569,16 @@ async function openOnce(c: LiveCtx, key: string, item: Item, given: OpenOpts, re
     // Nor a terminal, an address or a handle the progress gave it.
     ops.patch(key, { terminal: null, handle: '', urls: {} });
   }
-  // Its terminal left open (the machine could not prove it closed): the row keeps it, with Remove (C9).
+  // Its terminal left open (the machine could not prove it closed): the row keeps it, with Remove.
   if (r.notSent && !r.handle && r.leftover) leave(c, key, r.leftover, early, more, at);
   // Answered: no longer in flight when the row shows its outcome (a render after this patch must see that).
-  opening.delete(key);
-  ops.patch(key, openPatch(r));
+  if (opening.get(key) === entry) opening.delete(key);
+  // Unknown with no handle bound (none came, by answer or progress): nothing names the launch, so nothing can read it
+  // back. The row says so (start_unread) rather than offer a Check that reads nothing; it still holds an Open, and its
+  // warned Stop tracking stays (never shown as failed).
+  const op = openPatch(r);
+  ops.patch(key, op.state === 'unknown' && !ops.get().runs.get(key) ? { ...op, code: 'start_unread' } : op);
+  stamp(key);
   // A Files launch is never re-run by itself (its hold is claimed per press): Try again is the person's.
   if (marked(item) && !r.handle && r.code === 'source_warming' && r.notSent) return void ops.patch(key, { code: 'warming_manual' }), r;
   // A source still getting ready and nothing sent: the same Open runs again after a while, by itself.
@@ -524,7 +590,7 @@ async function openOnce(c: LiveCtx, key: string, item: Item, given: OpenOpts, re
       if (sibling(key, item, reopen)) return void ops.patch(key, { state: 'not_started', code: 'replaced' });
       ops.patch(key, { state: 'starting', code: '' });
       void liveOpen(c, key, item, o, reopen, tries + 1);
-    }, Math.max(WARM_MS, held()));
+    }, Math.max(WARM_MS, held(target.container.id)));
     return r;
   }
   if (r.handle && r.state !== 'unknown' && !ops.get().forgotten.has(key)) follow(c, key);
@@ -544,7 +610,7 @@ export async function liveCheck(c: LiveCtx, key: string, show = true): Promise<v
   // The row's read generation before the wait: a Stop or Restart that begins while this read sleeps out a
   // server hold bumps it, and its outcome is newer than anything this read could bring.
   const before = reads.get(key) ?? 0;
-  await afterHold();
+  await afterHold(row.computer.computer_id);
   if ((reads.get(key) ?? 0) !== before) return;
   // Another action began on the row while this read waited (a Stop or Restart): it owns the row.
   const other = (): boolean => {
@@ -563,7 +629,10 @@ export async function liveCheck(c: LiveCtx, key: string, show = true): Promise<v
   const now = ops.get().runs.get(key);
   if (!ok() || reads.get(key) !== n || other() || !now || !sameRun(now, row)) return;
   const p = r ? statusPatch(r, rowOf(key), show) : show ? { state: 'unknown' as const, code: 'unreachable' } : null;
-  if (p) ops.patch(key, p);
+  if (p) {
+    ops.patch(key, p);
+    stamp(key);
+  }
   if (r) releaseOnProof(key, r);
 }
 
@@ -594,7 +663,10 @@ export async function liveStop(c: LiveCtx, key: string): Promise<RunResult | nul
     return r;
   }
   const p = r ? closePatch(r) : { state: 'unknown' as const, code: 'stop_unconfirmed' };
-  if (p) ops.patch(key, p);
+  if (p) {
+    ops.patch(key, p);
+    stamp(key);
+  }
   if (r && (r.state === 'stopped' || r.code === 'terminal_replaced')) ops.unset(key, 'accessCode');
   if (r) releaseOnProof(key, r);
   // The app ended, its terminal not proven closed: the row keeps that terminal (after the proof freed its hold).
@@ -685,11 +757,12 @@ export async function liveRemoveHold(key: string): Promise<'freed' | 'kept'> {
 }
 
 /** Remove of a leftover terminal's row: only the machine's discard (that terminal's DELETE). The row and its stored row
- *  go only once the delete is proven ('removed'); anything else, a throw included, keeps both ('kept', C9). */
+ *  go only once the delete is proven ('removed'); anything else, a throw included, keeps both ('kept'). */
 export async function liveRemove(c: LiveCtx, key: string): Promise<'removed' | 'kept'> {
   const row = ops.get().runs.get(key);
   if (!row?.left || !c.m) return 'kept';
   const ok = fence(key);
+  const at = originNow();
   let r: RunResult | null;
   try {
     r = await c.m.discard({ terminal_id: row.terminal_id, incarnation: row.incarnation, computer: { ...row.computer } });
@@ -697,8 +770,9 @@ export async function liveRemove(c: LiveCtx, key: string): Promise<'removed' | '
     r = null;
   }
   if (!r?.ok) return 'kept';
-  // Proven closed: the stored row names a terminal that is gone, whatever this page shows now.
-  saveRecent(removeRecent(loadRecent(), recentKey(row)));
+  // Proven closed: the stored row names a terminal that is gone, whatever this page shows now. It goes from the pressing
+  // account's own list only (storage writes the list of the account shown): another account's list is never rewritten.
+  if (accountNow() === at.acct) saveRecent(removeRecent(loadRecent(), recentKey(row)));
   if (ok()) {
     ops.unbind(key);
     ops.forget(key);
@@ -719,7 +793,7 @@ export const liveAcked = (catalogId: string): boolean => loadRecent().ack.includ
 
 /** Reads every admitted row of the computer shown (liveOnly: only those still changing). */
 export function refresh(c: LiveCtx, liveOnly: boolean): void {
-  if (!c.target || held()) return;
+  if (!c.target || held(c.target.container.id)) return;
   const s = ops.get();
   for (const l of s.launches) {
     if (l.computer !== c.target.container.id || s.forgotten.has(l.key) || !s.runs.has(l.key) || s.runs.get(l.key)?.left || watches.has(l.key) || s.patches.get(l.key)?.busy) continue;
@@ -767,7 +841,7 @@ function loadStored(c: LiveCtx, src: { catalogue: string; other: string; files: 
     if (at) {
       const was = holdRows.get(at);
       holdRows.set(at, { id: h.id, ow, ledger: was?.ledger ?? (at.startsWith('r-') && !inRecent.has(ow)) });
-      // The hold's marker wins over what the recent list says (an earlier release in another tab may rewrite it without one). Whatever was
+      // The hold's marker wins over what the recent list says (another tab running an older Hub version may rewrite it without one). Whatever was
       // read before it, untagged, proves nothing: earlier reads are dropped and the row is read again with its tag.
       if (!marked({ ...(rowOf(at) ?? {}) })) {
         watches.get(at)?.abort();
@@ -874,6 +948,24 @@ function releaseOnProof(key: string, r: RunResult): void {
   void freeHold(h, run, 'proved', h.metaVersion);
 }
 
+/** Keeps the row's stored launch in step with what the row shows: settled once a written outcome holds no Open
+ *  (heldOpen), and unsettled again when one does. An unsettled launch is kept apart from the capped history, so newer
+ *  launches never push out one that may still be running (recent.ts LIMITS.open). Only the launch's own stored row
+ *  (same place, command and tag) changes; nothing is added back to the list. Called after a fenced write only. */
+function stamp(key: string): void {
+  const run = ops.get().runs.get(key);
+  const r = rowOf(key);
+  if (!run || run.left || !r || ops.get().forgotten.has(key)) return;
+  const d = loadRecent();
+  const settled = !heldOpen(r);
+  const was = d.rows.find((x) => owKey(x) === owKey(run));
+  if (!was || !!was.settled === settled) return;
+  // The row's bound run follows (the stored row and the run stay one record).
+  const { settled: _was, ...rest } = run;
+  ops.bind(key, settled ? { ...rest, settled: true } : rest);
+  saveRecent(settleRecent(d, recentKey(run), run.launch_tag, settled));
+}
+
 /** The Open-with hold whose handle is this run, if any (by its whole identity); one being freed here counts. */
 function holdOfRun(run: StoredRow): HeldAttempt | undefined {
   const same = (h: HeldAttempt) => {
@@ -884,7 +976,7 @@ function holdOfRun(run: StoredRow): HeldAttempt | undefined {
 }
 
 /** Lists again the stored rows of the computer shown that this tab doesn't have: a copy another tab opened (and
- *  stored) holds this tab's Open of the same app too. New rows are read back at once (C9). */
+ *  stored) holds this tab's Open of the same app too. New rows are read back at once. */
 export function relistStored(c: LiveCtx): void {
   if (c.m && c.target && loadStored(c, storedSrc) > 0) refresh(c, false);
 }
@@ -922,8 +1014,13 @@ function endScope(): void {
   items.clear();
   recoveries.clear();
   holdRows.clear();
-  notBefore = 0;
+  notBefore.clear();
   ops.reset();
+}
+/** Tests only: the account or realm switch useLiveApps makes (the scope's end, then the new scope). */
+export function switchScopeForTests(sc: string): void {
+  if (scope !== null) endScope();
+  scope = sc;
 }
 // The session's end (core's auth purge: a sign-out, the next account) ends the scope too, so signing in again to the
 // same account and realm starts empty, as a page load does on the web; a terminal process goes on to the next session.
@@ -948,7 +1045,8 @@ function hookSessionEnd(): void {
 export function useLiveApps(on: boolean, catalogue: string, other: string, given?: Target | null, files = other): LiveCtx {
   const current = useCurrentComputer();
   const target = given === undefined ? current : given;
-  const m = useRunOpen({ onRetryAfter: (ms) => void (notBefore = Math.max(notBefore, Date.now() + Math.min(ms, RETRY_AFTER_MAX_MS))), ...(given !== undefined ? { target: given } : {}) });
+  // The wait is the computer's whose machine heard it (core names it; this render's computer only when it does not).
+  const m = useRunOpen({ onRetryAfter: (ms, from) => { const cid = (from ?? target)?.container.id; if (cid) holdOn(cid, ms); }, ...(given !== undefined ? { target: given } : {}) });
   const core = useCore();
   // An account or realm switch: nothing of the old one stays (rows, handles, codes).
   const sc = `${core.account ?? ''}|${core.realm}`;

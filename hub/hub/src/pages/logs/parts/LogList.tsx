@@ -85,6 +85,8 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
     return { at: out, total: y };
   }, [snap.items]);
 
+  // The loading skeleton has no scroller: the list is measured (and watched) again once the scroller mounts.
+  const skeleton = snap.loading && !snap.items.length;
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -94,7 +96,7 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [skeleton]);
 
   // "Jump to newest" scrolls to the top.
   useEffect(() => { if (snap.jump && box.current) { box.current.scrollTop = 0; setTop(0); } }, [snap.jump]);
@@ -206,7 +208,7 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
     [],
   );
 
-  if (snap.loading && !snap.items.length) {
+  if (skeleton) {
     return <div className={s.list}><Skeleton variant="table" rows={10} columns={visitor ? 6 : 5} immediate /></div>;
   }
 

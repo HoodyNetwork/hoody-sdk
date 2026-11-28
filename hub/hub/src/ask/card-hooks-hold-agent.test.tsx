@@ -1,6 +1,6 @@
 // Hooks in the computer's settings hold the agent's steps until
-// someone trusts them. The column shows one card after the last turn whose step a hook held: it says so and points
-// to the Agent app, where the hooks are shown and trusted. The Hub reads no hooks and sends no trust.
+// someone trusts them. The column shows one card after the last turn whose step a hook held: it says so and offers
+// no link out of the Hub. The Hub reads no hooks and sends no trust.
 import { act, render, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,15 +34,14 @@ async function setup(o: Partial<FakeOptions>, script: Beat[][] = [held]) {
   await flush();
   eng.send('Build it');
   await flush(2000);
-  const view = (agentUrl = '') => render(<Live eng={eng} agentUrl={agentUrl} />);
+  const view = () => render(<Live eng={eng} />);
   return { agent, eng, flush, view };
 }
-function Live({ eng, agentUrl }: { eng: AskEngine; agentUrl: string }) {
+function Live({ eng }: { eng: AskEngine }) {
   const snap = useSyncExternalStore(eng.subscribe, () => eng.getSnapshot());
-  return <Column eng={eng} snap={snap} agentUrl={agentUrl} typing empty={null} />;
+  return <Column eng={eng} snap={snap} typing empty={null} />;
 }
 
-const AGENT = 'https://agent-c0a715.example.test/';
 // Anything the fake hears about hooks (a read of GET /hooks, a trust ack): none may happen.
 const hookCalls = (agent: FakeAgent) => agent.log.filter((x) => /hook|trust/i.test(x[0]));
 
@@ -60,20 +59,16 @@ describe('the card for hooks that hold the agent', () => {
   });
   it('no held step: no card', async () => {
     const t = await setup({}, [[{ k: 'text', text: 'Done.' }]]);
-    t.view(AGENT);
+    t.view();
     expect(screen.queryByText(strings['ask.hooksTitle'])).toBeNull();
-    expect(screen.queryByRole('link', { name: strings['ask.hooksOpenAgent'] })).toBeNull();
   });
 
-  it('a held step: says a hook waits for trust and opens the Agent app, with no read and no trust sent', async () => {
+  it('a held step: says a hook waits for trust, offers no link, with no read and no trust sent', async () => {
     const t = await setup({});
-    t.view(AGENT);
+    t.view();
     expect(screen.getByRole('region', { name: strings['ask.hooksTitle'] })).toBeTruthy();
     expect(screen.getByText(strings['ask.hooksBody'])).toBeTruthy();
-    const link = screen.getByRole('link', { name: strings['ask.hooksOpenAgent'] });
-    expect(link.getAttribute('href')).toBe(AGENT);
-    expect(link.getAttribute('target')).toBe('_blank');
-    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(screen.queryByRole('link')).toBeNull();
     // No trust control at all, and nothing about hooks went to the agent.
     expect(screen.queryByRole('button', { name: /trust/i })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
@@ -81,25 +76,18 @@ describe('the card for hooks that hold the agent', () => {
     expect(hookCalls(t.agent)).toEqual([]);
   });
 
-  it('without an Agent address: the sentence stays, no dead link', async () => {
-    const t = await setup({});
-    t.view('');
-    expect(screen.getByText(strings['ask.hooksBody'])).toBeTruthy();
-    expect(screen.queryByRole('link', { name: strings['ask.hooksOpenAgent'] })).toBeNull();
-  });
-
   it('two held turns: one card, after the last of them', async () => {
     const t = await setup({}, [held, held]);
     t.eng.send('Again');
     await t.flush(2000);
-    t.view(AGENT);
+    t.view();
     expect(screen.getAllByRole('region', { name: strings['ask.hooksTitle'] })).toHaveLength(1);
     expect(hookCalls(t.agent)).toEqual([]);
   });
 
   it('a step that failed for another reason: no hooks card', async () => {
     const t = await setup({}, [[{ k: 'tool', name: 'bash', summary: '$ make', input: { command: 'make' }, fail: true, output: 'make: *** No rule' }, { k: 'text', text: 'It failed.' }]]);
-    t.view(AGENT);
+    t.view();
     expect(screen.queryByText(strings['ask.hooksTitle'])).toBeNull();
   });
 });

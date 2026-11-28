@@ -1,7 +1,7 @@
 // Vitest: the activation door. send/stop/decide/answer/check exist only on the activated source, are refused (typed,
 // nothing called) while the journal, by-key recovery, attachment lease or (Strict) a HELD approver lease is missing, are
 // checked again at the moment they are called, and an operation that fails after a request may have left is `unknown`,
-// never done or failed (C9). A decision whose answer was lost counts as an unsettled send, so Check again is possible.
+// never done or failed. A decision whose answer was lost counts as an unsettled send, so Check again is possible.
 import { describe, expect, it, vi } from 'vitest';
 import { activateSource, approverFactOf, type ActivationDeps, type Readiness, type SourceOps } from './activate';
 import type { CapFacts } from './capability';
@@ -32,7 +32,7 @@ function host(over: { facts?: Partial<CapFacts>; gates?: GateEntry[]; ready?: Pa
   const ops: SourceOps = {
     send: vi.fn(async () => ({ k: 'done' as const })), stop: vi.fn(async () => ({ k: 'done' as const })),
     decide: vi.fn(async () => ({ k: 'done' as const })), answer: vi.fn(async () => ({ k: 'done' as const })),
-    check: vi.fn(async () => ({ k: 'done' as const })), dismissDecision: vi.fn(), canDismiss: vi.fn(() => true),
+    check: vi.fn(async () => ({ k: 'done' as const })), dismissDecision: vi.fn(), canDismiss: vi.fn((): number | false => 5),
   };
   const deps: ActivationDeps = {
     read, ops, readiness: () => ({ ...ready }), onReadiness: (fn) => { rsubs.add(fn); return () => rsubs.delete(fn); },
@@ -117,7 +117,7 @@ describe('the activated source', () => {
   });
 });
 
-describe('unknown outcomes (C9)', () => {
+describe('unknown outcomes', () => {
   it('an operation that throws or rejects is unknown, never done or failed', async () => {
     const h = host();
     (h.ops.send as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('socket closed'));
@@ -195,7 +195,7 @@ describe('snapshot, subscription and dismiss', () => {
     expect(seen).not.toHaveBeenCalled();
     expect(h.usubs.size).toBe(0);
   });
-  it('watch goes to the read side, with the holder\'s rank when it gives one (2c)', () => {
+  it('watch goes to the read side, with the holder\'s rank when it gives one', () => {
     const h = host();
     h.src.watch('stream');
     expect(h.read.watch).toHaveBeenLastCalledWith('stream', undefined);
@@ -205,24 +205,26 @@ describe('snapshot, subscription and dismiss', () => {
   it('Dismiss exists only for a journaled, readable chat whose engine can dismiss that gate', () => {
     const g = gate({ decision: 'unknown' });
     const h = host({ gates: [g] });
-    expect(h.src.canDismiss(g.ref)).toBe(true);
-    h.src.dismissDecision(g.ref);
-    expect(h.ops.dismissDecision).toHaveBeenCalledWith(g.ref);
+    expect(h.src.canDismiss(g.ref)).toBe(5);
+    h.src.dismissDecision(g.ref, 4);
+    expect(h.ops.dismissDecision, 'a stale tok (another attempt) frees nothing').not.toHaveBeenCalled();
+    h.src.dismissDecision(g.ref, 5);
+    expect(h.ops.dismissDecision).toHaveBeenCalledWith(g.ref, 5);
     (h.ops.canDismiss as ReturnType<typeof vi.fn>).mockReturnValue(false);
     expect(h.src.canDismiss(g.ref)).toBe(false);
     const n = (h.ops.dismissDecision as ReturnType<typeof vi.fn>).mock.calls.length;
-    h.src.dismissDecision(g.ref);
+    h.src.dismissDecision(g.ref, 5);
     expect((h.ops.dismissDecision as ReturnType<typeof vi.fn>).mock.calls.length).toBe(n);
     const nj = host({ gates: [g], ready: { journal: false } });
     expect(nj.src.canDismiss(g.ref)).toBe(false);
-    nj.src.dismissDecision(g.ref);
+    nj.src.dismissDecision(g.ref, 5);
     expect(nj.ops.dismissDecision).not.toHaveBeenCalled();
   });
   it('dismissDecision works detached from the object (a card callback)', () => {
     const g = gate({ decision: 'unknown' });
     const h = host({ gates: [g] });
     const { dismissDecision } = h.src;
-    dismissDecision(g.ref);
+    dismissDecision(g.ref, 5);
     expect(h.ops.dismissDecision).toHaveBeenCalledTimes(1);
   });
 });

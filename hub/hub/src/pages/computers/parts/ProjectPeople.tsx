@@ -1,6 +1,6 @@
 // The People tab's changes: add one
 // account by username or account ID, change a member's level, remove a member. Each is confirmed with what it
-// grants or takes away, sent once, and its outcome shown (C9). Offered only up to the caller's own level
+// grants or takes away, sent once, and its outcome shown. Offered only up to the caller's own level
 // (levelsFor: the API's ceiling); a member above the caller keeps no controls. An owner's own row has none either.
 // A write whose answer was lost stays held (core's lock project.member, ONE per project): a
 // membership row has no version, so no read can prove it went through or not. Check again reads the whole list (every
@@ -9,7 +9,7 @@
 import { useCore } from '@core';
 import { type ActionSpec, AnatomySection, Band, Button, ConfirmDialog, createColumnHelper, DataTable, EmptyState, RadioGroup, Row, type RowActionEntry, Stack, Tag, TextField, useStrings } from '@kit';
 import { type ComponentProps, useState } from 'react';
-import { type MemberHeldId, memberVarsOf, type MemberAdd, type MemberRemove, type MemberSet, readRosterAll, type RosterRead, useAddMember, useMemberHolds, useRemoveMember, useSetMember } from '../data';
+import { type MemberHold, type MemberAdd, type MemberRemove, type MemberSet, readRosterAll, type RosterRead, useAddMember, useMemberHolds, useRemoveMember, useSetMember } from '../data';
 import strings from '../strings.en.json';
 import type { Project } from '../types';
 import { addTargetOf, heldNames, heldNow, LEVELS, levelsFor, linesOf, lost, memberRefusal, myLevel, type Level, type Member, type MemberOp, type Mine, peopleOf, type Roster, rosterWhole } from './projectPerms.logic';
@@ -185,9 +185,10 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
 
   return (
     <Stack gap={3}>
-      {holds.map((h, i) => (
+      {holds.map((h) => (
         // A held write's own band and Dismiss, above the section: one per project, a second only while two tabs' records merge.
-        <MemberHeld key={i} held={h} owner={project.owner} onRead={onRead} />
+        // Keyed by its send, so a band's read and dialog stay its own when a band above it goes.
+        <MemberHeld key={h.key} held={h} owner={project.owner} onRead={onRead} />
       ))}
       <AnatomySection
         id="pp-people"
@@ -247,7 +248,7 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
 }
 
 /** The one confirm of a people write: what it grants or takes away, a refusal in the page's own words in place of the
- *  kit's line (anything else is the kit's, C9). */
+ *  kit's line (anything else is the kit's). */
 function AskConfirm({ ask, project, busy, refused, outcome, onCancel, onConfirm }: {
   ask: Ask | null;
   project: Project;
@@ -360,14 +361,20 @@ function AddForm({ project, levels, me, held, busy, onCancel, onContinue }: {
 
 /** The held people write of a project: what may have happened, Check again (reads the whole list, says how it
  *  reads now, frees nothing) and a warned Dismiss (frees only this send). Another page's hold is that page's. */
-function MemberHeld({ held, owner, onRead }: { held: MemberHeldId; owner?: string; onRead: () => Promise<unknown> }) {
+function MemberHeld({ held, owner, onRead }: { held: MemberHold; owner?: string; onRead: () => Promise<unknown> }) {
   const t = useStrings(strings);
-  // Stable per band (core's runner re-reads its holds when `pick` changes).
-  const [pick] = useState(() => (i: Record<string, unknown>) => i.project === held.project);
-  const add = useRunner(useAddMember(), { lock: 'project.member', change: 'memberAdd', pick, vars: (i) => memberVarsOf(i) as MemberAdd });
-  const set = useRunner(useSetMember(), { lock: 'project.member', change: 'memberSet', pick, vars: (i) => memberVarsOf(i) as MemberSet });
-  const remove = useRunner(useRemoveMember(), { lock: 'project.member', change: 'memberRemove', pick, vars: (i) => memberVarsOf(i) as MemberRemove });
-  const r = held.op === 'add' ? add : held.op === 'set' ? set : remove;
+  const add = useAddMember();
+  const set = useSetMember();
+  const remove = useRemoveMember();
+  // Dismiss frees this band's own send (its vars and hold token), never the first hold of the project's lock: with
+  // two bands shown, each frees only the write it names. A band without a token frees nothing.
+  const dismissThis = async (): Promise<boolean> => {
+    const hold = held.hold;
+    if (!hold || held.elsewhere) return false;
+    if (held.op === 'add') return add.dismiss(held.vars as MemberAdd, hold);
+    if (held.op === 'set') return set.dismiss(held.vars as MemberSet, hold);
+    return remove.dismiss(held.vars as MemberRemove, hold);
+  };
   const [read, setRead] = useState<RosterRead | null>(null);
   const [checking, setChecking] = useState(false);
   const [dismissing, setDismissing] = useState(false);
@@ -386,10 +393,10 @@ function MemberHeld({ held, owner, onRead }: { held: MemberHeldId; owner?: strin
         tone="warn"
         size="table"
         /* noDetails: an unknown outcome has no rejection to show; Check again reads the list, never resends */
-        actions={r.elsewhere ? undefined : (
+        actions={held.elsewhere ? undefined : (
           <>
             <Button size="sm" isDisabled={checking} onPress={() => void check()}>{t('pp.held.check')}</Button>
-            <Button size="sm" variant="ghost" onPress={() => setDismissing(true)}>{t('pp.held.dismiss')}</Button>
+            {held.hold ? <Button size="sm" variant="ghost" onPress={() => setDismissing(true)}>{t('pp.held.dismiss')}</Button> : null}
           </>
         )}
       >
@@ -404,12 +411,12 @@ function MemberHeld({ held, owner, onRead }: { held: MemberHeldId; owner?: strin
         </span>
       </Band>
       <ConfirmDialog overlayId="computers-project-people-held-dismiss"
-        isOpen={dismissing && !r.elsewhere}
+        isOpen={dismissing && !held.elsewhere && !!held.hold}
         onOpenChange={setDismissing}
         title={t('pp.held.dismissTitle')}
         body={t('pp.held.dismissBody')}
         confirmLabel={t('pp.held.dismissGo')}
-        onConfirm={() => { setDismissing(false); void r.dismiss(); }}
+        onConfirm={() => { setDismissing(false); void dismissThis(); }}
       />
     </>
   );

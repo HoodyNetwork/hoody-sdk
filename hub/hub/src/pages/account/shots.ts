@@ -26,7 +26,7 @@ export default [
   { name: 'perf-on', path: '?section=browser', act: [{ click: 'role=switch[name="Performance mode"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Performance mode on' }], waitForText: 'Performance mode', scrolled: true },
   { name: 'twofa-off', path: '?section=two-step', state: 'twofa-off', waitForText: 'A password alone signs in', scrolled: true },
   // The security checklist's Turn on (SecuritySummary onOpen('setup'), the first Turn on on the page; the two-step
-  // section's own comes later) opens the setup sheet on its first step: the checklist's page proof (scenarios.md).
+  // section's own comes later) opens the setup sheet on its first step.
   { name: 'twofa-turn-on', state: 'twofa-off', waitForText: 'A password alone signs in', act: [{ click: 'role=button[name="Turn on"] >> nth=0' }, { waitFor: 'text=Step 1 of 2' }] },
   { name: 'twofa-unfinished', path: '?section=two-step', state: 'twofa-unfinished', waitForText: 'Setup not finished', scrolled: true },
   { name: 'twofa-low-codes', path: '?section=two-step', state: 'twofa-low', waitForText: 'Backup codes left: 2', scrolled: true },
@@ -152,7 +152,8 @@ export default [
     waitForText: 'Open the link in the verification email',
     extra: ['390-dark'],
   },
-  // Emails: the support reply mail, on, off, and held after an unknown outcome (Check again only).
+  // Emails: the support reply mail (with Product updates beside it), on, off, and held after an unknown outcome (Check
+  // again only).
   { name: 'emails', path: '?section=emails', waitForText: 'Support replies', scrolled: true, extra: ['390-dark'] },
   { name: 'emails-off', path: '?section=emails', state: 'support-mail-off', waitForText: 'Support replies', scrolled: true, extra: ['390-dark'] },
   {
@@ -164,6 +165,57 @@ export default [
     waitForText: 'Support replies',
     extra: ['390-dark'],
   },
+  // Product updates: off, held after an unknown outcome, refused, refused as not the account's own, refused for a
+  // suspended account, refused before it was sent, not reported by the profile (no row), and both switches while the
+  // profile loads.
+  { name: 'emails-updates-off', path: '?section=emails', state: 'updates-mail-off', waitForText: 'Product updates', scrolled: true, extra: ['390-dark'] },
+  {
+    name: 'emails-updates-pending',
+    path: '?section=emails',
+    state: 'updates-mail-pending',
+    scrolled: true,
+    act: [{ click: 'role=switch[name="Product updates"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Check again' }],
+    waitForText: 'Product updates',
+    extra: ['390-dark'],
+  },
+  {
+    name: 'emails-updates-failed',
+    path: '?section=emails',
+    state: 'updates-mail-failed',
+    scrolled: true,
+    act: [{ click: 'role=switch[name="Product updates"] >> xpath=ancestor::label[1]' }, { waitFor: 'css=[data-outcome="failed"]' }],
+    waitForText: 'Product updates',
+    extra: ['390-dark'],
+  },
+  {
+    name: 'emails-updates-not-own',
+    path: '?section=emails',
+    state: 'updates-mail-not-own',
+    scrolled: true,
+    act: [{ click: 'role=switch[name="Product updates"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Only the account itself can change this' }],
+    waitForText: 'Product updates',
+    extra: ['390-dark'],
+  },
+  {
+    name: 'emails-updates-banned',
+    path: '?section=emails',
+    state: 'updates-mail-banned',
+    scrolled: true,
+    act: [{ click: 'role=switch[name="Product updates"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=This account is suspended.' }],
+    waitForText: 'Product updates',
+    extra: ['390-dark'],
+  },
+  {
+    name: 'emails-updates-not-sent',
+    path: '?section=emails',
+    state: 'updates-mail-not-sent',
+    scrolled: true,
+    act: [{ click: 'role=switch[name="Product updates"] >> xpath=ancestor::label[1]' }, { waitFor: 'css=[data-outcome="not_sent"]' }],
+    waitForText: 'Product updates',
+    extra: ['390-dark'],
+  },
+  { name: 'emails-updates-absent', path: '?section=emails', state: 'updates-mail-absent', waitForText: 'Support replies', scrolled: true, extra: ['390-dark'] },
+  { name: 'emails-loading', path: '?section=emails', state: 'emails-loading', waitForText: 'Product updates', scrolled: true, extra: ['390-dark'] },
   { name: 'loading', state: 'loading' },
   { name: 'load-error', state: 'error', waitForText: "didn't load" },
 ] satisfies Shots;

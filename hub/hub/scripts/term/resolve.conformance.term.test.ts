@@ -1,4 +1,4 @@
-// F4 / F5 conformance: ONE case table, run through every consumer of the canonical resolver (resolve.ts TermResolver):
+// Resolver conformance: ONE case table, run through every consumer of the canonical resolver (resolve.ts TermResolver):
 // the graph tool (graph/modres.ts), the runtime loader's syntax rewrite (loader.ts rewriteImports), the typecheck's
 // module-resolution hook (typecheck.ts termModuleResolution) and the ship bundler's plugin (build/plugin.ts). Each must
 // land on the same file (or refuse the same import). The fixture hub is built under tmp/term-build; packages
@@ -124,7 +124,7 @@ function viaTypecheck(r: TermResolver, imp: string, spec: string): string {
 }
 const wantOf = (w: Want): string => 'file' in w ? 'file:' + w.file : 'pkg' in w ? 'pkg:' + w.pkg : 'kind' in w ? w.kind : 'refused';
 
-describe('F4: one resolver, every consumer agrees', () => {
+describe('one resolver, every consumer agrees', () => {
   for (const [name, imp, spec, want] of CASES) {
     test(name, () => {
       const r = new TermResolver({ hub: HUB });
@@ -177,7 +177,7 @@ describe('F4: one resolver, every consumer agrees', () => {
   });
 });
 
-describe('F4/F5: import forms are read by syntax', () => {
+describe('import forms are read by syntax', () => {
   const r = (): TermResolver => new TermResolver({ hub: HUB });
   const file = (): string => S('pages/p/view.tsx');
   test('require() and friends are refused with a clear error', () => {
@@ -205,7 +205,7 @@ describe('one definition of web-only', () => {
   });
 });
 
-describe('F5: transform contexts are keyed by every option', () => {
+describe('transform contexts are keyed by every option', () => {
   test('fixtures on, then off, then on again in one process: no contamination', () => {
     const f = path.join(REAL_SRC, 'app', 'fixtures.ts');
     const code = fs.readFileSync(f, 'utf8');

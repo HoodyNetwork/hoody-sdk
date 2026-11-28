@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                          ┃ ‹ Back to New Bot                                                       Esc ×
+ Home                  │  Bots          ┃ Choose a model
+ Computers             │  Every Bot on y┃ ─────────────────────────────────────────────────────────────────────────────
+ Files                 │                ┃ [← Back to ready models]
+▌Bots                  │  Bots          ┃
+ Board                 │  23            ┃ A Anthropic
+ Demo                  │  on 2 computers┃
+ Vault                 │                ┃ Needs setup · Claude plan or API key
+                       │  / Search      ┃
+On atlas ▾             │                ┃  Set up Anthropic
+ Programs              │  › C Chief     ┃
+ Schedules             │      Asked you ┃ │ / Search Anthropic models
+ Scripts               │       · Runs th┃
+ Logs                  │       · Model H┃ [← Back to models]
+ Tunnels               │      Telegram S┃ Set up Anthropic
+ Notes                 │    L Ledger    ┃ How do you want to use Claude on atlas?
+ AI                    │      Stopped at┃ ( ) Use your Claude plan
+ VMs                   │       · cinder ┃     Runs Claude Code, Anthropic's own app, on atlas. You sign in on
+                       │      Only here ┃     Anthropic's page with your own account.
+Account                │    S Support   ┃ (•) Use an API key
+ Plans & Billing       │      … Working ┃     Pay as you go on your own key.
+ Referrals             │       · atlas ·┃
+ Keys and tokens       │      Discord   ┃ Anthropic API key * (required)
+ API                   │    D Digest    ┃ │ ______________
+ Notifications      26 │      2 messages┃ Stored on atlas only. It is never shown again.
+ Account               │       · atlas ·┃
+                       │      Only here ┃ [Cancel]  Check and save
+ + Rent servers        │    S Scout     ┃
+ Guide                 │      Last activ┃
+ Support               │       · Model g┃
+                       │      Telegram  ┃
+                       │    N Notes     ┃
+                       │      Last activ┃
+                       │       · Model H┃
+                       │      Only here ┃
+                       │                ┃
+                       │  1–20 of 23 ‹ ›┃
+                       │                ┃
+                       │  Questions     ┃
+ Tab move · Enter open · Ctrl+K commands┃

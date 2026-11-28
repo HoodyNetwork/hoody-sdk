@@ -1,6 +1,6 @@
 // Loop changes, the pure parts and the change store over a fake api: one intent per updateLoop; a timing change
 // is stop + new, the new loop only after a proven delete; a lost create is checked with listLoops, never resent and never
-// claimed by itself; an unknown outcome is never shown as done or refused (C9). Every change reads the chat's loops just
+// claimed by itself; an unknown outcome is never shown as done or refused. Every change reads the chat's loops just
 // before its send and sends nothing unless the loop is still listed and still offers it, as the identity the confirm
 // captured (identOf). Starting a stopped loop again sends both limits as listed and is
 // bound to them.
@@ -129,6 +129,11 @@ describe('bodyOf: the form', () => {
     expect(draftOf({ ...base, maxCostUsd: 0.123, maxWallMs: 86_400_000 })).toMatchObject({ maxCost: '0.13', maxWall: '1', wallUnit: 'd' });
     expect(draftOf({ ...base, maxCostUsd: 0, maxWallMs: 0 })).toMatchObject({ maxCost: '', maxWall: '' });
     expect(draftOf(base)).toMatchObject({ maxCost: '', maxWall: '' });
+    // An end time listed but unreadable is still an end: the replacement asks for one, never defaults to "never".
+    expect(draftOf(base).ends).toBe('never');
+    expect(draftOf({ ...base, expiresAt: '' }).ends).toBe('never');
+    expect(draftOf({ ...base, expiresAt: '2026-11-30T00:00:00Z' }).ends).toBeNull();
+    expect(draftOf({ ...base, expiresAt: 'next tuesday' }).ends).toBeNull();
     // no tolerance, so a limit a hair above a cent never rounds down (nor to 0).
     expect(draftOf({ ...base, maxCostUsd: 1.0000000001 })).toMatchObject({ maxCost: '1.01' });
     expect(draftOf({ ...base, maxCostUsd: 0.0000000001 })).toMatchObject({ maxCost: '0.01' });
@@ -147,6 +152,19 @@ describe('bodyOf: the form', () => {
     }
     const again = bodyOf({ ...draftOf({ ...base, maxCostUsd: 2.5, maxWallMs: 7_200_000 }) });
     expect(again).toMatchObject({ body: { max_cost_usd: 2.5, max_wall_ms: 7_200_000 } });
+  });
+
+  it('draftOf of a loop with an end time chooses no end: the confirm waits for one, never sending the loop on with none', () => {
+    const base = { promptFull: 'p', intervalMs: 3_600_000, runs: { max: 5 } };
+    const dr = draftOf({ ...base, expiresAt: '2026-11-30T12:00:00Z' });
+    expect(dr.ends).toBeNull();
+    expect(bodyOf(dr)).toEqual({ problem: 'endsPick' });
+    expect(bodyOf({ ...dr, ends: '7d' })).toMatchObject({ body: { expires_in: '7d' } });
+    const never = bodyOf({ ...dr, ends: 'never' });
+    expect('body' in never && 'expires_in' in never.body).toBe(false);
+    // no end time: Never, as before.
+    expect(draftOf({ ...base, expiresAt: '' }).ends).toBe('never');
+    expect(draftOf(base).ends).toBe('never');
   });
 
   it('the create route lets both limits through', () => {

@@ -27,7 +27,7 @@ export interface AskDraft {
   computer?: string;
 }
 
-/** How a start ended: the agent took it, nothing reached the agent, or it may have (C9: never shown as either). */
+/** How a start ended: the agent took it, nothing reached the agent, or it may have (never shown as either). */
 export type AskStartOutcome = 'sent' | 'notSent' | 'unknown';
 
 // The Ask panel's focus (src/ask registers it while mounted): pages reach it only through AskDock.focus.
@@ -104,6 +104,17 @@ export function parseAskMessage(sent: string): AskMessage {
   // A title is one line; anything else before the marker is the person's own text, shown whole.
   const title = i > 0 && !head.slice(0, i).includes('\n') ? head.slice(0, i) : null;
   return { title, text: title === null ? head : head.slice(i + ASK_REQUEST_MARK.length), context, contextLabel: m?.[1] ?? null };
+}
+
+/** A chat's title, the one rule every list of chats uses (the AI page's chat list, the Board's chat picker, the dock's Recent):
+ *  its name when it has one, else its first message's request title (an action's one-line title), else that message's first
+ *  line that is not blank; spaces collapsed, never cut ('' when neither gives one). A list may shorten it to fit (Recent does). */
+export function chatTitle(name: string | null | undefined, firstMessage: string | null | undefined): string {
+  const one = (s: string): string => s.replace(/\s+/g, ' ').trim();
+  const n = one(name ?? '');
+  if (n) return n;
+  const m = parseAskMessage(firstMessage ?? '');
+  return one(m.title ?? m.text.split('\n').find((l) => l.trim()) ?? '');
 }
 
 /** How a start names itself in the thread: sent with it, so every view of the conversation shows the same. */

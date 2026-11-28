@@ -23,7 +23,7 @@ function rewriteCreate(fix: (r: any) => any): { sid: () => string } {
 }
 const withStarted = (s: Record<string, unknown>) => (r: any) => ({ ...r, started: { ...r.started, ...s } });
 
-describe('B1 a reply without the evidence is unknown', () => {
+describe('a reply without the evidence is unknown', () => {
   const cases: Array<[string, (r: any) => any]> = [
     ['no started', (r) => ({ session_id: r.session_id })],
     ['started is not an object', (r) => ({ ...r, started: 'yes' })],
@@ -66,7 +66,7 @@ describe('B1 a reply without the evidence is unknown', () => {
   });
 });
 
-describe('B1b a gateway below session protocol 3 or without computer_binding gets no computer-targeted request', () => {
+describe('a gateway below session protocol 3 or without computer_binding gets no computer-targeted request', () => {
   for (const [name, o] of [
     ['protocol 2 with the other three capabilities', { protocol: 2 }],
     ['protocol 3 without computer_binding', { caps: ['turn_idempotency', 'session_state', 'gate_envelope'] }],
@@ -84,7 +84,7 @@ describe('B1b a gateway below session protocol 3 or without computer_binding get
   }
 });
 
-describe('B2 evidence for another binding is refused and routes nothing', () => {
+describe('evidence for another binding is refused and routes nothing', () => {
   const cases: Array<[string, Record<string, unknown>]> = [
     ['another owner', { owner_fingerprint: 'fp-other' }],
     ['another computer', { computer_id: 'c-other' }],
@@ -105,7 +105,7 @@ describe('B2 evidence for another binding is refused and routes nothing', () => 
   }
 });
 
-describe('B3 a reload after a refusal', () => {
+describe('a reload after a refusal', () => {
   it('finds no record: a typed message creates a new chat, never a turn to the refused session', async () => {
     w = world();
     const made = rewriteCreate(withStarted({ owner_fingerprint: 'fp-other' }));
@@ -127,7 +127,7 @@ describe('B3 a reload after a refusal', () => {
   });
 });
 
-describe('B4 a refusal that comes after the asking engine ended', () => {
+describe('a refusal that comes after the asking engine ended', () => {
   it('still takes the record away: a reload finds nothing to route a turn to', async () => {
     w = world();
     const real = agent().create.bind(agent());
@@ -155,7 +155,7 @@ describe('B4 a refusal that comes after the asking engine ended', () => {
   });
 });
 
-describe('B5 a removal the store refuses is tried again', () => {
+describe('a removal the store refuses is tried again', () => {
   for (const mode of ['refuses', 'throws'] as const) {
     it(`the record goes once the store takes the removal (${mode} first)`, async () => {
       w = world();

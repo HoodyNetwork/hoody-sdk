@@ -26,15 +26,15 @@ Account                │
  Account               │    Output shows here
                        │
  + Rent servers        │  │ ✗ The command didn't go through
- Guide                 │
- Support               │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Guide                 │  │   The server refused the request as it was sent. The details say why.
+ Support               │  │   ▸ Details
+                       │
+                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │ Temporary terminal                                                                        │
                        │  │ It closes a minute after its window does.                                                 │
                        │  │ [Open a temporary terminal ⇗] [Put on Board]                                              │
                        │  │ ▸ How terminals last                                                                      │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-                       │
                        │
                        │
  Typing · Esc leaves the field · Ctrl+K commands

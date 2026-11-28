@@ -1,0 +1,8 @@
+{
+  "language.title": "Dil",
+  "language.named": "Dil: {{name}}",
+  "language.note": "Hub şu anda İngilizce. Yakında başka diller de eklenecek.",
+  "language.fileTitle": "Dili {{name}} olarak değiştirelim mi?",
+  "language.fileBody": "Bu Hub dosya olarak açıldığı için dilini değiştirmek üzere yeniden yüklenir ve oturumunuz kapanır. Ardından tekrar oturum açarsınız.",
+  "language.fileConfirm": "Değiştir ve yeniden yükle"
+}

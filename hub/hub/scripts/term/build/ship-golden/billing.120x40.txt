@@ -13,29 +13,29 @@ On this computer       │  Each plan is a server of your own. Its computers sha
  Logs                  │  │ Free                                      │  Nothing was sent. You can try again.         █
  Tunnels               │  │ $0 / month                                │  [Try again]                                  █
  Notes                 │  │ Hardware                  Shared hardware │  ▸ Details                                    █
- AI                    │  │ AI                      Free AI allowance │                                               ▀
- VMs                   │  │ Locations                                 │
-                       │  │ No choice of location                     │
-Account                │  │ Free server details                       │
-▌Plans & Billing       │  └───────────────────────────────────────────┘
- Referrals             │
- Keys and tokens       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- API                   │  ┃ Bare metal                                                                               ┃
- Notifications         │  ┃ A whole machine for you alone                                                            ┃
- Account               │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
-                       │  ┃                                                                                          ┃
- + Rent servers        │  ┃  Browse machines →                                                                       ┃
- Guide                 │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Support               │
+ AI                    │  │ Free AI                           Free 1× │
+ VMs                   │  │                                   █       │
+                       │  │ Locations                                 │
+Account                │  │ No choice of location                     │
+▌Plans & Billing       │  │ Free server details                       │
+ Referrals             │  └───────────────────────────────────────────┘
+ Keys and tokens       │
+ API                   │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ Notifications         │  ┃ Bare metal                                                                               ┃
+ Account               │  ┃ A whole machine for you alone                                                            ┃
+                       │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
+ + Rent servers        │  ┃                                                                                          ┃
+ Guide                 │  ┃  Browse machines →                                                                       ┃
+ Support               │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                       │
                        │
                        │  Compare plans
                        │
                        │
-                       │  ✗ Compare plans: This didn't load
-                       │  Try again
+                       │  ✗ Compare plans: Nothing was sent. You can try again.
+                       │  Try again  ▸ Details
                        │
                        │
                        │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit
 

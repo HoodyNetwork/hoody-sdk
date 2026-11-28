@@ -1,7 +1,7 @@
 // Servers > Subscriptions at phone width: the overdue subscription's Pay now is the
 // row's inline kit action in the list presentation (DataTable actions, data-row-actions; the fixture world's fra-7 plan,
 // "Payment overdue"), in sight and hit at its middle,
-// on a fine and a coarse pointer; it goes to Billing. Before, Pay now was a table column the phone list left out.
+// on a fine and a coarse pointer; it goes to Billing, also in the phone list.
 import { expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 

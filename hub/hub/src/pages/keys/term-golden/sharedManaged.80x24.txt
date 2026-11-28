@@ -7,13 +7,13 @@
  i Keys that work in Personal.                                [Show all realms]
  / Search               Filters (1)                                           █
  6 keys · 1 expired  ↻ Refresh  View options                                  █
-   Name ↑                         Key          Works in       State           █
- ▌ ci-deploy                      hdy_9e37…    Personal       ● Active       ⋯█
-   hoody share bcdefghijklm       hdy_5a5a…    Personal       ● Active       ⋯█
-   hoody share cdefghijklmn       hdy_5a5a…    Personal       ● Active       ⋯█
-   hoody share efghijklmnop Robin hdy_5a5a…    Personal       ● Active       ⋯█
-   hoody-agent auto 7f3a          hdy_77c1…    All realms     ● Active       ⋯█
-   sdk-readonly                   hdy_b2e4…    All realms     ● Active       ⋯█
+   Name ↑                         Works in     Ends (UTC)      State          █
+ ▌ ci-deploy                      Personal     Jan 20, 2027    ● Active      ⋯█
+   hoody share bcdefghijklm       Personal     Nov 14, 2026    ● Active      ⋯█
+   hoody share cdefghijklmn       Personal     Nov 12, 2026    ● Active      ⋯█
+   hoody share efghijklmnop Robin Personal     Nov 14, 2026    ● Active      ⋯█
+   hoody-agent auto 7f3a          All realms   No end date     ● Active      ⋯█
+   sdk-readonly                   All realms   Nov 20, 2026    ● Active      ⋯█
                                                                               █
  Questions                                                                    █
  ▸ Can I see a key's secret again?                                            █

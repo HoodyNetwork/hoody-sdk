@@ -1,0 +1,11 @@
+{
+  "chip.more": "{{first}} +{{count}}",
+  "chip.between": "De {{min}} a {{max}}",
+  "chip.atLeast": "≥ {{min}}",
+  "chip.atMost": "≤ {{max}}",
+  "range.min": "Desde",
+  "range.max": "Hasta",
+  "range.any": "Cualquiera",
+  "range.apply": "Aplicar",
+  "clearAll": "Borrar todo"
+}

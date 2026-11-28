@@ -3,14 +3,14 @@
 // Contract:
 //   - run-open-core.js beside this file is the SDK's lib/run-open-core.js byte for byte (also served as
 //     public/auth/hub-run-open-core.js): ONE step machine for the SDK, the CLI and the Hub,
-//     except the changes listed in sdk-carry.ts, which go to the SDK and are copied back. run-open.test.ts
+//     except the changes listed in sdk-carry.ts. run-open.test.ts
 //     fails on any other difference. Nothing else is edited here.
 //   - It defines one frozen global, HoodyRunOpenCore, and is pure: the transport (send), clock (now, sleep) and
 //     randomness are injected. It keeps nothing; the page holds handles, and access codes stay in memory only.
-//   - send(target, method, path, query?, body?) is NOT a C9 outcome. It resolves {status, body, retryAfterMs?} for
+//   - send(target, method, path, query?, body?) is NOT a change outcome. It resolves {status, body, retryAfterMs?} for
 //     ANY HTTP answer and rejects {notSent: true} only when the request provably never left, {code:
 //     'preflight_refused'} for the access-policy refusal, and anything else for "no answer / outcome unknown". The
-//     machine owns C9: an execute it re-sends is the identical request (same terminal incarnation, command id and
+//     machine owns the unknown-outcome rule: an execute it re-sends is the identical request (same terminal incarnation, command id and
 //     body), a signal only when it provably never left, never under a new key; so send() must not retry, mint a key
 //     per call, or map answers.
 //   - Every result is {ok, code, message, state?, reason?, handle?, ...}; code is a MESSAGES key a page maps to its
@@ -29,7 +29,7 @@
 //     it reads unknown/foreign_record, close then sending no signal and no DELETE (nor after a failed read);
 //     req.shell 'bash' creates the terminal with /bin/bash and executes only when the create answer echoes bash
 //     (else shell_unavailable, notSent). Without these options the machine sends what it sent before.
-//   - Leftover terminals (sdk-carry C1): a refusal after the create (still notSent) or a confirmed stop carries
+//   - Leftover terminals (sdk-carry.ts): a refusal after the create (still notSent) or a confirmed stop carries
 //     `leftover` when the terminal's DELETE was not proven (deleted, already gone, already replaced); the page keeps it
 //     listed, and discard(leftover) sends only that DELETE ('removed' on the same proof, else 'remove_unconfirmed').
 import './run-open-core.js';
@@ -124,6 +124,7 @@ export interface ExpectTag {
 export interface RunOpenDeps {
   send: RunSend;
   user?: string;
+  /** The computer this machine is bound to: a non-empty project and id (createRunOpen throws for an unusable one). */
   computer?: { project: string; computer_id: string };
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -158,6 +159,7 @@ interface CoreGlobal {
   exitCodeFor(r: RunResult | null): number;
   parseTarget(input: unknown): { terminal: number } | { handle: RunHandle } | null;
   formatHandle(h: RunHandle): string;
+  computerIdOf(c: unknown): string | undefined;
   message(code: string, vars?: { name?: string }): string;
   scrubResolveAnswer(answer: unknown): number;
 }
@@ -181,7 +183,7 @@ function asStop(x: RunResult): RunResult {
   return x;
 }
 
-/** The machine over an injected transport (see the contract: send is raw, the machine owns C9). */
+/** The machine over an injected transport (see the contract: send is raw, the machine owns the unknown-outcome rule). */
 export function createRunOpen(deps: RunOpenDeps): RunOpen {
   const m = core().createRunOpen(deps);
   return Object.freeze({
@@ -203,13 +205,9 @@ export function createRunOpen(deps: RunOpenDeps): RunOpen {
 }
 /** The id half of a stored or handed computer reference: `computer_id` (the SDK handle's spelling, the only one
  *  written), else what an older Hub stored, `computer`, else `container` (before it; read only). The newest
- *  spelling present decides: an unusable one is undefined, never rescued by an older one. */
-export function computerIdOf(c: unknown): string | undefined {
-  if (!c || typeof c !== 'object') return undefined;
-  const o = c as Record<string, unknown>;
-  for (const k of ['computer_id', 'computer', 'container'] as const) if (o[k] !== undefined) return typeof o[k] === 'string' ? o[k] : undefined;
-  return undefined;
-}
+ *  spelling present decides: an unusable one is undefined, never rescued by an older one. It is the engine's own
+ *  computerIdOf (run-open-core.js): one rule for the Hub and the step machine. */
+export const computerIdOf = (c: unknown): string | undefined => core().computerIdOf(c);
 /** Blanks the secret values of a resolve answer nobody will pass to the machine. Returns how many it blanked. */
 export const scrubResolveAnswer = (answer: unknown): number => core().scrubResolveAnswer(answer);
 export const parseRunTarget = (input: unknown) => core().parseTarget(input);

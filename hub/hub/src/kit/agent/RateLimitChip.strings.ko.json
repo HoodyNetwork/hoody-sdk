@@ -1,0 +1,13 @@
+{
+  "rl.window.five_hour": "5시간 한도",
+  "rl.window.seven_day": "주간 한도",
+  "rl.window.seven_day_opus": "Opus 주간 한도",
+  "rl.window.seven_day_sonnet": "Sonnet 주간 한도",
+  "rl.window.seven_day_overage_included": "Fable 주간 한도",
+  "rl.window.overage": "사용량 크레딧",
+  "rl.used": "{{window}} {{percent}}%",
+  "rl.usedResets": "{{window}} {{percent}}%, {{at}}에 초기화",
+  "rl.resets": "{{window}}, {{at}}에 초기화",
+  "rl.usedUp": "{{window}} 소진",
+  "rl.usedUpResets": "{{window}} 소진, {{at}}에 초기화"
+}

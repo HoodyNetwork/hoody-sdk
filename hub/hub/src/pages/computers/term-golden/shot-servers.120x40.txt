@@ -6,9 +6,9 @@
  Board                 │
  Demo                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Vault                 │  │ Subscriptions                                                                            │█
-                       │  │  Plan                State                         Renews                                │█
-On atlas ▾             │  │› Large               ● Active                      Renews Dec 10, 2026                   │█
- Programs              │  │  Medium              ● Payment overdue             Ends Oct 20, 2026            [Pay now]│█
+                       │  │  Plan                           State              Renews                                │█
+On atlas ▾             │  │› Large                          ● Active           Renews Dec 10, 2026                   │█
+ Programs              │  │  Medium                         ● Payment overdue  Unpaid since Oct 20, 2026    [Pay now]│█
  Schedules             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Scripts               │                                                                                              █
  Logs                  │  / Search servers                                        3 servers  ↻ Refresh  … More actions█

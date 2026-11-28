@@ -17,15 +17,11 @@ import { coreSource, type SourceTable, type Target } from '@core';
 import { useEffect, useState } from 'react';
 import { downloadGoneProved, DOWNLOADS_SLOW_MS, downloadsPollMs, imageGoneProved, linkHost, parseCatalogue, parseDownload, parseDownloads, parseImages, type Catalogue, type Download, type Image } from './images-logic';
 import { routes } from './routes';
+import { must } from './wire';
 
 /** The lock of every image change on one computer (core files it under that computer). */
 export const IMAGES_LOCK = 'vm.images';
 
-/** An answer the page cannot read: the read fails with this, so nothing downstream takes it for "none". */
-const must = <T,>(v: T | null): T => {
-  if (v === null) throw new Error('BAD_ANSWER');
-  return v;
-};
 
 export interface RemoveVars { computer: string; target: Target; sha256: string }
 /** `how`: `cancel` stops a fetch at work; `clear` removes a finished row. One request, two different outcomes to prove. */

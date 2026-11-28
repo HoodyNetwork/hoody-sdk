@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
+ Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
+ Files                 │  atlas › Models & keys
+ Bots                  │  Models & keys                                                           + Connect an account
+ Board                 │  atlas uses Hoody Free for everything.
+ Demo                  │
+ Vault                 │   Default model  Accounts ▌Claude Code  Hoody AI allowance  Spending  Advanced  Questions
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  │ Claude Code                                                                           │
+ Schedules             │  │ Use your own Claude plan through Claude Code on this computer.                        │
+ Scripts               │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+ Logs                  │  │ │                                                                                   │ │
+ Tunnels               │  │ │ Claude Code on this computer                                                      │ │▄
+ Notes                 │  │ │ Not signed in to Claude Code                                                      │ │█
+▌AI                    │  │ │                                                                                   │ │█
+ VMs                   │  │ └───────────────────────────────────────────────────────────────────────────────────┘ │█
+                       │  │                                                                                       │█
+Account                │  │ Setting up Claude Code                                                                │█
+ Plans & Billing       │  │ The sign-in command is running in a terminal on the computer. Open the sign-in page,  │▀
+ Referrals             │  │ sign in, then paste the code Claude gives you; Open outside the Hub shows the         │
+ Keys and tokens       │  │ terminal. This page sees when you are signed in.                                      │
+ API                   │  │                                                                                       │
+ Notifications      26 │  │ Sign-in link                                                                          │
+ Account               │  │ https://claude.com/cai/oauth/authorize?                                        ⧉ copy │
+                       │  │ code=true&client_id=00000000-0000-4000-8000-000000000000&response_type=code&r         │
+ + Rent servers        │  │ edirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&scope         │
+ Guide                 │  │ =user%3Aprofile+user%3Ainference&code_challenge=FixtureChallengeGhIjKlMnOpQrS         │
+ Support               │  │ tUvWxYz012345_-                                                                       │
+                       │  │ &code_challenge_method=S256&state=FixtureStateZyXwVuTsRqPoNmLkJiHgFeDcBa9876_         │
+                       │  │ - ⇗                                                                                   │
+                       │  │ [Open sign-in page]                                                                   │
+                       │  │ Paste the code                                                                        │
+                       │  │ │ ___________________________________________________________________________________ │
+                       │  │ [Send code]                                                                           │
+                       │  │ [Check again] [Do it myself]                                                          │
+                       │  │ ┌───────────────────────────────────────────────────────────────────────────────────┐ │
+                       │  │ │                                                                                   │ │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

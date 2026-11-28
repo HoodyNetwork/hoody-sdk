@@ -1,0 +1,11 @@
+{
+  "stillReading": "Wird noch gelesen",
+  "notRead": "Lies zuerst die Liste",
+  "noMatch": "Keine Treffer",
+  "partial": "Einige Einträge konnten nicht gelesen werden.",
+  "stale": "Zeigt die zuletzt gelesenen Daten. Die neueste Abfrage ist fehlgeschlagen.",
+  "glance.title": "Auf einen Blick",
+  "glance.reading": "Wird gelesen …",
+  "glance.cantTell": "Unklar",
+  "glance.atLeast": "Mindestens {{value}}"
+}

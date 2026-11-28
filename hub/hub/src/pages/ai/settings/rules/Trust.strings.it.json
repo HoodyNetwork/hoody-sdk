@@ -1,0 +1,15 @@
+{
+  "title": "Autorizzare questi hook?",
+  "body": "Una volta autorizzati, questi hook verranno eseguiti a tuo nome su {{computer}} ogni volta che si verifica l'evento corrispondente.",
+  "off": "{{when}} · disattivato",
+  "none": "L'agente non elenca comandi per questo gruppo di hook.",
+  "risk": "L'agente non può verificare questi file o indirizzi. Quando si esegue un hook, si esegue anche tutto ciò che contengono in quel momento.",
+  "agree": "Autorizzo anche questi",
+  "hidden": "Un comando o indirizzo contiene caratteri che lo schermo nasconde o altera. Ogni carattere è evidenziato come ⟨ESC⟩ o ⟨U+200B⟩. Verifica il testo esatto qui sopra prima di autorizzarlo. È il testo che verrà eseguito.",
+  "hiddenSeen": "Ho letto il testo esatto, compresi i segni che evidenziano i caratteri",
+  "toolong": "Un comando o indirizzo è troppo lungo da mostrare per intero. Non puoi autorizzare questo gruppo di hook da qui.",
+  "hash": "Gruppo esaminato",
+  "confirm": "Autorizza questi hook",
+  "confirmRisk": "Autorizza hook anche con file non verificati",
+  "target": "File o indirizzo"
+}

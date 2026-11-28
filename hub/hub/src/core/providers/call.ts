@@ -1,5 +1,5 @@
 // The real ProvidersApi: every call is one declared route sent
-// through core's api() (admission, realm rules, C9 outcomes, secret scrubbing). Never rejects: an answer is
+// through core's api() (admission, realm rules, change outcomes, secret scrubbing). Never rejects: an answer is
 // {ok, body} or {ok:false, err} with a normalised Outcome. Reads are always fresh (core keeps no cache here);
 // a change is sent once.
 import { api, outcomeOf } from '../api';
@@ -25,12 +25,14 @@ function normalise(e: unknown, change: boolean): Outcome {
   };
 }
 
-// Core keeps a secret call's code only when it is in the route's upper-case list, and the agent's codes are
-// lower-case: on the key and sign-in routes the status alone names the refusal.
+// Core keeps a secret call's code only when the route lists it: on the key and sign-in routes a refusal the route
+// does not list is named by its status alone. Only a definite refusal (kind 'failed') is named: a sent change's 503 is
+// an unknown outcome (pending) whatever its body says, so no 503 is mapped (it would never apply, and "could not save"
+// would claim more than is known).
 const SECRET_STATUS: Record<string, Record<number, string>> = {
-  'PUT /providers/:pid/auth/api-key': { 422: 'api_key_refused', 409: 'definition_changed', 503: 'store_failed' },
-  'POST /providers/openai/auth/oauth': { 409: 'oauth_in_progress', 503: 'store_failed' },
-  'POST /providers/:pid/auth/oauth': { 409: 'oauth_in_progress', 503: 'store_failed' },
+  'PUT /providers/:pid/auth/api-key': { 422: 'api_key_refused', 409: 'definition_changed' },
+  'POST /providers/openai/auth/oauth': { 409: 'oauth_in_progress' },
+  'POST /providers/:pid/auth/oauth': { 409: 'oauth_in_progress' },
 };
 
 /** One declared route, settled. `change` marks a write: a lost answer is pending, never failed. */

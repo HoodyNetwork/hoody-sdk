@@ -9,16 +9,16 @@
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Claude Code                                                               │
  │ Use your own Claude plan through Claude Code on this computer.            │
- │ ┌───────────────────────────────────────────────────────────────────────┐ │▄
- │ │                                                                       │ │█
- │ │ Claude Code                                                           │ │▀
- │ │ Claude Code is not available                                          │ │
- │ │ on this computer                                                      │ │
- │ │                                                                       │ │
- │ └───────────────────────────────────────────────────────────────────────┘ │
- └───────────────────────────────────────────────────────────────────────────┘
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Hoody AI allowance                                                        │
+ │ ! Could not read Claude Code                                  · Try again │
+ └───────────────────────────────────────────────────────────────────────────┘█
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Hoody AI allowance                                                        │▀
  │ Each server you own has its own free AI allowance, shared by every        │
  │ computer on it.                                                           │
+ │                                                                           │
+ │ Your servers                                                              │
+ │ / Search                            3 servers  Usage and plans  ↻ Refresh │
+ │   Server             Chat         Quick decisions Web search Speech       │
+ │ › atlas               30% ███░░░…  10% █░░░░░░░░░   0% ░░░░… Not on th…   │
+ │   build-box          100% ██████…  80% ████████░…  50% ████…   0% ░░░░…   │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

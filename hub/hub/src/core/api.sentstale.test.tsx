@@ -30,28 +30,28 @@ const dead429 = () => onFetch((c) => (c.method === 'GET' ? { status: 200, body: 
 const unknown502 = () => onFetch((c) => (c.method === 'GET' ? { status: 200, body: { data: [] } } : { status: 502, body: {} }));
 type V = { n: number };
 
-describe('s1: api, a sent change answered after its context died', () => {
+describe('api, a sent change answered after its context died', () => {
   const keyed = defineRoute({ method: 'POST', path: '/c8d/s1', scope: 'agent', body: ['n'], idem: true });
   const plain = defineRoute({ method: 'POST', path: '/c8d/s1/plain', scope: 'agent', body: ['n'] });
   const read = defineRoute({ method: 'GET', path: '/c8d/s1/read', scope: 'agent' });
   beforeEach(() => { boot({ realm: R1 }); });
-  it('s1a: a key core minted, on its first send, refused 429: pending', async () => {
+  it('a key core minted, on its first send, refused 429: pending', async () => {
     dead429();
     expect(outcomeOf(await outcome(api(keyed, { body: { n: 1 }, idem: newKey() })), true)).toBe('pending');
   });
-  it('s1b: a caller key refused 429: pending', async () => {
+  it('a caller key refused 429: pending', async () => {
     dead429();
     expect(outcomeOf(await outcome(api(keyed, { body: { n: 1 }, idem: 'K-caller' })), true)).toBe('pending');
   });
-  it('s1c: no key, refused 429: pending', async () => {
+  it('no key, refused 429: pending', async () => {
     dead429();
     expect(outcomeOf(await outcome(api(plain, { body: { n: 1 } })), true)).toBe('pending');
   });
-  it('s1d control: a read answered after its context died is stale', async () => {
+  it('control: a read answered after its context died is stale', async () => {
     onFetch(() => (afterAnswer(() => bump('switch')), { status: 200, body: { data: [] } }));
     expect(outcomeOf(await outcome(api(read, {})), false)).toBe('stale');
   });
-  it('s1e control: a change whose context died before the send is not_sent, nothing sent', async () => {
+  it('control: a change whose context died before the send is not_sent, nothing sent', async () => {
     onFetch(() => ({ status: 200, body: {} }));
     const ctx = capture();
     bump('switch');
@@ -65,7 +65,7 @@ describe('s1: api, a sent change answered after its context died', () => {
 describe('502, Dismiss keeping the caller key, reload, the same key, 429 after a switch', () => {
   beforeEach(() => { boot({ realm: R1 }); queryClient.clear(); unknown502(); });
   afterEach(() => { cleanup(); C.resetChanges(); });
-  it('k2a defineMutation: the hold stays pending with K1', async () => {
+  it('defineMutation: the hold stays pending with K1', async () => {
     const route = defineRoute({ method: 'POST', path: '/c8d/k2a', scope: 'agent', body: ['n'], idem: true });
     const m = defineMutation<V>(route, { input: (v) => ({ body: v, idem: 'K1' }), lock: 'c8d.k2a', lockKey: (v) => ({ n: v.n }), proves: () => 'applied', page: 'programs' });
     const first = await m.run({ n: 1 });
@@ -81,7 +81,7 @@ describe('502, Dismiss keeping the caller key, reload, the same key, 429 after a
     expect(again.outcome).toBe('pending');
     expect(raw().filter((r) => r.pending && r.key === 'K1').length).toBe(1);
   });
-  it('k2b coreSource: the hold stays pending with K1', async () => {
+  it('coreSource: the hold stays pending with K1', async () => {
     const route = defineRoute({ method: 'POST', path: '/c8d/k2b', scope: 'agent', body: ['n'], idem: true });
     const src = coreSource('c8d-src', { reads: {}, changes: { put: { route, lock: 'c8d.k2b', lockKey: (v: V): unknown => ({ n: v.n }), input: (v: V) => ({ body: v, idem: 'K1' }) } } });
     let last!: UseMutationResult<SourceResult<unknown>, SourceError, V> & SourceMutation<unknown, V>;
@@ -104,7 +104,7 @@ describe('502, Dismiss keeping the caller key, reload, the same key, 429 after a
     expect(r.outcome).toBe('pending');
     expect(raw().filter((x) => x.pending && x.key === 'K1').length).toBe(1);
   });
-  it('k2c defineMutation: a first send with a key core minted, refused 429 after a switch, is pending and held', async () => {
+  it('defineMutation: a first send with a key core minted, refused 429 after a switch, is pending and held', async () => {
     const route = defineRoute({ method: 'POST', path: '/c8d/k2c', scope: 'agent', body: ['n'], idem: true });
     const m = defineMutation<V>(route, { input: (v) => ({ body: v }), lock: 'c8d.k2c', lockKey: (v) => ({ n: v.n }), proves: () => 'applied', page: 'programs' });
     dead429();
@@ -112,7 +112,7 @@ describe('502, Dismiss keeping the caller key, reload, the same key, 429 after a
     await spins();
     expect(raw().filter((x) => x.pending).length).toBe(1);
   });
-  it('k2d coreSource: a first send with a key core minted, refused 429 after a switch, is pending and held', async () => {
+  it('coreSource: a first send with a key core minted, refused 429 after a switch, is pending and held', async () => {
     const route = defineRoute({ method: 'POST', path: '/c8d/k2d', scope: 'agent', body: ['n'], idem: true });
     const src = coreSource('c8d-src2', { reads: {}, changes: { put: { route, lock: 'c8d.k2d', lockKey: (v: V): unknown => ({ n: v.n }), input: (v: V) => ({ body: v }) } } });
     let last!: UseMutationResult<SourceResult<unknown>, SourceError, V> & SourceMutation<unknown, V>;
@@ -129,7 +129,7 @@ describe('502, Dismiss keeping the caller key, reload, the same key, 429 after a
 describe('a key carried in the body (the gate decision shape), no idempotency header', () => {
   beforeEach(() => { boot({ realm: R1 }); queryClient.clear(); unknown502(); });
   afterEach(() => { cleanup(); C.resetChanges(); });
-  it('g1: 502, Dismiss keeping the key, the same decision again, a buffered 429 across a switch: pending and held', async () => {
+  it('502, Dismiss keeping the key, the same decision again, a buffered 429 across a switch: pending and held', async () => {
     const route = defineRoute({ method: 'POST', path: '/c8d/g1/gate', scope: 'agent', body: ['gate_id', 'request_id', 'confirm'] });
     const send = (v: { approve: boolean }, idem: string, ctx: Parameters<Parameters<typeof useLockedChange>[0]>[2]) =>
       api(route, { body: { gate_id: 'g1', request_id: idem, confirm: { approved: v.approve } }, ctx });
@@ -163,7 +163,7 @@ describe('an unsent replay never becomes a pending hold', () => {
     await settle();
     return open;
   }
-  it('k3a useLockedChange: 502, dismissed (its key kept), then a press whose context dies at admission: nothing sent, no hold', async () => {
+  it('useLockedChange: 502, dismissed (its key kept), then a press whose context dies at admission: nothing sent, no hold', async () => {
     const route = defineRoute({ method: 'POST', path: '/c8d/k3', scope: 'agent', body: ['name'], idem: true });
     const send = (v: { name: string }, idem: string, ctx: Parameters<Parameters<typeof useLockedChange>[0]>[2]) => api(route, { body: v, idem, ctx });
     let last!: LockedChange<{ name: string }, unknown>;
@@ -194,14 +194,14 @@ describe('an unsent replay never becomes a pending hold', () => {
 describe('the key is read once, so the key checked is the key admitted and sent', () => {
   const keyed = defineRoute({ method: 'POST', path: '/c8d/m1', scope: 'agent', body: ['n'], idem: true });
   beforeEach(() => { boot({ realm: R1 }); onFetch(() => ({ status: 200, body: {} })); });
-  it('m1a: a body whose toJSON sets the key after the check: refused unsent, nothing sent', async () => {
+  it('a body whose toJSON sets the key after the check: refused unsent, nothing sent', async () => {
     const input: { body: unknown; idem?: string } = { body: null };
     input.body = { n: 1, toJSON() { input.idem = 'K1'; return { n: 1 }; } };
     const e = await outcome(api(keyed, input as never));
     expect(e).toMatchObject({ notSent: true, code: 'IDEMPOTENCY_KEY_INVALID' });
     expect(calls.length).toBe(0);
   });
-  it('m1b: a key getter that changes between reads: refused unsent, nothing sent', async () => {
+  it('a key getter that changes between reads: refused unsent, nothing sent', async () => {
     let reads = 0;
     const input = { body: { n: 1 }, get idem() { return reads++ === 0 ? undefined : 'K1'; } };
     const e = await outcome(api(keyed, input as never));

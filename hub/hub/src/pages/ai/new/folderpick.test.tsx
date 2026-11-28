@@ -1,7 +1,7 @@
 // Vitest: New chat's "Another folder…" is typed or browsed (kit PathField) relative to the agent's home folder,
 // with the "@" picker's reads (usePathReads: one hook, its fence kept), or an absolute path as typed (never listed:
 // a typed path is the person's). A path that leaves home by name ("~", "..") or a relative one while home is unknown names no folder. With commitTyped
-// (the settings places, s2) a typed path is chosen only on Enter or blur.
+// a typed path is chosen only on Enter or blur.
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, userEvent } from '@app/testing';

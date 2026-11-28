@@ -189,8 +189,9 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
-/* Below 1180px the band is wide: the bonus's title, amount and claim sit on one row, its terms under them (wider, the bonus stays a stacked line under the balance). */
-@container detailbody (width < 1180px) {
+/* With room (600px and up; the band is full width at every page size), the bonus's title, amount and claim sit on one
+   row, its terms under them; narrower, the bonus stacks under the balance. */
+@container detailbody (width >= 600px) {
   .walletBonus {
     flex-flow: row wrap;
     align-items: center;
@@ -433,20 +434,14 @@
   list-style: none;
 }
 
+/* The review's warnings, as a short list inside one warn notice (never a stack of yellow bars). */
 .warnings {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.warnings li {
-  padding: var(--sp-2) var(--sp-3);
-  border-inline-start: 2px solid var(--hx-warn-fill);
-  background: var(--hx-warn-t);
-  font: var(--t-small);
+  padding-inline-start: var(--sp-4);
+  list-style: disc;
 }
 
 .short {
@@ -548,12 +543,6 @@
 .whatYouGetTitle {
   margin: 0;
   font: var(--t-label);
-}
-
-/* The footer's reason for a disabled Confirm: visible text at the footer's start, on every width. */
-.footReason {
-  flex: 1 1 14rem;
-  min-width: 0;
 }
 
 .factLines {

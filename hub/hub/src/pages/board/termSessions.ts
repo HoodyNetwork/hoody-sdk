@@ -147,7 +147,7 @@ function idValue(id: unknown): number | null {
   return typeof id === 'string' && /^(?:0|[1-9][0-9]{0,8})$/.test(id) ? Number(id) : null;
 }
 
-/** A row's terminal number, else null. The terminal writes `id` and `terminal_id` from the same number (http.c ~5403):
+/** A row's terminal number, else null. The terminal writes `id` and `terminal_id` from the same number:
  *  every one of the two the row has must read, and both must name the same terminal; one missing is fine. */
 function listedNumber(r: Record<string, unknown>): number | null {
   const own = (k: string) => Object.prototype.hasOwnProperty.call(r, k);

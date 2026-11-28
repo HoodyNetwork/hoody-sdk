@@ -4,6 +4,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, TextInput } from '../../term/prim';
+import { OverlayHost } from '../../term/prim/Overlay';
 import { focusedNode, getByRole, semanticsOf } from '../../term/prim/semantics';
 import { DecidedLine, GateCard, type GateChoice, type GateView } from './GateCard';
 import { withGateArm } from './gateArm';
@@ -13,6 +14,13 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let restore: (() => void) | null = null;
 afterEach(() => { restore?.(); restore = null; });
 
+// The kit Stop question opens on Cancel: Tab to its yes (Stop tracking anyway) and press it.
+async function stopYes(t: TestTerm): Promise<void> {
+  t.mockInput.pressTab();
+  await t.settle();
+  t.mockInput.pressEnter();
+  await t.settle();
+}
 /** Tab until the focused node is named `name` (at most 6 presses); fails when it never is. */
 async function tabTo(t: TestTerm, name: string): Promise<void> {
   for (let i = 0; i < 6; i++) {
@@ -28,7 +36,7 @@ function Harness({ typing, decided }: { typing: boolean; decided: Array<[GateCho
   return (
     <FocusRoot>
       <Box dir="column" width={78}>
-        <GateCard gate={GATE} pending={false} unknown={false} agentUrl="" typing={typing}
+        <GateCard gate={GATE} pending={false} unknown={false} typing={typing}
           onDecide={(c, r) => decided.push([c, r])} onAnswer={() => {}} onCheck={() => {}} />
         <TextInput value={draft} onChange={setDraft} autoFocus={typing} sem={{ name: 'Message' }} />
       </Box>
@@ -103,8 +111,8 @@ test('pending, lost and decided', async () => {
   const t = await drawTest(
     <FocusRoot>
       <Box dir="column" width={78}>
-        <GateCard gate={GATE} pending unknown={false} agentUrl="" typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} />
-        <GateCard gate={GATE} pending={false} unknown gone sent="once" agentUrl="" typing onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} onDismiss={() => {}} />
+        <GateCard gate={GATE} pending unknown={false} typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} />
+        <GateCard gate={GATE} pending={false} unknown gone sent="once" typing onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} onDismiss={() => {}} />
         <DecidedLine d={{ kind: 'deny', tool: 'bash', text: 'rm -rf /' }} />
         <DecidedLine d={{ kind: 'once', tool: 'bash', text: 'npm test' }} />
       </Box>
@@ -125,7 +133,7 @@ test('a question: pick an option, send the answer', async () => {
   const got: unknown[] = [];
   const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
   const t = await drawTest(
-    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} agentUrl="" typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
+    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
     { width: 62, height: 20 },
   );
   let f = await t.settle();
@@ -155,7 +163,7 @@ test('a question: Something else opens a field; the typed words are the answer',
   const got: unknown[] = [];
   const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
   const t = await drawTest(
-    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} agentUrl="" typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
+    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
     { width: 62, height: 24 },
   );
   await t.settle();
@@ -183,7 +191,7 @@ test('a question: Something else opens a field; the typed words are the answer',
 
 // The scenario file says "Stop tracking on a lost answer (terminal tests pin it)": nothing pressed it. Catches Lost
 // (lines 118-127) and Unknown (lines 106-114) and the branches choosing them (lines 245, 307): the card offers only
-// Check again and Stop tracking, never the choices again (a lost or unknown answer is never resent, C9).
+// Check again and Stop tracking, never the choices again (a lost or unknown answer is never resent).
 test('a lost answer to a question: only Check again and Stop tracking; each press reports; Send answer is gone', async () => {
   restore = withGateArm(0);
   let checks = 0;
@@ -191,7 +199,7 @@ test('a lost answer to a question: only Check again and Stop tracking; each pres
   const got: unknown[] = [];
   const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
   const t = await drawTest(
-    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown gone agentUrl="" typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => { checks += 1; }} onDismiss={() => { dismissed += 1; }} /></Box></FocusRoot>,
+    <FocusRoot><OverlayHost><Box width={60}><GateCard gate={q} pending={false} unknown gone typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => { checks += 1; }} onDismiss={() => { dismissed += 1; }} dismissAttempt="k:1" /></Box></OverlayHost></FocusRoot>,
     { width: 62, height: 24 },
   );
   const f = await t.settle();
@@ -205,7 +213,9 @@ test('a lost answer to a question: only Check again and Stop tracking; each pres
   expect(checks).toBe(1);
   await tabTo(t, 'Stop tracking');
   t.mockInput.pressEnter();
-  await t.settle();
+  expect(await t.settle(), 'Stop tracking asks first').toContain('Stop tracking this?');
+  expect(dismissed).toBe(0);
+  await stopYes(t);
   expect(dismissed).toBe(1);
   expect(checks).toBe(1);
   expect(got).toEqual([]);
@@ -218,7 +228,7 @@ test('an approval whose answer may have gone through: no Deny or Allow, Check ag
   let dismissed = 0;
   const decided: GateChoice[] = [];
   const t = await drawTest(
-    <FocusRoot><Box width={78}><GateCard gate={GATE} pending={false} unknown agentUrl="" typing={false} onDecide={(c) => decided.push(c)} onAnswer={() => {}} onCheck={() => { checks += 1; }} onDismiss={() => { dismissed += 1; }} /></Box></FocusRoot>,
+    <FocusRoot><OverlayHost><Box width={78}><GateCard gate={GATE} pending={false} unknown typing={false} onDecide={(c) => decided.push(c)} onAnswer={() => {}} onCheck={() => { checks += 1; }} onDismiss={() => { dismissed += 1; }} dismissAttempt="k:1" /></Box></OverlayHost></FocusRoot>,
     { width: 80, height: 30 },
   );
   const f = await t.settle();
@@ -231,7 +241,9 @@ test('an approval whose answer may have gone through: no Deny or Allow, Check ag
   expect(checks).toBe(1);
   await tabTo(t, 'Stop tracking');
   t.mockInput.pressEnter();
-  await t.settle();
+  expect(await t.settle(), 'Stop tracking asks first').toContain('Stop tracking this?');
+  expect(dismissed).toBe(0);
+  await stopYes(t);
   expect(dismissed).toBe(1);
   t.mockInput.pressKey('y');
   await t.settle();

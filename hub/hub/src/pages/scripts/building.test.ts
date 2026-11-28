@@ -1,4 +1,4 @@
-// Vitest (C9): which builds the Being built section lists, and each row's pill and actions. Unreadable is
+// Vitest: which builds the Being built section lists, and each row's pill and actions. Unreadable is
 // can't tell yet, never failed; an extract failure on a readable answer is "No usable script"; a deploy hides Discard.
 // Unreadable rows and failed extracts each keep their own pill.
 import { DRAFTS_MAX, SCRIPT_ASKS_MAX, type DraftRecord, type ScriptAsk } from '@core';

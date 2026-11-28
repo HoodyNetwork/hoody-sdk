@@ -11,21 +11,21 @@ On atlas ▾             │
  Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Schedules             │  │ Ask anything, or describe a task…                                                         │
  Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │  [+ Attach a file]  [/ Commands]
- Tunnels               │  [Work on this computer] [Hoody Free] [Options · Allow everything]
- Notes                 │  [Send ↵]
-▌AI                    │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
- VMs                   │
-                       │    Work on this            ✦                      Work in a folder        Do it every day
-Account                │    computer                Just chat              Pick a project          Ask your agent on
- Plans & Billing       │    Start with the          Start a chat with      folder: its chats,      atlas: "Schedule
- Referrals             │    General agent on        the Just chat          edits and               every morning at
- Keys and tokens       │    atlas.                  agent.                 repository in one       8, check my
- API                   │                                                   place.                  backups and tell
- Notifications      26 │                                                                           me if one failed".
- Account               │                                                                           Or keep a TODO.
-                       │                                                                           Ask the agent
- + Rent servers        │                                                                           New TODO
+ Logs                  │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
+ Tunnels               │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Notes                 │
+▌AI                    │    Work on this            ✦                      Work in a folder        Do it every day
+ VMs                   │    computer                Just chat              Pick a project          Ask your agent on
+                       │    Start with the          Start a chat with      folder: its chats,      atlas: "Schedule
+Account                │    General agent on        the Just chat          edits and               every morning at
+ Plans & Billing       │    atlas.                  agent.                 repository in one       8, check my
+ Referrals             │                                                   place.                  backups and tell
+ Keys and tokens       │                                                                           me if one failed".
+ API                   │                                                                           Or keep a TODO.
+ Notifications      26 │                                                                           Ask the agent
+ Account               │                                                                           New TODO
+                       │
+ + Rent servers        │
  Guide                 │
  Support               │
                        │

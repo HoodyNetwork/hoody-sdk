@@ -12,7 +12,9 @@ import { Kbd } from '@kit/controls/Kbd';
 import { Icon } from '@kit/icons';
 import { useKeyshortcuts } from '@kit/keyshortcuts';
 import { useMedia } from '@kit/media';
+import { chooseLanguage } from '@kit/chooseLanguage';
 import { useGo } from '@kit/nav';
+import { LanguageMenu } from '@kit/pickers/LanguageMenu';
 import { useStrings } from '@kit/strings';
 import { askButtonName } from './askName';
 import { countText, useShellData } from './context';
@@ -102,6 +104,8 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
           </span>
         )}
         <TopBarParts />
+        {/* The language: its flag and short code. Not on a phone, where the bar has no room: Account has the row. */}
+        {!phone && <LanguageMenu compact onChange={chooseLanguage} placement="bottom end" />}
         <span className={s.account}>
           <AccountMenu onOpenShortcuts={onOpenShortcuts} />
         </span>

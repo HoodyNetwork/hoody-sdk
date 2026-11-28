@@ -19,6 +19,6 @@
  ▸ What do Other websites (CORS) and the call limits mean?                    █
  ▸ What does Allow everything do, and what does mixed mean?                   █
  ▸ Who becomes the owner of a chat app, and how do others join?               █
- ▸ What does the warning that privacy is on mean?                             █
+ ▸ What does the warning that privacy is on mean?
  ▸ What does the Bot read in a group?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,4 @@
-// C9 for overlays: a Dialog that closes on a
+// The unknown-outcome rule for overlays: a Dialog that closes on a
 // "may have gone through" outcome moves it to the sticky toast with Check again (the shell stays
 // silent while the dialog shows it); a Drawer holding a pending change never asks "Discard changes?"
 // (nothing can be discarded) and leaves exactly one toast.
@@ -59,7 +59,7 @@ function PendingDialog({ onCheck, checking }: { onCheck: () => void; checking?: 
   );
 }
 
-describe('Dialog: a pending outcome is never lost (C9)', () => {
+describe('Dialog: a pending outcome is never lost', () => {
   it('Cancel on a pending dialog leaves the sticky toast with Check again', async () => {
     const onCheck = vi.fn();
     render(<PendingDialog onCheck={onCheck} />);
@@ -228,7 +228,7 @@ describe('overlay keyboard and focus details', () => {
   });
 });
 
-describe('Dialog: the header x (OP-G) is Cancel', () => {
+describe('Dialog: the header x is Cancel', () => {
   const closeX = () => screen.getByRole('button', { name: 'Close' });
 
   it('the header x on a pending dialog leaves the sticky toast with Check again, as Cancel does', async () => {

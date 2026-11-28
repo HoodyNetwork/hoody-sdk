@@ -14,7 +14,7 @@ On atlas ▾             │  │ Two-step sign-in                ● On        
  Logs                  │  │                                                                                       │█
  Tunnels               │  │ Ask for a code when API keys    [■ on ] Ask for a code                                │█
  Notes                 │  │ change                                                                                │█
- AI                    │  │ Creating an API key, or                                                               │▀
+ AI                    │  │ Creating an API key, or                                                               │
  VMs                   │  │ changing its access settings,                                                         │
                        │  │ then needs a code from your                                                           │
 Account                │  │ authenticator app.                                                                    │

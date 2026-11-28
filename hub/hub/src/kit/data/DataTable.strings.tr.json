@@ -1,0 +1,20 @@
+{
+  "pager.range": "Toplam {{total}}, {{start}} ile {{end}} arası",
+  "pager.rangeNamed": "Toplam {{count}}, {{start}} ile {{end}} arası",
+  "pager.prev": "Önceki sayfa",
+  "pager.next": "Sonraki sayfa",
+  "pager.label": "Sayfalar",
+  "showing.newest": "Toplam {{total}} öğeden en yeni {{shown}} tanesi gösteriliyor",
+  "showing.first": "Toplam {{total}} öğeden {{shown}} tanesi gösteriliyor",
+  "select.start": "Satırları seç",
+  "select.stop": "Seçimi bırak",
+  "select.clearHint": "Seçimi temizle (Esc)",
+  "sort.label": "{{name}} ölçütüne göre sırala",
+  "expand.show": "Göster",
+  "expand.hide": "Gizle",
+  "filters.title": "Filtreler",
+  "filters.done": "Tamam",
+  "refreshing": "Yenileniyor",
+  "more": "Daha fazla göster",
+  "refresh": "Yenile"
+}

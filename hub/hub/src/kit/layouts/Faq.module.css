@@ -141,6 +141,52 @@
   background: linear-gradient(to left, var(--hx-acc) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat;
 }
 
+/* appearance="quiet" (Referrals): roomier rows (14 px block, 22 px inline, the answer's indent to match), a muted
+   chevron while closed and ink while open, and one hover signal: the question underlined in ink (also on keyboard focus,
+   beside the ring) over the hover tint, with no accent bar. The open card keeps its ink bar and plate. Blue stays for
+   links and focus only, so the chevrons and the open edge are not blue. */
+.quiet {
+  --faq-row-pad: calc(var(--sp-5) + var(--sp-half));
+}
+
+.quiet .item :is(h2, h3, h4, h5, h6) > button {
+  padding: calc(var(--sp-3) + var(--sp-half)) var(--faq-row-pad);
+}
+
+.quiet .item :is(h2, h3, h4, h5, h6) > button > svg {
+  color: var(--hx-muted);
+}
+
+.quiet .item[data-expanded] :is(h2, h3, h4, h5, h6) > button > svg {
+  color: var(--hx-ink);
+}
+
+.quiet .item :is(h2, h3, h4, h5, h6) > button[data-hovered],
+.quiet .item :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
+  background: var(--hx-faq-hover);
+}
+
+.quiet .item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered],
+.quiet .item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
+  background: transparent;
+}
+
+.quiet .item :is(h2, h3, h4, h5, h6) > button:is([data-hovered], [data-focus-visible]) > span > span:first-child {
+  text-decoration: underline var(--bw) var(--hx-ink);
+  text-underline-offset: var(--sp-1);
+}
+
+.quiet .body {
+  padding-inline: calc(var(--faq-row-pad) + var(--sp-3) - var(--sp-2)) var(--faq-row-pad);
+}
+
+@container faq (width < 600px) {
+  .quiet .body {
+    padding-inline: 0 var(--faq-row-pad);
+    margin-inline-start: calc(var(--faq-row-pad) - var(--icon-sm) - var(--sp-2));
+  }
+}
+
 /* The focus ring of an open question wraps its whole card, question and answer, instead of a line between them. It is
    drawn by the card's own overlay, not the card's shadow: a landing's "here" pulse (here.css) animates the card's shadow,
    and the ring must stay through it. The overlay is inset by the ring's own 4 px, so the ring ends at the card's edge:

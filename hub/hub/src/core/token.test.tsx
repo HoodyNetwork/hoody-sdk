@@ -52,7 +52,16 @@ describe('the introspection: the same answers as token-auth.js', () => {
     intro({ expires_at: 'soon' }), intro({ expires_at: 5 }), intro({ alias: 3 }), intro({ id: '' }), intro({ allow_no_realm: 'yes' }), intro({ permissions: [] }),
     intro({ vault_access: true, event_access: 'true', is_enabled: false }), intro({ permissions: { a: { b: { c: { d: { e: { f: { g: { h: true } } } } } } }, x: 1, y: 'true', z: true } }),
     intro({ permissions: JSON.parse('{"__proto__": {"x": true}, "ok": true}') }), { token: intro().data.token }, null, 'x', { data: null }, intro({ realm_ids: new Array(1001).fill(R1) }),
+    intro({ is_enabled: true }), intro({ is_enabled: 'false' }), intro({ is_enabled: 0 }), intro({ is_enabled: null }),
   ];
+  it('a present is_enabled that is not a boolean is malformed in both parsers; omitted reads as enabled', () => {
+    for (const v of ['false', 0, null, 'true', 1]) {
+      expect(parseTokenIntrospection(intro({ is_enabled: v }))).toBeNull();
+      expect(ref(intro({ is_enabled: v }))).toBeNull();
+    }
+    const { is_enabled: _drop, ...rest } = (intro().data.token as Record<string, unknown>);
+    expect(parseTokenIntrospection({ data: { token: rest } })?.isEnabled).toBe(true);
+  });
   cases.forEach((c, i) => it(`vector ${i}`, () => { expect(JSON.parse(JSON.stringify(parseTokenIntrospection(c)))).toEqual(JSON.parse(JSON.stringify(ref(c)))); }));
 });
 
@@ -97,6 +106,8 @@ describe('boot of a token session', () => {
   it.each([
     ['the token does not allow the pinned realm', standard(intro({ realm_ids: ['b'.repeat(24)] })), 'realm'],
     ['the token lacks the minimum', standard(intro({ permissions: { computers: { read: true } } })), 'invalid'],
+    // An answer that says the key is turned off ends it, though its realm and permissions would do.
+    ['the token is turned off (is_enabled: false)', standard(intro({ is_enabled: false })), 'invalid'],
     ['the token is gone (401)', (c: Call) => (isIntro(c) ? { status: 401, body: { error: 'UNAUTHORIZED' } } : undefined), 'ended'],
     ['the account is suspended', (c: Call) => (isIntro(c) ? { status: 403, body: { error: 'ACCOUNT_BANNED' } } : undefined), 'unavailable'],
     ['the identity is not the record owner', (c: Call) => (isIntro(c) ? { status: 200, body: intro() } : isMe(c) ? { status: 200, body: { data: { id: 'c'.repeat(24) } } } : undefined), 'invalid'],
@@ -170,7 +181,7 @@ describe('mid-session', () => {
     await settle();
     expect(w.navs).toEqual(['/auth/login?error=shared_ended']);
   });
-  it('a 401 just after an ok recheck is checked at once, once per init; later ones wait for the bound (:1051)', async () => {
+  it('a 401 just after an ok recheck is checked at once, once per init; later ones wait for the bound', async () => {
     const w = tokenTab((c) => (c.url.includes('/computers') ? { status: 401, body: {} } : standard()(c)));
     await bootLive();
     const intros = () => calls.filter(isIntro).length;
@@ -185,7 +196,7 @@ describe('mid-session', () => {
     expect(intros()).toBe(3);
     expect(w.navs).toEqual([]);
   });
-  it('a token that ended just after an ok recheck: the next 401 ends the session at once (:1051)', async () => {
+  it('a token that ended just after an ok recheck: the next 401 ends the session at once', async () => {
     let gone = false;
     const w = tokenTab((c) => (c.url.includes('/computers') ? { status: 401, body: {} } : isIntro(c) && gone ? { status: 401, body: {} } : standard()(c)));
     await bootLive();

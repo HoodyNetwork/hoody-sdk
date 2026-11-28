@@ -6,7 +6,7 @@
 //     code github_token_forbidden / token_forbidden (GitHub refused it: SSO or a removed grant), reachable false (GitHub
 //     could not be asked: unknown, never "broken").
 //   - The first account ever linked becomes active whatever `activate` says.
-// Proofs (C9): only a status read of the same computer and realm proves anything, and only "applied"; a read that does not
+// Proofs: only a status read of the same computer and realm proves anything, and only "applied"; a read that does not
 // show the change keeps it held (never "not applied": an account can be linked, switched or removed again meanwhile).
 import { isRecord, stringOrEmpty as str } from '@core';
 

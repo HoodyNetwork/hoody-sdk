@@ -5,13 +5,13 @@
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
                                                                               █
-                 ┌────────────────────────────────────────────┐               █
-                 │ No computers here yet                      │               █
-                 │                                            │               █
-                 │ Create your first computer to get started. │               █
-                 │                                            │               █
-                 │ [+ Create your first computer]             │               █
-                 └────────────────────────────────────────────┘               █
+                     ┌───────────────────────────────────┐                    █
+                     │ No computers here yet             │                    █
+                     │                                   │                    █
+                     │ Get your first computer to begin. │                    █
+                     │                                   │                    █
+                     │ [+ Get your first computer]       │                    █
+                     └───────────────────────────────────┘                    █
                                                                               █
                                                                               █
                                                                               █

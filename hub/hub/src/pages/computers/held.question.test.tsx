@@ -1,4 +1,4 @@
-// C9: the warned Dismiss question keeps the Dismiss the band had when it was opened, and the
+// The warned Dismiss question keeps the Dismiss the band had when it was opened, and the
 // runner's Dismiss frees the hold of the render it was made in, never a later one of the same change.
 import { CoreQueryProvider, fixtureWorld, heldChanges } from '@core';
 import { describe, expect, it, vi } from 'vitest';

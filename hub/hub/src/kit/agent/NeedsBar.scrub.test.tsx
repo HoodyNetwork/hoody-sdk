@@ -1,4 +1,4 @@
-// needsbar-scrub: the "Waiting for you" bar and the Details panel name a waiting gate. They hide a key
+// The "Waiting for you" bar and the Details panel name a waiting gate. They hide a key
 // or token the way the card does, so neither one shows a key that the card shows as [hidden].
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -134,8 +134,8 @@ it('Details hides a key glued to the word before it by a control in a helper nam
   expect(det).toContain('helper note[hidden]');
 });
 
-// L1, a key glued by ESC, CSI (U+009B) or NEL (U+0085) shows as [hidden], never
-// as the marker's tail a reader leaves after eating `ESC [ h`; the first of a batch of questions is hidden too; and L4,
+// A key glued by ESC, CSI (U+009B) or NEL (U+0085) shows as [hidden], never
+// as the marker's tail a reader leaves after eating `ESC [ h`; the first of a batch of questions is hidden too; and
 // "Where it runs" in Details and the conversation header hide a key in every field, title included.
 describe('escape glue, a batch question, and where it runs', () => {
   it.each([['ESC', '\u001b'], ['CSI', '\u009b'], ['NEL', '\u0085']])('a key glued by %s shows as note[hidden], in the bar and Details', (_n, glue) => {

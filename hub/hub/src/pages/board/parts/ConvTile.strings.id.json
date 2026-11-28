@@ -1,0 +1,15 @@
+{
+  "conv.needs": "Perlu tindakan Anda",
+  "conv.running": "Berjalan",
+  "conv.opening": "Membuka percakapan",
+  "conv.placeholder": "Kirim pesan ke agen Anda",
+  "conv.send.notSent": "Tidak dikirim. Tak ada yang dijalankan.",
+  "conv.send.again": "Kirim sekarang",
+  "conv.send.unknown": "Pesan ini mungkin sudah terkirim. Periksa chat sebelum mengirimnya lagi.",
+  "conv.send.dismiss": "Hentikan pelacakan",
+  "conv.send.dismissed": "Jika terkirim, pesan akan muncul di chat.",
+  "conv.send.held": "Periksa chat dulu. Pesan terakhir Anda mungkin sudah terkirim.",
+  "conv.send.unresolved": "Status pengiriman pesan sebelumnya ke chat ini masih belum jelas. Periksa dulu.",
+  "conv.stop.unknown": "Perintah berhenti mungkin sudah diterima. Chat akan menunjukkan kapan giliran ini berakhir.",
+  "conv.stop.refused": "Giliran ini tidak dihentikan."
+}

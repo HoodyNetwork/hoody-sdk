@@ -2,7 +2,7 @@
 // SSH keys"); this map says why and what to do, from the facts core keeps (core/errors.ts). Pages never fork
 // it: one page may override one code through `words` instead of restating a sentence from here.
 //
-// Lookup order: the outcome first (pending, stale, not_sent, cancelled carry the C9 words whatever the code
+// Lookup order: the outcome first (pending, stale, not_sent, cancelled carry the unknown-outcome words whatever the code
 // says), then the code, then the status class, then the generic line. A pending outcome never gets words
 // that say it failed. Words come from outcome, code and status only: core keeps no API message (it can echo what
 // was sent), so a realm mismatch, which the API answers with the general 403 code, reads as the general 403 until
@@ -24,7 +24,7 @@ export interface ErrorWords {
 export interface ErrorWordsOptions {
   /** The call went to a program's URL: a gateway answer there means the program is still starting. */
   readonly program?: boolean;
-  /** A page's own sentence for one code (never for an outcome's C9 words). */
+  /** A page's own sentence for one code (never for an outcome's unknown-outcome words). */
   readonly words?: Readonly<Record<string, ErrorWordKey>>;
 }
 
@@ -32,11 +32,17 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   INVALID_TOKEN: 'err.signedOut',
   UNAUTHORIZED: 'err.signedOut',
   ACCOUNT_BANNED: 'err.banned',
+  API_MAINTENANCE: 'err.maintenance',
   INSUFFICIENT_PERMISSIONS: 'err.forbidden',
   FORBIDDEN: 'err.forbidden',
   NOT_FOUND: 'err.notFound',
   CONFLICT: 'err.conflict',
   PRECONDITION_FAILED: 'err.conflict',
+  // The Hoody API's refusals of a write sent with what was read before it (nothing saved): fallbacks for a surface
+  // without its own sentence.
+  REALM_IDS_CHANGED: 'err.conflict',
+  SNAPSHOT_REPLACED: 'err.conflict',
+  REALM_IDS_UNREADABLE: 'err.invalid',
   VALIDATION_ERROR: 'err.invalid',
   BAD_REQUEST: 'err.invalid',
   UNSUPPORTED_MEDIA_TYPE: 'err.invalid',
@@ -54,6 +60,9 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   // A write to a computer still being set up (409), or held for review (403): wait, or nothing to do here.
   computer_finalizing: 'err.computerFinalizing',
   computer_quarantined: 'err.computerQuarantined',
+  // An account that holds no server: a few projects only, and no project access rules until its owner has a server.
+  PROJECT_LIMIT_REACHED: 'err.projectLimit',
+  SERVER_REQUIRED: 'err.serverRequired',
 };
 
 // The Hub's own refusals (core/api.ts), sent nowhere.
@@ -123,7 +132,7 @@ function byStatus(info: ErrorInfo, program: boolean): ErrorWords {
 
 /** The sentence for one error. */
 export function errorWords(info: ErrorInfo, opts: ErrorWordsOptions = {}): ErrorWords {
-  // C9 first: these never read as a failure, whatever the code.
+  // the unknown outcome first: these never read as a failure, whatever the code.
   if (info.outcome === 'pending') return { key: 'err.pending' };
   if (info.outcome === 'stale') return { key: 'err.stale' };
   if (info.outcome === 'cancelled') return { key: 'err.cancelled' };
@@ -135,6 +144,8 @@ export function errorWords(info: ErrorInfo, opts: ErrorWordsOptions = {}): Error
   // ever comes as an answer).
   const handedOff = code && Object.hasOwn(HANDOFFS, code) ? HANDOFFS[code] : undefined;
   if (handedOff) return handoff(info, handedOff);
+  // The Hoody under maintenance: the same words whether it answered the call or a session refresh before it (unsent).
+  if (code === 'API_MAINTENANCE') return { key: 'err.maintenance' };
   // Refused in the browser: only the Hub's own refusals say more than "nothing was sent".
   if (info.outcome === 'not_sent') return { key: code && LOCAL[code] ? LOCAL[code] : 'err.notSent' };
   const own = code ? opts.words?.[code] : undefined;

@@ -2,6 +2,7 @@
 // predicate (streamPath, matches), the stream's state machine (createLive) and the adapter that
 // puts a core stream behind it (hubStream). The predicate, the read paths and the error classes
 // stay in rules.ts. live.test.ts runs it against a fake stream and a manual clock.
+import { utf8Bytes } from '@core/pure';
 import { LIMITS, basePairs, defaultClock, isId, isNat, kitPath, norm, outcome, problem } from './rules';
 import type { Clock, Predicate, Row } from './rules';
 
@@ -10,14 +11,6 @@ const IDLE_MS = 10 * 60000;
 const BATCH_BYTES = 4 * 1024 * 1024;
 const ENTRY_BYTES = 512 * 1024;
 
-function utf8Len(s: string): number {
-  let n = s.length;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c >= 0x80) n += c < 0x800 || (c >= 0xd800 && c <= 0xdfff) ? 1 : 2;
-  }
-  return n;
-}
 function parse(d: string): unknown { try { return JSON.parse(d); } catch { return null; } }
 function lowerAscii(s: unknown): string { return String(s == null ? '' : s).replace(/[A-Z]/g, (c) => c.toLowerCase()); }
 
@@ -219,12 +212,12 @@ export function createLive(o: LiveOptions): Live {
     if (f.id == null || f.id === '') {
       if (d.charAt(0) !== '[') return;
       let e: unknown;
-      if (utf8Len(d) > BATCH_BYTES || !Array.isArray((e = parse(d)))) { o.event('gap'); reopen(); return; }
+      if (utf8Bytes(d) > BATCH_BYTES || !Array.isArray((e = parse(d)))) { o.event('gap'); reopen(); return; }
       take(e as unknown[]);
       return;
     }
     let e: unknown;
-    if (utf8Len(d) > ENTRY_BYTES || !(e = parse(d)) || typeof e !== 'object') { o.event('gap'); return; }
+    if (utf8Bytes(d) > ENTRY_BYTES || !(e = parse(d)) || typeof e !== 'object') { o.event('gap'); return; }
     take([e]);
   }
 

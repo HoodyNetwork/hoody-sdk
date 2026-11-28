@@ -17,7 +17,7 @@ function world(over: Partial<Record<ReadName, () => Promise<unknown>>> = {}): Ca
     runs: () => ok({ runs: [{ run_id: 'r1', entry_id: ID, user: 'user', status: 'finished', started_at: '2026-10-23T00:00:00Z', exit_code: 0 }] }),
     execList: () => ok({ schedules: [{ scriptRel: 'a.ts', expression: '0 6 * * *' }] }),
     curlList: () => ok({ items: [{ id: ID, cron: '0 0 9 * * *', request: {} }, { id: 'bad' }] }),
-    loops: () => ok({ items: [{ id: 'loop_1', session_id: 's', interval_ms: 6e5, state: 'running' }] }),
+    loops: () => ok({ items: [{ id: 'loop_1', session_id: 's', interval_ms: 6e5, state: 'running' }], meta: { total: 1 } }),
   };
   return (name) => (over[name] ?? base[name])();
 }

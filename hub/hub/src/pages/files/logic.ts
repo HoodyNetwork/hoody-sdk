@@ -10,6 +10,11 @@
 //     holding U+FFFD was made lossy by the files program: opening it would ask for another name. Core multi-part paths
 //     and a command-safe first part would lift 'deep', 'name' and 'alias'. 'long' is a path over MAX_PATH_BYTES (Linux PATH_MAX), which no computer can
 //     name: it stays.
+//   - The PC mount lines (pc/PcPanel.tsx) name a folder under ~/hoody/ and one folder of the computer. mountFolderName
+//     keeps a computer name or path leaf as is unless it could leave ~/hoody/ ('.', '..', a '/' or '\'): then the
+//     handle's id tail stands in (a dot-folder such as .config keeps its name: it stays inside ~/hoody/). mountPathOk says whether a path may be a folder-only mount
+//     line: one blockedPath lets through, with no ' (the lines are POSIX-quoted, and pasted into PowerShell a '\''
+//     would end the quoted path) and no control character.
 //   - listingOf reads GET /api/v1/files/<folder> ({entries: [{name, is_dir, size, modified, type?, mode?}]}; type and
 //     mode only for Open with: what the entry is and its execute bit, apps execHint); rootListingOf reads
 //     the top folder from listRootDirectory, GET /?json (a DirectoryListing: {paths: [{name, path_type, mtime, size}]},
@@ -34,7 +39,7 @@
 //     (?computer=&path=) replaces pane A whole. Each pane's table keeps
 //     its own view keys under its letter (aq, asort, apage, asel, akind). Moving a pane drops its own view keys but
 //     its sort, and never touches the other pane.
-import { computerHandle, reachOf, type SourceError } from '@core';
+import { computerByHandle, computerHandle, computersByHandle, reachOf, type SourceError } from '@core';
 import { execHint } from '../apps/links';
 
 /** The deepest path the page opens (blockedPath answers 'deep' past it); ro.routes.ts declares one route per depth up to it. */
@@ -91,8 +96,8 @@ export function cleanPath(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.charAt(0) !== '/') return null;
   const parts = partsOf(raw);
   if (parts.some((p) => p === '.' || p === '..')) return null;
-  const path = '/' + parts.join('/');
-  return enc.encode(path).length > MAX_PATH_BYTES ? null : path;
+  // Counted as core counts it (parts joined by '/', no leading slash: files-path.ts), as blockedPath does.
+  return enc.encode(parts.join('/')).length > MAX_PATH_BYTES ? null : '/' + parts.join('/');
 }
 
 /** One part core can send as a path param today. */
@@ -111,6 +116,17 @@ export function blockedPath(path: string): Blocked | null {
   if (parts.length > MAX_DEPTH) return 'deep';
   if (parts.length && ALIAS_FIRST.has(parts[0]!)) return 'alias';
   return null;
+}
+
+/** Whether `path` may be the folder of a folder-only PC mount line (see the contract). */
+export function mountPathOk(path: string): boolean {
+  return blockedPath(path) === null && !/['\u0000-\u001f\u007f]/.test(path);
+}
+
+/** The PC folder under ~/hoody/ for a computer name or path leaf: `name` as is, or `fallback` (the handle's id tail)
+ *  when it could leave ~/hoody/ (see the contract). Spaces, a leading '.' and every other character stay. */
+export function mountFolderName(name: string, fallback: string): string {
+  return !name || name === '.' || name === '..' || /[/\\]/.test(name) ? fallback : name;
 }
 
 export interface Crumb { name: string; path: string }
@@ -237,7 +253,7 @@ export const paneOpenOf = (v: string | undefined): PaneOpen | null => (v === 'pr
  *  computer) names it, and the pane resolves that id alone, never another computer with the same handle. It stays while
  *  the pane stays on that handle and goes with any move to another computer. */
 export const ID_KEY: Record<PaneKey, string> = { a: 'acid', b: 'bcid' };
-const idOk = (v: string | undefined): v is string => !!v && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+const idOk = (v: string | null | undefined): v is string => !!v && /^[A-Za-z0-9_-]{1,64}$/.test(v);
 /** One entry name of a folder (never a path, `.` or `..`), as a link may name the row to open. */
 const nameOk = (v: string | undefined): v is string => !!v && v !== '.' && v !== '..' && !v.includes('/') && !v.includes('\0');
 
@@ -263,12 +279,13 @@ export function startHref(search: Readonly<Record<string, string>>): string | nu
   return href(out);
 }
 
-/** The URL with one pane moved to another computer or folder. */
-export function paneHref(search: Readonly<Record<string, string>>, pane: PaneKey, to: { handle?: string; path: string; id?: string }): string {
+/** The URL with one pane moved to another computer or folder. `id`: undefined for a move inside the pane (its id
+ *  stays while the handle does), an id to name that computer exactly, null to name the computer by handle alone. */
+export function paneHref(search: Readonly<Record<string, string>>, pane: PaneKey, to: { handle?: string; path: string; id?: string | null }): string {
   const out: Record<string, string> = {};
   const handle = to.handle ?? search[pane];
-  // The exact id stays only while the pane stays on the same handle and the move names no computer by id; a move that
-  // names one (paneTarget: a handle two computers share) replaces it.
+  // The exact id stays only while the pane stays on the same handle and the move names no computer (a folder move); a
+  // move that names one (paneTarget: by id for a handle two computers share, else null) replaces or drops it.
   const keepId = to.id === undefined && handle === search[pane];
   const drop = new Set<string>([pane, PATH_KEY[pane], OPEN_KEY[pane], ...(keepId ? [] : [ID_KEY[pane]]), ...VIEW_KEYS.map((k) => pane + k)]);
   let placed = false;
@@ -292,18 +309,17 @@ export function paneHref(search: Readonly<Record<string, string>>, pane: PaneKey
  *  handle (say a computer recreated under the same name): a handle two computers share names neither, so nothing opens,
  *  reads or changes the wrong one. The page then asks which one, and the pick carries its id (paneTarget). */
 export function findByHandle<T extends { id: string; name: string }>(list: readonly T[], handle: string | undefined): T | undefined {
-  const hits = handleHits(list, handle);
-  return hits.length === 1 ? hits[0] : undefined;
+  return computerByHandle(list, handle);
 }
 
 /** Whether exactly one listed computer has this handle. */
 export function handleUnique(list: readonly { id: string; name: string }[], handle: string | undefined): boolean {
-  return handleHits(list, handle).length === 1;
+  return computersByHandle(list, handle).length === 1;
 }
 
 /** Whether more than one listed computer has this handle: the pane says so and asks which one. */
 export function handleShared(list: readonly { id: string; name: string }[], handle: string | undefined): boolean {
-  return handleHits(list, handle).length > 1;
+  return computersByHandle(list, handle).length > 1;
 }
 
 /** The listed computer a pane's address names: the one with its id when it carries one (never another computer with the
@@ -312,17 +328,11 @@ export function paneComputer<T extends { id: string; name: string }>(list: reado
   return url.id ? list.find((x) => x.id === url.id) : findByHandle(list, url.handle);
 }
 
-/** Where a pane goes to show computer `c`: its handle, and its id too when another listed computer shares that handle. */
-export function paneTarget(list: readonly { id: string; name: string }[], c: { id: string; name: string }, path: string): { handle: string; path: string; id?: string } {
+/** Where a pane goes to show computer `c`: its handle, and its id too when another listed computer shares that handle.
+ *  A computer named exactly by its handle alone carries `id: null`, so an id the pane held for another computer of the
+ *  same handle (a pin to a computer since gone) is dropped, never kept for the one picked now (paneHref). */
+export function paneTarget(list: readonly { id: string; name: string }[], c: { id: string; name: string }, path: string): { handle: string; path: string; id: string | null } {
   const handle = computerHandle(c);
-  return { handle, path, ...(handleShared(list, handle) ? { id: c.id } : {}) };
+  return { handle, path, id: handleShared(list, handle) ? c.id : null };
 }
 
-function handleHits<T extends { id: string; name: string }>(list: readonly T[], handle: string | undefined): T[] {
-  if (!handle) return [];
-  const dot = handle.lastIndexOf('.');
-  if (dot < 1) return [];
-  const name = handle.slice(0, dot), tail = handle.slice(dot + 1);
-  if (tail.length !== 4) return [];
-  return list.filter((c) => c.name === name && c.id.endsWith(tail));
-}

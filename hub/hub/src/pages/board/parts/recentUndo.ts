@@ -1,8 +1,7 @@
 // Recent > Clear's Undo, bound to where the list was cleared. The Recent list is one realm's and one account's, and a
 // Boards write lands under whatever the page shows when it runs (data.ts apply): an Undo pressed after a realm,
 // account or Forget switch would put the cleared realm's entries (computer and project ids) into another list. So the
-// Clear takes its scope, and the Undo asks it at the press. The Board's own Clear checks the same three inline
-// (BoardView.tsx onRecent.clear).
+// Clear takes its scope, and the Undo asks it at the press (the Board's Recent Clear and the program page's both).
 import { accountForgets, alive, capture } from '@core';
 
 /** Takes the scope shown now (core's context and the account's Forget count). The answer, asked later: whether that

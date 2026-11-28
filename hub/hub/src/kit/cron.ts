@@ -90,6 +90,9 @@ const FIELDS: readonly { f: CronField; min: number; max: number }[] = [
   { f: 'weekday', min: 0, max: 7 },
 ];
 
+/** Days in one 400-year Gregorian cycle: dates and weekdays repeat after it. */
+const GREGORIAN_CYCLE_DAYS = 146097;
+
 export type Preview = { ok: true; runs: number[]; never: boolean } | { ok: false; field: CronField; min: number; max: number } | { ok: false; field: null };
 
 function fieldSet(text: string, min: number, max: number): Set<number> | null {
@@ -115,8 +118,11 @@ function fieldSet(text: string, min: number, max: number): Set<number> | null {
 /**
  * The next `count` runs of a five-field expression after `now`, on the computer's clock (`offset` is
  * its distance from UTC in seconds). A field out of range names itself. Day and weekday combine the
- * way cron does: when both are restricted, either matches. Names and macros are not read here
- * (field: null); the caller asks the kit instead.
+ * way the system cron (cronie / Vixie) does: when either field starts with `*` (a step such as `*\/2`
+ * included) both sets must match; when both are restricted, either matches. The search walks one full
+ * 400-year Gregorian cycle (the calendar, weekdays included, repeats after it), so an expression with no
+ * run in that cycle never runs, and one with a run keeps finding them (leap days, 2100). Names and macros
+ * are not read here (field: null); the caller asks the kit instead.
  */
 export function nextRuns(expr: string, now: number, offset: number, count = 5): Preview {
   const parts = expr.trim().split(/\s+/);
@@ -132,22 +138,36 @@ export function nextRuns(expr: string, now: number, offset: number, count = 5): 
   }
   const [mins, hours, doms, months, dows0] = sets as [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>];
   const dows = new Set([...dows0].map((d) => d % 7));
-  const domAny = (parts[2] as string).startsWith('*');
-  const dowAny = (parts[4] as string).startsWith('*');
+  const domStar = (parts[2] as string).startsWith('*');
+  const dowStar = (parts[4] as string).startsWith('*');
   const runs: number[] = [];
   const clockNow = now + offset * 1000;
   const startDay = Math.floor(clockNow / 86400000);
   const hs = [...hours].sort((a, b) => a - b);
   const ms = [...mins].sort((a, b) => a - b);
-  for (let day = 0; day < 1500 && runs.length < count; day++) {
+  // A run found in the first cycle repeats in every later one, so the loop ends either way.
+  for (let day = 0; runs.length < count && (runs.length > 0 || day < GREGORIAN_CYCLE_DAYS); day++) {
     const d = new Date((startDay + day) * 86400000);
-    if (!months.has(d.getUTCMonth() + 1)) continue;
+    // Past the last date JavaScript can hold: no later run exists to find.
+    if (Number.isNaN(d.getTime())) break;
+    if (!months.has(d.getUTCMonth() + 1)) {
+      // Skip to the first day of the next month (the loop's day++ lands on it). setUTCFullYear, not Date.UTC: Date.UTC
+      // reads a year 0-99 as 1900-1999.
+      const next = new Date(0);
+      next.setUTCFullYear(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+      if (Number.isNaN(next.getTime())) break;
+      day = next.getTime() / 86400000 - startDay - 1;
+      continue;
+    }
     const domOk = doms.has(d.getUTCDate());
     const dowOk = dows.has(d.getUTCDay());
-    if (!(domAny && dowAny ? true : domAny ? dowOk : dowAny ? domOk : domOk || dowOk)) continue;
+    if (!(domStar || dowStar ? domOk && dowOk : domOk || dowOk)) continue;
     for (const h of hs) {
       for (const m of ms) {
         const at = (startDay + day) * 86400000 + (h * 60 + m) * 60000 - offset * 1000;
+        // A run past the last instant JavaScript can hold (its time of day or the zone offset takes it there) is none,
+        // and every later candidate is later still.
+        if (Number.isNaN(new Date(at).getTime())) return { ok: true, runs, never: runs.length === 0 };
         if (at > now) runs.push(at);
         if (runs.length >= count) return { ok: true, runs, never: false };
       }

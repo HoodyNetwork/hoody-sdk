@@ -71,7 +71,8 @@ describe('exportMarkdown', () => {
     expect(md).toContain('This reply was shortened.');
   });
   it('a reply over the export cap says how much is missing', () => {
-    const md = exportMarkdown(snap({ blocks: [{ k: 'reply', key: 'r', text: 'x'.repeat(200_010), streaming: false, final: true, cost: null, at: null }] }), W);
+    // Words, not one 200 000-letter run: the chat (and so the export) shows a run that long as [hidden], a key-shaped word.
+    const md = exportMarkdown(snap({ blocks: [{ k: 'reply', key: 'r', text: 'word '.repeat(40_002), streaming: false, final: true, cost: null, at: null }] }), W);
     expect(md).toContain('Cut: 10 characters not included.');
   });
   it('attached files are named, not inlined', () => {

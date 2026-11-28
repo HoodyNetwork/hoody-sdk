@@ -3,9 +3,9 @@
  Put a laptop app online through atlas, or let atlas reach a service on your
  laptop. 1 session connected to atlas · tunnel program running since 06:00 AM
  / Search by address…   Filters                              1 entry  ↻ Refresh
-     Shared as                       Address                        Port ↑
+     Shared as                                  Address
  ▾ Session 4f2a9c… · from 203.0.113.x · 0 streams of 1024 · 1
- ▌   Connected, nothing shared       —                                   —    ⋯
+ ▌   Connected, nothing shared                  —                             ⋯
 
 
 

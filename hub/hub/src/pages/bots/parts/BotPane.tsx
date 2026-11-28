@@ -39,6 +39,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   useBotAction,
+  useHeldLinkDeletes,
   DELETE_BOT_CODES,
   useBotLink,
   useBotView,
@@ -67,8 +68,8 @@ import {
   useFrozenUid,
   useBotModelLabel,
   computerTarget,
+  heldAttempt,
   type BotRow,
-  type HeldSend,
   type Computer,
   type ModelRow,
   type RealmInfo,
@@ -78,7 +79,7 @@ import { badgeCount } from '../chatFlow';
 import { botLinks } from '../links';
 import { computerHandle, computerHref, hostEnv } from '@core';
 import { links as computerLinks } from '../../computers/links';
-import { useBotSource, usePageLink, type BotHome } from '@kit';
+import { useBotSource, usePageLink, useStopQuestion, type BotHome } from '@kit';
 import { chatLink } from '../../ai/links';
 import { dialogOwnOutcome, heldAfter, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
 import strings from '../strings.en.json';
@@ -95,7 +96,7 @@ import { GiveLinkDrawer, KeyDrawer, LimitsDrawer, RepointDrawer } from './LinkDr
 import { MessageTaskHost, PendingMessages, openTaskOf } from './MessageTask';
 import { keysCueFor, LinkTab, type FreshKey, type KeysCue } from './LinkTab';
 import { AutoApprove, AutoApproveNote } from './AutoApprove';
-import { SettingsDrawer, type SettingsLastSave } from './SettingsDrawer';
+import { SettingsDrawer, useSettingsLastSaves } from './SettingsDrawer';
 import { Say } from './Say';
 import { WorkTab } from './WorkTab';
 import s from './pane.module.css';
@@ -187,8 +188,11 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const decide = useDecideGate({ botKey, gate: bv?.gate ?? null }, [viewQ]);
   const stopTurn = useStopTurn({ botKey });
   const action = useBotAction({ botKey, uid: ctx.uid });
-  // The warned Dismiss of a pending banner (C9): the sends the banner showed when Dismiss was pressed, freed only on confirm.
-  const [dismissing, setDismissing] = useState<{ which: 'action' | 'stop'; rows: ReadonlyArray<HeldSend> } | null>(null);
+  // The warned Dismiss of a pending banner: the sends the banner showed when Dismiss was pressed, freed only on
+  // confirm, and only while those sends are still the ones held (the kit's one rule, useStopQuestion): other sends in
+  // their place, or a settled change, close the warning.
+  const stopAction = useStopQuestion(heldAttempt(action), action.outcome === 'pending');
+  const stopStop = useStopQuestion(heldAttempt(stopTurn), stopTurn.outcome === 'pending');
   const [acted, setActed] = useState<string | null>(null);
   const [held, setHeld] = useState<string | null>(null);
   const runAction = (k: 'reset' | 'forget' | 'purge' | 'delete') => {
@@ -206,24 +210,29 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   };
   const save = useSaveSettings(ctx);
   // The pill's own press (the same save as Settings, its own outcome): a refusal here is not the Settings form's.
-  const autoSave = useSaveSettings(ctx);
+  const autoSave = useSaveSettings(ctx, 'auto');
   const saveRules = useSaveGuardrails(ctx);
-  // Which of Settings' two saves was started last (the owner of a refusal they hold): kept beside them, for as long as their outcomes live.
-  const [settingsLast, setSettingsLast] = useState<SettingsLastSave | null>(null);
+  // Which of Settings' two saves was started last, for each Bot (the owner of a refusal they hold): kept beside them, for as
+  // long as their outcomes live. Per Bot, as the outcomes are: a save on another Bot never hides this Bot's refusal.
+  const [settingsLast, setSettingsLast] = useSettingsLastSaves();
   const createLink = useCreateLink(ctx);
   const patchLink = usePatchLink(linkId);
   const panic = usePanic(linkId);
   const revokeAll = useKeyRevokeAll(linkId, parseBotKey(botKey)?.computerId);
   const repoint = useRepoint({ ...ctx, linkId });
-  const mint = useMintKey(linkId);
+  const mint = useMintKey(linkId, parseBotKey(botKey)?.computerId);
   const rotate = useRotateKey(linkId);
-  const keyChange = useKeyChange(linkId);
+  const keyChange = useKeyChange(linkId, parseBotKey(botKey)?.computerId);
   const stopDelegate = useStopDelegate(botKey, [delegatesQ]);
   const [msgParam, openMsg, closeMsg] = useDrawerParam('msg');
   const msgTask = openTaskOf(msgParam, delegatesQ.delegates);
   const chanChange = useChannelChange(botKey, bv?.uid ?? '');
   const chanPause = useChannelsPause({ botKey, uid: bv?.uid ?? '' });
+  // The delete of the link shown now: that link's own change (with no link read it shows and sends nothing, and never
+  // stands for one of the Bot's other actions). A delete whose answer was lost is found again from the holds core keeps,
+  // by the link id each recorded (after a reload, and under a replacement link): the Link tab gives each its own banner.
   const deleteLink = useBotAction({ botKey, uid: ctx.uid, linkId });
+  const heldLinkDeletes = useHeldLinkDeletes(botKey);
 
   // A rotated key's secret, with the Bot it was made for: drawn only under that Bot (the wipe below runs after the commit).
   const [fresh, setFresh] = useState<(FreshKey & { bot: string }) | null>(null);
@@ -668,8 +677,8 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           {!canExpect && (
             <Band size="table">{t('bot.needsUpdate')}</Band>
           )}
-          {action.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => action.readBack()} onDismiss={() => setDismissing({ which: 'action', rows: action.held() ?? [] })} dismissWarned />}
-          {stopTurn.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('bot.stopUnknown')} onCheck={() => stopTurn.readBack()} onDismiss={() => setDismissing({ which: 'stop', rows: stopTurn.held() ?? [] })} dismissWarned />}
+          {action.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => action.readBack()} onDismiss={() => { const rows = action.held() ?? []; stopAction.ask(() => action.dismissShown(rows)); }} dismissWarned />}
+          {stopTurn.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('bot.stopUnknown')} onCheck={() => stopTurn.readBack()} onDismiss={() => { const rows = stopTurn.held() ?? []; stopStop.ask(() => stopTurn.dismissShown(rows)); }} dismissWarned />}
           {stopTurn.outcome === 'done' && stopTurn.data?.matched === false && <Band size="table">{t('bot.stopEnded')}</Band>}
           <AutoApproveNote save={autoSave} />
         </div>
@@ -700,6 +709,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             placeOf={placeOf}
             loading={logQ.isPending}
             error={logQ.isError}
+            errorDetail={logQ.error}
             onRetry={() => void logQ.refetch()}
             loadingOlder={loadOlder.running}
             olderFailed={loadOlder.outcome === 'failed'}
@@ -742,6 +752,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             patch={patchLink}
             panic={panic}
             revokeAll={revokeAll}
+            heldDeletes={{ botKey, uid: ctx.uid, ids: heldLinkDeletes }}
             rotate={rotate}
             keyChange={keyChange}
             onOpenLinkDrawer={() => setDrawer('link')}
@@ -787,23 +798,20 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       />
       <MessageTaskHost botKey={botKey} task={msgTask} onClose={closeMsg} reads={[logQ]} declines={hasGate} />
       <GiveLinkDrawer open={drawer === 'link'} onClose={closeDrawer} bot={bot} offer={offerQ.data} create={createLink} onDone={() => linkDone(botKey)} />
-      <KeyDrawer open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} />
+      <KeyDrawer open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined && (linkQ.link?.keysKnown ?? true)} linkId={linkId} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} keyIds={linkQ.link?.keysKnown ? linkQ.link.keys.map((k) => k.id) : undefined} />
       <LimitsDrawer open={drawer === 'linkset'} onClose={closeDrawer} link={linkQ.link} patch={patchLink} remove={deleteLink} />
       <RepointDrawer open={drawer === 'repoint'} onClose={closeDrawer} bot={bot} computers={computers} repoint={repoint} />
       <ArchiveDrawer open={drawer === 'archive'} onClose={closeDrawer} botKey={botKey} name={bot.name} />
 
       <ConfirmDialog
         overlayId="bots-pane-dismiss"
-        isOpen={dismissing !== null}
-        onOpenChange={(o) => !o && setDismissing(null)}
+        isOpen={stopAction.open || stopStop.open}
+        onOpenChange={(o) => { if (!o) { stopAction.close(); stopStop.close(); } }}
         title={t('start.dismissTitle')}
         body={t('start.dismissBody')}
         confirmLabel={t('start.dismissGo')}
         tone="danger"
-        onConfirm={() => {
-          if (dismissing) void (dismissing.which === 'action' ? action : stopTurn).dismissShown(dismissing.rows);
-          setDismissing(null);
-        }}
+        onConfirm={() => (stopAction.open ? stopAction : stopStop).confirm()}
       />
       <ConfirmDialog
         overlayId="bots-pane-stop"

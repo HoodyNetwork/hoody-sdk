@@ -160,9 +160,10 @@ describe('Overview: sections', () => {
     expect(nav.textContent).not.toMatch(/^Also:/);
     const uses = screen.getByRole('heading', { name: interpolate(strings['uses.title'], { name: 'atlas' }) }).closest('section') as HTMLElement;
     expect(uses.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // atlas keeps 3 snapshots and 1 address of its own (its list row): the rows say so and open those tabs.
-    const backups = within(nav).getByRole('link', { name: interpolate(strings['on.backups.count_other'], { count: 3 }) });
-    expect(backups.getAttribute('href') ?? '').toContain('tab=backups');
+    // atlas keeps 1 address of its own (its list row): the row says so. A computer row carries no snapshot count, so
+    // the Backups row points at the tab's list.
+    const backups = within(nav).getAllByRole('link', { name: strings['on.seeList'] }).find((l) => (l.getAttribute('href') ?? '').includes('tab=backups'));
+    expect(backups).toBeDefined();
     expect(within(nav).getByRole('link', { name: interpolate(strings['on.addresses.count_one'], { count: 1 }) }).getAttribute('href') ?? '').toContain('tab=ports');
     expect(within(nav).getByRole('link', { name: strings['on.files'] })).toBeInTheDocument();
   }, 40000);

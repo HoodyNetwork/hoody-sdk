@@ -241,7 +241,7 @@ describe('Composer typing', () => {
   // The window losing focus blurs the field but keeps it the active element (:2537): typing stays, so a gate arriving
   // meanwhile does not take focus. jsdom always reports focus, so away is document.hasFocus() false.
   const back = async () => { await act(async () => { window.dispatchEvent(new Event('focus')); await new Promise((r) => setTimeout(r, 0)); }); };
-  it('keeps typing on a blur while the window is away, and keeps it on return when focus comes back to the field [:2537]', async () => {
+  it('keeps typing on a blur while the window is away, and keeps it on return when focus comes back to the field', async () => {
     const { p } = mount();
     act(() => { box().focus(); });
     fireEvent.input(box(), { target: { value: 'hello there' } });
@@ -254,7 +254,7 @@ describe('Composer typing', () => {
       expect(p.onTyping).toHaveBeenLastCalledWith(true);
     } finally { away.mockRestore(); }
   });
-  it('ends typing on return when focus did not come back to the field, so the kept flag never sticks [:2537]', async () => {
+  it('ends typing on return when focus did not come back to the field, so the kept flag never sticks', async () => {
     const { p } = mount();
     act(() => { box().focus(); });
     fireEvent.input(box(), { target: { value: 'hello there' } });

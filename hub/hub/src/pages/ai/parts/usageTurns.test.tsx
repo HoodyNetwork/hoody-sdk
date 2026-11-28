@@ -93,3 +93,24 @@ describe('the Usage tab on the open chat', () => {
     expect(screen.getByText(strings['conv.usage.turn'].replace('{{n}}', '1'))).toBeTruthy();
   });
 });
+
+describe('the Usage tab reads again for a finished response that lists no turn', () => {
+  it('a cost-only response (no counts) moves the chat revision: the tab asks for a read, open and reopened', async () => {
+    let snap = { facts: {}, title: null, blocks: [], gates: [], usage: [], usageRev: 0 } as unknown as ConvSnapshot;
+    const subs = new Set<() => void>();
+    const source = { kind: 'fake', ref: { key: 's1' }, snapshot: () => snap, subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; }, watch: () => () => undefined, can: () => ({ ok: false }) } as unknown as ConversationSource;
+    const asked: string[] = [];
+    const ready = { phase: 'ready', error: null, rows: [], requests: [], totals: null, more: false, heldPast: false, stale: false, reading: false };
+    const store = { view: () => ready, subscribe: () => () => {}, load: async () => { asked.push('load'); }, refresh: async () => {}, turnDone: async () => { asked.push('turnDone'); }, reset: () => {} } as never;
+    const h = render(<UsageTurns source={source} store={store} />);
+    await settle();
+    expect(asked).toEqual(['load']);
+    await act(async () => { snap = { ...snap, usageRev: 1 } as ConvSnapshot; for (const f of [...subs]) f(); });
+    expect(asked).toEqual(['load', 'turnDone']);
+    h.unmount();
+    snap = { ...snap, usageRev: 2 } as ConvSnapshot;
+    render(<UsageTurns source={source} store={store} />);
+    await settle();
+    expect(asked).toEqual(['load', 'turnDone', 'load', 'turnDone']);
+  });
+});

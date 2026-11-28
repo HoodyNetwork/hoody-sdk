@@ -1,5 +1,5 @@
 // "Message a task": words for one of the Bot's running tasks. The agent has no way to reach a task itself, so the words go to the Bot, led
-// by the task's name; the Bot passes them on at the task's next step. Sent once (C9): a lost answer reads "may have been sent", and the
+// by the task's name; the Bot passes them on at the task's next step. Sent once: a lost answer reads "may have been sent", and the
 // drawer then offers only to look again or to dismiss, never a second send. A message the Bot dropped unposted is not
 // delivered: the drawer says so in the voice page's words and the form stays, so a new send is a new message. While the Bot
 // waits on its own approval, sending declines it (the agent declines a waiting approval for any message): the drawer says
@@ -7,7 +7,7 @@
 import { Band, Drawer, OutcomeBanner, TextField, useStrings } from '@kit';
 import { useEffect, useState } from 'react';
 export { openTaskOf } from './MessageTask.pure';
-import { useHeldMessageTasks, useMessageTask, type Change, type Delegate, type TaskMessageAnswer } from '../data';
+import { heldAttempt, useHeldMessageTasks, useMessageTask, type Change, type Delegate, type TaskMessageAnswer } from '../data';
 import { TASK_MESSAGE_MAX, plainLine, scrubSecrets, taskMessageText } from '../logic';
 import strings from '../strings.en.json';
 import { voiceWords } from '../voice/voiceWords';
@@ -41,7 +41,7 @@ function PendingMessage({ botKey, sessionId, title }: { botKey: string; sessionI
   const name = title ? plainLine(scrubSecrets(title), 80) : t('task.pendingGone');
   return (
     <div className={s.pinned}>
-      <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show; the words say what to check */ title={t('task.pendingTitle', { title: name })} body={t('task.msgMaybeBody')} onDismiss={() => send.dismiss()} />
+      <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show; the words say what to check */ title={t('task.pendingTitle', { title: name })} body={t('task.msgMaybeBody')} attempt={heldAttempt(send)} onDismiss={() => send.dismiss()} />
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function MessageTaskDrawer({ task, onClose, send, declines = false }: Pro
           }}
           note={
             <>
-              {send.outcome === 'pending' && <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show; the words say what to check */ title={t('task.msgMaybe')} body={t('task.msgMaybeBody')} onDismiss={() => send.dismiss()} />}
+              {send.outcome === 'pending' && <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show; the words say what to check */ title={t('task.msgMaybe')} body={t('task.msgMaybeBody')} attempt={heldAttempt(send)} onDismiss={() => send.dismiss()} />}
               {declines && !sent && send.outcome !== 'pending' && <Band tone="warn" size="table" /* noDetails: what a send does, not a rejection */>{t('say.declines')}</Band>}
               {dropped && <OutcomeBanner kind="failed" /* noDetails: the Bot's answer names its reason, and the words say it */ title={voiceWords('textDropped', send.data?.dropped)} />}
               {send.outcome === 'failed' && <OutcomeBanner kind="failed" /* noDetails: the change keeps only the refusal's code and details, not the rejection; the form says plainly that nothing was sent */ title={t('task.msgFailed')} />}
